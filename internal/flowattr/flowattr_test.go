@@ -164,6 +164,13 @@ func TestAttribution(t *testing.T) {
 	if a := x2.Apply([]flows.FlowStats{flow("wan0", "tcp", "192.0.2.77", 40002, "203.0.113.1", 443)})[0].Attrs; a.LBRole != "client" {
 		t.Errorf("the node's own port 443: %+v", a)
 	}
+	// A user RADIUS accounting reported behind an address; a peer's own
+	// user stays first.
+	x3 := Build(Input{State: st, SiteID: id(1), NodeID: id(2), Users: map[string]string{"10.1.0.40": "bob", "10.8.0.2": "mallory"}})
+	got3 := x3.Apply([]flows.FlowStats{flow("lan0", "tcp", "10.1.0.40", 50000, "192.0.2.1", 443), flow("wg0", "tcp", "10.8.0.2", 50000, "10.1.0.5", 22)})
+	if got3[0].Attrs.User != "bob" || got3[1].Attrs.User != "alice" {
+		t.Errorf("users: %+v / %+v", got3[0].Attrs, got3[1].Attrs)
+	}
 	// Without a model or anything else, nothing is made up.
 	if a := Build(Input{}).Apply([]flows.FlowStats{flow("wg0", "tcp", "10.8.0.2", 1, "10.1.0.5", 2)})[0].Attrs; !a.Empty() {
 		t.Errorf("empty index attributed %+v", a)

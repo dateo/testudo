@@ -34,6 +34,8 @@ type Input struct {
 	// every address matches only connections to the node itself.
 	LocalIPs []string
 	Now      time.Time
+	// Users maps an address to the user behind it (RADIUS accounting).
+	Users map[string]string
 }
 
 type peer struct {
@@ -72,6 +74,7 @@ type Index struct {
 	backends map[string]Access // backend ip:port -> the request that used it last
 	pools    map[string]string // backend ip:port -> service name, from the model
 	routers  map[string]string // proxy router name -> model router name
+	users    map[string]string // address -> the user behind it
 }
 
 func effective[T model.Entity](st *confstore.State, kind model.Kind, siteID, nodeID string) []T {
@@ -109,7 +112,7 @@ func Build(in Input) *Index {
 	x := &Index{ifaces: map[string]*iface{}, carriers: map[string]*iface{}, listen: map[int]string{}, nat: map[string]ctEntry{},
 		kernelLB: map[string]string{}, proxyLB: map[string]string{}, lbZone: map[string]string{}, local: map[string]bool{},
 		access: map[string]Access{}, backends: map[string]Access{},
-		pools: map[string]string{}, routers: map[string]string{}}
+		pools: map[string]string{}, routers: map[string]string{}, users: in.Users}
 	for _, ip := range in.LocalIPs {
 		x.local[ip] = true
 	}
@@ -297,6 +300,13 @@ func (x *Index) attrs(f flows.FlowStats) flows.Attrs {
 				}
 			}
 		}
+	}
+	// The user the network reported behind an endpoint: the source first.
+	for _, ip := range []string{k.A.IP, k.B.IP} {
+		if a.User != "" {
+			break
+		}
+		a.User = x.users[ip]
 	}
 	// The encrypted carrier of a tunnel, on an uplink.
 	if k.Proto == "udp" {
