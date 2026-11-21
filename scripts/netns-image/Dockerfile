@@ -7,7 +7,10 @@
 #   git config testudo.netnsImage testudo-netns:12
 FROM debian:12-slim
 ARG TRAEFIK_VERSION=v3.3.4
-RUN apt-get update \
+# Suricata is in bookworm-backports only.
+RUN echo "deb http://deb.debian.org/debian bookworm-backports main" > /etc/apt/sources.list.d/backports.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends -t bookworm-backports suricata \
  && apt-get install -y --no-install-recommends nftables iproute2 frr frr-pythontools procps ca-certificates curl keepalived conntrackd conntrack \
     kea-dhcp4-server kea-dhcp6-server unbound dns-root-data chrony radvd isc-dhcp-client bind9-dnsutils util-linux ppp pppoe dnsmasq-base dhcpcd-base snmpd snmp strongswan-charon strongswan-swanctl libstrongswan-standard-plugins iputils-ping \
  && curl -fsSL "https://github.com/traefik/traefik/releases/download/${TRAEFIK_VERSION}/traefik_${TRAEFIK_VERSION}_linux_amd64.tar.gz" \
