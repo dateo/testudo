@@ -16,7 +16,7 @@ import (
 )
 
 // A directory proves a login that is not a local user's: LDAP and Active
-// Directory, RADIUS. They are asked in their order; the first that knows
+// Directory, RADIUS, TACACS+. They are asked in their order; the first that knows
 // the user and password decides.
 
 type directory struct {
@@ -45,6 +45,14 @@ func directories(st *confstore.State) []directory {
 		}
 		c := dirauth.RADIUS{Servers: d.Servers, Secret: d.Secret, NASIdentifier: d.NASIdentifier, GroupAttribute: d.GroupAttribute}
 		out = append(out, directory{name: d.Name, source: identity.SourceRADIUS, order: d.Order, auth: c.Authenticate})
+	}
+	for _, o := range st.List(model.KindTACACSServer) {
+		d := o.(*model.TACACSServer)
+		if !d.Enabled {
+			continue
+		}
+		c := dirauth.TACACS{Servers: d.Servers, Secret: d.Secret, Service: d.Service, GroupAttribute: d.GroupAttribute}
+		out = append(out, directory{name: d.Name, source: identity.SourceTACACS, order: d.Order, auth: c.Authenticate})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].order != out[j].order {
