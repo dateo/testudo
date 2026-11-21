@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/jimlambrt/gldap"
+	"github.com/nwaples/tacplus"
 	"layeh.com/radius"
 	"layeh.com/radius/rfc2865"
 )
@@ -161,5 +162,53 @@ func TestRADIUS(t *testing.T) {
 	}
 	if _, err := c.Authenticate(context.Background(), "alice", "wrong"); !errors.Is(err, ErrInvalid) {
 		t.Errorf("a wrong password: %v", err)
+	}
+}
+
+type tacHandler struct{}
+
+func (h tacHandler) HandleAuthenStart(_ context.Context, a *tacplus.AuthenStart, _ *tacplus.ServerSession) *tacplus.AuthenReply {
+	if a.AuthenType == tacplus.AuthenTypePAP && a.User == "alice" && string(a.Data) == "alice-pass" {
+		return &tacplus.AuthenReply{Status: tacplus.AuthenStatusPass}
+	}
+	return &tacplus.AuthenReply{Status: tacplus.AuthenStatusFail}
+}
+
+func (h tacHandler) HandleAuthorRequest(_ context.Context, a *tacplus.AuthorRequest, _ *tacplus.ServerSession) *tacplus.AuthorResponse {
+	if a.User == "alice" && slices.Contains(a.Arg, "service=testudo") {
+		return &tacplus.AuthorResponse{Status: tacplus.AuthorStatusPassAdd, Arg: []string{"group=fw-admins", "group*staff", "priv-lvl=15"}}
+	}
+	return &tacplus.AuthorResponse{Status: tacplus.AuthorStatusFail}
+}
+
+func (h tacHandler) HandleAcctRequest(context.Context, *tacplus.AcctRequest, *tacplus.ServerSession) *tacplus.AcctReply {
+	return nil
+}
+
+func TestTACACS(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &tacplus.ServerConnHandler{Handler: tacHandler{}, ConnConfig: tacplus.ConnConfig{Secret: []byte("tac-secret"), Log: func(...interface{}) {}}}
+	srv := &tacplus.Server{ServeConn: func(c net.Conn) { h.Serve(c) }, Log: func(...interface{}) {}}
+	go srv.Serve(ln)
+	defer ln.Close()
+	// The first server refuses connections; the second answers.
+	dead, _ := net.Listen("tcp", "127.0.0.1:0")
+	deadAddr := dead.Addr().String()
+	dead.Close()
+	c := TACACS{Servers: []string{deadAddr, ln.Addr().String()}, Secret: "tac-secret", Timeout: time.Second}
+	groups, err := c.Authenticate(context.Background(), "alice", "alice-pass")
+	if err != nil || !slices.Equal(groups, []string{"fw-admins", "staff"}) {
+		t.Fatalf("alice: %v %v", groups, err)
+	}
+	if _, err := c.Authenticate(context.Background(), "alice", "wrong"); !errors.Is(err, ErrInvalid) {
+		t.Errorf("a wrong password: %v", err)
+	}
+	// Another secret garbles the packets: no login.
+	c.Secret = "other-secret"
+	if _, err := c.Authenticate(context.Background(), "alice", "alice-pass"); err == nil {
+		t.Error("a wrong secret logged in")
 	}
 }

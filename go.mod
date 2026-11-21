@@ -22,6 +22,7 @@ require (
 	github.com/jimlambrt/gldap v0.1.14
 	github.com/mdlayher/netlink v1.8.0
 	github.com/mdlayher/wifi v0.7.2
+	github.com/nwaples/tacplus v0.0.3
 	github.com/oschwald/geoip2-golang v1.13.0
 	github.com/oschwald/maxminddb-golang v1.13.0
 	github.com/strongswan/govici v0.8.2
