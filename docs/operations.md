@@ -266,15 +266,28 @@ systemctl start testudo
 ```
 
 `--force` replaces a configuration the node already has. A restored cluster
-member joins its cluster again with a new token. If the whole cluster is
-lost, restore one node, recover it as a cluster of one (below) and join
-the others.
+member joins its cluster again with a new token.
+
+A cluster member's archive also holds its consensus state (`backup create`
+has the daemon write a fresh snapshot first). If the whole cluster is lost,
+restore one member with it and recover it as a cluster of one, with the
+cluster's identity and replicated state; then join the others with fresh
+tokens:
+
+```sh
+testudo backup restore --storage /var/lib/testudo --in fw1.tbk --passphrase-file /root/backup-pass --cluster
+testudo cluster recover --unsafe --cluster-raft <addr>
+systemctl start testudo
+```
 
 ## Upgrades
 
 1. Back up.
 2. Inside a pair, upgrade the standby first, then the active node; the
    active node's restart moves the addresses once (connections survive).
+   A pair that fences on the cluster's majority (`fence_on_cluster`)
+   gives the addresses up while its daemon is down for longer than four
+   seconds: upgrade the nodes one after the other, never together.
 3. Across sites, one node at a time. A change that needs the new version
    is refused ("finish the upgrade first") until every voter runs it.
 

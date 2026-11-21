@@ -139,10 +139,10 @@ not been tried.
 
 ## 7. Multi-site clustering
 
-Done; see [phase-7-cluster.md](phase-7-cluster.md). Open: a rolling
-upgrade with two real builds has not been run, a backup holds one node's
-model and secrets but not the consensus state, and the canary is always the
-leader.
+Done; see [phase-7-cluster.md](phase-7-cluster.md). Since phase 19 a
+member's backup holds the consensus state and the canary and the tolerated
+failures come from a rollout policy ([phase-19](phase-19-ha-cluster.md)).
+Open: a rolling upgrade with two real builds has not been run.
 
 ## 8. SDN fabric
 
@@ -176,11 +176,11 @@ Done; see [phase-10-ha.md](phase-10-ha.md) and
 
 | Target | Today |
 | --- | --- |
-| Intra-site HA (keepalived, conntrackd) | present; connections survive a failover on a real kernel; no fencing |
+| Intra-site HA (keepalived, conntrackd) | present; connections survive a failover on a real kernel; fencing by witnesses and the cluster's majority ([phase-19](phase-19-ha-cluster.md)) |
 | Voter failover (ADR 0004) | present; "caught up" left to Raft, fixed 30 s |
 | Prometheus metrics, health and readiness | present (`/metrics` with login, `/healthz`, `/readyz`) |
 | Structured logs | `--log-json` |
-| Backup and restore | present, encrypted and authenticated; consensus state not included |
+| Backup and restore | present, encrypted and authenticated; a member's archive holds the consensus state and brings a lost cluster back ([phase-19](phase-19-ha-cluster.md)) |
 | systemd unit with sandboxing | present; verified and scored, not run under systemd with every daemon |
 | Debian package | present for amd64, install-tested; unsigned, no repository |
 | OpenAPI | generated from the model since Phase 1 |
@@ -217,7 +217,7 @@ exists.
 | 16 | LDAP groups, SAML, RADIUS/TACACS+ for admin logins, user identity on the LAN | go-ldap, crewjam/saml, layeh/radius, tacplus ([phase-16](phase-16-identity.md)) |
 | 17 | IPS, application identification, DNS filtering, threat feeds, one format for geo, ASN, service and threat data | Suricata (NFQUEUE), Unbound RPZ, open data sources ([phase-17](phase-17-intel-ips.md)) |
 | 18 | Flowtable offload, XDP early drop, scale tests | nftables, XDP with cilium/ebpf ([phase-18](phase-18-performance.md)) |
-| 19 | Fencing, backups with the consensus state, a canary that is not the leader | keepalived, Raft |
+| 19 | Fencing, backups with the consensus state, a canary that is not the leader | keepalived, Raft ([phase-19](phase-19-ha-cluster.md)) |
 
 ## Phase 0 deliverables
 

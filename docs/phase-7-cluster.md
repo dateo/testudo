@@ -203,16 +203,15 @@ with these parts **not verified or not built**:
   running one.
 * **Snapshots and members joining or leaving under load with real
   daemons.** Both are covered in process only.
-* **Backup and restore of the whole cluster state.** The model can be
-  exported and imported as before (`/api/v1/export`). There is no single
-  backup that also holds the sealed secrets and the cluster key, and no
-  restore into a new cluster. Only the lost-quorum recovery is tested.
+* ~~Backup and restore of the whole cluster state.~~ Since phase 19 a
+  member's backup holds the consensus state, and a lost cluster comes back
+  from it ([phase-19](phase-19-ha-cluster.md)).
 * **Automatic certificate renewal over time.** Renewal itself is tested;
   the loop that triggers it at two thirds of the lifetime never ran that
   long.
-* **The canary is always the leader, and no member may fail.** A chosen
-  canary node or site and a tolerated number of failures are not
-  configurable yet.
+* ~~The canary is always the leader, and no member may fail.~~ Since
+  phase 19 a rollout policy names the canary and the tolerated failures
+  ([phase-19](phase-19-ha-cluster.md)).
 * **A linearizability check** (Jepsen-style) was not done.
 * One run of the in-process tests hung before a data race in the test
   harness was fixed; it did not happen again in 35 runs, 23 of them under
