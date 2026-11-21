@@ -451,11 +451,17 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// A local user of the model logs in with the password Testudo
-		// keeps; every other name is the host's (PAM).
+		// keeps; every other name is asked of the directories, then of the
+		// host's PAM stack (its break-glass accounts among them).
 		st := s.modelState()
-		if localauth.Find(st, user) == nil && netops.PAMAvailable() {
-			s.pamLogin(w, r, user, pass, code)
-			return
+		if localauth.Find(st, user) == nil {
+			if s.directoryLogin(w, r, st, user, pass) {
+				return
+			}
+			if netops.PAMAvailable() {
+				s.pamLogin(w, r, user, pass, code)
+				return
+			}
 		}
 		sec := s.Engine.LocalSecrets()
 		u, err := localauth.Authenticate(st, sec, user, pass, code, time.Now())
