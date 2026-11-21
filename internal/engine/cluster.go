@@ -201,6 +201,7 @@ func (e *Engine) joinApply() {
 		return
 	}
 	e.conf.apply.SetCluster(&cluster.Applier{Node: mgr.Node(), Send: mgr.SendResult}, MaxFailedMembers)
+	e.conf.apply.SetCanaryPolicy(e.canaryPolicy)
 }
 
 // clusterLoop keeps this member in step with the cluster and checks for
