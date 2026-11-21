@@ -63,6 +63,7 @@ const (
 	KindIPSPolicy      Kind = "ips_policy"
 	KindIPSRuleSource  Kind = "ips_rule_source"
 	KindXDPFilter      Kind = "xdp_filter"
+	KindRolloutPolicy  Kind = "rollout_policy"
 )
 
 func init() {
@@ -104,6 +105,7 @@ func init() {
 	register("radius-accounting", "RADIUS accounting", "system/lanid", allLevels, func() Entity { return &RADIUSAccounting{} })
 	register("ips-policies", "Intrusion prevention", "firewall/ips", allLevels, func() Entity { return &IPSPolicy{} })
 	register("ips-rule-sources", "IPS rule source", "firewall/ips-rules", globalOny, func() Entity { return &IPSRuleSource{} })
+	register("rollout-policies", "Rollout policy", "cluster/rollout", globalOny, func() Entity { return &RolloutPolicy{} })
 	register("xdp-filters", "Early drop", "firewall/xdp", allLevels, func() Entity { return &XDPFilter{} })
 	register("intel-sources", "Intelligence source", "firewall/intel", globalOny, func() Entity { return &IntelSource{} })
 	register("tacacs-servers", "TACACS+ server", "system/tacacs", globalOny, func() Entity { return &TACACSServer{} })
@@ -1083,6 +1085,18 @@ type XDPFilter struct {
 }
 
 func (XDPFilter) Kind() Kind { return KindXDPFilter }
+
+// RolloutPolicy says how a change spreads over the cluster: which member
+// tries it first (the canary) and how many members may fail to apply it
+// before it is taken back everywhere.
+type RolloutPolicy struct {
+	Meta       `yaml:",inline"`
+	CanaryNode Ref[ClusterNode] `json:"canary_node,omitzero" yaml:"canary_node,omitempty" validate:"-" ui:"label=Canary node,widget=ref-picker,ref=cluster_node,order=10,help=The member that applies a change first; empty is the leader"`
+	CanarySite Ref[Site]        `json:"canary_site,omitzero" yaml:"canary_site,omitempty" validate:"-" ui:"label=Canary site,widget=ref-picker,ref=site,order=20,help=Or a member of this site; the first that answers"`
+	MaxFailed  int              `json:"max_failed,omitempty" yaml:"max_failed,omitempty" validate:"min=0,max=64" ui:"label=Members that may fail,order=30,help=How many members may fail to apply a change before it is taken back everywhere; 0 needs all"`
+}
+
+func (RolloutPolicy) Kind() Kind { return KindRolloutPolicy }
 
 // SAMLProvider is a SAML 2.0 identity provider the console's login page
 // offers (Entra ID, AD FS, Keycloak, Okta...). Its metadata is kept in
