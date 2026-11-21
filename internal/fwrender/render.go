@@ -1318,3 +1318,37 @@ func (r *renderer) offload() (string, []string) {
 
 // Flowtable is the name of the fast path.
 const Flowtable = "fastpath"
+
+// AliasNetworks resolves aliases to their networks the way rules see them:
+// entries, nested aliases and the run-time content in elements.
+func AliasNetworks(st *confstore.State, opt Options, ids []string) ([]string, error) {
+	r := &renderer{st: st, opt: opt, aliases: map[string]*model.Alias{}}
+	for _, a := range effective[*model.Alias](r, model.KindAlias) {
+		r.aliases[a.ID] = a
+	}
+	var out []string
+	seen := map[string]bool{}
+	var walk func(id string)
+	walk = func(id string) {
+		a := r.aliases[id]
+		if a == nil || seen[id] {
+			return
+		}
+		v4, v6, _ := r.aliasContent(a, map[string]bool{})
+		out = append(out, v4...)
+		out = append(out, v6...)
+		out = append(out, opt.Elements[id]...)
+		seen[id] = true
+		for _, m := range a.Members {
+			walk(m.ID)
+		}
+	}
+	for _, id := range ids {
+		if r.aliases[id] == nil {
+			r.errs = append(r.errs, fmt.Sprintf("alias %s is not there", id))
+			continue
+		}
+		walk(id)
+	}
+	return uniq(out), r.err()
+}
