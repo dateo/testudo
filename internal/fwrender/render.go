@@ -73,6 +73,11 @@ type Fragments struct {
 	Post      []string         `json:"postrouting"`
 	// IPS sends the forwarded traffic the filter accepted to Suricata.
 	IPS []string `json:"ips,omitempty"`
+	// Dynamic holds the elements of the sets of run-time aliases, by set
+	// name. They are loaded after the table in the same transaction and
+	// are not part of its generation, so a new version of a list can be
+	// loaded into its set alone.
+	Dynamic map[string][]string `json:"dynamic,omitempty"`
 	// Flowtable is the fast path's definition, Offload the forward
 	// chain's lines that put established flows on it.
 	Flowtable string   `json:"flowtable,omitempty"`
@@ -208,7 +213,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	// The services answer on their interfaces whatever the policy says;
 	// a service that does not render opens nothing.
 	svc, _ := svcrender.Render(r.st, svcrender.Options{SiteID: opt.SiteID, NodeID: opt.NodeID})
-	r.sets()
+	f.Dynamic = r.sets()
 	f.Sets = r.take()
 
 	if p := r.policy(); p != nil {
@@ -490,6 +495,7 @@ func Assemble(f Fragments, run *Running) string {
 	// The generation set carries a hash of the content, which is how a later
 	// check tells whether the kernel still holds exactly this ruleset.
 	fmt.Fprintf(&b, "table inet %s {\n\tset %s {\n\t\ttype ifname\n\t}\n%s}\n", Table, GenerationSet(sum), body)
+	b.WriteString(Elements(f, nil, false))
 	return b.String()
 }
 
@@ -680,7 +686,10 @@ func (r *renderer) set(name, typ string, interval bool, elems []string, quoteEle
 	r.b.WriteString("\t}\n")
 }
 
-func (r *renderer) sets() {
+// sets declares the named sets. Static content goes into the declaration;
+// the content of run-time aliases is returned by set name.
+func (r *renderer) sets() map[string][]string {
+	dyn := map[string][]string{}
 	for _, id := range sortedKeys(r.zones, func(id string) string { return r.zones[id].Name }) {
 		r.set(ident("z", &r.zones[id].Meta), "ifname", false, append([]string(nil), r.zoneIfs[id]...), true)
 	}
@@ -698,9 +707,40 @@ func (r *renderer) sets() {
 				v4 = append(v4, e)
 			}
 		}
+		if dynamic(a) {
+			n4, n6 := ident("a4", &a.Meta), ident("a6", &a.Meta)
+			r.set(n4, "ipv4_addr", true, nil, false)
+			r.set(n6, "ipv6_addr", true, nil, false)
+			dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
+			continue
+		}
 		r.set(ident("a4", &a.Meta), "ipv4_addr", true, v4, false)
 		r.set(ident("a6", &a.Meta), "ipv6_addr", true, v6, false)
 	}
+	return dyn
+}
+
+// Elements is the transaction's part that fills the sets of run-time
+// aliases, for the sets in names (every set when names is nil). With flush
+// each set is emptied first, which is how a new version of a list replaces
+// the old one.
+func Elements(f Fragments, names []string, flush bool) string {
+	if names == nil {
+		for n := range f.Dynamic {
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	var b strings.Builder
+	for _, n := range names {
+		if flush {
+			fmt.Fprintf(&b, "flush set inet %s %s\n", Table, n)
+		}
+		if elems := f.Dynamic[n]; len(elems) > 0 {
+			fmt.Fprintf(&b, "add element inet %s %s { %s }\n", Table, n, strings.Join(elems, ", "))
+		}
+	}
+	return b.String()
 }
 
 // addrTerms returns, per address family, the alternative match expressions

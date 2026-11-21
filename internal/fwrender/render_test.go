@@ -393,6 +393,8 @@ func TestServicesOpenTheirInterfacesOnly(t *testing.T) {
 
 // An identity alias is a named set the run-time content fills: the
 // addresses its users are behind now, which change without a model change.
+// The content follows the table in the same transaction and is not part
+// of its generation.
 func TestIdentityAlias(t *testing.T) {
 	f := base(t)
 	f.add(
@@ -404,13 +406,20 @@ func TestIdentityAlias(t *testing.T) {
 	o := opts()
 	o.Elements = map[string][]string{id(37): {"10.0.0.5", "2001:db8::5"}}
 	out := f.render(o)
-	for _, want := range []string{"elements = { 10.0.0.5 }", "elements = { 2001:db8::5 }", "ip saddr @a4_"} {
+	for _, want := range []string{"add element inet testudo a4_admins_", "{ 10.0.0.5 }\n", "{ 2001:db8::5 }\n", "ip saddr @a4_"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("ruleset lacks %q:\n%s", want, out)
 		}
 	}
 	if strings.Contains(out, "alice") {
 		t.Error("a user name reached the ruleset")
+	}
+	frags, _ := Build(f.store.Current(), o)
+	empty := o
+	empty.Elements = nil
+	frags2, _ := Build(f.store.Current(), empty)
+	if Generation(frags) != Generation(frags2) {
+		t.Error("the set's content changed the table's generation")
 	}
 	// Nobody behind it yet: the rule still renders and matches nothing.
 	if out := f.render(opts()); !strings.Contains(out, id(57)) {
@@ -431,7 +440,7 @@ func TestIntelAlias(t *testing.T) {
 	o := opts()
 	o.Elements = map[string][]string{id(38): {"175.45.176.0/22", "192.0.2.66"}}
 	out := f.render(o)
-	if !strings.Contains(out, "elements = { 175.45.176.0/22, 192.0.2.66 }") || !strings.Contains(out, "ip daddr @a4_") {
+	if !strings.Contains(out, "{ 175.45.176.0/22, 192.0.2.66 }\n") || !strings.Contains(out, "ip daddr @a4_") {
 		t.Errorf("ruleset:\n%s", out)
 	}
 	f.add(&model.Alias{Meta: meta(39, "broken"), Type: "intel", Entries: []string{"colour:red"}})
