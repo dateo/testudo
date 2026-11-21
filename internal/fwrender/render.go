@@ -43,6 +43,9 @@ type Options struct {
 	// BackendDown names the backends ("host:port") of kernel-mode load
 	// balancing that failed their health check; they get no new connections.
 	BackendDown map[string]bool
+	// Present reports whether a device exists; the flowtable can only
+	// name devices that do. Nil takes every device the model names.
+	Present func(dev string) bool
 }
 
 // Running is the part of the ruleset that does not come from the model: the
@@ -70,6 +73,10 @@ type Fragments struct {
 	Post      []string         `json:"postrouting"`
 	// IPS sends the forwarded traffic the filter accepted to Suricata.
 	IPS []string `json:"ips,omitempty"`
+	// Flowtable is the fast path's definition, Offload the forward
+	// chain's lines that put established flows on it.
+	Flowtable string   `json:"flowtable,omitempty"`
+	Offload   []string `json:"offload,omitempty"`
 }
 
 // PolicyFragment is the model's firewall policy in rendered form.
@@ -209,6 +216,9 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		f.Policy = r.policyFragment(p)
 	}
 	f.IPS = r.ips()
+	if f.HasPolicy {
+		f.Flowtable, f.Offload = r.offload()
+	}
 	rules := effective[*model.FilterRule](r, model.KindFilterRule)
 	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Sequence < rules[j].Sequence })
 	zoneIDs := sortedKeys(r.zones, func(id string) string { return r.zones[id].Name })
@@ -494,6 +504,7 @@ func Generation(f Fragments) string {
 func assembleBody(f Fragments) string {
 	var b strings.Builder
 	b.WriteString(f.Sets)
+	b.WriteString(f.Flowtable)
 	b.WriteString(f.Policy.Timeouts)
 	deny := f.Policy.DefaultDeny
 	for _, chain := range []string{"input", "forward", "output"} {
@@ -510,6 +521,11 @@ func assembleBody(f Fragments) string {
 		c := f.Chains[chain]
 		// Timeouts are attached before anything accepts the packet.
 		w(f.Policy.Tracking...)
+		if chain == "forward" {
+			// Before the established accept: a flow joins the fast path
+			// on its next packet and skips the rules from then on.
+			w(f.Offload...)
+		}
 		if chain != "output" {
 			w(f.Policy.Stateful...)
 			if chain == "input" {
@@ -1257,3 +1273,48 @@ func (r *renderer) ips() []string {
 	}
 	return out
 }
+
+// offload puts the established TCP and UDP flows between the node's
+// forwarding devices on a flowtable. The devices of the IPS's zones are
+// left out: their traffic has to reach the queue.
+func (r *renderer) offload() (string, []string) {
+	p := r.policy()
+	if p == nil || !p.FlowOffload {
+		return "", nil
+	}
+	inspected := map[string]bool{}
+	for _, pol := range effective[*model.IPSPolicy](r, model.KindIPSPolicy) {
+		if pol.Enabled {
+			for _, z := range pol.Zones {
+				for _, dev := range r.zoneIfs[z.ID] {
+					inspected[dev] = true
+				}
+			}
+		}
+	}
+	var devs []string
+	for _, list := range r.zoneIfs {
+		for _, d := range list {
+			if !inspected[d] && (r.opt.Present == nil || r.opt.Present(d)) {
+				devs = append(devs, d)
+			}
+		}
+	}
+	devs = uniq(devs)
+	if len(devs) < 2 {
+		return "", nil // nothing to forward between
+	}
+	quoted := make([]string, len(devs))
+	for i, d := range devs {
+		quoted[i] = quote(d)
+	}
+	ft := fmt.Sprintf("\tflowtable %s {\n\t\thook ingress priority filter\n\t\tdevices = { %s }\n", Flowtable, strings.Join(quoted, ", "))
+	if p.HardwareOffload {
+		ft += "\t\tflags offload\n"
+	}
+	ft += "\t}\n"
+	return ft, []string{fmt.Sprintf("meta l4proto { tcp, udp } ct state established flow add @%s", Flowtable)}
+}
+
+// Flowtable is the name of the fast path.
+const Flowtable = "fastpath"

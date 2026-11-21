@@ -466,3 +466,29 @@ func TestIPSQueue(t *testing.T) {
 		t.Errorf("fail closed:\n%s", out)
 	}
 }
+
+// TestFlowOffload: established flows between the node's devices take the
+// fast path; the IPS's zones and devices that are not there stay out.
+func TestFlowOffload(t *testing.T) {
+	f := base(t)
+	f.add(&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true, FlowOffload: true})
+	o := opts()
+	o.Present = func(dev string) bool { return dev != "wg0" }
+	out := f.render(o)
+	for _, want := range []string{"flowtable fastpath {\n\t\thook ingress priority filter\n\t\tdevices = { \"lan0\", \"lan1\", \"wan0\" }\n\t}",
+		"meta l4proto { tcp, udp } ct state established flow add @fastpath\n\t\tct state established,related accept"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("ruleset lacks %q:\n%s", want, out)
+		}
+	}
+	f.add(&model.IPSPolicy{Meta: meta(60, "ips"), Enabled: true, Mode: "ips", Zones: []model.Ref[model.Zone]{zone(lan)}})
+	if out := f.render(o); strings.Contains(out, "flowtable") || strings.Contains(out, "flow add") {
+		// lan0 and lan1 are inspected: one device is left, nothing to offload.
+		t.Errorf("offload with the LAN inspected:\n%s", out)
+	}
+	g := base(t)
+	g.add(&model.FirewallPolicy{Meta: meta(40, "default"), FlowOffload: true, HardwareOffload: true})
+	if out := g.render(opts()); !strings.Contains(out, "flags offload") {
+		t.Errorf("hardware offload:\n%s", out)
+	}
+}
