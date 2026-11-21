@@ -179,6 +179,13 @@ func (e *Engine) openConfig() {
 	// An HA pair follows the packet filter, which lets VRRP and the state
 	// sync in, and the routing it takes over with the addresses.
 	c.ha = &hastage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "ha"), RunDir: haRunDir}
+	if exe, err := os.Executable(); err == nil {
+		// keepalived asks this binary, with this storage, whether the node
+		// may hold the virtual addresses.
+		if abs, err := filepath.Abs(e.cfg.StorageDir); err == nil {
+			c.ha.Fence = []string{exe, "ha", "fence", "--storage", abs}
+		}
+	}
 	if e.netops != nil {
 		c.ha.Runner = e.netops
 	}

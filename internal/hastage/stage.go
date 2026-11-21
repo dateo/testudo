@@ -33,6 +33,8 @@ type Stage struct {
 	// Dir holds configuration and scripts (root only); RunDir pid files,
 	// lock and control socket (a short path).
 	Dir, RunDir string
+	// Fence is this node's fence command; empty is the packaged one.
+	Fence []string
 
 	mu      sync.Mutex
 	applied map[string]string
@@ -41,7 +43,7 @@ type Stage struct {
 func (s *Stage) Name() string { return "ha" }
 
 func (s *Stage) options(st *confstore.State) harender.Options {
-	o := harender.Options{Dir: s.Dir, RunDir: s.RunDir}
+	o := harender.Options{Dir: s.Dir, RunDir: s.RunDir, Fence: s.Fence}
 	if s.Locate != nil {
 		o.SiteID, o.NodeID = s.Locate(st)
 	}
@@ -112,7 +114,7 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 				return err
 			}
 		}
-		for name := range map[string]bool{harender.KeepalivedConf: true, harender.ConntrackdConf: true, harender.MasterScript: true, harender.BackupScript: true} {
+		for name := range map[string]bool{harender.KeepalivedConf: true, harender.ConntrackdConf: true, harender.MasterScript: true, harender.BackupScript: true, harender.FenceScript: true} {
 			_ = os.Remove(filepath.Join(s.Dir, name))
 		}
 		s.applied = nil
@@ -137,7 +139,7 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 	changed := map[string]bool{}
 	for _, n := range names {
 		mode := os.FileMode(0o600)
-		if n == harender.MasterScript || n == harender.BackupScript {
+		if n == harender.MasterScript || n == harender.BackupScript || n == harender.FenceScript {
 			mode = 0o700
 		}
 		path := filepath.Join(s.Dir, n)
