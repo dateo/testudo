@@ -644,6 +644,10 @@ type HAPair struct {
 	SyncInterface string             `json:"sync_interface" yaml:"sync_interface" validate:"required,ifname" ui:"label=Sync link,order=30,help=A link between the two nodes that carries nothing else"`
 	AdvertMs      int                `json:"advert_ms,omitempty" yaml:"advert_ms,omitempty" validate:"omitempty,min=100,max=40000" ui:"label=Advertisement interval (ms),order=40,help=Default 1000; the standby takes over after about three intervals"`
 	Preempt       bool               `json:"preempt,omitempty" yaml:"preempt,omitempty" validate:"-" ui:"label=Take back when the preferred node returns,order=50"`
+	// Fencing: a node that is cut off gives the virtual addresses up, so
+	// two halves of a split network never both answer for them.
+	Witnesses      []string `json:"witnesses,omitempty" yaml:"witnesses,omitempty" validate:"max=8,dive,ip" ui:"label=Witnesses,widget=list,group=Fencing,order=60,help=Addresses a node must reach to hold the virtual addresses (the upstream router and a core switch say); a node that reaches none of them gives them up"`
+	FenceOnCluster bool     `json:"fence_on_cluster,omitempty" yaml:"fence_on_cluster,omitempty" validate:"-" ui:"label=Need the cluster's majority,group=Fencing,order=70,help=A node that has lost contact with the cluster's majority gives the virtual addresses up"`
 }
 
 func (HAPair) Kind() Kind { return KindHAPair }

@@ -3899,6 +3899,11 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "fence_on_cluster": {
+            "description": "A node that has lost contact with the cluster's majority gives the virtual addresses up",
+            "title": "Need the cluster's majority",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "minLength": 1,
@@ -4043,6 +4048,16 @@
             "readOnly": true,
             "title": "Version",
             "type": "integer"
+          },
+          "witnesses": {
+            "description": "Addresses a node must reach to hold the virtual addresses (the upstream router and a core switch say); a node that reaches none of them gives them up",
+            "items": {
+              "format": "ip",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Witnesses",
+            "type": "array"
           }
         },
         "required": [

@@ -9081,6 +9081,24 @@
           "order": 50
         },
         {
+          "name": "witnesses",
+          "label": "Witnesses",
+          "type": "string",
+          "widget": "list",
+          "group": "Fencing",
+          "order": 60,
+          "help": "Addresses a node must reach to hold the virtual addresses (the upstream router and a core switch say); a node that reaches none of them gives them up",
+          "list": true
+        },
+        {
+          "name": "fence_on_cluster",
+          "label": "Need the cluster's majority",
+          "type": "boolean",
+          "group": "Fencing",
+          "order": 70,
+          "help": "A node that has lost contact with the cluster's majority gives the virtual addresses up"
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
