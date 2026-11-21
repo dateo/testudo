@@ -13,7 +13,9 @@ answering for the same gateway. A pair can now fence:
   healthy node reaches: the upstream router, a core switch. If both nodes
   lose every witness, both give the addresses up.
 * `fence_on_cluster`: a node that has lost contact with the cluster's
-  majority gives the addresses up too.
+  majority gives the addresses up too. The check asks the node's own
+  daemon, so it also fails while that daemon is down: upgrade the two
+  nodes of such a pair one after the other.
 
 keepalived runs `testudo ha fence` every two seconds (a `vrrp_script` that
 every instance tracks). Two failed checks in a row put the instances in
