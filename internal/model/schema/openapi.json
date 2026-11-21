@@ -3452,6 +3452,16 @@
             "title": "Drop invalid state",
             "type": "boolean"
           },
+          "flow_offload": {
+            "description": "Established TCP and UDP connections take the kernel's fast path and skip the rules; traffic the IPS inspects stays out",
+            "title": "Offload established flows",
+            "type": "boolean"
+          },
+          "hardware_offload": {
+            "description": "Only with cards that support it; the ruleset does not load otherwise",
+            "title": "Offload to the network cards",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "minLength": 1,

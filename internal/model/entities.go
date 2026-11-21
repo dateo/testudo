@@ -498,6 +498,8 @@ type FirewallPolicy struct {
 	SynFloodGuard    bool     `json:"syn_flood_guard,omitempty" yaml:"syn_flood_guard,omitempty" validate:"-" ui:"label=SYN flood guard,group=Hardening,order=80"`
 	LogDrops         bool     `json:"log_drops,omitempty" yaml:"log_drops,omitempty" validate:"-" ui:"label=Log dropped packets,group=Logging,order=90"`
 	LogPrefix        string   `json:"log_prefix,omitempty" yaml:"log_prefix,omitempty" validate:"max=32" ui:"label=Log prefix,group=Logging,order=100"`
+	FlowOffload      bool     `json:"flow_offload,omitempty" yaml:"flow_offload,omitempty" validate:"-" ui:"label=Offload established flows,group=Performance,order=110,help=Established TCP and UDP connections take the kernel's fast path and skip the rules; traffic the IPS inspects stays out"`
+	HardwareOffload  bool     `json:"hardware_offload,omitempty" yaml:"hardware_offload,omitempty" validate:"-" ui:"label=Offload to the network cards,group=Performance,order=120,help=Only with cards that support it; the ruleset does not load otherwise"`
 }
 
 func (FirewallPolicy) Kind() Kind { return KindFirewallPolicy }

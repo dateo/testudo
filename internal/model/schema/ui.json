@@ -5766,6 +5766,22 @@
           "order": 100
         },
         {
+          "name": "flow_offload",
+          "label": "Offload established flows",
+          "type": "boolean",
+          "group": "Performance",
+          "order": 110,
+          "help": "Established TCP and UDP connections take the kernel's fast path and skip the rules; traffic the IPS inspects stays out"
+        },
+        {
+          "name": "hardware_offload",
+          "label": "Offload to the network cards",
+          "type": "boolean",
+          "group": "Performance",
+          "order": 120,
+          "help": "Only with cards that support it; the ruleset does not load otherwise"
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
