@@ -5,6 +5,8 @@ package xdp
 import (
 	"net"
 	"net/netip"
+	"os"
+	"os/exec"
 	"testing"
 	"time"
 
@@ -113,5 +115,39 @@ func TestDropOnARealKernel(t *testing.T) {
 	testnet.Must(t, f.Sync(nil, nil))
 	if !connect("fd03::66", "fd03::1") {
 		t.Error("the program stayed after the filter was released")
+	}
+}
+
+// TestListsAtScale: the lists take a large blocklist and a new version of
+// it in reasonable time. The timings are logged.
+func TestListsAtScale(t *testing.T) {
+	if testnet.Isolate(t) {
+		return
+	}
+	n := 100000
+	if os.Getenv("TESTUDO_SCALE") != "" {
+		n = 1000000
+	}
+	testnet.Must(t, exec.Command("ip", "link", "add", "xs0", "type", "dummy").Run())
+	testnet.Must(t, exec.Command("ip", "link", "set", "xs0", "up").Run())
+	nets := func(off int) []netip.Prefix {
+		out := make([]netip.Prefix, n)
+		for i := range out {
+			j := uint32(i + off)
+			out[i] = netip.PrefixFrom(netip.AddrFrom4([4]byte{byte(10 + j>>16), byte(j >> 8), byte(j), 0}), 24)
+		}
+		return out
+	}
+	f := &Filter{}
+	defer f.Sync(nil, nil)
+	start := time.Now()
+	testnet.Must(t, f.Sync([]Iface{{Name: "xs0", Mode: "generic"}}, nets(0)))
+	loaded := time.Since(start)
+	start = time.Now()
+	testnet.Must(t, f.Sync([]Iface{{Name: "xs0", Mode: "generic"}}, nets(n/10)))
+	changed := time.Since(start)
+	t.Logf("%d networks: loaded in %v; a tenth replaced in %v", n, loaded, changed)
+	if st := f.Status(); st.Networks != n {
+		t.Errorf("status %+v", st)
 	}
 }
