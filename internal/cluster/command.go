@@ -96,6 +96,9 @@ type Rollout struct {
 	Index  int64  `json:"index"`
 	Canary string `json:"canary"`
 	Phase  string `json:"phase"`
+	// MaxFailed is how many members may fail before the change is taken
+	// back everywhere.
+	MaxFailed int `json:"max_failed,omitempty"`
 }
 
 // RecordEntry is a configuration record together with the state of its

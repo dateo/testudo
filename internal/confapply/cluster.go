@@ -15,9 +15,10 @@ import (
 //   - The pending confirmation is cluster state, not a file: it travels in
 //     the same log entry as the record, so whoever leads when the deadline
 //     passes can roll back, and a record without a deadline cannot exist.
-//   - The member that leads when the change is made is its canary. Only it
-//     applies at first. When its stages report healthy the rollout is
-//     opened and the others follow, each through Sync.
+//   - One member is the change's canary: the leader, or the member the
+//     canary policy names. Only it applies at first. When it is healthy
+//     the rollout is opened and the others follow, each through Sync; a
+//     canary that fails takes the change back for everyone.
 //   - Every member reports how applying went. More failures than allowed
 //     roll the change back for everyone.
 
@@ -26,9 +27,9 @@ type Cluster interface {
 	NodeID() string
 	IsLeader() bool
 	// AttachPending makes the next commit carry p and a rollout that
-	// starts with this member as the canary. AttachClear makes it clear
-	// both (the commit is a rollback).
-	AttachPending(p Pending)
+	// starts with canary (a member id) and lets maxFailed members fail.
+	// AttachClear makes it clear both (the commit is a rollback).
+	AttachPending(p Pending, canary string, maxFailed int)
 	AttachClear()
 	// ClearPending ends the confirmation window and the rollout.
 	ClearPending() error
@@ -40,9 +41,33 @@ type Cluster interface {
 	Report(index int64, applyErr error, drift string)
 }
 
+// RolloutView is the state of a rollout.
+type RolloutView struct {
+	Canary    string
+	Open      bool // every member may apply
+	MaxFailed int
+}
+
+// CanaryPolicy picks, for a change, the member that applies it first and
+// how many other members may fail to apply it before it is taken back
+// everywhere. An empty canary is the leader.
+type CanaryPolicy func(st stateT) (canary string, maxFailed int)
+
+// SetCanaryPolicy sets how a change's canary is chosen (nil: the leader,
+// with the failures SetCluster allows).
+func (e *Engine) SetCanaryPolicy(p CanaryPolicy) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.canaryPolicy = p
+}
+
 // ClusterView is the replicated state the engine acts on.
 type ClusterView struct {
 	Pending *Pending
+	// Rollout is the change's rollout while it is not open to everyone.
+	Rollout *RolloutView
+	// Report returns what a member last reported for index or later.
+	Report func(node string, index int64) (ok bool, msg string, found bool)
 	// MayApply reports whether this member may apply the model at index.
 	MayApply func(index int64) bool
 	// Failed lists the members that reported a failure for index or later.
@@ -169,7 +194,25 @@ func (e *Engine) leadLocked(ctx context.Context, c Cluster, view ClusterView) {
 			}
 		})
 	}
-	if failed := view.Failed(e.pending.Index); len(failed) > e.maxFailed {
+	limit := e.maxFailed
+	if r := view.Rollout; r != nil {
+		limit = r.MaxFailed
+		if !r.Open && r.Canary != c.NodeID() && view.Report != nil {
+			// Another member is the canary: its report decides.
+			switch ok, msg, found := view.Report(r.Canary, e.pending.Index); {
+			case found && ok:
+				if err := c.OpenRollout(e.pending.Index); err != nil {
+					_ = e.rollbackLocked(ctx, SystemActor, fmt.Sprintf("the rollout could not be opened: %v", err))
+				}
+				return
+			case found:
+				_ = e.rollbackLocked(ctx, SystemActor, fmt.Sprintf("the canary %s failed: %s", r.Canary, msg))
+				return
+			}
+			return
+		}
+	}
+	if failed := view.Failed(e.pending.Index); len(failed) > limit {
 		_ = e.rollbackLocked(ctx, SystemActor, "applying failed on "+strings.Join(failed, ", "))
 	}
 }

@@ -73,6 +73,9 @@ var (
 	// ErrNothingPending is returned by Confirm and Rollback when no change
 	// is waiting.
 	ErrNothingPending = errors.New("confapply: no change is waiting for confirmation")
+	// ErrCanaryPending means the change has not been tried by its canary
+	// yet; it can be confirmed once the canary is healthy.
+	ErrCanaryPending = errors.New("confapply: the canary has not applied the change yet; confirm once it has")
 )
 
 // StageError says which stage failed in which phase.
@@ -136,10 +139,12 @@ type Engine struct {
 	// member last put into effect, failed the one it last failed at.
 	cluster   Cluster
 	maxFailed int
-	applied   int64
-	failed    int64
-	override  *LocalOverride
-	overFile  string
+	// canaryPolicy chooses a change's canary; nil is the leader.
+	canaryPolicy CanaryPolicy
+	applied      int64
+	failed       int64
+	override     *LocalOverride
+	overFile     string
 	// overrideTold is when the cluster was last told about the override.
 	overrideTold time.Time
 }
@@ -354,9 +359,20 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 	}
 
 	deadline := time.Now().Add(e.window).UTC()
+	canary := ""
 	if e.cluster != nil {
-		// The deadline goes into the same log entry as the record.
-		e.cluster.AttachPending(Pending{Actor: actor, Note: note, Deadline: deadline})
+		limit := e.maxFailed
+		canary = e.cluster.NodeID()
+		if e.canaryPolicy != nil {
+			if c, m := e.canaryPolicy(e.store.Current()); c != "" {
+				canary, limit = c, m
+			} else {
+				limit = m
+			}
+		}
+		// The deadline and the rollout go into the same log entry as the
+		// record.
+		e.cluster.AttachPending(Pending{Actor: actor, Note: note, Deadline: deadline}, canary, limit)
 	}
 	rec, err := e.store.Commit(ctx, actor, note, ops, changeSets...)
 	if err != nil {
@@ -370,6 +386,21 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 		// unconfirmed forever, so do not start applying.
 		_, rerr := e.store.Revert(ctx, SystemActor, rec.Index, "could not record the pending confirmation")
 		return Pending{}, errors.Join(fmt.Errorf("confapply: write marker: %w", err), rerr)
+	}
+	if c := e.cluster; c != nil && canary != "" && canary != c.NodeID() {
+		// Another member tries the change first; this one applies it with
+		// everyone once the canary is healthy (Sync), and takes it back if
+		// the canary fails (leadLocked) or nobody confirms in time.
+		e.pending, e.prev, e.touched = &p, prev, nil
+		e.timer = time.AfterFunc(time.Until(deadline), func() {
+			e.mu.Lock()
+			defer e.mu.Unlock()
+			if e.pending != nil && e.pending.Index == p.Index && e.cluster != nil && e.cluster.IsLeader() {
+				_ = e.rollbackLocked(context.Background(), SystemActor, "not confirmed in time")
+			}
+		})
+		e.notify(Notice{Event: "canary", Index: p.Index, Actor: actor, Reason: "applied first on " + canary})
+		return p, nil
 	}
 	// A stage the change does not touch is left alone: its artifacts are
 	// what it runs already, and a stage that cannot be applied here (no
@@ -428,12 +459,18 @@ func (e *Engine) Confirm(actor string) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if c := e.cluster; c != nil {
-		p := c.View().Pending
+		view := c.View()
+		p := view.Pending
 		if p == nil {
 			return ErrNothingPending
 		}
 		if !c.IsLeader() {
 			return ErrNotLeader
+		}
+		if r := view.Rollout; r != nil && !r.Open && r.Canary != c.NodeID() {
+			// Confirming ends the rollout: the others would apply a change
+			// nobody tried yet.
+			return ErrCanaryPending
 		}
 		if err := c.ClearPending(); err != nil {
 			return err

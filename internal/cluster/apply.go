@@ -23,9 +23,12 @@ var _ confapply.Cluster = (*Applier)(nil)
 func (a *Applier) NodeID() string { return a.Node.ID() }
 func (a *Applier) IsLeader() bool { return a.Node.IsLeader() }
 
-func (a *Applier) AttachPending(p confapply.Pending) {
+func (a *Applier) AttachPending(p confapply.Pending, canary string, maxFailed int) {
+	if canary == "" {
+		canary = a.Node.ID()
+	}
 	a.Node.Attach(&Pending{Actor: p.Actor, Note: p.Note, Deadline: p.Deadline}, true,
-		&Rollout{Canary: a.Node.ID(), Phase: PhaseCanary}, true)
+		&Rollout{Canary: canary, Phase: PhaseCanary, MaxFailed: maxFailed}, true)
 }
 
 func (a *Applier) AttachClear() { a.Node.Attach(nil, true, nil, true) }
@@ -39,7 +42,11 @@ func (a *Applier) ClearPending() error {
 }
 
 func (a *Applier) OpenRollout(index int64) error {
-	c, err := command(CmdRollout, "", &Rollout{Index: index, Canary: a.Node.ID(), Phase: PhaseAll})
+	r := Rollout{Index: index, Canary: a.Node.ID(), Phase: PhaseAll}
+	if cur := a.Node.State().Rollout; cur != nil {
+		r.Canary, r.MaxFailed = cur.Canary, cur.MaxFailed
+	}
+	c, err := command(CmdRollout, "", &r)
 	if err != nil {
 		return err
 	}
@@ -63,6 +70,16 @@ func (a *Applier) View() confapply.ClusterView {
 	}
 	if p := st.Pending; p != nil {
 		v.Pending = &confapply.Pending{Index: p.Index, Actor: p.Actor, Note: p.Note, Deadline: p.Deadline}
+	}
+	if r := st.Rollout; r != nil {
+		v.Rollout = &confapply.RolloutView{Canary: r.Canary, Open: r.Phase == PhaseAll, MaxFailed: r.MaxFailed}
+	}
+	v.Report = func(node string, index int64) (bool, string, bool) {
+		r, ok := st.Results[node]
+		if !ok || r.Index < index {
+			return false, "", false
+		}
+		return r.OK, r.Error, true
 	}
 	return v
 }
