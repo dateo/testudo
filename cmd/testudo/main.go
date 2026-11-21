@@ -86,6 +86,8 @@ func run() error {
 		return cmdCluster(args)
 	case "backup":
 		return cmdBackup(args)
+	case "ha":
+		return cmdHA(args)
 	case "web":
 		return cmdWeb(args)
 	case "discover":
