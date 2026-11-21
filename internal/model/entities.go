@@ -62,6 +62,7 @@ const (
 	KindIntelSource    Kind = "intel_source"
 	KindIPSPolicy      Kind = "ips_policy"
 	KindIPSRuleSource  Kind = "ips_rule_source"
+	KindXDPFilter      Kind = "xdp_filter"
 )
 
 func init() {
@@ -103,6 +104,7 @@ func init() {
 	register("radius-accounting", "RADIUS accounting", "system/lanid", allLevels, func() Entity { return &RADIUSAccounting{} })
 	register("ips-policies", "Intrusion prevention", "firewall/ips", allLevels, func() Entity { return &IPSPolicy{} })
 	register("ips-rule-sources", "IPS rule source", "firewall/ips-rules", globalOny, func() Entity { return &IPSRuleSource{} })
+	register("xdp-filters", "Early drop", "firewall/xdp", allLevels, func() Entity { return &XDPFilter{} })
 	register("intel-sources", "Intelligence source", "firewall/intel", globalOny, func() Entity { return &IntelSource{} })
 	register("tacacs-servers", "TACACS+ server", "system/tacacs", globalOny, func() Entity { return &TACACSServer{} })
 	register("saml-providers", "SAML identity provider", "system/saml", globalOny, func() Entity { return &SAMLProvider{} })
@@ -1063,6 +1065,20 @@ type IPSRuleSource struct {
 }
 
 func (IPSRuleSource) Kind() Kind { return KindIPSRuleSource }
+
+// XDPFilter drops packets from the networks of its aliases in the driver,
+// before the packet filter and connection tracking see them: the first
+// line against floods from hostile networks. It lets everything through
+// again when Testudo stops.
+type XDPFilter struct {
+	Meta       `yaml:",inline"`
+	Enabled    bool         `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Interfaces []string     `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=16,dive,ifname" ui:"label=Interfaces,widget=list,order=10,help=Usually the uplinks"`
+	Mode       string       `json:"mode,omitempty" yaml:"mode,omitempty" validate:"omitempty,oneof=native generic" ui:"label=Mode,widget=select,order=20,help=native: in the driver; generic: after it on any device; empty tries native first"`
+	Aliases    []Ref[Alias] `json:"aliases" yaml:"aliases" validate:"required,min=1,max=32" ui:"label=Drop from,widget=ref-picker,ref=alias,order=30,help=Aliases of addresses and networks: lists and intel selections and URL tables"`
+}
+
+func (XDPFilter) Kind() Kind { return KindXDPFilter }
 
 // SAMLProvider is a SAML 2.0 identity provider the console's login page
 // offers (Entra ID, AD FS, Keycloak, Okta...). Its metadata is kept in
