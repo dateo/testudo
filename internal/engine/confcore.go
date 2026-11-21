@@ -25,6 +25,7 @@ import (
 	"github.com/noahzmr/testudo/internal/hastage"
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/ifstage"
+	"github.com/noahzmr/testudo/internal/ipsecstage"
 	"github.com/noahzmr/testudo/internal/lbhealth"
 	"github.com/noahzmr/testudo/internal/lbstage"
 	"github.com/noahzmr/testudo/internal/model"
@@ -54,7 +55,9 @@ type confCore struct {
 	wg *wgstage.Stage
 	// ifaces configures the node's devices: addresses, DHCP clients, MTU,
 	// link state.
-	ifaces  *ifstage.Stage
+	ifaces *ifstage.Stage
+	// ipsec runs charon and loads the IPsec tunnels into it.
+	ipsec   *ipsecstage.Stage
 	secrets secrets.Store
 	// routing is the routing stage; gateways watches the gateways whose
 	// health decides which routes it renders.
@@ -97,6 +100,9 @@ const (
 	// ifRunDir is where the DHCP clients of interfaces are supervised
 	// from; their own pid and lease files are where the client keeps them.
 	ifRunDir = "/run/testudo-if"
+	// ipsecRunDir holds charon's control socket; under systemd it is the
+	// runtime directory of testudo-ipsec.service.
+	ipsecRunDir = "/run/testudo-ipsec"
 )
 
 // ConfigDir is where the configuration log and the pending-apply marker live.
@@ -137,6 +143,10 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.ifaces.Runner = e.netops
 	}
+	c.ipsec = &ipsecstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "ipsec"), RunDir: ipsecRunDir}
+	if e.netops != nil {
+		c.ipsec.Runner = e.netops
+	}
 	c.wg = &wgstage.Stage{Locate: e.locate, Secrets: c.secrets}
 	if e.netops != nil {
 		c.wg.Runner = e.netops
@@ -168,7 +178,7 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.proxy.Runner = e.netops
 	}
-	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, c.ifaces, c.wg, stage, c.routing, c.ha, c.services, c.proxy)
+	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, c.ifaces, c.wg, stage, c.ipsec, c.routing, c.ha, c.services, c.proxy)
 	if c.err != nil {
 		log.Printf("config: apply engine unavailable: %v", c.err)
 		c.store.Close()
@@ -711,4 +721,12 @@ func (e *Engine) locate(st *confstore.State) (siteID, nodeID string) {
 		}
 	}
 	return "", ""
+}
+
+// IPsecStatus reports the security associations of the node's tunnels.
+func (e *Engine) IPsecStatus() ([]netops.IPsecSA, error) {
+	if e.conf.ipsec == nil {
+		return nil, nil
+	}
+	return e.conf.ipsec.Status()
 }

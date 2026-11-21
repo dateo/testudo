@@ -393,6 +393,29 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		}
 	})
 
+	// IPsec tunnels are route-based: the networks behind the peer are
+	// reached through the tunnel's device, like a site-to-site WireGuard
+	// tunnel's.
+	each(r, model.KindIPsecTunnel, func(t *model.IPsecTunnel) {
+		if !t.Enabled {
+			return
+		}
+		for _, a := range t.RemoteNetworks {
+			_, n, err := net.ParseCIDR(a)
+			if err != nil {
+				continue
+			}
+			if ones, _ := n.Mask.Size(); ones == 0 {
+				continue // a default route through a tunnel is a routing decision
+			}
+			cmd := "ip route"
+			if isV6(a) {
+				cmd = "ipv6 route"
+			}
+			statics = append(statics, fmt.Sprintf("%s %s %s", cmd, n.String(), t.Device))
+		}
+	})
+
 	// A gateway that is monitored through an address beyond itself needs a
 	// host route to that address through the gateway. Otherwise the probe
 	// would follow the default route and report on whichever uplink is

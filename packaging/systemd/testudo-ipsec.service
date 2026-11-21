@@ -1,0 +1,25 @@
+# strongSwan's IKE daemon for Testudo's IPsec tunnels, started and stopped
+# by Testudo while the model has tunnels. The tunnels are loaded over its
+# control socket; it keeps them up while Testudo restarts.
+[Unit]
+Description=IPsec (strongSwan charon) for Testudo
+Documentation=file:///usr/share/doc/testudo/operations.md
+After=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=simple
+Environment=STRONGSWAN_CONF=/var/lib/testudo/ipsec/strongswan.conf
+ExecStart=/usr/lib/ipsec/charon
+Restart=on-failure
+RestartSec=5s
+RuntimeDirectory=testudo-ipsec
+RuntimeDirectoryMode=0700
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_NET_RAW CAP_DAC_OVERRIDE CAP_CHOWN CAP_SETUID CAP_SETGID
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_KEY
+ProtectHome=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectControlGroups=yes
+ProtectKernelModules=yes

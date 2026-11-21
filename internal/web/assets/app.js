@@ -1626,6 +1626,18 @@
     }).join('');
   }
 
+  function renderIPsec(rows) {
+    setHTML(document.getElementById('ipsec-body'), (rows || []).map(x => '<tr>'
+      + '<td>' + escape(x.name) + '</td>'
+      + '<td>' + (x.state === 'ESTABLISHED' ? '<span class="status-pill on">established</span>' : '<span class="status-pill warn">' + escape(x.state ? x.state.toLowerCase() : 'down') + '</span>') + '</td>'
+      + '<td>' + (x.child_up ? 'yes' : 'no') + '</td>'
+      + '<td class="mono">' + escape(x.remote || '-') + '</td>'
+      + '<td>' + (x.established ? escape(x.established) + ' s' : '-') + '</td>'
+      + '<td>' + fmtBytes(x.bytes_in) + '</td>'
+      + '<td>' + fmtBytes(x.bytes_out) + '</td>'
+      + '</tr>').join('') || '<tr><td colspan="7" class="muted">no IPsec tunnel on this node</td></tr>');
+  }
+
   function renderLogExports(rows) {
     setHTML(document.getElementById('logx-body'), (rows || []).map(x => '<tr>'
       + '<td>' + escape(x.name) + '</td>'
@@ -2388,7 +2400,7 @@
     routes:    s => { renderRoutes(s.routes); renderWatcher(s.watcher); },
     firewall:  s => { renderFirewall(s.model_rules, s.firewall, s.firewall_rules); renderFirewallLog(s.firewall_log); },
     nat:       s => { renderNAT(s.model_nat); renderConntrack(s.conntrack, s.thresholds && s.thresholds.allow_netops_write); },
-    wireguard: s => renderWireGuard(s.wireguard),
+    wireguard: s => { renderWireGuard(s.wireguard); renderIPsec(s.ipsec); },
     tcpdump:   s => renderTCPDump(s.tcpdump),
     alerts:    s => renderAlerts(s.anomalies),
     health:    s => renderHealth(s.subsystems, s.audit, s.privsep),

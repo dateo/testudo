@@ -411,6 +411,15 @@
 
     <!-- WIREGUARD ----------------------------------------------------- -->
     <section data-pane="wireguard" class="pane" role="tabpanel" aria-label="WireGuard">
+      <div class="card">
+        <h2>IPsec tunnels <span class="muted">· IKEv2, route-based · set up under IPsec above</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tunnel</th><th>IKE</th><th>Tunnel up</th><th>Peer</th><th>Up for</th><th>In</th><th>Out</th></tr></thead>
+            <tbody id="ipsec-body"></tbody>
+          </table>
+        </div>
+      </div>
       <div class="card kpi-card">
         <h2>WireGuard stats</h2>
         <div class="kpi-strip" id="wg-stats"></div>

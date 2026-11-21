@@ -321,6 +321,11 @@ func renderLinks(st *confstore.State, site, node string) ([]netops.LinkSpec, []P
 			out = append(out, netops.LinkSpec{Name: b.Device, Kind: "bridge", Members: b.Ports, STP: b.STP, VLANFiltering: b.VLANFiltering})
 		}
 	})
+	each(model.KindIPsecTunnel, func(e model.Entity) {
+		if t := e.(*model.IPsecTunnel); t.Enabled {
+			out = append(out, netops.LinkSpec{Name: t.Device, Kind: "xfrm", IfID: uint32(t.InterfaceID)})
+		}
+	})
 	each(model.KindPPPoE, func(e model.Entity) {
 		if p := e.(*model.PPPoE); p.Enabled {
 			sessions = append(sessions, PPPoE{Device: p.Device, Parent: p.Parent, Username: p.Username, Password: p.Password,

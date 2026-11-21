@@ -244,6 +244,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		if chain == "input" {
 			c.Rules = append(serviceInput(svc.Open), c.Rules...)
 			c.Rules = append(r.dhcpv6ClientInput(), c.Rules...)
+			c.Rules = append(r.ipsecInput(), c.Rules...)
 		}
 		if chain != "output" {
 			for _, id := range zoneIDs {
@@ -1172,4 +1173,29 @@ func (r *renderer) dhcpv6ClientInput() []string {
 	sort.Strings(devs)
 	return []string{fmt.Sprintf("iifname { %s } ip6 saddr fe80::/10 udp sport 547 udp dport 546 counter accept comment \"dhcpv6 client\"",
 		strings.Join(devs, ", "))}
+}
+
+// ipsecInput lets IKE (UDP 500 and 4500, NAT traversal) and ESP in from
+// the peers of the node's IPsec tunnels; from anyone for a tunnel that only
+// answers, or names its peer by host name. What comes out of a tunnel
+// arrives on its device and meets the zone that device is in.
+func (r *renderer) ipsecInput() []string {
+	var out []string
+	for _, t := range effective[*model.IPsecTunnel](r, model.KindIPsecTunnel) {
+		if !t.Enabled {
+			continue
+		}
+		from := ""
+		if ip := net.ParseIP(t.RemoteAddress); ip != nil {
+			fam := "ip"
+			if ip.To4() == nil {
+				fam = "ip6"
+			}
+			from = fam + " saddr " + ip.String() + " "
+		}
+		out = append(out,
+			fmt.Sprintf("%sudp dport { 500, 4500 } counter accept comment %s", from, quote("ipsec: "+t.Name)),
+			fmt.Sprintf("%smeta l4proto esp counter accept comment %s", from, quote("ipsec: "+t.Name)))
+	}
+	return out
 }

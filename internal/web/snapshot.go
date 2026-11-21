@@ -40,6 +40,8 @@ type snapshot struct {
 	ModelNAT   []engine.RuleView `json:"model_nat"`
 	// FirewallLog are the latest packets logging rules matched.
 	FirewallLog []engine.FirewallLogEntry `json:"firewall_log"`
+	// IPsec is the state of the node's IPsec tunnels.
+	IPsec []netops.IPsecSA `json:"ipsec"`
 	// LogExports are the collectors this node sends records to.
 	LogExports    []logexport.Status   `json:"log_exports"`
 	WireGuard     []wgDeviceView       `json:"wireguard"`
@@ -980,6 +982,7 @@ func (s *Server) buildSnapshot() snapshot {
 		snap.FirewallLog = eng.FirewallLog(50)
 	}
 	snap.LogExports = eng.LogExportStatus()
+	snap.IPsec, _ = eng.IPsecStatus()
 
 	// WireGuard devices/peers from the collector's enriched snapshot (public
 	// material only). Absent block = no WG device or state unreadable.
