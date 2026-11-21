@@ -98,6 +98,14 @@ func Isolate(t *testing.T) bool {
 		}
 		t.Fatalf("namespaced test failed: %v\n%s", err, s)
 	}
+	if testing.Verbose() {
+		// The child's own log lines (timings of the scale tests, say).
+		for _, line := range strings.Split(s, "\n") {
+			if l := strings.TrimSpace(line); strings.Contains(l, "_test.go:") {
+				t.Log(l)
+			}
+		}
+	}
 	if !strings.Contains(s, "--- PASS: "+t.Name()) {
 		t.Fatalf("namespaced test did not report PASS:\n%s", s)
 	}
