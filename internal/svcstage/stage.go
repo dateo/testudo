@@ -38,6 +38,9 @@ type Stage struct {
 	// configuration, which daemons that drop privileges read again on a
 	// reload, pid files and control sockets.
 	Dir, RunDir, HooksDir string
+	// Blocked returns the domains the intelligence records list in the
+	// categories, for the resolver's filtering; nil blocks nothing.
+	Blocked func(categories []string, minConfidence int) []string
 
 	mu      sync.Mutex
 	applied *svcrender.Result
@@ -93,9 +96,16 @@ func (s *Stage) Check(ctx context.Context, raw []byte) error {
 		return err
 	}
 	defer os.RemoveAll(tmp)
-	// Unbound's check opens the include file.
+	// Unbound's check opens the include file and the filtering's zone.
 	if err := s.ensureLeaseNames(); err != nil {
 		return err
+	}
+	if res.Block != nil {
+		if _, err := os.Stat(filepath.Join(s.RunDir, svcrender.Blocklist)); err != nil {
+			if _, err := s.writeBlocklist(res.Block); err != nil {
+				return err
+			}
+		}
 	}
 	for _, d := range res.Daemons {
 		state, err := s.Runner.DaemonState(d, s.RunDir)
@@ -254,6 +264,12 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 			return err
 		}
 	}
+	zone := false
+	if res.Block != nil {
+		if zone, err = s.writeBlocklist(res.Block); err != nil {
+			return err
+		}
+	}
 	// Stop what is no longer wanted, last started first.
 	for i := len(svcrender.AllDaemons) - 1; i >= 0; i-- {
 		d := svcrender.AllDaemons[i]
@@ -277,6 +293,16 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 		}
 		if err := s.Runner.DaemonControl(s.req(d, mode, res)); err != nil {
 			return err
+		}
+		if d == svcrender.DaemonUnbound && zone && mode == netops.DaemonEnsure {
+			// Running already with the same configuration: only the
+			// filtering's names changed.
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			err := unboundControl(ctx, s.RunDir, "auth_zone_reload "+svcrender.BlocklistZone)
+			cancel()
+			if err != nil {
+				return err
+			}
 		}
 	}
 	s.applied = &res

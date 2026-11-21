@@ -250,11 +250,16 @@ func (n *Names) writeFile(want map[string][]string) error {
 	return os.Rename(p+".tmp", p)
 }
 
-// control sends one command to Unbound's control socket (the plain
-// protocol unbound-control speaks without certificates).
+// control sends one command to Unbound's control socket.
 func (n *Names) control(ctx context.Context, command string) error {
+	return unboundControl(ctx, n.RunDir, command)
+}
+
+// unboundControl sends one command to Unbound's control socket (the plain
+// protocol unbound-control speaks without certificates).
+func unboundControl(ctx context.Context, runDir, command string) error {
 	var d net.Dialer
-	conn, err := d.DialContext(ctx, "unix", filepath.Join(n.RunDir, svcrender.UnboundCtl))
+	conn, err := d.DialContext(ctx, "unix", filepath.Join(runDir, svcrender.UnboundCtl))
 	if err != nil {
 		return err
 	}
