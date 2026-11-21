@@ -3995,6 +3995,230 @@
           "site"
         ]
       },
+      "IPsecTunnel": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "device": {
+            "description": "The tunnel's device such as ipsec0",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "title": "Device",
+            "type": "string",
+            "x-rule": "ifname"
+          },
+          "dpd_delay": {
+            "description": "Empty is 30s",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "Dead peer detection",
+            "type": "string",
+            "x-rule": "duration"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "esp_proposals": {
+            "description": "Empty is aes256gcm16-ecp384 and aes256-sha256-modp2048",
+            "items": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "ESP proposals",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "ike_proposals": {
+            "description": "Empty is aes256gcm16-prfsha384-ecp384 and aes256-sha256-modp2048",
+            "items": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "IKE proposals",
+            "type": "array"
+          },
+          "interface_id": {
+            "description": "Unique per node; ties the tunnel to its device",
+            "maximum": 65535,
+            "minimum": 1,
+            "title": "Interface ID",
+            "type": "integer"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "local_address": {
+            "description": "Empty uses the address the route to the peer leaves from",
+            "format": "ip",
+            "title": "Local address",
+            "type": "string"
+          },
+          "local_id": {
+            "description": "Empty is the local address",
+            "maxLength": 255,
+            "title": "Local identity",
+            "type": "string"
+          },
+          "local_networks": {
+            "description": "Empty is everything (0.0.0.0/0 and ::/0)",
+            "items": {
+              "format": "cidr",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Local networks",
+            "type": "array"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "global, site:<uuid> or node:<uuid>",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "psk": {
+            "description": "At least 20 characters",
+            "format": "password",
+            "maxLength": 256,
+            "minLength": 20,
+            "title": "Pre-shared key",
+            "type": "string",
+            "x-secret": true
+          },
+          "remote_address": {
+            "description": "Address or host name; empty only answers a peer that connects",
+            "maxLength": 253,
+            "title": "Peer address",
+            "type": "string"
+          },
+          "remote_id": {
+            "description": "Empty is the peer address",
+            "maxLength": 255,
+            "title": "Peer identity",
+            "type": "string"
+          },
+          "remote_networks": {
+            "description": "Routed through the tunnel",
+            "items": {
+              "format": "cidr",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Remote networks",
+            "type": "array"
+          },
+          "scope": {
+            "description": "global or one site or one node",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "start_action": {
+            "description": "start brings it up at once; trap on the first packet; none waits for the peer",
+            "enum": [
+              "start",
+              "trap",
+              "none"
+            ],
+            "title": "Start",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "device",
+          "id",
+          "interface_id",
+          "name",
+          "psk",
+          "remote_networks",
+          "scope"
+        ],
+        "type": "object",
+        "x-kind": "ipsec_tunnel",
+        "x-menu": "vpn/ipsec",
+        "x-scopes": [
+          "node"
+        ]
+      },
       "Interface": {
         "additionalProperties": false,
         "properties": {
@@ -15405,6 +15629,278 @@
         "summary": "List the objects that reference this Interface",
         "tags": [
           "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/ipsec-tunnels": {
+      "get": {
+        "operationId": "list_ipsec_tunnel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IPsecTunnel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List IPsec tunnel objects",
+        "tags": [
+          "vpn"
+        ]
+      },
+      "post": {
+        "operationId": "create_ipsec_tunnel",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IPsecTunnel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IPsecTunnel"
+                }
+              }
+            },
+            "description": "IPsec tunnel",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a IPsec tunnel",
+        "tags": [
+          "vpn"
+        ]
+      }
+    },
+    "/api/v1/ipsec-tunnels/{id}": {
+      "delete": {
+        "operationId": "delete_ipsec_tunnel",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a IPsec tunnel",
+        "tags": [
+          "vpn"
+        ]
+      },
+      "get": {
+        "operationId": "get_ipsec_tunnel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IPsecTunnel"
+                }
+              }
+            },
+            "description": "IPsec tunnel",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a IPsec tunnel",
+        "tags": [
+          "vpn"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_ipsec_tunnel",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IPsecTunnel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IPsecTunnel"
+                }
+              }
+            },
+            "description": "IPsec tunnel",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a IPsec tunnel",
+        "tags": [
+          "vpn"
+        ]
+      }
+    },
+    "/api/v1/ipsec-tunnels/{id}/effective": {
+      "get": {
+        "operationId": "effective_ipsec_tunnel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/IPsecTunnel"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The IPsec tunnel as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "vpn"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/ipsec-tunnels/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_ipsec_tunnel",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this IPsec tunnel",
+        "tags": [
+          "vpn"
         ]
       },
       "parameters": [

@@ -53,6 +53,7 @@ const (
 	KindLogExport      Kind = "log_export"
 	KindSNMPUser       Kind = "snmp_user"
 	KindSNMPAgent      Kind = "snmp_agent"
+	KindIPsecTunnel    Kind = "ipsec_tunnel"
 )
 
 func init() {
@@ -62,6 +63,7 @@ func init() {
 	register("vlans", "VLAN", "interfaces/vlans", nodeOnly, func() Entity { return &VLAN{} })
 	register("pppoe", "PPPoE link", "interfaces/pppoe", nodeOnly, func() Entity { return &PPPoE{} })
 	register("dhcpv6-clients", "DHCPv6 client", "interfaces/dhcpv6", nodeOnly, func() Entity { return &DHCPv6Client{} })
+	register("ipsec-tunnels", "IPsec tunnel", "vpn/ipsec", nodeOnly, func() Entity { return &IPsecTunnel{} })
 	register("zones", "Zone", "firewall/zones", allLevels, func() Entity { return &Zone{} })
 	register("aliases", "Alias", "firewall/aliases", allLevels, func() Entity { return &Alias{} })
 	register("filter-rules", "Filter rule", "firewall/rules", allLevels, func() Entity { return &FilterRule{} })
@@ -907,3 +909,27 @@ type SNMPAgent struct {
 }
 
 func (SNMPAgent) Kind() Kind { return KindSNMPAgent }
+
+// IPsecTunnel is a route-based IKEv2 site-to-site tunnel to another
+// firewall, a cloud VPN gateway or a partner. Its traffic goes through an
+// XFRM device of its own, which an interface of the model puts in a zone;
+// the networks behind the peer are routed through that device.
+type IPsecTunnel struct {
+	Meta           `yaml:",inline"`
+	Enabled        bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Device         string   `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=The tunnel's device such as ipsec0"`
+	InterfaceID    int      `json:"interface_id" yaml:"interface_id" validate:"required,min=1,max=65535" ui:"label=Interface ID,order=15,help=Unique per node; ties the tunnel to its device"`
+	LocalAddress   string   `json:"local_address,omitempty" yaml:"local_address,omitempty" validate:"omitempty,ip" ui:"label=Local address,order=20,help=Empty uses the address the route to the peer leaves from"`
+	RemoteAddress  string   `json:"remote_address,omitempty" yaml:"remote_address,omitempty" validate:"omitempty,max=253" ui:"label=Peer address,order=30,help=Address or host name; empty only answers a peer that connects"`
+	LocalID        string   `json:"local_id,omitempty" yaml:"local_id,omitempty" validate:"max=255" ui:"label=Local identity,order=40,help=Empty is the local address"`
+	RemoteID       string   `json:"remote_id,omitempty" yaml:"remote_id,omitempty" validate:"max=255" ui:"label=Peer identity,order=50,help=Empty is the peer address"`
+	PSK            string   `json:"psk" yaml:"psk" validate:"required,min=20,max=256" ui:"label=Pre-shared key,widget=password,order=60,help=At least 20 characters" secret:"true"`
+	LocalNetworks  []string `json:"local_networks,omitempty" yaml:"local_networks,omitempty" validate:"max=32,dive,cidr" ui:"label=Local networks,widget=list,order=70,help=Empty is everything (0.0.0.0/0 and ::/0)"`
+	RemoteNetworks []string `json:"remote_networks" yaml:"remote_networks" validate:"required,min=1,max=32,dive,cidr" ui:"label=Remote networks,widget=list,order=80,help=Routed through the tunnel"`
+	IKEProposals   []string `json:"ike_proposals,omitempty" yaml:"ike_proposals,omitempty" validate:"max=8,dive,max=128" ui:"label=IKE proposals,widget=list,order=90,help=Empty is aes256gcm16-prfsha384-ecp384 and aes256-sha256-modp2048"`
+	ESPProposals   []string `json:"esp_proposals,omitempty" yaml:"esp_proposals,omitempty" validate:"max=8,dive,max=128" ui:"label=ESP proposals,widget=list,order=100,help=Empty is aes256gcm16-ecp384 and aes256-sha256-modp2048"`
+	StartAction    string   `json:"start_action,omitempty" yaml:"start_action,omitempty" validate:"omitempty,oneof=start trap none" ui:"label=Start,widget=select,order=110,help=start brings it up at once; trap on the first packet; none waits for the peer"`
+	DPDDelay       string   `json:"dpd_delay,omitempty" yaml:"dpd_delay,omitempty" validate:"omitempty,duration" ui:"label=Dead peer detection,order=120,help=Empty is 30s"`
+}
+
+func (IPsecTunnel) Kind() Kind { return KindIPsecTunnel }
