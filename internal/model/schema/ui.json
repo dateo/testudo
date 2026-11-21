@@ -1586,13 +1586,15 @@
           "type": "string",
           "widget": "select",
           "order": 10,
+          "help": "identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers)",
           "required": true,
           "enum": [
             "host",
             "network",
             "port",
             "url_table",
-            "geoip"
+            "geoip",
+            "identity"
           ]
         },
         {
@@ -1601,7 +1603,7 @@
           "type": "string",
           "widget": "list",
           "order": 20,
-          "help": "Addresses or networks or port ranges or ISO country codes depending on type",
+          "help": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>",
           "list": true
         },
         {
@@ -6916,6 +6918,203 @@
           "enum": [
             "Filter-Id",
             "Class"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        }
+      ]
+    },
+    {
+      "kind": "radius_accounting",
+      "plural": "radius-accounting",
+      "title": "RADIUS accounting",
+      "menu": "system/lanid",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "listen",
+          "label": "Listen on",
+          "type": "string",
+          "order": 10,
+          "help": "Empty is :1813",
+          "rules": [
+            "hostport"
+          ]
+        },
+        {
+          "name": "clients",
+          "label": "Clients",
+          "type": "string",
+          "widget": "list",
+          "order": 20,
+          "help": "Networks of the switches and access points that report",
+          "required": true,
+          "list": true
+        },
+        {
+          "name": "secret",
+          "label": "Shared secret",
+          "type": "string",
+          "widget": "password",
+          "order": 30,
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "group_attribute",
+          "label": "Group attribute",
+          "type": "string",
+          "widget": "select",
+          "order": 40,
+          "help": "Where a report carries the user's groups",
+          "enum": [
+            "Class",
+            "Filter-Id"
+          ]
+        },
+        {
+          "name": "directory",
+          "label": "Group lookup",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "ldap_directory",
+          "order": 50,
+          "help": "A directory that finds the groups of users whose report carries none"
+        },
+        {
+          "name": "session_timeout",
+          "label": "Session timeout",
+          "type": "string",
+          "order": 60,
+          "help": "How long a session lives without an update; empty is 12h",
+          "rules": [
+            "duration"
           ]
         },
         {

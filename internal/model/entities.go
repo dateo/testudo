@@ -57,6 +57,7 @@ const (
 	KindLDAPDirectory  Kind = "ldap_directory"
 	KindRADIUSServer   Kind = "radius_server"
 	KindSAMLProvider   Kind = "saml_provider"
+	KindRADIUSAcct     Kind = "radius_accounting"
 )
 
 func init() {
@@ -95,6 +96,7 @@ func init() {
 	register("oidc-providers", "OIDC provider", "system/oidc", globalOny, func() Entity { return &OIDCProvider{} })
 	register("ldap-directories", "LDAP directory", "system/ldap", globalOny, func() Entity { return &LDAPDirectory{} })
 	register("radius-servers", "RADIUS server", "system/radius", globalOny, func() Entity { return &RADIUSServer{} })
+	register("radius-accounting", "RADIUS accounting", "system/lanid", allLevels, func() Entity { return &RADIUSAccounting{} })
 	register("saml-providers", "SAML identity provider", "system/saml", globalOny, func() Entity { return &SAMLProvider{} })
 	register("api-tokens", "API token", "system/tokens", globalOny, func() Entity { return &APIToken{} })
 	register("fabrics", "Fabric", "cluster/fabric", globalOny, func() Entity { return &Fabric{} })
@@ -141,12 +143,12 @@ type Zone struct {
 
 func (Zone) Kind() Kind { return KindZone }
 
-// Alias is a named set of hosts, networks or ports, or a set loaded from a
-// URL or a GeoIP database.
+// Alias is a named set of hosts, networks or ports, or a set filled at run
+// time: from a URL, a GeoIP database, or the addresses of users and groups.
 type Alias struct {
 	Meta    `yaml:",inline"`
-	Type    string       `json:"type" yaml:"type" validate:"required,oneof=host network port url_table geoip" ui:"label=Type,widget=select,order=10"`
-	Entries []string     `json:"entries,omitempty" yaml:"entries,omitempty" validate:"max=65536,dive,required,max=64" ui:"label=Entries,widget=list,order=20,help=Addresses or networks or port ranges or ISO country codes depending on type"`
+	Type    string       `json:"type" yaml:"type" validate:"required,oneof=host network port url_table geoip identity" ui:"label=Type,widget=select,order=10,help=identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers)"`
+	Entries []string     `json:"entries,omitempty" yaml:"entries,omitempty" validate:"max=65536,dive,required,max=64" ui:"label=Entries,widget=list,order=20,help=Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>"`
 	Members []Ref[Alias] `json:"members,omitempty" yaml:"members,omitempty" validate:"max=64" ui:"label=Nested aliases,widget=ref-picker,ref=alias,order=30"`
 	URL     string       `json:"url,omitempty" yaml:"url,omitempty" validate:"required_if=Type url_table,omitempty,url" ui:"label=URL,order=40"`
 	Refresh string       `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh interval,order=50,help=For example 1h"`
@@ -993,3 +995,20 @@ type SAMLProvider struct {
 }
 
 func (SAMLProvider) Kind() Kind { return KindSAMLProvider }
+
+// RADIUSAccounting takes RADIUS accounting from switches and access points
+// that authenticate users (802.1X) and from VPN concentrators: who is
+// behind which address. Identity aliases turn that into addresses for the
+// packet filter.
+type RADIUSAccounting struct {
+	Meta           `yaml:",inline"`
+	Enabled        bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Listen         string             `json:"listen,omitempty" yaml:"listen,omitempty" validate:"omitempty,hostport" ui:"label=Listen on,order=10,help=Empty is :1813"`
+	Clients        []string           `json:"clients" yaml:"clients" validate:"required,min=1,max=64,dive,cidr" ui:"label=Clients,widget=list,order=20,help=Networks of the switches and access points that report"`
+	Secret         string             `json:"secret" yaml:"secret" validate:"required,min=8,max=128" ui:"label=Shared secret,widget=password,order=30" secret:"true"`
+	GroupAttribute string             `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"omitempty,oneof=Class Filter-Id" ui:"label=Group attribute,widget=select,order=40,help=Where a report carries the user's groups"`
+	Directory      Ref[LDAPDirectory] `json:"directory,omitzero" yaml:"directory,omitempty" validate:"-" ui:"label=Group lookup,widget=ref-picker,ref=ldap_directory,order=50,help=A directory that finds the groups of users whose report carries none"`
+	SessionTimeout string             `json:"session_timeout,omitempty" yaml:"session_timeout,omitempty" validate:"omitempty,duration" ui:"label=Session timeout,order=60,help=How long a session lives without an update; empty is 12h"`
+}
+
+func (RADIUSAccounting) Kind() Kind { return KindRADIUSAcct }
