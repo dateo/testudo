@@ -124,3 +124,36 @@ func TestNodesOutsideAPairRenderNothing(t *testing.T) {
 		t.Fatalf("disabled pair: %+v %v", res, err)
 	}
 }
+
+// TestFencing: with witnesses or the cluster check, every instance tracks a
+// fence script that runs the node's fence command with the pair's terms.
+func TestFencing(t *testing.T) {
+	p := pair()
+	p.Witnesses = []string{"192.0.2.254", "2001:db8::1"}
+	p.FenceOnCluster = true
+	st := state(t, p)
+	opt := Options{SiteID: id(1), NodeID: id(2), Dir: "/d", RunDir: "/r", Fence: []string{"/usr/bin/testudo", "ha", "fence", "--storage", "/var/lib/testudo"}}
+	res, err := Render(st, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Files[FenceScript]; !strings.Contains(got, "exec /usr/bin/testudo ha fence --storage /var/lib/testudo --witness 192.0.2.254 --witness 2001:db8::1 --cluster\n") {
+		t.Errorf("fence script:\n%s", got)
+	}
+	k := res.Files[KeepalivedConf]
+	if !strings.Contains(k, "vrrp_script fence {\n  script \"/d/fence.sh\"") || strings.Count(k, "track_script {\n    fence\n  }") != len(p.Instances) {
+		t.Errorf("keepalived.conf:\n%s", k)
+	}
+	// Without a fence command of its own a node runs the packaged one.
+	opt.Fence = nil
+	if res, err := Render(st, opt); err != nil || !strings.Contains(res.Files[FenceScript], "exec /usr/bin/testudo ha fence --storage /var/lib/testudo --witness") {
+		t.Errorf("default fence: %v\n%s", err, res.Files[FenceScript])
+	}
+	// Without witnesses and the check nothing is tracked.
+	if res, _ := Render(state(t, pair()), Options{SiteID: id(1), NodeID: id(2), Dir: "/d", RunDir: "/r"}); strings.Contains(res.Files[KeepalivedConf], "track_script") {
+		t.Error("an unfenced pair tracks a script")
+	}
+	if q := shellQuote("it's"); q != `'it'\''s'` {
+		t.Errorf("quote %s", q)
+	}
+}

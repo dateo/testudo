@@ -24,7 +24,14 @@ type Options struct {
 	// pid files, the lock and conntrackd's control socket; its path has to
 	// be short (a UNIX socket path has at most 107 characters).
 	Dir, RunDir string
+	// Fence is the command that tells whether this node may hold the
+	// virtual addresses (testudo ha fence --storage DIR); the pair's
+	// witnesses and cluster check are added to it. Empty is DefaultFence.
+	Fence []string
 }
+
+// DefaultFence is the packaged fence command.
+var DefaultFence = []string{"/usr/bin/testudo", "ha", "fence", "--storage", "/var/lib/testudo"}
 
 // File names in Dir.
 const (
@@ -32,6 +39,7 @@ const (
 	ConntrackdConf = "conntrackd.conf"
 	MasterScript   = "become-active.sh"
 	BackupScript   = "become-standby.sh"
+	FenceScript    = "fence.sh"
 	SyncPort       = 3780
 )
 
@@ -124,12 +132,38 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	}
 	fmt.Fprintf(&k, "  }\n  notify_master %q\n  notify_backup %q\n  notify_fault %q\n}\n",
 		filepath.Join(opt.Dir, MasterScript), filepath.Join(opt.Dir, BackupScript), filepath.Join(opt.Dir, BackupScript))
+	fence := len(pair.Witnesses) > 0 || pair.FenceOnCluster
+	if fence {
+		args := append([]string(nil), opt.Fence...)
+		if len(args) == 0 {
+			args = DefaultFence
+		}
+		for _, w := range pair.Witnesses {
+			args = append(args, "--witness", w)
+		}
+		if pair.FenceOnCluster {
+			args = append(args, "--cluster")
+		}
+		quoted := make([]string, len(args))
+		for i, a := range args {
+			quoted[i] = shellQuote(a)
+		}
+		res.Files[FenceScript] = "#!/bin/sh\n# Written by testudo for HA pair " + pair.Name + ": exits 0 while this node may hold the addresses.\nexec " +
+			strings.Join(quoted, " ") + "\n"
+		// Two failed checks in a row put the instances in FAULT: the
+		// addresses go to the partner. Three good ones bring the node back.
+		fmt.Fprintf(&k, "vrrp_script fence {\n  script %q\n  interval 2\n  timeout 4\n  fall 2\n  rise 3\n}\n",
+			filepath.Join(opt.Dir, FenceScript))
+	}
 	seen := map[string]bool{}
 	for i, in := range insts {
 		fmt.Fprintf(&k, "vrrp_instance %s {\n  state BACKUP\n  interface %s\n  virtual_router_id %d\n  priority %d\n  advert_int %.2f\n",
 			names[i], in.Interface, in.VRID, priority, float64(advert)/1000)
 		if !pair.Preempt {
 			k.WriteString("  nopreempt\n")
+		}
+		if fence {
+			k.WriteString("  track_script {\n    fence\n  }\n")
 		}
 		k.WriteString("  virtual_ipaddress {\n")
 		for _, ip := range in.VirtualIPs {
@@ -177,4 +211,12 @@ func word(s string) string {
 		}
 		return '_'
 	}, s)
+}
+
+// shellQuote quotes a word for sh.
+func shellQuote(s string) string {
+	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./:=@") == "" {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
