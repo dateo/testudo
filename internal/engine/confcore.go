@@ -640,6 +640,10 @@ func (e *Engine) routingRuntime() map[string]any {
 func (e *Engine) aliasFeedLoop(ctx context.Context) {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
+	// dirty: content changed that the loaded ruleset does not have yet; it
+	// is loaded once no change waits for its confirmation.
+	dirty := false
+	var retry <-chan time.Time
 	for {
 		st := e.conf.store.Current()
 		var aliases []*model.Alias
@@ -647,15 +651,22 @@ func (e *Engine) aliasFeedLoop(ctx context.Context) {
 			aliases = append(aliases, a.(*model.Alias))
 		}
 		if e.conf.feed.Refresh(ctx, aliases, time.Now()) {
-			if _, pending := e.conf.apply.Pending(); !pending {
+			dirty = true
+		}
+		if dirty {
+			if _, pending := e.conf.apply.Pending(); pending {
+				retry = time.After(2 * time.Second)
+			} else {
 				if err := e.fwNft.Refresh(st); err != nil {
 					log.Printf("config: reload after alias refresh: %v", err)
 				}
+				dirty, retry = false, nil
 			}
 		}
 		select {
 		case <-ctx.Done():
 			return
+		case <-retry:
 		case <-tick.C:
 		}
 	}
