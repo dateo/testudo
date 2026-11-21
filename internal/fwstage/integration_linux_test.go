@@ -145,7 +145,7 @@ func TestRulesetOnARealKernel(t *testing.T) {
 
 	stage := &Stage{Runner: nw, ProtectedTCPPorts: []int{22}, Locate: func(*confstore.State) (string, string) { return id(siteN), id(nodeN) }}
 	blocklist := []string{}
-	stage.Elements = func() map[string][]string { return map[string][]string{id(33): blocklist} }
+	stage.Elements = func(*confstore.State) map[string][]string { return map[string][]string{id(33): blocklist} }
 	store, err := confstore.Open(filepath.Join(dir, "config"))
 	if err != nil {
 		t.Fatal(err)

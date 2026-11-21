@@ -26,6 +26,7 @@ import (
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/ifstage"
 	"github.com/noahzmr/testudo/internal/ipsecstage"
+	"github.com/noahzmr/testudo/internal/lanid"
 	"github.com/noahzmr/testudo/internal/lbhealth"
 	"github.com/noahzmr/testudo/internal/lbstage"
 	"github.com/noahzmr/testudo/internal/model"
@@ -121,7 +122,8 @@ func (e *Engine) openConfig() {
 	c.feed = aliasfeed.New(filepath.Join(dir, "alias-cache.json"))
 	c.feed.GeoDBDir = func() string { return e.settings.Snapshot().MaxMindDBDir }
 	c.backends = &lbhealth.Monitor{}
-	e.fwNft.Locate, e.fwNft.Elements, e.fwNft.BackendDown = e.locate, c.feed.Snapshot, c.backends.Down
+	e.lan.m = lanid.New(filepath.Join(dir, "lanid.json"))
+	e.fwNft.Locate, e.fwNft.Elements, e.fwNft.BackendDown = e.locate, e.runtimeElements, c.backends.Down
 	var stage confapply.Stage = e.fwNft
 	// WireGuard devices come first: the packet filter names them and the
 	// routing daemon routes through them.
@@ -260,6 +262,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.migrateSettings(ctx)
 	e.syncSettings(ctx)
 	e.startLogExport(ctx)
+	e.startLANIdentity(ctx)
 	go e.grantLoop(ctx)
 	if e.fwNft != nil {
 		go e.aliasFeedLoop(ctx)

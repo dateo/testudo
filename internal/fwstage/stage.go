@@ -37,7 +37,7 @@ type Stage struct {
 	// Locate finds this node in the model; nil means only global objects.
 	Locate func(*confstore.State) (siteID, nodeID string)
 	// Elements returns the current content of run-time aliases by alias id.
-	Elements func() map[string][]string
+	Elements func(*confstore.State) map[string][]string
 	// BackendDown returns the backends of kernel-mode load balancing that
 	// failed their health check.
 	BackendDown func() map[string]bool
@@ -62,7 +62,7 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 		opt.SiteID, opt.NodeID = s.Locate(st)
 	}
 	if s.Elements != nil {
-		opt.Elements = s.Elements()
+		opt.Elements = s.Elements(st)
 	}
 	if s.BackendDown != nil {
 		opt.BackendDown = s.BackendDown()

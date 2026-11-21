@@ -613,9 +613,12 @@ func (r *renderer) aliasContent(a *model.Alias, seen map[string]bool) (v4, v6, p
 	return
 }
 
-// dynamic reports whether an alias is filled at run time (URL table, GeoIP)
-// and therefore has to stay a named set that rules reference.
-func dynamic(a *model.Alias) bool { return a.Type == "url_table" || a.Type == "geoip" }
+// dynamic reports whether an alias is filled at run time (URL table, GeoIP,
+// the addresses of users) and therefore has to stay a named set that rules
+// reference.
+func dynamic(a *model.Alias) bool {
+	return a.Type == "url_table" || a.Type == "geoip" || a.Type == "identity"
+}
 
 func uniq(in []string) []string {
 	sort.Strings(in)

@@ -40,6 +40,8 @@ type Engine struct {
 	fwlog fwLog
 	// logx runs the log exports.
 	logx logExports
+	// lan knows who is behind the LAN's addresses.
+	lan lanIdentity
 	// l3 dedupes neighbour/conntrack persistence (snapshot goroutine only).
 	l3 l3Persist
 	// wifiPersist thins WiFi metric samples (metrics consumer goroutine only).

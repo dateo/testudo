@@ -52,6 +52,12 @@ func (e *Engine) attrLoop(ctx context.Context) {
 	defer tick.Stop()
 	for {
 		in := flowattr.Input{Access: access.Read(time.Now()), LocalIPs: localIPs(), Now: time.Now()}
+		if e.lan.m != nil {
+			in.Users = map[string]string{}
+			for _, u := range e.lan.m.List() {
+				in.Users[u.Address] = u.User
+			}
+		}
 		if e.conf.store != nil {
 			in.State = e.conf.store.Current()
 			in.SiteID, in.NodeID = e.locate(in.State)

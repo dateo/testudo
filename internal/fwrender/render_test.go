@@ -390,3 +390,30 @@ func TestServicesOpenTheirInterfacesOnly(t *testing.T) {
 		t.Log(out)
 	}
 }
+
+// An identity alias is a named set the run-time content fills: the
+// addresses its users are behind now, which change without a model change.
+func TestIdentityAlias(t *testing.T) {
+	f := base(t)
+	f.add(
+		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.Alias{Meta: meta(37, "admins"), Type: "identity", Entries: []string{"alice", "group:ops"}},
+		&model.FilterRule{Meta: meta(57, "admins-to-wan"), Sequence: 10, Enabled: true, Action: "accept", Direction: "forward",
+			Protocol: "tcp", Source: []model.Ref[model.Alias]{alias(37)}, Ports: []string{"22"}},
+	)
+	o := opts()
+	o.Elements = map[string][]string{id(37): {"10.0.0.5", "2001:db8::5"}}
+	out := f.render(o)
+	for _, want := range []string{"elements = { 10.0.0.5 }", "elements = { 2001:db8::5 }", "ip saddr @a4_"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("ruleset lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "alice") {
+		t.Error("a user name reached the ruleset")
+	}
+	// Nobody behind it yet: the rule still renders and matches nothing.
+	if out := f.render(opts()); !strings.Contains(out, id(57)) {
+		t.Error("the rule went with the set's content")
+	}
+}
