@@ -705,6 +705,11 @@ type DNSResolver struct {
 	LocalDomain    string          `json:"local_domain,omitempty" yaml:"local_domain,omitempty" validate:"omitempty,hostname_rfc1123" ui:"label=Local domain,order=60,help=Names under it are answered from records and leases only; default home.arpa"`
 	DomainForwards []DomainForward `json:"domain_forwards,omitempty" yaml:"domain_forwards,omitempty" validate:"max=32,dive" ui:"label=Domain forwards,widget=table,order=70"`
 	AllowFrom      []string        `json:"allow_from,omitempty" yaml:"allow_from,omitempty" validate:"max=32,dive,cidr" ui:"label=Also answer,widget=list,order=80,help=Networks reaching the listed interfaces through a router or tunnel"`
+	// DNS filtering: names the intelligence sources list are not resolved.
+	BlockCategories []string `json:"block_categories,omitempty" yaml:"block_categories,omitempty" validate:"max=16,dive,oneof=c2 malware phishing botnet attacker scanner spam tor anonymizer cryptomining ads tracking adult gambling other" ui:"label=Block categories,widget=multi-select,group=Filtering,order=100,help=Names the intelligence sources list in these categories are not resolved"`
+	BlockConfidence int      `json:"block_confidence,omitempty" yaml:"block_confidence,omitempty" validate:"min=0,max=100" ui:"label=Least confidence,group=Filtering,order=110,help=Only entries the lists are at least this sure of; 0 takes all"`
+	BlockAnswer     string   `json:"block_answer,omitempty" yaml:"block_answer,omitempty" validate:"omitempty,oneof=nxdomain nodata" ui:"label=Answer,widget=select,group=Filtering,order=120,help=nxdomain: the name does not exist (default); nodata: it has no records"`
+	AllowDomains    []string `json:"allow_domains,omitempty" yaml:"allow_domains,omitempty" validate:"max=512,dive,hostname_rfc1123" ui:"label=Never block,widget=list,group=Filtering,order=130,help=These domains and the names below them always resolve"`
 }
 
 func (DNSResolver) Kind() Kind { return KindDNSResolver }

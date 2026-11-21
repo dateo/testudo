@@ -2639,6 +2639,16 @@
       "DNSResolver": {
         "additionalProperties": false,
         "properties": {
+          "allow_domains": {
+            "description": "These domains and the names below them always resolve",
+            "items": {
+              "format": "hostname",
+              "type": "string"
+            },
+            "maxItems": 512,
+            "title": "Never block",
+            "type": "array"
+          },
           "allow_from": {
             "description": "Networks reaching the listed interfaces through a router or tunnel",
             "items": {
@@ -2648,6 +2658,48 @@
             "maxItems": 32,
             "title": "Also answer",
             "type": "array"
+          },
+          "block_answer": {
+            "description": "nxdomain: the name does not exist (default); nodata: it has no records",
+            "enum": [
+              "nxdomain",
+              "nodata"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "block_categories": {
+            "description": "Names the intelligence sources list in these categories are not resolved",
+            "items": {
+              "enum": [
+                "c2",
+                "malware",
+                "phishing",
+                "botnet",
+                "attacker",
+                "scanner",
+                "spam",
+                "tor",
+                "anonymizer",
+                "cryptomining",
+                "ads",
+                "tracking",
+                "adult",
+                "gambling",
+                "other"
+              ],
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Block categories",
+            "type": "array"
+          },
+          "block_confidence": {
+            "description": "Only entries the lists are at least this sure of; 0 takes all",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Least confidence",
+            "type": "integer"
           },
           "created_at": {
             "format": "date-time",

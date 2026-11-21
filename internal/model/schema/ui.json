@@ -9147,6 +9147,64 @@
           "list": true
         },
         {
+          "name": "block_categories",
+          "label": "Block categories",
+          "type": "string",
+          "widget": "multi-select",
+          "group": "Filtering",
+          "order": 100,
+          "help": "Names the intelligence sources list in these categories are not resolved",
+          "list": true,
+          "enum": [
+            "c2",
+            "malware",
+            "phishing",
+            "botnet",
+            "attacker",
+            "scanner",
+            "spam",
+            "tor",
+            "anonymizer",
+            "cryptomining",
+            "ads",
+            "tracking",
+            "adult",
+            "gambling",
+            "other"
+          ]
+        },
+        {
+          "name": "block_confidence",
+          "label": "Least confidence",
+          "type": "integer",
+          "group": "Filtering",
+          "order": 110,
+          "help": "Only entries the lists are at least this sure of; 0 takes all"
+        },
+        {
+          "name": "block_answer",
+          "label": "Answer",
+          "type": "string",
+          "widget": "select",
+          "group": "Filtering",
+          "order": 120,
+          "help": "nxdomain: the name does not exist (default); nodata: it has no records",
+          "enum": [
+            "nxdomain",
+            "nodata"
+          ]
+        },
+        {
+          "name": "allow_domains",
+          "label": "Never block",
+          "type": "string",
+          "widget": "list",
+          "group": "Filtering",
+          "order": 130,
+          "help": "These domains and the names below them always resolve",
+          "list": true
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",

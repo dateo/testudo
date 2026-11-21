@@ -12,8 +12,12 @@ import (
 
 // The model offers exactly the importers and categories there are.
 func TestModelMatches(t *testing.T) {
-	oneof := func(field string) []string {
-		f, _ := reflect.TypeOf(model.IntelSource{}).FieldByName(field)
+	oneof := func(field string, of ...any) []string {
+		var v any = model.IntelSource{}
+		if len(of) > 0 {
+			v = of[0]
+		}
+		f, _ := reflect.TypeOf(v).FieldByName(field)
 		for _, rule := range strings.Split(f.Tag.Get("validate"), ",") {
 			if v, ok := strings.CutPrefix(rule, "oneof="); ok {
 				out := strings.Fields(v)
@@ -33,5 +37,8 @@ func TestModelMatches(t *testing.T) {
 	slices.Sort(cats)
 	if got := oneof("Category"); !slices.Equal(got, cats) {
 		t.Errorf("the model's categories %v, the vocabulary %v", got, cats)
+	}
+	if got := oneof("BlockCategories", model.DNSResolver{}); !slices.Equal(got, cats) {
+		t.Errorf("the resolver's categories %v, the vocabulary %v", got, cats)
 	}
 }
