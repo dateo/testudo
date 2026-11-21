@@ -10,6 +10,7 @@ import (
 	"github.com/noahzmr/testudo/internal/discovery"
 	"github.com/noahzmr/testudo/internal/engine"
 	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/noahzmr/testudo/internal/lanid"
 	"github.com/noahzmr/testudo/internal/logexport"
 	"github.com/noahzmr/testudo/internal/metrics"
 	"github.com/noahzmr/testudo/internal/netlabel"
@@ -42,6 +43,8 @@ type snapshot struct {
 	FirewallLog []engine.FirewallLogEntry `json:"firewall_log"`
 	// IPsec is the state of the node's IPsec tunnels.
 	IPsec []netops.IPsecSA `json:"ipsec"`
+	// Identities are the users behind the network's addresses.
+	Identities []lanid.Entry `json:"identities"`
 	// LogExports are the collectors this node sends records to.
 	LogExports    []logexport.Status   `json:"log_exports"`
 	WireGuard     []wgDeviceView       `json:"wireguard"`
@@ -983,6 +986,7 @@ func (s *Server) buildSnapshot() snapshot {
 	}
 	snap.LogExports = eng.LogExportStatus()
 	snap.IPsec, _ = eng.IPsecStatus()
+	snap.Identities = eng.Identities()
 
 	// WireGuard devices/peers from the collector's enriched snapshot (public
 	// material only). Absent block = no WG device or state unreadable.

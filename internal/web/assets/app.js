@@ -1626,6 +1626,16 @@
     }).join('');
   }
 
+  function renderIdentities(rows) {
+    setHTML(document.getElementById('identities-body'), (rows || []).map(x => '<tr>'
+      + '<td class="mono">' + escape(x.address) + '</td>'
+      + '<td>' + escape(x.user) + '</td>'
+      + '<td>' + escape((x.groups || []).join(', ') || '-') + '</td>'
+      + '<td>' + escape(x.source + (x.nas ? ' · ' + x.nas : '')) + '</td>'
+      + '<td>' + escape(x.updated ? new Date(x.updated).toLocaleString() : '-') + '</td>'
+      + '</tr>').join('') || '<tr><td colspan="5" class="muted">nobody reported; set up RADIUS accounting or give WireGuard peers a user</td></tr>');
+  }
+
   function renderIPsec(rows) {
     setHTML(document.getElementById('ipsec-body'), (rows || []).map(x => '<tr>'
       + '<td>' + escape(x.name) + '</td>'
@@ -2394,7 +2404,7 @@
       renderFlowsSankey(s.flows);
     },
     talkers:   s => renderTalkers(s.top_hosts, s.top_processes, s.top_services),
-    devices:   s => { renderDevices(s.devices); renderNeighbours(s.neighbours, s.ip_conflicts); },
+    devices:   s => { renderDevices(s.devices); renderNeighbours(s.neighbours, s.ip_conflicts); renderIdentities(s.identities); },
     ifaces:    s => { renderIfaces(s.ifaces, s.wifi); renderWatcher(s.watcher); },
     wifi:      s => renderWiFiDetail(s.wifi),
     routes:    s => { renderRoutes(s.routes); renderWatcher(s.watcher); },

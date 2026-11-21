@@ -280,6 +280,16 @@
         </div>
       </div>
       <div class="card">
+        <h2>Users on the network <span class="muted">· from RADIUS accounting and WireGuard peers</span></h2>
+        <p class="muted">Who is behind which address. Identity aliases put these addresses into the rules that name the users or their groups.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Address</th><th>User</th><th>Groups</th><th>Reported by</th><th>Since</th></tr></thead>
+            <tbody id="identities-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
         <h2>Neighbours (ARP / NDP)</h2>
         <p class="muted">
           The kernel neighbour table for both address families, with resolution state.
