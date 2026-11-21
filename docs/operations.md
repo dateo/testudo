@@ -157,6 +157,16 @@ LAN interfaces; a router advertisement there announces it. DHCP relay
 (Services → DHCP relay) passes requests on a LAN to a central DHCP
 server.
 
+## IPsec
+
+VPN → IPsec: an IKEv2 tunnel to a partner or a cloud VPN gateway, with a
+pre-shared key. Each tunnel has a device (such as `ipsec0`); put it in a
+zone under Interfaces → Configuration and allow the traffic with rules;
+the remote networks are routed through it. strongSwan runs as
+`testudo-ipsec.service` while there are tunnels; `journalctl -u
+testudo-ipsec` and `/var/lib/testudo/ipsec/charon.log` show the
+negotiation. The VPN section shows whether each tunnel is up.
+
 ## Logs, SIEM and monitoring
 
 * Logged packets (rules with "log" on, the policy's drop logging) show on
