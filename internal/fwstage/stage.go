@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -49,6 +50,9 @@ type Stage struct {
 	frags   fwrender.Fragments
 	loaded  bool   // the fragments are what the model wants, applied once
 	applied string // the ruleset the kernel is believed to hold
+	// held are the fragments behind applied, so a change of only the
+	// run-time sets' content can be loaded into those sets alone.
+	held *fwrender.Fragments
 }
 
 func (s *Stage) Name() string { return "packet-filter" }
@@ -214,7 +218,7 @@ func (s *Stage) Reconcile() Drift {
 			return Drift{Error: "the kernel's ruleset differs from the model's, and writes are disabled"}
 		}
 		s.mu.Lock()
-		s.applied = ""
+		s.applied, s.held = "", nil
 		err := s.loadLocked()
 		s.mu.Unlock()
 		if err != nil {
@@ -263,11 +267,51 @@ func (s *Stage) loadLocked() error {
 	if text == s.applied {
 		return nil
 	}
+	if names := s.contentOnly(); len(names) > 0 {
+		// Only lists changed: emptying and filling their sets in one
+		// transaction is much faster than replacing a table that holds
+		// hundreds of thousands of elements.
+		if err := s.Runner.NftApply(fwrender.Elements(s.frags, names, true)); err == nil {
+			s.applied, s.held = text, cloneFrags(s.frags)
+			return nil
+		}
+		// The kernel's table is not what we believed: load it whole.
+	}
 	if err := s.Runner.NftApply(text); err != nil {
 		return err
 	}
-	s.applied = text
+	s.applied, s.held = text, cloneFrags(s.frags)
 	return nil
+}
+
+// contentOnly names the run-time sets whose content is all that differs
+// from what was loaded, or nothing when more than that changed.
+func (s *Stage) contentOnly() []string {
+	h := s.held
+	if h == nil || s.applied == "" || !s.frags.HasPolicy || fwrender.Generation(*h) != fwrender.Generation(s.frags) {
+		return nil
+	}
+	var names []string
+	for n, elems := range s.frags.Dynamic {
+		if !slices.Equal(elems, h.Dynamic[n]) {
+			names = append(names, n)
+		}
+	}
+	for n := range h.Dynamic {
+		if _, ok := s.frags.Dynamic[n]; !ok {
+			return nil // a set went: the table changed
+		}
+	}
+	return names
+}
+
+func cloneFrags(f fwrender.Fragments) *fwrender.Fragments {
+	c := f
+	c.Dynamic = make(map[string][]string, len(f.Dynamic))
+	for k, v := range f.Dynamic {
+		c.Dynamic[k] = slices.Clone(v)
+	}
+	return &c
 }
 
 // Counter is the traffic one object has matched.
@@ -357,7 +401,7 @@ func (s *Stage) read() (kernelState, error) {
 // was loaded last.
 func (s *Stage) forget() {
 	s.mu.Lock()
-	s.applied = ""
+	s.applied, s.held = "", nil
 	s.mu.Unlock()
 }
 
