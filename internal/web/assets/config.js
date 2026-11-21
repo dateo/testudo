@@ -72,7 +72,7 @@ function toast(msg, kind = '') {
 // LABEL is the name of its tab there. A section that also has a live view
 // keeps it as its "Running state" tab.
 const PANE = {
-  filter_rule: 'firewall', zone: 'firewall', alias: 'firewall', firewall_policy: 'firewall', intel_source: 'firewall', ips_policy: 'firewall', ips_rule_source: 'firewall',
+  filter_rule: 'firewall', zone: 'firewall', alias: 'firewall', firewall_policy: 'firewall', intel_source: 'firewall', ips_policy: 'firewall', ips_rule_source: 'firewall', xdp_filter: 'firewall',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes',
   wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard',
@@ -83,7 +83,7 @@ const PANE = {
   dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services', snmp_agent: 'services', snmp_user: 'services',
 };
 const LABEL = {
-  filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS', ips_rule_source: 'IPS rules',
+  filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS', ips_rule_source: 'IPS rules', xdp_filter: 'Early drop',
   interface: 'Configuration', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Policies', access_grant: 'Grants',
   user: 'Users', group: 'Groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
@@ -101,7 +101,7 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
   'route', 'gateway', 'policy_route', 'bgp_neighbor', 'ospf_area', 'vrf',
   'wg_tunnel', 'wg_peer', 'access_resource', 'access_policy', 'access_grant',
   'lb_service', 'lb_router', 'lb_backend_pool', 'middleware', 'certificate',
-  'intel_source', 'ips_policy', 'ips_rule_source', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair',
+  'intel_source', 'ips_policy', 'ips_rule_source', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair',
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview' };
@@ -233,6 +233,13 @@ async function listView(form) {
       const st = feeds[o.id];
       return !st ? '' : st.error ? `${st.entries} entries · ${st.error}` : `${st.entries} entries · ${new Date(st.refreshed).toLocaleTimeString()}`;
     }
+    if (form.kind === 'xdp_filter') {
+      const st = rt.data?.xdp;
+      if (!o.enabled) return 'disabled';
+      if (!st) return 'not running';
+      const on = (o.interfaces || []).map(i => st.interfaces?.[i] ? `${i} (${st.interfaces[i]})` : `${i} (not attached)`);
+      return `${on.join(', ')} · ${st.networks.toLocaleString()} networks · ${st.dropped.toLocaleString()} dropped`;
+    }
     if (form.kind === 'ips_rule_source') {
       const st = (rt.data?.ips_rules || []).find(x => x.id === o.id);
       return !st ? (o.enabled ? 'not fetched yet' : 'disabled') : `${st.rules.toLocaleString()} rules${st.updated ? ' · ' + new Date(st.updated).toLocaleString() : ''}${st.error ? ' · ' + st.error : ''}`;
@@ -269,11 +276,11 @@ async function listView(form) {
     const c = counters?.[o.id];
     return c ? `${c.packets.toLocaleString()} pkts` : '';
   };
-  const liveTitle = { intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
+  const liveTitle = { xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
   const bad = o => feeds[o.id]?.error || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
     || (form.kind === 'lb_backend_pool' && poolDown(o).length) || (form.kind === 'lb_service' && o.enabled && o.mode === 'proxy' && (lb.process !== 'running' || hints[o.id]?.covered === false))
     || (form.kind === 'certificate' && (certs[o.id]?.error || certs[o.id]?.days_left < 14));
-  const showLiveCol = form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
+  const showLiveCol = form.kind === 'xdp_filter' || form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
     || (rt.data?.routing && (form.kind === 'gateway' || form.kind === 'bgp_neighbor'))
     || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate';
   // Services no filter rule lets clients reach. The rule is proposed; it
