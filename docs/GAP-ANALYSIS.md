@@ -216,7 +216,7 @@ exists.
 | 15 | IPsec IKEv2 site-to-site | strongSwan (vici) ([phase-15](phase-15-ipsec.md)) |
 | 16 | LDAP groups, SAML, RADIUS/TACACS+ for admin logins, user identity on the LAN | go-ldap, crewjam/saml, layeh/radius, tacplus ([phase-16](phase-16-identity.md)) |
 | 17 | IPS, application identification, DNS filtering, threat feeds, one format for geo, ASN, service and threat data | Suricata (NFQUEUE), Unbound RPZ, open data sources ([phase-17](phase-17-intel-ips.md)) |
-| 18 | Flowtable offload, XDP early drop, scale tests | nftables, XDP |
+| 18 | Flowtable offload, XDP early drop, scale tests | nftables, XDP with cilium/ebpf ([phase-18](phase-18-performance.md)) |
 | 19 | Fencing, backups with the consensus state, a canary that is not the leader | keepalived, Raft |
 
 ## Phase 0 deliverables
