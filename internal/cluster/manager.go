@@ -23,6 +23,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hashicorp/raft"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/pki"
 	"github.com/noahzmr/testudo/internal/secrets"
@@ -1245,6 +1246,19 @@ func (m *Manager) TransferLeadership() error {
 		return n.TransferLeadership()
 	}
 	return errors.New("cluster: this node does not belong to a cluster")
+}
+
+// Snapshot writes the consensus state to a snapshot now, so that a backup
+// made next holds the newest state.
+func (m *Manager) Snapshot() error {
+	n := m.Node()
+	if n == nil {
+		return errors.New("cluster: this node does not belong to a cluster")
+	}
+	if err := n.Snapshot(); err != nil && !errors.Is(err, raft.ErrNothingNewToSnapshot) {
+		return err
+	}
+	return nil
 }
 
 // RecoverAlone makes this member a cluster of one from what it has on
