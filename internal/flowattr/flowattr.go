@@ -40,6 +40,8 @@ type Input struct {
 	Users map[string]string
 	// Intel is what the intelligence sources know about addresses.
 	Intel *intel.Index
+	// App names the application the IPS recognised on a connection.
+	App func(proto, a string, ap int, b string, bp int) (app, host string)
 }
 
 type peer struct {
@@ -80,6 +82,7 @@ type Index struct {
 	routers  map[string]string // proxy router name -> model router name
 	users    map[string]string // address -> the user behind it
 	intel    *intel.Index
+	app      func(proto, a string, ap int, b string, bp int) (string, string)
 }
 
 func effective[T model.Entity](st *confstore.State, kind model.Kind, siteID, nodeID string) []T {
@@ -117,7 +120,7 @@ func Build(in Input) *Index {
 	x := &Index{ifaces: map[string]*iface{}, carriers: map[string]*iface{}, listen: map[int]string{}, nat: map[string]ctEntry{},
 		kernelLB: map[string]string{}, proxyLB: map[string]string{}, lbZone: map[string]string{}, local: map[string]bool{},
 		access: map[string]Access{}, backends: map[string]Access{},
-		pools: map[string]string{}, routers: map[string]string{}, users: in.Users, intel: in.Intel}
+		pools: map[string]string{}, routers: map[string]string{}, users: in.Users, intel: in.Intel, app: in.App}
 	for _, ip := range in.LocalIPs {
 		x.local[ip] = true
 	}
@@ -312,6 +315,9 @@ func (x *Index) attrs(f flows.FlowStats) flows.Attrs {
 			break
 		}
 		a.User = x.users[ip]
+	}
+	if x.app != nil {
+		a.App, a.Host = x.app(k.Proto, k.A.IP, int(k.A.Port), k.B.IP, int(k.B.Port))
 	}
 	// What is known about the remote end: the first public address,
 	// the far side first.
