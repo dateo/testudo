@@ -10,6 +10,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 )
@@ -170,6 +171,18 @@ func TestAttribution(t *testing.T) {
 	got3 := x3.Apply([]flows.FlowStats{flow("lan0", "tcp", "10.1.0.40", 50000, "192.0.2.1", 443), flow("wg0", "tcp", "10.8.0.2", 50000, "10.1.0.5", 22)})
 	if got3[0].Attrs.User != "bob" || got3[1].Attrs.User != "alice" {
 		t.Errorf("users: %+v / %+v", got3[0].Attrs, got3[1].Attrs)
+	}
+	// The intelligence sources on the remote end, not the local one.
+	ix := intel.IndexOf(map[string][]intel.Record{
+		"geo":    {{Type: intel.Network, Value: "203.0.113.0/24", Attrs: intel.Attrs{Country: "NL", ASN: 64500, Org: "Example BV"}}},
+		"aws":    {{Type: intel.Network, Value: "203.0.113.128/25", Attrs: intel.Attrs{Service: "aws/s3"}}},
+		"feodo":  {{Type: intel.Network, Value: "203.0.113.200", Attrs: intel.Attrs{Category: "c2"}}},
+		"lanbad": {{Type: intel.Network, Value: "10.1.0.40", Attrs: intel.Attrs{Category: "botnet"}}},
+	})
+	x4 := Build(Input{State: st, SiteID: id(1), NodeID: id(2), Intel: ix})
+	got4 := x4.Apply([]flows.FlowStats{flow("lan0", "tcp", "10.1.0.40", 50000, "203.0.113.200", 443)})[0].Attrs
+	if got4.Country != "NL" || got4.ASN != 64500 || got4.Org != "Example BV" || got4.Service != "aws/s3" || got4.Threat != "c2 feodo" {
+		t.Errorf("intel: %+v", got4)
 	}
 	// Without a model or anything else, nothing is made up.
 	if a := Build(Input{}).Apply([]flows.FlowStats{flow("wg0", "tcp", "10.8.0.2", 1, "10.1.0.5", 2)})[0].Attrs; !a.Empty() {

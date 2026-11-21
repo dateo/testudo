@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net"
+	"net/netip"
 	"sort"
 	"strconv"
 	"strings"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/lbrender"
 	"github.com/noahzmr/testudo/internal/mesh"
 	"github.com/noahzmr/testudo/internal/model"
@@ -36,6 +38,8 @@ type Input struct {
 	Now      time.Time
 	// Users maps an address to the user behind it (RADIUS accounting).
 	Users map[string]string
+	// Intel is what the intelligence sources know about addresses.
+	Intel *intel.Index
 }
 
 type peer struct {
@@ -75,6 +79,7 @@ type Index struct {
 	pools    map[string]string // backend ip:port -> service name, from the model
 	routers  map[string]string // proxy router name -> model router name
 	users    map[string]string // address -> the user behind it
+	intel    *intel.Index
 }
 
 func effective[T model.Entity](st *confstore.State, kind model.Kind, siteID, nodeID string) []T {
@@ -112,7 +117,7 @@ func Build(in Input) *Index {
 	x := &Index{ifaces: map[string]*iface{}, carriers: map[string]*iface{}, listen: map[int]string{}, nat: map[string]ctEntry{},
 		kernelLB: map[string]string{}, proxyLB: map[string]string{}, lbZone: map[string]string{}, local: map[string]bool{},
 		access: map[string]Access{}, backends: map[string]Access{},
-		pools: map[string]string{}, routers: map[string]string{}, users: in.Users}
+		pools: map[string]string{}, routers: map[string]string{}, users: in.Users, intel: in.Intel}
 	for _, ip := range in.LocalIPs {
 		x.local[ip] = true
 	}
@@ -308,6 +313,28 @@ func (x *Index) attrs(f flows.FlowStats) flows.Attrs {
 		}
 		a.User = x.users[ip]
 	}
+	// What is known about the remote end: the first public address,
+	// the far side first.
+	if x.intel != nil {
+		for _, ip := range []string{k.B.IP, k.A.IP} {
+			addr, err := netip.ParseAddr(ip)
+			if err != nil || x.local[ip] || !public(addr) {
+				continue
+			}
+			info := x.intel.Lookup(addr)
+			if info.Empty() {
+				continue
+			}
+			a.Country, a.ASN, a.Org = info.Country, info.ASN, info.Org
+			if len(info.Services) > 0 {
+				a.Service = info.Services[0]
+			}
+			if len(info.Threats) > 0 {
+				a.Threat = string(info.Threats[0].Category) + " " + info.Threats[0].Source
+			}
+			break
+		}
+	}
 	// The encrypted carrier of a tunnel, on an uplink.
 	if k.Proto == "udp" {
 		for _, e := range []flows.Endpoint{k.A, k.B} {
@@ -382,3 +409,11 @@ func (x *Index) routerName(proxyName string) string {
 	}
 	return strings.TrimSuffix(proxyName, "@file")
 }
+
+// public reports whether an address is routed on the internet.
+func public(a netip.Addr) bool {
+	a = a.Unmap()
+	return a.IsGlobalUnicast() && !a.IsPrivate() && !cgnat.Contains(a)
+}
+
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")

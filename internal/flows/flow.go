@@ -99,6 +99,14 @@ type Attrs struct {
 	LBRouter  string `json:"lb_router,omitempty"`
 	LBHost    string `json:"lb_host,omitempty"`
 	LBBackend string `json:"lb_backend,omitempty"`
+	// What the intelligence sources know about the flow's remote end: its
+	// country, autonomous system and organisation, the service it belongs
+	// to, and a threat with the list that named it ("c2 feodo-tracker").
+	Country string `json:"country,omitempty"`
+	ASN     uint32 `json:"asn,omitempty"`
+	Org     string `json:"org,omitempty"`
+	Service string `json:"service,omitempty"`
+	Threat  string `json:"threat,omitempty"`
 	// Conversation is shared by flows that are parts of one exchange: both
 	// sides of an address translation, a client's connection and the
 	// backend connection it was passed to.
