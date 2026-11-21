@@ -1,0 +1,218 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/events"
+	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/noahzmr/testudo/internal/model"
+)
+
+// Network intelligence: the model's sources are fetched into the node's
+// store at their own pace (a cluster member copies its leader's records),
+// and the packet filter, the flow view and the alerts read the store.
+
+type intelState struct {
+	store *intel.Store
+
+	mu   sync.Mutex
+	seen map[string]time.Time // threat alerts raised, by address and list
+}
+
+// Intel is the node's intelligence store, or nil without a model.
+func (e *Engine) Intel() *intel.Store { return e.intel.store }
+
+// IntelIndex is the current view of the records, or nil.
+func (e *Engine) IntelIndex() *intel.Index {
+	if e.intel.store == nil {
+		return nil
+	}
+	return e.intel.store.Index()
+}
+
+func intelSources(st *confstore.State) []intel.Source {
+	var out []intel.Source
+	for _, o := range st.List(model.KindIntelSource) {
+		s := o.(*model.IntelSource)
+		if !s.Enabled {
+			continue
+		}
+		src := intel.Source{ID: s.ID, Name: s.Name, Importer: s.Importer, URL: s.URL, Token: s.Token, Priority: s.Priority,
+			License: s.License, Defaults: intel.Attrs{Category: intel.Category(s.Category), Service: s.Service,
+				Confidence: uint8(s.Confidence)}}
+		src.Refresh, _ = time.ParseDuration(s.Refresh)
+		out = append(out, src)
+	}
+	return out
+}
+
+func (e *Engine) openIntel(dir string) {
+	s := intel.NewStore(dir)
+	s.Fetch = func(ctx context.Context, src intel.Source, st intel.Status) (io.ReadCloser, string, error) {
+		mgr := e.cluster.mgr
+		if mgr == nil || !mgr.Member() {
+			return nil, "", intel.ErrFromSource
+		}
+		h := http.Header{}
+		if st.SHA256 != "" {
+			h.Set("If-None-Match", `"`+st.SHA256+`"`)
+		}
+		res, ok, err := mgr.LeaderGet(ctx, "/cluster/v1/intel/"+src.ID, h)
+		if !ok {
+			return nil, "", intel.ErrFromSource // this member leads
+		}
+		if err != nil {
+			return nil, "", fmt.Errorf("intel: the leader: %w", err)
+		}
+		switch res.StatusCode {
+		case http.StatusNotModified:
+			res.Body.Close()
+			return nil, "", nil
+		case http.StatusOK:
+			return res.Body, strings.Trim(res.Header.Get("ETag"), `"`), nil
+		}
+		res.Body.Close()
+		return nil, "", fmt.Errorf("intel: the leader answered %s", res.Status)
+	}
+	e.intel.store = s
+}
+
+// usesIntel reports whether the packet filter reads the store.
+func usesIntel(st *confstore.State) bool {
+	for _, o := range st.List(model.KindAlias) {
+		if t := o.(*model.Alias).Type; t == "intel" || t == "geoip" {
+			return true
+		}
+	}
+	return false
+}
+
+// intelElements fills the intel aliases, and the GeoIP aliases when a
+// country source has records.
+func (e *Engine) intelElements(st *confstore.State, out map[string][]string) {
+	x := e.IntelIndex()
+	if x == nil {
+		return
+	}
+	geo := x.HasKind(intel.KindGeo)
+	for _, o := range st.List(model.KindAlias) {
+		a := o.(*model.Alias)
+		var filters []intel.Filter
+		switch {
+		case a.Type == "intel":
+			for _, entry := range a.Entries {
+				if f, err := intel.ParseSelector(entry); err == nil {
+					filters = append(filters, f)
+				}
+			}
+		case a.Type == "geoip" && geo:
+			for _, c := range a.Entries {
+				filters = append(filters, intel.Filter{Country: strings.ToUpper(strings.TrimSpace(c))})
+			}
+		default:
+			continue
+		}
+		nets := x.Networks(filters)
+		elems := make([]string, 0, len(nets))
+		for _, p := range nets {
+			elems = append(elems, p.String())
+		}
+		out[a.ID] = elems
+	}
+}
+
+// startIntel follows the model's sources: they are asked when due and
+// at once when the model changes them, and the ruleset is loaded again
+// when records a rule reads changed.
+func (e *Engine) startIntel(ctx context.Context) {
+	if e.conf.store == nil || e.intel.store == nil {
+		return
+	}
+	changes, cancel := e.conf.store.Subscribe(16)
+	e.wg.Add(1)
+	go func() {
+		defer e.wg.Done()
+		defer cancel()
+		tick := time.NewTicker(time.Minute)
+		defer tick.Stop()
+		// dirty: records changed that the loaded ruleset does not have yet.
+		// While a change waits for its confirmation the ruleset is not
+		// touched; it is loaded once the change is settled.
+		dirty := false
+		var retry <-chan time.Time
+		for {
+			st := e.conf.store.Current()
+			if e.intel.store.Sync(ctx, intelSources(st)) && e.fwNft != nil && usesIntel(st) {
+				dirty = true
+			}
+			if dirty {
+				if _, pending := e.conf.apply.Pending(); pending {
+					retry = time.After(2 * time.Second)
+				} else {
+					if err := e.fwNft.Refresh(st); err != nil {
+						log.Printf("intel: reload: %v", err)
+					}
+					dirty, retry = false, nil
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case ev := <-changes:
+				if !ev.Resync && !touches(ev.Changes, model.KindIntelSource) {
+					continue
+				}
+			case <-retry:
+			case <-tick.C:
+			}
+		}
+	}()
+}
+
+func touches(changes []confstore.Change, kind model.Kind) bool {
+	for _, c := range changes {
+		if c.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// threatAlerts raises an alert for each flow to or from an address a
+// threat list names, once a day per address and list.
+func (e *Engine) threatAlerts(fs []flows.FlowStats) {
+	now := time.Now()
+	e.intel.mu.Lock()
+	defer e.intel.mu.Unlock()
+	if e.intel.seen == nil {
+		e.intel.seen = map[string]time.Time{}
+	}
+	for k, t := range e.intel.seen {
+		if now.Sub(t) > 24*time.Hour {
+			delete(e.intel.seen, k)
+		}
+	}
+	for _, f := range fs {
+		if f.Attrs.Threat == "" {
+			continue
+		}
+		key := f.Key.A.IP + "|" + f.Key.B.IP + "|" + f.Attrs.Threat
+		if _, ok := e.intel.seen[key]; ok {
+			continue
+		}
+		e.intel.seen[key] = now
+		e.bus.Publish(events.Event{Kind: events.KindAnomaly, Time: now, Source: "intel",
+			Payload: events.AnomalyPayload{Severity: string(events.SevWarn),
+				Message: fmt.Sprintf("%s traffic between %s and %s (%s, listed as %s)", strings.ToUpper(f.Key.Proto), f.Key.A.IP, f.Key.B.IP,
+					f.Key.Iface, f.Attrs.Threat)}})
+	}
+}

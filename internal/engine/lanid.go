@@ -43,6 +43,7 @@ type acctConfig struct {
 // URL tables and GeoIP from the feed, identity aliases from the map.
 func (e *Engine) runtimeElements(st *confstore.State) map[string][]string {
 	out := e.conf.feed.Snapshot()
+	e.intelElements(st, out)
 	entries := lanid.PeerEntries(st)
 	if e.lan.m != nil {
 		entries = append(entries, e.lan.m.List()...)
@@ -187,7 +188,10 @@ func (e *Engine) startLANIdentity(ctx context.Context) {
 					continue
 				}
 				if _, pending := e.conf.apply.Pending(); pending {
-					continue // the apply renders with the new content
+					// Not while a change waits for its confirmation; once
+					// it is settled.
+					reload = time.After(2 * time.Second)
+					continue
 				}
 				if err := e.fwNft.Refresh(e.conf.store.Current()); err != nil {
 					log.Printf("lanid: reload: %v", err)

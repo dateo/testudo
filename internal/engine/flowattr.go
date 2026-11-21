@@ -69,7 +69,12 @@ func (e *Engine) attrLoop(ctx context.Context) {
 				in.Conntrack = res.Flows
 			}
 		}
-		e.attrIndex.Store(flowattr.Build(in))
+		in.Intel = e.IntelIndex()
+		x := flowattr.Build(in)
+		e.attrIndex.Store(x)
+		if in.Intel != nil && e.flowAgg != nil {
+			e.threatAlerts(x.Apply(e.flowAgg.TopByRecency(siteFlowLimit)))
+		}
 		select {
 		case <-ctx.Done():
 			return

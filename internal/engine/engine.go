@@ -42,6 +42,8 @@ type Engine struct {
 	logx logExports
 	// lan knows who is behind the LAN's addresses.
 	lan lanIdentity
+	// intel keeps the network intelligence.
+	intel intelState
 	// l3 dedupes neighbour/conntrack persistence (snapshot goroutine only).
 	l3 l3Persist
 	// wifiPersist thins WiFi metric samples (metrics consumer goroutine only).

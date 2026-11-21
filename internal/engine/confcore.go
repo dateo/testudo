@@ -25,6 +25,7 @@ import (
 	"github.com/noahzmr/testudo/internal/hastage"
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/ifstage"
+	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/ipsecstage"
 	"github.com/noahzmr/testudo/internal/lanid"
 	"github.com/noahzmr/testudo/internal/lbhealth"
@@ -123,6 +124,10 @@ func (e *Engine) openConfig() {
 	c.feed.GeoDBDir = func() string { return e.settings.Snapshot().MaxMindDBDir }
 	c.backends = &lbhealth.Monitor{}
 	e.lan.m = lanid.New(filepath.Join(dir, "lanid.json"))
+	e.openIntel(filepath.Join(e.cfg.StorageDir, "intel"))
+	// GeoIP aliases come from the intelligence sources once a country
+	// source has records; until then from the MaxMind directory.
+	c.feed.Skip = func(a *model.Alias) bool { return a.Type == "geoip" && e.IntelIndex().HasKind(intel.KindGeo) }
 	e.fwNft.Locate, e.fwNft.Elements, e.fwNft.BackendDown = e.locate, e.runtimeElements, c.backends.Down
 	var stage confapply.Stage = e.fwNft
 	// WireGuard devices come first: the packet filter names them and the
@@ -263,6 +268,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.syncSettings(ctx)
 	e.startLogExport(ctx)
 	e.startLANIdentity(ctx)
+	e.startIntel(ctx)
 	go e.grantLoop(ctx)
 	if e.fwNft != nil {
 		go e.aliasFeedLoop(ctx)
@@ -687,6 +693,13 @@ func (e *Engine) ConfigRuntime() map[string]any {
 	}
 	if e.conf.feed != nil {
 		out["aliases"] = e.conf.feed.StatusOf()
+	}
+	if e.intel.store != nil {
+		st := map[string]intel.Status{}
+		for _, s := range e.intel.store.Statuses() {
+			st[s.ID] = s
+		}
+		out["intel"] = st
 	}
 	if e.conf.gateways != nil {
 		out["routing"] = e.routingRuntime()

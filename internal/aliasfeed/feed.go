@@ -59,6 +59,8 @@ type Feed struct {
 	// database. Nil or an empty result makes GeoIP aliases report an error.
 	GeoDBDir func() string
 	Client   *http.Client
+	// Skip, when set, leaves an alias to another source of content.
+	Skip func(*model.Alias) bool
 
 	mu   sync.Mutex
 	data map[string]*entry
@@ -127,7 +129,7 @@ func interval(a *model.Alias) time.Duration {
 func (f *Feed) Refresh(ctx context.Context, aliases []*model.Alias, now time.Time) (changed bool) {
 	live := map[string]bool{}
 	for _, a := range aliases {
-		if a.Type != "url_table" && a.Type != "geoip" {
+		if a.Type != "url_table" && a.Type != "geoip" || f.Skip != nil && f.Skip(a) {
 			continue
 		}
 		live[a.ID] = true
