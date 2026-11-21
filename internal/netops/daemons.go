@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -71,8 +72,10 @@ type daemonSpec struct {
 	args  func(req DaemonRequest) []string
 	// env adds to the daemon's environment.
 	env func(req DaemonRequest) []string
-	// options are the switches a request may set.
-	options []string
+	// options are the switches a request may set; optionOK, when set,
+	// accepts others of a known form.
+	options  []string
+	optionOK func(string) bool
 	// hup says the daemon reads its configuration again on SIGHUP.
 	hup bool
 	// perIface: one instance per interface, named by the request. Such a
@@ -122,6 +125,23 @@ var daemonSpecs = map[string]daemonSpec{
 	"radvd": {paths: []string{"/usr/sbin/radvd"}, conf: "radvd.conf", hup: true,
 		args: func(r DaemonRequest) []string {
 			return []string{"-n", "-m", "stderr", "-u", "radvd", "-p", filepath.Join(r.RunDir, "radvd.pid"), "-C", r.ConfigFile}
+		}},
+	// Suricata: inline on NFQUEUE (an option per queue) or on a copy of
+	// the interfaces' traffic ("ids", AF_PACKET). SIGHUP reopens its logs;
+	// rules are reloaded over its command socket.
+	"suricata": {paths: []string{"/usr/bin/suricata", "/usr/sbin/suricata"}, conf: "suricata.yaml", hup: true,
+		options: []string{"ids"}, optionOK: suricataQueue,
+		args: func(r DaemonRequest) []string {
+			args := []string{"-c", r.ConfigFile, "--pidfile", filepath.Join(r.RunDir, "suricata.pid")}
+			if r.has("ids") {
+				return append(args, "--af-packet")
+			}
+			for _, o := range r.Options {
+				if q, ok := strings.CutPrefix(o, "queue:"); ok {
+					args = append(args, "-q", q)
+				}
+			}
+			return args
 		}},
 	// strongSwan's IKE daemon. Its configuration (strongswan.conf) only says
 	// where its control socket is; connections are loaded over that socket.
@@ -249,6 +269,7 @@ func startDaemon(req DaemonRequest, spec daemonSpec, bin string) error {
 		for _, k := range spec.options {
 			known = known || o == k
 		}
+		known = known || spec.optionOK != nil && spec.optionOK(o)
 		if !known {
 			return fmt.Errorf("%s: unknown option %q", req.Name, o)
 		}
@@ -450,4 +471,14 @@ func runUnit(req DaemonRequest, spec daemonSpec, missing error) NftResult {
 		return NftResult{Error: fmt.Sprintf("%s: %v", unit, err)}
 	}
 	return NftResult{Output: "ok"}
+}
+
+// suricataQueue accepts "queue:<n>", an NFQUEUE number.
+func suricataQueue(o string) bool {
+	q, ok := strings.CutPrefix(o, "queue:")
+	if !ok {
+		return false
+	}
+	n, err := strconv.Atoi(q)
+	return err == nil && n >= 0 && n <= 65535 && strconv.Itoa(n) == q
 }

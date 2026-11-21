@@ -39,6 +39,16 @@ func TestDaemonRequestsAreChecked(t *testing.T) {
 	if args := daemonSpecs["chronyd"].args(DaemonRequest{ConfigFile: "/x/chrony.conf", Options: []string{"serve-only"}}); args[len(args)-1] != "-x" {
 		t.Errorf("serve-only: %v", args)
 	}
+	// Suricata takes queue numbers, nothing that looks like one.
+	sur := daemonSpecs["suricata"]
+	for _, o := range []string{"queue:-1", "queue:65536", "queue:1 -l /", "queue:01", "queue:x"} {
+		if err := startDaemon(DaemonRequest{Name: "suricata", ConfigFile: "/x/suricata.yaml", RunDir: t.TempDir(), Options: []string{o}}, sur, "/bin/true"); err == nil || !strings.Contains(err.Error(), "unknown option") {
+			t.Errorf("suricata option %q was accepted: %v", o, err)
+		}
+	}
+	if args := strings.Join(sur.args(DaemonRequest{ConfigFile: "/x/suricata.yaml", RunDir: "/r", Options: []string{"queue:0", "queue:1"}}), " "); args != "-c /x/suricata.yaml --pidfile /r/suricata.pid -q 0 -q 1" {
+		t.Errorf("suricata args %s", args)
+	}
 	// Without a running daemon the status is "stopped" (or "missing" when
 	// it is not installed), never "running".
 	if r := RunDaemon(DaemonRequest{Name: "conntrackd", Mode: DaemonStatus, RunDir: "/run/none"}); r.Output == "running" {
