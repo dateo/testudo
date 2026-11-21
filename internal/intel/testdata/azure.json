@@ -1,0 +1,1 @@
+{"changeNumber":1,"cloud":"Public","values":[{"name":"AzureStorage.WestEurope","id":"AzureStorage.WestEurope","properties":{"region":"westeurope","systemService":"AzureStorage","addressPrefixes":["13.69.40.0/24","2603:1020:200::/46"]}}]}

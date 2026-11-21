@@ -1,0 +1,6 @@
+# hosts file
+127.0.0.1 localhost
+0.0.0.0 ads.example.com tracker.example.net
+||adblock.example.org^
+plain.example
+! adblock comment

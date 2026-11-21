@@ -1,0 +1,4 @@
+# Feodo Tracker style
+192.0.2.10
+198.51.100.0/24 ; with a comment
+2001:db8::1
