@@ -54,6 +54,8 @@ const (
 	KindSNMPUser       Kind = "snmp_user"
 	KindSNMPAgent      Kind = "snmp_agent"
 	KindIPsecTunnel    Kind = "ipsec_tunnel"
+	KindLDAPDirectory  Kind = "ldap_directory"
+	KindRADIUSServer   Kind = "radius_server"
 )
 
 func init() {
@@ -90,6 +92,8 @@ func init() {
 	register("policy-routes", "Policy route", "routing/policy", allLevels, func() Entity { return &PolicyRoute{} })
 	register("access-policies", "Access policy", "access/policies", allLevels, func() Entity { return &AccessPolicy{} })
 	register("oidc-providers", "OIDC provider", "system/oidc", globalOny, func() Entity { return &OIDCProvider{} })
+	register("ldap-directories", "LDAP directory", "system/ldap", globalOny, func() Entity { return &LDAPDirectory{} })
+	register("radius-servers", "RADIUS server", "system/radius", globalOny, func() Entity { return &RADIUSServer{} })
 	register("api-tokens", "API token", "system/tokens", globalOny, func() Entity { return &APIToken{} })
 	register("fabrics", "Fabric", "cluster/fabric", globalOny, func() Entity { return &Fabric{} })
 	register("path-policies", "Path policy", "routing/paths", allLevels, func() Entity { return &PathPolicy{} })
@@ -311,7 +315,7 @@ type User struct {
 	Meta     `yaml:",inline"`
 	Username string       `json:"username" yaml:"username" validate:"required,objname" ui:"label=Username,order=10"`
 	Email    string       `json:"email,omitempty" yaml:"email,omitempty" validate:"omitempty,email" ui:"label=Email,order=20"`
-	Source   string       `json:"source" yaml:"source" validate:"required,oneof=local host oidc" ui:"label=Identity source,widget=select,order=30,help=local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc: the identity provider"`
+	Source   string       `json:"source" yaml:"source" validate:"required,oneof=local host oidc ldap radius saml" ui:"label=Identity source,widget=select,order=30,help=local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc and saml: the identity provider; ldap and radius: a directory"`
 	Subject  string       `json:"subject,omitempty" yaml:"subject,omitempty" validate:"max=255" ui:"label=OIDC subject,widget=readonly,order=40"`
 	Groups   []Ref[Group] `json:"groups,omitempty" yaml:"groups,omitempty" validate:"max=64" ui:"label=Groups,widget=ref-picker,ref=group,order=50"`
 	Roles    []Ref[Role]  `json:"roles,omitempty" yaml:"roles,omitempty" validate:"max=16" ui:"label=Roles,widget=ref-picker,ref=role,order=60"`
@@ -933,3 +937,40 @@ type IPsecTunnel struct {
 }
 
 func (IPsecTunnel) Kind() Kind { return KindIPsecTunnel }
+
+// LDAPDirectory proves console logins against an LDAP directory or Active
+// Directory; the groups it reports map to the model's groups by their
+// claim value (the group's common name or its DN). Directories are tried
+// in the order of their Order, after the local users.
+type LDAPDirectory struct {
+	Meta           `yaml:",inline"`
+	Enabled        bool   `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Order          int    `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
+	URL            string `json:"url" yaml:"url" validate:"required,url,max=512" ui:"label=Server,order=10,help=ldaps://dc1.example.com or ldap://... with StartTLS"`
+	StartTLS       bool   `json:"start_tls,omitempty" yaml:"start_tls,omitempty" validate:"-" ui:"label=StartTLS,order=20,help=For an ldap:// URL"`
+	CA             string `json:"ca,omitempty" yaml:"ca,omitempty" validate:"max=16384" ui:"label=CA certificates (PEM),widget=textarea,order=30,help=Empty uses the system's"`
+	BindDN         string `json:"bind_dn" yaml:"bind_dn" validate:"required,max=512" ui:"label=Service account DN,order=40"`
+	BindPassword   string `json:"bind_password" yaml:"bind_password" validate:"required,max=256" ui:"label=Service account password,widget=password,order=50" secret:"true"`
+	UserBase       string `json:"user_base" yaml:"user_base" validate:"required,max=512" ui:"label=User base DN,order=60"`
+	UserFilter     string `json:"user_filter,omitempty" yaml:"user_filter,omitempty" validate:"max=512" ui:"label=User filter,order=70,help=With {user} for the name; empty is the Active Directory filter on sAMAccountName"`
+	GroupAttribute string `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"omitempty,max=64" ui:"label=Group attribute,order=80,help=Empty is memberOf"`
+	NestedGroups   bool   `json:"nested_groups,omitempty" yaml:"nested_groups,omitempty" validate:"-" ui:"label=Nested groups (Active Directory),order=90"`
+	GroupBase      string `json:"group_base,omitempty" yaml:"group_base,omitempty" validate:"max=512" ui:"label=Group base DN,order=100,help=For nested groups; empty is the user base"`
+}
+
+func (LDAPDirectory) Kind() Kind { return KindLDAPDirectory }
+
+// RADIUSServer proves console logins against RADIUS servers (with PAP and
+// a Message-Authenticator); the groups come from the answer's Filter-Id or
+// Class attribute.
+type RADIUSServer struct {
+	Meta           `yaml:",inline"`
+	Enabled        bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Order          int      `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
+	Servers        []string `json:"servers" yaml:"servers" validate:"required,min=1,max=4,dive,hostport" ui:"label=Servers,widget=list,order=10,help=host:port tried in order"`
+	Secret         string   `json:"secret" yaml:"secret" validate:"required,min=8,max=128" ui:"label=Shared secret,widget=password,order=20" secret:"true"`
+	NASIdentifier  string   `json:"nas_identifier,omitempty" yaml:"nas_identifier,omitempty" validate:"max=64" ui:"label=NAS identifier,order=30"`
+	GroupAttribute string   `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"omitempty,oneof=Filter-Id Class" ui:"label=Group attribute,widget=select,order=40,help=Empty is Filter-Id"`
+}
+
+func (RADIUSServer) Kind() Kind { return KindRADIUSServer }

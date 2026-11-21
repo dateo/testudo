@@ -18,10 +18,13 @@ import (
 
 // Where a login was proven.
 const (
-	SourceLocal = "local" // the built-in user store
-	SourcePAM   = "pam"   // the host's PAM stack
-	SourceOIDC  = "oidc"  // the identity provider
-	SourceToken = "token" // an API token
+	SourceLocal  = "local"  // the built-in user store
+	SourcePAM    = "pam"    // the host's PAM stack
+	SourceOIDC   = "oidc"   // the identity provider
+	SourceLDAP   = "ldap"   // an LDAP directory or Active Directory
+	SourceRADIUS = "radius" // a RADIUS server
+	SourceSAML   = "saml"   // a SAML identity provider
+	SourceToken  = "token"  // an API token
 )
 
 // BreakGlassGroup is the host group whose members are administrators no
@@ -141,6 +144,8 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 		want = "oidc"
 	case SourceLocal:
 		want = "local"
+	case SourceLDAP, SourceRADIUS, SourceSAML:
+		want = in.Source
 	}
 	var user *model.User
 	for _, e := range st.List(model.KindUser) {

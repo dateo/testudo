@@ -4963,6 +4963,192 @@
           "node"
         ]
       },
+      "LDAPDirectory": {
+        "additionalProperties": false,
+        "properties": {
+          "bind_dn": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Service account DN",
+            "type": "string"
+          },
+          "bind_password": {
+            "format": "password",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Service account password",
+            "type": "string",
+            "x-secret": true
+          },
+          "ca": {
+            "description": "Empty uses the system's",
+            "maxLength": 16384,
+            "title": "CA certificates (PEM)",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "group_attribute": {
+            "description": "Empty is memberOf",
+            "maxLength": 64,
+            "title": "Group attribute",
+            "type": "string"
+          },
+          "group_base": {
+            "description": "For nested groups; empty is the user base",
+            "maxLength": 512,
+            "title": "Group base DN",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "nested_groups": {
+            "title": "Nested groups (Active Directory)",
+            "type": "boolean"
+          },
+          "order": {
+            "description": "Lower is asked first",
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Order",
+            "type": "integer"
+          },
+          "overrides": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "global, site:<uuid> or node:<uuid>",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "scope": {
+            "description": "global or one site or one node",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "start_tls": {
+            "description": "For an ldap:// URL",
+            "title": "StartTLS",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "url": {
+            "description": "ldaps://dc1.example.com or ldap://... with StartTLS",
+            "format": "uri",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Server",
+            "type": "string"
+          },
+          "user_base": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "User base DN",
+            "type": "string"
+          },
+          "user_filter": {
+            "description": "With {user} for the name; empty is the Active Directory filter on sAMAccountName",
+            "maxLength": 512,
+            "title": "User filter",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bind_dn",
+          "bind_password",
+          "id",
+          "name",
+          "scope",
+          "url",
+          "user_base"
+        ],
+        "type": "object",
+        "x-kind": "ldap_directory",
+        "x-menu": "system/ldap",
+        "x-scopes": [
+          "global"
+        ]
+      },
       "LogExport": {
         "additionalProperties": false,
         "properties": {
@@ -6767,6 +6953,163 @@
         ],
         "type": "object"
       },
+      "RADIUSServer": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "group_attribute": {
+            "description": "Empty is Filter-Id",
+            "enum": [
+              "Filter-Id",
+              "Class"
+            ],
+            "title": "Group attribute",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "nas_identifier": {
+            "maxLength": 64,
+            "title": "NAS identifier",
+            "type": "string"
+          },
+          "order": {
+            "description": "Lower is asked first",
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Order",
+            "type": "integer"
+          },
+          "overrides": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "global, site:<uuid> or node:<uuid>",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "scope": {
+            "description": "global or one site or one node",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "secret": {
+            "format": "password",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Shared secret",
+            "type": "string",
+            "x-secret": true
+          },
+          "servers": {
+            "description": "host:port tried in order",
+            "items": {
+              "description": "host:port; an IPv6 address goes in brackets",
+              "type": "string",
+              "x-rule": "hostport"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Servers",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scope",
+          "secret",
+          "servers"
+        ],
+        "type": "object",
+        "x-kind": "radius_server",
+        "x-menu": "system/radius",
+        "x-scopes": [
+          "global"
+        ]
+      },
       "Role": {
         "additionalProperties": false,
         "properties": {
@@ -7802,11 +8145,14 @@
             "x-rule": "scope"
           },
           "source": {
-            "description": "local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc: the identity provider",
+            "description": "local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc and saml: the identity provider; ldap and radius: a directory",
             "enum": [
               "local",
               "host",
-              "oidc"
+              "oidc",
+              "ldap",
+              "radius",
+              "saml"
             ],
             "minLength": 1,
             "title": "Identity source",
@@ -16768,6 +17114,278 @@
         ]
       }
     },
+    "/api/v1/ldap-directories": {
+      "get": {
+        "operationId": "list_ldap_directory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LDAPDirectory"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List LDAP directory objects",
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "create_ldap_directory",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LDAPDirectory"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LDAPDirectory"
+                }
+              }
+            },
+            "description": "LDAP directory",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a LDAP directory",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/ldap-directories/{id}": {
+      "delete": {
+        "operationId": "delete_ldap_directory",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a LDAP directory",
+        "tags": [
+          "system"
+        ]
+      },
+      "get": {
+        "operationId": "get_ldap_directory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LDAPDirectory"
+                }
+              }
+            },
+            "description": "LDAP directory",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a LDAP directory",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_ldap_directory",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LDAPDirectory"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LDAPDirectory"
+                }
+              }
+            },
+            "description": "LDAP directory",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a LDAP directory",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/ldap-directories/{id}/effective": {
+      "get": {
+        "operationId": "effective_ldap_directory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/LDAPDirectory"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The LDAP directory as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/ldap-directories/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_ldap_directory",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this LDAP directory",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/log-exports": {
       "get": {
         "operationId": "list_log_export",
@@ -19759,6 +20377,278 @@
         "summary": "List the objects that reference this PPPoE link",
         "tags": [
           "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/radius-servers": {
+      "get": {
+        "operationId": "list_radius_server",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RADIUSServer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List RADIUS server objects",
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "create_radius_server",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RADIUSServer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RADIUSServer"
+                }
+              }
+            },
+            "description": "RADIUS server",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a RADIUS server",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/radius-servers/{id}": {
+      "delete": {
+        "operationId": "delete_radius_server",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a RADIUS server",
+        "tags": [
+          "system"
+        ]
+      },
+      "get": {
+        "operationId": "get_radius_server",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RADIUSServer"
+                }
+              }
+            },
+            "description": "RADIUS server",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a RADIUS server",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_radius_server",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RADIUSServer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RADIUSServer"
+                }
+              }
+            },
+            "description": "RADIUS server",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a RADIUS server",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/radius-servers/{id}/effective": {
+      "get": {
+        "operationId": "effective_radius_server",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/RADIUSServer"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The RADIUS server as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/radius-servers/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_radius_server",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this RADIUS server",
+        "tags": [
+          "system"
         ]
       },
       "parameters": [
