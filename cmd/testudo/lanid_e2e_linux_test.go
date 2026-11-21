@@ -3,17 +3,10 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"io"
 	"net"
-	"net/http"
-	"net/http/cookiejar"
-	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -42,58 +35,7 @@ func TestLANIdentityEndToEnd(t *testing.T) {
 		t.Skip("needs root for the helper to hold network capabilities")
 	}
 	testnet.Must(t, exec.Command("ip", "link", "set", "lo", "up").Run())
-	dir := t.TempDir()
-	var stderr bytes.Buffer
-	cmd := exec.Command(bin, "web", "--listen", "127.0.0.1:18089", "--storage", dir, "--db", filepath.Join(dir, "testudo.db"),
-		"--allow-netops-write")
-	cmd.Env = append(os.Environ(), "HOME="+dir)
-	cmd.Stderr = &stderr
-	testnet.Must(t, cmd.Start())
-	defer func() {
-		cmd.Process.Signal(os.Interrupt)
-		cmd.Wait()
-		if t.Failed() {
-			t.Logf("daemon stderr:\n%s", stderr.String())
-		}
-	}()
-	const base = "http://127.0.0.1:18089"
-	jar, _ := cookiejar.New(nil)
-	hc := &http.Client{Jar: jar, Timeout: 30 * time.Second}
-	var pw string
-	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline) && pw == ""; time.Sleep(100 * time.Millisecond) {
-		if m := regexp.MustCompile(`password: (\S+)`).FindStringSubmatch(stderr.String()); m != nil {
-			if c, err := net.DialTimeout("tcp", "127.0.0.1:18089", time.Second); err == nil {
-				c.Close()
-				pw = m[1]
-			}
-		}
-	}
-	if pw == "" {
-		t.Fatal("the daemon did not come up")
-	}
-	res, err := hc.PostForm(base+"/login", url.Values{"username": {"testudo"}, "password": {pw}})
-	testnet.Must(t, err)
-	res.Body.Close()
-	write := func(path string, body any) map[string]any {
-		t.Helper()
-		js, _ := json.Marshal(body)
-		req, _ := http.NewRequest("POST", base+path, bytes.NewReader(js))
-		req.Header.Set("Content-Type", "application/json")
-		res, err := hc.Do(req)
-		testnet.Must(t, err)
-		raw, _ := io.ReadAll(res.Body)
-		res.Body.Close()
-		if res.StatusCode != 201 {
-			t.Fatalf("POST %s: %d %s", path, res.StatusCode, raw)
-		}
-		var out map[string]any
-		json.Unmarshal(raw, &out)
-		creq, _ := http.NewRequest("POST", base+"/api/v1/apply/confirm", nil)
-		if r2, err := hc.Do(creq); err == nil {
-			r2.Body.Close()
-		}
-		return out
-	}
+	write := startDaemon(t, 18089).write
 	write("/api/v1/firewall-policies", map[string]any{"name": "default", "default_deny": true, "allow_established": true,
 		"allow_loopback": true, "allow_icmp": true})
 	write("/api/v1/groups", map[string]any{"name": "ops", "claim": "ops"})
@@ -174,7 +116,7 @@ func TestLANIdentityEndToEnd(t *testing.T) {
 	rfc2865.NASIdentifier_SetString(p, "sw1")
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	_, err = radius.Exchange(ctx, p, "127.0.0.1:11813")
+	_, err := radius.Exchange(ctx, p, "127.0.0.1:11813")
 	testnet.Must(t, err)
 	waitFor([]string{"10.8.0.2"}, []string{"10.0.0.6"})
 }
