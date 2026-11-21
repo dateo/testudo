@@ -268,3 +268,25 @@ func TestSNMPAgent(t *testing.T) {
 		t.Errorf("a password with a quote: %v", err)
 	}
 }
+
+// TestFiltering: the resolver's filtering is a response policy zone; the
+// result names what it blocks, the zone's names are not in it.
+func TestFiltering(t *testing.T) {
+	r := &model.DNSResolver{Meta: atNode(meta(23, "fw1-resolver"), fw1), Enabled: true, Interfaces: []string{"lan"}, Mode: "recursive", DNSSEC: true,
+		BlockCategories: []string{"malware", "c2", "malware"}, BlockConfidence: 70, AllowDomains: []string{"Good.Example"}}
+	res := render(t, lan(t, r), fw1)
+	if res.Block == nil || strings.Join(res.Block.Categories, ",") != "c2,malware" || res.Block.Answer != "nxdomain" ||
+		res.Block.MinConfidence != 70 || strings.Join(res.Block.Allow, ",") != "good.example" {
+		t.Fatalf("block %+v", res.Block)
+	}
+	u := res.Files[UnboundConf]
+	contains(t, "unbound.conf", u, `module-config: "respip validator iterator"`, "rpz:\n  name: \"blocklist.testudo.\"",
+		`zonefile: "/run/testudo-svc/blocklist.rpz"`, "rpz-log: yes")
+	if strings.Index(u, "rpz:") < strings.Index(u, "include:") || strings.Index(u, "rpz:") > strings.Index(u, "remote-control:") {
+		t.Errorf("the rpz clause is not after the server options:\n%s", u)
+	}
+	// Without categories: no zone, no respip.
+	if res := render(t, lan(t), fw1); res.Block != nil || strings.Contains(res.Files[UnboundConf], "rpz") {
+		t.Error("filtering without categories")
+	}
+}

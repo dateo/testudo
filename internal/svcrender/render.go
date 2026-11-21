@@ -29,11 +29,16 @@ const (
 	// LeaseNames is the include file with the names of DHCP clients; the
 	// engine keeps it current, the renderer only refers to it.
 	LeaseNames = "dns-leases.conf"
-	Kea4Socket = "kea4.sock"
-	Kea6Socket = "kea6.sock"
-	UnboundCtl = "unbound.ctl"
-	Leases4    = "kea-leases4.csv"
-	Leases6    = "kea-leases6.csv"
+	// Blocklist is the resolver's response policy zone: the names the
+	// filtering blocks, written by the services stage from the
+	// intelligence records (not part of the rendered result).
+	Blocklist     = "blocklist.rpz"
+	BlocklistZone = "blocklist.testudo."
+	Kea4Socket    = "kea4.sock"
+	Kea6Socket    = "kea6.sock"
+	UnboundCtl    = "unbound.ctl"
+	Leases4       = "kea-leases4.csv"
+	Leases6       = "kea-leases6.csv"
 
 	// HAPort4 and HAPort6 are where the Kea servers of an HA pair talk to
 	// each other, on the sync link.
@@ -135,6 +140,18 @@ type Result struct {
 	// StaticNames are names the model gives (records, reservations); a
 	// client cannot take one of them over with its lease.
 	StaticNames []string `json:"static_names,omitempty"`
+	// Block is what the resolver's filtering blocks; nil without it.
+	Block *Block `json:"block,omitempty"`
+}
+
+// Block selects the names the resolver does not resolve: the intelligence
+// records of these categories, except the allowed domains.
+type Block struct {
+	Categories    []string `json:"categories"`
+	MinConfidence int      `json:"min_confidence,omitempty"`
+	// Answer is nxdomain or nodata.
+	Answer string   `json:"answer"`
+	Allow  []string `json:"allow,omitempty"`
 }
 
 // Enabled reports whether any service runs.
@@ -214,6 +231,16 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	res := Result{Files: map[string]string{}}
 	if r.resolver != nil {
 		res.LocalDomain = r.localDomain()
+		if d := r.resolver; len(d.BlockCategories) > 0 {
+			res.Block = &Block{Categories: sortedUnique(d.BlockCategories), MinConfidence: d.BlockConfidence, Answer: d.BlockAnswer}
+			if res.Block.Answer == "" {
+				res.Block.Answer = "nxdomain"
+			}
+			for _, a := range d.AllowDomains {
+				res.Block.Allow = append(res.Block.Allow, strings.TrimSuffix(strings.ToLower(a), "."))
+			}
+			res.Block.Allow = sortedUnique(res.Block.Allow)
+		}
 		res.Files[UnboundConf] = r.unbound(&res)
 		res.Daemons = append(res.Daemons, DaemonUnbound)
 		res.Open.DNS = sortedUnique(r.resolver.Interfaces)

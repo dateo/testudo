@@ -85,12 +85,18 @@ func (r *renderer) unbound(res *Result) string {
 	line(`harden-glue: yes`)
 	line(`harden-dnssec-stripped: yes`)
 	line(`harden-below-nxdomain: yes`)
+	// The response policy zone needs the respip module in front.
+	modules := "iterator"
 	if d.DNSSEC {
-		line(`module-config: "validator iterator"`)
+		modules = "validator iterator"
+	}
+	if res.Block != nil {
+		modules = "respip " + modules
+	}
+	line(`module-config: "%s"`, modules)
+	if d.DNSSEC {
 		line(`trust-anchor-file: %q`, RootKey)
 		line(`aggressive-nsec: yes`)
-	} else {
-		line(`module-config: "iterator"`)
 	}
 	// Public names may not point into the networks behind the node; the
 	// local domain and forwarded domains may.
@@ -174,6 +180,15 @@ func (r *renderer) unbound(res *Result) string {
 		if d.TLS {
 			line(`forward-tls-upstream: yes`)
 		}
+	}
+	if res.Block != nil {
+		// The zone file holds the names; its records carry the answer, so
+		// the allowed names can pass.
+		b.WriteString("rpz:\n")
+		line(`name: %q`, BlocklistZone)
+		line(`zonefile: %q`, filepath.Join(r.opt.RunDir, Blocklist))
+		line(`rpz-log: yes`)
+		line(`rpz-log-name: "testudo-block"`)
 	}
 	b.WriteString("remote-control:\n")
 	line(`control-enable: yes`)
