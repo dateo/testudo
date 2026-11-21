@@ -56,6 +56,7 @@ const (
 	KindIPsecTunnel    Kind = "ipsec_tunnel"
 	KindLDAPDirectory  Kind = "ldap_directory"
 	KindRADIUSServer   Kind = "radius_server"
+	KindSAMLProvider   Kind = "saml_provider"
 )
 
 func init() {
@@ -94,6 +95,7 @@ func init() {
 	register("oidc-providers", "OIDC provider", "system/oidc", globalOny, func() Entity { return &OIDCProvider{} })
 	register("ldap-directories", "LDAP directory", "system/ldap", globalOny, func() Entity { return &LDAPDirectory{} })
 	register("radius-servers", "RADIUS server", "system/radius", globalOny, func() Entity { return &RADIUSServer{} })
+	register("saml-providers", "SAML identity provider", "system/saml", globalOny, func() Entity { return &SAMLProvider{} })
 	register("api-tokens", "API token", "system/tokens", globalOny, func() Entity { return &APIToken{} })
 	register("fabrics", "Fabric", "cluster/fabric", globalOny, func() Entity { return &Fabric{} })
 	register("path-policies", "Path policy", "routing/paths", allLevels, func() Entity { return &PathPolicy{} })
@@ -974,3 +976,20 @@ type RADIUSServer struct {
 }
 
 func (RADIUSServer) Kind() Kind { return KindRADIUSServer }
+
+// SAMLProvider is a SAML 2.0 identity provider the console's login page
+// offers (Entra ID, AD FS, Keycloak, Okta...). Its metadata is kept in
+// the model, so a login fetches nothing; the groups its answer lists map
+// to the model's groups by their claim value.
+type SAMLProvider struct {
+	Meta              `yaml:",inline"`
+	Enabled           bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	ConsoleURL        string           `json:"console_url" yaml:"console_url" validate:"required,url,max=512" ui:"label=Console address,order=10,help=This console's public address; the provider posts to it under /auth/saml/acs and reads its metadata at /auth/saml/metadata"`
+	EntityID          string           `json:"entity_id,omitempty" yaml:"entity_id,omitempty" validate:"max=512" ui:"label=Entity ID,order=20,help=How the provider knows the console; empty is the metadata address"`
+	IdPMetadata       string           `json:"idp_metadata" yaml:"idp_metadata" validate:"required,max=262144" ui:"label=Provider metadata (XML),widget=textarea,order=30"`
+	UsernameAttribute string           `json:"username_attribute,omitempty" yaml:"username_attribute,omitempty" validate:"max=256" ui:"label=User name attribute,order=40,help=Empty uses the subject's NameID"`
+	GroupsAttribute   string           `json:"groups_attribute,omitempty" yaml:"groups_attribute,omitempty" validate:"max=256" ui:"label=Groups attribute,order=50,help=Empty looks for groups and memberOf and the Entra ID groups claim"`
+	Certificate       Ref[Certificate] `json:"certificate,omitzero" yaml:"certificate,omitempty" validate:"-" ui:"label=Signing certificate,widget=ref-picker,ref=certificate,order=60,help=Its key signs requests and decrypts assertions; empty sends requests unsigned"`
+}
+
+func (SAMLProvider) Kind() Kind { return KindSAMLProvider }
