@@ -68,7 +68,7 @@ func TestRoundTrip(t *testing.T) {
 		t.Fatal("the archive is not encrypted")
 	}
 	target := t.TempDir()
-	m, err := Restore(bytes.NewReader(archive), target, pass, false)
+	m, err := Restore(bytes.NewReader(archive), target, pass, RestoreOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,10 +91,10 @@ func TestRoundTrip(t *testing.T) {
 		}
 	}
 	// A second restore over the configuration needs force.
-	if _, err := Restore(bytes.NewReader(archive), target, pass, false); err == nil || !strings.Contains(err.Error(), "--force") {
+	if _, err := Restore(bytes.NewReader(archive), target, pass, RestoreOptions{}); err == nil || !strings.Contains(err.Error(), "--force") {
 		t.Errorf("restore over a configuration: %v", err)
 	}
-	if _, err := Restore(bytes.NewReader(archive), target, pass, true); err != nil {
+	if _, err := Restore(bytes.NewReader(archive), target, pass, RestoreOptions{Force: true}); err != nil {
 		t.Errorf("forced restore: %v", err)
 	}
 }
@@ -111,7 +111,7 @@ func TestWrongPassphraseAndTampering(t *testing.T) {
 		"truncated":        {archive[:len(archive)-20], pass},
 	} {
 		target := t.TempDir()
-		if _, err := Restore(bytes.NewReader(tc.data), target, tc.pass, false); err == nil {
+		if _, err := Restore(bytes.NewReader(tc.data), target, tc.pass, RestoreOptions{}); err == nil {
 			t.Errorf("%s: restored", name)
 		}
 		if entries, _ := os.ReadDir(target); len(entries) != 0 {
@@ -135,7 +135,7 @@ func flip(b []byte, i int) []byte {
 // TestHostileEntriesAreRefused: even a correctly sealed archive cannot
 // write outside the storage directory or files that are no backup's.
 func TestHostileEntriesAreRefused(t *testing.T) {
-	for _, name := range []string{"../escape", "/etc/passwd", "cluster/member.json", "secrets/../../x"} {
+	for _, name := range []string{"../escape", "/etc/passwd", "cluster/raft/raft.db", "cluster/raft/snapshots/1-2-3/run.sh", "cluster/raft/snapshots/1-2-3.tmp/state.bin", "secrets/../../x"} {
 		var plain bytes.Buffer
 		gz := gzip.NewWriter(&plain)
 		tw := tar.NewWriter(gz)
@@ -150,7 +150,7 @@ func TestHostileEntriesAreRefused(t *testing.T) {
 			t.Fatal(err)
 		}
 		target := t.TempDir()
-		if _, err := Restore(&archive, target, pass, true); err == nil || !strings.Contains(err.Error(), "unexpected entry") {
+		if _, err := Restore(&archive, target, pass, RestoreOptions{Force: true}); err == nil || !strings.Contains(err.Error(), "unexpected entry") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -164,7 +164,7 @@ func TestRestoreWaitsForTheDaemon(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	if _, err := Restore(bytes.NewReader(archive), target, pass, true); err == nil || !strings.Contains(err.Error(), "stop testudo") {
+	if _, err := Restore(bytes.NewReader(archive), target, pass, RestoreOptions{Force: true}); err == nil || !strings.Contains(err.Error(), "stop testudo") {
 		t.Errorf("restore while the store is open: %v", err)
 	}
 }

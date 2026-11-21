@@ -14,7 +14,7 @@ import (
 
 // cmdBackup writes, checks and restores encrypted backups of a node.
 func cmdBackup(args []string) error {
-	const usage = "usage: testudo backup <create --out FILE | inspect --in FILE | restore --in FILE [--force]> [--storage DIR] [--passphrase-file FILE]"
+	const usage = "usage: testudo backup <create --out FILE | inspect --in FILE | restore --in FILE [--force] [--cluster]> [--storage DIR] [--passphrase-file FILE]"
 	if len(args) == 0 {
 		return errors.New(usage)
 	}
@@ -25,6 +25,7 @@ func cmdBackup(args []string) error {
 	in := fs.String("in", "", "inspect, restore: the archive to read")
 	passFile := fs.String("passphrase-file", "", "read the passphrase from this file (first line); otherwise $TESTUDO_BACKUP_PASSPHRASE, otherwise a prompt")
 	force := fs.Bool("force", false, "restore: replace the configuration this node has")
+	withCluster := fs.Bool("cluster", false, "restore: the consensus state too, to bring a lost cluster back from this member (then: testudo cluster recover)")
 	_ = fs.Parse(args[1:])
 
 	switch args[0] {
@@ -35,6 +36,13 @@ func cmdBackup(args []string) error {
 		pass, err := passphrase(*passFile, true)
 		if err != nil {
 			return err
+		}
+		// A running cluster member writes its consensus state to a
+		// snapshot first, so the archive holds the newest.
+		if c, err := dialControl(*storageDir); err == nil {
+			if err := c.call("POST", "/api/v1/cluster/snapshot", nil, 0, nil); err != nil && !strings.Contains(err.Error(), "without cluster") {
+				fmt.Fprintf(os.Stderr, "the consensus state could not be written to a snapshot now (%v); the newest one on disk is taken\n", err)
+			}
 		}
 		f, err := os.OpenFile(*out, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if err != nil {
@@ -49,6 +57,9 @@ func cmdBackup(args []string) error {
 			return err
 		}
 		fmt.Printf("wrote %s: model record %d, %d files\n", *out, m.ModelIndex, len(m.Files))
+		if m.Snapshot != "" {
+			fmt.Printf("with the consensus state (snapshot %s)\n", m.Snapshot)
+		}
 		fmt.Println("keep the passphrase apart from the archive; without it the archive cannot be read")
 		return nil
 	case "inspect", "restore":
@@ -70,17 +81,24 @@ func cmdBackup(args []string) error {
 				return err
 			}
 			fmt.Printf("created %s, model record %d\n", m.Created.Format("2006-01-02 15:04:05 MST"), m.ModelIndex)
+			if m.Snapshot != "" {
+				fmt.Printf("consensus state: snapshot %s\n", m.Snapshot)
+			}
 			for _, name := range m.Files {
 				fmt.Println("  " + name)
 			}
 			return nil
 		}
-		m, err := backup.Restore(f, *storageDir, pass, *force)
+		m, err := backup.Restore(f, *storageDir, pass, backup.RestoreOptions{Force: *force, Cluster: *withCluster})
 		if err != nil {
 			return err
 		}
 		fmt.Printf("restored model record %d and %d files into %s\n", m.ModelIndex, len(m.Files), *storageDir)
-		fmt.Println("start testudo: it applies the restored configuration; a cluster member joins its cluster again with a token")
+		if *withCluster {
+			fmt.Printf("the consensus state is the snapshot %s; next: testudo cluster recover --unsafe --cluster-raft ADDR, then start testudo and join the others with fresh tokens\n", m.Snapshot)
+		} else {
+			fmt.Println("start testudo: it applies the restored configuration; a cluster member joins its cluster again with a token")
+		}
 		return nil
 	}
 	return fmt.Errorf("unknown backup subcommand %q\n%s", args[0], usage)

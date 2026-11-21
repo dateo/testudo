@@ -4,10 +4,16 @@
 // cluster's key and authority), the console's users, settings, the SSH
 // user CA, TLS material and the ACME account.
 //
+// A cluster member's archive also holds its consensus state: its member
+// file and the newest snapshot of the replicated state (the model and the
+// cluster's own: members, pending change, rollout). Restored on request,
+// it brings a lost cluster back as a cluster of one with the same
+// identity (testudo cluster recover), which the others join again.
+//
 // What is left out on purpose: the SQLite database (metrics, flows,
-// sessions: large and replaceable), packet captures, the consensus state
-// in cluster/ (a restored member joins its cluster again) and everything
-// rendered from the model, which the next start renders again.
+// sessions: large and replaceable), packet captures, the consensus log
+// (the snapshot replaces it) and everything rendered from the model,
+// which the next start renders again.
 //
 // The archive is a tar stream, gzip-compressed and sealed with AES-256-GCM
 // under a key derived from a passphrase with scrypt. The header, which
@@ -63,6 +69,9 @@ var (
 // allowed reports whether a path in an archive belongs to a backup; restore
 // writes nothing else.
 func allowed(name string) bool {
+	if clusterFile(name) {
+		return true
+	}
 	for _, f := range files {
 		if name == f {
 			return true
@@ -74,6 +83,47 @@ func allowed(name string) bool {
 		}
 	}
 	return false
+}
+
+// The consensus state in an archive.
+const (
+	memberFile  = "cluster/member.json"
+	snapshotDir = "cluster/raft/snapshots/"
+)
+
+func clusterFile(name string) bool {
+	if name == memberFile {
+		return true
+	}
+	rest, ok := strings.CutPrefix(name, snapshotDir)
+	if !ok {
+		return false
+	}
+	dir, file, _ := strings.Cut(rest, "/")
+	return dir != "" && !strings.Contains(dir, ".") && (file == "meta.json" || file == "state.bin")
+}
+
+// newestSnapshot names the newest complete snapshot of the consensus
+// state (term-index-time, as the consensus library names them).
+func newestSnapshot(dir string) string {
+	entries, _ := os.ReadDir(dir)
+	best, bestKey := "", [3]int64{-1, -1, -1}
+	for _, e := range entries {
+		if !e.IsDir() || strings.HasSuffix(e.Name(), ".tmp") {
+			continue
+		}
+		var k [3]int64
+		if n, _ := fmt.Sscanf(e.Name(), "%d-%d-%d", &k[0], &k[1], &k[2]); n != 3 {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dir, e.Name(), "state.bin")); err != nil {
+			continue
+		}
+		if k[1] > bestKey[1] || k[1] == bestKey[1] && k[2] > bestKey[2] {
+			best, bestKey = e.Name(), k
+		}
+	}
+	return best
 }
 
 // transient names secret-store entries that are not worth restoring:
@@ -102,6 +152,8 @@ type Manifest struct {
 	Created    time.Time `json:"created"`
 	ModelIndex int64     `json:"model_index"`
 	Files      []string  `json:"files"`
+	// Snapshot names the consensus state's snapshot of a cluster member.
+	Snapshot string `json:"snapshot,omitempty"`
 }
 
 const manifestName = "MANIFEST.json"
@@ -159,13 +211,28 @@ func Create(w io.Writer, storageDir string, pass []byte) (Manifest, error) {
 			return Manifest{}, err
 		}
 	}
+	// A cluster member's consensus state: its member file and the newest
+	// snapshot.
+	snap := ""
+	if b, err := os.ReadFile(filepath.Join(storageDir, "cluster", "member.json")); err == nil {
+		content[memberFile] = b
+		if snap = newestSnapshot(filepath.Join(storageDir, filepath.FromSlash(snapshotDir))); snap != "" {
+			for _, f := range []string{"meta.json", "state.bin"} {
+				b, err := os.ReadFile(filepath.Join(storageDir, filepath.FromSlash(snapshotDir), snap, f))
+				if err != nil {
+					return Manifest{}, err
+				}
+				content[snapshotDir+snap+"/"+f] = b
+			}
+		}
+	}
 	// The model may be written to while it is copied; what was copied has
 	// to replay on its own.
 	idx, err := checkModel(content)
 	if err != nil {
 		return Manifest{}, fmt.Errorf("backup: the copied configuration does not replay: %w", err)
 	}
-	m := Manifest{Created: time.Now().UTC(), ModelIndex: idx}
+	m := Manifest{Created: time.Now().UTC(), ModelIndex: idx, Snapshot: snap}
 	for name := range content {
 		m.Files = append(m.Files, name)
 	}
@@ -334,14 +401,37 @@ func Open(r io.Reader, pass []byte) (Manifest, map[string][]byte, error) {
 	return m, out, nil
 }
 
+// RestoreOptions say how an archive is restored.
+type RestoreOptions struct {
+	// Force replaces a configuration the node has already.
+	Force bool
+	// Cluster restores the consensus state as well, to bring a lost
+	// cluster back from this member (testudo cluster recover next).
+	// Without it the member joins its cluster again with a token.
+	Cluster bool
+}
+
 // Restore writes an archive into storageDir. The daemon must not run: the
 // configuration store's lock is taken for the duration. A storage
-// directory that holds a configuration already is refused unless force is
+// directory that holds a configuration already is refused unless Force is
 // set. Files of the node that the archive does not contain are left alone.
-func Restore(r io.Reader, storageDir string, pass []byte, force bool) (Manifest, error) {
+func Restore(r io.Reader, storageDir string, pass []byte, opt RestoreOptions) (Manifest, error) {
+	force := opt.Force
 	m, content, err := Open(r, pass)
 	if err != nil {
 		return m, err
+	}
+	hasCluster := false
+	for name := range content {
+		if clusterFile(name) {
+			hasCluster = true
+			if !opt.Cluster {
+				delete(content, name)
+			}
+		}
+	}
+	if opt.Cluster && (!hasCluster || m.Snapshot == "") {
+		return m, errors.New("backup: the archive holds no consensus state (it was not made on a cluster member)")
 	}
 	if _, err := checkModel(content); err != nil {
 		return m, fmt.Errorf("backup: the archived configuration does not replay: %w", err)
@@ -371,6 +461,13 @@ func Restore(r io.Reader, storageDir string, pass []byte, force bool) (Manifest,
 	// the configuration is replaced as a whole.
 	if _, ok := content["config/config.snapshot"]; !ok {
 		_ = os.Remove(filepath.Join(cfgDir, "config.snapshot"))
+	}
+	if opt.Cluster {
+		// The consensus state is replaced as a whole too: a log or a
+		// snapshot of before would be read together with the archive's.
+		if err := os.RemoveAll(filepath.Join(storageDir, "cluster", "raft")); err != nil {
+			return m, err
+		}
 	}
 	for _, name := range names {
 		dst := filepath.Join(storageDir, filepath.FromSlash(name))
