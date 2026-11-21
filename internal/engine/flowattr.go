@@ -70,6 +70,7 @@ func (e *Engine) attrLoop(ctx context.Context) {
 			}
 		}
 		in.Intel = e.IntelIndex()
+		in.App = e.appOf
 		x := flowattr.Build(in)
 		e.attrIndex.Store(x)
 		if in.Intel != nil && e.flowAgg != nil {

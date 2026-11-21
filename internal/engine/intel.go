@@ -182,6 +182,11 @@ func (e *Engine) startIntel(ctx context.Context) {
 							log.Printf("intel: DNS filtering: %v", err)
 						}
 					}
+					if e.conf.ips != nil {
+						if err := e.conf.ips.Refresh(ctx); err != nil {
+							log.Printf("intel: IPS datasets: %v", err)
+						}
+					}
 					dirty, retry = false, nil
 				}
 			}

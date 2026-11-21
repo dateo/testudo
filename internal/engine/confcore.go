@@ -27,6 +27,7 @@ import (
 	"github.com/noahzmr/testudo/internal/ifstage"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/ipsecstage"
+	"github.com/noahzmr/testudo/internal/ipsstage"
 	"github.com/noahzmr/testudo/internal/lanid"
 	"github.com/noahzmr/testudo/internal/lbhealth"
 	"github.com/noahzmr/testudo/internal/lbstage"
@@ -60,6 +61,7 @@ type confCore struct {
 	ifaces *ifstage.Stage
 	// ipsec runs charon and loads the IPsec tunnels into it.
 	ipsec   *ipsecstage.Stage
+	ips     *ipsstage.Stage
 	secrets secrets.Store
 	// routing is the routing stage; gateways watches the gateways whose
 	// health decides which routes it renders.
@@ -154,6 +156,7 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.ipsec.Runner = e.netops
 	}
+	e.openIPS()
 	c.wg = &wgstage.Stage{Locate: e.locate, Secrets: c.secrets}
 	if e.netops != nil {
 		c.wg.Runner = e.netops
@@ -185,7 +188,7 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.proxy.Runner = e.netops
 	}
-	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, c.ifaces, c.wg, stage, c.ipsec, c.routing, c.ha, c.services, c.proxy)
+	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, c.ifaces, c.wg, c.ips, stage, c.ipsec, c.routing, c.ha, c.services, c.proxy)
 	if c.err != nil {
 		log.Printf("config: apply engine unavailable: %v", c.err)
 		c.store.Close()
@@ -269,6 +272,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.startLogExport(ctx)
 	e.startLANIdentity(ctx)
 	e.startIntel(ctx)
+	e.startIPS(ctx)
 	go e.grantLoop(ctx)
 	if e.fwNft != nil {
 		go e.aliasFeedLoop(ctx)
@@ -693,6 +697,9 @@ func (e *Engine) ConfigRuntime() map[string]any {
 	}
 	if e.conf.feed != nil {
 		out["aliases"] = e.conf.feed.StatusOf()
+	}
+	if e.ips.rules != nil {
+		out["ips_rules"] = e.ips.rules.Statuses()
 	}
 	if e.intel.store != nil {
 		st := map[string]intel.Status{}

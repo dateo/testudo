@@ -44,6 +44,8 @@ type Engine struct {
 	lan lanIdentity
 	// intel keeps the network intelligence.
 	intel intelState
+	// ips keeps the IPS's rule sources and reads its events.
+	ips ipsState
 	// l3 dedupes neighbour/conntrack persistence (snapshot goroutine only).
 	l3 l3Persist
 	// wifiPersist thins WiFi metric samples (metrics consumer goroutine only).
