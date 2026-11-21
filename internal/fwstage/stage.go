@@ -38,6 +38,9 @@ type Stage struct {
 	Locate func(*confstore.State) (siteID, nodeID string)
 	// Elements returns the current content of run-time aliases by alias id.
 	Elements func(*confstore.State) map[string][]string
+	// Present reports whether a device exists (the flowtable names only
+	// devices that do); nil takes every device.
+	Present func(dev string) bool
 	// BackendDown returns the backends of kernel-mode load balancing that
 	// failed their health check.
 	BackendDown func() map[string]bool
@@ -67,6 +70,7 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 	if s.BackendDown != nil {
 		opt.BackendDown = s.BackendDown()
 	}
+	opt.Present = s.Present
 	frags, err := fwrender.Build(st, opt)
 	if err != nil {
 		return nil, err

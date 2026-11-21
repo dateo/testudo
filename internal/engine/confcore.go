@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -131,6 +132,7 @@ func (e *Engine) openConfig() {
 	// source has records; until then from the MaxMind directory.
 	c.feed.Skip = func(a *model.Alias) bool { return a.Type == "geoip" && e.IntelIndex().HasKind(intel.KindGeo) }
 	e.fwNft.Locate, e.fwNft.Elements, e.fwNft.BackendDown = e.locate, e.runtimeElements, c.backends.Down
+	e.fwNft.Present = func(dev string) bool { _, err := net.InterfaceByName(dev); return err == nil }
 	var stage confapply.Stage = e.fwNft
 	// WireGuard devices come first: the packet filter names them and the
 	// routing daemon routes through them.
