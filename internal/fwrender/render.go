@@ -19,6 +19,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/harender"
+	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/mesh"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/svcrender"
@@ -596,6 +597,10 @@ func (r *renderer) aliasContent(a *model.Alias, seen map[string]bool) (v4, v6, p
 		switch {
 		case a.Type == "port":
 			ports = append(ports, e)
+		case a.Type == "intel":
+			if _, err := intel.ParseSelector(e); err != nil {
+				r.errs = append(r.errs, fmt.Sprintf("alias %q: %v", a.Name, err))
+			}
 		case a.Type == "host" || a.Type == "network":
 			if isV6(e) {
 				v6 = append(v6, e)
@@ -614,10 +619,10 @@ func (r *renderer) aliasContent(a *model.Alias, seen map[string]bool) (v4, v6, p
 }
 
 // dynamic reports whether an alias is filled at run time (URL table, GeoIP,
-// the addresses of users) and therefore has to stay a named set that rules
-// reference.
+// the addresses of users, intelligence) and therefore has to stay a named
+// set that rules reference.
 func dynamic(a *model.Alias) bool {
-	return a.Type == "url_table" || a.Type == "geoip" || a.Type == "identity"
+	return a.Type == "url_table" || a.Type == "geoip" || a.Type == "identity" || a.Type == "intel"
 }
 
 func uniq(in []string) []string {

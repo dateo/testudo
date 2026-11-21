@@ -417,3 +417,25 @@ func TestIdentityAlias(t *testing.T) {
 		t.Error("the rule went with the set's content")
 	}
 }
+
+// An intel alias is a named set too; a selector that does not parse stops
+// the apply with the alias's name.
+func TestIntelAlias(t *testing.T) {
+	f := base(t)
+	f.add(
+		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.Alias{Meta: meta(38, "bad-guys"), Type: "intel", Entries: []string{"category:c2", "country:KP"}},
+		&model.FilterRule{Meta: meta(58, "drop-bad"), Sequence: 5, Enabled: true, Action: "drop", Direction: "forward",
+			Protocol: "any", Destination: []model.Ref[model.Alias]{alias(38)}},
+	)
+	o := opts()
+	o.Elements = map[string][]string{id(38): {"175.45.176.0/22", "192.0.2.66"}}
+	out := f.render(o)
+	if !strings.Contains(out, "elements = { 175.45.176.0/22, 192.0.2.66 }") || !strings.Contains(out, "ip daddr @a4_") {
+		t.Errorf("ruleset:\n%s", out)
+	}
+	f.add(&model.Alias{Meta: meta(39, "broken"), Type: "intel", Entries: []string{"colour:red"}})
+	if _, err := Render(f.store.Current(), opts()); err == nil || !strings.Contains(err.Error(), "broken") {
+		t.Errorf("a bad selector: %v", err)
+	}
+}
