@@ -35,8 +35,7 @@ func directories(st *confstore.State) []directory {
 		if !d.Enabled {
 			continue
 		}
-		c := dirauth.LDAP{URL: d.URL, StartTLS: d.StartTLS, CA: []byte(d.CA), BindDN: d.BindDN, BindPassword: d.BindPassword,
-			UserBase: d.UserBase, UserFilter: d.UserFilter, GroupAttribute: d.GroupAttribute, Nested: d.NestedGroups, GroupBase: d.GroupBase}
+		c := dirauth.FromModel(d)
 		out = append(out, directory{name: d.Name, source: identity.SourceLDAP, order: d.Order, auth: c.Authenticate})
 	}
 	for _, o := range st.List(model.KindRADIUSServer) {

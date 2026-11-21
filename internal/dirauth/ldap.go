@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/go-ldap/ldap/v3"
+
+	"github.com/noahzmr/testudo/internal/model"
 )
 
 // ErrInvalid means the directory refused the user name or password.
@@ -41,6 +43,12 @@ type LDAP struct {
 	Nested    bool
 	GroupBase string
 	Timeout   time.Duration
+}
+
+// FromModel is the client for a directory of the model.
+func FromModel(d *model.LDAPDirectory) LDAP {
+	return LDAP{URL: d.URL, StartTLS: d.StartTLS, CA: []byte(d.CA), BindDN: d.BindDN, BindPassword: d.BindPassword,
+		UserBase: d.UserBase, UserFilter: d.UserFilter, GroupAttribute: d.GroupAttribute, Nested: d.NestedGroups, GroupBase: d.GroupBase}
 }
 
 func (c LDAP) tlsConfig() (*tls.Config, error) {
@@ -99,6 +107,30 @@ func (c LDAP) Authenticate(ctx context.Context, user, password string) ([]string
 	if user == "" || password == "" {
 		return nil, ErrInvalid
 	}
+	return c.lookup(ctx, user, func(conn *ldap.Conn, dn string) error {
+		if err := conn.Bind(dn, password); err != nil {
+			if ldap.IsErrorWithCode(err, ldap.LDAPResultInvalidCredentials) {
+				return ErrInvalid
+			}
+			return fmt.Errorf("ldap: %w", err)
+		}
+		return nil
+	})
+}
+
+// Groups returns the groups of a user the service account finds, without
+// the user's password: for addresses another system authenticated (RADIUS
+// accounting). An unknown user is ErrInvalid.
+func (c LDAP) Groups(ctx context.Context, user string) ([]string, error) {
+	if user == "" {
+		return nil, ErrInvalid
+	}
+	return c.lookup(ctx, user, nil)
+}
+
+// lookup finds the user with the service account, runs prove on the
+// user's DN when it is set, and collects the groups.
+func (c LDAP) lookup(ctx context.Context, user string, prove func(*ldap.Conn, string) error) ([]string, error) {
 	conn, err := c.dial(ctx)
 	if err != nil {
 		return nil, err
@@ -125,11 +157,10 @@ func (c LDAP) Authenticate(ctx context.Context, user, password string) ([]string
 		return nil, ErrInvalid // unknown, or not unique
 	}
 	entry := res.Entries[0]
-	if err := conn.Bind(entry.DN, password); err != nil {
-		if ldap.IsErrorWithCode(err, ldap.LDAPResultInvalidCredentials) {
-			return nil, ErrInvalid
+	if prove != nil {
+		if err := prove(conn, entry.DN); err != nil {
+			return nil, err
 		}
-		return nil, fmt.Errorf("ldap: %w", err)
 	}
 	dns := entry.GetAttributeValues(attr)
 	if c.Nested {

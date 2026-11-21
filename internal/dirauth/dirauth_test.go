@@ -94,6 +94,13 @@ func TestLDAP(t *testing.T) {
 			t.Errorf("groups %v lack %q", groups, want)
 		}
 	}
+	// The service account alone finds alice's groups.
+	if g, err := d.Groups(context.Background(), "alice"); err != nil || !slices.Contains(g, "fw-admins") {
+		t.Errorf("groups without a password: %v %v", g, err)
+	}
+	if _, err := d.Groups(context.Background(), "nobody"); !errors.Is(err, ErrInvalid) {
+		t.Errorf("an unknown user's groups: %v", err)
+	}
 	if _, err := d.Authenticate(context.Background(), "alice", "wrong"); !errors.Is(err, ErrInvalid) {
 		t.Errorf("a wrong password: %v", err)
 	}
