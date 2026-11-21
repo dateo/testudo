@@ -250,8 +250,7 @@ func (f *Filter) Sync(ifaces []Iface, nets []netip.Prefix) error {
 	return errors.Join(errs...)
 }
 
-// fillLocked brings the lists to nets, adding before removing so that a
-// network never drops out between two versions.
+// fillLocked brings the lists to nets.
 func (f *Filter) fillLocked(nets []netip.Prefix) error {
 	want := map[netip.Prefix]bool{}
 	v4, v6 := 0, 0
@@ -273,6 +272,21 @@ func (f *Filter) fillLocked(nets []netip.Prefix) error {
 	if v4 > MaxV4 || v6 > MaxV6 {
 		return fmt.Errorf("xdp: %d IPv4 and %d IPv6 networks are more than the lists hold (%d, %d)", v4, v6, MaxV4, MaxV6)
 	}
+	// What goes is removed first, so a list near the maps' size fits; a
+	// network in both versions is never touched.
+	for p := range f.have {
+		if want[p] {
+			continue
+		}
+		m := f.coll.Maps["v4"]
+		if !p.Addr().Is4() {
+			m = f.coll.Maps["v6"]
+		}
+		if err := m.Delete(key(p)); err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+			return fmt.Errorf("xdp: %s: %w", p, err)
+		}
+		delete(f.have, p)
+	}
 	one := []byte{1}
 	for p := range want {
 		if f.have[p] {
@@ -286,19 +300,6 @@ func (f *Filter) fillLocked(nets []netip.Prefix) error {
 			return fmt.Errorf("xdp: %s: %w", p, err)
 		}
 		f.have[p] = true
-	}
-	for p := range f.have {
-		if want[p] {
-			continue
-		}
-		m := f.coll.Maps["v4"]
-		if !p.Addr().Is4() {
-			m = f.coll.Maps["v6"]
-		}
-		if err := m.Delete(key(p)); err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
-			return fmt.Errorf("xdp: %s: %w", p, err)
-		}
-		delete(f.have, p)
 	}
 	return nil
 }
