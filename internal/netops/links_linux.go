@@ -15,7 +15,7 @@ import (
 // mark; each sync touches only its own kinds.
 const linkAlias = "testudo"
 
-var linkKinds = map[string]bool{"bond": true, "bridge": true, "vlan": true}
+var linkKinds = map[string]bool{"bond": true, "bridge": true, "vlan": true, "xfrm": true}
 
 func (w *Writer) syncLinksDirect(spec LinksSpec) error {
 	if err := spec.Validate(); err != nil {
@@ -24,7 +24,7 @@ func (w *Writer) syncLinksDirect(spec LinksSpec) error {
 	var errs []error
 	want := map[string]bool{}
 	// Bonds and bridges first: a VLAN may sit on one.
-	order := map[string]int{"bond": 0, "bridge": 1, "vlan": 2}
+	order := map[string]int{"bond": 0, "bridge": 1, "vlan": 2, "xfrm": 3}
 	links := append([]LinkSpec(nil), spec.Links...)
 	for i := 1; i < len(links); i++ {
 		for j := i; j > 0 && order[links[j].Kind] < order[links[j-1].Kind]; j-- {
@@ -43,7 +43,7 @@ func (w *Writer) syncLinksDirect(spec LinksSpec) error {
 				errs = append(errs, fmt.Errorf("bridge %s: stp: %w", l.Name, err))
 			}
 		}
-		if l.Kind != "vlan" {
+		if l.Kind == "bond" || l.Kind == "bridge" {
 			errs = append(errs, syncMembers(l, link)...)
 		}
 		if err := netlink.LinkSetUp(link); err != nil {
@@ -55,7 +55,7 @@ func (w *Writer) syncLinksDirect(spec LinksSpec) error {
 	if err != nil {
 		errs = append(errs, err)
 	}
-	for _, pass := range []string{"vlan", "bridge", "bond"} {
+	for _, pass := range []string{"xfrm", "vlan", "bridge", "bond"} {
 		for _, link := range all {
 			a := link.Attrs()
 			if link.Type() != pass || a.Alias != linkAlias || want[a.Name] {
@@ -169,6 +169,8 @@ func newLink(l LinkSpec) (netlink.Link, error) {
 	case "bridge":
 		vf := l.VLANFiltering
 		return &netlink.Bridge{LinkAttrs: attrs, VlanFiltering: &vf}, nil
+	case "xfrm":
+		return &netlink.Xfrmi{LinkAttrs: attrs, Ifid: l.IfID}, nil
 	}
 	return nil, fmt.Errorf("unknown kind %q", l.Kind)
 }
@@ -202,6 +204,8 @@ func differs(l LinkSpec, link netlink.Link) bool {
 		}
 	case *netlink.Bridge:
 		return v.VlanFiltering != nil && *v.VlanFiltering != l.VLANFiltering
+	case *netlink.Xfrmi:
+		return v.Ifid != l.IfID
 	}
 	return false
 }

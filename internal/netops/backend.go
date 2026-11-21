@@ -79,6 +79,7 @@ type Op struct {
 	Routing *RoutingSpec   `json:"routing,omitempty"`
 	WG      *WGSpec        `json:"wg,omitempty"`
 	Links   *LinksSpec     `json:"links,omitempty"`
+	IPsec   *IPsecSpec     `json:"ipsec,omitempty"`
 	Proxy   *ProxyRequest  `json:"proxy,omitempty"`
 	PAM     *PAMRequest    `json:"pam,omitempty"`
 	Daemon  *DaemonRequest `json:"daemon,omitempty"`
@@ -200,6 +201,11 @@ func (w *Writer) queryDirect(op Op) ([]byte, error) {
 			return nil, fmt.Errorf("pam login missing request")
 		}
 		return marshalResult(runPAM(*op.PAM))
+	case OpQueryIPsec:
+		if op.IPsec == nil {
+			return nil, fmt.Errorf("ipsec status missing socket")
+		}
+		return marshalResult(w.ipsecStatusDirect(op.IPsec.Socket))
 	case OpQueryFirewallSummary:
 		return marshalResult(w.listFirewallDirect())
 	case OpQueryFirewallRules:
@@ -278,6 +284,11 @@ func (w *Writer) applyDirect(op Op) error {
 			return fmt.Errorf("wireguard sync missing spec")
 		}
 		return w.syncWGDirect(*op.WG)
+	case OpSyncIPsec:
+		if op.IPsec == nil {
+			return fmt.Errorf("ipsec sync missing spec")
+		}
+		return w.syncIPsecDirect(*op.IPsec)
 	case OpSyncLinks:
 		if op.Links == nil {
 			return fmt.Errorf("links sync missing spec")

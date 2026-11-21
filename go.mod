@@ -21,6 +21,7 @@ require (
 	github.com/mdlayher/wifi v0.7.2
 	github.com/oschwald/geoip2-golang v1.13.0
 	github.com/oschwald/maxminddb-golang v1.13.0
+	github.com/strongswan/govici v0.8.2
 	github.com/vishvananda/netlink v1.3.1
 	golang.org/x/crypto v0.52.0
 	golang.org/x/net v0.54.0

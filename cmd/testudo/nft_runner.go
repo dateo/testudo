@@ -191,6 +191,11 @@ func (p *nftRunnerProc) Close() {
 // they are large, derivable from the configuration history, and a routing
 // configuration can contain session passwords. The row records size and hash.
 func auditArgs(o netops.Op, body []byte) string {
+	if o.IPsec != nil {
+		// The pre-shared keys stay out of the audit log.
+		out, _ := json.Marshal(map[string]any{"kind": o.Kind, "actor": o.Actor, "connections": netops.RedactedIPsec(*o.IPsec)})
+		return string(out)
+	}
 	text := o.Nft + o.Frr
 	if text == "" {
 		return string(body)

@@ -18,7 +18,7 @@ const OpSyncLinks OpKind = "links_sync"
 // LinkSpec is one bond, bridge or VLAN device.
 type LinkSpec struct {
 	Name string `json:"name"`
-	Kind string `json:"kind"` // bond, bridge, vlan
+	Kind string `json:"kind"` // bond, bridge, vlan, xfrm
 
 	// vlan
 	Parent   string `json:"parent,omitempty"`
@@ -38,6 +38,9 @@ type LinkSpec struct {
 	// bridge
 	STP           bool `json:"stp,omitempty"`
 	VLANFiltering bool `json:"vlan_filtering,omitempty"`
+
+	// xfrm: the interface id that ties an IPsec tunnel to the device.
+	IfID uint32 `json:"if_id,omitempty"`
 }
 
 // LinksSpec is every device of these kinds Testudo should have on a node.
@@ -68,6 +71,10 @@ func (s LinksSpec) Validate() error {
 				return fmt.Errorf("vlan %s: protocol %q", l.Name, l.Protocol)
 			}
 		case "bond", "bridge":
+		case "xfrm":
+			if l.IfID == 0 || len(l.Members) > 0 {
+				return fmt.Errorf("xfrm %s: needs an interface id and has no members", l.Name)
+			}
 		default:
 			return fmt.Errorf("link %s: unknown kind %q", l.Name, l.Kind)
 		}

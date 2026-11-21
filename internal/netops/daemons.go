@@ -123,6 +123,12 @@ var daemonSpecs = map[string]daemonSpec{
 		args: func(r DaemonRequest) []string {
 			return []string{"-n", "-m", "stderr", "-u", "radvd", "-p", filepath.Join(r.RunDir, "radvd.pid"), "-C", r.ConfigFile}
 		}},
+	// strongSwan's IKE daemon. Its configuration (strongswan.conf) only says
+	// where its control socket is; connections are loaded over that socket.
+	"charon": {paths: []string{"/usr/lib/ipsec/charon", "/usr/libexec/ipsec/charon", "/usr/libexec/strongswan/charon"},
+		conf: "strongswan.conf", unit: "testudo-ipsec",
+		env:  func(r DaemonRequest) []string { return []string{"STRONGSWAN_CONF=" + r.ConfigFile} },
+		args: func(DaemonRequest) []string { return nil }},
 	// net-snmp's agent; its configuration holds the users' passwords.
 	"snmpd": {paths: []string{"/usr/sbin/snmpd"}, conf: "snmpd.conf",
 		args: func(r DaemonRequest) []string {
@@ -283,7 +289,7 @@ func RunDaemon(req DaemonRequest) NftResult {
 	daemons.mu.Lock()
 	defer daemons.mu.Unlock()
 	bin, berr := DaemonBinary(req.Name)
-	if spec.perIface && spec.unit != "" && systemdHasUnit(spec.unit) {
+	if spec.unit != "" && systemdHasUnit(spec.unit) {
 		return runUnit(req, spec, berr)
 	}
 	key := procKey(req)
@@ -408,10 +414,13 @@ var systemctl = func(args ...string) (string, error) {
 // is the interface name, which the request check keeps to characters a
 // unit name allows.
 func runUnit(req DaemonRequest, spec daemonSpec, missing error) NftResult {
-	if !ifaceRe.MatchString(req.Interface) {
-		return NftResult{Error: req.Name + ": bad interface"}
+	unit := spec.unit + ".service"
+	if spec.perIface {
+		if !ifaceRe.MatchString(req.Interface) {
+			return NftResult{Error: req.Name + ": bad interface"}
+		}
+		unit = spec.unit + req.Interface + ".service"
 	}
-	unit := spec.unit + req.Interface + ".service"
 	var err error
 	switch req.Mode {
 	case DaemonStatus:
