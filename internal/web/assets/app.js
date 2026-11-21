@@ -1009,6 +1009,7 @@
     }
     if (a.user) parts.push('user ' + a.user);
     if (a.threat) parts.push('⚠ ' + a.threat);
+    if (a.app) parts.push(a.app + (a.host ? ' ' + a.host : ''));
     if (a.service) parts.push(a.service);
     if (a.country || a.asn) parts.push([a.country, a.asn ? 'AS' + a.asn : '', a.org].filter(Boolean).join(' '));
     if (a.pre_nat && a.post_nat) parts.push('NAT ' + a.pre_nat.replace(/^\S+ /, '') + ' ⇒ ' + a.post_nat.replace(/^\S+ /, ''));
