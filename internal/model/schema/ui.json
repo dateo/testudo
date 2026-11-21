@@ -7222,6 +7222,427 @@
       ]
     },
     {
+      "kind": "ips_policy",
+      "plural": "ips-policies",
+      "title": "Intrusion prevention",
+      "menu": "firewall/ips",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "mode",
+          "label": "Mode",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "help": "ips: inline and what the rules drop is dropped; ids: a copy is inspected and nothing is dropped",
+          "required": true,
+          "enum": [
+            "ips",
+            "ids"
+          ]
+        },
+        {
+          "name": "zones",
+          "label": "Zones",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "zone",
+          "order": 20,
+          "help": "Forwarded traffic from or to these zones is inspected",
+          "required": true,
+          "list": true
+        },
+        {
+          "name": "fail_closed",
+          "label": "Fail closed",
+          "type": "boolean",
+          "order": 30,
+          "help": "Without it traffic passes uninspected while Suricata is down or cannot keep up"
+        },
+        {
+          "name": "threads",
+          "label": "Workers",
+          "type": "integer",
+          "order": 40,
+          "help": "Queues and workers for ips; empty is 1"
+        },
+        {
+          "name": "queue",
+          "label": "First queue",
+          "type": "integer",
+          "order": 50,
+          "help": "The first NFQUEUE number; empty is 0"
+        },
+        {
+          "name": "rule_sources",
+          "label": "Rule sources",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "ips_rule_source",
+          "order": 60,
+          "list": true
+        },
+        {
+          "name": "drop",
+          "label": "Drop",
+          "type": "string",
+          "widget": "list",
+          "order": 70,
+          "help": "Rules that drop in ips mode: all or sid:<n> or classtype:<name> or msg:<prefix>; the others alert",
+          "list": true
+        },
+        {
+          "name": "disable",
+          "label": "Disable",
+          "type": "string",
+          "widget": "list",
+          "order": 80,
+          "help": "Rules that do not run: sid:<n> or classtype:<name> or msg:<prefix>",
+          "list": true
+        },
+        {
+          "name": "enable",
+          "label": "Enable",
+          "type": "string",
+          "widget": "list",
+          "order": 90,
+          "help": "Rules the source ships turned off that run here",
+          "list": true
+        },
+        {
+          "name": "threat_categories",
+          "label": "Threat domains",
+          "type": "string",
+          "widget": "multi-select",
+          "order": 100,
+          "help": "Domains the intelligence sources list in these categories are looked for in DNS questions and TLS server names and HTTP hosts",
+          "list": true,
+          "enum": [
+            "c2",
+            "malware",
+            "phishing",
+            "botnet",
+            "attacker",
+            "scanner",
+            "spam",
+            "tor",
+            "anonymizer",
+            "cryptomining",
+            "ads",
+            "tracking",
+            "adult",
+            "gambling",
+            "other"
+          ]
+        },
+        {
+          "name": "home_nets",
+          "label": "Home networks",
+          "type": "string",
+          "widget": "list",
+          "order": 110,
+          "help": "Empty is the private ranges",
+          "list": true
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        }
+      ]
+    },
+    {
+      "kind": "ips_rule_source",
+      "plural": "ips-rule-sources",
+      "title": "IPS rule source",
+      "menu": "firewall/ips-rules",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "url",
+          "label": "URL",
+          "type": "string",
+          "order": 10,
+          "help": "A .rules file or an archive of them; {token} stands for the token",
+          "required": true
+        },
+        {
+          "name": "token",
+          "label": "Token",
+          "type": "string",
+          "widget": "password",
+          "order": 20,
+          "help": "An oinkcode or access token if the source needs one",
+          "secret": true
+        },
+        {
+          "name": "refresh",
+          "label": "Refresh",
+          "type": "string",
+          "order": 30,
+          "help": "Empty is daily; never more often than hourly",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "license",
+          "label": "License",
+          "type": "string",
+          "order": 40
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        }
+      ]
+    },
+    {
       "kind": "intel_source",
       "plural": "intel-sources",
       "title": "Intelligence source",

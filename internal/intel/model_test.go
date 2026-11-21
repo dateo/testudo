@@ -41,4 +41,7 @@ func TestModelMatches(t *testing.T) {
 	if got := oneof("BlockCategories", model.DNSResolver{}); !slices.Equal(got, cats) {
 		t.Errorf("the resolver's categories %v, the vocabulary %v", got, cats)
 	}
+	if got := oneof("ThreatCategories", model.IPSPolicy{}); !slices.Equal(got, cats) {
+		t.Errorf("the IPS's categories %v, the vocabulary %v", got, cats)
+	}
 }

@@ -60,6 +60,8 @@ const (
 	KindRADIUSAcct     Kind = "radius_accounting"
 	KindTACACSServer   Kind = "tacacs_server"
 	KindIntelSource    Kind = "intel_source"
+	KindIPSPolicy      Kind = "ips_policy"
+	KindIPSRuleSource  Kind = "ips_rule_source"
 )
 
 func init() {
@@ -99,6 +101,8 @@ func init() {
 	register("ldap-directories", "LDAP directory", "system/ldap", globalOny, func() Entity { return &LDAPDirectory{} })
 	register("radius-servers", "RADIUS server", "system/radius", globalOny, func() Entity { return &RADIUSServer{} })
 	register("radius-accounting", "RADIUS accounting", "system/lanid", allLevels, func() Entity { return &RADIUSAccounting{} })
+	register("ips-policies", "Intrusion prevention", "firewall/ips", allLevels, func() Entity { return &IPSPolicy{} })
+	register("ips-rule-sources", "IPS rule source", "firewall/ips-rules", globalOny, func() Entity { return &IPSRuleSource{} })
 	register("intel-sources", "Intelligence source", "firewall/intel", globalOny, func() Entity { return &IntelSource{} })
 	register("tacacs-servers", "TACACS+ server", "system/tacacs", globalOny, func() Entity { return &TACACSServer{} })
 	register("saml-providers", "SAML identity provider", "system/saml", globalOny, func() Entity { return &SAMLProvider{} })
@@ -1023,6 +1027,40 @@ type IntelSource struct {
 }
 
 func (IntelSource) Kind() Kind { return KindIntelSource }
+
+// IPSPolicy runs Suricata on the node's forwarded traffic: inline, where
+// what its rules drop is dropped, or on a copy, where it only reports.
+// Only traffic the packet filter lets through is inspected.
+type IPSPolicy struct {
+	Meta             `yaml:",inline"`
+	Enabled          bool                 `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Mode             string               `json:"mode" yaml:"mode" validate:"required,oneof=ips ids" ui:"label=Mode,widget=select,order=10,help=ips: inline and what the rules drop is dropped; ids: a copy is inspected and nothing is dropped"`
+	Zones            []Ref[Zone]          `json:"zones" yaml:"zones" validate:"required,min=1,max=32" ui:"label=Zones,widget=ref-picker,ref=zone,order=20,help=Forwarded traffic from or to these zones is inspected"`
+	FailClosed       bool                 `json:"fail_closed,omitempty" yaml:"fail_closed,omitempty" validate:"-" ui:"label=Fail closed,order=30,help=Without it traffic passes uninspected while Suricata is down or cannot keep up"`
+	Threads          int                  `json:"threads,omitempty" yaml:"threads,omitempty" validate:"min=0,max=16" ui:"label=Workers,order=40,help=Queues and workers for ips; empty is 1"`
+	Queue            int                  `json:"queue,omitempty" yaml:"queue,omitempty" validate:"min=0,max=65000" ui:"label=First queue,order=50,help=The first NFQUEUE number; empty is 0"`
+	RuleSources      []Ref[IPSRuleSource] `json:"rule_sources,omitempty" yaml:"rule_sources,omitempty" validate:"max=16" ui:"label=Rule sources,widget=ref-picker,ref=ips_rule_source,order=60"`
+	Drop             []string             `json:"drop,omitempty" yaml:"drop,omitempty" validate:"max=256,dive,min=3,max=256" ui:"label=Drop,widget=list,order=70,help=Rules that drop in ips mode: all or sid:<n> or classtype:<name> or msg:<prefix>; the others alert"`
+	Disable          []string             `json:"disable,omitempty" yaml:"disable,omitempty" validate:"max=1024,dive,min=3,max=256" ui:"label=Disable,widget=list,order=80,help=Rules that do not run: sid:<n> or classtype:<name> or msg:<prefix>"`
+	Enable           []string             `json:"enable,omitempty" yaml:"enable,omitempty" validate:"max=1024,dive,min=3,max=256" ui:"label=Enable,widget=list,order=90,help=Rules the source ships turned off that run here"`
+	ThreatCategories []string             `json:"threat_categories,omitempty" yaml:"threat_categories,omitempty" validate:"max=16,dive,oneof=c2 malware phishing botnet attacker scanner spam tor anonymizer cryptomining ads tracking adult gambling other" ui:"label=Threat domains,widget=multi-select,order=100,help=Domains the intelligence sources list in these categories are looked for in DNS questions and TLS server names and HTTP hosts"`
+	HomeNets         []string             `json:"home_nets,omitempty" yaml:"home_nets,omitempty" validate:"max=64,dive,cidr" ui:"label=Home networks,widget=list,order=110,help=Empty is the private ranges"`
+}
+
+func (IPSPolicy) Kind() Kind { return KindIPSPolicy }
+
+// IPSRuleSource is a published rule set for Suricata, kept on the node and
+// fetched again at its pace (Emerging Threats Open, for example).
+type IPSRuleSource struct {
+	Meta    `yaml:",inline"`
+	Enabled bool   `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	URL     string `json:"url" yaml:"url" validate:"required,url,max=1024" ui:"label=URL,order=10,help=A .rules file or an archive of them; {token} stands for the token"`
+	Token   string `json:"token,omitempty" yaml:"token,omitempty" validate:"max=512" ui:"label=Token,widget=password,order=20,help=An oinkcode or access token if the source needs one" secret:"true"`
+	Refresh string `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh,order=30,help=Empty is daily; never more often than hourly"`
+	License string `json:"license,omitempty" yaml:"license,omitempty" validate:"max=256" ui:"label=License,order=40"`
+}
+
+func (IPSRuleSource) Kind() Kind { return KindIPSRuleSource }
 
 // SAMLProvider is a SAML 2.0 identity provider the console's login page
 // offers (Entra ID, AD FS, Keycloak, Okta...). Its metadata is kept in
