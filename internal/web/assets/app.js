@@ -1008,6 +1008,9 @@
       parts.push(t);
     }
     if (a.user) parts.push('user ' + a.user);
+    if (a.threat) parts.push('⚠ ' + a.threat);
+    if (a.service) parts.push(a.service);
+    if (a.country || a.asn) parts.push([a.country, a.asn ? 'AS' + a.asn : '', a.org].filter(Boolean).join(' '));
     if (a.pre_nat && a.post_nat) parts.push('NAT ' + a.pre_nat.replace(/^\S+ /, '') + ' ⇒ ' + a.post_nat.replace(/^\S+ /, ''));
     if (a.lb_role) {
       let l = (a.lb_role === 'client' ? 'LB client of ' : 'LB backend of ') + (a.lb_service || '?');

@@ -40,6 +40,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Cluster:      s.Engine,
 		SiteFlows:    s.Engine.SiteFlows,
 		DHCPLeases:   s.Engine.DHCPLeases,
+		Intel:        s.Engine.IntelIndex,
 		LocalSecrets: s.Engine.LocalSecrets(),
 		Issuer:       s.Issuer,
 		AuditWrite:   s.Engine.Audit,

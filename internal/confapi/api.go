@@ -23,6 +23,7 @@ import (
 	"github.com/noahzmr/testudo/internal/cluster"
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/localauth"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/model/schema"
@@ -131,6 +132,9 @@ type Server struct {
 	AuditWrite func(actor, op, args string, err error)
 	// DHCPLeases lists the node's DHCP leases; nil disables it.
 	DHCPLeases func(ctx context.Context) (any, error)
+	// Intel is the node's view of its intelligence records; nil disables
+	// the lookup.
+	Intel func() *intel.Index
 	// Audit reads the audit log; nil disables the endpoint.
 	Audit AuditReader
 	// Heartbeat is the interval of keep-alive comments on the event stream.
@@ -304,6 +308,8 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /api/v1/pki/import", s.pkiImport)
 	m.HandleFunc("GET /api/v1/pki/ca", s.pkiCA)
 	m.HandleFunc("GET /api/v1/lb/firewall-hints", s.lbFirewallHints)
+	m.HandleFunc("GET /api/v1/intel/catalog", s.intelCatalog)
+	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
 	m.HandleFunc("POST /api/v1/oidc/client-secret", s.oidcClientSecret)
 	m.HandleFunc("POST /api/v1/tokens", s.createToken)
 	m.HandleFunc("GET /api/v1/audit", s.audit)

@@ -72,7 +72,7 @@ function toast(msg, kind = '') {
 // LABEL is the name of its tab there. A section that also has a live view
 // keeps it as its "Running state" tab.
 const PANE = {
-  filter_rule: 'firewall', zone: 'firewall', alias: 'firewall', firewall_policy: 'firewall',
+  filter_rule: 'firewall', zone: 'firewall', alias: 'firewall', firewall_policy: 'firewall', intel_source: 'firewall',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes',
   wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard',
@@ -83,7 +83,7 @@ const PANE = {
   dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services', snmp_agent: 'services', snmp_user: 'services',
 };
 const LABEL = {
-  filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules',
+  filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules', intel_source: 'Intelligence',
   interface: 'Configuration', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Policies', access_grant: 'Grants',
   user: 'Users', group: 'Groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
@@ -101,7 +101,7 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
   'route', 'gateway', 'policy_route', 'bgp_neighbor', 'ospf_area', 'vrf',
   'wg_tunnel', 'wg_peer', 'access_resource', 'access_policy', 'access_grant',
   'lb_service', 'lb_router', 'lb_backend_pool', 'middleware', 'certificate',
-  'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair',
+  'intel_source', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair',
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview' };
@@ -233,6 +233,10 @@ async function listView(form) {
       const st = feeds[o.id];
       return !st ? '' : st.error ? `${st.entries} entries · ${st.error}` : `${st.entries} entries · ${new Date(st.refreshed).toLocaleTimeString()}`;
     }
+    if (form.kind === 'intel_source') {
+      const st = rt.data?.intel?.[o.id];
+      return !st ? (o.enabled ? 'not fetched yet' : 'disabled') : `${st.records.toLocaleString()} records${st.updated ? ' · ' + new Date(st.updated).toLocaleString() : ''}${st.error ? ' · ' + st.error : ''}`;
+    }
     if (form.kind === 'gateway') {
       const st = gwHealth[o.id];
       return !st ? (o.monitor ? 'not probed yet' : 'not monitored') : st.error ? `unknown · ${st.error}` : `${st.down ? 'down' : 'up'} since ${new Date(st.since).toLocaleTimeString()}`;
@@ -261,11 +265,11 @@ async function listView(form) {
     const c = counters?.[o.id];
     return c ? `${c.packets.toLocaleString()} pkts` : '';
   };
-  const liveTitle = { alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
-  const bad = o => feeds[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
+  const liveTitle = { intel_source: 'Records', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
+  const bad = o => feeds[o.id]?.error || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
     || (form.kind === 'lb_backend_pool' && poolDown(o).length) || (form.kind === 'lb_service' && o.enabled && o.mode === 'proxy' && (lb.process !== 'running' || hints[o.id]?.covered === false))
     || (form.kind === 'certificate' && (certs[o.id]?.error || certs[o.id]?.days_left < 14));
-  const showLiveCol = (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
+  const showLiveCol = form.kind === 'intel_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
     || (rt.data?.routing && (form.kind === 'gateway' || form.kind === 'bgp_neighbor'))
     || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate';
   // Services no filter rule lets clients reach. The rule is proposed; it
@@ -281,6 +285,7 @@ async function listView(form) {
     } }))) : closed.length ? el('p', { class: 'cfg-planned', text: `No filter rule lets clients reach: ${closed.map(h => h.name).join(', ')}.` }) : null;
   const caLink = form.kind === 'certificate' ? el('p', { class: 'dim' }, el('a', { href: '/api/v1/pki/ca', download: 'testudo-ca.pem', text: 'Download the local authority\'s certificate' }),
     el('span', { text: ' for clients that should trust certificates issued here.' })) : null;
+  const intelBox = form.kind === 'intel_source' ? await intelPanel(form, r.data || []) : null;
   if (!r.ok) return fill(main, el('p', { class: 'err', text: r.data?.message || 'failed' }));
   const rows = (r.data || []).map(o => el('tr', { onclick: () => { location.hash = `#/${form.plural}/${o.id}`; } },
     cols.map(c => el('td', { text: show(c, o[c.name]) })),
@@ -291,10 +296,47 @@ async function listView(form) {
       el('h2', { text: LABEL[form.kind] || form.title }),
       can(form, 'write') ? el('button', { class: 'primary', text: 'New', onclick: () => { location.hash = `#/${form.plural}/new`; } }) : null),
     ENFORCED.has(form.kind) ? null : el('p', { class: 'cfg-planned', text: 'Stored, versioned and audited. Not applied to the running system yet; use Running state for what is in effect.' }),
-    openUp, caLink,
+    openUp, caLink, intelBox,
     rows.length ? el('table', { class: 'cfg-table' },
       el('thead', {}, el('tr', {}, cols.map(c => el('th', { text: c.label })), showLiveCol ? el('th', { text: liveTitle }) : null, el('th', { text: 'Scope' }), el('th', { text: 'Version' }))),
       el('tbody', {}, rows)) : el('p', { class: 'dim', text: 'No objects yet.' }));
+}
+
+// intelPanel: what the records say about an address or a name, and the
+// well-known sources to add. Everything is answered from the node's own
+// store; adding a source is an ordinary model change.
+async function intelPanel(form, have) {
+  const cat = await api('GET', '/intel/catalog');
+  const out = el('pre', { class: 'dim' });
+  const q = el('input', { type: 'text', placeholder: 'Address or DNS name, e.g. 1.1.1.1 or example.com' });
+  const look = async () => {
+    const res = await api('GET', '/intel/lookup?q=' + encodeURIComponent(q.value.trim()));
+    out.textContent = res.ok ? (Object.keys(res.data).length ? JSON.stringify(res.data, null, 2) : 'nothing known') : (res.data?.message || 'failed');
+  };
+  q.addEventListener('keydown', ev => { if (ev.key === 'Enter') look(); });
+  const known = new Set(have.map(o => o.url));
+  const offer = (cat.data?.sources || []).filter(e => !known.has(e.url));
+  const add = async e => {
+    const body = { name: e.name, enabled: !e.token, importer: e.importer, url: e.url, license: e.license };
+    if (e.refresh) body.refresh = e.refresh;
+    if (e.category) body.category = e.category;
+    if (e.service) body.service = e.service;
+    if (e.confidence) body.confidence = e.confidence;
+    const res = await api('POST', '/' + form.plural, body);
+    if (!res.ok) return toast(res.data?.message || 'failed', 'err');
+    afterWrite(res);
+    toast(e.token ? `Added disabled: it needs ${e.token}` : 'Added');
+    listView(form);
+  };
+  return el('div', { class: 'cfg-intel' },
+    el('p', { class: 'dim', text: 'Countries, autonomous systems, service ranges and threat lists in one record format, kept on this node and refreshed at each source\'s pace. Aliases of type intel select from them (country:DE, asn:3320, service:aws&region:eu-central-1, category:c2).' }),
+    el('div', { class: 'form-row' }, q, el('button', { type: 'button', text: 'Look up', onclick: look })), out,
+    can(form, 'write') && offer.length ? el('details', {},
+      el('summary', { text: `Add a well-known source (${offer.length})` }),
+      el('table', { class: 'cfg-table' }, el('tbody', {}, offer.map(e => el('tr', {},
+        el('td', { text: e.name }), el('td', { text: e.category || e.service || e.importer }),
+        el('td', { class: 'dim', text: e.license + (e.token ? ' · needs ' + e.token : '') }),
+        el('td', {}, el('button', { type: 'button', text: 'Add', onclick: () => add(e) }))))))) : null);
 }
 
 // ---- form ----------------------------------------------------------------
