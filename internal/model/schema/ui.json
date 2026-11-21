@@ -1586,7 +1586,7 @@
           "type": "string",
           "widget": "select",
           "order": 10,
-          "help": "identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers)",
+          "help": "identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats)",
           "required": true,
           "enum": [
             "host",
@@ -1594,7 +1594,8 @@
             "port",
             "url_table",
             "geoip",
-            "identity"
+            "identity",
+            "intel"
           ]
         },
         {
@@ -1603,7 +1604,7 @@
           "type": "string",
           "widget": "list",
           "order": 20,
-          "help": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>",
+          "help": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>",
           "list": true
         },
         {
@@ -7117,6 +7118,245 @@
           "rules": [
             "duration"
           ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        }
+      ]
+    },
+    {
+      "kind": "intel_source",
+      "plural": "intel-sources",
+      "title": "Intelligence source",
+      "menu": "firewall/intel",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "importer",
+          "label": "Format",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "required": true,
+          "enum": [
+            "addresses",
+            "domains",
+            "urls",
+            "spamhaus-drop",
+            "dbip-country-csv",
+            "dbip-asn-csv",
+            "iptoasn",
+            "mmdb",
+            "aws",
+            "gcp",
+            "azure",
+            "m365",
+            "github",
+            "fastly"
+          ]
+        },
+        {
+          "name": "url",
+          "label": "URL",
+          "type": "string",
+          "order": 20,
+          "help": "{token} stands for the token and {yyyy} and {mm} for the month",
+          "required": true
+        },
+        {
+          "name": "token",
+          "label": "Token",
+          "type": "string",
+          "widget": "password",
+          "order": 30,
+          "help": "A license key or access token; id:key is sent as basic authentication",
+          "secret": true
+        },
+        {
+          "name": "refresh",
+          "label": "Refresh",
+          "type": "string",
+          "order": 40,
+          "help": "Empty is the format's own pace; sources are never asked more often than the format allows",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "category",
+          "label": "Threat category",
+          "type": "string",
+          "widget": "select",
+          "order": 50,
+          "help": "For a threat list: what its entries are",
+          "enum": [
+            "c2",
+            "malware",
+            "phishing",
+            "botnet",
+            "attacker",
+            "scanner",
+            "spam",
+            "tor",
+            "anonymizer",
+            "cryptomining",
+            "ads",
+            "tracking",
+            "adult",
+            "gambling",
+            "other"
+          ]
+        },
+        {
+          "name": "service",
+          "label": "Service",
+          "type": "string",
+          "order": 60,
+          "help": "For a list of a service's ranges: its name such as cloudflare"
+        },
+        {
+          "name": "confidence",
+          "label": "Confidence",
+          "type": "integer",
+          "order": 70,
+          "help": "1 to 100: how sure the list is of its entries"
+        },
+        {
+          "name": "priority",
+          "label": "Priority",
+          "type": "integer",
+          "order": 80,
+          "help": "Where sources disagree on a country or an AS the lower wins"
+        },
+        {
+          "name": "license",
+          "label": "License",
+          "type": "string",
+          "order": 90,
+          "help": "The terms the data comes under"
         },
         {
           "name": "scope",

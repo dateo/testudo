@@ -870,7 +870,7 @@
             "type": "string"
           },
           "entries": {
-            "description": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>",
+            "description": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>",
             "items": {
               "maxLength": 64,
               "minLength": 1,
@@ -959,14 +959,15 @@
             "x-rule": "scope"
           },
           "type": {
-            "description": "identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers)",
+            "description": "identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats)",
             "enum": [
               "host",
               "network",
               "port",
               "url_table",
               "geoip",
-              "identity"
+              "identity",
+              "intel"
             ],
             "minLength": 1,
             "title": "Type",
@@ -4219,6 +4220,214 @@
         "x-menu": "vpn/ipsec",
         "x-scopes": [
           "node"
+        ]
+      },
+      "IntelSource": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "For a threat list: what its entries are",
+            "enum": [
+              "c2",
+              "malware",
+              "phishing",
+              "botnet",
+              "attacker",
+              "scanner",
+              "spam",
+              "tor",
+              "anonymizer",
+              "cryptomining",
+              "ads",
+              "tracking",
+              "adult",
+              "gambling",
+              "other"
+            ],
+            "title": "Threat category",
+            "type": "string"
+          },
+          "confidence": {
+            "description": "1 to 100: how sure the list is of its entries",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Confidence",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "importer": {
+            "enum": [
+              "addresses",
+              "domains",
+              "urls",
+              "spamhaus-drop",
+              "dbip-country-csv",
+              "dbip-asn-csv",
+              "iptoasn",
+              "mmdb",
+              "aws",
+              "gcp",
+              "azure",
+              "m365",
+              "github",
+              "fastly"
+            ],
+            "minLength": 1,
+            "title": "Format",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "license": {
+            "description": "The terms the data comes under",
+            "maxLength": 256,
+            "title": "License",
+            "type": "string"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "global, site:<uuid> or node:<uuid>",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "priority": {
+            "description": "Where sources disagree on a country or an AS the lower wins",
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "refresh": {
+            "description": "Empty is the format's own pace; sources are never asked more often than the format allows",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "Refresh",
+            "type": "string",
+            "x-rule": "duration"
+          },
+          "scope": {
+            "description": "global or one site or one node",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "service": {
+            "description": "For a list of a service's ranges: its name such as cloudflare",
+            "maxLength": 128,
+            "title": "Service",
+            "type": "string"
+          },
+          "token": {
+            "description": "A license key or access token; id:key is sent as basic authentication",
+            "format": "password",
+            "maxLength": 512,
+            "title": "Token",
+            "type": "string",
+            "x-secret": true
+          },
+          "updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "url": {
+            "description": "{token} stands for the token and {yyyy} and {mm} for the month",
+            "format": "uri",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "URL",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "importer",
+          "name",
+          "scope",
+          "url"
+        ],
+        "type": "object",
+        "x-kind": "intel_source",
+        "x-menu": "firewall/intel",
+        "x-scopes": [
+          "global"
         ]
       },
       "Interface": {
@@ -16187,6 +16396,358 @@
         "summary": "Replace the model with a snapshot as one transaction; dry_run=1 only reports the diff",
         "tags": [
           "changes"
+        ]
+      }
+    },
+    "/api/v1/intel-sources": {
+      "get": {
+        "operationId": "list_intel_source",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IntelSource"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Intelligence source objects",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "post": {
+        "operationId": "create_intel_source",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntelSource"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntelSource"
+                }
+              }
+            },
+            "description": "Intelligence source",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Intelligence source",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/intel-sources/{id}": {
+      "delete": {
+        "operationId": "delete_intel_source",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Intelligence source",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "get": {
+        "operationId": "get_intel_source",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntelSource"
+                }
+              }
+            },
+            "description": "Intelligence source",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Intelligence source",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_intel_source",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntelSource"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntelSource"
+                }
+              }
+            },
+            "description": "Intelligence source",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Intelligence source",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/intel-sources/{id}/effective": {
+      "get": {
+        "operationId": "effective_intel_source",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/IntelSource"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Intelligence source as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/intel-sources/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_intel_source",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Intelligence source",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/intel/catalog": {
+      "get": {
+        "operationId": "intel_catalog",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "categories": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "importers": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "sources": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "categories",
+                    "importers",
+                    "sources"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Catalog"
+          }
+        },
+        "summary": "The formats intelligence sources can have and well-known sources to add; nothing is fetched",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/intel/lookup": {
+      "get": {
+        "operationId": "intel_lookup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "What is known"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not an address or a name"
+          }
+        },
+        "summary": "What the node's intelligence records say about an address or a DNS name (country and AS and services and threats); answered from the local store",
+        "tags": [
+          "firewall"
         ]
       }
     },

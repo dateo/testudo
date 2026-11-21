@@ -611,6 +611,13 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/lb/firewall-hints"] = map[string]any{"get": tagged(op("lb_firewall_hints", "Per load-balancer service: whether a filter rule lets clients in, and the rule that would; nothing is created",
 		ok("Hints", map[string]any{"type": "array", "items": obj(map[string]any{"service": map[string]any{"type": "string"}, "name": map[string]any{"type": "string"},
 			"covered": map[string]any{"type": "boolean"}, "rule": map[string]any{"type": "object"}}, "service", "name", "covered")})), "loadbalancer")}
+	paths["/api/v1/intel/catalog"] = map[string]any{"get": tagged(op("intel_catalog", "The formats intelligence sources can have and well-known sources to add; nothing is fetched",
+		ok("Catalog", obj(map[string]any{"importers": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"sources":    map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"categories": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "importers", "sources", "categories"))), "firewall")}
+	paths["/api/v1/intel/lookup"] = map[string]any{"get": tagged(op("intel_lookup", "What the node's intelligence records say about an address or a DNS name (country and AS and services and threats); answered from the local store",
+		map[string]any{"200": resp("What is known", map[string]any{"type": "object"}), "400": rr("Not an address or a name")},
+		map[string]any{"parameters": []any{map[string]any{"name": "q", "in": "query", "required": true, "schema": map[string]any{"type": "string"}}}}), "firewall")}
 	paths["/api/v1/oidc/client-secret"] = map[string]any{"post": tagged(op("oidc_client_secret", "Store the identity provider's client secret on the node; returns the entry name for the provider object",
 		map[string]any{"201": resp("Entry name", strs("client_secret_ref"))}, map[string]any{"requestBody": jsonBody(strs("secret"))}), "identity")}
 	clusterStatus := map[string]any{"type": "object", "description": "Members with role and last apply report, leader, quorum, pending change, rollout, consensus numbers, local override"}

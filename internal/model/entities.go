@@ -59,6 +59,7 @@ const (
 	KindSAMLProvider   Kind = "saml_provider"
 	KindRADIUSAcct     Kind = "radius_accounting"
 	KindTACACSServer   Kind = "tacacs_server"
+	KindIntelSource    Kind = "intel_source"
 )
 
 func init() {
@@ -98,6 +99,7 @@ func init() {
 	register("ldap-directories", "LDAP directory", "system/ldap", globalOny, func() Entity { return &LDAPDirectory{} })
 	register("radius-servers", "RADIUS server", "system/radius", globalOny, func() Entity { return &RADIUSServer{} })
 	register("radius-accounting", "RADIUS accounting", "system/lanid", allLevels, func() Entity { return &RADIUSAccounting{} })
+	register("intel-sources", "Intelligence source", "firewall/intel", globalOny, func() Entity { return &IntelSource{} })
 	register("tacacs-servers", "TACACS+ server", "system/tacacs", globalOny, func() Entity { return &TACACSServer{} })
 	register("saml-providers", "SAML identity provider", "system/saml", globalOny, func() Entity { return &SAMLProvider{} })
 	register("api-tokens", "API token", "system/tokens", globalOny, func() Entity { return &APIToken{} })
@@ -146,11 +148,12 @@ type Zone struct {
 func (Zone) Kind() Kind { return KindZone }
 
 // Alias is a named set of hosts, networks or ports, or a set filled at run
-// time: from a URL, a GeoIP database, or the addresses of users and groups.
+// time: from a URL, the intelligence sources (countries, autonomous
+// systems, services, threats), or the addresses of users and groups.
 type Alias struct {
 	Meta    `yaml:",inline"`
-	Type    string       `json:"type" yaml:"type" validate:"required,oneof=host network port url_table geoip identity" ui:"label=Type,widget=select,order=10,help=identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers)"`
-	Entries []string     `json:"entries,omitempty" yaml:"entries,omitempty" validate:"max=65536,dive,required,max=64" ui:"label=Entries,widget=list,order=20,help=Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>"`
+	Type    string       `json:"type" yaml:"type" validate:"required,oneof=host network port url_table geoip identity intel" ui:"label=Type,widget=select,order=10,help=identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats)"`
+	Entries []string     `json:"entries,omitempty" yaml:"entries,omitempty" validate:"max=65536,dive,required,max=64" ui:"label=Entries,widget=list,order=20,help=Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>"`
 	Members []Ref[Alias] `json:"members,omitempty" yaml:"members,omitempty" validate:"max=64" ui:"label=Nested aliases,widget=ref-picker,ref=alias,order=30"`
 	URL     string       `json:"url,omitempty" yaml:"url,omitempty" validate:"required_if=Type url_table,omitempty,url" ui:"label=URL,order=40"`
 	Refresh string       `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh interval,order=50,help=For example 1h"`
@@ -994,6 +997,27 @@ type TACACSServer struct {
 }
 
 func (TACACSServer) Kind() Kind { return KindTACACSServer }
+
+// IntelSource is a source of network intelligence: a country or AS
+// database, a provider's list of its service ranges, or a threat list. Its
+// importer turns the download into the one record format every consumer
+// reads; the records are kept on the node and fetched again at the
+// source's pace, never per lookup.
+type IntelSource struct {
+	Meta       `yaml:",inline"`
+	Enabled    bool   `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Importer   string `json:"importer" yaml:"importer" validate:"required,oneof=addresses domains urls spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly" ui:"label=Format,widget=select,order=10"`
+	URL        string `json:"url" yaml:"url" validate:"required,url,max=1024" ui:"label=URL,order=20,help={token} stands for the token and {yyyy} and {mm} for the month"`
+	Token      string `json:"token,omitempty" yaml:"token,omitempty" validate:"max=512" ui:"label=Token,widget=password,order=30,help=A license key or access token; id:key is sent as basic authentication" secret:"true"`
+	Refresh    string `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh,order=40,help=Empty is the format's own pace; sources are never asked more often than the format allows"`
+	Category   string `json:"category,omitempty" yaml:"category,omitempty" validate:"omitempty,oneof=c2 malware phishing botnet attacker scanner spam tor anonymizer cryptomining ads tracking adult gambling other" ui:"label=Threat category,widget=select,order=50,help=For a threat list: what its entries are"`
+	Service    string `json:"service,omitempty" yaml:"service,omitempty" validate:"max=128" ui:"label=Service,order=60,help=For a list of a service's ranges: its name such as cloudflare"`
+	Confidence int    `json:"confidence,omitempty" yaml:"confidence,omitempty" validate:"min=0,max=100" ui:"label=Confidence,order=70,help=1 to 100: how sure the list is of its entries"`
+	Priority   int    `json:"priority,omitempty" yaml:"priority,omitempty" validate:"min=0,max=1000" ui:"label=Priority,order=80,help=Where sources disagree on a country or an AS the lower wins"`
+	License    string `json:"license,omitempty" yaml:"license,omitempty" validate:"max=256" ui:"label=License,order=90,help=The terms the data comes under"`
+}
+
+func (IntelSource) Kind() Kind { return KindIntelSource }
 
 // SAMLProvider is a SAML 2.0 identity provider the console's login page
 // offers (Entra ID, AD FS, Keycloak, Okta...). Its metadata is kept in
