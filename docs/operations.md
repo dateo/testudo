@@ -13,6 +13,7 @@ Debian 12 on amd64.
 ./scripts/build-deb.sh                 # dist/testudo_<version>_amd64.deb
 apt install ./dist/testudo_*.deb       # pulls nftables, iproute2, PAM
 apt install frr frr-pythontools keepalived conntrackd conntrack wireguard-tools   # as needed
+apt install -t bookworm-backports suricata   # for the IPS (Debian 12 has it in backports only)
 ```
 
 The package enables and starts `testudo.service`. Its command line is in
