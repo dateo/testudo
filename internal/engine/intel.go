@@ -86,6 +86,20 @@ func (e *Engine) openIntel(dir string) {
 	e.intel.store = s
 }
 
+// blockedDomains are the domains the records list in the categories, for
+// the resolver's filtering.
+func (e *Engine) blockedDomains(categories []string, minConfidence int) []string {
+	x := e.IntelIndex()
+	if x == nil {
+		return nil
+	}
+	var filters []intel.Filter
+	for _, c := range categories {
+		filters = append(filters, intel.Filter{Category: intel.Category(c), MinConfidence: uint8(minConfidence)})
+	}
+	return x.Domains(filters)
+}
+
 // usesIntel reports whether the packet filter reads the store.
 func usesIntel(st *confstore.State) bool {
 	for _, o := range st.List(model.KindAlias) {
@@ -151,15 +165,22 @@ func (e *Engine) startIntel(ctx context.Context) {
 		var retry <-chan time.Time
 		for {
 			st := e.conf.store.Current()
-			if e.intel.store.Sync(ctx, intelSources(st)) && e.fwNft != nil && usesIntel(st) {
+			if e.intel.store.Sync(ctx, intelSources(st)) {
 				dirty = true
 			}
 			if dirty {
 				if _, pending := e.conf.apply.Pending(); pending {
 					retry = time.After(2 * time.Second)
 				} else {
-					if err := e.fwNft.Refresh(st); err != nil {
-						log.Printf("intel: reload: %v", err)
+					if e.fwNft != nil && usesIntel(st) {
+						if err := e.fwNft.Refresh(st); err != nil {
+							log.Printf("intel: reload: %v", err)
+						}
+					}
+					if e.conf.services != nil {
+						if err := e.conf.services.RefreshBlocklist(ctx); err != nil {
+							log.Printf("intel: DNS filtering: %v", err)
+						}
 					}
 					dirty, retry = false, nil
 				}
