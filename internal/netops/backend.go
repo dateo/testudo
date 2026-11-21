@@ -80,6 +80,7 @@ type Op struct {
 	WG      *WGSpec        `json:"wg,omitempty"`
 	Links   *LinksSpec     `json:"links,omitempty"`
 	IPsec   *IPsecSpec     `json:"ipsec,omitempty"`
+	XDP     *XDPSpec       `json:"xdp,omitempty"`
 	Proxy   *ProxyRequest  `json:"proxy,omitempty"`
 	PAM     *PAMRequest    `json:"pam,omitempty"`
 	Daemon  *DaemonRequest `json:"daemon,omitempty"`
@@ -201,6 +202,8 @@ func (w *Writer) queryDirect(op Op) ([]byte, error) {
 			return nil, fmt.Errorf("pam login missing request")
 		}
 		return marshalResult(runPAM(*op.PAM))
+	case OpQueryXDP:
+		return marshalResult(xdpFilter.Status(), nil)
 	case OpQueryIPsec:
 		if op.IPsec == nil {
 			return nil, fmt.Errorf("ipsec status missing socket")
@@ -289,6 +292,11 @@ func (w *Writer) applyDirect(op Op) error {
 			return fmt.Errorf("ipsec sync missing spec")
 		}
 		return w.syncIPsecDirect(*op.IPsec)
+	case OpSyncXDP:
+		if op.XDP == nil {
+			return fmt.Errorf("xdp sync missing spec")
+		}
+		return w.syncXDPDirect(*op.XDP)
 	case OpSyncLinks:
 		if op.Links == nil {
 			return fmt.Errorf("links sync missing spec")

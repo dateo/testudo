@@ -196,6 +196,14 @@ func auditArgs(o netops.Op, body []byte) string {
 		out, _ := json.Marshal(map[string]any{"kind": o.Kind, "actor": o.Actor, "connections": netops.RedactedIPsec(*o.IPsec)})
 		return string(out)
 	}
+	if o.XDP != nil {
+		// A list can hold a million networks: its size and hash.
+		raw, _ := json.Marshal(o.XDP.Networks)
+		sum := sha256.Sum256(raw)
+		out, _ := json.Marshal(map[string]any{"kind": o.Kind, "actor": o.Actor, "interfaces": o.XDP.Interfaces,
+			"networks": len(o.XDP.Networks), "sha256": hex.EncodeToString(sum[:])})
+		return string(out)
+	}
 	text := o.Nft + o.Frr
 	if text == "" {
 		return string(body)
