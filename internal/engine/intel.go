@@ -172,10 +172,8 @@ func (e *Engine) startIntel(ctx context.Context) {
 				if _, pending := e.conf.apply.Pending(); pending {
 					retry = time.After(2 * time.Second)
 				} else {
-					if e.fwNft != nil && usesIntel(st) {
-						if err := e.fwNft.Refresh(st); err != nil {
-							log.Printf("intel: reload: %v", err)
-						}
+					if usesIntel(st) {
+						e.refreshRuntime(st, "intelligence update")
 					}
 					if e.conf.services != nil {
 						if err := e.conf.services.RefreshBlocklist(ctx); err != nil {

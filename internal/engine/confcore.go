@@ -40,6 +40,7 @@ import (
 	"github.com/noahzmr/testudo/internal/storage"
 	"github.com/noahzmr/testudo/internal/svcstage"
 	"github.com/noahzmr/testudo/internal/wgstage"
+	"github.com/noahzmr/testudo/internal/xdpstage"
 
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
 )
@@ -63,6 +64,7 @@ type confCore struct {
 	// ipsec runs charon and loads the IPsec tunnels into it.
 	ipsec   *ipsecstage.Stage
 	ips     *ipsstage.Stage
+	xdp     *xdpstage.Stage
 	secrets secrets.Store
 	// routing is the routing stage; gateways watches the gateways whose
 	// health decides which routes it renders.
@@ -159,6 +161,10 @@ func (e *Engine) openConfig() {
 		c.ipsec.Runner = e.netops
 	}
 	e.openIPS()
+	c.xdp = &xdpstage.Stage{Locate: e.locate, Elements: e.runtimeElements, State: c.store.Current}
+	if e.netops != nil {
+		c.xdp.Runner = e.netops
+	}
 	c.wg = &wgstage.Stage{Locate: e.locate, Secrets: c.secrets}
 	if e.netops != nil {
 		c.wg.Runner = e.netops
@@ -190,7 +196,7 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.proxy.Runner = e.netops
 	}
-	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, c.ifaces, c.wg, c.ips, stage, c.ipsec, c.routing, c.ha, c.services, c.proxy)
+	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, c.ifaces, c.wg, c.xdp, c.ips, stage, c.ipsec, c.routing, c.ha, c.services, c.proxy)
 	if c.err != nil {
 		log.Printf("config: apply engine unavailable: %v", c.err)
 		c.store.Close()
@@ -669,9 +675,7 @@ func (e *Engine) aliasFeedLoop(ctx context.Context) {
 			if _, pending := e.conf.apply.Pending(); pending {
 				retry = time.After(2 * time.Second)
 			} else {
-				if err := e.fwNft.Refresh(st); err != nil {
-					log.Printf("config: reload after alias refresh: %v", err)
-				}
+				e.refreshRuntime(st, "alias refresh")
 				dirty, retry = false, nil
 			}
 		}
@@ -702,6 +706,9 @@ func (e *Engine) ConfigRuntime() map[string]any {
 	}
 	if e.ips.rules != nil {
 		out["ips_rules"] = e.ips.rules.Statuses()
+	}
+	if st, ok := e.conf.xdp.Status(); ok {
+		out["xdp"] = st
 	}
 	if e.intel.store != nil {
 		st := map[string]intel.Status{}
@@ -765,4 +772,19 @@ func (e *Engine) IPsecStatus() ([]netops.IPsecSA, error) {
 		return nil, nil
 	}
 	return e.conf.ipsec.Status()
+}
+
+// refreshRuntime loads the run-time content of aliases (URL tables,
+// intelligence, users) into the packet filter and the early-drop filter.
+func (e *Engine) refreshRuntime(st *confstore.State, why string) {
+	if e.fwNft != nil {
+		if err := e.fwNft.Refresh(st); err != nil {
+			log.Printf("config: reload after %s: %v", why, err)
+		}
+	}
+	if e.conf.xdp != nil {
+		if err := e.conf.xdp.Refresh(st); err != nil {
+			log.Printf("config: early drop after %s: %v", why, err)
+		}
+	}
 }

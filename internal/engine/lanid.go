@@ -193,9 +193,7 @@ func (e *Engine) startLANIdentity(ctx context.Context) {
 					reload = time.After(2 * time.Second)
 					continue
 				}
-				if err := e.fwNft.Refresh(e.conf.store.Current()); err != nil {
-					log.Printf("lanid: reload: %v", err)
-				}
+				e.refreshRuntime(e.conf.store.Current(), "a change of users on the network")
 			}
 		}
 	}()
