@@ -1,0 +1,194 @@
+package web
+
+import (
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/noahzmr/testudo/internal/identity"
+	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/samlauth"
+)
+
+// SAML single sign-on. The identity provider posts its answer from its own
+// site, so the browser sends no SameSite cookie with it: the request a
+// login started is found by its RelayState, kept here, and is good once.
+
+type samlFlow struct {
+	requestID string
+	next      string
+	created   time.Time
+}
+
+type samlState struct {
+	mu    sync.Mutex
+	sp    *samlauth.SP
+	key   string // provider and certificate versions the SP was built for
+	flows map[string]samlFlow
+}
+
+// samlProvider returns the enabled provider object, or nil.
+func (s *Server) samlProvider() *model.SAMLProvider {
+	st := s.modelState()
+	if st == nil {
+		return nil
+	}
+	for _, e := range st.List(model.KindSAMLProvider) {
+		if p := e.(*model.SAMLProvider); p.Enabled {
+			return p
+		}
+	}
+	return nil
+}
+
+// samlSP builds the service provider for the enabled provider object, again
+// when it or its certificate changes.
+func (s *Server) samlSP() (*samlauth.SP, error) {
+	p := s.samlProvider()
+	if p == nil {
+		return nil, errors.New("no SAML identity provider is configured")
+	}
+	cfg := samlauth.Config{BaseURL: p.ConsoleURL, EntityID: p.EntityID, IdPMetadata: []byte(p.IdPMetadata),
+		UsernameAttribute: p.UsernameAttribute, GroupsAttribute: p.GroupsAttribute}
+	key := fmt.Sprintf("%s/%d", p.ID, p.Version)
+	var cert *model.Certificate
+	if !p.Certificate.IsZero() {
+		e, ok := s.modelState().Get(model.KindCertificate, p.Certificate.ID)
+		if !ok {
+			return nil, errors.New("the SAML provider's certificate is gone")
+		}
+		cert = e.(*model.Certificate)
+		key += fmt.Sprintf("/%s/%d", cert.ID, cert.Version)
+	}
+	o := &s.saml
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.sp != nil && o.key == key {
+		return o.sp, nil
+	}
+	if cert != nil {
+		if cert.ChainPEM == "" || cert.KeyRef == "" {
+			return nil, fmt.Errorf("the certificate %s has no chain and key on this node", cert.Name)
+		}
+		keyPEM, err := s.Engine.Secret(cert.KeyRef)
+		if err != nil {
+			return nil, fmt.Errorf("the certificate's key is not on this node: %w", err)
+		}
+		if cfg.Key, cfg.Certificate, err = samlauth.ParseKeyPair([]byte(cert.ChainPEM), keyPEM); err != nil {
+			return nil, err
+		}
+	}
+	sp, err := samlauth.New(cfg)
+	if err != nil {
+		return nil, err
+	}
+	o.sp, o.key = sp, key
+	return sp, nil
+}
+
+// handleSAMLLogin sends the browser to the identity provider.
+func (s *Server) handleSAMLLogin(w http.ResponseWriter, r *http.Request) {
+	sp, err := s.samlSP()
+	if err != nil {
+		log.Printf("saml: %v", err)
+		s.loginError(w, http.StatusBadGateway, "Single sign-on is not available. Local accounts still work.")
+		return
+	}
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	relay := base64.RawURLEncoding.EncodeToString(b)
+	id, to, err := sp.Start(relay)
+	if err != nil {
+		log.Printf("saml: %v", err)
+		s.loginError(w, http.StatusBadGateway, "Single sign-on is not available. Local accounts still work.")
+		return
+	}
+	o := &s.saml
+	o.mu.Lock()
+	if o.flows == nil {
+		o.flows = map[string]samlFlow{}
+	}
+	for k, f := range o.flows {
+		if time.Since(f.created) > oidcFlowTTL {
+			delete(o.flows, k)
+		}
+	}
+	full := len(o.flows) >= oidcMaxFlows
+	if !full {
+		o.flows[relay] = samlFlow{requestID: id, next: s.afterLogin(w, r), created: time.Now()}
+	}
+	o.mu.Unlock()
+	if full {
+		http.Error(w, "too many logins in progress; try again in a moment", http.StatusServiceUnavailable)
+		return
+	}
+	http.Redirect(w, r, to, http.StatusFound)
+}
+
+// handleSAMLACS takes the identity provider's answer.
+func (s *Server) handleSAMLACS(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	relay := r.FormValue("RelayState")
+	o := &s.saml
+	o.mu.Lock()
+	flow, ok := o.flows[relay]
+	delete(o.flows, relay) // an answer is good once
+	o.mu.Unlock()
+	if !ok || time.Since(flow.created) > oidcFlowTTL {
+		s.loginError(w, http.StatusBadRequest, "That login attempt is unknown or too old. Start again.")
+		return
+	}
+	sp, err := s.samlSP()
+	if err != nil {
+		s.loginError(w, http.StatusBadGateway, "Single sign-on is not available. Local accounts still work.")
+		return
+	}
+	id, err := sp.Finish(r, flow.requestID)
+	if err != nil {
+		log.Printf("saml: %v", err)
+		s.Engine.Audit("", "login", fmt.Sprintf(`{"source":"saml","result":"denied","from":%q}`, clientIP(r)), err)
+		s.loginError(w, http.StatusUnauthorized, "The login could not be verified.")
+		return
+	}
+	login := identity.Login{Source: identity.SourceSAML, Username: id.Username, Subject: id.Subject, Groups: id.Groups}
+	p, err := identity.Resolve(s.modelState(), login)
+	if err == nil && !consoleAccess(p) {
+		err = identity.ErrNoRole
+	}
+	if err != nil {
+		s.Engine.Audit(id.Username, "login", fmt.Sprintf(`{"source":"saml","result":"denied","subject":%q,"from":%q}`, id.Subject, clientIP(r)), err)
+		msg := "Your account has no role on this system. Ask an administrator."
+		if errors.Is(err, identity.ErrDisabled) {
+			msg = "Your account is disabled."
+		}
+		s.loginError(w, http.StatusForbidden, msg)
+		return
+	}
+	s.startSession(w, p, &login, nil)
+	s.Engine.Audit(p.Name, "login", fmt.Sprintf(`{"source":"saml","subject":%q,"role":%q,"from":%q}`, id.Subject, p.LegacyRole(), clientIP(r)), nil)
+	http.Redirect(w, r, flow.next, http.StatusSeeOther)
+}
+
+// handleSAMLMetadata is the console's metadata, for the identity provider.
+func (s *Server) handleSAMLMetadata(w http.ResponseWriter, r *http.Request) {
+	sp, err := s.samlSP()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	md, err := sp.Metadata()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/samlmetadata+xml")
+	_, _ = w.Write(md)
+}

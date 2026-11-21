@@ -8,16 +8,20 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"encoding/xml"
+	"html"
 	"io"
 	"math/big"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"os/exec"
@@ -27,6 +31,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/crewjam/saml"
+	"github.com/crewjam/saml/samlsp"
 	"github.com/jimlambrt/gldap"
 	"layeh.com/radius"
 	"layeh.com/radius/rfc2865"
@@ -35,9 +41,10 @@ import (
 )
 
 // TestDirectoryLoginEndToEnd: the console takes logins from an LDAPS
-// directory and a RADIUS server named in the model; the directory's group
-// gives the role through a model group's claim; a wrong password and a
-// user without a mapped group get nothing.
+// directory, a RADIUS server and a SAML identity provider named in the
+// model; the directory's group gives the role through a model group's
+// claim; a wrong password and a user without a mapped group get nothing,
+// and a SAML answer is good once.
 func TestDirectoryLoginEndToEnd(t *testing.T) {
 	bin := os.Getenv("TESTUDO_E2E_BIN")
 	if bin == "" {
@@ -201,4 +208,83 @@ func TestDirectoryLoginEndToEnd(t *testing.T) {
 			t.Errorf("%s: %v", tc.user, me)
 		}
 	}
+
+	// SAML: the provider vouches for dave, in fw-ops.
+	idpKey, _ := rsa.GenerateKey(rand.Reader, 2048)
+	itmpl := &x509.Certificate{SerialNumber: big.NewInt(2), Subject: pkix.Name{CommonName: "idp"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
+	ider, _ := x509.CreateCertificate(rand.Reader, itmpl, itmpl, &idpKey.PublicKey, idpKey)
+	idpCert, _ := x509.ParseCertificate(ider)
+	imeta, _ := url.Parse("https://idp.example/metadata")
+	isso, _ := url.Parse("https://idp.example/sso")
+	idp := &saml.IdentityProvider{Key: idpKey, Certificate: idpCert, MetadataURL: *imeta, SSOURL: *isso,
+		SessionProvider: samlSession{&saml.Session{ID: "s1", CreateTime: time.Now(), ExpireTime: time.Now().Add(time.Hour),
+			NameID: "dave@example.com", UserName: "dave", Groups: []string{"fw-ops"}}}}
+	idpMD, _ := xml.Marshal(idp.Metadata())
+	call("POST", "/api/v1/saml-providers", map[string]any{"name": "corp-sso", "enabled": true, "console_url": base,
+		"idp_metadata": string(idpMD), "username_attribute": "uid", "groups_attribute": "eduPersonAffiliation"})
+	res, err := admin.Get(base + "/auth/saml/metadata")
+	testnet.Must(t, err)
+	spMD, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	ed, err := samlsp.ParseMetadata(spMD)
+	if err != nil {
+		t.Fatalf("the console's metadata: %v %s", err, spMD)
+	}
+	idp.ServiceProviderProvider = samlSPs{ed}
+	page, _ := admin.Get(base + "/login")
+	body, _ := io.ReadAll(page.Body)
+	page.Body.Close()
+	if !strings.Contains(string(body), "Sign in with corp-sso") {
+		t.Error("the login page does not offer the SAML provider")
+	}
+	jar, _ := cookiejar.New(nil)
+	browser := &http.Client{Jar: jar, Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err = browser.Get(base + "/auth/saml/login")
+	testnet.Must(t, err)
+	res.Body.Close()
+	if res.StatusCode != http.StatusFound {
+		t.Fatalf("saml login: %d", res.StatusCode)
+	}
+	rec := httptest.NewRecorder()
+	idp.ServeSSO(rec, httptest.NewRequest("GET", res.Header.Get("Location"), nil))
+	form := url.Values{}
+	for _, m := range regexp.MustCompile(`name="(SAMLResponse|RelayState)" value="([^"]*)"`).FindAllStringSubmatch(rec.Body.String(), -1) {
+		form.Set(m[1], html.UnescapeString(m[2]))
+	}
+	acs := func() int {
+		req, _ := http.NewRequest("POST", base+"/auth/saml/acs", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Origin", "https://idp.example")
+		res, err := browser.Do(req)
+		testnet.Must(t, err)
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if status := acs(); status != http.StatusSeeOther {
+		t.Fatalf("saml answer: %d", status)
+	}
+	res, err = browser.Get(base + "/api/me")
+	testnet.Must(t, err)
+	var me map[string]any
+	json.NewDecoder(res.Body).Decode(&me)
+	res.Body.Close()
+	if me["source"] != "saml" || me["role"] != "operator" || me["user"] != "dave" {
+		t.Errorf("saml: %v", me)
+	}
+	if status := acs(); status != http.StatusBadRequest {
+		t.Errorf("a replayed answer: %d", status)
+	}
+}
+
+type samlSPs struct{ md *saml.EntityDescriptor }
+
+func (p samlSPs) GetServiceProvider(*http.Request, string) (*saml.EntityDescriptor, error) {
+	return p.md, nil
+}
+
+type samlSession struct{ s *saml.Session }
+
+func (p samlSession) GetSession(http.ResponseWriter, *http.Request, *saml.IdpAuthnRequest) *saml.Session {
+	return p.s
 }

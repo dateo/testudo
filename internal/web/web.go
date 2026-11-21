@@ -30,6 +30,7 @@ import (
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/localauth"
 	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/noahzmr/testudo/internal/samlauth"
 )
 
 //go:embed assets
@@ -69,6 +70,7 @@ type Server struct {
 	// oidc is the identity-provider integration; OIDCHTTPClient replaces
 	// the HTTP client used towards the provider (tests, private CAs).
 	oidc           oidcState
+	saml           samlState
 	OIDCHTTPClient *http.Client
 
 	// stopping is closed when the server shuts down; long-lived responses
@@ -189,6 +191,9 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/auth/oidc/login", s.handleOIDCLogin)
 	mux.HandleFunc("/auth/oidc/callback", s.handleOIDCCallback)
 	mux.HandleFunc("/auth/oidc/backchannel-logout", s.handleOIDCBackchannelLogout)
+	mux.HandleFunc(samlauth.LoginPath, s.handleSAMLLogin)
+	mux.HandleFunc(samlauth.ACSPath, s.handleSAMLACS)
+	mux.HandleFunc(samlauth.MetadataPath, s.handleSAMLMetadata)
 	mux.HandleFunc("/api/me", s.protect(s.handleMe))
 	mux.HandleFunc("/api/me/passwd", s.protect(s.handleMePasswd))
 	mux.HandleFunc("/api/me/totp/enroll", s.protect(s.handleMeTOTPEnroll))
@@ -418,14 +423,19 @@ type loginView struct {
 	Error    string
 	Username string
 	NeedCode bool
-	// Provider is the name of the identity provider when one is enabled.
+	// Provider is the name of the identity provider when one is enabled;
+	// SAML that of the SAML identity provider.
 	Provider string
+	SAML     string
 }
 
 // loginView fills in what every rendering of the login page shows.
 func (s *Server) loginView(v loginView) loginView {
 	if p := s.oidcProvider(); p != nil {
 		v.Provider = p.Name
+	}
+	if p := s.samlProvider(); p != nil {
+		v.SAML = p.Name
 	}
 	return v
 }

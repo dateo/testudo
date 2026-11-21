@@ -130,6 +130,7 @@
       <div class="err-line" role="alert">{{.Error}}</div>
     </form>
     {{if .Provider}}<p class="login-alt"><a class="btn" href="/auth/oidc/login">Sign in with {{.Provider}}</a></p>{{end}}
+    {{if .SAML}}<p class="login-alt"><a class="btn" href="/auth/saml/login">Sign in with {{.SAML}}</a></p>{{end}}
   </main>
 </body>
 </html>
