@@ -23,6 +23,7 @@ const (
 	SourceOIDC   = "oidc"   // the identity provider
 	SourceLDAP   = "ldap"   // an LDAP directory or Active Directory
 	SourceRADIUS = "radius" // a RADIUS server
+	SourceTACACS = "tacacs" // a TACACS+ server
 	SourceSAML   = "saml"   // a SAML identity provider
 	SourceToken  = "token"  // an API token
 )
@@ -144,7 +145,7 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 		want = "oidc"
 	case SourceLocal:
 		want = "local"
-	case SourceLDAP, SourceRADIUS, SourceSAML:
+	case SourceLDAP, SourceRADIUS, SourceTACACS, SourceSAML:
 		want = in.Source
 	}
 	var user *model.User

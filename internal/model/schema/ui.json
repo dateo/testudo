@@ -3741,7 +3741,7 @@
           "type": "string",
           "widget": "select",
           "order": 30,
-          "help": "local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc and saml: the identity provider; ldap and radius: a directory",
+          "help": "local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc and saml: the identity provider; ldap and radius and tacacs: a directory",
           "required": true,
           "enum": [
             "local",
@@ -3749,6 +3749,7 @@
             "oidc",
             "ldap",
             "radius",
+            "tacacs",
             "saml"
           ]
         },
@@ -7116,6 +7117,184 @@
           "rules": [
             "duration"
           ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        }
+      ]
+    },
+    {
+      "kind": "tacacs_server",
+      "plural": "tacacs-servers",
+      "title": "TACACS+ server",
+      "menu": "system/tacacs",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "order",
+          "label": "Order",
+          "type": "integer",
+          "order": 8,
+          "help": "Lower is asked first"
+        },
+        {
+          "name": "servers",
+          "label": "Servers",
+          "type": "string",
+          "widget": "list",
+          "order": 10,
+          "help": "host:port tried in order; TACACS+ is not encrypted so keep it on a management network",
+          "required": true,
+          "list": true,
+          "rules": [
+            "hostport"
+          ]
+        },
+        {
+          "name": "secret",
+          "label": "Shared secret",
+          "type": "string",
+          "widget": "password",
+          "order": 20,
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "service",
+          "label": "Authorization service",
+          "type": "string",
+          "order": 30,
+          "help": "Empty is testudo"
+        },
+        {
+          "name": "group_attribute",
+          "label": "Group attribute",
+          "type": "string",
+          "order": 40,
+          "help": "The attribute value pair that names a group; empty is group"
         },
         {
           "name": "scope",

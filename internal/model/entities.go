@@ -58,6 +58,7 @@ const (
 	KindRADIUSServer   Kind = "radius_server"
 	KindSAMLProvider   Kind = "saml_provider"
 	KindRADIUSAcct     Kind = "radius_accounting"
+	KindTACACSServer   Kind = "tacacs_server"
 )
 
 func init() {
@@ -97,6 +98,7 @@ func init() {
 	register("ldap-directories", "LDAP directory", "system/ldap", globalOny, func() Entity { return &LDAPDirectory{} })
 	register("radius-servers", "RADIUS server", "system/radius", globalOny, func() Entity { return &RADIUSServer{} })
 	register("radius-accounting", "RADIUS accounting", "system/lanid", allLevels, func() Entity { return &RADIUSAccounting{} })
+	register("tacacs-servers", "TACACS+ server", "system/tacacs", globalOny, func() Entity { return &TACACSServer{} })
 	register("saml-providers", "SAML identity provider", "system/saml", globalOny, func() Entity { return &SAMLProvider{} })
 	register("api-tokens", "API token", "system/tokens", globalOny, func() Entity { return &APIToken{} })
 	register("fabrics", "Fabric", "cluster/fabric", globalOny, func() Entity { return &Fabric{} })
@@ -319,7 +321,7 @@ type User struct {
 	Meta     `yaml:",inline"`
 	Username string       `json:"username" yaml:"username" validate:"required,objname" ui:"label=Username,order=10"`
 	Email    string       `json:"email,omitempty" yaml:"email,omitempty" validate:"omitempty,email" ui:"label=Email,order=20"`
-	Source   string       `json:"source" yaml:"source" validate:"required,oneof=local host oidc ldap radius saml" ui:"label=Identity source,widget=select,order=30,help=local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc and saml: the identity provider; ldap and radius: a directory"`
+	Source   string       `json:"source" yaml:"source" validate:"required,oneof=local host oidc ldap radius tacacs saml" ui:"label=Identity source,widget=select,order=30,help=local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc and saml: the identity provider; ldap and radius and tacacs: a directory"`
 	Subject  string       `json:"subject,omitempty" yaml:"subject,omitempty" validate:"max=255" ui:"label=OIDC subject,widget=readonly,order=40"`
 	Groups   []Ref[Group] `json:"groups,omitempty" yaml:"groups,omitempty" validate:"max=64" ui:"label=Groups,widget=ref-picker,ref=group,order=50"`
 	Roles    []Ref[Role]  `json:"roles,omitempty" yaml:"roles,omitempty" validate:"max=16" ui:"label=Roles,widget=ref-picker,ref=role,order=60"`
@@ -978,6 +980,20 @@ type RADIUSServer struct {
 }
 
 func (RADIUSServer) Kind() Kind { return KindRADIUSServer }
+
+// TACACSServer proves console logins against TACACS+ servers (PAP); the
+// groups come from an authorization request for the console's service.
+type TACACSServer struct {
+	Meta           `yaml:",inline"`
+	Enabled        bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Order          int      `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
+	Servers        []string `json:"servers" yaml:"servers" validate:"required,min=1,max=4,dive,hostport" ui:"label=Servers,widget=list,order=10,help=host:port tried in order; TACACS+ is not encrypted so keep it on a management network"`
+	Secret         string   `json:"secret" yaml:"secret" validate:"required,min=8,max=128" ui:"label=Shared secret,widget=password,order=20" secret:"true"`
+	Service        string   `json:"service,omitempty" yaml:"service,omitempty" validate:"max=64" ui:"label=Authorization service,order=30,help=Empty is testudo"`
+	GroupAttribute string   `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"max=64" ui:"label=Group attribute,order=40,help=The attribute value pair that names a group; empty is group"`
+}
+
+func (TACACSServer) Kind() Kind { return KindTACACSServer }
 
 // SAMLProvider is a SAML 2.0 identity provider the console's login page
 // offers (Entra ID, AD FS, Keycloak, Okta...). Its metadata is kept in
