@@ -83,6 +83,10 @@ type Config struct {
 	// member that shows the cluster's: each member keeps and chains its
 	// own.
 	AccessEvents func() ([]byte, error)
+	// IntelRecords names the file that holds an intelligence source's
+	// records and their hash: members copy the leader's instead of asking
+	// the source themselves, so a cluster asks each source once.
+	IntelRecords func(id string) (path, sha string, ok bool)
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -591,6 +595,30 @@ func (m *Manager) LeaderAPI() string {
 	return node.State().Members[id].API
 }
 
+// LeaderGet asks the leader's member API for path. ok is false when this
+// node leads or is in no cluster: then there is nobody to ask.
+func (m *Manager) LeaderGet(ctx context.Context, path string, header http.Header) (res *http.Response, ok bool, err error) {
+	node := m.Node()
+	if node == nil || node.IsLeader() {
+		return nil, false, nil
+	}
+	api := m.LeaderAPI()
+	if api == "" {
+		return nil, true, ErrNoQuorum
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+api+path, nil)
+	if err != nil {
+		return nil, true, err
+	}
+	for k, v := range header {
+		req.Header[k] = v
+	}
+	hc := m.client()
+	hc.Timeout = 10 * time.Minute
+	res, err = hc.Do(req)
+	return res, true, err
+}
+
 // send posts to the leader, following it when it moves.
 func (m *Manager) send(ctx context.Context, path string, in, out any) error {
 	api := m.LeaderAPI()
@@ -758,6 +786,31 @@ func (m *Manager) routes() http.Handler {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(data)
+	}))
+	mux.HandleFunc("GET /cluster/v1/intel/{id}", member(func(w http.ResponseWriter, r *http.Request, _ string) {
+		if m.cfg.IntelRecords == nil {
+			http.NotFound(w, r)
+			return
+		}
+		path, sha, ok := m.cfg.IntelRecords(r.PathValue("id"))
+		if !ok {
+			http.Error(w, "this member has no records of that source", http.StatusNotFound)
+			return
+		}
+		etag := `"` + sha + `"`
+		if r.Header.Get("If-None-Match") == etag {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			http.Error(w, "the records are gone", http.StatusNotFound)
+			return
+		}
+		defer f.Close()
+		w.Header().Set("ETag", etag)
+		w.Header().Set("Content-Type", "application/gzip")
+		io.Copy(w, f)
 	}))
 	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, _ string) {
 		if _, ok := m.leaderOnly(w); !ok {
