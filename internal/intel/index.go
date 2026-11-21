@@ -321,3 +321,33 @@ func (x *Index) Domains(filters []Filter) []string {
 	sort.Strings(out)
 	return out
 }
+
+// IndexOf builds an index from records by source name, for tests and
+// tools; the records are normalized first and those that are not valid
+// left out.
+func IndexOf(sources map[string][]Record) *Index {
+	var ts []*table
+	for name, recs := range sources {
+		b := newBuilder(name, name, "", 0)
+		for _, r := range recs {
+			if r.Normalize() == nil {
+				b.add(r)
+			}
+		}
+		ts = append(ts, b.done())
+	}
+	return newIndex(ts)
+}
+
+// HasKind reports whether any source of that kind has records.
+func (x *Index) HasKind(k Kind) bool {
+	if x == nil {
+		return false
+	}
+	for _, t := range x.tables {
+		if t.kind == k && t.count > 0 {
+			return true
+		}
+	}
+	return false
+}

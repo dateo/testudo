@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -268,7 +270,7 @@ func TestStore(t *testing.T) {
 	}))
 	defer srv.Close()
 	now := time.Date(2026, 11, 1, 3, 0, 0, 0, time.UTC)
-	dir := t.TempDir()
+	dir := t.TempDir() + "/intel" // not there yet
 	s := NewStore(dir)
 	s.Now = func() time.Time { return now }
 	ctx := context.Background()
@@ -405,5 +407,67 @@ func TestCatalog(t *testing.T) {
 		if strings.Contains(e.URL, "{token}") && e.Token == "" {
 			t.Errorf("%s needs a token but does not say which", e.Name)
 		}
+	}
+}
+
+func TestParseSelector(t *testing.T) {
+	f, err := ParseSelector("service:AWS & region:eu-central-1")
+	if err != nil || f.Service != "aws" || f.Region != "eu-central-1" {
+		t.Errorf("%+v %v", f, err)
+	}
+	if f, err := ParseSelector("asn:AS3320"); err != nil || f.ASN != 3320 {
+		t.Errorf("%+v %v", f, err)
+	}
+	if f, err := ParseSelector("category:c2&confidence:80&source:feodo"); err != nil || f.Category != "c2" || f.MinConfidence != 80 || f.Sources[0] != "feodo" {
+		t.Errorf("%+v %v", f, err)
+	}
+	for _, bad := range []string{"", "DE", "country:Germany", "asn:x", "category:evil", "confidence:0", "colour:red", "service:"} {
+		if _, err := ParseSelector(bad); err == nil {
+			t.Errorf("%q was accepted", bad)
+		}
+	}
+}
+
+// A cluster member copies the leader's records; when it leads itself it
+// asks the source.
+func TestStoreFromLeader(t *testing.T) {
+	ctx := context.Background()
+	leader := NewStore(t.TempDir())
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("192.0.2.7\n")) }))
+	defer srv.Close()
+	src := Source{ID: "s1", Name: "list", Importer: "addresses", URL: srv.URL, Defaults: Attrs{Category: "scanner"}}
+	leader.Sync(ctx, []Source{src})
+	leads := false
+	asked := 0
+	member := NewStore(t.TempDir())
+	member.Fetch = func(_ context.Context, s Source, st Status) (io.ReadCloser, string, error) {
+		if leads {
+			return nil, "", ErrFromSource
+		}
+		asked++
+		path, sha, ok := leader.RecordsFile(s.ID)
+		if !ok {
+			return nil, "", errors.New("the leader has nothing")
+		}
+		if sha == st.SHA256 {
+			return nil, "", nil
+		}
+		f, err := os.Open(path)
+		return f, sha, err
+	}
+	if !member.Sync(ctx, []Source{src}) || asked != 1 {
+		t.Fatalf("the member did not take the leader's records (%d)", asked)
+	}
+	if info := member.Index().Lookup(netip.MustParseAddr("192.0.2.7")); len(info.Threats) != 1 || info.Threats[0].Category != "scanner" {
+		t.Errorf("member lookup: %+v", info)
+	}
+	if a, b := member.Statuses()[0].SHA256, leader.Statuses()[0].SHA256; a != b {
+		t.Errorf("hashes differ: %s %s", a, b)
+	}
+	leads = true
+	member.Now = func() time.Time { return time.Now().Add(48 * time.Hour) }
+	member.Sync(ctx, []Source{src})
+	if st := member.Statuses()[0]; st.Error != "" || st.URL == "" {
+		t.Errorf("leading, the member did not ask the source: %+v", st)
 	}
 }

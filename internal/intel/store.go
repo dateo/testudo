@@ -22,6 +22,9 @@ import (
 	"time"
 )
 
+// ErrFromSource tells the store to ask the source itself.
+var ErrFromSource = errors.New("intel: ask the source")
+
 // Source is where records come from: one of the model's intel sources.
 type Source struct {
 	ID, Name string
@@ -79,8 +82,10 @@ type Store struct {
 	Client *http.Client
 	Now    func() time.Time
 	// Fetch, when set, replaces the download from the source: a cluster
-	// member takes the records its leader already has.
-	Fetch func(ctx context.Context, src Source, st Status) (records io.ReadCloser, etag string, err error)
+	// member takes the records its leader already has (gzipped JSON lines,
+	// with their hash). Nil records and a nil error mean nothing changed;
+	// ErrFromSource sends the store to the source itself.
+	Fetch func(ctx context.Context, src Source, st Status) (records io.ReadCloser, sha string, err error)
 
 	mu     sync.Mutex
 	tables map[string]*table
@@ -98,6 +103,7 @@ func NewStore(dir string) *Store {
 			return nil
 		}}}
 	s.idx.Store(newIndex(nil))
+	_ = os.MkdirAll(dir, 0o700)
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
 		raw, err := os.ReadFile(filepath.Join(dir, e.Name(), "status.json"))
@@ -291,6 +297,9 @@ func expand(u string, now time.Time, token string) string {
 func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status) (*table, error) {
 	if s.Fetch != nil {
 		rc, etag, err := s.Fetch(ctx, src, *st)
+		if errors.Is(err, ErrFromSource) {
+			return s.download(ctx, src, imp, st)
+		}
 		if err != nil || rc == nil {
 			return nil, err
 		}
@@ -314,6 +323,11 @@ func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status
 			}
 		}, etag)
 	}
+	return s.download(ctx, src, imp, st)
+}
+
+// download asks the source itself.
+func (s *Store) download(ctx context.Context, src Source, imp Importer, st *Status) (*table, error) {
 	if !strings.HasPrefix(src.URL, "https://") && !strings.HasPrefix(src.URL, "http://") {
 		return nil, errors.New("intel: only http and https sources are supported")
 	}
