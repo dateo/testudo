@@ -324,6 +324,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /api/v1/cluster/join", s.clusterJoin)
 	m.HandleFunc("POST /api/v1/cluster/token", s.clusterToken)
 	m.HandleFunc("POST /api/v1/cluster/transfer", s.clusterTransfer)
+	m.HandleFunc("POST /api/v1/cluster/snapshot", s.clusterSnapshot)
 	m.HandleFunc("POST /api/v1/cluster/members/{id}/{action}", s.clusterMember)
 	m.HandleFunc("DELETE /api/v1/cluster/members/{id}", s.clusterMember)
 	m.HandleFunc("POST /api/v1/cluster/override", s.clusterOverride)

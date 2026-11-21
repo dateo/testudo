@@ -13646,6 +13646,38 @@
         ]
       }
     },
+    "/api/v1/cluster/snapshot": {
+      "post": {
+        "operationId": "cluster_snapshot",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Members with role and last apply report, leader, quorum, pending change, rollout, consensus numbers, local override",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Cluster status"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Refused; the message says why."
+          }
+        },
+        "summary": "Write the consensus state to a snapshot now, so that a backup made next holds it",
+        "tags": [
+          "cluster"
+        ]
+      }
+    },
     "/api/v1/cluster/token": {
       "post": {
         "operationId": "cluster_token",

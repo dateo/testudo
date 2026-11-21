@@ -625,6 +625,7 @@ func OpenAPI() ([]byte, error) {
 		return tagged(op(id, summary, map[string]any{"200": resp("Cluster status", clusterStatus), "409": problem("Refused; the message says why.", nil)}, extra...), "cluster")
 	}
 	paths["/api/v1/cluster"] = map[string]any{"get": tagged(op("cluster_status", "The cluster as this member sees it", ok("Cluster status", clusterStatus)), "cluster")}
+	paths["/api/v1/cluster/snapshot"] = map[string]any{"post": cl("cluster_snapshot", "Write the consensus state to a snapshot now, so that a backup made next holds it")}
 	paths["/api/v1/flows/sites"] = map[string]any{"get": tagged(op("site_flows", "Connections seen at more than one member, with where, over which tunnel and path; query all=1 adds the rest",
 		ok("Correlated connections", map[string]any{"type": "object"})), "cluster")}
 	paths["/api/v1/users/{id}/credentials"] = map[string]any{"get": tagged(op("user_credentials", "Whether a local user has a password and a second factor",

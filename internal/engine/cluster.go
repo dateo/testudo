@@ -334,6 +334,14 @@ func (e *Engine) ClusterTransfer() error {
 	return e.cluster.mgr.TransferLeadership()
 }
 
+// ClusterSnapshot writes the consensus state to a snapshot, for a backup.
+func (e *Engine) ClusterSnapshot() error {
+	if e.cluster.mgr == nil {
+		return errNoCluster
+	}
+	return e.cluster.mgr.Snapshot()
+}
+
 // ClusterOverride puts a change into effect on this member only; see
 // confapply.Engine.Override.
 func (e *Engine) ClusterOverride(ctx context.Context, actor, reason string, ops []confstore.Op) (confapply.LocalOverride, error) {
