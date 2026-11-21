@@ -439,3 +439,30 @@ func TestIntelAlias(t *testing.T) {
 		t.Errorf("a bad selector: %v", err)
 	}
 }
+
+// TestIPSQueue: inline prevention queues what the filter accepted, in a
+// later chain; detection and a disabled policy queue nothing.
+func TestIPSQueue(t *testing.T) {
+	f := base(t)
+	f.add(&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.IPSPolicy{Meta: meta(60, "ips"), Enabled: true, Mode: "ips", Zones: []model.Ref[model.Zone]{zone(lan)}, Threads: 2, Queue: 3})
+	out := f.render(opts())
+	for _, want := range []string{"chain ips {\n\t\ttype filter hook forward priority filter + 10; policy accept;",
+		"iifname @z_lan_", "queue flags bypass,fanout to 3-4"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("ruleset lacks %q:\n%s", want, out)
+		}
+	}
+	g := base(t)
+	g.add(&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true},
+		&model.IPSPolicy{Meta: meta(60, "ips"), Enabled: true, Mode: "ids", Zones: []model.Ref[model.Zone]{zone(lan)}})
+	if out := g.render(opts()); strings.Contains(out, "queue") {
+		t.Errorf("detection queues:\n%s", out)
+	}
+	h := base(t)
+	h.add(&model.FirewallPolicy{Meta: meta(40, "default")},
+		&model.IPSPolicy{Meta: meta(60, "ips"), Enabled: true, Mode: "ips", FailClosed: true, Zones: []model.Ref[model.Zone]{zone(lan)}})
+	if out := h.render(opts()); !strings.Contains(out, "queue to 0\n") || strings.Contains(out, "bypass") {
+		t.Errorf("fail closed:\n%s", out)
+	}
+}

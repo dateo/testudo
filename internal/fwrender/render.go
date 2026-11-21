@@ -68,6 +68,8 @@ type Fragments struct {
 	Chains    map[string]Chain `json:"chains"`
 	Pre       []string         `json:"prerouting"`
 	Post      []string         `json:"postrouting"`
+	// IPS sends the forwarded traffic the filter accepted to Suricata.
+	IPS []string `json:"ips,omitempty"`
 }
 
 // PolicyFragment is the model's firewall policy in rendered form.
@@ -206,6 +208,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		f.HasPolicy = true
 		f.Policy = r.policyFragment(p)
 	}
+	f.IPS = r.ips()
 	rules := effective[*model.FilterRule](r, model.KindFilterRule)
 	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Sequence < rules[j].Sequence })
 	zoneIDs := sortedKeys(r.zones, func(id string) string { return r.zones[id].Name })
@@ -543,6 +546,15 @@ func assembleBody(f Fragments) string {
 			if f.Policy.LogPrefix != "" {
 				w(fmt.Sprintf("limit rate 10/second log prefix %s group %d", quote(LogDropPrefix+chain), LogGroup))
 			}
+		}
+		b.WriteString("\t}\n")
+	}
+	if len(f.IPS) > 0 {
+		// A later chain on the same hook: what the filter dropped never
+		// gets here, what it accepted is queued.
+		b.WriteString("\tchain ips {\n\t\ttype filter hook forward priority filter + 10; policy accept;\n")
+		for _, l := range f.IPS {
+			fmt.Fprintf(&b, "\t\t%s\n", l)
 		}
 		b.WriteString("\t}\n")
 	}
@@ -1204,6 +1216,44 @@ func (r *renderer) ipsecInput() []string {
 		out = append(out,
 			fmt.Sprintf("%sudp dport { 500, 4500 } counter accept comment %s", from, quote("ipsec: "+t.Name)),
 			fmt.Sprintf("%smeta l4proto esp counter accept comment %s", from, quote("ipsec: "+t.Name)))
+	}
+	return out
+}
+
+// ips queues the forwarded traffic of the IPS policy's zones to
+// Suricata, when it runs inline on this node.
+func (r *renderer) ips() []string {
+	var pol *model.IPSPolicy
+	for _, p := range effective[*model.IPSPolicy](r, model.KindIPSPolicy) {
+		if p.Enabled && p.Mode == "ips" {
+			pol = p
+		}
+	}
+	if pol == nil {
+		return nil
+	}
+	flags := []string{}
+	if !pol.FailClosed {
+		flags = append(flags, "bypass")
+	}
+	to := fmt.Sprint(pol.Queue)
+	if pol.Threads > 1 {
+		flags = append(flags, "fanout")
+		to = fmt.Sprintf("%d-%d", pol.Queue, pol.Queue+pol.Threads-1)
+	}
+	verdict := "queue to " + to
+	if len(flags) > 0 {
+		verdict = "queue flags " + strings.Join(flags, ",") + " to " + to
+	}
+	var out []string
+	for _, z := range pol.Zones {
+		zone := r.zones[z.ID]
+		if zone == nil {
+			r.errs = append(r.errs, fmt.Sprintf("ips policy %q: zone %s is not there", pol.Name, z.ID))
+			continue
+		}
+		set := ident("z", &zone.Meta)
+		out = append(out, fmt.Sprintf("iifname @%s %s", set, verdict), fmt.Sprintf("oifname @%s %s", set, verdict))
 	}
 	return out
 }
