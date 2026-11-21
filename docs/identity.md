@@ -5,13 +5,15 @@ session user, the OS user at the TUI, or the CLI caller. This is the layer the
 firewall, WireGuard and access grants hang off.
 
 Logins through the host's PAM stack and an identity provider, API tokens and
-the audit endpoint are described in [phase-6-identity.md](phase-6-identity.md).
+the audit endpoint are described in [phase-6-identity.md](phase-6-identity.md);
+LDAP and Active Directory, RADIUS, TACACS+, SAML and the users behind LAN
+addresses in [phase-16-identity.md](phase-16-identity.md).
 This page covers local users, roles, sessions and the command line.
 
 ## Users
 
 Users are objects of the configuration model (`user`, with `source` `local`,
-`host` or `oidc`), replicated to every member of a cluster. A local user's
+`host`, `oidc`, `saml`, `ldap`, `radius` or `tacacs`), replicated to every member of a cluster. A local user's
 password hash and TOTP secret are not in the model: they are entries of the
 node's secret store (`<storage>/secrets`, 0600, sealed in the cluster's
 replication), so a local user logs in on any member.
