@@ -1,10 +1,7 @@
 package intel
 
 import (
-	"archive/tar"
-	"archive/zip"
 	"bufio"
-	"bytes"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -16,7 +13,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -288,10 +284,6 @@ func (s *Store) load(src Source, imp Importer) (*table, error) {
 	return b.done(), nil
 }
 
-func expand(u string, now time.Time, token string) string {
-	return strings.NewReplacer("{yyyy}", now.Format("2006"), "{mm}", now.Format("01"), "{token}", token).Replace(u)
-}
-
 // update asks the source and imports a new version. A nil table with a
 // nil error means nothing changed.
 func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status) (*table, error) {
@@ -328,43 +320,19 @@ func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status
 
 // download asks the source itself.
 func (s *Store) download(ctx context.Context, src Source, imp Importer, st *Status) (*table, error) {
-	if !strings.HasPrefix(src.URL, "https://") && !strings.HasPrefix(src.URL, "http://") {
-		return nil, errors.New("intel: only http and https sources are supported")
+	d := Download{URL: src.URL, Token: src.Token, Dir: s.Dir, Client: s.Client, Now: s.now()}
+	if st.SHA256 != "" {
+		d.ETag, d.LastModified = st.ETag, st.LastModified
 	}
-	now := s.now().UTC()
-	u := expand(src.URL, now, src.Token)
-	res, err := s.get(ctx, src, u, st)
-	if err == nil && res.StatusCode == http.StatusNotFound && strings.Contains(src.URL, "{mm}") {
-		// The new month's file may not be out yet.
-		res.Body.Close()
-		u = expand(src.URL, now.AddDate(0, -1, 0), src.Token)
-		res, err = s.get(ctx, src, u, st)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("intel: %s", strings.ReplaceAll(err.Error(), src.Token+"", "****"))
-	}
-	defer res.Body.Close()
-	shown := expand(src.URL, now, "****")
-	switch {
-	case res.StatusCode == http.StatusNotModified && st.SHA256 != "":
-		return nil, nil
-	case res.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("intel: %s answered %s", shown, res.Status)
-	}
-	tmp, err := os.CreateTemp(s.Dir, "download-*")
+	got, err := Fetch(ctx, d)
 	if err != nil {
 		return nil, err
 	}
-	defer os.Remove(tmp.Name())
-	defer tmp.Close()
-	n, err := io.Copy(tmp, io.LimitReader(res.Body, maxDownload+1))
-	if err != nil {
-		return nil, fmt.Errorf("intel: download: %w", err)
+	defer got.Close()
+	if got.NotModified {
+		return nil, nil
 	}
-	if n > maxDownload {
-		return nil, fmt.Errorf("intel: the download is larger than %d bytes", maxDownload)
-	}
-	body, err := unpack(tmp, n, imp.Member)
+	body, err := got.Open(imp.Member)
 	if err != nil {
 		return nil, err
 	}
@@ -372,88 +340,8 @@ func (s *Store) download(ctx context.Context, src Source, imp Importer, st *Stat
 	if err != nil {
 		return nil, err
 	}
-	st.ETag, st.LastModified, st.URL = res.Header.Get("ETag"), res.Header.Get("Last-Modified"), shown
+	st.ETag, st.LastModified, st.URL = got.ETag, got.LastModified, got.URL
 	return t, nil
-}
-
-func (s *Store) get(ctx context.Context, src Source, u string, st *Status) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", "testudo-intel")
-	if src.Token != "" && !strings.Contains(src.URL, "{token}") {
-		if user, pass, ok := strings.Cut(src.Token, ":"); ok {
-			req.SetBasicAuth(user, pass)
-		} else {
-			req.Header.Set("Authorization", "Bearer "+src.Token)
-		}
-	}
-	if st.SHA256 != "" {
-		if st.ETag != "" {
-			req.Header.Set("If-None-Match", st.ETag)
-		}
-		if st.LastModified != "" {
-			req.Header.Set("If-Modified-Since", st.LastModified)
-		}
-	}
-	return s.Client.Do(req)
-}
-
-// unpack opens the download: gzip, tar (in gzip or not) and zip are taken
-// apart, and the member that ends in member (or the first file) is read.
-func unpack(f *os.File, size int64, member string) (io.Reader, error) {
-	head := make([]byte, 512)
-	n, _ := f.ReadAt(head, 0)
-	head = head[:n]
-	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		return nil, err
-	}
-	var r io.Reader = bufio.NewReader(f)
-	switch {
-	case bytes.HasPrefix(head, []byte("PK\x03\x04")):
-		zr, err := zip.NewReader(f, size)
-		if err != nil {
-			return nil, fmt.Errorf("intel: zip: %w", err)
-		}
-		for _, zf := range zr.File {
-			if zf.FileInfo().IsDir() || member != "" && !strings.HasSuffix(zf.Name, member) {
-				continue
-			}
-			rc, err := zf.Open()
-			if err != nil {
-				return nil, err
-			}
-			return io.LimitReader(rc, maxDownload*4), nil
-		}
-		return nil, fmt.Errorf("intel: no %s file in the zip", member)
-	case bytes.HasPrefix(head, []byte{0x1f, 0x8b}):
-		zr, err := gzip.NewReader(r)
-		if err != nil {
-			return nil, fmt.Errorf("intel: gzip: %w", err)
-		}
-		br := bufio.NewReaderSize(io.LimitReader(zr, maxDownload*4), 1<<16)
-		if peek, _ := br.Peek(263); len(peek) == 263 && string(peek[257:262]) == "ustar" {
-			return fromTar(br, member)
-		}
-		return br, nil
-	case len(head) >= 262 && string(head[257:262]) == "ustar":
-		return fromTar(r, member)
-	}
-	return r, nil
-}
-
-func fromTar(r io.Reader, member string) (io.Reader, error) {
-	tr := tar.NewReader(r)
-	for {
-		h, err := tr.Next()
-		if err != nil {
-			return nil, fmt.Errorf("intel: no %s file in the archive", member)
-		}
-		if h.Typeflag == tar.TypeReg && (member == "" || strings.HasSuffix(h.Name, member)) {
-			return tr, nil
-		}
-	}
 }
 
 // store imports records into a new file and table, checks them against
