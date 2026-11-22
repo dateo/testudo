@@ -45,6 +45,7 @@ var urgentKinds = map[events.Kind]bool{
 	events.KindRouteChange:       true,
 	events.KindSubsystemDegraded: true,
 	events.KindDuplicateIP:       true,
+	events.KindJob:               true,
 }
 
 // liveHub builds the snapshot while anyone watches and fans it out.

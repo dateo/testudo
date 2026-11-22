@@ -10,6 +10,7 @@ import (
 	"github.com/noahzmr/testudo/internal/discovery"
 	"github.com/noahzmr/testudo/internal/engine"
 	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/lanid"
 	"github.com/noahzmr/testudo/internal/logexport"
 	"github.com/noahzmr/testudo/internal/metrics"
@@ -22,6 +23,7 @@ import (
 // the JS reads them by name.
 type snapshot struct {
 	Session        string              `json:"session"`
+	Jobs           jobs.Summary        `json:"jobs"`
 	Uptime         string              `json:"uptime"`
 	Grade          gradeView           `json:"grade"`
 	Capture        captureView         `json:"capture"`
@@ -619,6 +621,7 @@ func (s *Server) buildSnapshot() snapshot {
 
 	snap := snapshot{
 		Session:       eng.SessionID(),
+		Jobs:          eng.Jobs().Summary(),
 		Uptime:        time.Since(startedAt).Truncate(time.Second).String(),
 		LatencySeries: map[string][]float64{},
 		DNSSeries:     map[string][]float64{},

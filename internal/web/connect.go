@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/noahzmr/testudo/internal/jobs"
 )
 
 // handleDeviceScan runs an on-demand TCP scan against one host's
@@ -73,17 +74,44 @@ func (s *Server) handleDeviceNmapScan(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "target required", http.StatusBadRequest)
 		return
 	}
+	// The scan is a job: it goes on when the page is left, shows in the
+	// activity centre and can be stopped there. This request waits for it.
 	scanner := &discovery.Scanner{Inventory: s.Engine.Inventory()}
-	// nmap over a CIDR can take a while; give it a generous ceiling but still
-	// bound it so a hung scan can't pin the request forever.
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
-	defer cancel()
-	res, err := scanner.NmapScan(ctx, b.Target)
+	var res discovery.NmapResult
+	target := strings.TrimSpace(b.Target)
+	j := s.Engine.Jobs().Start(r.Context(), jobs.Spec{Kind: "scan", Title: "Scan " + target, Actor: actorFrom(r), Area: "discovery", Cancellable: true},
+		func(ctx context.Context, h *jobs.Handle) (jobs.Result, error) {
+			// nmap over a network can take a while; bounded so a hung
+			// scan cannot run forever.
+			ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+			defer cancel()
+			h.Progress(0, 0, "", "nmap")
+			out, err := scanner.NmapScan(ctx, target)
+			if err != nil {
+				return jobs.Result{}, err
+			}
+			res = out
+			n := len(out.Hosts)
+			word := "devices"
+			if n == 1 {
+				word = "device"
+			}
+			return jobs.Result{Summary: fmt.Sprintf("%d %s found", n, word), Link: "#/live/devices"}, nil
+		})
+	done, err := s.Engine.Jobs().Wait(r.Context(), j.ID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		return // the client left; the job goes on
+	}
+	if done.State != jobs.Done {
+		msg := done.Error
+		if done.State == jobs.Cancelled {
+			msg = "the scan was stopped"
+		}
+		http.Error(w, msg, http.StatusBadRequest)
 		return
 	}
 	out := nmapScanResponse{
+		Job:        j.ID,
 		Target:     res.Target,
 		Discovered: len(res.Hosts),
 		Devices:    make([]nmapScanDevice, 0, len(res.Hosts)),
@@ -102,6 +130,7 @@ func (s *Server) handleDeviceNmapScan(w http.ResponseWriter, r *http.Request) {
 }
 
 type nmapScanResponse struct {
+	Job        string           `json:"job"`
 	Target     string           `json:"target"`
 	Discovered int              `json:"discovered"`
 	Devices    []nmapScanDevice `json:"devices"`
