@@ -324,7 +324,10 @@ async function listView(form) {
   const g = gen;
   const cols = form.fields.filter(f => !f.group?.match(/^(Meta|Scope)$/) && f.name !== 'description').slice(0, 5);
   await Promise.all([...new Set(cols.filter(c => c.type === 'ref').map(c => c.ref))].map(loadNames));
-  const [r, rt, hintsRes] = await Promise.all([api('GET', '/' + form.plural + '?with=used_by'), api('GET', '/runtime'),
+  // At most LIST_LIMIT objects come at once; a kind with more is filtered
+  // and sorted by the server (the table's remote mode).
+  const LIST_LIMIT = 2000;
+  const [r, rt, hintsRes] = await Promise.all([api('GET', `/${form.plural}?with=used_by&limit=${LIST_LIMIT}`), api('GET', '/runtime'),
     form.kind === 'lb_service' ? api('GET', '/lb/firewall-hints') : null]);
   if (g !== gen) return;
   const lb = rt.data?.load_balancer || {}, certs = rt.data?.certificates || {};
@@ -427,6 +430,12 @@ async function listView(form) {
     ].filter(Boolean),
     bulk: writable ? [{ label: 'Delete…', danger: true, run: rows => bulkDelete(form, rows) }] : null,
     onOpen: o => openPanel(o.id),
+    remote: Number(r.headers?.get('Testudo-Total') || 0) > LIST_LIMIT ? async (q, sort) => {
+      const qs = new URLSearchParams({ with: 'used_by', limit: String(LIST_LIMIT), q, sort: sort.map(x => (x.desc ? '-' : '') + x.id).join(',') });
+      const res = await api('GET', `/${form.plural}?${qs}`);
+      if (!res.ok) { toast(problem(res, `The ${lc(title)} could not be filtered`), 'err'); return null; }
+      return { rows: res.data || [], total: Number(res.headers.get('Testudo-Total') || 0) };
+    } : null,
   });
   // Primary–detail: the object opens beside the list, which keeps its
   // scroll, filter and selection. The address says which (?open=<id>).
@@ -460,7 +469,7 @@ async function listView(form) {
     ENFORCED.has(form.kind) ? null : el('p', { class: 'cfg-planned', text: 'Stored, versioned and audited. Not applied to the running system yet; use Running state for what is in effect.' }),
     openUp, caLink, intelBox, layout);
   if (!r.ok) t.error(r.data?.message || `The ${lc(title)} could not be loaded (HTTP ${r.status}).`, () => listView(form));
-  else t.set(r.data || []);
+  else t.set(r.data || [], Number(r.headers?.get('Testudo-Total') || (r.data || []).length));
   const want = hashParts().query.get('open');
   if (want) openPanel(want);
 }

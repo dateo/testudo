@@ -360,6 +360,9 @@ function download(name, type, text) {
 //   o.live       rows come and go: freeze while the operator works, pause
 //   o.url        keep filters, sort and the open row in the address
 //   o.selected   key of the row shown as open
+//   o.remote     (q, sort) -> { rows, total }: a list too large for the
+//                browser; the server filters and sorts, the table shows
+//                what came back and how many matched
 function dataTable(o) {
   const TC = globalThis.TableCore;
   const key = o.rowKey || (r => r.id);
@@ -413,16 +416,22 @@ function dataTable(o) {
     getRowId: r => String(key(r)),
     getCoreRowModel: TC.getCoreRowModel(), getSortedRowModel: TC.getSortedRowModel(),
     enableMultiSort: true, isMultiSortEvent: e => !!e?.shiftKey, enableSortingRemoval: false,
+    // The table has no pages and no expanded rows: new data must not reset
+    // them, since a reset is a state change and would ask again.
+    autoResetAll: false, autoResetPageIndex: false, autoResetExpanded: false,
   });
   tstate = { ...table.initialState, sorting: st.sorting };
   table.setOptions(p => ({ ...p, state: tstate, onStateChange: up => {
+    const was = tstate.sorting;
     tstate = typeof up === 'function' ? up(tstate) : up;
     table.setOptions(q => ({ ...q, state: tstate }));
+    // Only a new sort changes what is shown.
+    if (JSON.stringify(was) === JSON.stringify(tstate.sorting)) return;
     st.sorting = tstate.sorting;
     st.sortedAt = 0;
     savePrefs();
     saveURL();
-    recompute(true);
+    if (o.remote) fetchRemote(); else recompute(true);
   } }));
 
   // ---- the frame ----
@@ -466,8 +475,25 @@ function dataTable(o) {
     paintChips();
     saveURL();
     savePrefs();
-    recompute(true);
+    if (o.remote) fetchRemote(); else recompute(true);
     o.onTerms?.(TQ.format(allTerms()));
+  }
+  // fetchRemote asks the server for what the terms and the sort select;
+  // a field named by a column's alias is sent by the column's key.
+  let asked = 0;
+  async function fetchRemote() {
+    const mine = ++asked;
+    const terms = allTerms().map(t => {
+      if (!t.field) return t;
+      const c = cols.find(c => c.key === t.field || (c.aliases || []).includes(t.field));
+      return c ? { ...t, field: c.key } : t;
+    });
+    const res = await o.remote(TQ.format(terms), st.sorting);
+    if (mine !== asked || !res) return;
+    st.data = res.rows;
+    st.total = res.total;
+    st.loaded = true;
+    recompute(true);
   }
   // Typing filters at once; a complete field:value term becomes a chip
   // with Enter or a space; Backspace in the empty field takes the last one.
@@ -479,7 +505,7 @@ function dataTable(o) {
       if (t.length && t.every(x => x.field)) { input.value = ''; st.text = ''; for (const x of t) addTerm(x); return; }
     }
     clearTimeout(typing);
-    typing = setTimeout(() => { st.text = input.value; saveURL(); recompute(true); o.onTerms?.(TQ.format(allTerms())); }, 120);
+    typing = setTimeout(() => { st.text = input.value; saveURL(); if (o.remote) fetchRemote(); else recompute(true); o.onTerms?.(TQ.format(allTerms())); }, o.remote ? 300 : 120);
   });
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
@@ -601,7 +627,7 @@ function dataTable(o) {
   }
   function recompute(force) {
     const terms = allTerms();
-    const f = TQ.filter(st.data, terms, cols);
+    const f = o.remote ? { rows: st.data, unknown: [] } : TQ.filter(st.data, terms, cols);
     st.unknown = f.unknown;
     if (f.unknown.length) paintChips();
     st.filtered = f.rows;
@@ -638,7 +664,9 @@ function dataTable(o) {
   let rowH = 0;
   const WINDOW_FROM = 200, OVERSCAN = 20;
   function repaintRows(holdOrder) {
-    count.textContent = !st.loaded ? '' : st.filtered.length === st.data.length ? `${st.data.length.toLocaleString()} ${st.data.length === 1 ? 'row' : 'rows'}`
+    count.textContent = !st.loaded ? '' : o.remote && st.total > st.data.length
+      ? `${st.data.length.toLocaleString()} of ${st.total.toLocaleString()} matching; narrow the filter for the rest`
+      : st.filtered.length === st.data.length ? `${st.data.length.toLocaleString()} ${st.data.length === 1 ? 'row' : 'rows'}`
       : `${st.filtered.length.toLocaleString()} of ${st.data.length.toLocaleString()}`;
     const shown = visibleCols();
     const span = shown.length + (o.bulk ? 1 : 0) + (o.actions ? 1 : 0);
@@ -864,13 +892,16 @@ function dataTable(o) {
   paintHead();
   repaintRows();
   input.value = '';
+  // A remote list opened with terms in the address asks the server first.
+  if (o.remote && allTerms().length) fetchRemote();
 
   return {
     el: root,
     // set gives the table its rows; a live table keeps what the operator
     // is looking at (see recompute).
-    set(rows) {
+    set(rows, total) {
       st.data = rows || [];
+      st.total = total ?? st.data.length;
       st.loaded = true;
       st.err = null;
       st.updatedAt = Date.now();
@@ -887,7 +918,7 @@ function dataTable(o) {
     // text and setText read and set the free text of the filter, for
     // another view that filters this table (the flows' Sankey).
     text: () => st.text,
-    setText(s) { input.value = st.text = s || ''; saveURL(); recompute(true); o.onTerms?.(TQ.format(allTerms())); },
+    setText(s) { input.value = st.text = s || ''; saveURL(); if (o.remote) fetchRemote(); else recompute(true); o.onTerms?.(TQ.format(allTerms())); },
     // shows reports whether the table shows what an address's query asks
     // for, apart from the open row.
     shows(search) {
