@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"encoding/xml"
+	"fmt"
 	"html"
 	"io"
 	"math/big"
@@ -31,9 +32,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/beevik/etree"
 	"github.com/crewjam/saml"
 	"github.com/crewjam/saml/samlsp"
 	"github.com/jimlambrt/gldap"
+	dsig "github.com/russellhaering/goxmldsig"
 	"layeh.com/radius"
 	"layeh.com/radius/rfc2865"
 
@@ -217,11 +220,12 @@ func TestDirectoryLoginEndToEnd(t *testing.T) {
 	idpCert, _ := x509.ParseCertificate(ider)
 	imeta, _ := url.Parse("https://idp.example/metadata")
 	isso, _ := url.Parse("https://idp.example/sso")
-	idp := &saml.IdentityProvider{Key: idpKey, Certificate: idpCert, MetadataURL: *imeta, SSOURL: *isso,
+	islo, _ := url.Parse("https://idp.example/slo")
+	idp := &saml.IdentityProvider{Key: idpKey, Certificate: idpCert, MetadataURL: *imeta, SSOURL: *isso, LogoutURL: *islo,
 		SessionProvider: samlSession{&saml.Session{ID: "s1", CreateTime: time.Now(), ExpireTime: time.Now().Add(time.Hour),
 			NameID: "dave@example.com", UserName: "dave", Groups: []string{"fw-ops"}}}}
 	idpMD, _ := xml.Marshal(idp.Metadata())
-	call("POST", "/api/v1/saml-providers", map[string]any{"name": "corp-sso", "enabled": true, "console_url": base,
+	provider := call("POST", "/api/v1/saml-providers", map[string]any{"name": "corp-sso", "enabled": true, "console_url": base,
 		"idp_metadata": string(idpMD), "username_attribute": "uid", "groups_attribute": "eduPersonAffiliation"})
 	res, err := admin.Get(base + "/auth/saml/metadata")
 	testnet.Must(t, err)
@@ -274,6 +278,131 @@ func TestDirectoryLoginEndToEnd(t *testing.T) {
 	}
 	if status := acs(); status != http.StatusBadRequest {
 		t.Errorf("a replayed answer: %d", status)
+	}
+	signIn := func() *http.Client {
+		t.Helper()
+		jar, _ := cookiejar.New(nil)
+		b := &http.Client{Jar: jar, Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		res, err := b.Get(base + "/auth/saml/login")
+		testnet.Must(t, err)
+		res.Body.Close()
+		rec := httptest.NewRecorder()
+		idp.ServeSSO(rec, httptest.NewRequest("GET", res.Header.Get("Location"), nil))
+		f := url.Values{}
+		for _, m := range regexp.MustCompile(`name="(SAMLResponse|RelayState)" value="([^"]*)"`).FindAllStringSubmatch(rec.Body.String(), -1) {
+			f.Set(m[1], html.UnescapeString(m[2]))
+		}
+		req, _ := http.NewRequest("POST", base+"/auth/saml/acs", strings.NewReader(f.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		res, err = b.Do(req)
+		testnet.Must(t, err)
+		res.Body.Close()
+		if res.StatusCode != http.StatusSeeOther {
+			t.Fatalf("saml login: %d", res.StatusCode)
+		}
+		return b
+	}
+	meStatus := func(b *http.Client) int {
+		res, err := b.Get(base + "/api/me")
+		testnet.Must(t, err)
+		res.Body.Close()
+		return res.StatusCode
+	}
+
+	// Single logout started by the provider: its signed request ends the
+	// session, and the browser goes back to the provider with the answer.
+	idpSender := &saml.ServiceProvider{EntityID: imeta.String(), Key: idpKey, Certificate: idpCert,
+		SignatureMethod: "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256",
+		IDPMetadata: &saml.EntityDescriptor{IDPSSODescriptors: []saml.IDPSSODescriptor{{SSODescriptor: saml.SSODescriptor{
+			SingleLogoutServices: []saml.Endpoint{{Binding: saml.HTTPPostBinding, Location: base + "/auth/saml/slo"}}}}}}}
+	dave := signIn()
+	sloPage, err := idpSender.MakePostLogoutRequest("dave@example.com", "r1")
+	testnet.Must(t, err)
+	slo := url.Values{}
+	for _, m := range regexp.MustCompile(`name="(SAMLRequest|RelayState)" value="([^"]*)"`).FindAllStringSubmatch(string(sloPage), -1) {
+		slo.Set(m[1], html.UnescapeString(m[2]))
+	}
+	req, _ = http.NewRequest("POST", base+"/auth/saml/slo", strings.NewReader(slo.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	res, err = dave.Do(req)
+	testnet.Must(t, err)
+	res.Body.Close()
+	if res.StatusCode != http.StatusFound || !strings.HasPrefix(res.Header.Get("Location"), "https://idp.example/slo?SAMLResponse=") {
+		t.Errorf("logout request from the provider: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
+	if st := meStatus(dave); st != http.StatusUnauthorized {
+		t.Errorf("the session lives on after the provider's logout: %d", st)
+	}
+	// Forged by another key: refused, sessions stay.
+	dave = signIn()
+	otherKey, _ := rsa.GenerateKey(rand.Reader, 2048)
+	forger := *idpSender
+	forger.Key = otherKey
+	sloPage, _ = forger.MakePostLogoutRequest("dave@example.com", "")
+	slo = url.Values{}
+	for _, m := range regexp.MustCompile(`name="(SAMLRequest)" value="([^"]*)"`).FindAllStringSubmatch(string(sloPage), -1) {
+		slo.Set(m[1], html.UnescapeString(m[2]))
+	}
+	res, err = http.PostForm(base+"/auth/saml/slo", slo)
+	testnet.Must(t, err)
+	res.Body.Close()
+	if res.StatusCode != http.StatusBadRequest || meStatus(dave) != http.StatusOK {
+		t.Errorf("a forged logout request: %d", res.StatusCode)
+	}
+	// Logout in the console goes on to the provider.
+	req, _ = http.NewRequest("POST", base+"/api/logout", nil)
+	req.Header.Set("Origin", base)
+	res, err = dave.Do(req)
+	testnet.Must(t, err)
+	var out map[string]string
+	json.NewDecoder(res.Body).Decode(&out)
+	res.Body.Close()
+	if !strings.HasPrefix(out["logout_url"], "https://idp.example/slo?SAMLRequest=") {
+		t.Errorf("logout in the console: %v", out)
+	}
+
+	// Metadata from an address, signed by the federation's key: logins go
+	// on, and the node keeps a copy.
+	fedKey, _ := rsa.GenerateKey(rand.Reader, 2048)
+	ftmpl := &x509.Certificate{SerialNumber: big.NewInt(3), Subject: pkix.Name{CommonName: "federation"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
+	fder, _ := x509.CreateCertificate(rand.Reader, ftmpl, ftmpl, &fedKey.PublicKey, fedKey)
+	doc := etree.NewDocument()
+	testnet.Must(t, doc.ReadFromBytes(idpMD))
+	signedRoot, err := dsig.NewDefaultSigningContext(dsig.TLSCertKeyStore(tls.Certificate{Certificate: [][]byte{fder}, PrivateKey: fedKey})).SignEnveloped(doc.Root())
+	testnet.Must(t, err)
+	doc.SetRoot(signedRoot)
+	signedMD, _ := doc.WriteToBytes()
+	mdSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(signedMD) }))
+	defer mdSrv.Close()
+	pid := provider["id"].(string)
+	var cur map[string]any
+	res, err = admin.Get(base + "/api/v1/saml-providers/" + pid)
+	testnet.Must(t, err)
+	json.NewDecoder(res.Body).Decode(&cur)
+	res.Body.Close()
+	cur["idp_metadata"] = ""
+	cur["idp_metadata_url"] = mdSrv.URL + "/metadata"
+	cur["idp_metadata_signer"] = string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: fder}))
+	js, _ := json.Marshal(cur)
+	req, _ = http.NewRequest("PUT", base+"/api/v1/saml-providers/"+pid, bytes.NewReader(js))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("If-Match", fmt.Sprint(cur["version"]))
+	res, err = admin.Do(req)
+	testnet.Must(t, err)
+	raw, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode/100 != 2 {
+		t.Fatalf("metadata from an address: %d %s", res.StatusCode, raw)
+	}
+	if res.Header.Get("Testudo-Pending") != "" {
+		req, _ := http.NewRequest("POST", base+"/api/v1/apply/confirm", nil)
+		r2, _ := admin.Do(req)
+		r2.Body.Close()
+	}
+	signIn()
+	if _, err := os.Stat(filepath.Join(dir, "config", "saml-metadata-"+pid+".xml")); err != nil {
+		t.Errorf("no copy of the fetched metadata: %v", err)
 	}
 }
 

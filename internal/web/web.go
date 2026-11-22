@@ -95,6 +95,7 @@ type sessionRecord struct {
 	login     *identity.Login
 	index     int64
 	oidc      *oidcSession
+	saml      *samlSession
 }
 
 const (
@@ -194,6 +195,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc(samlauth.LoginPath, s.handleSAMLLogin)
 	mux.HandleFunc(samlauth.ACSPath, s.handleSAMLACS)
 	mux.HandleFunc(samlauth.MetadataPath, s.handleSAMLMetadata)
+	mux.HandleFunc(samlauth.SLOPath, s.handleSAMLSLO)
 	mux.HandleFunc("/api/me", s.protect(s.handleMe))
 	mux.HandleFunc("/api/me/passwd", s.protect(s.handleMePasswd))
 	mux.HandleFunc("/api/me/totp/enroll", s.protect(s.handleMeTOTPEnroll))
@@ -545,7 +547,11 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	}
 	// A session that began at the identity provider ends there too: the
 	// page is told where to go next.
-	if to := s.oidcLogoutURL(r.Context(), rec); to != "" {
+	to := s.oidcLogoutURL(r.Context(), rec)
+	if to == "" {
+		to = s.samlLogoutURL(rec)
+	}
+	if to != "" {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"logout_url": to})
 		return

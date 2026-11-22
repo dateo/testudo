@@ -40,8 +40,13 @@ func (s *Server) modelState() *confstore.State {
 // startSession records a login and sets the session cookie. login is nil
 // for users of the built-in store, whose role is fixed for the session.
 func (s *Server) startSession(w http.ResponseWriter, p identity.Principal, login *identity.Login, tokens *oidcSession) {
-	rec := &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: login, oidc: tokens,
-		expiresAt: time.Now().Add(sessionTTL)}
+	s.beginSession(w, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: login, oidc: tokens,
+		expiresAt: time.Now().Add(sessionTTL)})
+}
+
+// beginSession stores a session record and sets its cookie.
+func (s *Server) beginSession(w http.ResponseWriter, rec *sessionRecord) {
+	p := rec.principal
 	if st := s.modelState(); st != nil {
 		rec.index = st.Index()
 	}

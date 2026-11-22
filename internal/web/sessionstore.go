@@ -134,6 +134,12 @@ type sessionDoc struct {
 	Expires time.Time       `json:"expires"`
 	Login   *identity.Login `json:"login,omitempty"`
 	OIDC    *oidcDoc        `json:"oidc,omitempty"`
+	SAML    *samlDoc        `json:"saml,omitempty"`
+}
+
+type samlDoc struct {
+	NameID       string `json:"name_id"`
+	SessionIndex string `json:"session_index,omitempty"`
 }
 
 type oidcDoc struct {
@@ -146,6 +152,9 @@ func docOf(rec *sessionRecord) sessionDoc {
 	d := sessionDoc{User: rec.user, Expires: rec.expiresAt, Login: rec.login}
 	if o := rec.oidc; o != nil {
 		d.OIDC = &oidcDoc{Tokens: o.tokens, Subject: o.subject, SessionID: o.sessionID}
+	}
+	if sm := rec.saml; sm != nil {
+		d.SAML = &samlDoc{NameID: sm.nameID, SessionIndex: sm.sessionIndex}
 	}
 	return d
 }
@@ -194,6 +203,9 @@ func (s *Server) loadSession(sid string) *sessionRecord {
 	}
 	if o := d.OIDC; o != nil {
 		rec.oidc = &oidcSession{tokens: o.Tokens, subject: o.Subject, sessionID: o.SessionID}
+	}
+	if sm := d.SAML; sm != nil {
+		rec.saml = &samlSession{nameID: sm.NameID, sessionIndex: sm.SessionIndex}
 	}
 	s.mu.Lock()
 	s.sessions[sid] = rec
