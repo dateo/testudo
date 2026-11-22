@@ -63,3 +63,22 @@ long task after:
   additive.
 * Without nmap, `POST /scans` answers 503 with `{"missing": "nmap"}`; the
   UI shows the dependency empty state. Passive discovery is unchanged.
+
+## As built (runner, 2026-11-22)
+
+* `internal/jobs`: `Runner.Start(ctx, Spec{Kind, Title, Actor, Area,
+  Cancellable}, fn)`; a job keeps the request's values but not its end.
+  `Handle.Progress(done, total, unit, step)` gives percent and ETA. A
+  panic ends the job as failed. A job left running by a restart shows as
+  failed. The last 200 are kept in memory and in SQLite (`jobs`, one JSON
+  row each).
+* Sight: the one who started a job sees it, and so do readers of its
+  `Area`; writers of the area may cancel it. The live stream carries
+  only `jobs: {rev, running}`, so the shared snapshot reveals nothing a
+  viewer may not read; the console asks `GET /api/v1/jobs` when `rev`
+  changes.
+* The first job is the existing nmap scan (`/api/device/nmap-scan`, area
+  `discovery`): the request waits for it as before, but the scan goes on
+  when the page is left and can be stopped from the activity centre.
+  Progress from `--stats-every` and the `/api/v1/discovery` endpoints come
+  with the discovery step.
