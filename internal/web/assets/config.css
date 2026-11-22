@@ -104,3 +104,14 @@
 .ref-graph .node-self { fill: var(--fg); }
 .ref-graph .node-self + text { fill: var(--bg); font-weight: 600; }
 .ref-graph text { fill: var(--fg); font: 12px var(--font-ui); }
+
+/* A credential's tests: one line per object that uses it. */
+.cred-tests { list-style: none; margin: var(--sp-1) 0 0; padding: 0; display: grid; gap: 2px; }
+.cred-tests li { display: flex; gap: var(--sp-1); align-items: baseline; font-size: var(--fs-md); }
+.cred-tests li.ok::before, .cred-tests li.err::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; align-self: center; }
+.cred-tests li.ok::before { background: var(--accent); }
+.cred-tests li.err::before { background: var(--accent-red); }
+.cred-tests li.err span { color: var(--accent-red); }
+/* The key a catalogue source asks for, under its row. */
+.key-row > td { padding: var(--sp-1) var(--sp-2) var(--sp-2); background: var(--bg-sunken); }
+.key-row .key-new { display: grid; gap: var(--sp-1); }

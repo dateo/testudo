@@ -93,7 +93,7 @@ function toast(msg, kind = '') {
 const PANE = {
   filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', policy_set: 'firewall', policy_set_instance: 'firewall', host: 'objects', host_group: 'objects', alias: 'objects',
   service: 'svccat', service_group: 'svccat',
-  ips_policy: 'ips', ips_rule_source: 'ips', app_rule: 'ips', xdp_filter: 'ips', intel_source: 'intel',
+  ips_policy: 'ips', ips_rule_source: 'ips', app_rule: 'ips', xdp_filter: 'ips', intel_source: 'intel', credential: 'creds',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes', path_policy: 'routes',
   wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard', fabric: 'wireguard',
@@ -106,7 +106,7 @@ const PANE = {
   dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services',
 };
 const LABEL = {
-  filter_rule: 'Filter rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop',
+  filter_rule: 'Filter rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
@@ -124,11 +124,11 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
   'route', 'gateway', 'policy_route', 'bgp_neighbor', 'ospf_area', 'vrf',
   'wg_tunnel', 'wg_peer', 'access_resource', 'access_policy', 'access_grant', 'captive_portal', 'voucher_batch',
   'lb_service', 'lb_router', 'lb_backend_pool', 'middleware', 'certificate',
-  'intel_source', 'ips_policy', 'ips_rule_source', 'app_rule', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy', 'fence_device',
+  'intel_source', 'credential', 'ips_policy', 'ips_rule_source', 'app_rule', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy', 'fence_device',
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', ifaces: 'interfaces', wireguard: 'wg-tunnels', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
-  objects: 'hosts', ips: 'ips-policies', intel: 'intel-sources', svccat: 'services', certs: 'certificates', identity: 'users',
+  objects: 'hosts', ips: 'ips-policies', intel: 'intel-sources', creds: 'credentials', svccat: 'services', certs: 'certificates', identity: 'users',
   guests: 'captive-portals', integrations: 'integrations-overview' };
 const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
@@ -582,13 +582,17 @@ async function listView(form) {
   if (form.kind === 'filter_rule' && typeof ruleTable === 'function') return ruleTable(form);
   const main = $('#cfg-main');
   const g = gen;
-  const cols = form.fields.filter(f => !f.group?.match(/^(Meta|Scope)$/) && f.name !== 'description').slice(0, 5);
+  // A credential's list says what it is and whether it works; the fields
+  // of other types would be empty columns.
+  const cols = form.kind === 'credential' ? form.fields.filter(f => f.name === 'type' || f.name === 'expires')
+    : form.fields.filter(f => !f.group?.match(/^(Meta|Scope)$/) && f.name !== 'description').slice(0, 5);
   await Promise.all([...new Set(cols.filter(c => c.type === 'ref').map(c => c.ref))].map(loadNames));
   // At most LIST_LIMIT objects come at once; a kind with more is filtered
   // and sorted by the server (the table's remote mode).
   const LIST_LIMIT = 2000;
-  const [r, rt, hintsRes] = await Promise.all([api('GET', `/${form.plural}?with=used_by&limit=${LIST_LIMIT}`), api('GET', '/runtime'),
-    form.kind === 'lb_service' ? api('GET', '/lb/firewall-hints') : null]);
+  const [r, rt, hintsRes, credRes] = await Promise.all([api('GET', `/${form.plural}?with=used_by&limit=${LIST_LIMIT}`), api('GET', '/runtime'),
+    form.kind === 'lb_service' ? api('GET', '/lb/firewall-hints') : null, form.kind === 'credential' ? api('GET', '/credentials/status') : null]);
+  const credTests = credRes?.data || {};
   if (g !== gen) return;
   const lb = rt.data?.load_balancer || {}, certs = rt.data?.certificates || {};
   const hints = Object.fromEntries((hintsRes?.data || []).map(h => [h.service, h]));
@@ -654,6 +658,7 @@ async function listView(form) {
       const h = hints[o.id];
       return `proxy ${lb.process || 'unknown'}${h && !h.covered ? ' · no filter rule lets clients in' : ''}`;
     }
+    if (form.kind === 'credential') return credState(o, credTests[o.id]).text;
     if (form.kind === 'certificate') {
       const st = certs[o.id];
       if (o.source === 'acme') return o.staging ? "Let's Encrypt staging · renewed automatically" : "Let's Encrypt · renewed automatically";
@@ -663,14 +668,15 @@ async function listView(form) {
     const c = counters?.[o.id];
     return c ? `${c.packets.toLocaleString()} pkts` : '';
   };
-  const liveTitle = { host: 'Resolves to', host_group: 'Members', service_group: 'Members', xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
+  const liveTitle = { host: 'Resolves to', host_group: 'Members', service_group: 'Members', xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry', credential: 'State' }[form.kind] || 'Matched';
   const bad = o => feeds[o.id]?.error || rt.data?.host_names?.[o.id]?.error
     || ((form.kind === 'host_group' || form.kind === 'service_group') && !(o.members || []).length && !(o.catalog || []).length) || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
     || (form.kind === 'lb_backend_pool' && poolDown(o).length) || (form.kind === 'lb_service' && o.enabled && o.mode === 'proxy' && (lb.process !== 'running' || hints[o.id]?.covered === false))
-    || (form.kind === 'certificate' && (certs[o.id]?.error || certs[o.id]?.days_left < 14));
+    || (form.kind === 'certificate' && (certs[o.id]?.error || certs[o.id]?.days_left < 14))
+    || (form.kind === 'credential' && credState(o, credTests[o.id]).bad);
   const showLiveCol = form.kind === 'host' || form.kind === 'host_group' || form.kind === 'service_group' || form.kind === 'xdp_filter' || form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
     || (rt.data?.routing && (form.kind === 'gateway' || form.kind === 'bgp_neighbor'))
-    || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate';
+    || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate' || form.kind === 'credential';
   // Services no filter rule lets clients reach. The rule is proposed; it
   // is created only when someone asks for it, and then like any other.
   const closed = Object.values(hints).filter(h => !h.covered && h.rule);
@@ -868,17 +874,58 @@ async function intelPanel(form, have) {
   q.addEventListener('keydown', ev => { if (ev.key === 'Enter') look(); });
   const known = new Set(have.map(o => o.url));
   const offer = (cat.data?.sources || []).filter(e => !known.has(e.url));
-  const add = async e => {
-    const body = { name: e.name, enabled: !e.token, importer: e.importer, url: e.url, license: e.license };
+  const creds = can(form, 'write') && offer.some(e => e.key) ? ((await api('GET', '/credentials')).data || []) : [];
+  // A source that needs a key is made with its credential in one change:
+  // it never exists without the key, and is enabled from the start.
+  const add = async (e, key) => {
+    const body = { id: uuid(), name: e.name, enabled: true, importer: e.importer, url: e.url, license: e.license };
     if (e.refresh) body.refresh = e.refresh;
     if (e.category) body.category = e.category;
     if (e.service) body.service = e.service;
     if (e.confidence) body.confidence = e.confidence;
-    const res = await api('POST', '/' + form.plural, body);
-    if (!res.ok) return toast(problem(res, 'The source could not be added'), 'err');
-    afterWrite(res);
-    toast(e.token ? `Added disabled: it needs ${e.token}` : 'Added');
+    const cs = await api('POST', '/changesets', { name: 'source: ' + e.name });
+    if (!cs.ok) return toast(problem(cs, 'The change could not be started'), 'err');
+    const q = `?changeset=${cs.data.id}`;
+    const drop = async (r, what) => { await api('DELETE', '/changesets/' + cs.data.id); toast(problem(r, what), 'err'); };
+    if (key?.existing) body.credential = key.existing;
+    else if (key) {
+      let name = e.name + '-key';
+      for (let i = 2; creds.some(c => c.name === name); i++) name = `${e.name}-key-${i}`;
+      const credId = uuid();
+      const c = await api('POST', '/credentials' + q, { id: credId, name, type: e.key.type, username: key.user || undefined, value: key.value,
+        description: `The ${lc(e.key.value)} of ${e.name}.` });
+      if (!c.ok) return drop(c, 'The credential could not be made');
+      body.credential = credId;
+    }
+    const res = await api('POST', '/' + form.plural + q, body);
+    if (!res.ok) return drop(res, 'The source could not be added');
+    const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: 'source: ' + e.name });
+    if (!ap.ok) return drop(ap, 'The source was not added');
+    afterWrite(ap);
+    toast(key ? `${e.name} added with its ${lc(e.key.value)}; confirm within the countdown to keep it` : `${e.name} added`);
     listView(form);
+  };
+  // The key a source asks for: an existing credential of its type, or a
+  // new one entered here.
+  const keyForm = (e, row) => {
+    const fit = creds.filter(c => c.type === e.key.type && c.value_set);
+    const pick = fit.length ? el('select', {}, el('option', { value: '', text: 'a new credential' }), fit.map(c => el('option', { value: c.id, text: c.name }))) : null;
+    const user = e.key.user ? el('input', { type: 'text', autocomplete: 'off', 'aria-label': e.key.user }) : null;
+    const value = el('input', { type: 'password', autocomplete: 'new-password', 'aria-label': e.key.value });
+    const fresh = el('div', { class: 'key-new' },
+      user ? el('label', { class: 'cfg-field' }, el('span', { class: 'lbl', text: e.key.user }), user) : null,
+      el('label', { class: 'cfg-field' }, el('span', { class: 'lbl', text: e.key.value }), value));
+    pick?.addEventListener('change', () => { fresh.hidden = !!pick.value; });
+    const go = el('button', { type: 'button', class: 'primary', text: 'Add', onclick: () => {
+      if (pick?.value) return add(e, { existing: pick.value });
+      if (!value.value || (user && !user.value)) return toast(`${e.name} needs ${e.token}`, 'err');
+      add(e, { user: user?.value.trim(), value: value.value.trim() });
+    } });
+    row.after(el('tr', { class: 'key-row' }, el('td', { colspan: 4 },
+      el('p', { class: 'dim' }, `${e.name} needs ${e.token}. `, e.key.where ? el('a', { href: e.key.where, target: '_blank', rel: 'noopener', text: 'Where to get it' }) : null),
+      pick ? el('label', { class: 'cfg-field' }, el('span', { class: 'lbl', text: 'Use' }), pick) : null, fresh,
+      el('div', { class: 'actions' }, go, el('button', { type: 'button', text: 'Cancel', onclick: ev => ev.currentTarget.closest('tr').remove() })))));
+    (user || value).focus();
   };
   return el('div', { class: 'cfg-intel' },
     el('p', { class: 'dim', text: 'Countries, autonomous systems, service ranges and threat lists in one record format, kept on this node and refreshed at each source\'s pace. Aliases of type intel select from them (country:DE, asn:3320, service:aws&region:eu-central-1, category:c2).' }),
@@ -888,7 +935,11 @@ async function intelPanel(form, have) {
       el('table', { class: 'cfg-table' }, el('tbody', {}, offer.map(e => el('tr', {},
         el('td', { text: e.name }), el('td', { text: e.category || e.service || e.importer }),
         el('td', { class: 'dim', text: e.license + (e.token ? ' · needs ' + e.token : '') }),
-        el('td', {}, el('button', { type: 'button', text: 'Add', onclick: () => add(e) }))))))) : null);
+        el('td', {}, el('button', { type: 'button', text: e.key ? 'Add…' : 'Add', onclick: ev => {
+          const tr = ev.currentTarget.closest('tr');
+          if (!e.key) return add(e);
+          if (!tr.nextElementSibling?.classList.contains('key-row')) keyForm(e, tr);
+        } }))))))) : null);
 }
 
 // ---- form ----------------------------------------------------------------
@@ -1131,7 +1182,7 @@ async function editView(form, obj, origins, opts = {}) {
   const extra = el('div', { class: 'cfg-extra' });
   // Values a helper sets that the form has no editable field for.
   const extras = {};
-  const helper = !writable || origins ? null : form.kind === 'certificate' ? certHelpers(obj, f, extras)
+  const helper = !writable || origins ? null : form.kind === 'credential' ? credHelpers(obj, f, extras, ui) : form.kind === 'certificate' ? certHelpers(obj, f, extras)
     : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : wgHelpers(form, obj, f, extras, ui);
   const config = el('div', { role: 'tabpanel' });
   // The form's actions belong to its tab; the other tabs have none.
@@ -1427,6 +1478,87 @@ async function showClientConfig(host, peerID, secrets) {
       qr.querySelector('svg')?.setAttribute('width', '260');
     } catch { fill(qr, el('span', { class: 'dim', text: 'QR code unavailable; use the text or the download.' })); }
   }
+}
+
+// A credential's fields by type: the ones a type does not use are hidden,
+// and the value is asked under the name the type gives it.
+const CRED_FIELDS = { header: ['header'], query: ['param'], basic: ['username'], oauth2_client: ['token_url', 'client_id', 'scopes'], mtls: ['certificate'] };
+const CRED_ASK = { bearer: 'Token', header: 'Key', query: 'Key', basic: 'Password', oauth2_client: 'Client secret', password: 'Password', psk: 'Pre-shared key' };
+
+// credState says in a few words whether a credential can be used: its
+// value, its expiry and its last test.
+function credState(o, tests) {
+  const parts = [];
+  let bad = false;
+  if (o.type === 'mtls') parts.push(o.certificate ? 'certificate' : 'no certificate');
+  else if (o.value_set) parts.push(`set ${new Date(o.set_at).toLocaleDateString()}${o.set_by ? ' by ' + o.set_by : ''}`);
+  else { parts.push('no value'); bad = true; }
+  if (o.expires) {
+    const days = Math.ceil((new Date(o.expires + 'T23:59:59') - Date.now()) / 864e5);
+    if (days < 0) { parts.push(`expired ${o.expires}`); bad = true; }
+    else if (days <= 14) { parts.push(`expires in ${days} day${days === 1 ? '' : 's'}`); bad = true; }
+    else parts.push(`until ${o.expires}`);
+  }
+  const failed = (tests || []).filter(t => !t.ok);
+  if (failed.length) { parts.push(`test failed for ${failed.map(t => t.name).join(', ')}`); bad = true; }
+  else if ((tests || []).length) parts.push(`tested ${new Date(tests[0].at).toLocaleTimeString([], { hourCycle: 'h23' })}`);
+  return { text: parts.join(' · '), bad };
+}
+
+// credHelpers: a credential's value is written and never shown. A new one
+// takes it with the create, so nothing that needs it exists without it; an
+// existing one has its value replaced and is tested here, for every object
+// that uses it.
+function credHelpers(obj, f, extras, ui) {
+  const w = n => f.ws.find(x => x.field.name === n);
+  const typeIn = w('type')?.input;
+  const type = () => typeIn?.value || obj?.type || 'bearer';
+  for (const n of ['value_set', 'set_at', 'set_by']) if (w(n)) w(n).node.hidden = true;
+  const value = el('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false' });
+  const ask = el('span', { class: 'lbl' });
+  const valueRow = el('label', { class: 'cfg-field' }, ask, value,
+    el('small', { text: obj ? 'Replaces the value now; the old one stops working here at once.' : 'Stored on the node, never shown again.' }));
+  const shown = () => {
+    const t = type(), own = CRED_FIELDS[t] || [];
+    for (const n of Object.values(CRED_FIELDS).flat()) if (w(n)) w(n).node.hidden = !own.includes(n);
+    ask.textContent = CRED_ASK[t] || 'Value';
+    valueRow.hidden = t === 'mtls';
+  };
+  typeIn?.addEventListener('change', shown);
+  shown();
+  if (!obj) {
+    value.addEventListener('input', () => { if (value.value) extras.value = value.value; else delete extras.value; });
+    // Asked with the fields of its type, before scope and meta.
+    const at = w('expires')?.node;
+    if (at) { at.before(valueRow); return null; }
+    return el('div', { class: 'cfg-extra' }, valueRow);
+  }
+  const results = el('div');
+  const replace = el('button', { type: 'button', text: 'Replace the value', onclick: async () => {
+    if (!value.value) return toast(`Enter the ${lc(ask.textContent)} first`, 'err');
+    const r = await api('PUT', `/credentials/${obj.id}/value`, { value: value.value });
+    if (!r.ok) return toast(problem(r, 'The value could not be stored'), 'err');
+    value.value = '';
+    afterWrite(r);
+    toast('Value replaced');
+    ui.reload(r.data);
+  } });
+  const test = el('button', { type: 'button', text: 'Test', title: 'Each object that uses it tries it the way it uses it', onclick: async () => {
+    test.disabled = true;
+    fill(results, el('p', { class: 'dim', text: 'Testing…' }));
+    const r = await api('POST', `/credentials/${obj.id}/test`);
+    test.disabled = false;
+    if (!r.ok) return fill(results, el('p', { class: 'err', text: problem(r, 'The test did not run') }));
+    const rows = r.data.results || [];
+    fill(results, rows.length ? el('ul', { class: 'cred-tests' }, rows.map(t => el('li', { class: t.ok ? 'ok' : 'err' },
+      pill(t.kind, t.id, t.name), el('span', { text: t.ok ? ' works' : ' ' + t.error }))))
+      : el('p', { class: 'dim', text: 'Nothing uses it yet, so there is nothing to try it with.' }));
+  } });
+  const st = credState(obj, null);
+  return el('section', { class: 'cfg-card' },
+    el('h3', { text: 'Value' }),
+    el('p', { class: st.bad ? 'err' : 'dim', text: st.text }),
+    valueRow, el('div', { class: 'actions' }, obj.type === 'mtls' ? null : replace, test), results);
 }
 
 // certHelpers adds the two ways to get a certificate whose key lives on the
