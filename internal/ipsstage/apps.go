@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/ips"
 	"github.com/noahzmr/testudo/internal/model"
 )
@@ -42,8 +43,9 @@ func appRules(st *confstore.State, site, node string) ([]ips.AppRule, []ips.Addr
 	var out []ips.AppRule
 	var sets []ips.AddressSet
 	byKey := map[string]string{}
-	side := func(refs []model.Ref[model.Alias], nets []string) (static []string, set string, err error) {
-		static, runtime, err := addresses(aliases, refs, nets)
+	side := func(refs []model.ObjRef, nets []string) (static []string, set string, err error) {
+		static, runtime, err := fwrender.AddressContent(st, fwrender.Options{SiteID: site, NodeID: node}, model.ObjIDs(refs))
+		static = append(append([]string(nil), nets...), static...)
 		if err != nil || len(runtime) == 0 {
 			return static, "", err
 		}
@@ -71,45 +73,4 @@ func appRules(st *confstore.State, site, node string) ([]ips.AppRule, []ips.Addr
 		out = append(out, a)
 	}
 	return out, sets, nil
-}
-
-// addresses resolves aliases, nested ones too, and adds the networks given
-// directly: the addresses of host and network aliases, and the IDs of the
-// aliases filled at run time (URL tables, GeoIP, users, intelligence).
-func addresses(aliases map[string]*model.Alias, refs []model.Ref[model.Alias], nets []string) (static, runtime []string, err error) {
-	static = append(static, nets...)
-	seen := map[string]bool{}
-	var walk func(id string) error
-	walk = func(id string) error {
-		a := aliases[id]
-		if a == nil {
-			return fmt.Errorf("alias %s is not there", id)
-		}
-		if seen[id] {
-			return nil
-		}
-		seen[id] = true
-		switch a.Type {
-		case "host", "network":
-			static = append(static, a.Entries...)
-		case "url_table", "geoip", "identity", "intel":
-			runtime = append(runtime, a.ID)
-		default:
-			return fmt.Errorf("alias %s is a %s alias; application rules take aliases of addresses", a.Name, a.Type)
-		}
-		for _, m := range a.Members {
-			if err := walk(m.ID); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	for _, r := range refs {
-		if err := walk(r.ID); err != nil {
-			return nil, nil, err
-		}
-	}
-	sort.Strings(static)
-	sort.Strings(runtime)
-	return static, runtime, nil
 }

@@ -2,8 +2,11 @@ package fwrender
 
 import (
 	"fmt"
+	"net/netip"
+	"sort"
 	"strings"
 
+	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/services"
 )
@@ -233,4 +236,117 @@ func catalogServices(name string) []*model.Service {
 		}
 	}
 	return out
+}
+
+// AddressContent is what address references stand for, for programs that
+// load networks rather than rules (early drop, the application rules):
+// static networks (ranges as prefixes), and the IDs of the references
+// filled at run time (dynamic aliases, hosts with DNS names; their content
+// is in the run-time elements by ID).
+func (r *renderer) AddressContent(ids []string) (static, runtime []string, err error) {
+	seen := map[string]bool{}
+	var walk func(id string) error
+	walk = func(id string) error {
+		if seen[id] {
+			return nil
+		}
+		seen[id] = true
+		switch {
+		case r.aliases[id] != nil:
+			a := r.aliases[id]
+			switch {
+			case dynamic(a):
+				runtime = append(runtime, a.ID)
+			case a.Type == "port":
+				return fmt.Errorf("alias %s is a port alias; addresses are asked for", a.Name)
+			default:
+				static = append(static, a.Entries...)
+			}
+			for _, m := range a.Members {
+				if err := walk(m.ID); err != nil {
+					return err
+				}
+			}
+		case r.hosts[id] != nil:
+			h := r.hosts[id]
+			for _, x := range h.Addresses {
+				static = append(static, RangePrefixes(x)...)
+			}
+			if len(h.FQDNs) > 0 {
+				runtime = append(runtime, h.ID)
+			}
+		case r.hostGroups[id] != nil:
+			for _, m := range r.hostGroups[id].Members {
+				if err := walk(m.ID); err != nil {
+					return err
+				}
+			}
+		default:
+			return fmt.Errorf("%s is not an alias, host or host group in effect here", id)
+		}
+		return nil
+	}
+	for _, id := range ids {
+		if err = walk(id); err != nil {
+			return nil, nil, err
+		}
+	}
+	sort.Strings(static)
+	sort.Strings(runtime)
+	return static, runtime, nil
+}
+
+// AddressContent is the same for a state, outside a rendering.
+func AddressContent(st *confstore.State, opt Options, ids []string) (static, runtime []string, err error) {
+	r := &renderer{st: st, opt: opt, aliases: map[string]*model.Alias{}}
+	for _, a := range effective[*model.Alias](r, model.KindAlias) {
+		r.aliases[a.ID] = a
+	}
+	r.loadObjects()
+	return r.AddressContent(ids)
+}
+
+// RangePrefixes turns an address range a-b into the prefixes that cover
+// exactly it; an address or a network is returned as it is.
+func RangePrefixes(x string) []string {
+	lo, hi, ok := strings.Cut(x, "-")
+	if !ok {
+		return []string{x}
+	}
+	a, err1 := netip.ParseAddr(strings.TrimSpace(lo))
+	b, err2 := netip.ParseAddr(strings.TrimSpace(hi))
+	if err1 != nil || err2 != nil || a.Is4() != b.Is4() || b.Less(a) {
+		return []string{x}
+	}
+	var out []string
+	for {
+		bits := a.BitLen()
+		// The largest block that starts at a and ends at or before b.
+		for bits > 0 {
+			p, _ := a.Prefix(bits - 1)
+			if p.Addr() != a || lastAddr(p).Compare(b) > 0 {
+				break
+			}
+			bits--
+		}
+		p := netip.PrefixFrom(a, bits)
+		out = append(out, p.String())
+		last := lastAddr(p)
+		if last.Compare(b) >= 0 {
+			return out
+		}
+		a = last.Next()
+	}
+}
+
+func lastAddr(p netip.Prefix) netip.Addr {
+	b := p.Masked().Addr().AsSlice()
+	host := p.Addr().BitLen() - p.Bits()
+	for i := len(b) - 1; i >= 0 && host > 0; i-- {
+		n := min(host, 8)
+		b[i] |= byte(1<<n - 1)
+		host -= n
+	}
+	a, _ := netip.AddrFromSlice(b)
+	return a
 }

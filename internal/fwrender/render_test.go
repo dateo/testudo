@@ -572,7 +572,7 @@ func TestCaptivePortal(t *testing.T) {
 	f.add(&model.FirewallPolicy{Meta: meta(95, "default"), AllowEstablished: true},
 		&model.Alias{Meta: meta(96, "garden"), Type: "network", Entries: []string{"198.51.100.0/24"}},
 		&model.CaptivePortal{Meta: meta(97, "guests"), Enabled: true, Zones: []model.Ref[model.Zone]{zone(lan)},
-			Methods: []string{"vouchers"}, Garden: []model.Ref[model.Alias]{alias(96)}})
+			Methods: []string{"vouchers"}, Garden: []model.ObjRef{model.ObjRef{ID: alias(96).ID}}})
 	opt := opts()
 	opt.Elements = map[string][]string{id(97): {"10.0.0.5", "2001:db8::5"}}
 	frags, err := Build(f.store.Current(), opt)
@@ -671,4 +671,18 @@ func objectsFixture(t *testing.T) (Fragments, error) {
 	opt := opts()
 	opt.Elements = map[string][]string{id(121): {"198.51.100.7", "2001:db8::7"}}
 	return Build(f.store.Current(), opt)
+}
+
+func TestRangePrefixes(t *testing.T) {
+	for in, want := range map[string]string{
+		"10.0.0.0-10.0.0.255":       "[10.0.0.0/24]",
+		"10.0.0.10-10.0.0.20":       "[10.0.0.10/31 10.0.0.12/30 10.0.0.16/30 10.0.0.20/32]",
+		"10.0.0.5":                  "[10.0.0.5]",
+		"2001:db8::-2001:db8::ffff": "[2001:db8::/112]",
+		"10.0.0.255-10.0.1.0":       "[10.0.0.255/32 10.0.1.0/32]",
+	} {
+		if got := fmt.Sprint(RangePrefixes(in)); got != want {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
+	}
 }

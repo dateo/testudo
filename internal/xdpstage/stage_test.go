@@ -29,7 +29,7 @@ func TestStage(t *testing.T) {
 	static := &model.Alias{Meta: model.Meta{ID: id(1), Name: "static"}, Type: "network", Entries: []string{"192.0.2.0/24"}}
 	feed := &model.Alias{Meta: model.Meta{ID: id(2), Name: "feed"}, Type: "intel", Entries: []string{"category:attacker"}}
 	f := &model.XDPFilter{Meta: model.Meta{ID: id(3), Name: "uplink"}, Enabled: true, Interfaces: model.IfaceNames("wan0"),
-		Aliases: []model.Ref[model.Alias]{{ID: id(1)}, {ID: id(2)}}}
+		Aliases: []model.ObjRef{{ID: id(1)}, {ID: id(2)}}}
 	for _, e := range []model.Entity{static, feed, f} {
 		if _, err := s.Create(ctx, "test", e); err != nil {
 			t.Fatal(err)

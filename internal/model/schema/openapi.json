@@ -1218,7 +1218,7 @@
             "items": {
               "format": "uuid",
               "type": "string",
-              "x-ref": "alias"
+              "x-ref": "alias|host|host_group"
             },
             "maxItems": 64,
             "title": "Destination",
@@ -1340,7 +1340,7 @@
             "items": {
               "format": "uuid",
               "type": "string",
-              "x-ref": "alias"
+              "x-ref": "alias|host|host_group"
             },
             "maxItems": 64,
             "title": "Source",
@@ -2046,7 +2046,7 @@
             "items": {
               "format": "uuid",
               "type": "string",
-              "x-ref": "alias"
+              "x-ref": "alias|host|host_group"
             },
             "maxItems": 16,
             "title": "Walled garden",
@@ -13213,7 +13213,7 @@
             "items": {
               "format": "uuid",
               "type": "string",
-              "x-ref": "alias"
+              "x-ref": "alias|host|host_group"
             },
             "maxItems": 32,
             "title": "Drop from",

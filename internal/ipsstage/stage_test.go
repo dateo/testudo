@@ -94,7 +94,7 @@ func TestAppRulesRender(t *testing.T) {
 		&model.Alias{Meta: mk(2, "inner"), Type: "network", Entries: []string{"10.9.0.0/16"}},
 		&model.Alias{Meta: mk(3, "outer"), Type: "network", Entries: []string{"10.1.0.2"}, Members: ref(2)},
 		&model.Alias{Meta: mk(4, "feed"), Type: "url_table", URL: "https://lists.example/x.txt"},
-		&model.AppRule{Meta: mk(5, "no-ssh"), Enabled: true, Action: "drop", Applications: []string{"ssh"}, Source: ref(3)},
+		&model.AppRule{Meta: mk(5, "no-ssh"), Enabled: true, Action: "drop", Applications: []string{"ssh"}, Source: model.AliasObjs(ref(3))},
 		&model.AppRule{Meta: mk(6, "off"), Action: "drop", Applications: []string{"rdp"}},
 	} {
 		if _, err := store.Create(ctx, "test", e); err != nil {
@@ -125,7 +125,7 @@ func TestAppRulesRender(t *testing.T) {
 	// A run-time alias: the side becomes an address set, its content read
 	// when the files are written.
 	if _, err := store.Create(ctx, "test", &model.AppRule{Meta: mk(8, "from-feed"), Enabled: true, Action: "drop",
-		Applications: []string{"ssh"}, Source: ref(4), SourceNets: []string{"192.0.2.1"}}); err != nil {
+		Applications: []string{"ssh"}, Source: model.AliasObjs(ref(4)), SourceNets: []string{"192.0.2.1"}}); err != nil {
 		t.Fatal(err)
 	}
 	a = render()
@@ -154,10 +154,10 @@ func TestAppRulesRender(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := store.Create(ctx, "test", &model.AppRule{Meta: mk(10, "by-port"), Enabled: true, Action: "drop",
-		Applications: []string{"ssh"}, Destination: ref(9)}); err != nil {
+		Applications: []string{"ssh"}, Destination: model.AliasObjs(ref(9))}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Render(store.Current()); err == nil || !strings.Contains(err.Error(), "aliases of addresses") {
+	if _, err := s.Render(store.Current()); err == nil || !strings.Contains(err.Error(), "is a port alias") {
 		t.Errorf("a port alias: %v", err)
 	}
 }

@@ -820,7 +820,7 @@ func (r *renderer) portal(p *model.CaptivePortal) (input, forward, pre []string)
 	}
 	n4, n6 := ident("pt4", &p.Meta), ident("pt6", &p.Meta)
 	tag := quote("captive_portal:" + p.ID)
-	g4, g6, _ := r.addrTerms("daddr", model.IDs(p.Garden), nil)
+	g4, g6, _ := r.addrTerms("daddr", model.ObjIDs(p.Garden), nil)
 	for _, z := range p.Zones {
 		zm := r.zoneMatch("iifname", z)
 		if zm == "" {
@@ -1585,34 +1585,23 @@ const Flowtable = "fastpath"
 
 // AliasNetworks resolves aliases to their networks the way rules see them:
 // entries, nested aliases and the run-time content in elements.
+// AliasNetworks is the content of address references (aliases, hosts,
+// host groups) as networks, with the run-time content of the dynamic ones
+// (their elements in opt) and ranges as prefixes: what the early-drop
+// filter loads.
 func AliasNetworks(st *confstore.State, opt Options, ids []string) ([]string, error) {
 	r := &renderer{st: st, opt: opt, aliases: map[string]*model.Alias{}}
 	for _, a := range effective[*model.Alias](r, model.KindAlias) {
 		r.aliases[a.ID] = a
 	}
-	var out []string
-	seen := map[string]bool{}
-	var walk func(id string)
-	walk = func(id string) {
-		a := r.aliases[id]
-		if a == nil || seen[id] {
-			return
-		}
-		v4, v6, _ := r.aliasContent(a, map[string]bool{})
-		out = append(out, v4...)
-		out = append(out, v6...)
+	r.loadObjects()
+	static, runtime, err := r.AddressContent(ids)
+	out := static
+	for _, id := range runtime {
 		out = append(out, opt.Elements[id]...)
-		seen[id] = true
-		for _, m := range a.Members {
-			walk(m.ID)
-		}
 	}
-	for _, id := range ids {
-		if r.aliases[id] == nil {
-			r.errs = append(r.errs, fmt.Sprintf("alias %s is not there", id))
-			continue
-		}
-		walk(id)
+	if err != nil {
+		r.errs = append(r.errs, err.Error())
 	}
 	return uniq(out), r.err()
 }

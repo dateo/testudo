@@ -199,7 +199,7 @@ alert http any any -> any any (msg:"TEST noisy"; flow:to_server,established; htt
 	for _, e := range []model.Entity{
 		&model.Alias{Meta: meta(8, "client"), Type: "host", Entries: []string{"10.1.0.2"}},
 		&model.AppRule{Meta: meta(9, "no-blocked"), Enabled: true, Action: "drop", ServerNames: []string{"blocked.example"},
-			Source: []model.Ref[model.Alias]{{ID: id(8)}}},
+			Source: []model.ObjRef{{ID: id(8)}}},
 		&model.AppRule{Meta: meta(10, "but-ok"), Enabled: true, Action: "accept", ServerNames: []string{"ok.blocked.example"}},
 	} {
 		if _, err := store.Create(ctx, "test", e); err != nil {
@@ -250,7 +250,7 @@ alert http any any -> any any (msg:"TEST noisy"; flow:to_server,established; htt
 	for _, e := range []model.Entity{
 		&model.Alias{Meta: meta(11, "feed"), Type: "url_table", URL: "https://lists.example/feed.txt"},
 		&model.AppRule{Meta: meta(12, "feed-names"), Enabled: true, Action: "drop", ServerNames: []string{"feed.example"},
-			Source: []model.Ref[model.Alias]{{ID: id(11)}}},
+			Source: []model.ObjRef{{ID: id(11)}}},
 	} {
 		if _, err := store.Create(ctx, "test", e); err != nil {
 			t.Fatalf("create %s: %v", e.GetMeta().Name, err)

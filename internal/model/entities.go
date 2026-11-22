@@ -1093,14 +1093,14 @@ func (IPSRuleSource) Kind() Kind { return KindIPSRuleSource }
 // accepts skips the IPS's other rules.
 type AppRule struct {
 	Meta            `yaml:",inline"`
-	Enabled         bool         `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Action          string       `json:"action" yaml:"action" validate:"required,oneof=accept drop" ui:"label=Action,widget=select,order=10,help=accept wins over drop and the connection skips the other IPS rules"`
-	Applications    []string     `json:"applications,omitempty" yaml:"applications,omitempty" validate:"max=32,dive,oneof=http http2 tls quic ssh dns ftp tftp smtp imap smb dcerpc nfs ntp ike krb5 dhcp snmp sip rfb rdp telnet mqtt bittorrent-dht" ui:"label=Applications,widget=multi-select,order=20,help=Empty is any application the server names are seen in"`
-	ServerNames     []string     `json:"server_names,omitempty" yaml:"server_names,omitempty" validate:"max=256,dive,fqdn_or_wildcard" ui:"label=Server names,widget=list,order=30,help=example.com matches it and its subdomains; *.example.com only the subdomains; looked for in TLS and QUIC server names and HTTP hosts"`
-	Source          []Ref[Alias] `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias,role=matches_from,group=Match,order=40,help=Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any"`
-	SourceNets      []string     `json:"source_nets,omitempty" yaml:"source_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Source networks,widget=list,group=Match,order=41"`
-	Destination     []Ref[Alias] `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias,role=matches_to,group=Match,order=50,help=Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any"`
-	DestinationNets []string     `json:"destination_nets,omitempty" yaml:"destination_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Destination networks,widget=list,group=Match,order=51"`
+	Enabled         bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Action          string   `json:"action" yaml:"action" validate:"required,oneof=accept drop" ui:"label=Action,widget=select,order=10,help=accept wins over drop and the connection skips the other IPS rules"`
+	Applications    []string `json:"applications,omitempty" yaml:"applications,omitempty" validate:"max=32,dive,oneof=http http2 tls quic ssh dns ftp tftp smtp imap smb dcerpc nfs ntp ike krb5 dhcp snmp sip rfb rdp telnet mqtt bittorrent-dht" ui:"label=Applications,widget=multi-select,order=20,help=Empty is any application the server names are seen in"`
+	ServerNames     []string `json:"server_names,omitempty" yaml:"server_names,omitempty" validate:"max=256,dive,fqdn_or_wildcard" ui:"label=Server names,widget=list,order=30,help=example.com matches it and its subdomains; *.example.com only the subdomains; looked for in TLS and QUIC server names and HTTP hosts"`
+	Source          []ObjRef `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias|host|host_group,role=matches_from,group=Match,order=40,help=Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any"`
+	SourceNets      []string `json:"source_nets,omitempty" yaml:"source_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Source networks,widget=list,group=Match,order=41"`
+	Destination     []ObjRef `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias|host|host_group,role=matches_to,group=Match,order=50,help=Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any"`
+	DestinationNets []string `json:"destination_nets,omitempty" yaml:"destination_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Destination networks,widget=list,group=Match,order=51"`
 }
 
 func (AppRule) Kind() Kind { return KindAppRule }
@@ -1114,7 +1114,7 @@ type XDPFilter struct {
 	Enabled    bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
 	Interfaces []Ref[Interface] `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=16" ui:"widget=ref-picker,ref=interface,role=runs_on,label=Interfaces,order=10,help=Usually the uplinks"`
 	Mode       string           `json:"mode,omitempty" yaml:"mode,omitempty" validate:"omitempty,oneof=native generic" ui:"label=Mode,widget=select,order=20,help=native: in the driver; generic: after it on any device; empty tries native first"`
-	Aliases    []Ref[Alias]     `json:"aliases" yaml:"aliases" validate:"max=32" ui:"label=Drop from,widget=ref-picker,ref=alias,role=drops,order=30,help=Aliases of addresses and networks: lists and intel selections and URL tables"`
+	Aliases    []ObjRef         `json:"aliases" yaml:"aliases" validate:"max=32" ui:"label=Drop from,widget=ref-picker,ref=alias|host|host_group,role=drops,order=30,help=Aliases of addresses and networks: lists and intel selections and URL tables"`
 	TCPPorts   []string         `json:"tcp_ports,omitempty" yaml:"tcp_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=TCP ports,widget=list,order=40,help=Packets to these destination ports are dropped; only ports nothing behind the interfaces uses"`
 	UDPPorts   []string         `json:"udp_ports,omitempty" yaml:"udp_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=UDP ports,widget=list,order=50,help=Packets to these destination ports are dropped"`
 	// UDPSourcePorts are the services reflection floods come from.
@@ -1160,7 +1160,7 @@ type CaptivePortal struct {
 	Title           string       `json:"title,omitempty" yaml:"title,omitempty" validate:"max=128" ui:"label=Title,order=40"`
 	Terms           string       `json:"terms,omitempty" yaml:"terms,omitempty" validate:"max=16384" ui:"label=Terms of use,widget=textarea,order=50,help=Shown on the page; every guest accepts them when set"`
 	Duration        string       `json:"duration,omitempty" yaml:"duration,omitempty" validate:"omitempty,duration" ui:"label=Session length,order=60,help=How long a sign-in lasts; empty is 8h; a voucher has its own"`
-	Garden          []Ref[Alias] `json:"garden,omitempty" yaml:"garden,omitempty" validate:"max=16" ui:"label=Walled garden,widget=ref-picker,ref=alias,role=lets_through,order=70,help=Destinations guests reach before signing in"`
+	Garden          []ObjRef     `json:"garden,omitempty" yaml:"garden,omitempty" validate:"max=16" ui:"label=Walled garden,widget=ref-picker,ref=alias|host|host_group,role=lets_through,order=70,help=Destinations guests reach before signing in"`
 	DirectoryGroups []Ref[Group] `json:"directory_groups,omitempty" yaml:"directory_groups,omitempty" validate:"max=16" ui:"label=Directory groups,widget=ref-picker,ref=group,role=admits,group=Directory,order=80,help=Only members of these groups sign in with an account; empty is every account"`
 	RegisterDomains []string     `json:"register_domains,omitempty" yaml:"register_domains,omitempty" validate:"max=32,dive,fqdn_or_wildcard" ui:"label=Email domains,widget=list,group=Registration,order=90,help=Only addresses of these domains register; empty is any"`
 	SMTPServer      string       `json:"smtp_server,omitempty" yaml:"smtp_server,omitempty" validate:"omitempty,hostport" ui:"label=Mail server,group=Registration,order=100,help=host:port that sends the codes (STARTTLS when offered)"`
