@@ -507,6 +507,9 @@ func OpenAPI() ([]byte, error) {
 		paths["/api/v1/"+info.Plural] = map[string]any{
 			"get": map[string]any{"operationId": "list_" + string(info.Kind), "tags": tag,
 				"summary": "List " + info.Title + " objects",
+				"parameters": []any{map[string]any{"name": "with", "in": "query", "required": false,
+					"description": "used_by: add to every object how many other objects reference it",
+					"schema":      map[string]any{"type": "string", "enum": []any{"used_by"}}}},
 				"responses": map[string]any{"200": resp("List",
 					map[string]any{"type": "array", "items": ref(name)})}},
 			"post": map[string]any{"operationId": "create_" + string(info.Kind), "tags": tag,

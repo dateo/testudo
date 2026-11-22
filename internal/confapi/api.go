@@ -479,11 +479,26 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request, info model.KindInf
 	st := s.Store.Current()
 	id := who(r)
 	objs := st.List(info.Kind)
-	out := make([]model.Entity, 0, len(objs))
+	// ?with=used_by adds to every object how many others reference it, so a
+	// list can show what is unused.
+	var used map[string]int
+	if r.URL.Query().Get("with") == "used_by" {
+		used = st.UsedByCounts(info.Kind)
+	}
+	out := make([]json.RawMessage, 0, len(objs))
 	for _, e := range objs {
-		if id.CanObject(st, Area(info), "read", e.GetMeta().Scope) {
-			out = append(out, model.Mask(e))
+		if !id.CanObject(st, Area(info), "read", e.GetMeta().Scope) {
+			continue
 		}
+		b, err := json.Marshal(model.Mask(e))
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "internal", err.Error())
+			return
+		}
+		if used != nil && len(b) > 1 && b[0] == '{' {
+			b = append([]byte(fmt.Sprintf(`{"used_by":%d,`, used[e.GetMeta().ID])), b[1:]...)
+		}
+		out = append(out, b)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

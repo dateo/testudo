@@ -229,6 +229,25 @@ func (s *State) UsedBy(kind model.Kind, id string) []Use {
 	return out
 }
 
+// UsedByCounts counts, for every object of a kind that something
+// references, how many objects reference it: one pass over the model for a
+// whole list. An object missing from the map is used by nothing.
+func (s *State) UsedByCounts(kind model.Kind) map[string]int {
+	out := map[string]int{}
+	for _, info := range model.Kinds() {
+		for _, e := range s.objects[info.Kind] {
+			seen := map[string]bool{}
+			for _, r := range model.Refs(e) {
+				if r.Target == kind && !seen[r.ID] {
+					seen[r.ID] = true
+					out[r.ID]++
+				}
+			}
+		}
+	}
+	return out
+}
+
 // ChangeSets returns every change set, ordered by name.
 func (s *State) ChangeSets() []ChangeSet {
 	out := make([]ChangeSet, 0, len(s.changesets))

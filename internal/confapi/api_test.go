@@ -216,6 +216,22 @@ func TestInUseValidationAndInlineReferences(t *testing.T) {
 	if len(uses) != 1 || uses[0]["name"] != "allow" || uses[0]["field"] != "destination[0]" {
 		t.Errorf("used-by: %s", res.body)
 	}
+	// A list says how much each object is used, so unused ones can be found.
+	r.mustCreate("alice", "aliases", map[string]any{"name": "spare", "type": "host"})
+	var list []map[string]any
+	json.Unmarshal(r.do("alice", "GET", "/api/v1/aliases?with=used_by", nil).body, &list)
+	counts := map[string]any{}
+	for _, a := range list {
+		counts[a["name"].(string)] = a["used_by"]
+	}
+	if counts["web"] != 1.0 || counts["spare"] != 0.0 || len(list) != 2 {
+		t.Errorf("used_by in the list: %v", counts)
+	}
+	list = nil
+	json.Unmarshal(r.do("alice", "GET", "/api/v1/aliases", nil).body, &list)
+	if _, ok := list[0]["used_by"]; ok {
+		t.Error("used_by without asking for it")
+	}
 	res = r.do("alice", "DELETE", "/api/v1/aliases/"+alias["id"].(string), nil, `If-Match: "1"`)
 	if p := res.json(t); res.status != 409 || p["error"] != "in_use" || len(p["used_by"].([]any)) != 1 {
 		t.Errorf("delete in use: %d %s", res.status, res.body)
