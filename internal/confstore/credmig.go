@@ -13,7 +13,8 @@ import (
 // inline into credentials (ADR 0007), in one change by the actor system:
 // each token becomes a credential (basic for id:key, bearer otherwise)
 // whose value put writes to the secret store, the source references it and
-// its token field is emptied. It returns how many sources it moved.
+// its token field is emptied. An enabled source whose URL takes a key it
+// never had is disabled. It returns how many sources it changed.
 func (s *Store) MoveSourceTokens(ctx context.Context, put func(credID string, value []byte) error) (int, error) {
 	st := s.Current()
 	var ops []Op
@@ -46,7 +47,18 @@ func (s *Store) MoveSourceTokens(ctx context.Context, put func(credID string, va
 				token, cred = &src.Token, &src.Credential
 				e = src
 			}
-			if token == nil || *token == "" || cred.ID != "" {
+			if token == nil || cred.ID != "" {
+				continue
+			}
+			if *token == "" {
+				// An enabled source that never had its key failed every
+				// fetch; it is switched off rather than left failing.
+				if on := enabledField(e); on != nil && *on && strings.Contains(urlOf(e), "{token}") {
+					*on = false
+					ej, _ := json.Marshal(e)
+					ops = append(ops, Op{Type: OpUpdate, Kind: kind, ID: e.GetMeta().ID, Object: ej, IfMatch: e.GetMeta().Version})
+					moved++
+				}
 				continue
 			}
 			c := &model.Credential{Meta: model.Meta{ID: derivedID("source-token", e.GetMeta().ID), Name: name(e.GetMeta().Name + "-key"),
@@ -77,3 +89,23 @@ func (s *Store) MoveSourceTokens(ctx context.Context, put func(credID string, va
 }
 
 func itoa(i int) string { b, _ := json.Marshal(i); return string(b) }
+
+func enabledField(e model.Entity) *bool {
+	switch v := e.(type) {
+	case *model.IntelSource:
+		return &v.Enabled
+	case *model.IPSRuleSource:
+		return &v.Enabled
+	}
+	return nil
+}
+
+func urlOf(e model.Entity) string {
+	switch v := e.(type) {
+	case *model.IntelSource:
+		return v.URL
+	case *model.IPSRuleSource:
+		return v.URL
+	}
+	return ""
+}

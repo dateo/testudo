@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"sort"
+	"strings"
 
 	"github.com/noahzmr/testudo/internal/model"
 )
@@ -155,6 +156,30 @@ func runChecks(s *State) []Problem {
 			add(e, "scope", "firewall policy %q already covers this scope", other)
 		}
 		policies[e.GetMeta().Scope] = e.GetMeta().Name
+	}
+
+	// An enabled source that sends a key needs a credential with a value.
+	keyed := func(e model.Entity, enabled bool, url string, ref model.Ref[model.Credential]) {
+		if !enabled {
+			return
+		}
+		if ref.ID == "" {
+			if strings.Contains(url, "{token}") {
+				add(e, "credential", "the URL takes a key ({token}): pick a credential that holds it")
+			}
+			return
+		}
+		if c, ok := s.peek(model.KindCredential, ref.ID).(*model.Credential); ok && c.NeedsValue() && !c.ValueSet {
+			add(e, "credential", "credential %q has no value yet: set it, or disable the source", c.Name)
+		}
+	}
+	for _, e := range sortedByName(s.objects[model.KindIntelSource]) {
+		src := e.(*model.IntelSource)
+		keyed(e, src.Enabled, src.URL, src.Credential)
+	}
+	for _, e := range sortedByName(s.objects[model.KindIPSRuleSource]) {
+		src := e.(*model.IPSRuleSource)
+		keyed(e, src.Enabled, src.URL, src.Credential)
 	}
 
 	out = append(out, fabricChecks(s, add)...)

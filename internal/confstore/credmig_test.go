@@ -31,6 +31,13 @@ func TestSourceTokensMoveIntoCredentials(t *testing.T) {
 			URL: "https://open.example.com/list"}),
 		op(model.KindIPSRuleSource, &model.IPSRuleSource{Meta: model.Meta{ID: rid(4), Name: "feed"}, URL: "https://rules.example.com/{token}.tar.gz", Token: "oink"}),
 	}
+	// A source that never had its key; written before the check existed.
+	never := &model.IntelSource{Meta: model.Meta{ID: rid(5), Name: "never"}, Importer: "addresses", URL: "https://k.example.com/{token}", Enabled: true}
+	if _, err := store.Commit(ctx, "test", "a source without its key", []Op{op(model.KindIntelSource, never)}); err == nil {
+		t.Fatal("an enabled source without the key its URL takes was accepted")
+	}
+	never.Enabled = false
+	ops = append(ops, op(model.KindIntelSource, never))
 	if _, err := store.Commit(ctx, "test", "sources", ops); err != nil {
 		t.Fatal(err)
 	}
