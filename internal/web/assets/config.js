@@ -412,6 +412,42 @@ function spark(values) {
   return v.map(x => bars[Math.min(7, Math.floor((x / max) * 7))]).join('');
 }
 
+// serviceTemplates offers the console's service group templates
+// (templates.json); one is copied into the model as ordinary services and a
+// group, in one change, reusing services of the same name. Nothing updates
+// them afterwards.
+async function serviceTemplates(anchor, done) {
+  let tpl;
+  try { tpl = await (await fetch('/static/templates.json')).json(); } catch { return toast('The templates could not be read.', 'err'); }
+  popup(anchor, (tpl.service_groups || []).map(t => ({ label: t.title, hint: t.description, run: () => applyTemplate(t, done) })), { label: 'Service group templates' });
+}
+
+async function applyTemplate(t, done) {
+  const [svcs, groups] = await Promise.all([api('GET', '/services'), api('GET', '/service-groups')]);
+  const free = base => { let n = base; for (let i = 2; (groups.data || []).some(g => g.name === n); i++) n = `${base}-${i}`; return n; };
+  const cs = await api('POST', '/changesets', { name: 'template: ' + t.title });
+  if (!cs.ok) return toast(problem(cs, 'The change could not be started'), 'err');
+  const q = `?changeset=${cs.data.id}`;
+  const members = [];
+  for (const sv of t.services) {
+    const have = (svcs.data || []).find(x => x.name === sv.name);
+    if (have) { members.push(have.id); continue; }
+    // The IDs are made here: the group refers to services of the same
+    // change set before they exist.
+    const id = uuid();
+    const res = await api('POST', '/services' + q, { id, ...sv, labels: { template: t.name } });
+    if (!res.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(problem(res, `${sv.name} could not be made`), 'err'); }
+    members.push(id);
+  }
+  const g = await api('POST', '/service-groups' + q, { id: uuid(), name: free(t.name), description: t.description, members, labels: { template: t.name } });
+  if (!g.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(problem(g, `${t.title} could not be made`), 'err'); }
+  const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: 'template: ' + t.title });
+  if (!ap.ok) return toast(problem(ap, `${t.title} was not applied`), 'err');
+  afterWrite(ap);
+  toast(`${t.title}: ${members.length} services in one group; confirm within the countdown to keep it.`);
+  done?.();
+}
+
 // discovered lists this node's network devices that no interface object
 // names, each with Adopt: an object that only names the device, so
 // nothing on the device changes until it is given addresses or a zone.
@@ -599,10 +635,13 @@ async function listView(form) {
     };
     document.addEventListener('testudo:snapshot', on);
   }
+  // Service groups can start from a template of the console's.
+  const fromTemplate = form.kind === 'service_group' && writable ? el('button', { type: 'button', text: 'From a template…',
+    onclick: ev => serviceTemplates(ev.currentTarget, () => listView(form)) }) : null;
   const disc = form.kind === 'interface' ? discovered(form, r.data || [], rt.data?.node_id, id => { if (id) S.reopen = id; listView(form); })
     : form.kind === 'wg_tunnel' ? unmanagedTunnels(r.data || []) : null;
   fill(main,
-    el('header', {}, el('h2', { text: title })),
+    el('header', {}, el('h2', { text: title }), fromTemplate),
     ENFORCED.has(form.kind) ? null : el('p', { class: 'cfg-planned', text: 'Stored, versioned and audited; not applied to the running system yet.' }),
     openUp, caLink, intelBox, disc, layout);
   if (!r.ok) t.error(r.data?.message || `The ${lc(title)} could not be loaded (HTTP ${r.status}).`, () => listView(form));

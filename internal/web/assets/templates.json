@@ -1,0 +1,92 @@
+{
+  "service_groups": [
+    {
+      "name": "infrastructure-basics",
+      "title": "Infrastructure basics",
+      "description": "What every client segment needs of the network: names, addresses, time, ping and path MTU discovery.",
+      "services": [
+        { "name": "dns", "protocol": "tcp+udp", "ports": ["53"] },
+        { "name": "dhcp", "protocol": "udp", "ports": ["67-68"] },
+        { "name": "dhcpv6", "protocol": "udp", "ports": ["546-547"] },
+        { "name": "ntp", "protocol": "udp", "ports": ["123"] },
+        { "name": "ping", "protocol": "icmp", "icmp_type": "echo-request" },
+        { "name": "ping6", "protocol": "icmpv6", "icmp_type": "echo-request" },
+        { "name": "pmtu", "protocol": "icmp", "icmp_type": "destination-unreachable" },
+        { "name": "pmtu6", "protocol": "icmpv6", "icmp_type": "packet-too-big" }
+      ]
+    },
+    {
+      "name": "windows-clients",
+      "title": "Windows clients",
+      "description": "Windows clients to their domain controllers and servers: names, time, Kerberos, LDAP, SMB, RPC, the web, updates and activation.",
+      "services": [
+        { "name": "dns", "protocol": "tcp+udp", "ports": ["53"] },
+        { "name": "dhcp", "protocol": "udp", "ports": ["67-68"] },
+        { "name": "ntp", "protocol": "udp", "ports": ["123"] },
+        { "name": "kerberos", "protocol": "tcp+udp", "ports": ["88", "464"] },
+        { "name": "ldap", "protocol": "tcp+udp", "ports": ["389"] },
+        { "name": "ldaps", "protocol": "tcp", "ports": ["636", "3268-3269"] },
+        { "name": "smb", "protocol": "tcp", "ports": ["445"] },
+        { "name": "rpc-endpoint-mapper", "protocol": "tcp", "ports": ["135"] },
+        { "name": "rpc-dynamic", "protocol": "tcp", "ports": ["49152-65535"] },
+        { "name": "http", "protocol": "tcp", "ports": ["80"] },
+        { "name": "https", "protocol": "tcp", "ports": ["443"] },
+        { "name": "delivery-optimisation", "protocol": "tcp", "ports": ["7680"] },
+        { "name": "kms", "protocol": "tcp", "ports": ["1688"] }
+      ]
+    },
+    {
+      "name": "linux-servers",
+      "title": "Linux servers",
+      "description": "What Linux servers need to reach: names, time, package mirrors, logging and monitoring.",
+      "services": [
+        { "name": "dns", "protocol": "tcp+udp", "ports": ["53"] },
+        { "name": "ntp", "protocol": "udp", "ports": ["123"] },
+        { "name": "http", "protocol": "tcp", "ports": ["80"] },
+        { "name": "https", "protocol": "tcp", "ports": ["443"] },
+        { "name": "syslog", "protocol": "tcp+udp", "ports": ["514"] },
+        { "name": "syslog-tls", "protocol": "tcp", "ports": ["6514"] },
+        { "name": "monitoring-agents", "protocol": "tcp", "ports": ["9100", "10050"] }
+      ]
+    },
+    {
+      "name": "ssh-from-management",
+      "title": "SSH from management",
+      "description": "Administration of servers: SSH. Use it in a rule from the management hosts.",
+      "services": [
+        { "name": "ssh", "protocol": "tcp", "ports": ["22"] }
+      ]
+    },
+    {
+      "name": "printers",
+      "title": "Printers",
+      "description": "Printing to network printers: IPP, LPD, raw printing and their discovery.",
+      "services": [
+        { "name": "ipp", "protocol": "tcp", "ports": ["631"] },
+        { "name": "lpd", "protocol": "tcp", "ports": ["515"] },
+        { "name": "raw-printing", "protocol": "tcp", "ports": ["9100"] },
+        { "name": "mdns", "protocol": "udp", "ports": ["5353"] }
+      ]
+    },
+    {
+      "name": "voip",
+      "title": "VoIP",
+      "description": "Phones to their PBX: SIP signalling and the media streams.",
+      "services": [
+        { "name": "sip", "protocol": "tcp+udp", "ports": ["5060"] },
+        { "name": "sip-tls", "protocol": "tcp", "ports": ["5061"] },
+        { "name": "rtp", "protocol": "udp", "ports": ["10000-20000"] }
+      ]
+    },
+    {
+      "name": "iot",
+      "title": "IoT devices",
+      "description": "Devices that report to a broker: MQTT and CoAP, plain and protected.",
+      "services": [
+        { "name": "mqtt", "protocol": "tcp", "ports": ["1883"] },
+        { "name": "mqtt-tls", "protocol": "tcp", "ports": ["8883"] },
+        { "name": "coap", "protocol": "udp", "ports": ["5683-5684"] }
+      ]
+    }
+  ]
+}
