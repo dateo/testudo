@@ -13,7 +13,9 @@ import (
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/dirauth"
+	"github.com/noahzmr/testudo/internal/integrations/guacamole"
 	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/noahzmr/testudo/internal/mailer"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -122,28 +124,76 @@ func credentialIDs(st *confstore.State) map[string]bool {
 }
 
 // TestCredential tries a credential the way one object that uses it does:
-// an intelligence or signature source fetches its first bytes.
+// a source fetches its first bytes, a directory or a mail server takes a
+// login, a RADIUS or TACACS+ server answers with the shared secret, a fence
+// device reports the power state. A secret that only a peer checks when a
+// session comes up cannot be tried from here; the answer says where to look.
 func (e *Engine) TestCredential(ctx context.Context, credID string, user model.Entity) error {
 	st := e.conf.store.Current()
-	var url string
 	switch u := user.(type) {
 	case *model.IntelSource:
-		url = u.URL
+		return e.fetchWith(ctx, st, credID, u.URL)
 	case *model.IPSRuleSource:
-		url = u.URL
+		return e.fetchWith(ctx, st, credID, u.URL)
+	}
+	// The other users take the value in the field the credential stands in for.
+	value, err := e.credentialValue(credID)
+	if err != nil {
+		return err
+	}
+	field := ""
+	for _, m := range model.MovedSecretsOf(user.Kind()) {
+		if r := m.Ref(user); r != nil && r.ID == credID {
+			if p := m.Inline(user); p != nil {
+				*p, field = value, m.Credential
+			}
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	switch u := user.(type) {
 	case *model.LDAPDirectory:
 		// The service account binds with the value.
-		v, err := e.credentialValue(credID)
-		if err != nil {
-			return err
-		}
-		u.BindPassword = v
-		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-		defer cancel()
 		return dirauth.FromModel(u).CheckBind(ctx)
-	default:
-		return fmt.Errorf("a %s cannot be tested from here yet", user.Kind())
+	case *model.RADIUSServer:
+		return dirauth.RADIUS{Servers: u.Servers, Secret: u.Secret, NASIdentifier: u.NASIdentifier}.CheckSecret(ctx)
+	case *model.TACACSServer:
+		if u.TLS {
+			return errors.New("over TLS the shared secret is not used; the certificates are checked at login")
+		}
+		return dirauth.TACACS{Servers: u.Servers, Secret: u.Secret, Service: u.Service}.CheckSecret(ctx)
+	case *model.FenceDevice:
+		_, err := fenceDevice(u).Status(ctx)
+		return err
+	case *model.CaptivePortal:
+		if u.SMTPServer == "" || u.SMTPUser == "" {
+			return errors.New("the portal names no mail server and user to log in with")
+		}
+		return mailer.Check(u.SMTPServer, u.SMTPUser, u.SMTPPassword)
+	case *model.NodeSettings:
+		if field == "guacamole_credential" {
+			if u.GuacamoleURL == "" || u.GuacamoleAPIUser == "" {
+				return errors.New("the settings name no Guacamole URL and API user to log in with")
+			}
+			return (&guacamole.Client{BaseURL: u.GuacamoleURL, Username: u.GuacamoleAPIUser, Password: value}).CheckLogin(ctx)
+		}
+		return errors.New("cannot be tried from here: the key is used at its next update or report, and a failure shows in Alerts")
+	case *model.BGPNeighbor:
+		return errors.New("cannot be tried from here: the peer checks the password when the session comes up; see the session state under Routing")
+	case *model.IPsecTunnel:
+		return errors.New("cannot be tried from here: the peer checks the key when the tunnel negotiates; see the tunnel's state")
+	case *model.PPPoE:
+		return errors.New("cannot be tried from here: the provider checks the password when the link dials; see the link's state")
+	case *model.SNMPUser:
+		return errors.New("cannot be tried from here: this node's SNMP agent answers with it; ask the agent as this user from a manager")
+	case *model.RADIUSAccounting:
+		return errors.New("cannot be tried from here: switches sign their accounting with it; with a wrong secret this node drops their packets and learns no users from them")
 	}
+	return fmt.Errorf("a %s cannot be tested from here yet", user.Kind())
+}
+
+// fetchWith fetches the first bytes of a source with the credential.
+func (e *Engine) fetchWith(ctx context.Context, st *confstore.State, credID, url string) error {
 	tok, auth, err := e.credentialAuth(st, model.Ref[model.Credential]{ID: credID})
 	if err != nil {
 		return err
