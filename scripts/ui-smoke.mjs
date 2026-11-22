@@ -99,11 +99,11 @@ for (const theme of ['light', 'dark']) {
 // keyboard alone reaches a row and opens it beside the list; back closes
 // it; a reload keeps the filter.
 await page.evaluate(() => { location.hash = '#/aliases'; });
-await page.waitForSelector('.dt-table tbody tr[data-key]');
-await page.fill('.dt-input', 'name:smoke-web ');
-const one = await page.waitForFunction(() => document.querySelectorAll('.dt-table tbody tr[data-key]').length === 1, null, { timeout: 5000 }).then(() => true, () => false);
+await page.waitForSelector('.pane.active .dt-table tbody tr[data-key]');
+await page.fill('.pane.active .dt-input', 'name:smoke-web ');
+const one = await page.waitForFunction(() => document.querySelectorAll('.pane.active .dt-table tbody tr[data-key]').length === 1, null, { timeout: 5000 }).then(() => true, () => false);
 check(one && (await page.evaluate(() => location.hash)).includes('q=name%3Asmoke-web'), 'list: a filter term narrows the rows and is in the address');
-await page.focus('.dt-input');
+await page.focus('.pane.active .dt-input');
 await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
 await page.waitForSelector('.pd.open .pd-panel h2');
@@ -114,8 +114,8 @@ await page.goBack();
 const closed = await page.waitForFunction(() => !document.querySelector('.pd.open'), null, { timeout: 5000 }).then(() => true, () => false);
 check(closed, 'list: back closes the detail and keeps the list');
 await page.reload();
-await page.waitForSelector('.dt-table tbody tr[data-key]');
-check((await page.$$eval('.dt-chip', c => c.map(x => x.textContent))).some(t => t.includes('name:smoke-web')), 'list: a reload keeps the filter');
+await page.waitForSelector('.pane.active .dt-table tbody tr[data-key]');
+check((await page.$$eval('.pane.active .dt-chip', c => c.map(x => x.textContent))).some(t => t.includes('name:smoke-web')), 'list: a reload keeps the filter');
 // A live table under 50 updates a second keeps its scroll position, the
 // selected text and the selected row, and only the rows in view exist.
 const stable = await page.evaluate(async () => {
