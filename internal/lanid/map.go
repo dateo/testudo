@@ -16,6 +16,10 @@ import (
 	"time"
 )
 
+// SourcePortal marks an entry a captive portal made: a device that signed
+// in there (its NAS is the portal's ID).
+const SourcePortal = "portal"
+
 // Entry is one address and the user behind it.
 type Entry struct {
 	Address string    `json:"address"`

@@ -56,6 +56,13 @@ func (e *Engine) runtimeElements(st *confstore.State) map[string][]string {
 	for id, addrs := range lanid.Elements(st, entries) {
 		out[id] = addrs
 	}
+	// The devices signed in at each captive portal (the reporter of their
+	// entries is the portal).
+	for _, en := range entries {
+		if en.Source == lanid.SourcePortal {
+			out[en.NAS] = append(out[en.NAS], en.Address)
+		}
+	}
 	return out
 }
 
