@@ -157,3 +157,27 @@ func TestFencing(t *testing.T) {
 		t.Errorf("quote %s", q)
 	}
 }
+
+// TestStonith: with STONITH the node that becomes active asks for its
+// partner to be powered off, in the background and before the connection
+// state is taken over; without it, it does not.
+func TestStonith(t *testing.T) {
+	p := pair()
+	p.Stonith = true
+	opt := Options{SiteID: id(1), NodeID: id(2), Dir: "/d", RunDir: "/r", Fence: []string{"/opt/testudo", "ha", "fence", "--storage", "/srv/t"}}
+	res, err := Render(state(t, p), opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := res.Files[MasterScript]
+	if !strings.Contains(got, "\n/opt/testudo ha stonith --storage /srv/t >/dev/null 2>&1 &\n/usr/sbin/conntrackd") {
+		t.Errorf("become-active script:\n%s", got)
+	}
+	if strings.Contains(res.Files[BackupScript], "stonith") {
+		t.Error("stepping back fences")
+	}
+	res, _ = Render(state(t, pair()), opt)
+	if strings.Contains(res.Files[MasterScript], "stonith") {
+		t.Error("a pair without STONITH fences")
+	}
+}

@@ -112,7 +112,27 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	// empty the local cache, ask the partner for everything again and send
 	// it ours. Stepping back: start over with the kernel's table and stop
 	// pushing state.
-	res.Files[MasterScript] = "#!/bin/sh\n# Written by testudo for HA pair " + pair.Name + ".\n" +
+	stonith := ""
+	if pair.Stonith {
+		// The partner this node took over from is powered off if it does
+		// not answer; in the background, keepalived does not wait.
+		args := append([]string(nil), opt.Fence...)
+		if len(args) == 0 {
+			args = append(args, DefaultFence...)
+		}
+		for i, a := range args {
+			if a == "fence" {
+				args[i] = "stonith"
+				break
+			}
+		}
+		quoted := make([]string, len(args))
+		for i, a := range args {
+			quoted[i] = shellQuote(a)
+		}
+		stonith = strings.Join(quoted, " ") + " >/dev/null 2>&1 &\n"
+	}
+	res.Files[MasterScript] = "#!/bin/sh\n# Written by testudo for HA pair " + pair.Name + ".\n" + stonith +
 		ctl("-c") + "\n" + ctl("-f") + "\n" + ctl("-R") + "\n" + ctl("-B") + "\nexit 0\n"
 	res.Files[BackupScript] = "#!/bin/sh\n# Written by testudo for HA pair " + pair.Name + ".\n" +
 		ctl("-t") + "\n" + ctl("-n") + "\nexit 0\n"
