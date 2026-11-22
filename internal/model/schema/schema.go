@@ -728,6 +728,11 @@ func OpenAPI() ([]byte, error) {
 		"get":    op("get_changeset", "A change set with the diff it would produce now", map[string]any{"200": resp("Change set", obj(map[string]any{"changes": changes, "problem": map[string]any{"type": "string"}}, "changes")), "404": rr("NotFound")}),
 		"delete": op("delete_changeset", "Discard a change set", map[string]any{"204": resp("Discarded", nil), "404": rr("NotFound")}),
 	}
+	paths["/api/v1/impact"] = map[string]any{"post": op("impact", "Of the connections the node tracks now, those the change sets would stop and those they would let through; nothing is committed",
+		ok("Impact", obj(map[string]any{"checked": map[string]any{"type": "integer"}, "stopped_total": map[string]any{"type": "integer"},
+			"opened_total": map[string]any{"type": "integer"}, "stopped": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"opened": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "checked", "stopped", "opened")),
+		map[string]any{"requestBody": jsonBody(obj(map[string]any{"changesets": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "changesets"))})}
 	paths["/api/v1/plan"] = map[string]any{"post": op("plan", "Combined diff and rendered output of several change sets, without committing",
 		map[string]any{"200": resp("Plan", obj(map[string]any{"changes": changes, "rendered": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}}}, "changes", "rendered")),
 			"409": rr("Conflict"), "422": rr("Invalid")}, map[string]any{"requestBody": sets})}

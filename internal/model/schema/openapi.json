@@ -19690,6 +19690,75 @@
         ]
       }
     },
+    "/api/v1/impact": {
+      "post": {
+        "operationId": "impact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "changesets": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "changesets"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "checked": {
+                      "type": "integer"
+                    },
+                    "opened": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "opened_total": {
+                      "type": "integer"
+                    },
+                    "stopped": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "stopped_total": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "checked",
+                    "opened",
+                    "stopped"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Impact"
+          }
+        },
+        "summary": "Of the connections the node tracks now, those the change sets would stop and those they would let through; nothing is committed",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/import": {
       "post": {
         "operationId": "import",

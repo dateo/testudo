@@ -48,6 +48,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		LocalSecrets: s.Engine.LocalSecrets(),
 		Issuer:       s.Issuer,
 		Prefs:        prefStore{s.shared},
+		Connections:  s.connections,
 		AuditWrite:   s.Engine.Audit,
 		Audit: func(ctx context.Context, limit int) ([]confapi.AuditRow, error) {
 			entries, err := s.Engine.RecentAudit(ctx, limit)

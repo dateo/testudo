@@ -137,6 +137,9 @@ type Server struct {
 	Issuer       string
 	// Prefs keeps users' console preferences; nil answers 503.
 	Prefs PrefStore
+	// Connections lists the connections the node tracks now, for the
+	// impact of a change; nil answers 503.
+	Connections func() []Conn
 	// AuditWrite records an operation in the audit log.
 	AuditWrite func(actor, op, args string, err error)
 	// DHCPLeases lists the node's DHCP leases; nil disables it.
@@ -349,6 +352,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/changesets/{id}", s.getChangeSet)
 	m.HandleFunc("DELETE /api/v1/changesets/{id}", s.deleteChangeSet)
 	m.HandleFunc("POST /api/v1/plan", s.plan)
+	m.HandleFunc("POST /api/v1/impact", s.impact)
 	m.HandleFunc("GET /api/v1/apply", s.applyStatus)
 	m.HandleFunc("POST /api/v1/apply", s.apply)
 	m.HandleFunc("POST /api/v1/apply/confirm", s.confirm)
