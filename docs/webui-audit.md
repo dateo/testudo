@@ -119,11 +119,11 @@ and the copy pass were built (see [webui.md](webui.md)).
 
 | # | Now | How |
 | --- | --- | --- |
-| M1 | avoided for lists | an object opens beside its list, which stays; the new-object `<dialog>` over a form remains (open) |
+| M1 | avoided | an object, and a rule, opens beside its list, which stays; a referenced object is made in a section under its field, no dialog stacks |
 | M2 | avoided | one change bar; forms say Apply or Add to change set; the per-page select is gone |
 | M3 | avoided | every object list has Used by and `used:0`; delete names what still uses the object |
-| M4 | partly | shadow and hit flags in the rule table; drafting a new rule in place is open |
-| M5 | partly | rule table by zone pair, flows and the firewall log filter by zone and address; the rule form still asks direction first |
+| M4 | avoided | a new rule is drafted at its place in the rule table; its form says where it lands, what shadows it and what it shadows |
+| M5 | avoided | rule table by zone pair; the rule form asks From and To first and derives the direction |
 | M6 | avoided | every view has an address; filters, sort and the open row are in it; columns and layouts are kept per user on the server; no pagination |
 | M7 | avoided | long values are cut in the middle with the whole on hover; addresses, keys and IDs have Copy |
 | M8 | avoided | two levels of navigation; the glossary, enforced by a test |
@@ -131,5 +131,5 @@ and the copy pass were built (see [webui.md](webui.md)).
 | M10 | avoided | live tables hold still while worked in, pause, filter from a value; a logged packet links to its rule |
 | M11 | avoided | the attention strip leads; totals since start are gone; charts show rates with a baseline |
 | M12 | avoided | one absolute format with zone on hover of every relative time; alert times carry date and zone; one 24-hour clock on charts |
-| M13 | partly | commit and confirm, rollback, bulk delete as one change; a preview of affected connections is open |
+| M13 | avoided | commit and confirm, rollback, bulk delete as one change; the open connections a change would stop are named before it is made |
 | M14 | partly | lists keep their rows while refreshing and show skeletons only on first load; the config pages still fetch on every visit |

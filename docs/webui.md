@@ -144,6 +144,30 @@ Each step validates on its own and proposes existing objects; the summary
 lists every object to be made with its references and the difference; the
 result is one change, committed and confirmed as one.
 
+The wizards: port forward; publish a web service (certificate, pool,
+HTTPS service, router by host name, the rule for clients); load
+balancing; internet access for a zone; site-to-site VPN (IPsec, its zone,
+rules both ways, a key made in the browser); remote access VPN
+(WireGuard, key made on the node); threat protection (IPS, threat lists,
+early drop on the uplinks); a new network segment. The server's plan
+checks every object before the summary.
+
+## Rules, drafted where they land
+
+A rule's form asks From and To first ("This firewall" as either end);
+the direction follows. In the rule table every zone pair offers Add rule
+here and every rule Add after: a row marks the place, the form opens
+beside the table and says while it is filled in where the rule lands,
+whether an earlier rule already matches all of it and which later rules
+it would take all traffic from. Applying inserts it and numbers the
+direction's rules ten apart, in one change. Block on a live row drafts a
+drop rule at the top the same way.
+
+Before a change that could cut traffic, the console asks the server
+(`POST /api/v1/impact`) which of the connections open now it would stop:
+the Changes page for change sets, and the delete of a rule, zone, alias,
+NAT rule or the policy at the step where its name is typed.
+
 ## Tables
 
 Every list is one table (`table.js`, [ADR 0006](adr/0006-console-tables-and-rendering.md)):
@@ -199,6 +223,7 @@ shows; the choice, the range and the tiles' order are kept per user.
 | Topology | `topology.js` | sites, nodes, zones, interfaces and tunnels with Cytoscape; this node's links carry their throughput and turn red on errors; filter by site; a click opens the object |
 | Wizards | `wizards.js` | a port forward (NAT and filter rule, the sources from existing aliases or networks) and a new network segment (VLAN, zone, interface, DHCP, the way out), each step checked, the summary with the plan, applied as one change |
 | Table | `table.js`, `table.css` | the one table of every list (see Tables) |
+| Wizards | `wizards.js` | eight tasks, each one change (see Wizards) |
 | Dashboard | `dashboard.js`, `charts.js` | attention strip, charts with baselines and change marks, top lists, layouts by role, tiles per user |
 | Integrations | `config.js` | a card per integration: state, last transfer, last error, where its data goes, where to configure it |
 | Service catalogue | `config.js` | the built-in service names, read-only |
@@ -230,16 +255,11 @@ API the console added: `GET /api/v1/{kind}/{id}/uses`, `GET
 
 * Custom services and service groups as model kinds (the catalogue is
   built in today).
-* Server-side filter, sort and paging for kinds and logs larger than the
-  browser should hold (the token grammar is ready for `?q=`).
-* A new rule drafted as a row at its place in the rule table, zones
-  before direction in the rule form, a change preview of affected
-  connections (concept §4).
-* Row actions of live tables beyond filter and open: capture this
-  five-tuple, add to an alias, block.
-* Wizards for publishing a service, egress, load balancing, site-to-site
-  and remote-access VPN, and threat protection; a heatmap of rule hits;
-  the charts' cursor shared with Replay.
+* The impact of a change counts connections; brokered sessions and
+  access grants it would end are not named yet.
+* Model pages fetch on every visit; a cache per kind with background
+  refresh would make returning instant (M14).
+* A heatmap of rule hits; the charts' cursor shared with Replay.
 
 ## Glossary
 
