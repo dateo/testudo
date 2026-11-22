@@ -76,7 +76,7 @@ const PANE = {
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes',
   wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard',
-  access_resource: 'access', access_policy: 'access', access_grant: 'access',
+  access_resource: 'access', access_policy: 'access', access_grant: 'access', captive_portal: 'access', voucher_batch: 'access',
   user: 'settings', group: 'settings', role: 'settings', node_settings: 'settings', log_export: 'settings', certificate: 'settings', oidc_provider: 'settings', ldap_directory: 'settings', radius_server: 'settings', tacacs_server: 'settings', saml_provider: 'settings', radius_accounting: 'settings', api_token: 'settings',
   lb_service: 'lb', lb_router: 'lb', lb_backend_pool: 'lb', middleware: 'lb',
   site: 'cluster', cluster_node: 'cluster', fabric: 'cluster', path_policy: 'routes', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
@@ -85,7 +85,7 @@ const PANE = {
 const LABEL = {
   filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS', ips_rule_source: 'IPS rules', app_rule: 'Applications', xdp_filter: 'Early drop',
   interface: 'Configuration', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
-  wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Policies', access_grant: 'Grants',
+  wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
   user: 'Users', group: 'Groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
   lb_service: 'Services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
@@ -99,7 +99,7 @@ const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 
 // versioned and audited, and takes effect when its subsystem moves over.
 const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'nat_rule', 'interface',
   'route', 'gateway', 'policy_route', 'bgp_neighbor', 'ospf_area', 'vrf',
-  'wg_tunnel', 'wg_peer', 'access_resource', 'access_policy', 'access_grant',
+  'wg_tunnel', 'wg_peer', 'access_resource', 'access_policy', 'access_grant', 'captive_portal', 'voucher_batch',
   'lb_service', 'lb_router', 'lb_backend_pool', 'middleware', 'certificate',
   'intel_source', 'ips_policy', 'ips_rule_source', 'app_rule', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy', 'fence_device',
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
