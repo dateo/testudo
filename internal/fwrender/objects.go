@@ -118,8 +118,10 @@ type alt struct {
 
 // serviceAlts are a rule's protocol alternatives from its services and
 // service groups; services of one protocol with ports only merge into one
-// set. Nil means the rule has no services.
-func (r *renderer) serviceAlts(refs []model.ObjRef) []alt {
+// set. A rule of one protocol keeps only its services of that protocol
+// (a tcp rule with a tcp+udp service matches its tcp ports). Nil means
+// the rule has no services.
+func (r *renderer) serviceAlts(refs []model.ObjRef, ruleProto string) []alt {
 	var svcs []*model.Service
 	seen := map[string]bool{}
 	var walk func(id string)
@@ -151,11 +153,7 @@ func (r *renderer) serviceAlts(refs []model.ObjRef) []alt {
 	merged := map[string][]string{}
 	var out []alt
 	for _, s := range svcs {
-		protos := []string{s.Protocol}
-		if s.Protocol == "tcp+udp" {
-			protos = []string{"tcp", "udp"}
-		}
-		for _, p := range protos {
+		for _, p := range narrow(s.Protocol, ruleProto) {
 			plain := len(s.Hosts) == 0 && len(s.SourcePorts) == 0 && s.ICMPType == "" && len(s.Ports) > 0
 			if plain {
 				merged[p] = append(merged[p], s.Ports...)
@@ -349,4 +347,22 @@ func lastAddr(p netip.Prefix) netip.Addr {
 	}
 	a, _ := netip.AddrFromSlice(b)
 	return a
+}
+
+// narrow is the protocols of a service a rule of ruleProto keeps.
+func narrow(svcProto, ruleProto string) []string {
+	protos := []string{svcProto}
+	if svcProto == "tcp+udp" {
+		protos = []string{"tcp", "udp"}
+	}
+	switch ruleProto {
+	case "", "any":
+		return protos
+	}
+	for _, p := range protos {
+		if p == ruleProto || p == "any" {
+			return []string{ruleProto}
+		}
+	}
+	return nil
 }

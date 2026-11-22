@@ -953,7 +953,7 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 
 	// The protocol alternatives: the rule's own protocol and ports, and
 	// one per protocol of its services (objects.go).
-	alts := r.serviceAlts(fr.PortAliases)
+	alts := r.serviceAlts(fr.PortAliases, fr.Protocol)
 	if len(alts) == 0 || len(ports) > 0 {
 		var own []string
 		if p := protoMatch(fr.Protocol, len(ports) > 0); p != "" {

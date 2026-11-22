@@ -249,7 +249,7 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			for _, v := range svcs {
 				names = append(names, v.Name)
 			}
-			switch ok, cond := objs.svcMatch(svcs, q); {
+			switch ok, cond := objs.svcMatch(svcs, r.Protocol, q); {
 			case q.ZoneOnly:
 				ifs = append(ifs, "the service is "+strings.Join(names, " or "))
 			case ok:

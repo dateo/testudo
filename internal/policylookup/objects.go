@@ -3,6 +3,7 @@ package policylookup
 import (
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/noahzmr/testudo/internal/model"
@@ -149,10 +150,21 @@ func (o objects) svcs(refs []model.ObjRef) []*model.Service {
 // svcMatch reports whether a connection is one of the services: true when
 // it is, false when it is not, and a condition when the query leaves it
 // open (no port given).
-func (o objects) svcMatch(svcs []*model.Service, q Query) (bool, string) {
+func (o objects) svcMatch(svcs []*model.Service, ruleProto string, q Query) (bool, string) {
 	var open []string
 	for _, v := range svcs {
-		if !protoOK(strings.Replace(v.Protocol, "tcp+udp", "any", 1), q.Proto) && !(v.Protocol == "tcp+udp" && (q.Proto == "tcp" || q.Proto == "udp")) {
+		// The rule's own protocol narrows its services, as in the renderer.
+		protos := []string{v.Protocol}
+		if v.Protocol == "tcp+udp" {
+			protos = []string{"tcp", "udp"}
+		}
+		if ruleProto != "" && ruleProto != "any" {
+			if !slices.Contains(protos, ruleProto) && !slices.Contains(protos, "any") {
+				continue
+			}
+			protos = []string{ruleProto}
+		}
+		if !slices.ContainsFunc(protos, func(p string) bool { return protoOK(p, q.Proto) }) {
 			continue
 		}
 		if len(v.Hosts) > 0 {
