@@ -1,6 +1,6 @@
 # ADR 0012: Discovery scans are jobs in /api/v1
 
-Status: proposed, 2026-11-22.
+Status: accepted, 2026-11-22.
 
 ## Context
 

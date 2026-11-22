@@ -1,6 +1,8 @@
 # Web console, round 4: firewall first, an overview per area, answers that stay
 
-Status: proposed, 2026-11-22. Waits for approval.
+Status: accepted 2026-11-22: the structure as proposed, confirmation by
+rendered output (ADR 0017 option A), every keyless source enabled and
+kept locally (ADR 0016), round 3's remaining work merged into §7.
 
 Audits: [webui-ia.md §8](webui-ia.md#8-round-4-where-things-live-and-what-comes-first)
 (navigation, tasks, tree test) and [webui-feedback.md](webui-feedback.md)
@@ -504,12 +506,12 @@ normal change path with an impact preview (hosts by name, feeds, ACME).
   iptoasn, AWS, Google, Google Cloud, Microsoft 365, GitHub, Fastly,
   Cloudflare, Tor exits, Spamhaus DROP, Feodo Tracker, the IANA service
   registry, the IEEE OUI registry; ET Open rules when the IPS is
-  installed. Each subject to the licence review in the ADR (two of them
-  are open questions there).
-* **Listed, not enabled**: CINS, blocklist.de, FireHOL level 1, ET
-  compromised, StevenBlack and other category lists; recommended in
-  context. **Keyed** (GeoLite2, IPinfo, now also URLhaus): recommended
-  with the credential flow.
+  installed.
+* **Also enabled as data** (decided: the project is non-commercial, so
+  every keyless source whose terms allow free use is kept locally): CINS,
+  blocklist.de, FireHOL level 1, ET compromised, StevenBlack, each with
+  its confidence; *reference* mode leaves these out. **Keyed** (GeoLite2,
+  IPinfo, now also URLhaus): recommended with the credential flow.
 * **Data, not enforcement**: seeding creates no rule, no alias used by a
   rule, no IPS drop policy and no DNS block. Matches enrich flows,
   devices, logs and charts. Blocking is offered by a card ("12 sessions
@@ -601,7 +603,7 @@ page) and its "diagnose connectivity" into Diagnostics in step 3.
 | Users & sign-in | Users & groups, Authentication sources, Accounting, Administrators |
 | Aliases (URL table, geo, identity) | Dynamic lists |
 
-## 10. For approval
+## 10. For approval (answered 2026-11-22: approved; ADR 0017 option A; keyless sources kept locally; round 3 merged)
 
 1. The structure of §1.1 (7 groups + Dashboard, 33 entries) and the
    redirects.

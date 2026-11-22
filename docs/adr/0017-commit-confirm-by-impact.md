@@ -1,7 +1,7 @@
 # ADR 0017: Confirmation by what a commit changes
 
-Status: proposed, 2026-11-22. Touches rule 3 of the original brief; needs
-explicit approval.
+Status: accepted (option A), 2026-11-22. Rule 3 of the original brief holds
+as written.
 
 ## Context
 
@@ -33,7 +33,7 @@ changes judged safe by analysis.
 
 **C. Keep it as it is.**
 
-## Decision (proposed)
+## Decision
 
 A, together with **drafts**: edits collect in a draft change set and one
 commit applies them all, so a batch of edits costs one countdown, not one

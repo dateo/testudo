@@ -1,6 +1,6 @@
 # ADR 0014: One chart module with a fixed catalogue
 
-Status: proposed, 2026-11-22. Extends ADR 0005.
+Status: accepted, 2026-11-22. Extends ADR 0005.
 
 ## Context
 

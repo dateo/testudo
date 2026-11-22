@@ -1,6 +1,6 @@
 # ADR 0013: What is enforced comes from the engine
 
-Status: proposed, 2026-11-22.
+Status: accepted, 2026-11-22.
 
 ## Context
 

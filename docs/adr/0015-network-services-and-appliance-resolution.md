@@ -1,6 +1,6 @@
 # ADR 0015: One page per network service, and the box's own DNS and time
 
-Status: proposed, 2026-11-22.
+Status: accepted, 2026-11-22.
 
 ## Context
 

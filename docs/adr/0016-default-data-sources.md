@@ -1,6 +1,6 @@
 # ADR 0016: Default data sources, first run and an offline bundle
 
-Status: proposed, 2026-11-22. Builds on ADR 0010 (intel source model).
+Status: accepted, 2026-11-22. Builds on ADR 0010 (intel source model).
 
 ## Context
 
@@ -38,18 +38,27 @@ it):
 | iptoasn | PDDL 1.0 | yes | enabled; bundle |
 | AWS, Google, Google Cloud, Microsoft 365, GitHub, Fastly, Cloudflare ranges | published for customers' firewalls; no redistribution terms stated | yes | enabled; not bundled |
 | Tor exit list | published by the Tor Project | yes | enabled |
-| Spamhaus DROP v4/v6 | free; credit to The Spamhaus Project when used in a product; no more than one fetch per hour; commercial use not stated | yes | **open question**: enabled with attribution, or listed until confirmed |
+| Spamhaus DROP v4/v6 | free; credit to The Spamhaus Project when used in a product; no more than one fetch per hour; commercial use not stated | yes | enabled, with the credit; not bundled |
 | abuse.ch Feodo Tracker | CC0; plain download still keyless per recent reports | yes | enabled |
 | abuse.ch URLhaus | keyless exports answer 410 since 2025 | **no** | keyed (credential flow) |
 | IANA service names and ports | IANA/IETF licensing statement of 2021 for protocol registries | yes | enabled; bundle |
-| IEEE OUI registry | public download; blocks some default user agents; redistribution not stated | yes, with an identifying User-Agent | enabled; **bundle only if confirmed** |
+| IEEE OUI registry | public download; blocks some default user agents; redistribution not stated | yes, with an identifying User-Agent | enabled; not bundled until redistribution is confirmed |
 | ET Open rules | GPLv2 / BSD by SID range; used by Suricata as a separate process | yes | enabled when the IPS is installed; not bundled |
-| ET compromised IPs | tier (Open or Pro) unclear | yes | listed |
-| CINS Army, blocklist.de, FireHOL level 1, StevenBlack | free / aggregated / MIT; lower confidence or categories | yes | listed, recommended in context |
+| ET compromised IPs | tier (Open or Pro) unclear | yes | enabled as data (threat lists only in mode *all*) |
+| CINS Army, blocklist.de, FireHOL level 1, StevenBlack | free / aggregated / MIT; lower confidence or categories | yes | enabled as data with their confidence (threat and category lists only in mode *all*) |
 | GeoLite2, IPinfo lite | account and key | no | recommended with the credential flow |
 
 Licence and attribution are fields of the source and show on the source,
 next to the data they enrich and on the About page.
+
+**Decided 2026-11-22**: Testudo is a non-commercial open-source project
+today, so every keyless source whose terms allow free use is enabled
+and kept locally: each is fetched once per refresh interval (never more
+often than its provider asks, by the cluster leader only) and served to
+the node and its members from the local copy. Operators who run Testudo
+commercially are responsible for the terms of the sources they keep on;
+each source shows its licence. This choice is revisited if Testudo is
+ever distributed commercially.
 
 **First run and opt-out.** The first-run step lists each source (from
 where, about how big, how often) with a switch and the choice
@@ -89,6 +98,6 @@ IANA. Built-ins stay clonable.
 
 * New singleton kind `data_defaults`; additive.
 * `urlhaus-*` catalogue entries become keyed.
-* Two licence questions stay open (Spamhaus DROP commercial use, OUI
-  redistribution) and are asked before implementation.
+* Redistribution in the offline bundle stays limited to data whose terms
+  allow it; the OUI registry joins once that is confirmed.
 * A release step builds and signs the bundle.
