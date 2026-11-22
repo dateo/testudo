@@ -4501,6 +4501,24 @@
             "title": "SYN proxy",
             "type": "boolean"
           },
+          "tags": {
+            "description": "What the rule is for such as pci or backup; the rule table filters by them",
+            "items": {
+              "description": "letters, digits, dot, dash, underscore; at most 63",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+              "type": "string",
+              "x-rule": "objname"
+            },
+            "maxItems": 16,
+            "title": "Purpose tags",
+            "type": "array"
+          },
+          "ticket": {
+            "description": "The change request or ticket the rule answers",
+            "maxLength": 128,
+            "title": "Ticket",
+            "type": "string"
+          },
           "tunnel": {
             "format": "uuid",
             "title": "Only via tunnel",

@@ -1989,6 +1989,25 @@
           "order": 5
         },
         {
+          "name": "tags",
+          "label": "Purpose tags",
+          "type": "string",
+          "widget": "list",
+          "order": 8,
+          "help": "What the rule is for such as pci or backup; the rule table filters by them",
+          "list": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "ticket",
+          "label": "Ticket",
+          "type": "string",
+          "order": 9,
+          "help": "The change request or ticket the rule answers"
+        },
+        {
           "name": "sequence",
           "label": "Order",
           "type": "integer",

@@ -200,6 +200,8 @@ type FilterRule struct {
 	Mark            uint32        `json:"mark,omitempty" yaml:"mark,omitempty" validate:"-" ui:"label=Firewall mark,group=Options,order=140,help=Used by policy routing"`
 	SynProxy        bool          `json:"syn_proxy,omitempty" yaml:"syn_proxy,omitempty" validate:"-" ui:"label=SYN proxy,group=Options,order=145,help=The firewall completes the TCP handshake itself and connects to the server only for clients that complete it: against floods from spoofed addresses; for accept rules over tcp with destination addresses and ports; while a rule uses it the kernel no longer picks up TCP connections it did not see begin"`
 	Owner           string        `json:"owner,omitempty" yaml:"owner,omitempty" validate:"max=128" ui:"label=Owner,widget=readonly,group=Options,order=150"`
+	Tags            []string      `json:"tags,omitempty" yaml:"tags,omitempty" validate:"max=16,dive,objname" ui:"label=Purpose tags,widget=list,order=8,help=What the rule is for such as pci or backup; the rule table filters by them"`
+	Ticket          string        `json:"ticket,omitempty" yaml:"ticket,omitempty" validate:"max=128" ui:"label=Ticket,order=9,help=The change request or ticket the rule answers"`
 }
 
 func (FilterRule) Kind() Kind { return KindFilterRule }

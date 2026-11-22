@@ -104,6 +104,114 @@ async function ruleTable(form) {
   };
 
   const lookup = lookupBox(zones.data || []);
+  // ---- selection, bulk edit, the filter and similar rules ----
+  const picked = new Set();
+  const bulkBar = el('div', { class: 'rule-bulk', role: 'toolbar', 'aria-label': 'Selected rules', hidden: true });
+  const paintBulk = () => {
+    bulkBar.hidden = !picked.size;
+    if (!picked.size) return;
+    const rs = list.filter(r => picked.has(r.id));
+    const choose = (what, options, apply) => ev => popup(ev.currentTarget, options.map(([id, name]) => ({ label: name, run: () => bulkChange(rs, apply(id), `${what} ${name}`) })), { label: what });
+    const svcOpts = Object.entries(objs).filter(([, x]) => x.kind === 'service' || x.kind === 'service_group').map(([id, x]) => [id, x.o.name]);
+    const hostOpts = Object.entries(objs).filter(([, x]) => x.kind === 'host' || x.kind === 'host_group').map(([id, x]) => [id, x.o.name]);
+    fill(bulkBar, el('strong', { text: `${rs.length} selected` }),
+      el('button', { type: 'button', text: 'Add a service…', onclick: choose('add service', svcOpts, id => r => ({ ...r, port_aliases: [...new Set([...(r.port_aliases || []), id])] })) }),
+      el('button', { type: 'button', text: 'Add a destination…', onclick: choose('add destination', hostOpts, id => r => ({ ...r, destination: [...new Set([...(r.destination || []), id])] })) }),
+      el('button', { type: 'button', text: 'Replace a host group…', onclick: ev => {
+        // Swap: every use of one host or group becomes another.
+        popup(ev.currentTarget, hostOpts.map(([from, fname]) => ({ label: `Replace ${fname}`, run: () => popup(ev.target, hostOpts.filter(([to]) => to !== from).map(([to, tname]) => ({
+          label: `by ${tname}`, run: () => bulkChange(rs, r => ({ ...r, source: (r.source || []).map(x => x === from ? to : x), destination: (r.destination || []).map(x => x === from ? to : x) }), `replace ${fname} by ${tname}`) })), { label: 'By' }) })), { label: 'Replace' });
+      } }),
+      el('button', { type: 'button', text: 'Logging on', onclick: () => bulkChange(rs, r => ({ ...r, log: true }), 'logging on') }),
+      el('button', { type: 'button', text: 'Logging off', onclick: () => bulkChange(rs, r => ({ ...r, log: false }), 'logging off') }),
+      el('button', { type: 'button', text: 'Disable', onclick: () => bulkChange(rs, r => ({ ...r, enabled: false }), 'disable') }),
+      el('button', { type: 'button', text: 'Enable', onclick: () => bulkChange(rs, r => ({ ...r, enabled: true }), 'enable') }),
+      (() => {
+        const tag = el('input', { class: 'rule-tag-input', placeholder: 'tag', 'aria-label': 'Purpose tag to add', size: 10 });
+        return el('span', {}, tag, el('button', { type: 'button', text: 'Add tag', onclick: () => {
+          const t = tag.value.trim();
+          if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(t)) return toast('A tag is letters, digits, dot, dash, underscore.', 'err');
+          bulkChange(rs, r => ({ ...r, tags: [...new Set([...(r.tags || []), t])] }), `tag ${t}`);
+        } }));
+      })(),
+      el('button', { type: 'button', class: 'link', text: 'Clear', onclick: () => { picked.clear(); for (const c of body.querySelectorAll('.rule-pick')) c.checked = false; paintBulk(); } }));
+  };
+  // bulkChange applies one change to the selected rules: a change set with
+  // every rule in it, its combined diff in the sheet, then Apply or Discard.
+  async function bulkChange(rs, change, what) {
+    const cs = await api('POST', '/changesets', { name: `${what} on ${rs.length} rules` });
+    if (!cs.ok) return toast(problem(cs, 'The change could not be started'), 'err');
+    for (const r of rs) {
+      const res = await api('PUT', `/filter-rules/${r.id}?changeset=${cs.data.id}`, change(r), { 'If-Match': `"${r.version}"` });
+      if (!res.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(problem(res, `${r.name} could not be changed`), 'err'); }
+    }
+    reviewChange(cs.data.id, `${what}: ${rs.length} rules`);
+  }
+  // reviewChange shows a change set's diff in the sheet with Apply and
+  // Discard.
+  async function reviewChange(id, title) {
+    const plan = await api('POST', '/plan', { changesets: [id] });
+    const sh = Sheet.open({ label: title, onClose: () => {} });
+    fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: title }), el('button', { type: 'button', class: 'sheet-close', text: 'Close', onclick: () => Sheet.close() })));
+    fill(sh.body, !plan.ok ? el('p', { class: 'err', text: problem(plan, 'The model refuses the change') })
+      : (plan.data.changes || []).map(ch => el('section', { class: 'diff-one' }, el('h3', {}, `${ch.type} ${lc(S.byKind[ch.kind]?.title || ch.kind)} `, el('strong', { text: ch.name })),
+        el('table', { class: 'cfg-table' }, el('tbody', {}, diffRows(ch.before, ch.after))))));
+    fill(sh.foot,
+      plan.ok ? el('button', { type: 'button', class: 'primary', text: 'Apply', onclick: async () => {
+        const ap = await api('POST', '/apply', { changesets: [id], note: title });
+        if (!ap.ok) return toast(problem(ap, 'The change was not applied'), 'err');
+        afterWrite(ap); toast(`${title}: applied; confirm within the countdown to keep it.`); Sheet.closeNow(); ruleTable(form);
+      } }) : null,
+      el('button', { type: 'button', text: 'Discard', onclick: async () => { await api('DELETE', '/changesets/' + id); Sheet.closeNow(); } }));
+  }
+  // similar lists the rules of a direction that differ from r in at most
+  // one part; when all differ in the same list, they can merge into r.
+  const PARTS = ['source_zone', 'destination_zone', 'protocol', 'source', 'source_nets', 'destination', 'destination_nets', 'ports', 'port_aliases', 'states', 'action'];
+  const LISTS = ['source', 'source_nets', 'destination', 'destination_nets', 'ports', 'port_aliases'];
+  const norm = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v ?? '');
+  function similar(r) {
+    const near = list.filter(x => x.id !== r.id && x.direction === r.direction).map(x => ({ x, diff: PARTS.filter(p => norm(x[p]) !== norm(r[p])) }))
+      .filter(d => d.diff.length <= 1);
+    // They merge when each is the same as r or differs in the same list.
+    const ones = near.filter(d => d.diff.length === 1);
+    const field = ones.length && ones.every(d => LISTS.includes(d.diff[0]) && d.diff[0] === ones[0].diff[0]) ? ones[0].diff[0] : null;
+    const mergeable = near.length > 0 && (ones.length === 0 || field);
+    const sh = Sheet.open({ label: `Rules like ${r.name}` });
+    fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: `Rules like ${r.name}` }), el('button', { type: 'button', class: 'sheet-close', text: 'Close', onclick: () => Sheet.close() })));
+    fill(sh.body, near.length ? el('ul', { class: 'refs-list' }, near.map(d => el('li', {}, pill('filter_rule', d.x.id, d.x.name),
+      d.diff.length ? ` differs in ${d.diff[0].replace(/_/g, ' ')}` : ' matches the same'))) : el('p', { class: 'dim', text: 'No rule of this direction differs from it in only one part.' }),
+      mergeable ? el('p', { class: 'dim', text: field ? `They differ only in ${field.replace(/_/g, ' ')}: one rule with all of them does the same.` : 'They do the same: one of them is enough.' }) : null);
+    fill(sh.foot, mergeable && writable ? el('button', { type: 'button', class: 'primary', text: `Merge into ${r.name}`, onclick: async () => {
+      const cs = await api('POST', '/changesets', { name: `merge into ${r.name}` });
+      if (!cs.ok) return toast(problem(cs, 'The change could not be started'), 'err');
+      const merged = field ? { ...r, [field]: [...new Set([...(r[field] || []), ...near.flatMap(d => d.x[field] || [])])] } : r;
+      // One after the other: they go into one change set.
+      const steps = [() => api('PUT', `/filter-rules/${r.id}?changeset=${cs.data.id}`, merged, { 'If-Match': `"${r.version}"` }),
+        ...near.map(d => () => api('DELETE', `/filter-rules/${d.x.id}?changeset=${cs.data.id}`, undefined, { 'If-Match': `"${d.x.version}"` }))];
+      let bad = null;
+      for (const step of steps) { const res = await step(); if (!res.ok) { bad = res; break; } }
+      if (bad) { await api('DELETE', '/changesets/' + cs.data.id); return toast(problem(bad, 'The rules were not merged'), 'err'); }
+      reviewChange(cs.data.id, `merge ${near.length + 1} rules into ${r.name}`);
+    } }) : null);
+  }
+  const filterBox = el('input', { type: 'search', class: 'rule-filter', placeholder: 'Filter: name, tag:pci, ticket:CHG-1', 'aria-label': 'Filter the rules',
+    value: hashParts().query.get('q') || '', oninput: () => applyFilter() });
+  const applyFilter = () => {
+    const terms = filterBox.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const qs = hashParts().query;
+    if (terms.length) qs.set('q', filterBox.value); else qs.delete('q');
+    history.replaceState(null, '', '#/filter-rules' + (qs.toString() ? '?' + qs : ''));
+    for (const row of body.querySelectorAll('.rule-row')) {
+      const r = list.find(x => x.id === row.dataset.id);
+      const ok = terms.every(t => {
+        const [k, v] = t.includes(':') ? t.split(/:(.*)/) : ['', t];
+        if (k === 'tag') return (r.tags || []).some(x => x.toLowerCase() === v);
+        if (k === 'ticket') return (r.ticket || '').toLowerCase().includes(v);
+        return [r.name, r.ticket, ...(r.tags || [])].some(x => (x || '').toLowerCase().includes(v));
+      });
+      row.hidden = !ok;
+    }
+  };
   const rb = rbRes.ok ? rbRes.data : null;
   const policyID = (rb?.rows || []).find(x => x.owner.kind === 'firewall_policy' && x.owner.id)?.owner.id || (pols.data || [])[0]?.id || '';
   const groups = new Map();
@@ -134,13 +242,15 @@ async function ruleTable(form) {
     if (shadow) flags.push(el('span', { class: 'flag warn', title: `Rule ${shadow.name} before it matches all of this`, text: `⚠ behind ${shadow.name}` }));
     if (nat) flags.push(pill('nat_rule', nat.id, 'NAT ' + nat.name));
     const row = el('tr', { class: 'rule-row' + (r.enabled ? '' : ' off'), 'data-id': r.id, draggable: writable ? 'true' : 'false' },
-      el('td', { class: 'grip', title: writable ? 'Drag to move' : 'You may not change the order', text: writable ? '≡' : '' }),
+      el('td', { class: 'grip', title: writable ? 'Drag to move' : 'You may not change the order' }, writable ? [
+        el('input', { type: 'checkbox', class: 'rule-pick', 'aria-label': `Select ${r.name}`, checked: picked.has(r.id),
+          onchange: e => { e.target.checked ? picked.add(r.id) : picked.delete(r.id); paintBulk(); } }), '≡'] : ''),
       el('td', { class: 'mono', text: String(r.sequence) }),
-      el('td', {}, el('a', { href: `#/filter-rules/${r.id}`, text: r.name, onclick: e => {
+      el('td', { title: r.ticket ? 'Ticket ' + r.ticket : null }, el('a', { href: `#/filter-rules/${r.id}`, text: r.name, onclick: e => {
         if (!plain(e)) return;
         e.preventDefault();
         openRule(r.id);
-      } })),
+      } }), (r.tags || []).map(t => el('span', { class: 'rule-tag', text: t }))),
       el('td', {}, side(r.source, r.source_nets)),
       el('td', {}, side(r.destination, r.destination_nets)),
       el('td', {}, service(r)),
@@ -149,7 +259,8 @@ async function ruleTable(form) {
       el('td', { class: 'mono num', text: hits == null ? '–' : hits.toLocaleString() }),
       el('td', { class: 'rule-spark mono', 'aria-hidden': 'true', text: spark(r.id) }),
       el('td', {}, flags, writable ? el('button', { type: 'button', class: 'rule-add', title: `Add a rule after ${r.name}`,
-        onclick: () => draft({ direction: r.direction, source_zone: r.source_zone, destination_zone: r.destination_zone }, r, row) }, '+ after') : null));
+        onclick: () => draft({ direction: r.direction, source_zone: r.source_zone, destination_zone: r.destination_zone }, r, row) }, '+ after') : null,
+        el('button', { type: 'button', class: 'rule-add', title: `Rules like ${r.name}`, onclick: () => similar(r) }, 'Similar')));
     if (writable) {
       row.addEventListener('dragstart', e => { dragged = r; e.dataTransfer.effectAllowed = 'move'; row.classList.add('dragging'); });
       row.addEventListener('dragend', () => row.classList.remove('dragging'));
@@ -403,7 +514,8 @@ async function ruleTable(form) {
           const last = list.filter(r => r.direction === 'forward').pop();
           draft({ direction: 'forward', source_zone: '', destination_zone: '' }, last || null, last ? body.querySelector(`.rule-row[data-id="${last.id}"]`) : null);
         } }) : el('span', { class: 'dim', text: 'You may read the rules, not change them.' })),
-    modeLine(), lookup, rbNote, layout);
+    modeLine(), lookup, el('div', { class: 'rule-tools' }, filterBox, bulkBar), rbNote, layout);
+  if (filterBox.value) applyFilter();
   // Back and forward between views of the table draw it again; within one
   // view they only open or close a rule.
   S.list = { plural: form.plural, open: openRule, el: layout, shows: search => (new URLSearchParams(search).get('view') || 'pairs') === view && !new URLSearchParams(search).get('pair') };
@@ -505,4 +617,13 @@ async function convertPorts(rule, done) {
   toast(`${rule.name} uses the service ${name} now; confirm within the countdown to keep it.`);
   Sheet.closeNow();
   done?.();
+}
+
+// diffRows lists the fields an object changes, before and after.
+function diffRows(before, after) {
+  const fmt = v => v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  const skip = new Set(['version', 'updated_at', 'updated_by', 'created_at', 'created_by']);
+  const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].filter(k => !skip.has(k));
+  return keys.filter(k => fmt(before?.[k]) !== fmt(after?.[k])).map(k => el('tr', {}, el('th', { text: k }),
+    el('td', { class: 'mono diff-old', text: fmt(before?.[k]) }), el('td', { class: 'mono diff-new', text: fmt(after?.[k]) })));
 }
