@@ -30,7 +30,7 @@ type Credential struct {
 	ClientID    string           `json:"client_id,omitempty" yaml:"client_id,omitempty" validate:"required_if=Type oauth2_client,omitempty,max=256" ui:"label=Client ID,order=24"`
 	Scopes      []string         `json:"scopes,omitempty" yaml:"scopes,omitempty" validate:"max=16,dive,max=128" ui:"label=Scopes,widget=list,order=25"`
 	Certificate Ref[Certificate] `json:"certificate,omitzero" yaml:"certificate,omitempty" validate:"-" ui:"label=Client certificate,widget=ref-picker,ref=certificate,role=signs_with,order=26"`
-	Expires     string           `json:"expires,omitempty" yaml:"expires,omitempty" validate:"omitempty,datetime=2006-01-02" ui:"label=Expires,order=30,help=The day it stops working; Testudo warns two weeks ahead"`
+	Expires     string           `json:"expires,omitempty" yaml:"expires,omitempty" validate:"omitempty,datetime=2006-01-02" ui:"label=Expires,order=30,help=The last day it works; Testudo warns two weeks ahead"`
 	ValueSet    bool             `json:"value_set,omitempty" yaml:"value_set,omitempty" validate:"-" ui:"label=Value set,widget=readonly,order=40"`
 	SetAt       time.Time        `json:"set_at,omitzero" yaml:"set_at,omitempty" validate:"-" ui:"label=Value set at,widget=readonly,order=41"`
 	SetBy       string           `json:"set_by,omitempty" yaml:"set_by,omitempty" validate:"max=128" ui:"label=Value set by,widget=readonly,order=42"`

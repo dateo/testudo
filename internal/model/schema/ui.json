@@ -101,7 +101,7 @@
           "label": "Expires",
           "type": "string",
           "order": 30,
-          "help": "The day it stops working; Testudo warns two weeks ahead"
+          "help": "The last day it works; Testudo warns two weeks ahead"
         },
         {
           "name": "value_set",

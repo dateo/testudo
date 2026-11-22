@@ -2768,7 +2768,7 @@
             "type": "string"
           },
           "expires": {
-            "description": "The day it stops working; Testudo warns two weeks ahead",
+            "description": "The last day it works; Testudo warns two weeks ahead",
             "format": "date",
             "title": "Expires",
             "type": "string"
