@@ -1082,6 +1082,15 @@ func famAddr(dir, addr string) string {
 	return "ip " + dir + " " + addr
 }
 
+// devMatch matches the device a NAT rule names, besides its zone (the
+// device of its interface reference).
+func devMatch(dir, device string) string {
+	if device == "" {
+		return ""
+	}
+	return dir + " " + quote(device)
+}
+
 func (r *renderer) nat(rules []*model.NATRule) (pre, post []string) {
 	add := func(list *[]string, n *model.NATRule, parts ...string) {
 		var keep []string
@@ -1123,7 +1132,7 @@ func (r *renderer) nat(rules []*model.NATRule) (pre, post []string) {
 		switch n.Type {
 		case "dnat":
 			target := "dnat " + natTarget(n.TranslateTo, n.TranslatePort)
-			add(&pre, n, r.zoneMatch("iifname", n.Zone), src, famAddr("daddr", n.Destination), proto, dport, "counter", target)
+			add(&pre, n, r.zoneMatch("iifname", n.Zone), devMatch("iifname", n.Interface.ID), src, famAddr("daddr", n.Destination), proto, dport, "counter", target)
 			if n.Reflection && n.Destination != "" && r.zones[n.Zone.ID] != nil {
 				// Clients behind the firewall reach the forward through its
 				// outside address; the reply has to come back through us.
@@ -1140,17 +1149,17 @@ func (r *renderer) nat(rules []*model.NATRule) (pre, post []string) {
 				add(&post, n, inside, "ct status dnat", famAddr("daddr", n.TranslateTo), proto, tp, "counter masquerade")
 			}
 		case "snat":
-			add(&post, n, r.zoneMatch("oifname", n.Zone), src, famAddr("daddr", n.Destination), proto, dport, "counter",
+			add(&post, n, r.zoneMatch("oifname", n.Zone), devMatch("oifname", n.Interface.ID), src, famAddr("daddr", n.Destination), proto, dport, "counter",
 				"snat "+natTarget(n.TranslateTo, n.TranslatePort))
 		case "masquerade":
-			add(&post, n, r.zoneMatch("oifname", n.Zone), src, famAddr("daddr", n.Destination), proto, dport, "counter masquerade")
+			add(&post, n, r.zoneMatch("oifname", n.Zone), devMatch("oifname", n.Interface.ID), src, famAddr("daddr", n.Destination), proto, dport, "counter masquerade")
 		case "one_to_one":
 			if n.Destination == "" {
 				r.errs = append(r.errs, fmt.Sprintf("nat_rule %q: one-to-one needs the outside address in destination", n.Name))
 				continue
 			}
-			add(&pre, n, famAddr("daddr", n.Destination), "counter", "dnat "+natTarget(n.TranslateTo, ""))
-			add(&post, n, r.zoneMatch("oifname", n.Zone), famAddr("saddr", n.TranslateTo), "counter", "snat "+natTarget(n.Destination, ""))
+			add(&pre, n, devMatch("iifname", n.Interface.ID), famAddr("daddr", n.Destination), "counter", "dnat "+natTarget(n.TranslateTo, ""))
+			add(&post, n, r.zoneMatch("oifname", n.Zone), devMatch("oifname", n.Interface.ID), famAddr("saddr", n.TranslateTo), "counter", "snat "+natTarget(n.Destination, ""))
 		}
 	}
 	return pre, post

@@ -606,3 +606,15 @@ func TestCaptivePortal(t *testing.T) {
 		t.Errorf("terms without terms: %v", err)
 	}
 }
+
+// TestNATRuleOnAnInterface: a NAT rule that names an interface matches its
+// device, besides its zone.
+func TestNATRuleOnAnInterface(t *testing.T) {
+	f := full(t)
+	f.add(&model.NATRule{Meta: meta(65, "out-wan0"), Enabled: true, Sequence: 60, Type: "masquerade", Zone: zone(wan),
+		Interface: model.Ref[model.Interface]{ID: "wan0"}, Protocol: "any", SourceNets: []string{"10.9.0.0/24"}})
+	out := f.render(opts())
+	if !strings.Contains(out, `oifname @z_wan_000000 oifname "wan0" ip saddr { 10.9.0.0/24 } counter masquerade`) {
+		t.Errorf("the masquerade does not match wan0:\n%s", out)
+	}
+}
