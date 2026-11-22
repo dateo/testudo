@@ -483,7 +483,7 @@ func TestClusterEndToEnd(t *testing.T) {
 	write(next, "POST", "/hosts", map[string]any{"name": "after-leader-loss", "addresses": []string{"192.0.2.9"}})
 	l.start()
 	l.login()
-	eventually("the old leader caught up", 60*time.Second, func() bool { return count(l, "aliases") == 1 })
+	eventually("the old leader caught up", 60*time.Second, func() bool { return count(l, "hosts") == 1 })
 
 	// 4. Partition 2:1. The minority keeps forwarding with what it has and
 	//    turns read-only; the majority goes on.
@@ -507,7 +507,7 @@ func TestClusterEndToEnd(t *testing.T) {
 	}
 	lead = leader(majority...)
 	write(lead, "POST", "/hosts", map[string]any{"name": "majority", "addresses": []string{"192.0.2.2"}})
-	if count(alone, "aliases") != 1 {
+	if count(alone, "hosts") != 1 {
 		t.Error("the cut-off member received a change through the partition")
 	}
 
@@ -525,7 +525,7 @@ func TestClusterEndToEnd(t *testing.T) {
 	heal()
 	// It gets the cluster's model again and keeps running the override
 	// until someone has looked at it.
-	eventually("the member has the majority's change", 60*time.Second, func() bool { return count(alone, "aliases") == 2 })
+	eventually("the member has the majority's change", 60*time.Second, func() bool { return count(alone, "hosts") == 2 })
 	time.Sleep(3 * time.Second)
 	if !strings.Contains(alone.rules(), "3333") {
 		t.Error("the override was overwritten when the partition healed")
@@ -574,10 +574,10 @@ func TestClusterEndToEnd(t *testing.T) {
 	})
 	lead = leader(nodes...)
 	write(lead, "POST", "/hosts", map[string]any{"name": "after-three-way", "addresses": []string{"192.0.2.4"}})
-	want := count(lead, "aliases")
+	want := count(lead, "hosts")
 	for _, n := range nodes {
 		n := n
-		eventually(n.name+" converged", 60*time.Second, func() bool { return count(n, "aliases") == want })
+		eventually(n.name+" converged", 60*time.Second, func() bool { return count(n, "hosts") == want })
 		for _, name := range []string{"alone-n1", "alone-n2", "alone-n3", "minority"} {
 			if _, d, _ := n.call("GET", "/api/v1/hosts", nil); strings.Contains(string(d), `"`+name+`"`) {
 				t.Errorf("%s holds %s, which was refused", n.name, name)
@@ -608,8 +608,8 @@ func TestClusterEndToEnd(t *testing.T) {
 	n1.start()
 	n1.login()
 	eventually("the survivor leads alone", 40*time.Second, n1.leads)
-	if count(n1, "aliases") != want {
-		t.Errorf("after the recovery the survivor has %d aliases, had %d", count(n1, "aliases"), want)
+	if count(n1, "hosts") != want {
+		t.Errorf("after the recovery the survivor has %d hosts, had %d", count(n1, "hosts"), want)
 	}
 	write(n1, "POST", "/hosts", map[string]any{"name": "after-recovery", "addresses": []string{"192.0.2.6"}})
 }

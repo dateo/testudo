@@ -68,7 +68,7 @@ func TestEarlyDropEndToEnd(t *testing.T) {
 	connect := func(from string) bool { return connectTo(from, "7100") }
 
 	d := startDaemon(t, 18093)
-	bad := d.write("/api/v1/aliases", map[string]any{"name": "flooders", "type": "network", "entries": []string{"10.4.0.64/30", "203.0.113.0/24"}})
+	bad := d.write("/api/v1/hosts", map[string]any{"name": "flooders", "addresses": []string{"10.4.0.64/30", "203.0.113.0/24"}})
 	d.write("/api/v1/xdp-filters", map[string]any{"name": "uplink", "enabled": true, "interfaces": []string{"wan0"},
 		"aliases": []string{bad["id"].(string)}, "tcp_ports": []string{"7101"}})
 	var dropped bool
