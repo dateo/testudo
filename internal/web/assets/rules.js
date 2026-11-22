@@ -147,23 +147,7 @@ async function ruleTable(form) {
     }
     reviewChange(cs.data.id, `${what}: ${rs.length} rules`);
   }
-  // reviewChange shows a change set's diff in the sheet with Apply and
-  // Discard.
-  async function reviewChange(id, title) {
-    const plan = await api('POST', '/plan', { changesets: [id] });
-    const sh = Sheet.open({ label: title, onClose: () => {} });
-    fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: title }), el('button', { type: 'button', class: 'sheet-close', text: 'Close', onclick: () => Sheet.close() })));
-    fill(sh.body, !plan.ok ? el('p', { class: 'err', text: problem(plan, 'The model refuses the change') })
-      : (plan.data.changes || []).map(ch => el('section', { class: 'diff-one' }, el('h3', {}, `${ch.type} ${lc(S.byKind[ch.kind]?.title || ch.kind)} `, el('strong', { text: ch.name })),
-        el('table', { class: 'cfg-table' }, el('tbody', {}, diffRows(ch.before, ch.after))))));
-    fill(sh.foot,
-      plan.ok ? el('button', { type: 'button', class: 'primary', text: 'Apply', onclick: async () => {
-        const ap = await api('POST', '/apply', { changesets: [id], note: title });
-        if (!ap.ok) return toast(problem(ap, 'The change was not applied'), 'err');
-        afterWrite(ap); toast(`${title}: applied; confirm within the countdown to keep it.`); Sheet.closeNow(); ruleTable(form);
-      } }) : null,
-      el('button', { type: 'button', text: 'Discard', onclick: async () => { await api('DELETE', '/changesets/' + id); Sheet.closeNow(); } }));
-  }
+  const reviewChange = (id, title) => reviewChangeSet(id, title, () => ruleTable(form));
   // similar lists the rules of a direction that differ from r in at most
   // one part; when all differ in the same list, they can merge into r.
   const PARTS = ['source_zone', 'destination_zone', 'protocol', 'source', 'source_nets', 'destination', 'destination_nets', 'ports', 'port_aliases', 'states', 'action'];
@@ -241,6 +225,8 @@ async function ruleTable(form) {
     else if (hits === 0) flags.push(el('span', { class: 'flag warn', title: 'This rule has not matched since the counters began', text: '⚠ never matched' }));
     if (shadow) flags.push(el('span', { class: 'flag warn', title: `Rule ${shadow.name} before it matches all of this`, text: `⚠ behind ${shadow.name}` }));
     if (nat) flags.push(pill('nat_rule', nat.id, 'NAT ' + nat.name));
+    // A rule of a policy set: the set is where it is changed.
+    if (r.made_with?.kind === 'policy_set_instance') flags.push(pill('policy_set_instance', r.made_with.id, 'set ' + (r.labels?.policy_set || '')));
     const row = el('tr', { class: 'rule-row' + (r.enabled ? '' : ' off'), 'data-id': r.id, draggable: writable ? 'true' : 'false' },
       el('td', { class: 'grip', title: writable ? 'Drag to move' : 'You may not change the order' }, writable ? [
         el('input', { type: 'checkbox', class: 'rule-pick', 'aria-label': `Select ${r.name}`, checked: picked.has(r.id),
@@ -617,13 +603,4 @@ async function convertPorts(rule, done) {
   toast(`${rule.name} uses the service ${name} now; confirm within the countdown to keep it.`);
   Sheet.closeNow();
   done?.();
-}
-
-// diffRows lists the fields an object changes, before and after.
-function diffRows(before, after) {
-  const fmt = v => v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
-  const skip = new Set(['version', 'updated_at', 'updated_by', 'created_at', 'created_by']);
-  const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].filter(k => !skip.has(k));
-  return keys.filter(k => fmt(before?.[k]) !== fmt(after?.[k])).map(k => el('tr', {}, el('th', { text: k }),
-    el('td', { class: 'mono diff-old', text: fmt(before?.[k]) }), el('td', { class: 'mono diff-new', text: fmt(after?.[k]) })));
 }

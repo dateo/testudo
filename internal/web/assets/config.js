@@ -91,7 +91,7 @@ function toast(msg, kind = '') {
 // LABEL is the name of its tab there. A section that also has a live view
 // keeps it as its "Running state" tab.
 const PANE = {
-  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', host: 'objects', host_group: 'objects', alias: 'objects',
+  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', policy_set: 'firewall', policy_set_instance: 'firewall', host: 'objects', host_group: 'objects', alias: 'objects',
   service: 'svccat', service_group: 'svccat',
   ips_policy: 'ips', ips_rule_source: 'ips', app_rule: 'ips', xdp_filter: 'ips', intel_source: 'intel',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
@@ -106,7 +106,7 @@ const PANE = {
   dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services',
 };
 const LABEL = {
-  filter_rule: 'Filter rules', zone: 'Zones', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop',
+  filter_rule: 'Filter rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
@@ -412,6 +412,60 @@ function spark(values) {
   return v.map(x => bars[Math.min(7, Math.floor((x / max) * 7))]).join('');
 }
 
+// reviewChangeSet shows a change set's diff in the side sheet with Apply
+// and Discard; done runs after it was applied.
+async function reviewChangeSet(id, title, done) {
+  const plan = await api('POST', '/plan', { changesets: [id] });
+  const sh = Sheet.open({ label: title, onClose: () => {} });
+  fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: title }), el('button', { type: 'button', class: 'sheet-close', text: 'Close', onclick: () => Sheet.close() })));
+  fill(sh.body, !plan.ok ? el('p', { class: 'err', text: problem(plan, 'The model refuses the change') })
+    : (plan.data.changes || []).map(ch => el('section', { class: 'diff-one' }, el('h3', {}, `${ch.type} ${lc(S.byKind[ch.kind]?.title || ch.kind)} `, el('strong', { text: ch.name })),
+      el('table', { class: 'cfg-table' }, el('tbody', {}, diffRows(ch.before, ch.after))))));
+  fill(sh.foot,
+    plan.ok ? el('button', { type: 'button', class: 'primary', text: 'Apply', onclick: async () => {
+      const ap = await api('POST', '/apply', { changesets: [id], note: title });
+      if (!ap.ok) return toast(problem(ap, 'The change was not applied'), 'err');
+      afterWrite(ap); toast(`${title}: applied; confirm within the countdown to keep it.`); Sheet.closeNow(); done?.();
+    } }) : null,
+    el('button', { type: 'button', text: 'Discard', onclick: async () => { await api('DELETE', '/changesets/' + id); Sheet.closeNow(); } }));
+}
+
+// diffRows lists the fields an object changes, before and after.
+function diffRows(before, after) {
+  const fmt = v => v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  const skip = new Set(['version', 'updated_at', 'updated_by', 'created_at', 'created_by']);
+  const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].filter(k => !skip.has(k));
+  return keys.filter(k => fmt(before?.[k]) !== fmt(after?.[k])).map(k => el('tr', {}, el('th', { text: k }),
+    el('td', { class: 'mono diff-old', text: fmt(before?.[k]) }), el('td', { class: 'mono diff-new', text: fmt(after?.[k]) })));
+}
+
+// ---- policy sets: their instances' rules follow them ---------------------
+
+// syncPolicy asks for the changes that bring the rules of a policy set's
+// instances (or one instance's) in line and shows them to review.
+async function syncPolicy(plural, obj, done) {
+  // A change that waits for confirmation holds every other write: the
+  // rules follow once it is settled.
+  const pending = await api('GET', '/apply');
+  if (pending.data?.pending) {
+    toast(`Confirm the change in the bar above; the rules of ${obj.name} follow then.`);
+    document.addEventListener('testudo:settled', () => syncPolicy(plural, obj, done), { once: true });
+    return;
+  }
+  const res = await api('POST', `/${plural}/${obj.id}/sync`);
+  if (!res.ok) return toast(problem(res, `The rules of ${obj.name} could not be worked out`), 'err');
+  if (!res.data.changeset) return toast(`The rules of ${obj.name} are as the set says.`);
+  const per = (res.data.instances || []).map(i => `${i.name}: +${i.created} ~${i.updated} -${i.deleted}`).join('; ');
+  reviewChangeSet(res.data.changeset, `Rules of ${obj.name} (${per})`, done);
+}
+
+// AFTER_SAVE runs after an object of a kind was saved: a policy set or an
+// instance brings its rules along.
+const AFTER_SAVE = {
+  policy_set: (saved, done) => syncPolicy('policy-sets', saved, done),
+  policy_set_instance: (saved, done) => syncPolicy('policy-set-instances', saved, done),
+};
+
 // ---- what changing a host, service or group does ----------------------
 
 const OBJECT_KINDS = new Set(['host', 'host_group', 'service', 'service_group']);
@@ -678,6 +732,19 @@ async function listView(form) {
       step: d => { const n = t.next(id, d); if (n) openPanel(n.id); } });
     await editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => listView(form) });
     if (then === 'delete') sh.foot.querySelector('button.danger')?.click();
+    // A policy set and its placements bring their rules along on demand,
+    // and a placement can let go of its set.
+    if (writable && form.kind === 'policy_set') {
+      sh.foot.append(el('button', { type: 'button', text: 'Sync every placement', onclick: () => syncPolicy('policy-sets', res.data, () => listView(form)) }));
+    }
+    if (writable && form.kind === 'policy_set_instance') {
+      sh.foot.append(el('button', { type: 'button', text: 'Sync its rules', onclick: () => syncPolicy('policy-set-instances', res.data, () => listView(form)) }),
+        el('button', { type: 'button', text: 'Detach', title: 'Keep its rules as ordinary rules and remove the placement', onclick: async () => {
+          const d = await api('POST', `/policy-set-instances/${res.data.id}/detach`);
+          if (!d.ok) return toast(problem(d, `${res.data.name} could not be detached`), 'err');
+          reviewChangeSet(d.data.changeset, `Detach ${res.data.name}`, () => listView(form));
+        } }));
+    }
   }
   S.list = { plural: form.plural, open: openPanel, el: layout, shows: t.shows };
   // Live columns follow the snapshot, at most every two seconds.
@@ -1013,7 +1080,8 @@ async function save(form, obj, body, ui, version) {
     ? await api('PUT', `/${form.plural}/${obj.id}${q}`, body, { 'If-Match': `"${version ?? obj.version}"` })
     : await api('POST', `/${form.plural}${q}`, body);
   fill(ui.status, );
-  if (r.ok) { afterWrite(r); return r.status === 202 ? { ...body, id: body.id } : r.data; }
+  // 202: put into a change set, not applied (staged).
+  if (r.ok) { afterWrite(r); return r.status === 202 ? { ...body, id: body.id, staged: true } : r.data; }
   const p = r.data || {};
   if (p.error === 'invalid') ui.status.append(...ui.form.mark(p.fields).map(m => el('p', { class: 'err', text: m })));
   else if (p.error === 'inconsistent') ui.status.append(...ui.form.mark(p.problems.map(x => ({ field: x.field, message: x.message }))).map(m => el('p', { class: 'err', text: m })));
@@ -1053,7 +1121,12 @@ async function editView(form, obj, origins, opts = {}) {
   let dirty = false;
   if (sh) S.dirty = () => dirty;
   const ui = { form: f, status, reload: cur => editView(form, cur, null, opts),
-    done: () => { dirty = false; if (opts.reload) opts.reload(); else location.hash = '#/' + form.plural; },
+    done: saved => {
+      dirty = false;
+      if (opts.reload) opts.reload(); else location.hash = '#/' + form.plural;
+      // What comes along with the object (a policy set's rules).
+      if (saved?.id && !saved.staged && AFTER_SAVE[form.kind]) AFTER_SAVE[form.kind](saved, opts.reload);
+    },
     removed: () => { dirty = false; if (opts.close) { (opts.closeNow || opts.close)(); opts.reload(); } else location.hash = '#/' + form.plural; } };
   const extra = el('div', { class: 'cfg-extra' });
   // Values a helper sets that the form has no editable field for.

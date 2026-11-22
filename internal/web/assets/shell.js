@@ -192,6 +192,9 @@
         if (r.ok) p = (await r.json()).pending;
       } catch { /* offline for a moment */ }
       if (!p) {
+        // A change that waited is settled (confirmed or rolled back):
+        // what was held for it may go on.
+        if (!bar.hidden) document.dispatchEvent(new CustomEvent('testudo:settled'));
         bar.hidden = true;
         clearInterval(ticker);
         ticker = null;
