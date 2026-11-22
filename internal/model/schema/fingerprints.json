@@ -57,7 +57,7 @@
     "vrf": "4e16f5f92c22e15a9ad3eac4db9ce1485f1cc8cd4b03ccc83b497b89b722ae5c",
     "wg_peer": "1637b018d29081dd5e9837c5346cc78a2c54831b07a261662862060d1ea4ad5a",
     "wg_tunnel": "dae2b0d62180296ec671ebeb8fdcdb27a9d9f019d2b826f8221c4ae274cb0578",
-    "xdp_filter": "0dd4af33c5bfecc15d459212c2f9eb605a44aa79cdc9692e8192c8996ce93e7f",
+    "xdp_filter": "ce6fc1a34de388119a4201881049c10dd5342249ee138ebab720c300cbd6c558",
     "zone": "099ddca539a3563bdaaaa6dbf2a4d8bd450daf4a2146596ba3c41c097fd3cc34"
   },
   "schema_version": 1

@@ -8123,8 +8123,50 @@
           "ref": "alias",
           "order": 30,
           "help": "Aliases of addresses and networks: lists and intel selections and URL tables",
-          "required": true,
           "list": true
+        },
+        {
+          "name": "tcp_ports",
+          "label": "TCP ports",
+          "type": "string",
+          "widget": "list",
+          "order": 40,
+          "help": "Packets to these destination ports are dropped; only ports nothing behind the interfaces uses",
+          "list": true,
+          "rules": [
+            "portrange"
+          ]
+        },
+        {
+          "name": "udp_ports",
+          "label": "UDP ports",
+          "type": "string",
+          "widget": "list",
+          "order": 50,
+          "help": "Packets to these destination ports are dropped",
+          "list": true,
+          "rules": [
+            "portrange"
+          ]
+        },
+        {
+          "name": "udp_source_ports",
+          "label": "UDP source ports",
+          "type": "string",
+          "widget": "list",
+          "order": 60,
+          "help": "Packets from these ports are dropped: reflection floods such as 11211 (memcached) or 19 (chargen); never 53 or 123 if the node or its clients ask DNS or NTP servers outside",
+          "list": true,
+          "rules": [
+            "portrange"
+          ]
+        },
+        {
+          "name": "syn_rate",
+          "label": "Connection attempts per second",
+          "type": "integer",
+          "order": 70,
+          "help": "TCP connection attempts one source (an IPv4 address or an IPv6 /64) may make a second; more are dropped until the next second; empty is no limit"
         },
         {
           "name": "scope",

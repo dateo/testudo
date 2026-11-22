@@ -1102,7 +1102,12 @@ type XDPFilter struct {
 	Enabled    bool         `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
 	Interfaces []string     `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=16,dive,ifname" ui:"label=Interfaces,widget=list,order=10,help=Usually the uplinks"`
 	Mode       string       `json:"mode,omitempty" yaml:"mode,omitempty" validate:"omitempty,oneof=native generic" ui:"label=Mode,widget=select,order=20,help=native: in the driver; generic: after it on any device; empty tries native first"`
-	Aliases    []Ref[Alias] `json:"aliases" yaml:"aliases" validate:"required,min=1,max=32" ui:"label=Drop from,widget=ref-picker,ref=alias,order=30,help=Aliases of addresses and networks: lists and intel selections and URL tables"`
+	Aliases    []Ref[Alias] `json:"aliases" yaml:"aliases" validate:"max=32" ui:"label=Drop from,widget=ref-picker,ref=alias,order=30,help=Aliases of addresses and networks: lists and intel selections and URL tables"`
+	TCPPorts   []string     `json:"tcp_ports,omitempty" yaml:"tcp_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=TCP ports,widget=list,order=40,help=Packets to these destination ports are dropped; only ports nothing behind the interfaces uses"`
+	UDPPorts   []string     `json:"udp_ports,omitempty" yaml:"udp_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=UDP ports,widget=list,order=50,help=Packets to these destination ports are dropped"`
+	// UDPSourcePorts are the services reflection floods come from.
+	UDPSourcePorts []string `json:"udp_source_ports,omitempty" yaml:"udp_source_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=UDP source ports,widget=list,order=60,help=Packets from these ports are dropped: reflection floods such as 11211 (memcached) or 19 (chargen); never 53 or 123 if the node or its clients ask DNS or NTP servers outside"`
+	SYNRate        int      `json:"syn_rate,omitempty" yaml:"syn_rate,omitempty" validate:"min=0,max=1000000" ui:"label=Connection attempts per second,order=70,help=TCP connection attempts one source (an IPv4 address or an IPv6 /64) may make a second; more are dropped until the next second; empty is no limit"`
 }
 
 func (XDPFilter) Kind() Kind { return KindXDPFilter }

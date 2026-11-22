@@ -10390,7 +10390,6 @@
               "x-ref": "alias"
             },
             "maxItems": 32,
-            "minItems": 1,
             "title": "Drop from",
             "type": "array"
           },
@@ -10497,6 +10496,49 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "syn_rate": {
+            "description": "TCP connection attempts one source (an IPv4 address or an IPv6 /64) may make a second; more are dropped until the next second; empty is no limit",
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Connection attempts per second",
+            "type": "integer"
+          },
+          "tcp_ports": {
+            "description": "Packets to these destination ports are dropped; only ports nothing behind the interfaces uses",
+            "items": {
+              "description": "port or port range, 1-65535",
+              "pattern": "^[0-9]{1,5}(-[0-9]{1,5})?$",
+              "type": "string",
+              "x-rule": "portrange"
+            },
+            "maxItems": 64,
+            "title": "TCP ports",
+            "type": "array"
+          },
+          "udp_ports": {
+            "description": "Packets to these destination ports are dropped",
+            "items": {
+              "description": "port or port range, 1-65535",
+              "pattern": "^[0-9]{1,5}(-[0-9]{1,5})?$",
+              "type": "string",
+              "x-rule": "portrange"
+            },
+            "maxItems": 64,
+            "title": "UDP ports",
+            "type": "array"
+          },
+          "udp_source_ports": {
+            "description": "Packets from these ports are dropped: reflection floods such as 11211 (memcached) or 19 (chargen); never 53 or 123 if the node or its clients ask DNS or NTP servers outside",
+            "items": {
+              "description": "port or port range, 1-65535",
+              "pattern": "^[0-9]{1,5}(-[0-9]{1,5})?$",
+              "type": "string",
+              "x-rule": "portrange"
+            },
+            "maxItems": 64,
+            "title": "UDP source ports",
+            "type": "array"
+          },
           "updated_at": {
             "format": "date-time",
             "readOnly": true,
@@ -10516,7 +10558,6 @@
           }
         },
         "required": [
-          "aliases",
           "id",
           "interfaces",
           "name",
