@@ -2035,15 +2035,9 @@
     return v.map(x => bars[Math.min(bars.length - 1, Math.floor((x / max) * (bars.length - 1)))]).join('');
   }
 
-  // wgDriftBadge renders the live-vs-netplan drift indicator for a peer.
-  function wgDriftBadge(drift) {
-    switch (drift) {
-      case 'not-persistent': return ' <span class="status-pill warn" title="live in kernel but not in netplan - lost on next apply/reboot">not persistent</span>';
-      case 'config-only':    return ' <span class="status-pill off" title="declared in netplan but not up on the device">config only</span>';
-      case 'config-mismatch':return ' <span class="status-pill warn" title="AllowedIPs differ live vs netplan">config drift</span>';
-      default: return '';
-    }
-  }
+  // What a peer's live state says against netplan.
+  const WG_DRIFT = { 'not-persistent': 'not in netplan, lost on the next apply', 'config-only': 'in netplan, not up',
+    'config-mismatch': 'allowed addresses differ from netplan' };
 
   function wgSevClass(sev) {
     if (sev === 'CRITICAL' || sev === 'ERROR') return 'off';
@@ -2138,79 +2132,61 @@
     }).join('');
   }
 
+  // WireGuard: a line per tunnel, then one table of every peer, the
+  // worst handshake first, updated in place.
   function renderWireGuard(devices) {
     const el = document.getElementById('wg-body');
     const devs = devices || [];
     renderWGStats(devs);
-    if (!el) return;
-    if (!devs.length) {
-      el.innerHTML = '<p class="muted">no WireGuard devices found (reading state needs CAP_NET_ADMIN; a tunnel may still be up)</p>';
-      return;
+    if (!el || typeof dataTable !== 'function') return;
+    if (!el.querySelector('.wg-devs')) {
+      el.replaceChildren();
+      const lines = document.createElement('div');
+      lines.className = 'wg-devs';
+      el.append(lines);
     }
-    // Preserve each table's horizontal/vertical scroll across re-renders:
-    // capture by device name, rebuild, then restore.
-    const scrollPos = {};
-    el.querySelectorAll('.wg-table-wrap[data-dev]').forEach(w => {
-      scrollPos[w.dataset.dev] = { x: w.scrollLeft, y: w.scrollTop };
-    });
-    el.innerHTML = devs.map(d => {
-      const linkPill = d.up
-        ? '<span class="status-pill ' + (d.running ? 'on' : 'warn') + '">' + (d.running ? 'UP' : 'UP (no carrier)') + '</span>'
-        : '<span class="status-pill off">DOWN</span>';
-      // Device health pill from tx/rx-error health (+ link state).
-      const devHealth = d.health || 'OK';
-      const healthPill = '<span class="status-pill ' + wgSevClass(devHealth) + '" title="device health from tx/rx errors + link state">'
-        + escape(devHealth) + '</span>';
-      const errTot = (d.rx_errors || 0) + (d.tx_errors || 0);
-      const dropTot = (d.rx_dropped || 0) + (d.tx_dropped || 0);
-      const growing = (d.err_delta || 0) > 0 ? ' <span class="loss-warn">▲+' + d.err_delta + '</span>' : '';
-      const errBadge = errTot > 0 ? ' · <span class="' + (d.err_delta > 0 ? 'loss-warn' : 'muted') + '">err ' + errTot + growing + '</span>' : '';
-      const dropGrow = (d.drop_delta || 0) > 0 ? ' <span class="warn">▲+' + d.drop_delta + '</span>' : '';
-      const dropBadge = dropTot > 0 ? ' · <span class="muted">drop ' + dropTot + dropGrow + '</span>' : '';
-      // Netplan reconciliation for the device header.
-      const npPill = !d.netplan_known
-        ? ' <span class="status-pill muted" title="not found in a parsed netplan file">no netplan</span>'
-        : (d.drift_count > 0
-            ? ' <span class="status-pill warn" title="peers whose live state differs from netplan">drift ' + d.drift_count + '</span>'
-            : ' <span class="status-pill on" title="live matches netplan">in sync</span>');
-      const cfgAddr = d.configured_address ? ' · cfg ' + escape(d.configured_address) : '';
-      const label = d.label ? '<b>' + escape(d.label) + '</b> <code class="muted">' + escape(d.name) + '</code>' : 'wg <b>' + escape(d.name) + '</b>';
-      const mtu = d.mtu ? ' · mtu ' + d.mtu : '';
-      const txq = d.txqlen ? '/txq ' + d.txqlen : '';
-      const head = '<h3 class="wg-dev-head">' + label + ' ' + linkPill + ' ' + healthPill + npPill
-        + ' · listen :' + d.listen_port + cfgAddr + mtu + txq + ' · ' + (d.peers || []).length + ' peers'
-        + ' · rx ' + fmtBytes(d.rx_bytes) + ' / tx ' + fmtBytes(d.tx_bytes)
-        + errBadge + dropBadge + '</h3>';
-      const rows = (d.peers || []).map(p => {
-        const hs = '<span class="status-pill ' + wgSevClass(p.severity) + '">' + escape(p.handshake) + '</span>';
-        const health = p.health || p.severity || 'OK';
-        const healthCell = '<span class="status-pill ' + wgSevClass(health) + '" title="worst of handshake + device tx/rx-error health">' + escape(health) + '</span>';
-        const allowed = (p.allowed_ips || []).join(', ');
-        // Name primary, key on hover.
-        const nameCell = p.name
-          ? '<b title="' + escape(p.public_key) + '">' + escape(p.name) + '</b> <code class="muted">' + escape(p.short) + '</code>'
-          : '<code title="' + escape(p.public_key) + '">' + escape(p.short) + '</code>';
-        const drift = wgDriftBadge(p.drift);
-        return '<tr>'
-          + '<td>' + nameCell + '</td>'
-          + '<td>' + healthCell + drift + '</td>'
-          + '<td>' + escape(p.endpoint || '-') + '</td>'
-          + '<td>' + hs + '</td>'
-          + '<td><code>' + escape(allowed || '-') + '</code></td>'
-          + '<td>' + fmtBytes(p.rx_bytes) + '</td>'
-          + '<td>' + fmtBytes(p.tx_bytes) + '</td>'
-          + '<td class="wg-spark">' + wgSpark(p.tx_history) + '</td>'
-          + '</tr>';
-      }).join('') || '<tr><td colspan="8" class="muted">no peers configured</td></tr>';
-      return head + '<div class="table-wrap wg-table-wrap" data-dev="' + escape(d.name) + '"><table>'
-        + '<thead><tr><th>Peer</th><th>Health</th><th>Endpoint</th><th>Handshake</th><th>Allowed IPs</th><th>RX</th><th>TX</th><th>TX bps</th></tr></thead>'
-        + '<tbody>' + rows + '</tbody></table></div>';
-    }).join('');
-    // Restore scroll positions captured before the rebuild.
-    el.querySelectorAll('.wg-table-wrap[data-dev]').forEach(w => {
-      const pos = scrollPos[w.dataset.dev];
-      if (pos) { w.scrollLeft = pos.x; w.scrollTop = pos.y; }
-    });
+    const line = d => {
+      const p = document.createElement('p');
+      p.className = 'wg-dev-head';
+      const b = document.createElement('b');
+      b.textContent = d.label || d.name;
+      const bits = [':' + d.listen_port, d.configured_address, (d.peers || []).length + ' peers',
+        'received ' + TQ.bytes(d.rx_bytes || 0), 'sent ' + TQ.bytes(d.tx_bytes || 0)];
+      const err = (d.rx_errors || 0) + (d.tx_errors || 0);
+      if (err) bits.push(err + ' errors' + ((d.err_delta || 0) > 0 ? ', ' + d.err_delta + ' new' : ''));
+      p.append(b, ' ', stateCell(!d.up ? 'down' : d.running ? 'up' : 'up, no carrier', !d.up ? 'off' : d.running ? 'on' : 'warn'), ' ',
+        stateCell((d.health || 'OK').toLowerCase(), wgSevClass(d.health || 'OK')), ' ',
+        stateCell(!d.netplan_known ? 'not in netplan' : d.drift_count > 0 ? d.drift_count + ' peers differ from netplan' : 'matches netplan',
+          !d.netplan_known ? '' : d.drift_count > 0 ? 'warn' : 'on'),
+        ' ', document.createTextNode(bits.filter(Boolean).join(', ')));
+      return p;
+    };
+    el.querySelector('.wg-devs').replaceChildren(...(devs.length ? devs.map(line)
+      : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No WireGuard devices found. Reading them needs CAP_NET_ADMIN; a tunnel may still be up.' })]));
+    let t = liveTables['wg-peers'];
+    if (!t) {
+      t = liveTables['wg-peers'] = dataTable({
+        id: 'wg-peers', live: true, rowKey: p => p.dev + ' ' + p.public_key,
+        sort: [{ id: 'severity', desc: true }, { id: 'name', desc: false }], facets: ['dev', 'severity'],
+        empty: { text: 'No peers configured.' },
+        columns: [
+          { key: 'name', label: 'Peer', type: 'exact', value: p => p.name || p.short },
+          { key: 'dev', label: 'Tunnel', type: 'exact', aliases: ['tunnel'] },
+          { key: 'severity', label: 'Handshake', type: 'exact', sortValue: p => SEV_RANK[p.severity] || 0,
+            text: p => p.handshake, cell: p => stateCell(p.handshake, wgSevClass(p.severity)) },
+          { key: 'health', label: 'Health', type: 'exact', value: p => (p.health || p.severity || 'OK').toLowerCase(),
+            cell: p => stateCell((p.health || p.severity || 'OK').toLowerCase() + (WG_DRIFT[p.drift] ? ', ' + WG_DRIFT[p.drift] : ''), wgSevClass(p.health || p.severity || 'OK')) },
+          { key: 'endpoint', label: 'Endpoint', type: 'address', copy: true },
+          { key: 'allowed_ips', label: 'Allowed addresses', type: 'address', aliases: ['allowed', 'addr'], truncate: 48 },
+          { key: 'rx_bytes', label: 'Received', type: 'bytes' },
+          { key: 'tx_bytes', label: 'Sent', type: 'bytes' },
+          { key: 'trend', label: 'Sending', value: p => wgSpark(p.tx_history), filter: false },
+          { key: 'public_key', label: 'Public key', type: 'exact', mono: true, truncate: 16, copy: true, hidden: true },
+        ],
+      });
+      el.append(t.el);
+    }
+    t.set(devs.flatMap(d => (d.peers || []).map(p => ({ ...p, dev: d.label || d.name }))));
   }
 
   function renderConntrack(ct, allowWrite) {
