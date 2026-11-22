@@ -83,9 +83,9 @@ func TestDropOnARealKernel(t *testing.T) {
 	}
 
 	f := &Filter{}
-	defer f.Sync(nil, nil)
+	defer f.Sync(nil, nil, Rules{})
 	nets := []netip.Prefix{netip.MustParsePrefix("10.3.0.64/30"), netip.MustParsePrefix("fd03::66/128"), netip.MustParsePrefix("198.51.100.0/24")}
-	if err := f.Sync([]Iface{{Name: "wan0"}}, nets); err != nil {
+	if err := f.Sync([]Iface{{Name: "wan0"}}, nets, Rules{}); err != nil {
 		t.Fatal(err)
 	}
 	st := f.Status()
@@ -104,7 +104,7 @@ func TestDropOnARealKernel(t *testing.T) {
 		t.Errorf("no drops counted: %+v", st)
 	}
 	// Off the list: passes again.
-	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nets[1:]))
+	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nets[1:], Rules{}))
 	if !connect("10.3.0.66", "10.3.0.1") {
 		t.Error("a network taken off the list is still dropped")
 	}
@@ -112,7 +112,7 @@ func TestDropOnARealKernel(t *testing.T) {
 		t.Errorf("lists %v", got)
 	}
 	// Released: everything passes.
-	testnet.Must(t, f.Sync(nil, nil))
+	testnet.Must(t, f.Sync(nil, nil, Rules{}))
 	if !connect("fd03::66", "fd03::1") {
 		t.Error("the program stayed after the filter was released")
 	}
@@ -139,15 +139,141 @@ func TestListsAtScale(t *testing.T) {
 		return out
 	}
 	f := &Filter{}
-	defer f.Sync(nil, nil)
+	defer f.Sync(nil, nil, Rules{})
 	start := time.Now()
-	testnet.Must(t, f.Sync([]Iface{{Name: "xs0", Mode: "generic"}}, nets(0)))
+	testnet.Must(t, f.Sync([]Iface{{Name: "xs0", Mode: "generic"}}, nets(0), Rules{}))
 	loaded := time.Since(start)
 	start = time.Now()
-	testnet.Must(t, f.Sync([]Iface{{Name: "xs0", Mode: "generic"}}, nets(n/10)))
+	testnet.Must(t, f.Sync([]Iface{{Name: "xs0", Mode: "generic"}}, nets(n/10), Rules{}))
 	changed := time.Since(start)
 	t.Logf("%d networks: loaded in %v; a tenth replaced in %v", n, loaded, changed)
 	if st := f.Status(); st.Networks != n {
 		t.Errorf("status %+v", st)
+	}
+}
+
+func TestParsePort(t *testing.T) {
+	for in, want := range map[string]string{"tcp/23": "tcp/23", "udp/1900-1910": "udp/1900-1910", "udp/5-5": "udp/5"} {
+		if r, err := ParsePort(in); err != nil || r.String() != want {
+			t.Errorf("%s: %v %v", in, r, err)
+		}
+	}
+	for _, in := range []string{"23", "icmp/1", "tcp/0", "tcp/70000", "tcp/9-3", "tcp/x"} {
+		if _, err := ParsePort(in); err == nil {
+			t.Errorf("%s accepted", in)
+		}
+	}
+}
+
+// TestPortsAndSYNRateOnARealKernel: packets to a listed destination port
+// and from a listed source port are dropped, others pass; a source that
+// tries more connections a second than the rate loses the rest of that
+// second while another source connects; the counters say why.
+func TestPortsAndSYNRateOnARealKernel(t *testing.T) {
+	if testnet.Isolate(t) {
+		return
+	}
+	peer := testnet.NewNS(t, "peer")
+	testnet.Veth(t, "wan0", peer, "eth0")
+	testnet.Must(t, testnet.Addr("wan0", "10.4.0.1/24"))
+	testnet.Must(t, testnet.Addr("wan0", "fd04::1/64"))
+	testnet.Must(t, testnet.Sysctl("net/ipv6/conf/wan0/accept_dad", "0"))
+	testnet.Must(t, peer.Do(func() error {
+		testnet.Sysctl("net/ipv6/conf/eth0/accept_dad", "0")
+		for _, a := range []string{"10.4.0.2/24", "10.4.0.3/24", "fd04::2/64", "fd04::3/64"} {
+			if err := testnet.Addr("eth0", a); err != nil {
+				return err
+			}
+		}
+		return nil
+	}))
+	for _, a := range []string{"10.4.0.1:7000", "10.4.0.1:7001", "[fd04::1]:7000"} {
+		ln, err := net.Listen("tcp", a)
+		testnet.Must(t, err)
+		defer ln.Close()
+		go func() {
+			for {
+				c, err := ln.Accept()
+				if err != nil {
+					return
+				}
+				c.Close()
+			}
+		}()
+	}
+	udp, err := net.ListenPacket("udp", "10.4.0.1:7002")
+	testnet.Must(t, err)
+	defer udp.Close()
+	connect := func(from, to string) bool {
+		ok := false
+		peer.Do(func() error {
+			d := net.Dialer{Timeout: 250 * time.Millisecond, LocalAddr: &net.TCPAddr{IP: net.ParseIP(from)}}
+			if c, err := d.Dial("tcp", to); err == nil {
+				c.Close()
+				ok = true
+			}
+			return nil
+		})
+		return ok
+	}
+	// sendUDP reports whether a datagram from the source port arrives.
+	sendUDP := func(srcPort int) bool {
+		peer.Do(func() error {
+			c, err := net.DialUDP("udp", &net.UDPAddr{IP: net.ParseIP("10.4.0.2"), Port: srcPort}, &net.UDPAddr{IP: net.ParseIP("10.4.0.1"), Port: 7002})
+			if err != nil {
+				return nil
+			}
+			defer c.Close()
+			c.Write([]byte("x"))
+			return nil
+		})
+		buf := make([]byte, 16)
+		udp.SetReadDeadline(time.Now().Add(400 * time.Millisecond))
+		_, from, err := udp.ReadFrom(buf)
+		return err == nil && from.(*net.UDPAddr).Port == srcPort
+	}
+	time.Sleep(300 * time.Millisecond) // IPv6 addresses settle
+
+	f := &Filter{}
+	defer f.Sync(nil, nil, Rules{})
+	rules := Rules{Ports: []PortRange{{"tcp", 7001, 7001}}, SourcePorts: []PortRange{{"udp", 11211, 11211}}}
+	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nil, rules))
+	if !connect("10.4.0.2", "10.4.0.1:7000") || connect("10.4.0.2", "10.4.0.1:7001") {
+		t.Error("destination port: 7000 should connect and 7001 not")
+	}
+	if !sendUDP(40000) || sendUDP(11211) {
+		t.Error("source port: 40000 should arrive and 11211 not")
+	}
+
+	// Three attempts a second per source.
+	rules.SYNRate = 3
+	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nil, rules))
+	for _, src := range []struct{ from, to string }{{"10.4.0.2", "10.4.0.1:7000"}, {"fd04::2", "[fd04::1]:7000"}} {
+		time.Sleep(1100 * time.Millisecond) // a fresh window
+		n := 0
+		for i := 0; i < 5; i++ {
+			if connect(src.from, src.to) {
+				n++
+			}
+		}
+		if n != 3 {
+			t.Errorf("%s: %d of 5 attempts connected in a second, want 3", src.from, n)
+		}
+	}
+	if !connect("10.4.0.3", "10.4.0.1:7000") {
+		t.Error("another source was held back by the first one's rate")
+	}
+	time.Sleep(1100 * time.Millisecond)
+	if !connect("10.4.0.2", "10.4.0.1:7000") {
+		t.Error("the source is still held back in the next second")
+	}
+	st := f.Status()
+	if st.Drops["ports"] < 2 || st.Drops["syn"] < 4 || st.Drops["lists"] != 0 || st.SYNRate != 3 || st.Ports != 2 {
+		t.Errorf("status %+v", st)
+	}
+	// Taken off: the port connects again.
+	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nil, Rules{}))
+	if !connect("10.4.0.2", "10.4.0.1:7001") {
+		t.Error("a port taken off the list is still dropped")
 	}
 }
