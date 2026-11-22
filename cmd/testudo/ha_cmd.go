@@ -19,10 +19,15 @@ import (
 
 // cmdHA handles `testudo ha fence`, which keepalived runs every two seconds
 // on a fenced HA pair: it exits 0 while this node may hold the virtual
-// addresses and 1 (saying why) when it may not.
+// addresses and 1 (saying why) when it may not; and `testudo ha stonith`,
+// which keepalived runs when the node becomes active: the running daemon
+// powers the partner off if it does not answer.
 func cmdHA(args []string) error {
+	if len(args) > 0 && args[0] == "stonith" {
+		return haStonith(args[1:])
+	}
 	if len(args) == 0 || args[0] != "fence" {
-		return errors.New("usage: testudo ha fence [--witness ADDR]... [--cluster] [--storage DIR]")
+		return errors.New("usage: testudo ha fence [--witness ADDR]... [--cluster] [--storage DIR] | testudo ha stonith [--storage DIR]")
 	}
 	cfg := config.Default()
 	fs := flag.NewFlagSet("ha fence", flag.ExitOnError)
@@ -36,6 +41,28 @@ func cmdHA(args []string) error {
 		fmt.Fprintln(os.Stderr, "fence: "+err.Error())
 		os.Exit(1)
 	}
+	return nil
+}
+
+func haStonith(args []string) error {
+	cfg := config.Default()
+	fs := flag.NewFlagSet("ha stonith", flag.ExitOnError)
+	storageDir := fs.String("storage", cfg.StorageDir, "storage directory")
+	_ = fs.Parse(args)
+	c, err := dialControl(*storageDir)
+	if err != nil {
+		return err
+	}
+	// Confirming a power-off can take a minute, asking the partner a few
+	// seconds.
+	c.hc.Timeout = 3 * time.Minute
+	var out struct {
+		Result string `json:"result"`
+	}
+	if err := c.call("POST", "/api/v1/ha/stonith", nil, 0, &out); err != nil {
+		return fmt.Errorf("stonith: %w", err)
+	}
+	fmt.Println(out.Result)
 	return nil
 }
 
