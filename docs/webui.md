@@ -50,39 +50,38 @@ The console is the TUI's sibling and looks like it. The rules, all in
 
 ## Where each object lives
 
-The navigation is by task. Every kind of the model has exactly one page;
-the pages with live views come first in their group.
+Every change is applied live, so each thing has one place, and that
+place shows what the thing is set to do and what it does now. There are
+no Running state tabs: an object's row and detail carry its live state;
+the kernel's raw view is under System → Diagnostics.
 
 | Group | Page | Kinds and views |
 | --- | --- | --- |
-| Monitor | Dashboard | grade, KPI tiles |
-| | Topology | zones, interfaces, sites, tunnels (live) |
-| | Flows · Devices · Talkers · Alerts · History · Health · Probes · TCPDump | live views |
-| Policy & objects | Firewall | `firewall_policy`, `filter_rule` (rule table by zones), `zone` |
+| Monitor | Dashboard | attention, status tiles, charts |
+| | Logs | a tab per category: traffic (logged packets), authentication and access, configuration and audit |
+| | Connections | the connection table, with flush |
+| | Devices · Flows · Talkers · Alerts · Topology | live views |
+| | Routes · Neighbours | the kernel's routing and neighbour tables |
+| | Probes · Captures · Replay | probe targets, packet captures, recorded sessions |
+| Policy | Firewall | `filter_rule` (the rule table, with how the firewall runs in its header), `zone`, `firewall_policy` (Defaults) |
 | | NAT | `nat_rule` |
-| | Objects | `alias` |
-| | IPS | `ips_policy`, `ips_rule_source`, `app_rule` |
-| | Early drop | `xdp_filter` |
-| Threat intel & services | Intelligence | `intel_source`, catalogue and lookup |
-| | Services | the service catalogue (built in, read-only) |
-| | DNS filtering | `dns_resolver` (its filtering) |
-| Network | Interfaces | `interface`, `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client` |
-| | Routing | `route`, `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy` |
-| | DHCP & DNS | `dhcp_scope`, `dhcp_relay`, `router_advert`, `dns_record`, `ntp_service` |
-| VPN & fabric | WireGuard | `wg_tunnel`, `wg_peer` |
-| | IPsec | `ipsec_tunnel` |
-| | Fabric | `fabric` |
-| Load balancing & ingress | Services | `lb_service`, `lb_backend_pool`, `lb_router`, `middleware` |
-| | Certificates | `certificate` |
-| Identity & access | Users | `user`, `group`, `role`, `api_token` |
-| | Sign-in | `oidc_provider`, `saml_provider`, `ldap_directory`, `radius_server`, `tacacs_server` |
-| | Access | `access_resource`, `access_policy`, `access_grant` |
-| | Guests | `captive_portal`, `voucher_batch` |
-| | Users on the network | `radius_accounting` and the identity map |
-| Integrations | Integrations | `log_export`, `snmp_agent`, `snmp_user`, IPFIX, MaxMind, Sentry, Guacamole (node settings) |
-| System | Cluster | `site`, `cluster_node`, `ha_pair`, `fence_device`, `rollout_policy` |
-| | Changes | change sets, history, audit |
-| | Settings | `node_settings` |
+| | Access | Grants (requested, approved, used here), `access_resource`, `access_policy` |
+| | Threat protection | `ips_policy`, `ips_rule_source` (signature sources), `app_rule`, `xdp_filter` |
+| | Guest access | `captive_portal`, `voucher_batch` |
+| Objects | Aliases · Service catalogue · Intelligence | `alias`; built-in services; `intel_source`, catalogue and lookup |
+| Network | Interfaces | `interface` (link, addresses now, traffic, errors; this node's devices with Adopt), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client` |
+| | Routing | `route` (in the kernel or not), `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy` |
+| | Network services | service status, leases, `dhcp_scope`, `router_advert`, `dns_resolver`, `dns_record`, `ntp_service`, `dhcp_relay` |
+| | Wireless | radios and link quality |
+| | VPN | `wg_tunnel`, `wg_peer` (handshake, endpoint, traffic), `ipsec_tunnel` (IKE and tunnel state), `fabric` |
+| | Load balancer · Certificates | `lb_service`, `lb_router`, `lb_backend_pool`, `middleware`; `certificate` |
+| Identity | Users & sign-in | `user`, `group` (user groups), `role`, `api_token`, sign-in providers, `radius_accounting` |
+| System | Health | subsystems |
+| | Changes | change sets, change history |
+| | Cluster & HA | `site`, `cluster_node`, `ha_pair`, `fence_device`, `rollout_policy` |
+| | Integrations | all integrations, `log_export` (connected, sent), `snmp_agent`, `snmp_user` |
+| | Diagnostics | the packet filter as loaded: every kernel rule with its counter, NAT as loaded, other programs' tables |
+| | Settings | `node_settings`, This node (the switch for kernel writes), my account |
 
 ## The context bar
 
@@ -264,18 +263,26 @@ API the console added: `GET /api/v1/{kind}/{id}/uses`, `GET
 ## Glossary
 
 One word for one thing, in the console and the docs; a test
-(`jstest/glossary.test.cjs`) fails on the words in the right column.
+(`jstest/glossary.test.cjs`) fails on the words in the right column, and
+the smoke walk fails when two pages or tabs share a name.
 
 | Term | Means | Not |
 | --- | --- | --- |
-| rule | a filter rule: match and action | policy rule, ACL |
+| filter rule (rule) | a rule of the rule table: match and action | policy rule, ACL |
+| defaults | the `firewall_policy` object: default action, established, invalid, ICMP, management ports | policy |
+| access policy | who may request access to a resource | policy |
 | NAT rule | a translation | port mapping |
-| policy | the firewall policy object: default actions and logging | ruleset |
 | object | anything of the model with an id | item, entity |
-| alias | a named set of addresses, networks or ports | group, set |
+| alias | a named set of addresses, networks or ports, or filled from outside | group, set |
+| user group | a group of users | group |
 | zone | a named set of interfaces with a default action | segment |
+| IPS signature / signature source | a Suricata rule / a feed of them | IPS rule |
+| network services | DHCP, DNS, NTP, router advertisements, relay | services |
+| load balancer service | an `lb_service` | service |
 | change | one write to the model | edit, update |
 | change set | changes prepared together, applied as one | draft, staging |
+| change history | applied changes over time | history |
+| replay | recorded capture sessions | history |
 | apply | make changes live, with the countdown | save, commit, deploy |
 | confirm | keep live changes | accept, approve |
 | roll back | undo live changes | revert, undo |
@@ -283,6 +290,8 @@ One word for one thing, in the console and the docs; a test
 | flow | observed traffic between two ends | connection |
 | session | a signed-in user or a brokered access | connection |
 | node | one Testudo host | device, box, appliance |
+| kernel writes | this node's switch that lets Testudo change the kernel | netops writes |
+| diagnostics | the kernel's raw state, read-only | running state |
 
 ## Tests
 
