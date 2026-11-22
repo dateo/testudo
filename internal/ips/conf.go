@@ -83,6 +83,7 @@ func (c Config) YAML() string {
 	w("rule-files:")
 	w("  - %s", RulesFile)
 	w("  - %s", IntelRules)
+	w("  - %s", AppsFile)
 	w("classification-file: /etc/suricata/classification.config")
 	w("reference-config-file: /etc/suricata/reference.config")
 	w("pid-file: %s", filepath.Join(c.RunDir, "suricata.pid"))
