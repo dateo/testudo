@@ -1065,11 +1065,16 @@ func (m *Manager) housekeeping(stop chan struct{}) {
 	tick := time.NewTicker(2 * time.Second)
 	defer tick.Stop()
 	announced := false
-	for {
-		select {
-		case <-stop:
-			return
-		case <-tick.C:
+	// The first round right away: a member that just started (or was
+	// recovered alone) announces what it can do before anyone asks it
+	// for a token.
+	for first := true; ; first = false {
+		if !first {
+			select {
+			case <-stop:
+				return
+			case <-tick.C:
+			}
 		}
 		node := m.Node()
 		if node == nil {
