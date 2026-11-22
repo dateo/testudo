@@ -2,11 +2,35 @@ package svcstage
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/noahzmr/testudo/internal/svcrender"
 )
+
+// TestRedactHidesSNMPPasswords: the plan shows the artifact through
+// Redact, which must not carry an SNMPv3 user's passwords.
+func TestRedactHidesSNMPPasswords(t *testing.T) {
+	res := svcrender.Result{Files: map[string]string{
+		svcrender.SNMPConf:   "createUser nms SHA-256 \"auth-secret-1\" AES \"priv-secret-1\"\nrouser nms priv -V all\n",
+		svcrender.ChronyConf: "server pool.ntp.org iburst\n",
+	}}
+	raw, _ := json.Marshal(res)
+	out := string((&Stage{}).Redact(raw))
+	for _, secret := range []string{"auth-secret-1", "priv-secret-1"} {
+		if strings.Contains(out, secret) {
+			t.Fatalf("redacted artifact still holds %q:\n%s", secret, out)
+		}
+	}
+	for _, kept := range []string{"createUser nms SHA-256", "rouser nms priv", "pool.ntp.org"} {
+		if !strings.Contains(out, kept) {
+			t.Errorf("redaction lost %q:\n%s", kept, out)
+		}
+	}
+}
 
 // TestNoServicesNeedNoWrites: with nothing to run and writes turned off,
 // the stage has nothing to do and says so without an error.

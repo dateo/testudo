@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/svcrender"
 )
@@ -54,6 +55,30 @@ func (s *Stage) options(st *confstore.State) svcrender.Options {
 		o.SiteID, o.NodeID = s.Locate(st)
 	}
 	return o
+}
+
+// Redact hides the SNMP users' passwords where an artifact is shown (the
+// plan): in every file with secrets, a createUser line keeps the user and
+// the algorithms and loses the passwords.
+func (s *Stage) Redact(raw []byte) []byte {
+	res, err := decode(raw)
+	if err != nil {
+		return nil
+	}
+	for name, conf := range res.Files {
+		if !svcrender.Private[name] {
+			continue
+		}
+		lines := strings.Split(conf, "\n")
+		for i, l := range lines {
+			if f := strings.Fields(l); len(f) >= 4 && f[0] == "createUser" {
+				lines[i] = strings.Join([]string{f[0], f[1], f[2], `"` + model.SecretMask + `"`, "AES", `"` + model.SecretMask + `"`}, " ")
+			}
+		}
+		res.Files[name] = strings.Join(lines, "\n")
+	}
+	out, _ := json.MarshalIndent(res, "", " ")
+	return out
 }
 
 // Render builds the node's services.
