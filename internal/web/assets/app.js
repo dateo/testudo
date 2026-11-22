@@ -964,34 +964,67 @@
     }).join('') || '<tr><td colspan="6" class="muted">…awaiting first query</td></tr>');
   }
 
-  function renderFlows(rows) {
-    // Tokenised AND match: every whitespace-separated term must appear
-    // somewhere in the flow row. Lets the Sankey click-to-filter set
-    // multiple constraints at once (e.g. clicking the link
-    // "firefox → wg0" sets the filter to "firefox wg0").
-    const raw = (val('flow-filter') || '').toLowerCase().trim();
-    const tokens = raw ? raw.split(/\s+/) : [];
-    const lines = (rows || []).filter(f => {
-      if (!tokens.length) return true;
-      const hay = [f.proto, f.iface, f.process, f.a, f.b, f.dns, f.service, flowWhere(f)]
-        .map(x => String(x || '').toLowerCase()).join(' ');
-      return tokens.every(t => hay.includes(t));
+  // ---- live views on the console table (table.js, ADR 0006) ----
+  // liveTable puts a console table in place of an old table, found by its
+  // body's id, once; later pushes only give it rows, updated in place.
+  const liveTables = {};
+  function liveTable(bodyId, opts) {
+    if (liveTables[bodyId]) return liveTables[bodyId];
+    const body = document.getElementById(bodyId);
+    if (!body || typeof dataTable !== 'function') return null;
+    const t = dataTable({ live: true, ...opts });
+    (body.closest('.table-wrap') || body.closest('table')).replaceWith(t.el);
+    liveTables[bodyId] = t;
+    return t;
+  }
+  // stateCell is a state word with its LED: cls is on, off or warn.
+  function stateCell(text, cls) {
+    const s = document.createElement('span');
+    s.className = 'status-pill' + (cls ? ' ' + cls : '');
+    s.textContent = text;
+    return s;
+  }
+  const SEV_RANK = { CRITICAL: 4, ERROR: 3, WARN: 2, INFO: 1 };
+  // addrCell is an address with its scope beside it (public, private…).
+  function addrCell(addr, l) {
+    const span = document.createElement('span');
+    span.append(addr || '');
+    if (l && l.scope) {
+      const b = document.createElement('span');
+      b.className = 'ipbadge ipbadge-' + l.scope;
+      b.title = l.detail ? l.scope + ': ' + l.detail : l.scope;
+      b.textContent = (SCOPE_SHORT[l.scope] || '?') + (l.class ? ' ' + l.class : '');
+      span.append(b);
+    }
+    return span;
+  }
+
+  // The flows: a flow's ends are A and B as the kernel keys them, not a
+  // source and a destination. The Sankey filters this table by clicking.
+  function flowsTable() {
+    return liveTable('flows-body', {
+      id: 'flows', url: true, rowKey: f => [f.proto, f.iface, f.a, f.b].join(' '),
+      sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'iface', 'zone'],
+      empty: { text: 'No flows yet. Start the capture above.' },
+      onTerms: q => syncSankeyFilterPill(q),
+      columns: [
+        { key: 'proto', label: 'Protocol', type: 'exact', text: f => (f.proto || '').toUpperCase() },
+        { key: 'iface', label: 'Interface', type: 'exact', aliases: ['if'] },
+        { key: 'zone', label: 'Zone', type: 'exact', value: f => f.attrs && f.attrs.zone },
+        { key: 'process', label: 'Process', type: 'exact', aliases: ['proc'] },
+        { key: 'a', label: 'End A', type: 'address', aliases: ['addr', 'ip'], copy: true, truncate: 30, cell: f => addrCell(f.a, f.a_label) },
+        { key: 'b', label: 'End B', type: 'address', aliases: ['addr', 'ip'], copy: true, truncate: 30, cell: f => addrCell(f.b, f.b_label) },
+        { key: 'service', label: 'Service', type: 'exact', aliases: ['svc'] },
+        { key: 'dns', label: 'Name', aliases: ['host'], truncate: 28 },
+        { key: 'where', label: 'Context', value: f => flowWhere(f), truncate: 40 },
+        { key: 'rtt', label: 'RTT', type: 'number', value: f => f.rtt_ms, text: f => f.rtt_ms ? f.rtt_ms.toFixed(1) + ' ms' : '', hidden: true },
+        { key: 'packets', label: 'Packets', type: 'number', text: f => Number(f.packets || 0).toLocaleString() },
+        { key: 'bytes', label: 'Bytes', type: 'bytes' },
+      ],
     });
-    syncSankeyFilterPill(raw);
-    document.getElementById('flows-body').innerHTML = lines.map(f =>
-      '<tr>'
-      + '<td>' + escape(f.proto.toUpperCase()) + '</td>'
-      + '<td>' + escape(f.iface) + '</td>'
-      + '<td>' + escape(f.process || '-') + '</td>'
-      + '<td>' + escape(f.a) + ipBadge(f.a_label) + '</td>'
-      + '<td>' + escape(f.b) + ipBadge(f.b_label) + '</td>'
-      + '<td>' + escape(f.service || '-') + '</td>'
-      + '<td>' + escape(f.dns || '-') + '</td>'
-      + '<td>' + escape(flowWhere(f) || '-') + '</td>'
-      + '<td>' + f.packets + '</td>'
-      + '<td>' + fmtBytes(f.bytes) + '</td>'
-      + '</tr>'
-    ).join('') || '<tr><td colspan="10" class="muted">no flows; start capture in this tab</td></tr>';
+  }
+  function renderFlows(rows) {
+    flowsTable()?.set(rows || []);
   }
 
   // flowWhere says in a few words where a flow belongs in the appliance:
@@ -1191,7 +1224,6 @@
 
     // --- tooltip + click-to-filter wiring --------------------------------
     const tip = document.getElementById('sankey-tip');
-    const filterInput = document.getElementById('flow-filter');
     const showTip = (html, evt) => {
       if (!tip) return;
       tip.innerHTML = html;
@@ -1215,12 +1247,11 @@
       tip.setAttribute('aria-hidden', 'true');
     };
     const applyFilter = (terms) => {
-      if (!filterInput) return;
+      const t = flowsTable();
+      if (!t) return;
       const next = terms.filter(Boolean).join(' ').trim();
-      const cur  = (filterInput.value || '').trim();
       // Toggle off on a second click of the same target.
-      filterInput.value = (cur === next) ? '' : next;
-      filterInput.dispatchEvent(new Event('input', { bubbles: true }));
+      t.setText(t.text().trim() === next ? '' : next);
     };
 
     // --- links -----------------------------------------------------------
@@ -1303,7 +1334,7 @@
       });
   }
 
-  // syncSankeyFilterPill mirrors the current #flow-filter value into the
+  // syncSankeyFilterPill mirrors the flows table's filter into the
   // dismissable pill next to the Sankey title. Called from renderFlows so
   // it stays in sync whether the filter was set by typing, by clicking a
   // Sankey node/link, or by clicking the pill itself to clear.
@@ -1378,20 +1409,24 @@
         banner.innerHTML = '';
       }
     }
-    const body = document.getElementById('neigh-body');
-    if (!body) return;
-    body.innerHTML = (rows || []).map(n => {
-      const conflictBadge = n.conflict ? ' <span class="status-pill off">conflict</span>' : '';
-      const routerBadge = n.router ? ' <span class="status-pill">router</span>' : '';
-      const rowCls = n.conflict ? ' class="row-danger"' : '';
-      return '<tr' + rowCls + '>'
-        + '<td><b>' + escape(n.ip) + '</b>' + conflictBadge + routerBadge + '</td>'
-        + '<td><code>' + escape(n.mac || '-') + '</code></td>'
-        + '<td>' + escape(n.dev || '-') + '</td>'
-        + '<td>' + escape(n.family) + '</td>'
-        + '<td><span class="status-pill ' + neighStateClass(n.state) + '">' + escape(n.state) + '</span></td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="5" class="muted">no neighbours - needs CAP_NET_ADMIN, or none learned yet</td></tr>';
+    // Hosts that answer first; multicast and broadcast entries only on
+    // request (state:NOARP), since they are not hosts.
+    liveTable('neigh-body', {
+      id: 'neighbours', rowKey: n => n.dev + ' ' + n.ip,
+      sort: [{ id: 'conflict', desc: true }, { id: 'state', desc: false }, { id: 'ip', desc: false }], facets: ['state', 'dev'],
+      rowClass: n => n.conflict ? 'bad' : '',
+      empty: { text: 'No neighbours learned yet. Reading them needs CAP_NET_ADMIN.' },
+      columns: [
+        { key: 'ip', label: 'Address', type: 'address', aliases: ['addr'], copy: true,
+          cell: n => { const s = document.createElement('span'); s.append(n.ip); if (n.router) s.append(' ', stateCell('router')); return s; } },
+        { key: 'mac', label: 'MAC', type: 'exact', mono: true, copy: true },
+        { key: 'dev', label: 'Interface', type: 'exact', aliases: ['iface', 'if'] },
+        { key: 'state', label: 'State', type: 'exact', cell: n => stateCell(n.state, neighStateClass(n.state)),
+          sortValue: n => n.state === 'NOARP' ? 'z' : n.state },
+        { key: 'conflict', label: 'Conflict', type: 'exact', value: n => n.conflict ? 'yes' : 'no', hidden: true },
+        { key: 'family', label: 'Family', type: 'exact', hidden: true },
+      ],
+    })?.set((rows || []).map(n => ({ ...n })));
   }
 
   // portForProto returns the canonical port for a given protocol that the
@@ -1415,69 +1450,46 @@
     return '';
   }
 
-  // wifiBadge renders a per-interface mini-status used in the iface
-  // table. Wireless rows show signal/SSID inline; non-wireless rows
-  // render a dim "-" so the column doesn't shift width.
-  function wifiBadge(iface, wifiByIface) {
-    const w = wifiByIface[iface];
-    if (!w) return '<span class="muted">-</span>';
-    if (!w.associated) return '<span class="status-pill warn">unassoc</span>';
-    let sigClass = 'on';
-    if (w.signal_dbm < -85) sigClass = 'off';
-    else if (w.signal_dbm < -75) sigClass = 'warn';
-    const sig = w.signal_dbm ? Math.round(w.signal_dbm) + 'dBm' : 'assoc';
-    const ssid = w.ssid ? ' · ' + escape(w.ssid) : '';
-    return '<span class="status-pill ' + sigClass + '">' + sig + '</span>' + ssid;
-  }
-
-  // ifaceTypeBadge classifies the interface so an operator can tell at
-  // a glance whether they are looking at a wireless / loopback /
-  // virtual / wired NIC. The heuristic is name-based (the kernel
-  // doesn't expose a "type" field on the link itself) but matches
-  // every standard udev naming scheme we have seen.
-  function ifaceTypeBadge(i) {
-    if (i.is_wireless) return '<span class="iface-type wifi">wifi</span>';
-    const n = i.name;
-    if (n === 'lo') return '<span class="iface-type lo">loopback</span>';
-    if (/^(docker|br-|virbr|veth|cni|flannel|cilium|kube)/.test(n)) {
-      return '<span class="iface-type virt">container</span>';
-    }
-    if (/^(tun|tap|wg|gre|sit|ipsec|nordlynx)/.test(n)) {
-      return '<span class="iface-type vpn">tunnel</span>';
-    }
-    if (/^(en|eth)/.test(n)) return '<span class="iface-type wired">wired</span>';
-    if (/^(wl|wlan)/.test(n)) return '<span class="iface-type wifi">wifi</span>';
-    return '<span class="iface-type virt">virtual</span>';
-  }
-
   function fmtCount(n) {
     return n > 0 ? '<b class="warn">' + n + '</b>' : String(n || 0);
   }
 
+  // ifaceKind says what an interface is, by its name and flags.
+  function ifaceKind(i) {
+    const n = i.name;
+    if (i.is_wireless || /^(wl|wlan)/.test(n)) return 'wifi';
+    if (n === 'lo') return 'loopback';
+    if (/^(docker|br-|virbr|veth|cni|flannel|cilium|kube)/.test(n)) return 'container';
+    if (/^(tun|tap|wg|gre|sit|ipsec|nordlynx)/.test(n)) return 'tunnel';
+    if (/^(en|eth)/.test(n)) return 'wired';
+    return 'virtual';
+  }
+  // Interfaces: those that are down or count errors first.
   function renderIfaces(rows, wifi) {
     const wifiByIface = {};
     (wifi || []).forEach(w => { wifiByIface[w.iface] = w; });
-    document.getElementById('ifaces-body').innerHTML = (rows || []).map(i => {
-      const state = i.up
-        ? '<span class="status-pill on">UP</span>'
-        : '<span class="status-pill off">DOWN</span>';
-      const n = escape(i.name);
-      return '<tr>'
-        + '<td><b>' + n + '</b></td>'
-        + '<td>' + state + '</td>'
-        + '<td>' + ifaceTypeBadge(i) + '</td>'
-        + '<td>' + i.mtu + '</td>'
-        + '<td class="mono">' + escape(i.hw) + '</td>'
-        + '<td>' + (i.addrs || []).map(escape).join(', ') + '</td>'
-        + '<td>' + fmtBytes(i.rx_bytes) + '</td>'
-        + '<td>' + fmtBytes(i.tx_bytes) + '</td>'
-        + '<td>' + fmtCount(i.rx_errors) + '</td>'
-        + '<td>' + fmtCount(i.tx_errors) + '</td>'
-        + '<td>' + fmtCount((i.rx_dropped || 0) + (i.tx_dropped || 0)) + '</td>'
-        + '<td>' + fmtCount(i.collisions) + '</td>'
-        + '<td>' + wifiBadge(i.name, wifiByIface) + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="13" class="muted">no interfaces visible</td></tr>';
+    const errs = i => (i.rx_errors || 0) + (i.tx_errors || 0);
+    liveTable('ifaces-body', {
+      id: 'interfaces', rowKey: i => i.name,
+      sort: [{ id: 'state', desc: false }, { id: 'errors', desc: true }, { id: 'name', desc: false }], facets: ['state', 'kind'],
+      rowClass: i => errs(i) ? 'bad' : '',
+      empty: { text: 'No interfaces visible.' },
+      columns: [
+        { key: 'name', label: 'Name', type: 'exact', aliases: ['if', 'iface'] },
+        { key: 'state', label: 'State', type: 'exact', value: i => i.up ? 'up' : 'down', cell: i => stateCell(i.up ? 'up' : 'down', i.up ? 'on' : 'off') },
+        { key: 'kind', label: 'Kind', type: 'exact', value: ifaceKind },
+        { key: 'addrs', label: 'Addresses', type: 'address', aliases: ['addr', 'ip'], truncate: 56, copy: true },
+        { key: 'mtu', label: 'MTU', type: 'number' },
+        { key: 'hw', label: 'MAC', type: 'exact', mono: true, hidden: true },
+        { key: 'rx_bytes', label: 'Received', type: 'bytes', aliases: ['rx'] },
+        { key: 'tx_bytes', label: 'Sent', type: 'bytes', aliases: ['tx'] },
+        { key: 'errors', label: 'Errors', type: 'number', value: errs },
+        { key: 'dropped', label: 'Dropped', type: 'number', value: i => (i.rx_dropped || 0) + (i.tx_dropped || 0) },
+        { key: 'collisions', label: 'Collisions', type: 'number', hidden: true },
+        { key: 'wifi', label: 'WiFi', value: i => { const w = wifiByIface[i.name]; return !w ? '' : !w.associated ? 'not associated'
+          : (w.signal_dbm ? Math.round(w.signal_dbm) + ' dBm' : 'associated') + (w.ssid ? ', ' + w.ssid : ''); }, hidden: !(wifi || []).length },
+      ],
+    })?.set(rows || []);
   }
 
   // renderWiFi renders one card per wireless interface on the
@@ -1680,16 +1692,19 @@
   }
 
   function renderRoutes(rows) {
-    document.getElementById('routes-body').innerHTML = (rows || []).map(r =>
-      '<tr>'
-      + '<td>' + escape(r.family) + '</td>'
-      + '<td>' + escape(r.dst) + '</td>'
-      + '<td>' + escape(r.gateway || '-') + '</td>'
-      + '<td>' + escape(r.iface) + '</td>'
-      + '<td>' + escape(r.proto) + '</td>'
-      + '<td>' + r.metric + '</td>'
-      + '</tr>'
-    ).join('') || '<tr><td colspan="6" class="muted">no routes</td></tr>';
+    liveTable('routes-body', {
+      id: 'routes', url: true, rowKey: r => [r.family, r.dst, r.gateway, r.iface, r.metric].join(' '),
+      sort: [{ id: 'dst', desc: false }], facets: ['family', 'iface', 'proto'],
+      empty: { text: 'No routes in the kernel.' },
+      columns: [
+        { key: 'dst', label: 'Destination', type: 'address', aliases: ['to', 'net'], copy: true },
+        { key: 'gateway', label: 'Gateway', type: 'address', aliases: ['via', 'gw'], copy: true },
+        { key: 'iface', label: 'Interface', type: 'exact', aliases: ['dev', 'if'] },
+        { key: 'family', label: 'Family', type: 'exact' },
+        { key: 'proto', label: 'Learned from', type: 'exact', aliases: ['from'] },
+        { key: 'metric', label: 'Metric', type: 'number' },
+      ],
+    })?.set(rows || []);
   }
 
   // renderWatcher mirrors the TUI's live/polled badge: the Interfaces and
@@ -2218,17 +2233,19 @@
     }).join('') || '<tr><td colspan="7" class="muted">no captures yet - start one above</td></tr>';
   }
 
+  // Alerts: the worst first, then the newest.
   function renderAlerts(rows) {
-    const filter = (val('alert-filter') || '').toLowerCase();
-    const filtered = (rows || []).filter(a => !filter || a.message.toLowerCase().includes(filter));
-    // Newest first.
-    document.getElementById('alerts-body').innerHTML = filtered.slice().reverse().map(a =>
-      '<tr>'
-      + '<td>' + escape(a.ts) + '</td>'
-      + '<td><span class="severity severity-' + escape(a.severity) + '">' + escape(a.severity) + '</span></td>'
-      + '<td>' + escape(a.message) + '</td>'
-      + '</tr>'
-    ).join('') || '<tr><td colspan="3" class="muted">no alerts</td></tr>';
+    liveTable('alerts-body', {
+      id: 'alerts', url: true, rowKey: a => a.ts + ' ' + a.severity + ' ' + a.message,
+      sort: [{ id: 'severity', desc: true }, { id: 'ts', desc: true }], facets: ['severity'],
+      empty: { text: 'No open alerts.' },
+      columns: [
+        { key: 'severity', label: 'Severity', type: 'exact', aliases: ['sev'], sortValue: a => SEV_RANK[a.severity] || 0,
+          cell: a => { const s = document.createElement('span'); s.className = 'severity severity-' + a.severity; s.textContent = a.severity; return s; } },
+        { key: 'ts', label: 'When', type: 'time', aliases: ['time', 'since'] },
+        { key: 'message', label: 'What', truncate: 160 },
+      ],
+    })?.set(rows || []);
   }
 
   function renderCapture(c) {
@@ -2524,20 +2541,13 @@
   });
 
   // Live-update text filters without re-fetching.
-  document.getElementById('flow-filter').addEventListener('input', renderActive);
-  document.getElementById('alert-filter').addEventListener('input', renderActive);
 
-  // Sankey filter pill: clears the flow-filter and re-renders. Same handler
+  // Sankey filter pill: clears the flows' filter text. Same handler
   // for click and keyboard activation (Enter / Space) so the pill is usable
   // without a mouse.
   const sankeyPill = document.getElementById('sankey-filter-pill');
   if (sankeyPill) {
-    const clearFlowFilter = () => {
-      const inp = document.getElementById('flow-filter');
-      if (!inp) return;
-      inp.value = '';
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-    };
+    const clearFlowFilter = () => { flowsTable()?.setText(''); };
     sankeyPill.addEventListener('click', clearFlowFilter);
     sankeyPill.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clearFlowFilter(); }

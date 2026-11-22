@@ -295,7 +295,6 @@
         <div id="sankey-tip" class="sankey-tip" role="tooltip" aria-hidden="true"></div>
       </div>
       <div class="card">
-        <input class="filter" id="flow-filter" placeholder="filter rows (proto / iface / process / IP / DNS)" aria-label="Filter flows" />
         <div class="table-wrap">
           <table>
             <thead><tr><th>Proto</th><th>Iface</th><th>Process</th><th>A</th><th>B</th><th>Service</th><th>DNS</th><th>Where</th><th>Packets</th><th>Bytes</th></tr></thead>
@@ -572,7 +571,6 @@
     <section data-pane="alerts" class="pane" role="tabpanel" aria-label="Alerts">
       <div class="card">
         <h2>Alerts</h2>
-        <input class="filter" id="alert-filter" placeholder="filter alerts by substring" aria-label="Filter alerts"/>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Severity</th><th>Message</th></tr></thead>
@@ -827,9 +825,9 @@
   <meta name="lazy-script" data-lib="qr" content="/static/vendor/qrcode.js">
   <meta name="lazy-script" data-lib="cytoscape" content="/static/vendor/cytoscape.min.js">
   <meta name="lazy-script" data-lib="uplot" content="/static/vendor/uPlot.iife.min.js">
-  <script src="/static/app.js" defer></script>
   <script src="/static/vendor/table-core.min.js" defer></script>
   <script src="/static/table.js" defer></script>
+  <script src="/static/app.js" defer></script>
   <script src="/static/config.js" defer></script>
   <script src="/static/rules.js" defer></script>
   <script src="/static/topology.js" defer></script>
