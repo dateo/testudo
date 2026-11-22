@@ -670,6 +670,9 @@ function dataTable(o) {
       : `${st.filtered.length.toLocaleString()} of ${st.data.length.toLocaleString()}`;
     const shown = visibleCols();
     const span = shown.length + (o.bulk ? 1 : 0) + (o.actions ? 1 : 0);
+    // An empty table is one quiet line: no toolbar and no column heads over
+    // nothing. A filter that empties it keeps them, to change the filter.
+    root.classList.toggle('dt-empty', st.loaded && !st.err && !st.data.length && !allTerms().length);
     if (!st.loaded || st.err || !st.data.length || !st.order.length) {
       rowEls.clear();
       tbody.replaceChildren(stateRow(span));

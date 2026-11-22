@@ -293,3 +293,13 @@
 .rule-preview { margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--bg-sunken); border-left: 3px solid var(--fg-dim); font-size: var(--fs-md); }
 .rule-preview p { margin: 2px 0; }
 .rule-preview .warn { color: var(--accent-yellow); }
+
+/* ---- hierarchy: a page's lead and its quiet controls ----
+   The lead is what the page is for: first, full width, without a frame
+   title of its own (the page's title names it). A bar is a line of
+   controls above it, quiet. */
+.card.lead { border-top: 0; padding-top: 0; margin-top: 0; }
+.card.lead::before { display: none; }
+.pane-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding: 0 0 var(--sp-3); margin-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border-soft); }
+.pane-bar input { width: auto; flex: 0 1 300px; }

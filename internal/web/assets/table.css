@@ -141,3 +141,8 @@
 .cs-new { display: flex; gap: var(--sp-2); padding: 6px var(--sp-3); border-top: 1px solid var(--border); margin-top: 4px; }
 .cs-new input { min-height: 26px; height: 26px; font-size: var(--fs-md); }
 .cs-new button { height: 26px; padding: 0 var(--sp-2); border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: none; color: var(--fg); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; white-space: nowrap; }
+
+/* An empty table is its sentence and its action, nothing more. */
+.dt-empty > .dt-tools, .dt-empty > .dt-bulk, .dt-empty thead { display: none; }
+.dt-empty .dt-scroll { border-top: 0; }
+.dt-empty .dt-staterow td { padding: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-md); }

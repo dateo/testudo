@@ -248,17 +248,21 @@
 
     <!-- FLOWS --------------------------------------------------------- -->
     <section data-pane="flows" class="pane" role="tabpanel" aria-label="Flows">
-      <div class="card">
-        <h2>Flow capture</h2>
-        <div class="row">
-          <span class="status-pill" id="capture-pill">capture OFF</span>
-          <span class="muted" id="capture-ifaces"></span>
-        </div>
-        <div class="row">
-          <input id="capture-ifaces-input" placeholder="comma-separated ifaces; blank = auto-discover" />
-          <button data-action="capture-start" class="btn btn-go">Start</button>
-          <button data-action="capture-stop" class="btn">Stop</button>
-          <button data-action="capture-clear" class="btn btn-warn">Clear flow table</button>
+      <!-- The capture is a line of controls; the flows are what the page is for. -->
+      <div class="pane-bar" role="group" aria-label="Flow capture">
+        <span class="status-pill" id="capture-pill">capture OFF</span>
+        <span class="muted" id="capture-ifaces"></span>
+        <input id="capture-ifaces-input" aria-label="Interfaces to capture on" placeholder="interfaces, comma-separated; empty finds them" />
+        <button data-action="capture-start" class="btn btn-go">Start capture</button>
+        <button data-action="capture-stop" class="btn">Stop</button>
+        <button data-action="capture-clear" class="btn btn-warn">Clear the flows</button>
+      </div>
+      <div class="card lead">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Proto</th><th>Iface</th><th>Process</th><th>A</th><th>B</th><th>Service</th><th>DNS</th><th>Where</th><th>Packets</th><th>Bytes</th></tr></thead>
+            <tbody id="flows-body"></tbody>
+          </table>
         </div>
       </div>
       <div class="card">
@@ -286,14 +290,6 @@
         <div id="flows-sankey" class="sankey-wrap" aria-label="Flow Sankey diagram"></div>
         <div id="sankey-tip" class="sankey-tip" role="tooltip" aria-hidden="true"></div>
       </div>
-      <div class="card">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Proto</th><th>Iface</th><th>Process</th><th>A</th><th>B</th><th>Service</th><th>DNS</th><th>Where</th><th>Packets</th><th>Bytes</th></tr></thead>
-            <tbody id="flows-body"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- DEVICES ------------------------------------------------------- -->
@@ -301,14 +297,14 @@
       <div class="card">
         <h2>Discovered devices</h2>
         <p class="muted">
-          <b>Scan</b> probes each host for SSH / RDP / VNC / Telnet / HTTP / HTTPS.
-          <b>Connect</b> launches via your Guacamole template (if set) or your browser's native URI handler.
+          A device's Scan looks for the ports a connection can use (SSH, RDP, VNC, Telnet, HTTP, HTTPS); Connect
+          opens one through your Guacamole template, or your browser's handler. Scan a network finds hosts
+          with nmap and adds them here.
         </p>
-        <div class="form-row">
-          <input id="nmap-target" type="text" placeholder="IP or CIDR - e.g. 192.168.1.10 or 192.168.1.0/24" autocomplete="off">
-          <button class="btn" data-action="device-nmap-scan">Scan with nmap</button>
+        <div class="pane-bar">
+          <input id="nmap-target" type="text" aria-label="Address or network to scan" placeholder="192.168.1.10 or 192.168.1.0/24" autocomplete="off">
+          <button class="btn" data-action="device-nmap-scan">Scan a network</button>
         </div>
-        <p class="muted">Runs an nmap host + fast-port scan against the target; every host found is added to the inventory below.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>IP</th><th>Hostname</th><th>Vendor</th><th>Open ports</th><th>Connect</th><th>Actions</th></tr></thead>
@@ -561,8 +557,7 @@
 
     <!-- ALERTS -------------------------------------------------------- -->
     <section data-pane="alerts" class="pane" role="tabpanel" aria-label="Alerts">
-      <div class="card">
-        <h2>Alerts</h2>
+      <div class="card lead">
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Severity</th><th>Message</th></tr></thead>
