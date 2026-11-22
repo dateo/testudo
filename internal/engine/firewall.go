@@ -72,7 +72,7 @@ func (unavailableRunner) NftListTable(string, string) ([]byte, error) { return n
 
 // newPacketFilter builds the nftables stage.
 func newPacketFilter(cfg config.Config, nw *netops.Writer) *fwstage.Stage {
-	st := &fwstage.Stage{Runner: unavailableRunner{}, ProtectedTCPPorts: firewallProtectedPorts(cfg)}
+	st := &fwstage.Stage{Runner: unavailableRunner{}, ProtectedTCPPorts: firewallProtectedPorts(cfg), Dir: ConfigDir(cfg)}
 	if nw != nil {
 		st.Runner = nw
 	}
