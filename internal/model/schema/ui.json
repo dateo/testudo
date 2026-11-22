@@ -8749,7 +8749,22 @@
           "type": "string",
           "widget": "textarea",
           "order": 30,
-          "required": true
+          "help": "Or fetch it from an address below"
+        },
+        {
+          "name": "idp_metadata_url",
+          "label": "Provider metadata address",
+          "type": "string",
+          "order": 31,
+          "help": "Fetched daily and kept on the node; taken only signed by the certificate below"
+        },
+        {
+          "name": "idp_metadata_signer",
+          "label": "Metadata signing certificate (PEM)",
+          "type": "string",
+          "widget": "textarea",
+          "order": 32,
+          "help": "The certificate the provider or the federation signs its metadata with"
         },
         {
           "name": "username_attribute",

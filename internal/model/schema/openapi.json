@@ -8798,9 +8798,24 @@
             "type": "string"
           },
           "idp_metadata": {
+            "description": "Or fetch it from an address below",
             "maxLength": 262144,
-            "minLength": 1,
             "title": "Provider metadata (XML)",
+            "type": "string",
+            "x-required-without": "IdPMetadataURL"
+          },
+          "idp_metadata_signer": {
+            "description": "The certificate the provider or the federation signs its metadata with",
+            "maxLength": 16384,
+            "title": "Metadata signing certificate (PEM)",
+            "type": "string",
+            "x-required-with": "IdPMetadataURL"
+          },
+          "idp_metadata_url": {
+            "description": "Fetched daily and kept on the node; taken only signed by the certificate below",
+            "format": "uri",
+            "maxLength": 1024,
+            "title": "Provider metadata address",
             "type": "string"
           },
           "labels": {
@@ -8884,7 +8899,6 @@
         "required": [
           "console_url",
           "id",
-          "idp_metadata",
           "name",
           "scope"
         ],
