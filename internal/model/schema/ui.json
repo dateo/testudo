@@ -1164,12 +1164,13 @@
           "required": true
         },
         {
-          "name": "password",
+          "name": "credential",
           "label": "Password",
-          "type": "string",
-          "widget": "password",
-          "order": 40,
-          "secret": true
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 40
         },
         {
           "name": "service_name",
@@ -1203,6 +1204,15 @@
           "type": "boolean",
           "order": 90,
           "help": "Negotiates a link-local address; the prefix comes by DHCPv6"
+        },
+        {
+          "name": "password",
+          "label": "Password (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 409,
+          "help": "Kept in a credential now; see Password",
+          "secret": true
         },
         {
           "name": "scope",
@@ -1619,14 +1629,13 @@
           "help": "Empty is the peer address"
         },
         {
-          "name": "psk",
+          "name": "credential",
           "label": "Pre-shared key",
-          "type": "string",
-          "widget": "password",
-          "order": 60,
-          "help": "At least 20 characters",
-          "required": true,
-          "secret": true
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 60
         },
         {
           "name": "local_networks",
@@ -1687,6 +1696,15 @@
           "rules": [
             "duration"
           ]
+        },
+        {
+          "name": "psk",
+          "label": "Pre-shared key (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 609,
+          "help": "Kept in a credential now; see Pre-shared key",
+          "secret": true
         },
         {
           "name": "scope",
@@ -3393,12 +3411,13 @@
           ]
         },
         {
-          "name": "session_secret",
+          "name": "session_credential",
           "label": "Session password",
-          "type": "string",
-          "widget": "password",
-          "order": 110,
-          "secret": true
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 110
         },
         {
           "name": "hold_time_seconds",
@@ -3529,6 +3548,15 @@
               "required": true
             }
           ]
+        },
+        {
+          "name": "session_secret",
+          "label": "Session password (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 1109,
+          "help": "Kept in a credential now; see Session password",
+          "secret": true
         }
       ]
     },
@@ -7824,13 +7852,13 @@
           "required": true
         },
         {
-          "name": "bind_password",
+          "name": "credential",
           "label": "Service account password",
-          "type": "string",
-          "widget": "password",
-          "order": 50,
-          "required": true,
-          "secret": true
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 50
         },
         {
           "name": "user_base",
@@ -7865,6 +7893,15 @@
           "type": "string",
           "order": 100,
           "help": "For nested groups; empty is the user base"
+        },
+        {
+          "name": "bind_password",
+          "label": "Service account password (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 509,
+          "help": "Kept in a credential now; see Service account password",
+          "secret": true
         },
         {
           "name": "scope",
@@ -8046,13 +8083,13 @@
           ]
         },
         {
-          "name": "secret",
+          "name": "credential",
           "label": "Shared secret",
-          "type": "string",
-          "widget": "password",
-          "order": 20,
-          "required": true,
-          "secret": true
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 20
         },
         {
           "name": "nas_identifier",
@@ -8071,6 +8108,15 @@
             "Filter-Id",
             "Class"
           ]
+        },
+        {
+          "name": "secret",
+          "label": "Shared secret (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 209,
+          "help": "Kept in a credential now; see Shared secret",
+          "secret": true
         },
         {
           "name": "scope",
@@ -8254,13 +8300,13 @@
           "list": true
         },
         {
-          "name": "secret",
+          "name": "credential",
           "label": "Shared secret",
-          "type": "string",
-          "widget": "password",
-          "order": 30,
-          "required": true,
-          "secret": true
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 30
         },
         {
           "name": "group_attribute",
@@ -8293,6 +8339,15 @@
           "rules": [
             "duration"
           ]
+        },
+        {
+          "name": "secret",
+          "label": "Shared secret (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 309,
+          "help": "Kept in a credential now; see Shared secret",
+          "secret": true
         },
         {
           "name": "scope",
@@ -9916,13 +9971,13 @@
           ]
         },
         {
-          "name": "secret",
+          "name": "credential",
           "label": "Shared secret",
-          "type": "string",
-          "widget": "password",
-          "order": 20,
-          "help": "Not used over TLS",
-          "secret": true
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 20
         },
         {
           "name": "service",
@@ -9965,6 +10020,15 @@
           "group": "TLS",
           "order": 70,
           "help": "Offered to servers that ask for one"
+        },
+        {
+          "name": "secret",
+          "label": "Shared secret (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 209,
+          "help": "Kept in a credential now; see Shared secret",
+          "secret": true
         },
         {
           "name": "scope",
@@ -11261,12 +11325,13 @@
           "order": 40
         },
         {
-          "name": "password",
+          "name": "credential",
           "label": "Password",
-          "type": "string",
-          "widget": "password",
-          "order": 50,
-          "secret": true
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 50
         },
         {
           "name": "system",
@@ -11317,6 +11382,15 @@
             "off",
             "reboot"
           ]
+        },
+        {
+          "name": "password",
+          "label": "Password (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 509,
+          "help": "Kept in a credential now; see Password",
+          "secret": true
         },
         {
           "name": "scope",
@@ -11593,13 +11667,14 @@
           "order": 110
         },
         {
-          "name": "smtp_password",
+          "name": "smtp_credential",
           "label": "Mail password",
-          "type": "string",
-          "widget": "password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
           "group": "Registration",
-          "order": 120,
-          "secret": true
+          "order": 120
         },
         {
           "name": "smtp_from",
@@ -11731,6 +11806,16 @@
               "required": true
             }
           ]
+        },
+        {
+          "name": "smtp_password",
+          "label": "Mail password (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Registration",
+          "order": 1209,
+          "help": "Kept in a credential now; see Mail password",
+          "secret": true
         }
       ]
     },
@@ -13367,23 +13452,39 @@
           ]
         },
         {
-          "name": "auth_password",
+          "name": "auth_credential",
           "label": "Authentication password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 20
+        },
+        {
+          "name": "priv_credential",
+          "label": "Privacy password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 30
+        },
+        {
+          "name": "auth_password",
+          "label": "Authentication password (moved)",
           "type": "string",
-          "widget": "password",
-          "order": 20,
-          "help": "At least eight characters",
-          "required": true,
+          "widget": "readonly",
+          "order": 209,
+          "help": "Kept in a credential now; see Authentication password",
           "secret": true
         },
         {
           "name": "priv_password",
-          "label": "Privacy password",
+          "label": "Privacy password (moved)",
           "type": "string",
-          "widget": "password",
-          "order": 30,
-          "help": "At least eight characters",
-          "required": true,
+          "widget": "readonly",
+          "order": 309,
+          "help": "Kept in a credential now; see Privacy password",
           "secret": true
         },
         {
@@ -14085,13 +14186,14 @@
           "order": 150
         },
         {
-          "name": "sentry_dsn",
+          "name": "sentry_credential",
           "label": "Sentry DSN",
-          "type": "string",
-          "widget": "password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
           "group": "Integrations",
-          "order": 210,
-          "secret": true
+          "order": 210
         },
         {
           "name": "guacamole_url",
@@ -14122,13 +14224,14 @@
           "order": 250
         },
         {
-          "name": "guacamole_api_password",
+          "name": "guacamole_credential",
           "label": "Guacamole API password",
-          "type": "string",
-          "widget": "password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
           "group": "Integrations",
-          "order": 260,
-          "secret": true
+          "order": 260
         },
         {
           "name": "guacamole_recording_path",
@@ -14166,13 +14269,14 @@
           "order": 330
         },
         {
-          "name": "maxmind_license_key",
+          "name": "maxmind_credential",
           "label": "License key",
-          "type": "string",
-          "widget": "password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
           "group": "GeoIP",
-          "order": 340,
-          "secret": true
+          "order": 340
         },
         {
           "name": "maxmind_editions",
@@ -14319,6 +14423,36 @@
               "required": true
             }
           ]
+        },
+        {
+          "name": "sentry_dsn",
+          "label": "Sentry DSN (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Integrations",
+          "order": 2109,
+          "help": "Kept in a credential now; see Sentry DSN",
+          "secret": true
+        },
+        {
+          "name": "guacamole_api_password",
+          "label": "Guacamole API password (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Integrations",
+          "order": 2609,
+          "help": "Kept in a credential now; see Guacamole API password",
+          "secret": true
+        },
+        {
+          "name": "maxmind_license_key",
+          "label": "License key (moved)",
+          "type": "string",
+          "widget": "readonly",
+          "group": "GeoIP",
+          "order": 3409,
+          "help": "Kept in a credential now; see License key",
+          "secret": true
         }
       ]
     },

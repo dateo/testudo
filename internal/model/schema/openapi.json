@@ -1567,10 +1567,19 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "session_credential": {
+            "format": "uuid",
+            "title": "Session password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "session_secret": {
+            "description": "Kept in a credential now; see Session password",
             "format": "password",
             "maxLength": 80,
-            "title": "Session password",
+            "readOnly": true,
+            "title": "Session password (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -2172,15 +2181,24 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "smtp_credential": {
+            "format": "uuid",
+            "title": "Mail password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "smtp_from": {
             "format": "email",
             "title": "Sender",
             "type": "string"
           },
           "smtp_password": {
+            "description": "Kept in a credential now; see Mail password",
             "format": "password",
             "maxLength": 256,
-            "title": "Mail password",
+            "readOnly": true,
+            "title": "Mail password (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -4248,6 +4266,13 @@
             "title": "Created by",
             "type": "string"
           },
+          "credential": {
+            "format": "uuid",
+            "title": "Password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "description": {
             "maxLength": 512,
             "title": "Description",
@@ -4358,9 +4383,11 @@
             "type": "array"
           },
           "password": {
+            "description": "Kept in a credential now; see Password",
             "format": "password",
             "maxLength": 256,
-            "title": "Password",
+            "readOnly": true,
+            "title": "Password (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -6360,6 +6387,13 @@
             "title": "Created by",
             "type": "string"
           },
+          "credential": {
+            "format": "uuid",
+            "title": "Pre-shared key",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "description": {
             "maxLength": 512,
             "title": "Description",
@@ -6511,11 +6545,11 @@
             "type": "array"
           },
           "psk": {
-            "description": "At least 20 characters",
+            "description": "Kept in a credential now; see Pre-shared key",
             "format": "password",
             "maxLength": 256,
-            "minLength": 20,
-            "title": "Pre-shared key",
+            "readOnly": true,
+            "title": "Pre-shared key (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -6583,7 +6617,6 @@
           "id",
           "interface_id",
           "name",
-          "psk",
           "remote_networks",
           "scope"
         ],
@@ -7698,10 +7731,11 @@
             "type": "string"
           },
           "bind_password": {
+            "description": "Kept in a credential now; see Service account password",
             "format": "password",
             "maxLength": 256,
-            "minLength": 1,
-            "title": "Service account password",
+            "readOnly": true,
+            "title": "Service account password (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -7721,6 +7755,13 @@
             "readOnly": true,
             "title": "Created by",
             "type": "string"
+          },
+          "credential": {
+            "format": "uuid",
+            "title": "Service account password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
           },
           "description": {
             "maxLength": 512,
@@ -7884,7 +7925,6 @@
         },
         "required": [
           "bind_dn",
-          "bind_password",
           "id",
           "name",
           "scope",
@@ -8734,9 +8774,11 @@
             "type": "number"
           },
           "guacamole_api_password": {
+            "description": "Kept in a credential now; see Guacamole API password",
             "format": "password",
             "maxLength": 256,
-            "title": "Guacamole API password",
+            "readOnly": true,
+            "title": "Guacamole API password (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -8749,6 +8791,13 @@
             "maxLength": 128,
             "title": "Guacamole connection",
             "type": "string"
+          },
+          "guacamole_credential": {
+            "format": "uuid",
+            "title": "Guacamole API password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
           },
           "guacamole_recording_path": {
             "maxLength": 512,
@@ -8861,6 +8910,13 @@
             "title": "Update automatically",
             "type": "boolean"
           },
+          "maxmind_credential": {
+            "format": "uuid",
+            "title": "License key",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "maxmind_db_dir": {
             "maxLength": 512,
             "title": "Database directory",
@@ -8877,9 +8933,11 @@
             "type": "boolean"
           },
           "maxmind_license_key": {
+            "description": "Kept in a credential now; see License key",
             "format": "password",
             "maxLength": 128,
-            "title": "License key",
+            "readOnly": true,
+            "title": "License key (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -8952,10 +9010,19 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "sentry_credential": {
+            "format": "uuid",
+            "title": "Sentry DSN",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "sentry_dsn": {
+            "description": "Kept in a credential now; see Sentry DSN",
             "format": "password",
             "maxLength": 512,
-            "title": "Sentry DSN",
+            "readOnly": true,
+            "title": "Sentry DSN (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -9395,6 +9462,13 @@
             "title": "Created by",
             "type": "string"
           },
+          "credential": {
+            "format": "uuid",
+            "title": "Password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "default_route": {
             "title": "Default route",
             "type": "boolean"
@@ -9513,9 +9587,11 @@
             "x-role": "built_on"
           },
           "password": {
+            "description": "Kept in a credential now; see Password",
             "format": "password",
             "maxLength": 128,
-            "title": "Password",
+            "readOnly": true,
+            "title": "Password (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -10418,6 +10494,13 @@
             "title": "Created by",
             "type": "string"
           },
+          "credential": {
+            "format": "uuid",
+            "title": "Shared secret",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "description": {
             "maxLength": 512,
             "title": "Description",
@@ -10536,10 +10619,11 @@
             "x-rule": "scope"
           },
           "secret": {
+            "description": "Kept in a credential now; see Shared secret",
             "format": "password",
             "maxLength": 128,
-            "minLength": 8,
-            "title": "Shared secret",
+            "readOnly": true,
+            "title": "Shared secret (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -10572,8 +10656,7 @@
           "clients",
           "id",
           "name",
-          "scope",
-          "secret"
+          "scope"
         ],
         "type": "object",
         "x-kind": "radius_accounting",
@@ -10597,6 +10680,13 @@
             "readOnly": true,
             "title": "Created by",
             "type": "string"
+          },
+          "credential": {
+            "format": "uuid",
+            "title": "Shared secret",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
           },
           "description": {
             "maxLength": 512,
@@ -10714,10 +10804,11 @@
             "x-rule": "scope"
           },
           "secret": {
+            "description": "Kept in a credential now; see Shared secret",
             "format": "password",
             "maxLength": 128,
-            "minLength": 8,
-            "title": "Shared secret",
+            "readOnly": true,
+            "title": "Shared secret (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -10755,7 +10846,6 @@
           "id",
           "name",
           "scope",
-          "secret",
           "servers"
         ],
         "type": "object",
@@ -11824,12 +11914,19 @@
       "SNMPUser": {
         "additionalProperties": false,
         "properties": {
+          "auth_credential": {
+            "format": "uuid",
+            "title": "Authentication password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "auth_password": {
-            "description": "At least eight characters",
+            "description": "Kept in a credential now; see Authentication password",
             "format": "password",
             "maxLength": 128,
-            "minLength": 8,
-            "title": "Authentication password",
+            "readOnly": true,
+            "title": "Authentication password (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -11926,12 +12023,19 @@
             "title": "Overrides",
             "type": "array"
           },
+          "priv_credential": {
+            "format": "uuid",
+            "title": "Privacy password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "priv_password": {
-            "description": "At least eight characters",
+            "description": "Kept in a credential now; see Privacy password",
             "format": "password",
             "maxLength": 128,
-            "minLength": 8,
-            "title": "Privacy password",
+            "readOnly": true,
+            "title": "Privacy password (moved)",
             "type": "string",
             "x-secret": true
           },
@@ -11971,10 +12075,8 @@
           }
         },
         "required": [
-          "auth_password",
           "id",
           "name",
-          "priv_password",
           "scope",
           "username"
         ],
@@ -12557,6 +12659,13 @@
             "title": "Created by",
             "type": "string"
           },
+          "credential": {
+            "format": "uuid",
+            "title": "Shared secret",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
           "description": {
             "maxLength": 512,
             "title": "Description",
@@ -12665,13 +12774,12 @@
             "x-rule": "scope"
           },
           "secret": {
-            "description": "Not used over TLS",
+            "description": "Kept in a credential now; see Shared secret",
             "format": "password",
             "maxLength": 128,
-            "minLength": 8,
-            "title": "Shared secret",
+            "readOnly": true,
+            "title": "Shared secret (moved)",
             "type": "string",
-            "x-required-unless": "TLS true",
             "x-secret": true
           },
           "server_ca": {

@@ -381,3 +381,19 @@ func TestAppliesTo(t *testing.T) {
 		}
 	}
 }
+
+// TestMovedSecretsPointAtRealFields: each moved secret names an inline
+// string field and a credential reference that its kind has.
+func TestMovedSecretsPointAtRealFields(t *testing.T) {
+	for _, m := range MovedSecrets {
+		info, ok := Lookup(string(m.Kind))
+		if !ok {
+			t.Errorf("%s: no such kind", m.Kind)
+			continue
+		}
+		e := info.New()
+		if m.Inline(e) == nil || m.Ref(e) == nil {
+			t.Errorf("%s: %s or %s is missing", m.Kind, m.Field, m.Credential)
+		}
+	}
+}

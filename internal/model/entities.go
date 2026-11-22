@@ -255,21 +255,22 @@ func (Route) Kind() Kind { return KindRoute }
 
 // BGPNeighbor is one BGP session.
 type BGPNeighbor struct {
-	Meta           `yaml:",inline"`
-	Enabled        bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	LocalAS        uint32         `json:"local_as" yaml:"local_as" validate:"required,min=1" ui:"label=Local AS,order=10"`
-	RemoteAS       uint32         `json:"remote_as" yaml:"remote_as" validate:"required,min=1" ui:"label=Remote AS,order=20"`
-	Address        string         `json:"address" yaml:"address" validate:"required,ip" ui:"label=Neighbor address,order=30"`
-	VRF            Ref[VRF]       `json:"vrf,omitzero" yaml:"vrf,omitempty" validate:"-" ui:"label=VRF,widget=ref-picker,ref=vrf,role=in_vrf,order=40"`
-	UpdateSource   Ref[Interface] `json:"update_source,omitzero" yaml:"update_source,omitempty" validate:"-" ui:"label=Update source,widget=ref-picker,ref=interface,role=speaks_from,order=50"`
-	BFD            bool           `json:"bfd,omitempty" yaml:"bfd,omitempty" validate:"-" ui:"label=BFD,order=60"`
-	RRClient       bool           `json:"rr_client,omitempty" yaml:"rr_client,omitempty" validate:"-" ui:"label=Route reflector client,order=70"`
-	PrefixListIn   []string       `json:"prefix_list_in,omitempty" yaml:"prefix_list_in,omitempty" validate:"max=256,dive,cidr" ui:"label=Accepted prefixes,widget=list,order=80"`
-	PrefixListOut  []string       `json:"prefix_list_out,omitempty" yaml:"prefix_list_out,omitempty" validate:"max=256,dive,cidr" ui:"label=Announced prefixes,widget=list,order=90"`
-	Announce       []string       `json:"announce,omitempty" yaml:"announce,omitempty" validate:"max=256,dive,cidr" ui:"label=Networks to originate,widget=list,order=95,help=Announced by this router when they are in its routing table"`
-	Communities    []string       `json:"communities,omitempty" yaml:"communities,omitempty" validate:"max=32,dive,community" ui:"label=Communities,widget=list,order=100"`
-	SessionSecret  string         `json:"session_secret,omitempty" yaml:"session_secret,omitempty" validate:"max=80" ui:"label=Session password,widget=password,order=110" secret:"true"`
-	HoldTimeSecond int            `json:"hold_time_seconds,omitempty" yaml:"hold_time_seconds,omitempty" validate:"omitempty,min=3,max=65535" ui:"label=Hold time (s),order=120"`
+	Meta              `yaml:",inline"`
+	Enabled           bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	LocalAS           uint32          `json:"local_as" yaml:"local_as" validate:"required,min=1" ui:"label=Local AS,order=10"`
+	RemoteAS          uint32          `json:"remote_as" yaml:"remote_as" validate:"required,min=1" ui:"label=Remote AS,order=20"`
+	Address           string          `json:"address" yaml:"address" validate:"required,ip" ui:"label=Neighbor address,order=30"`
+	VRF               Ref[VRF]        `json:"vrf,omitzero" yaml:"vrf,omitempty" validate:"-" ui:"label=VRF,widget=ref-picker,ref=vrf,role=in_vrf,order=40"`
+	UpdateSource      Ref[Interface]  `json:"update_source,omitzero" yaml:"update_source,omitempty" validate:"-" ui:"label=Update source,widget=ref-picker,ref=interface,role=speaks_from,order=50"`
+	BFD               bool            `json:"bfd,omitempty" yaml:"bfd,omitempty" validate:"-" ui:"label=BFD,order=60"`
+	RRClient          bool            `json:"rr_client,omitempty" yaml:"rr_client,omitempty" validate:"-" ui:"label=Route reflector client,order=70"`
+	PrefixListIn      []string        `json:"prefix_list_in,omitempty" yaml:"prefix_list_in,omitempty" validate:"max=256,dive,cidr" ui:"label=Accepted prefixes,widget=list,order=80"`
+	PrefixListOut     []string        `json:"prefix_list_out,omitempty" yaml:"prefix_list_out,omitempty" validate:"max=256,dive,cidr" ui:"label=Announced prefixes,widget=list,order=90"`
+	Announce          []string        `json:"announce,omitempty" yaml:"announce,omitempty" validate:"max=256,dive,cidr" ui:"label=Networks to originate,widget=list,order=95,help=Announced by this router when they are in its routing table"`
+	Communities       []string        `json:"communities,omitempty" yaml:"communities,omitempty" validate:"max=32,dive,community" ui:"label=Communities,widget=list,order=100"`
+	SessionCredential Ref[Credential] `json:"session_credential,omitzero" yaml:"session_credential,omitempty" validate:"-" ui:"label=Session password,widget=ref-picker,ref=credential,role=authenticates_with,order=110"`
+	SessionSecret     string          `json:"session_secret,omitempty" yaml:"session_secret,omitempty" validate:"max=80" ui:"label=Session password (moved),widget=readonly,order=1109,help=Kept in a credential now; see Session password" secret:"true"`
+	HoldTimeSecond    int             `json:"hold_time_seconds,omitempty" yaml:"hold_time_seconds,omitempty" validate:"omitempty,min=3,max=65535" ui:"label=Hold time (s),order=120"`
 }
 
 func (BGPNeighbor) Kind() Kind { return KindBGPNeighbor }
@@ -797,23 +798,26 @@ type NodeSettings struct {
 	IPFIXProtocol    string `json:"ipfix_protocol,omitempty" yaml:"ipfix_protocol,omitempty" validate:"omitempty,oneof=ipfix netflow9" ui:"label=Flow export protocol,widget=select,group=Flow export,order=145,help=Empty is IPFIX; netflow9 for collectors that only speak NetFlow v9"`
 	EBPFEnabled      bool   `json:"ebpf_enabled,omitempty" yaml:"ebpf_enabled,omitempty" validate:"-" ui:"label=eBPF telemetry,group=Flow export,order=150"`
 
-	SentryDSN string `json:"sentry_dsn,omitempty" yaml:"sentry_dsn,omitempty" validate:"omitempty,url,max=512" ui:"label=Sentry DSN,widget=password,group=Integrations,order=210" secret:"true"`
+	SentryCredential Ref[Credential] `json:"sentry_credential,omitzero" yaml:"sentry_credential,omitempty" validate:"-" ui:"label=Sentry DSN,widget=ref-picker,ref=credential,role=authenticates_with,group=Integrations,order=210"`
+	SentryDSN        string          `json:"sentry_dsn,omitempty" yaml:"sentry_dsn,omitempty" validate:"max=512" ui:"label=Sentry DSN (moved),widget=readonly,group=Integrations,order=2109,help=Kept in a credential now; see Sentry DSN" secret:"true"`
 
-	GuacamoleURL            string `json:"guacamole_url,omitempty" yaml:"guacamole_url,omitempty" validate:"omitempty,url,max=512" ui:"label=Guacamole URL,group=Integrations,order=220"`
-	GuacamoleConnID         string `json:"guacamole_conn_id,omitempty" yaml:"guacamole_conn_id,omitempty" validate:"max=128" ui:"label=Guacamole connection,group=Integrations,order=230"`
-	GuacamoleTemplate       string `json:"guacamole_template,omitempty" yaml:"guacamole_template,omitempty" validate:"max=512" ui:"label=Connect URL template,group=Integrations,order=240"`
-	GuacamoleAPIUser        string `json:"guacamole_api_user,omitempty" yaml:"guacamole_api_user,omitempty" validate:"max=128" ui:"label=Guacamole API user,group=Integrations,order=250"`
-	GuacamoleAPIPassword    string `json:"guacamole_api_password,omitempty" yaml:"guacamole_api_password,omitempty" validate:"max=256" ui:"label=Guacamole API password,widget=password,group=Integrations,order=260" secret:"true"`
-	GuacamoleRecordingPath  string `json:"guacamole_recording_path,omitempty" yaml:"guacamole_recording_path,omitempty" validate:"max=512" ui:"label=Guacamole recording path,group=Integrations,order=270"`
-	GuacamoleTypescriptPath string `json:"guacamole_typescript_path,omitempty" yaml:"guacamole_typescript_path,omitempty" validate:"max=512" ui:"label=Guacamole typescript path,group=Integrations,order=280"`
+	GuacamoleURL            string          `json:"guacamole_url,omitempty" yaml:"guacamole_url,omitempty" validate:"omitempty,url,max=512" ui:"label=Guacamole URL,group=Integrations,order=220"`
+	GuacamoleConnID         string          `json:"guacamole_conn_id,omitempty" yaml:"guacamole_conn_id,omitempty" validate:"max=128" ui:"label=Guacamole connection,group=Integrations,order=230"`
+	GuacamoleTemplate       string          `json:"guacamole_template,omitempty" yaml:"guacamole_template,omitempty" validate:"max=512" ui:"label=Connect URL template,group=Integrations,order=240"`
+	GuacamoleAPIUser        string          `json:"guacamole_api_user,omitempty" yaml:"guacamole_api_user,omitempty" validate:"max=128" ui:"label=Guacamole API user,group=Integrations,order=250"`
+	GuacamoleCredential     Ref[Credential] `json:"guacamole_credential,omitzero" yaml:"guacamole_credential,omitempty" validate:"-" ui:"label=Guacamole API password,widget=ref-picker,ref=credential,role=authenticates_with,group=Integrations,order=260"`
+	GuacamoleAPIPassword    string          `json:"guacamole_api_password,omitempty" yaml:"guacamole_api_password,omitempty" validate:"max=256" ui:"label=Guacamole API password (moved),widget=readonly,group=Integrations,order=2609,help=Kept in a credential now; see Guacamole API password" secret:"true"`
+	GuacamoleRecordingPath  string          `json:"guacamole_recording_path,omitempty" yaml:"guacamole_recording_path,omitempty" validate:"max=512" ui:"label=Guacamole recording path,group=Integrations,order=270"`
+	GuacamoleTypescriptPath string          `json:"guacamole_typescript_path,omitempty" yaml:"guacamole_typescript_path,omitempty" validate:"max=512" ui:"label=Guacamole typescript path,group=Integrations,order=280"`
 
-	MaxMindEnabled      bool   `json:"maxmind_enabled,omitempty" yaml:"maxmind_enabled,omitempty" validate:"-" ui:"label=MaxMind databases,group=GeoIP,order=310"`
-	MaxMindDBDir        string `json:"maxmind_db_dir,omitempty" yaml:"maxmind_db_dir,omitempty" validate:"max=512" ui:"label=Database directory,group=GeoIP,order=320"`
-	MaxMindAccountID    string `json:"maxmind_account_id,omitempty" yaml:"maxmind_account_id,omitempty" validate:"max=64" ui:"label=Account ID,group=GeoIP,order=330"`
-	MaxMindLicenseKey   string `json:"maxmind_license_key,omitempty" yaml:"maxmind_license_key,omitempty" validate:"max=128" ui:"label=License key,widget=password,group=GeoIP,order=340" secret:"true"`
-	MaxMindEditions     string `json:"maxmind_editions,omitempty" yaml:"maxmind_editions,omitempty" validate:"max=256" ui:"label=Editions,group=GeoIP,order=350,help=Edition IDs separated by commas"`
-	MaxMindAutoUpdate   bool   `json:"maxmind_auto_update,omitempty" yaml:"maxmind_auto_update,omitempty" validate:"-" ui:"label=Update automatically,group=GeoIP,order=360"`
-	MaxMindRefreshHours int    `json:"maxmind_refresh_hours,omitempty" yaml:"maxmind_refresh_hours,omitempty" validate:"min=0,max=8760" ui:"label=Update every (hours),group=GeoIP,order=370"`
+	MaxMindEnabled      bool            `json:"maxmind_enabled,omitempty" yaml:"maxmind_enabled,omitempty" validate:"-" ui:"label=MaxMind databases,group=GeoIP,order=310"`
+	MaxMindDBDir        string          `json:"maxmind_db_dir,omitempty" yaml:"maxmind_db_dir,omitempty" validate:"max=512" ui:"label=Database directory,group=GeoIP,order=320"`
+	MaxMindAccountID    string          `json:"maxmind_account_id,omitempty" yaml:"maxmind_account_id,omitempty" validate:"max=64" ui:"label=Account ID,group=GeoIP,order=330"`
+	MaxMindCredential   Ref[Credential] `json:"maxmind_credential,omitzero" yaml:"maxmind_credential,omitempty" validate:"-" ui:"label=License key,widget=ref-picker,ref=credential,role=authenticates_with,group=GeoIP,order=340"`
+	MaxMindLicenseKey   string          `json:"maxmind_license_key,omitempty" yaml:"maxmind_license_key,omitempty" validate:"max=128" ui:"label=License key (moved),widget=readonly,group=GeoIP,order=3409,help=Kept in a credential now; see License key" secret:"true"`
+	MaxMindEditions     string          `json:"maxmind_editions,omitempty" yaml:"maxmind_editions,omitempty" validate:"max=256" ui:"label=Editions,group=GeoIP,order=350,help=Edition IDs separated by commas"`
+	MaxMindAutoUpdate   bool            `json:"maxmind_auto_update,omitempty" yaml:"maxmind_auto_update,omitempty" validate:"-" ui:"label=Update automatically,group=GeoIP,order=360"`
+	MaxMindRefreshHours int             `json:"maxmind_refresh_hours,omitempty" yaml:"maxmind_refresh_hours,omitempty" validate:"min=0,max=8760" ui:"label=Update every (hours),group=GeoIP,order=370"`
 }
 
 func (NodeSettings) Kind() Kind { return KindNodeSettings }
@@ -863,16 +867,17 @@ func (VLAN) Kind() Kind { return KindVLAN }
 // as ppp0) that an interface of the model can put in a zone.
 type PPPoE struct {
 	Meta         `yaml:",inline"`
-	Enabled      bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Device       string         `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name of the PPP device such as ppp0"`
-	Parent       Ref[Interface] `json:"parent" yaml:"parent" validate:"required" ui:"widget=ref-picker,ref=interface,role=built_on,label=Ethernet device,order=20"`
-	Username     string         `json:"username" yaml:"username" validate:"required,max=128" ui:"label=User name,order=30"`
-	Password     string         `json:"password,omitempty" yaml:"password,omitempty" validate:"max=128" ui:"label=Password,widget=password,order=40" secret:"true"`
-	ServiceName  string         `json:"service_name,omitempty" yaml:"service_name,omitempty" validate:"max=64" ui:"label=Service name,order=50,help=Only when the provider asks for one"`
-	MTU          int            `json:"mtu,omitempty" yaml:"mtu,omitempty" validate:"omitempty,min=576,max=1500" ui:"label=MTU,order=60,help=Empty is 1492"`
-	DefaultRoute bool           `json:"default_route,omitempty" yaml:"default_route,omitempty" validate:"-" ui:"label=Default route,order=70"`
-	PeerDNS      bool           `json:"peer_dns,omitempty" yaml:"peer_dns,omitempty" validate:"-" ui:"label=Use the provider's name servers,order=80"`
-	IPv6         bool           `json:"ipv6,omitempty" yaml:"ipv6,omitempty" validate:"-" ui:"label=IPv6,order=90,help=Negotiates a link-local address; the prefix comes by DHCPv6"`
+	Enabled      bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Device       string          `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name of the PPP device such as ppp0"`
+	Parent       Ref[Interface]  `json:"parent" yaml:"parent" validate:"required" ui:"widget=ref-picker,ref=interface,role=built_on,label=Ethernet device,order=20"`
+	Username     string          `json:"username" yaml:"username" validate:"required,max=128" ui:"label=User name,order=30"`
+	Credential   Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Password,widget=ref-picker,ref=credential,role=authenticates_with,order=40"`
+	Password     string          `json:"password,omitempty" yaml:"password,omitempty" validate:"max=128" ui:"label=Password (moved),widget=readonly,order=409,help=Kept in a credential now; see Password" secret:"true"`
+	ServiceName  string          `json:"service_name,omitempty" yaml:"service_name,omitempty" validate:"max=64" ui:"label=Service name,order=50,help=Only when the provider asks for one"`
+	MTU          int             `json:"mtu,omitempty" yaml:"mtu,omitempty" validate:"omitempty,min=576,max=1500" ui:"label=MTU,order=60,help=Empty is 1492"`
+	DefaultRoute bool            `json:"default_route,omitempty" yaml:"default_route,omitempty" validate:"-" ui:"label=Default route,order=70"`
+	PeerDNS      bool            `json:"peer_dns,omitempty" yaml:"peer_dns,omitempty" validate:"-" ui:"label=Use the provider's name servers,order=80"`
+	IPv6         bool            `json:"ipv6,omitempty" yaml:"ipv6,omitempty" validate:"-" ui:"label=IPv6,order=90,help=Negotiates a link-local address; the prefix comes by DHCPv6"`
 }
 
 func (PPPoE) Kind() Kind { return KindPPPoE }
@@ -931,10 +936,12 @@ func (LogExport) Kind() Kind { return KindLogExport }
 // SHA-256 and encrypted with AES, read-only. Community strings (SNMPv1 and
 // v2c) are not offered.
 type SNMPUser struct {
-	Meta         `yaml:",inline"`
-	Username     string `json:"username" yaml:"username" validate:"required,objname,max=32" ui:"label=User name,order=10"`
-	AuthPassword string `json:"auth_password" yaml:"auth_password" validate:"required,min=8,max=128" ui:"label=Authentication password,widget=password,order=20,help=At least eight characters" secret:"true"`
-	PrivPassword string `json:"priv_password" yaml:"priv_password" validate:"required,min=8,max=128" ui:"label=Privacy password,widget=password,order=30,help=At least eight characters" secret:"true"`
+	Meta           `yaml:",inline"`
+	Username       string          `json:"username" yaml:"username" validate:"required,objname,max=32" ui:"label=User name,order=10"`
+	AuthCredential Ref[Credential] `json:"auth_credential,omitzero" yaml:"auth_credential,omitempty" validate:"-" ui:"label=Authentication password,widget=ref-picker,ref=credential,role=authenticates_with,order=20"`
+	AuthPassword   string          `json:"auth_password" yaml:"auth_password" validate:"max=128" ui:"label=Authentication password (moved),widget=readonly,order=209,help=Kept in a credential now; see Authentication password" secret:"true"`
+	PrivCredential Ref[Credential] `json:"priv_credential,omitzero" yaml:"priv_credential,omitempty" validate:"-" ui:"label=Privacy password,widget=ref-picker,ref=credential,role=authenticates_with,order=30"`
+	PrivPassword   string          `json:"priv_password" yaml:"priv_password" validate:"max=128" ui:"label=Privacy password (moved),widget=readonly,order=309,help=Kept in a credential now; see Privacy password" secret:"true"`
 }
 
 func (SNMPUser) Kind() Kind { return KindSNMPUser }
@@ -960,20 +967,21 @@ func (SNMPAgent) Kind() Kind { return KindSNMPAgent }
 // the networks behind the peer are routed through that device.
 type IPsecTunnel struct {
 	Meta           `yaml:",inline"`
-	Enabled        bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Device         string   `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=The tunnel's device such as ipsec0"`
-	InterfaceID    int      `json:"interface_id" yaml:"interface_id" validate:"required,min=1,max=65535" ui:"label=Interface ID,order=15,help=Unique per node; ties the tunnel to its device"`
-	LocalAddress   string   `json:"local_address,omitempty" yaml:"local_address,omitempty" validate:"omitempty,ip" ui:"label=Local address,order=20,help=Empty uses the address the route to the peer leaves from"`
-	RemoteAddress  string   `json:"remote_address,omitempty" yaml:"remote_address,omitempty" validate:"omitempty,max=253" ui:"label=Peer address,order=30,help=Address or host name; empty only answers a peer that connects"`
-	LocalID        string   `json:"local_id,omitempty" yaml:"local_id,omitempty" validate:"max=255" ui:"label=Local identity,order=40,help=Empty is the local address"`
-	RemoteID       string   `json:"remote_id,omitempty" yaml:"remote_id,omitempty" validate:"max=255" ui:"label=Peer identity,order=50,help=Empty is the peer address"`
-	PSK            string   `json:"psk" yaml:"psk" validate:"required,min=20,max=256" ui:"label=Pre-shared key,widget=password,order=60,help=At least 20 characters" secret:"true"`
-	LocalNetworks  []string `json:"local_networks,omitempty" yaml:"local_networks,omitempty" validate:"max=32,dive,cidr" ui:"label=Local networks,widget=list,order=70,help=Empty is everything (0.0.0.0/0 and ::/0)"`
-	RemoteNetworks []string `json:"remote_networks" yaml:"remote_networks" validate:"required,min=1,max=32,dive,cidr" ui:"label=Remote networks,widget=list,order=80,help=Routed through the tunnel"`
-	IKEProposals   []string `json:"ike_proposals,omitempty" yaml:"ike_proposals,omitempty" validate:"max=8,dive,max=128" ui:"label=IKE proposals,widget=list,order=90,help=Empty is aes256gcm16-prfsha384-ecp384 and aes256-sha256-modp2048"`
-	ESPProposals   []string `json:"esp_proposals,omitempty" yaml:"esp_proposals,omitempty" validate:"max=8,dive,max=128" ui:"label=ESP proposals,widget=list,order=100,help=Empty is aes256gcm16-ecp384 and aes256-sha256-modp2048"`
-	StartAction    string   `json:"start_action,omitempty" yaml:"start_action,omitempty" validate:"omitempty,oneof=start trap none" ui:"label=Start,widget=select,order=110,help=start brings it up at once; trap on the first packet; none waits for the peer"`
-	DPDDelay       string   `json:"dpd_delay,omitempty" yaml:"dpd_delay,omitempty" validate:"omitempty,duration" ui:"label=Dead peer detection,order=120,help=Empty is 30s"`
+	Enabled        bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Device         string          `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=The tunnel's device such as ipsec0"`
+	InterfaceID    int             `json:"interface_id" yaml:"interface_id" validate:"required,min=1,max=65535" ui:"label=Interface ID,order=15,help=Unique per node; ties the tunnel to its device"`
+	LocalAddress   string          `json:"local_address,omitempty" yaml:"local_address,omitempty" validate:"omitempty,ip" ui:"label=Local address,order=20,help=Empty uses the address the route to the peer leaves from"`
+	RemoteAddress  string          `json:"remote_address,omitempty" yaml:"remote_address,omitempty" validate:"omitempty,max=253" ui:"label=Peer address,order=30,help=Address or host name; empty only answers a peer that connects"`
+	LocalID        string          `json:"local_id,omitempty" yaml:"local_id,omitempty" validate:"max=255" ui:"label=Local identity,order=40,help=Empty is the local address"`
+	RemoteID       string          `json:"remote_id,omitempty" yaml:"remote_id,omitempty" validate:"max=255" ui:"label=Peer identity,order=50,help=Empty is the peer address"`
+	Credential     Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Pre-shared key,widget=ref-picker,ref=credential,role=authenticates_with,order=60"`
+	PSK            string          `json:"psk" yaml:"psk" validate:"max=256" ui:"label=Pre-shared key (moved),widget=readonly,order=609,help=Kept in a credential now; see Pre-shared key" secret:"true"`
+	LocalNetworks  []string        `json:"local_networks,omitempty" yaml:"local_networks,omitempty" validate:"max=32,dive,cidr" ui:"label=Local networks,widget=list,order=70,help=Empty is everything (0.0.0.0/0 and ::/0)"`
+	RemoteNetworks []string        `json:"remote_networks" yaml:"remote_networks" validate:"required,min=1,max=32,dive,cidr" ui:"label=Remote networks,widget=list,order=80,help=Routed through the tunnel"`
+	IKEProposals   []string        `json:"ike_proposals,omitempty" yaml:"ike_proposals,omitempty" validate:"max=8,dive,max=128" ui:"label=IKE proposals,widget=list,order=90,help=Empty is aes256gcm16-prfsha384-ecp384 and aes256-sha256-modp2048"`
+	ESPProposals   []string        `json:"esp_proposals,omitempty" yaml:"esp_proposals,omitempty" validate:"max=8,dive,max=128" ui:"label=ESP proposals,widget=list,order=100,help=Empty is aes256gcm16-ecp384 and aes256-sha256-modp2048"`
+	StartAction    string          `json:"start_action,omitempty" yaml:"start_action,omitempty" validate:"omitempty,oneof=start trap none" ui:"label=Start,widget=select,order=110,help=start brings it up at once; trap on the first packet; none waits for the peer"`
+	DPDDelay       string          `json:"dpd_delay,omitempty" yaml:"dpd_delay,omitempty" validate:"omitempty,duration" ui:"label=Dead peer detection,order=120,help=Empty is 30s"`
 }
 
 func (IPsecTunnel) Kind() Kind { return KindIPsecTunnel }
@@ -984,18 +992,19 @@ func (IPsecTunnel) Kind() Kind { return KindIPsecTunnel }
 // in the order of their Order, after the local users.
 type LDAPDirectory struct {
 	Meta           `yaml:",inline"`
-	Enabled        bool   `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Order          int    `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
-	URL            string `json:"url" yaml:"url" validate:"required,url,max=512" ui:"label=Server,order=10,help=ldaps://dc1.example.com or ldap://... with StartTLS"`
-	StartTLS       bool   `json:"start_tls,omitempty" yaml:"start_tls,omitempty" validate:"-" ui:"label=StartTLS,order=20,help=For an ldap:// URL"`
-	CA             string `json:"ca,omitempty" yaml:"ca,omitempty" validate:"max=16384" ui:"label=CA certificates (PEM),widget=textarea,order=30,help=Empty uses the system's"`
-	BindDN         string `json:"bind_dn" yaml:"bind_dn" validate:"required,max=512" ui:"label=Service account DN,order=40"`
-	BindPassword   string `json:"bind_password" yaml:"bind_password" validate:"required,max=256" ui:"label=Service account password,widget=password,order=50" secret:"true"`
-	UserBase       string `json:"user_base" yaml:"user_base" validate:"required,max=512" ui:"label=User base DN,order=60"`
-	UserFilter     string `json:"user_filter,omitempty" yaml:"user_filter,omitempty" validate:"max=512" ui:"label=User filter,order=70,help=With {user} for the name; empty is the Active Directory filter on sAMAccountName"`
-	GroupAttribute string `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"omitempty,max=64" ui:"label=Group attribute,order=80,help=Empty is memberOf"`
-	NestedGroups   bool   `json:"nested_groups,omitempty" yaml:"nested_groups,omitempty" validate:"-" ui:"label=Nested groups (Active Directory),order=90"`
-	GroupBase      string `json:"group_base,omitempty" yaml:"group_base,omitempty" validate:"max=512" ui:"label=Group base DN,order=100,help=For nested groups; empty is the user base"`
+	Enabled        bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Order          int             `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
+	URL            string          `json:"url" yaml:"url" validate:"required,url,max=512" ui:"label=Server,order=10,help=ldaps://dc1.example.com or ldap://... with StartTLS"`
+	StartTLS       bool            `json:"start_tls,omitempty" yaml:"start_tls,omitempty" validate:"-" ui:"label=StartTLS,order=20,help=For an ldap:// URL"`
+	CA             string          `json:"ca,omitempty" yaml:"ca,omitempty" validate:"max=16384" ui:"label=CA certificates (PEM),widget=textarea,order=30,help=Empty uses the system's"`
+	BindDN         string          `json:"bind_dn" yaml:"bind_dn" validate:"required,max=512" ui:"label=Service account DN,order=40"`
+	Credential     Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Service account password,widget=ref-picker,ref=credential,role=authenticates_with,order=50"`
+	BindPassword   string          `json:"bind_password" yaml:"bind_password" validate:"max=256" ui:"label=Service account password (moved),widget=readonly,order=509,help=Kept in a credential now; see Service account password" secret:"true"`
+	UserBase       string          `json:"user_base" yaml:"user_base" validate:"required,max=512" ui:"label=User base DN,order=60"`
+	UserFilter     string          `json:"user_filter,omitempty" yaml:"user_filter,omitempty" validate:"max=512" ui:"label=User filter,order=70,help=With {user} for the name; empty is the Active Directory filter on sAMAccountName"`
+	GroupAttribute string          `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"omitempty,max=64" ui:"label=Group attribute,order=80,help=Empty is memberOf"`
+	NestedGroups   bool            `json:"nested_groups,omitempty" yaml:"nested_groups,omitempty" validate:"-" ui:"label=Nested groups (Active Directory),order=90"`
+	GroupBase      string          `json:"group_base,omitempty" yaml:"group_base,omitempty" validate:"max=512" ui:"label=Group base DN,order=100,help=For nested groups; empty is the user base"`
 }
 
 func (LDAPDirectory) Kind() Kind { return KindLDAPDirectory }
@@ -1005,12 +1014,13 @@ func (LDAPDirectory) Kind() Kind { return KindLDAPDirectory }
 // Class attribute.
 type RADIUSServer struct {
 	Meta           `yaml:",inline"`
-	Enabled        bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Order          int      `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
-	Servers        []string `json:"servers" yaml:"servers" validate:"required,min=1,max=4,dive,hostport" ui:"label=Servers,widget=list,order=10,help=host:port tried in order"`
-	Secret         string   `json:"secret" yaml:"secret" validate:"required,min=8,max=128" ui:"label=Shared secret,widget=password,order=20" secret:"true"`
-	NASIdentifier  string   `json:"nas_identifier,omitempty" yaml:"nas_identifier,omitempty" validate:"max=64" ui:"label=NAS identifier,order=30"`
-	GroupAttribute string   `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"omitempty,oneof=Filter-Id Class" ui:"label=Group attribute,widget=select,order=40,help=Empty is Filter-Id"`
+	Enabled        bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Order          int             `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
+	Servers        []string        `json:"servers" yaml:"servers" validate:"required,min=1,max=4,dive,hostport" ui:"label=Servers,widget=list,order=10,help=host:port tried in order"`
+	Credential     Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Shared secret,widget=ref-picker,ref=credential,role=authenticates_with,order=20"`
+	Secret         string          `json:"secret" yaml:"secret" validate:"max=128" ui:"label=Shared secret (moved),widget=readonly,order=209,help=Kept in a credential now; see Shared secret" secret:"true"`
+	NASIdentifier  string          `json:"nas_identifier,omitempty" yaml:"nas_identifier,omitempty" validate:"max=64" ui:"label=NAS identifier,order=30"`
+	GroupAttribute string          `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"omitempty,oneof=Filter-Id Class" ui:"label=Group attribute,widget=select,order=40,help=Empty is Filter-Id"`
 }
 
 func (RADIUSServer) Kind() Kind { return KindRADIUSServer }
@@ -1019,12 +1029,13 @@ func (RADIUSServer) Kind() Kind { return KindRADIUSServer }
 // groups come from an authorization request for the console's service.
 type TACACSServer struct {
 	Meta           `yaml:",inline"`
-	Enabled        bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Order          int      `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
-	Servers        []string `json:"servers" yaml:"servers" validate:"required,min=1,max=4,dive,hostport" ui:"label=Servers,widget=list,order=10,help=host:port tried in order; without TLS TACACS+ is not encrypted so keep it on a management network"`
-	Secret         string   `json:"secret,omitempty" yaml:"secret,omitempty" validate:"required_unless=TLS true,omitempty,min=8,max=128" ui:"label=Shared secret,widget=password,order=20,help=Not used over TLS" secret:"true"`
-	Service        string   `json:"service,omitempty" yaml:"service,omitempty" validate:"max=64" ui:"label=Authorization service,order=30,help=Empty is testudo"`
-	GroupAttribute string   `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"max=64" ui:"label=Group attribute,order=40,help=The attribute value pair that names a group; empty is group"`
+	Enabled        bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Order          int             `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
+	Servers        []string        `json:"servers" yaml:"servers" validate:"required,min=1,max=4,dive,hostport" ui:"label=Servers,widget=list,order=10,help=host:port tried in order; without TLS TACACS+ is not encrypted so keep it on a management network"`
+	Credential     Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Shared secret,widget=ref-picker,ref=credential,role=authenticates_with,order=20"`
+	Secret         string          `json:"secret,omitempty" yaml:"secret,omitempty" validate:"max=128" ui:"label=Shared secret (moved),widget=readonly,order=209,help=Kept in a credential now; see Shared secret" secret:"true"`
+	Service        string          `json:"service,omitempty" yaml:"service,omitempty" validate:"max=64" ui:"label=Authorization service,order=30,help=Empty is testudo"`
+	GroupAttribute string          `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"max=64" ui:"label=Group attribute,order=40,help=The attribute value pair that names a group; empty is group"`
 	// TLS: TACACS+ over TLS 1.3 (RFC 9887), usually on port 300.
 	TLS         bool             `json:"tls,omitempty" yaml:"tls,omitempty" validate:"-" ui:"label=Over TLS,group=TLS,order=50,help=TACACS+ over TLS 1.3 (RFC 9887); servers usually listen on port 300"`
 	ServerCA    string           `json:"server_ca,omitempty" yaml:"server_ca,omitempty" validate:"max=65536" ui:"label=Server authority (PEM),widget=textarea,group=TLS,order=60,help=The certificates the servers' certificates are checked against; empty is the system's"`
@@ -1132,19 +1143,20 @@ func (XDPFilter) Kind() Kind { return KindXDPFilter }
 // (Redfish) or a fence agent (IPMI, a switched power strip, a hypervisor).
 // An HA pair with STONITH uses the partner's device when it takes over.
 type FenceDevice struct {
-	Meta     `yaml:",inline"`
-	Enabled  bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Node     Ref[ClusterNode] `json:"node" yaml:"node" validate:"required" ui:"label=Node,widget=ref-picker,ref=cluster_node,role=fences,order=10,help=The node this device powers off"`
-	Type     string           `json:"type" yaml:"type" validate:"required,oneof=redfish agent" ui:"label=Type,widget=select,order=20,help=redfish: the server's controller (iDRAC or iLO or XCC and most others); agent: a fence agent of the fence-agents package"`
-	Address  string           `json:"address,omitempty" yaml:"address,omitempty" validate:"required_if=Type redfish,max=512" ui:"label=Address,order=30,help=The controller's address such as https://bmc1.example; for an agent its ip option"`
-	Username string           `json:"username,omitempty" yaml:"username,omitempty" validate:"max=128" ui:"label=User,order=40"`
-	Password string           `json:"password,omitempty" yaml:"password,omitempty" validate:"max=256" ui:"label=Password,widget=password,order=50" secret:"true"`
-	System   string           `json:"system,omitempty" yaml:"system,omitempty" validate:"max=256" ui:"label=Redfish system,order=60,help=Its path such as /redfish/v1/Systems/1; empty takes the controller's first"`
-	CA       string           `json:"ca,omitempty" yaml:"ca,omitempty" validate:"max=65536" ui:"label=Controller authority (PEM),widget=textarea,order=70,help=What the controller's certificate is checked against; empty is the system's"`
-	Insecure bool             `json:"insecure,omitempty" yaml:"insecure,omitempty" validate:"-" ui:"label=Do not check the certificate,order=75,help=Only for a controller with a self-signed certificate on an isolated network"`
-	Agent    string           `json:"agent,omitempty" yaml:"agent,omitempty" validate:"required_if=Type agent,max=64" ui:"label=Fence agent,order=80,help=Such as fence_ipmilan or fence_apc_snmp"`
-	Options  []string         `json:"options,omitempty" yaml:"options,omitempty" validate:"max=32,dive,max=256" ui:"label=Agent options,widget=list,order=90,help=key=value such as lanplus=1 or plug=4"`
-	Action   string           `json:"action,omitempty" yaml:"action,omitempty" validate:"omitempty,oneof=off reboot" ui:"label=Action,widget=select,order=100,help=off (the default) is confirmed before the takeover is called done; reboot is not"`
+	Meta       `yaml:",inline"`
+	Enabled    bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Node       Ref[ClusterNode] `json:"node" yaml:"node" validate:"required" ui:"label=Node,widget=ref-picker,ref=cluster_node,role=fences,order=10,help=The node this device powers off"`
+	Type       string           `json:"type" yaml:"type" validate:"required,oneof=redfish agent" ui:"label=Type,widget=select,order=20,help=redfish: the server's controller (iDRAC or iLO or XCC and most others); agent: a fence agent of the fence-agents package"`
+	Address    string           `json:"address,omitempty" yaml:"address,omitempty" validate:"required_if=Type redfish,max=512" ui:"label=Address,order=30,help=The controller's address such as https://bmc1.example; for an agent its ip option"`
+	Username   string           `json:"username,omitempty" yaml:"username,omitempty" validate:"max=128" ui:"label=User,order=40"`
+	Credential Ref[Credential]  `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Password,widget=ref-picker,ref=credential,role=authenticates_with,order=50"`
+	Password   string           `json:"password,omitempty" yaml:"password,omitempty" validate:"max=256" ui:"label=Password (moved),widget=readonly,order=509,help=Kept in a credential now; see Password" secret:"true"`
+	System     string           `json:"system,omitempty" yaml:"system,omitempty" validate:"max=256" ui:"label=Redfish system,order=60,help=Its path such as /redfish/v1/Systems/1; empty takes the controller's first"`
+	CA         string           `json:"ca,omitempty" yaml:"ca,omitempty" validate:"max=65536" ui:"label=Controller authority (PEM),widget=textarea,order=70,help=What the controller's certificate is checked against; empty is the system's"`
+	Insecure   bool             `json:"insecure,omitempty" yaml:"insecure,omitempty" validate:"-" ui:"label=Do not check the certificate,order=75,help=Only for a controller with a self-signed certificate on an isolated network"`
+	Agent      string           `json:"agent,omitempty" yaml:"agent,omitempty" validate:"required_if=Type agent,max=64" ui:"label=Fence agent,order=80,help=Such as fence_ipmilan or fence_apc_snmp"`
+	Options    []string         `json:"options,omitempty" yaml:"options,omitempty" validate:"max=32,dive,max=256" ui:"label=Agent options,widget=list,order=90,help=key=value such as lanplus=1 or plug=4"`
+	Action     string           `json:"action,omitempty" yaml:"action,omitempty" validate:"omitempty,oneof=off reboot" ui:"label=Action,widget=select,order=100,help=off (the default) is confirmed before the takeover is called done; reboot is not"`
 }
 
 func (FenceDevice) Kind() Kind { return KindFenceDevice }
@@ -1157,20 +1169,21 @@ func (FenceDevice) Kind() Kind { return KindFenceDevice }
 // network for its session (identity aliases name it).
 type CaptivePortal struct {
 	Meta            `yaml:",inline"`
-	Enabled         bool         `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Zones           []Ref[Zone]  `json:"zones" yaml:"zones" validate:"required,min=1,max=16" ui:"label=Zones,widget=ref-picker,ref=zone,role=protects,order=10,help=The guest networks held at the portal"`
-	Methods         []string     `json:"methods" yaml:"methods" validate:"required,min=1,max=4,dive,oneof=vouchers directory terms register" ui:"label=Sign-in,widget=multi-select,order=20,help=vouchers: codes staff hand out; directory: accounts of the console's users and directories; terms: accepting the terms; register: a code sent to an email address"`
-	Port            int          `json:"port,omitempty" yaml:"port,omitempty" validate:"omitempty,min=1,max=65535" ui:"label=Port,order=30,help=Where the node serves the portal page; empty is 8008"`
-	Title           string       `json:"title,omitempty" yaml:"title,omitempty" validate:"max=128" ui:"label=Title,order=40"`
-	Terms           string       `json:"terms,omitempty" yaml:"terms,omitempty" validate:"max=16384" ui:"label=Terms of use,widget=textarea,order=50,help=Shown on the page; every guest accepts them when set"`
-	Duration        string       `json:"duration,omitempty" yaml:"duration,omitempty" validate:"omitempty,duration" ui:"label=Session length,order=60,help=How long a sign-in lasts; empty is 8h; a voucher has its own"`
-	Garden          []ObjRef     `json:"garden,omitempty" yaml:"garden,omitempty" validate:"max=16" ui:"label=Walled garden,widget=ref-picker,ref=alias|host|host_group,role=lets_through,order=70,help=Destinations guests reach before signing in"`
-	DirectoryGroups []Ref[Group] `json:"directory_groups,omitempty" yaml:"directory_groups,omitempty" validate:"max=16" ui:"label=Directory groups,widget=ref-picker,ref=group,role=admits,group=Directory,order=80,help=Only members of these groups sign in with an account; empty is every account"`
-	RegisterDomains []string     `json:"register_domains,omitempty" yaml:"register_domains,omitempty" validate:"max=32,dive,fqdn_or_wildcard" ui:"label=Email domains,widget=list,group=Registration,order=90,help=Only addresses of these domains register; empty is any"`
-	SMTPServer      string       `json:"smtp_server,omitempty" yaml:"smtp_server,omitempty" validate:"omitempty,hostport" ui:"label=Mail server,group=Registration,order=100,help=host:port that sends the codes (STARTTLS when offered)"`
-	SMTPUser        string       `json:"smtp_user,omitempty" yaml:"smtp_user,omitempty" validate:"max=256" ui:"label=Mail user,group=Registration,order=110"`
-	SMTPPassword    string       `json:"smtp_password,omitempty" yaml:"smtp_password,omitempty" validate:"max=256" ui:"label=Mail password,widget=password,group=Registration,order=120" secret:"true"`
-	SMTPFrom        string       `json:"smtp_from,omitempty" yaml:"smtp_from,omitempty" validate:"omitempty,email" ui:"label=Sender,group=Registration,order=130"`
+	Enabled         bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Zones           []Ref[Zone]     `json:"zones" yaml:"zones" validate:"required,min=1,max=16" ui:"label=Zones,widget=ref-picker,ref=zone,role=protects,order=10,help=The guest networks held at the portal"`
+	Methods         []string        `json:"methods" yaml:"methods" validate:"required,min=1,max=4,dive,oneof=vouchers directory terms register" ui:"label=Sign-in,widget=multi-select,order=20,help=vouchers: codes staff hand out; directory: accounts of the console's users and directories; terms: accepting the terms; register: a code sent to an email address"`
+	Port            int             `json:"port,omitempty" yaml:"port,omitempty" validate:"omitempty,min=1,max=65535" ui:"label=Port,order=30,help=Where the node serves the portal page; empty is 8008"`
+	Title           string          `json:"title,omitempty" yaml:"title,omitempty" validate:"max=128" ui:"label=Title,order=40"`
+	Terms           string          `json:"terms,omitempty" yaml:"terms,omitempty" validate:"max=16384" ui:"label=Terms of use,widget=textarea,order=50,help=Shown on the page; every guest accepts them when set"`
+	Duration        string          `json:"duration,omitempty" yaml:"duration,omitempty" validate:"omitempty,duration" ui:"label=Session length,order=60,help=How long a sign-in lasts; empty is 8h; a voucher has its own"`
+	Garden          []ObjRef        `json:"garden,omitempty" yaml:"garden,omitempty" validate:"max=16" ui:"label=Walled garden,widget=ref-picker,ref=alias|host|host_group,role=lets_through,order=70,help=Destinations guests reach before signing in"`
+	DirectoryGroups []Ref[Group]    `json:"directory_groups,omitempty" yaml:"directory_groups,omitempty" validate:"max=16" ui:"label=Directory groups,widget=ref-picker,ref=group,role=admits,group=Directory,order=80,help=Only members of these groups sign in with an account; empty is every account"`
+	RegisterDomains []string        `json:"register_domains,omitempty" yaml:"register_domains,omitempty" validate:"max=32,dive,fqdn_or_wildcard" ui:"label=Email domains,widget=list,group=Registration,order=90,help=Only addresses of these domains register; empty is any"`
+	SMTPServer      string          `json:"smtp_server,omitempty" yaml:"smtp_server,omitempty" validate:"omitempty,hostport" ui:"label=Mail server,group=Registration,order=100,help=host:port that sends the codes (STARTTLS when offered)"`
+	SMTPUser        string          `json:"smtp_user,omitempty" yaml:"smtp_user,omitempty" validate:"max=256" ui:"label=Mail user,group=Registration,order=110"`
+	SMTPCredential  Ref[Credential] `json:"smtp_credential,omitzero" yaml:"smtp_credential,omitempty" validate:"-" ui:"label=Mail password,widget=ref-picker,ref=credential,role=authenticates_with,group=Registration,order=120"`
+	SMTPPassword    string          `json:"smtp_password,omitempty" yaml:"smtp_password,omitempty" validate:"max=256" ui:"label=Mail password (moved),widget=readonly,group=Registration,order=1209,help=Kept in a credential now; see Mail password" secret:"true"`
+	SMTPFrom        string          `json:"smtp_from,omitempty" yaml:"smtp_from,omitempty" validate:"omitempty,email" ui:"label=Sender,group=Registration,order=130"`
 }
 
 func (CaptivePortal) Kind() Kind { return KindCaptivePortal }
@@ -1231,7 +1244,8 @@ type RADIUSAccounting struct {
 	Enabled        bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
 	Listen         string             `json:"listen,omitempty" yaml:"listen,omitempty" validate:"omitempty,hostport" ui:"label=Listen on,order=10,help=Empty is :1813"`
 	Clients        []string           `json:"clients" yaml:"clients" validate:"required,min=1,max=64,dive,cidr" ui:"label=Clients,widget=list,order=20,help=Networks of the switches and access points that report"`
-	Secret         string             `json:"secret" yaml:"secret" validate:"required,min=8,max=128" ui:"label=Shared secret,widget=password,order=30" secret:"true"`
+	Credential     Ref[Credential]    `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Shared secret,widget=ref-picker,ref=credential,role=authenticates_with,order=30"`
+	Secret         string             `json:"secret" yaml:"secret" validate:"max=128" ui:"label=Shared secret (moved),widget=readonly,order=309,help=Kept in a credential now; see Shared secret" secret:"true"`
 	GroupAttribute string             `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"omitempty,oneof=Class Filter-Id" ui:"label=Group attribute,widget=select,order=40,help=Where a report carries the user's groups"`
 	Directory      Ref[LDAPDirectory] `json:"directory,omitzero" yaml:"directory,omitempty" validate:"-" ui:"label=Group lookup,widget=ref-picker,ref=ldap_directory,role=looks_up,order=50,help=A directory that finds the groups of users whose report carries none"`
 	SessionTimeout string             `json:"session_timeout,omitempty" yaml:"session_timeout,omitempty" validate:"omitempty,duration" ui:"label=Session timeout,order=60,help=How long a session lives without an update; empty is 12h"`
