@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/testnet"
+	"golang.org/x/sys/unix"
 )
 
 func TestKey(t *testing.T) {
@@ -245,6 +246,51 @@ func TestPortsAndSYNRateOnARealKernel(t *testing.T) {
 		t.Error("source port: 40000 should arrive and 11211 not")
 	}
 
+	// IPv6 behind an extension header (destination options): the port is
+	// found and dropped; another port passes.
+	var udp6 []net.PacketConn
+	for _, a := range []string{"[fd04::1]:7003", "[fd04::1]:7004"} {
+		c, err := net.ListenPacket("udp", a)
+		testnet.Must(t, err)
+		defer c.Close()
+		udp6 = append(udp6, c)
+	}
+	send6 := func(i int, dstopts bool) bool {
+		port := 7003 + i
+		peer.Do(func() error {
+			c, err := net.DialUDP("udp", &net.UDPAddr{IP: net.ParseIP("fd04::2")}, &net.UDPAddr{IP: net.ParseIP("fd04::1"), Port: port})
+			if err != nil {
+				return nil
+			}
+			defer c.Close()
+			if dstopts {
+				raw, _ := c.SyscallConn()
+				raw.Control(func(fd uintptr) {
+					// Next header (the kernel fills it), length 0, PadN of 4.
+					hdr := string([]byte{0, 0, 1, 4, 0, 0, 0, 0})
+					if err := unix.SetsockoptString(int(fd), unix.IPPROTO_IPV6, unix.IPV6_DSTOPTS, hdr); err != nil {
+						t.Errorf("destination options: %v", err)
+					}
+				})
+			}
+			c.Write([]byte("x"))
+			return nil
+		})
+		buf := make([]byte, 16)
+		udp6[i].SetReadDeadline(time.Now().Add(400 * time.Millisecond))
+		_, _, err := udp6[i].ReadFrom(buf)
+		return err == nil
+	}
+	rules.Ports = append(rules.Ports, PortRange{"udp", 7003, 7003})
+	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nil, rules))
+	if send6(0, false) || send6(0, true) {
+		t.Error("IPv6 to a listed port arrived (plain or behind destination options)")
+	}
+	if !send6(1, true) {
+		t.Error("IPv6 behind destination options to another port was dropped")
+	}
+	rules.Ports = rules.Ports[:1]
+
 	// Three attempts a second per source.
 	rules.SYNRate = 3
 	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nil, rules))
@@ -268,7 +314,7 @@ func TestPortsAndSYNRateOnARealKernel(t *testing.T) {
 		t.Error("the source is still held back in the next second")
 	}
 	st := f.Status()
-	if st.Drops["ports"] < 2 || st.Drops["syn"] < 4 || st.Drops["lists"] != 0 || st.SYNRate != 3 || st.Ports != 2 {
+	if st.Drops["ports"] < 4 || st.Drops["syn"] < 4 || st.Drops["lists"] != 0 || st.SYNRate != 3 || st.Ports != 2 {
 		t.Errorf("status %+v", st)
 	}
 	// Taken off: the port connects again.

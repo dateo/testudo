@@ -135,10 +135,84 @@ func synCheck(table string, keyOff int16) asm.Instructions {
 	}
 }
 
+// IPv6 extension headers the program steps over to reach TCP or UDP.
+const (
+	extHopByHop = 0
+	extRouting  = 43
+	extFragment = 44
+	extAuth     = 51
+	extDestOpts = 60
+	// maxExtHeaders is how many it steps over; a packet with more passes.
+	maxExtHeaders = 4
+)
+
+// extHeaders follows the IPv6 header chain from R9 (the header after the
+// fixed one) and R5 (its type) to TCP or UDP and goes on at l4 with R6 set,
+// or passes. A fragment other than the first carries no ports; ESP hides
+// them.
+func extHeaders() asm.Instructions {
+	fragOffset := int32(wire(0xff, 0xf8)) // the offset's 13 bits
+	var ins asm.Instructions
+	for i := 0; i <= maxExtHeaders; i++ {
+		at := func(name string) string { return fmt.Sprintf("v6_%s_%d", name, i) }
+		next := fmt.Sprintf("v6_hdr_%d", i+1)
+		ins = append(ins,
+			asm.Mov.Imm(asm.R6, 2).WithSymbol(fmt.Sprintf("v6_hdr_%d", i)),
+			asm.JEq.Imm(asm.R5, unix.IPPROTO_TCP, "l4"),
+			asm.Mov.Imm(asm.R6, 3),
+			asm.JEq.Imm(asm.R5, unix.IPPROTO_UDP, "l4"),
+		)
+		if i == maxExtHeaders {
+			ins = append(ins, asm.Ja.Label("pass"))
+			break
+		}
+		ins = append(ins,
+			asm.JEq.Imm(asm.R5, extHopByHop, at("opts")),
+			asm.JEq.Imm(asm.R5, extRouting, at("opts")),
+			asm.JEq.Imm(asm.R5, extDestOpts, at("opts")),
+			asm.JEq.Imm(asm.R5, extFragment, at("frag")),
+			asm.JEq.Imm(asm.R5, extAuth, at("auth")),
+			asm.Ja.Label("pass"),
+			// Options and routing: (length + 1) * 8 bytes.
+			asm.Mov.Reg(asm.R4, asm.R9).WithSymbol(at("opts")),
+			asm.Add.Imm(asm.R4, 8),
+			asm.JGT.Reg(asm.R4, asm.R8, "pass"),
+			asm.LoadMem(asm.R5, asm.R9, 0, asm.Byte),
+			asm.LoadMem(asm.R0, asm.R9, 1, asm.Byte),
+			asm.Add.Imm(asm.R0, 1),
+			asm.LSh.Imm(asm.R0, 3),
+			asm.Add.Reg(asm.R9, asm.R0),
+			asm.Ja.Label(next),
+			// A fragment: 8 bytes; only the first has the ports.
+			asm.Mov.Reg(asm.R4, asm.R9).WithSymbol(at("frag")),
+			asm.Add.Imm(asm.R4, 8),
+			asm.JGT.Reg(asm.R4, asm.R8, "pass"),
+			asm.LoadMem(asm.R0, asm.R9, 2, asm.Half),
+			asm.And.Imm(asm.R0, fragOffset),
+			asm.JNE.Imm(asm.R0, 0, "pass"),
+			asm.LoadMem(asm.R5, asm.R9, 0, asm.Byte),
+			asm.Add.Imm(asm.R9, 8),
+			asm.Ja.Label(next),
+			// Authentication: (length + 2) * 4 bytes.
+			asm.Mov.Reg(asm.R4, asm.R9).WithSymbol(at("auth")),
+			asm.Add.Imm(asm.R4, 8),
+			asm.JGT.Reg(asm.R4, asm.R8, "pass"),
+			asm.LoadMem(asm.R5, asm.R9, 0, asm.Byte),
+			asm.LoadMem(asm.R0, asm.R9, 1, asm.Byte),
+			asm.Add.Imm(asm.R0, 2),
+			asm.LSh.Imm(asm.R0, 2),
+			asm.Add.Reg(asm.R9, asm.R0),
+			asm.Ja.Label(next),
+		)
+	}
+	return ins
+}
+
 // Spec is the program and its maps. The program drops, in this order:
 // packets from the listed networks; TCP and UDP packets to the listed
 // destination ports or from the listed source ports; TCP connection
-// attempts (SYN without ACK) of a source over the rate.
+// attempts (SYN without ACK) of a source over the rate. In IPv6 it steps
+// over up to four extension headers to find TCP or UDP.
 //
 // Registers: R7 and R8 hold the packet's start and end, R9 the layer 3
 // and then the layer 4 header, R6 bit 0 UDP and bit 1 IPv6.
@@ -215,14 +289,11 @@ func Spec() *ebpf.CollectionSpec {
 		asm.Add.Imm(asm.R2, -24),
 		asm.FnMapLookupElem.Call(),
 		asm.JNE.Imm(asm.R0, 0, "drop_list"),
-		asm.LoadMem(asm.R0, asm.R9, 6, asm.Byte),
-		asm.Mov.Imm(asm.R6, 2),
-		asm.JEq.Imm(asm.R0, unix.IPPROTO_TCP, "v6_l4"),
-		asm.Mov.Imm(asm.R6, 3),
-		asm.JEq.Imm(asm.R0, unix.IPPROTO_UDP, "v6_l4"),
-		asm.Ja.Label("pass"),
-		asm.Add.Imm(asm.R9, 40).WithSymbol("v6_l4"),
-
+		asm.LoadMem(asm.R5, asm.R9, 6, asm.Byte),
+		asm.Add.Imm(asm.R9, 40),
+	)
+	ins = append(ins, extHeaders()...)
+	ins = append(ins,
 		// Ports.
 		asm.Mov.Reg(asm.R4, asm.R9).WithSymbol("l4"),
 		asm.Add.Imm(asm.R4, 4),
