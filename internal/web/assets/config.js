@@ -72,7 +72,7 @@ function toast(msg, kind = '') {
 // LABEL is the name of its tab there. A section that also has a live view
 // keeps it as its "Running state" tab.
 const PANE = {
-  filter_rule: 'firewall', zone: 'firewall', alias: 'firewall', firewall_policy: 'firewall', intel_source: 'firewall', ips_policy: 'firewall', ips_rule_source: 'firewall', xdp_filter: 'firewall',
+  filter_rule: 'firewall', zone: 'firewall', alias: 'firewall', firewall_policy: 'firewall', intel_source: 'firewall', ips_policy: 'firewall', ips_rule_source: 'firewall', app_rule: 'firewall', xdp_filter: 'firewall',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes',
   wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard',
@@ -83,7 +83,7 @@ const PANE = {
   dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services', snmp_agent: 'services', snmp_user: 'services',
 };
 const LABEL = {
-  filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS', ips_rule_source: 'IPS rules', xdp_filter: 'Early drop',
+  filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS', ips_rule_source: 'IPS rules', app_rule: 'Applications', xdp_filter: 'Early drop',
   interface: 'Configuration', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Policies', access_grant: 'Grants',
   user: 'Users', group: 'Groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
@@ -101,7 +101,7 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
   'route', 'gateway', 'policy_route', 'bgp_neighbor', 'ospf_area', 'vrf',
   'wg_tunnel', 'wg_peer', 'access_resource', 'access_policy', 'access_grant',
   'lb_service', 'lb_router', 'lb_backend_pool', 'middleware', 'certificate',
-  'intel_source', 'ips_policy', 'ips_rule_source', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy',
+  'intel_source', 'ips_policy', 'ips_rule_source', 'app_rule', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy',
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview' };
