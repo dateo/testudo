@@ -74,10 +74,17 @@ function wizard(title, steps, build) {
     if (!c.ok) { err.textContent = c.data?.message || 'Could not start the change'; return; }
     cs = c.data.id;
     const made = [];
+    // Every object of a run carries the wizard's name, and all but the
+    // first say they were made with the first, so each shows the others
+    // among its references.
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    let main = null;
     const create = async (plural, obj) => {
       // The ID is made here: objects of one change set refer to each other
       // before any of them exists.
-      obj = { id: uuid(), ...obj };
+      obj = { id: uuid(), ...obj, labels: { ...(obj.labels || {}), wizard: slug } };
+      if (main) obj.made_with = main;
+      else main = { kind: S.forms.find(f => f.plural === plural)?.kind, id: obj.id };
       const r = await api('POST', `/${plural}?changeset=${cs}`, obj);
       if (!r.ok) throw new Error(`${obj.name}: ${r.data?.message || r.status}` + ((r.data?.fields || []).map(f => ` ${f.field} ${f.message}`).join(';')));
       made.push({ plural, name: obj.name });
