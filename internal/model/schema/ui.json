@@ -7761,7 +7761,7 @@
           "ref": "alias",
           "group": "Match",
           "order": 40,
-          "help": "Host and network aliases; empty is any",
+          "help": "Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any",
           "list": true
         },
         {
@@ -7784,7 +7784,7 @@
           "ref": "alias",
           "group": "Match",
           "order": 50,
-          "help": "Host and network aliases; empty is any",
+          "help": "Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any",
           "list": true
         },
         {

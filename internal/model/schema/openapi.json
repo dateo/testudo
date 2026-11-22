@@ -1077,7 +1077,7 @@
             "type": "string"
           },
           "destination": {
-            "description": "Host and network aliases; empty is any",
+            "description": "Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any",
             "items": {
               "format": "uuid",
               "type": "string",
@@ -1174,7 +1174,7 @@
             "type": "array"
           },
           "source": {
-            "description": "Host and network aliases; empty is any",
+            "description": "Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any",
             "items": {
               "format": "uuid",
               "type": "string",

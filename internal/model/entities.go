@@ -1085,9 +1085,9 @@ type AppRule struct {
 	Action          string       `json:"action" yaml:"action" validate:"required,oneof=accept drop" ui:"label=Action,widget=select,order=10,help=accept wins over drop and the connection skips the other IPS rules"`
 	Applications    []string     `json:"applications,omitempty" yaml:"applications,omitempty" validate:"max=32,dive,oneof=http http2 tls quic ssh dns ftp tftp smtp imap smb dcerpc nfs ntp ike krb5 dhcp snmp sip rfb rdp telnet mqtt bittorrent-dht" ui:"label=Applications,widget=multi-select,order=20,help=Empty is any application the server names are seen in"`
 	ServerNames     []string     `json:"server_names,omitempty" yaml:"server_names,omitempty" validate:"max=256,dive,fqdn_or_wildcard" ui:"label=Server names,widget=list,order=30,help=example.com matches it and its subdomains; *.example.com only the subdomains; looked for in TLS and QUIC server names and HTTP hosts"`
-	Source          []Ref[Alias] `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias,group=Match,order=40,help=Host and network aliases; empty is any"`
+	Source          []Ref[Alias] `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias,group=Match,order=40,help=Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any"`
 	SourceNets      []string     `json:"source_nets,omitempty" yaml:"source_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Source networks,widget=list,group=Match,order=41"`
-	Destination     []Ref[Alias] `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias,group=Match,order=50,help=Host and network aliases; empty is any"`
+	Destination     []Ref[Alias] `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias,group=Match,order=50,help=Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any"`
 	DestinationNets []string     `json:"destination_nets,omitempty" yaml:"destination_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Destination networks,widget=list,group=Match,order=51"`
 }
 
