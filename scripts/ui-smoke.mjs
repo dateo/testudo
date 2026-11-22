@@ -95,5 +95,26 @@ for (const theme of ['light', 'dark']) {
   await page.screenshot({ path: `${shots}/wizard-${theme}.png` });
   await page.keyboard.press('Escape');
 }
+// An object list: a term becomes a chip and goes into the address; the
+// keyboard alone reaches a row and opens it beside the list; back closes
+// it; a reload keeps the filter.
+await page.evaluate(() => { location.hash = '#/aliases'; });
+await page.waitForSelector('.dt-table tbody tr[data-key]');
+await page.fill('.dt-input', 'name:smoke-web ');
+const one = await page.waitForFunction(() => document.querySelectorAll('.dt-table tbody tr[data-key]').length === 1, null, { timeout: 5000 }).then(() => true, () => false);
+check(one && (await page.evaluate(() => location.hash)).includes('q=name%3Asmoke-web'), 'list: a filter term narrows the rows and is in the address');
+await page.focus('.dt-input');
+await page.keyboard.press('ArrowDown');
+await page.keyboard.press('Enter');
+await page.waitForSelector('.pd.open .pd-panel h2');
+check((await page.textContent('.pd-panel h2')).includes('smoke-web') && (await page.evaluate(() => location.hash)).includes('open='),
+  'list: arrow and Enter open the row beside the list');
+await page.screenshot({ path: `${shots}/list-detail.png` });
+await page.goBack();
+const closed = await page.waitForFunction(() => !document.querySelector('.pd.open'), null, { timeout: 5000 }).then(() => true, () => false);
+check(closed, 'list: back closes the detail and keeps the list');
+await page.reload();
+await page.waitForSelector('.dt-table tbody tr[data-key]');
+check((await page.$$eval('.dt-chip', c => c.map(x => x.textContent))).some(t => t.includes('name:smoke-web')), 'list: a reload keeps the filter');
 check(errors.length === 0, 'no script errors: ' + errors.join('; '));
 await browser.close();
