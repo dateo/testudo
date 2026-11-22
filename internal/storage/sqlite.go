@@ -292,6 +292,10 @@ func Open(path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply series schema: %w", err)
 	}
+	if _, err := db.Exec(jobsSchema); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("apply jobs schema: %w", err)
+	}
 	s := &Store{db: db, samples: newSampleBatcher()}
 	s.startSampleWriter()
 	return s, nil

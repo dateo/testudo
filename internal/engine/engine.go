@@ -26,6 +26,7 @@ import (
 	"github.com/noahzmr/testudo/internal/incidents"
 	"github.com/noahzmr/testudo/internal/integrations/maxmind"
 	"github.com/noahzmr/testudo/internal/ipfix"
+	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/metrics"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/pam"
@@ -87,6 +88,7 @@ type Engine struct {
 	incidents *incidents.Engine
 	inventory *discovery.Inventory
 	store     *storage.Store
+	jobs      *jobs.Runner
 	maxmind   *maxmind.Enricher
 	wifi      *collectors.WiFiCollector
 	neigh     *collectors.NeighConntrackCollector
@@ -161,10 +163,18 @@ func New(cfg config.Config, store *storage.Store, settings *config.SettingsStore
 		store:     store,
 		baselines: make(map[string]quality.Rollup),
 	}
+	var js jobs.Store
+	if store != nil {
+		js = store
+	}
+	e.jobs = jobs.New(js, func() { bus.Publish(events.Event{Kind: events.KindJob, Time: time.Now(), Source: "jobs"}) })
 	e.openConfig()
 	e.openCluster()
 	return e
 }
+
+// Jobs runs and remembers the node's long tasks.
+func (e *Engine) Jobs() *jobs.Runner { return e.jobs }
 
 func (e *Engine) Bus() *events.Bus                        { return e.bus }
 func (e *Engine) Aggregator() *metrics.Aggregator         { return e.agg }

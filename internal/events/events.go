@@ -63,6 +63,10 @@ const (
 	// KindFirewallLog is one packet a filter rule with logging on (or the
 	// policy's drop logging) matched; payload FirewallLogPayload.
 	KindFirewallLog Kind = "firewall_log"
+
+	// KindJob says a long task (internal/jobs) started, moved on or
+	// ended; no payload: the live stream reads the runner.
+	KindJob Kind = "job"
 )
 
 // FirewallLogPayload is one logged packet, with the rule that logged it.
