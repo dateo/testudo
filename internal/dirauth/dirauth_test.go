@@ -163,6 +163,14 @@ func TestRADIUS(t *testing.T) {
 	if _, err := c.Authenticate(context.Background(), "alice", "wrong"); !errors.Is(err, ErrInvalid) {
 		t.Errorf("a wrong password: %v", err)
 	}
+	// The secret check wants the refusal of an unknown user.
+	if err := c.CheckSecret(context.Background()); err != nil {
+		t.Errorf("the right secret: %v", err)
+	}
+	other := RADIUS{Servers: []string{pc.LocalAddr().String()}, Secret: "other-secret", Timeout: 300 * time.Millisecond}
+	if err := other.CheckSecret(context.Background()); err == nil {
+		t.Error("another secret passed the check")
+	}
 }
 
 type tacHandler struct{}
@@ -207,8 +215,14 @@ func TestTACACS(t *testing.T) {
 		t.Errorf("a wrong password: %v", err)
 	}
 	// Another secret garbles the packets: no login.
+	if err := c.CheckSecret(context.Background()); err != nil {
+		t.Errorf("the right secret: %v", err)
+	}
 	c.Secret = "other-secret"
 	if _, err := c.Authenticate(context.Background(), "alice", "alice-pass"); err == nil {
 		t.Error("a wrong secret logged in")
+	}
+	if err := c.CheckSecret(context.Background()); err == nil {
+		t.Error("another secret passed the check")
 	}
 }
