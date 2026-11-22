@@ -108,9 +108,9 @@ function wizard(title, steps, build) {
       at++;
       return show();
     }
-    next.disabled = true;
-    const r = await api('POST', '/apply', { changesets: [cs], note: 'wizard: ' + title });
-    if (!r.ok) { err.textContent = r.data?.message || 'Could not apply'; next.disabled = false; return; }
+    const r = await Feedback.busy(next, () => api('POST', '/apply', { changesets: [cs], note: 'wizard: ' + title }));
+    if (!r) return;
+    if (!r.ok) { err.textContent = r.data?.message || 'The change could not be applied; nothing changed.'; return; }
     cs = null;
     close();
     afterWrite(r);

@@ -264,21 +264,18 @@
         break;
       case 'device-nmap-scan': {
         const target = val('nmap-target');
-        if (!target) { showToast('enter an IP or CIDR to scan'); break; }
-        showToast('nmap scanning ' + target + '… (this can take a minute)');
-        btn.disabled = true;
-        try {
-          const r = await post('/api/device/nmap-scan', { target });
-          const n = (r && r.discovered) || 0;
-          showToast(n
-            ? 'nmap found ' + n + ' host' + (n === 1 ? '' : 's') + ' on ' + target
-            : 'nmap found no hosts on ' + target);
-          await refresh();
-        } catch (e) {
-          showToast('The scan did not finish: ' + e.message + '. Check the target and that nmap is installed, then scan again.', true);
-        } finally {
-          btn.disabled = false;
-        }
+        if (!target) { showToast('Enter an address or a network to scan, such as 192.168.1.0/24.', true); break; }
+        // The scan is a job: the activity centre shows it, and says how it
+        // ended even when this page has moved on. Only a node that cannot
+        // be reached is reported here.
+        await Feedback.busy(btn, async () => {
+          try {
+            await api('/api/device/nmap-scan', 'POST', { target });
+            await refresh();
+          } catch (e) {
+            if (e.name === 'TypeError') showToast('The scan could not be started: the node does not answer. Check the connection, then scan again.', true);
+          }
+        });
         break;
       }
       case 'probe-run': {
@@ -2074,7 +2071,6 @@
   }
   // Past sessions: a row opens the session's timeline below.
   async function loadHistory() {
-    const status = document.getElementById('history-status');
     const t = liveTable('history-body', {
       id: 'sessions', live: false, rowKey: x => x.id, sort: [{ id: 'started_at', desc: true }],
       href: x => '#/live/history?open=' + encodeURIComponent(x.id), onOpen: x => openHistorySession(x.id),
@@ -2088,7 +2084,6 @@
       ],
     });
     if (!t) return;
-    if (status) status.textContent = '';
     t.loading();
     try {
       const list = await api('/api/sessions');
@@ -2158,16 +2153,18 @@
     const card = document.getElementById('history-inspect-card');
     const title = document.getElementById('history-inspect-title');
     const body = document.getElementById('history-inspect-body');
+    // The last snapshot stays, marked, until this one is there.
+    const stop = card.hidden || !body.textContent ? Feedback.later(body, 6) : Feedback.updating(body);
     card.hidden = false;
-    title.textContent = 'Snapshot #' + id + ' - loading…';
-    body.textContent = '';
     try {
       const r = await api('/api/session/snapshot?id=' + encodeURIComponent(id));
+      stop();
       if (!r) return;
       title.textContent = 'Snapshot #' + r.id + ' · ' + r.kind + ' · ' + r.ts;
       body.textContent = r.payload || '(empty payload)';
     } catch (e) {
-      body.textContent = 'error: ' + (e.message || e);
+      stop();
+      body.textContent = 'The snapshot could not be read: ' + (e.message || e);
     }
   }
 

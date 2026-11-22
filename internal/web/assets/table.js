@@ -905,6 +905,7 @@ function dataTable(o) {
     // set gives the table its rows; a live table keeps what the operator
     // is looking at (see recompute).
     set(rows, total) {
+      st.stopUpdating?.(); st.stopUpdating = null;
       st.data = rows || [];
       st.total = total ?? st.data.length;
       st.loaded = true;
@@ -914,8 +915,13 @@ function dataTable(o) {
       recompute(false);
       requestAnimationFrame(fit);
     },
-    loading() { st.loaded = false; repaintRows(); },
-    error(message, retry, status) { st.loaded = true; st.err = { message, retry, status }; repaintRows(); },
+    // loading shows a skeleton the first time; a table with rows keeps
+    // them, marked as updating, until set() brings the new ones.
+    loading() {
+      if (st.loaded && st.data.length && window.Feedback) { st.stopUpdating?.(); st.stopUpdating = Feedback.updating(root); return; }
+      st.loaded = false; repaintRows();
+    },
+    error(message, retry, status) { st.stopUpdating?.(); st.stopUpdating = null; st.loaded = true; st.err = { message, retry, status }; repaintRows(); },
     refresh: repaintAll,
     // repaint redraws the cells whose value changed (a live column that
     // reads outside data), keeping the order, focus and selection.

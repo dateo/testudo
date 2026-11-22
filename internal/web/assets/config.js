@@ -590,6 +590,9 @@ async function listView(form) {
   if (form.kind === 'filter_rule' && typeof ruleTable === 'function') return ruleTable(form);
   const main = $('#cfg-main');
   const g = gen;
+  // The same list again keeps its rows, marked, until the answer is
+  // there; another kind's list shows a skeleton after 300 ms.
+  const stop = S.list?.plural === form.plural && S.list.el?.isConnected ? Feedback.updating(S.list.el) : Feedback.later(main, 8);
   // A credential's list says what it is and whether it works; the fields
   // of other types would be empty columns.
   const cols = form.kind === 'credential' ? form.fields.filter(f => f.name === 'type' || f.name === 'expires')
@@ -601,6 +604,7 @@ async function listView(form) {
   const [r, rt, hintsRes, credRes, enfRes] = await Promise.all([api('GET', `/${form.plural}?with=used_by&limit=${LIST_LIMIT}`), api('GET', '/runtime'),
     form.kind === 'lb_service' ? api('GET', '/lb/firewall-hints') : null, form.kind === 'credential' ? api('GET', '/credentials/status') : null,
     api('GET', `/enforcement?kind=${form.kind}`)]);
+  stop();
   const enf = enfRes?.ok ? enfRes.data : null;
   const credTests = credRes?.data || {};
   if (g !== gen) return;
@@ -1331,7 +1335,7 @@ async function referencesPanel(form, obj) {
   const kindTitle = k => lc(S.byKind[k]?.title || String(k).replace(/_/g, ' '));
   async function paint() {
     // A refresh keeps what is shown until the answer is there.
-    const stop = body.childElementCount ? (body.setAttribute('aria-busy', 'true'), () => body.removeAttribute('aria-busy')) : Feedback.later(body);
+    const stop = body.childElementCount ? Feedback.updating(body) : Feedback.later(body);
     const r = await api('GET', `/${form.plural}/${obj.id}/references?direction=${st.dir}&depth=${st.depth}`);
     stop();
     if (!r.ok) return fill(body, el('p', { class: 'err', text: problem(r, 'The references could not be read') }));
@@ -1573,17 +1577,16 @@ function credHelpers(obj, f, extras, ui) {
     toast('Value replaced');
     ui.reload(r.data);
   } });
-  const test = el('button', { type: 'button', text: 'Test', title: 'Each object that uses it tries it the way it uses it', onclick: async () => {
-    test.disabled = true;
-    fill(results, el('p', { class: 'dim', text: 'Testing…' }));
+  const test = el('button', { type: 'button', text: 'Test', title: 'Each object that uses it tries it the way it uses it', onclick: () => Feedback.busy(test, async () => {
+    const stop = Feedback.later(results);
     const r = await api('POST', `/credentials/${obj.id}/test`);
-    test.disabled = false;
+    stop();
     if (!r.ok) return fill(results, el('p', { class: 'err', text: problem(r, 'The test did not run') }));
     const rows = r.data.results || [];
     fill(results, rows.length ? el('ul', { class: 'cred-tests' }, rows.map(t => el('li', { class: t.ok ? 'ok' : 'err' },
       pill(t.kind, t.id, t.name), el('span', { text: t.ok ? ' works' : ' ' + t.error }))))
       : Empty.node('objects.unused', { compact: true }));
-  } });
+  }) });
   const st = credState(obj, null);
   const state = el('p', { class: st.bad ? 'err' : 'dim', text: st.text });
   // When this node last used it comes from the node, not the object.

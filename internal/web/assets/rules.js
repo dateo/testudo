@@ -33,9 +33,14 @@ async function ruleTable(form) {
   const main = $('#cfg-main');
   const g = gen;
   const view = hashParts().query.get('view') || 'pairs';
+  // Opened again, the rule base keeps what it shows until the answer is
+  // there; opened fresh, a skeleton after 300 ms.
+  const shown = main.querySelector('.rule-table');
+  const stop = shown ? Feedback.updating(shown) : Feedback.later(main, 10);
   const [rules, zones, aliases, nats, rt, rbRes, pols, hosts, hostGroups, svcs, svcGroups] = await Promise.all([api('GET', '/filter-rules'), api('GET', '/zones'),
     api('GET', '/aliases'), api('GET', '/nat-rules'), api('GET', '/runtime'), api('GET', '/rulebase'), api('GET', '/firewall-policies'),
     api('GET', '/hosts'), api('GET', '/host-groups'), api('GET', '/services'), api('GET', '/service-groups')]);
+  stop();
   if (g !== gen) return;
   const zoneName = Object.fromEntries((zones.data || []).map(z => [z.id, z.name]));
   const alias = Object.fromEntries((aliases.data || []).map(a => [a.id, a]));

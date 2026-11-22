@@ -11,6 +11,8 @@
 //   Feedback.ask({fields})         a modal with fields; resolves values or null
 //   Feedback.banner(host, key, {level, text, action}) / .unbanner(key)
 //   Feedback.skeleton(lines)       a placeholder shaped like text
+//   Feedback.updating(host)        keeps host's content, marked, while it
+//                                  refreshes; returns the end of the mark
 //   Feedback.busy(button, fn)      idle -> busy -> done, no double submit
 //   Feedback.announce(text)        said to screen readers
 //
@@ -242,6 +244,16 @@
     return () => clearTimeout(t);
   }
 
+  // updating marks host as being refreshed while it keeps what it shows
+  // (stale while refreshing): aria-busy at once, a dimmed look after
+  // 300 ms. It returns the function that ends the mark.
+  function updating(host) {
+    if (!host) return () => {};
+    host.setAttribute('aria-busy', 'true');
+    const t = setTimeout(() => host.classList.add('fb-updating'), 300);
+    return () => { clearTimeout(t); host.removeAttribute('aria-busy'); host.classList.remove('fb-updating'); };
+  }
+
   // busy runs fn with the button busy, then marks it done for a second.
   async function busy(button, fn) {
     if (button.dataset.busy) return undefined;
@@ -262,5 +274,5 @@
     }
   }
 
-  window.Feedback = { ok, error, confirm, ask, banner, unbanner, skeleton, later, busy, announce };
+  window.Feedback = { ok, error, confirm, ask, banner, unbanner, skeleton, later, updating, busy, announce };
 })();

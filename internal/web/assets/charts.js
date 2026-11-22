@@ -80,6 +80,11 @@
   let markers = [];
   async function load() {
     if (!active()) return;
+    // The charts keep what they show until the new answer is drawn.
+    const stop = Feedback.updating(pane);
+    try { await loadNow(); } finally { stop(); }
+  }
+  async function loadNow() {
     const [span, step, base] = RANGES[range];
     const to = Date.now(), from = to - span;
     const q = (name, withBase) => json(`/api/series?name=${encodeURIComponent(name)}&from=${from}&to=${to}&step=${step}` + (withBase ? '&baseline=' + base : ''));
@@ -122,6 +127,8 @@
     const withData = lines.filter(l => l.kind === 'main' && l.points.length);
     if (!failed && !withData.length) p.note.replaceChildren(Empty.node('traffic.history', { vars: { range: RANGE_LABEL[range] }, compact: true }));
     else p.note.textContent = failed ? 'The history could not be read.' : c.more ? `The five slowest of ${c.more + 5} targets; all of them under Probes.` : '';
+    // A refresh that failed keeps the last picture, and says so.
+    if (failed && p.chart) { p.note.textContent = 'The history could not be updated; this is the last answer.'; return; }
     p.panel.classList.toggle('empty', !withData.length);
     if (p.chart) { p.chart.destroy(); p.chart = null; }
     if (!withData.length || !window.uPlot) return;

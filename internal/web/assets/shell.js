@@ -160,11 +160,16 @@
     const bar = $('#pending-bar');
     let deadline = 0, ticker = null;
     const what = h('span', { class: 'pending-what' }), time = h('span', { class: 'pending-time' }), msg = h('span', { class: 'muted' });
-    const act = (path, body, done) => async () => {
-      for (const b of bar.querySelectorAll('button')) b.disabled = true;
-      const r = await fetch('/api/v1' + path, { method: 'POST', credentials: 'same-origin',
+    const act = (path, body, done) => async ev => {
+      // The pressed button is busy; the others wait with it.
+      const others = [...bar.querySelectorAll('button')].filter(b => b !== ev?.currentTarget);
+      const hold = v => others.forEach(b => b.toggleAttribute('disabled', v));
+      hold(true);
+      const send = () => fetch('/api/v1' + path, { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-      for (const b of bar.querySelectorAll('button')) b.disabled = false;
+      const r = ev?.currentTarget && window.Feedback ? await Feedback.busy(ev.currentTarget, send) : await send();
+      hold(false);
+      if (!r) return;
       if (!r.ok) {
         let m = r.statusText;
         try { m = (await r.json()).message || m; } catch { /* not JSON */ }

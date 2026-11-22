@@ -393,6 +393,7 @@ button.fb-empty-act:hover { border-color: var(--accent); }
 .fb-empty-compact { padding: var(--sp-1) 0; }
 .fb-empty-compact .fb-empty-words { display: block; }
 @media (max-width: 640px) { .fb-empty { flex-wrap: wrap; } .fb-empty-act { margin-left: 0; } }
+.fb-updating { opacity: .72; transition: opacity 200ms var(--ease); }
 .fb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 button.fb-done { box-shadow: inset 0 -2px 0 var(--accent); }
 @keyframes fb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
