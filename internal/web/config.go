@@ -51,6 +51,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Prefs:             prefStore{s.shared},
 		Connections:       s.connections,
 		ProtectedTCPPorts: s.Engine.ProtectedTCPPorts,
+		Credentials:       s.Engine,
 		RuleBase: func() (confapi.RuleBaseInput, error) {
 			text, kernel, current, site, node, err := s.Engine.FirewallLines()
 			if err != nil {

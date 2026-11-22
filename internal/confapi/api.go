@@ -114,6 +114,9 @@ type Server struct {
 	// RuleBase, when set, reads this node's firewall as the kernel runs it.
 	// Served at /rulebase.
 	RuleBase func() (RuleBaseInput, error)
+	// Credentials keeps and tries the values of credentials; nil disables
+	// the value and test endpoints.
+	Credentials CredentialKeeper
 	// ProtectedTCPPorts are the ports the node keeps open to itself
 	// whatever its firewall defaults say; the policy lookup counts them.
 	ProtectedTCPPorts func() []int
@@ -389,6 +392,9 @@ func (s *Server) routes() {
 		s.syncPolicySet(w, r, info)
 	})
 	m.HandleFunc("POST /api/v1/policy-set-instances/{id}/detach", s.detachInstance)
+	m.HandleFunc("PUT /api/v1/credentials/{id}/value", s.putCredentialValue)
+	m.HandleFunc("POST /api/v1/credentials/{id}/test", s.testCredential)
+	m.HandleFunc("GET /api/v1/credentials/status", s.credentialStatus)
 	m.HandleFunc("GET /api/v1/{plural}/{id}/effective", s.kind(s.effective, "read"))
 	s.mux, s.patterns = m.ServeMux, m.patterns
 }
@@ -667,6 +673,23 @@ func (s *Server) effective(w http.ResponseWriter, r *http.Request, info model.Ki
 	})
 }
 
+// legacyToken refuses a key written into a source: keys are credentials
+// now (ADR 0007; the store moved the old ones).
+func legacyToken(e model.Entity) error {
+	var tok string
+	switch v := e.(type) {
+	case *model.IntelSource:
+		tok = v.Token
+	case *model.IPSRuleSource:
+		tok = v.Token
+	}
+	if tok == "" || tok == model.SecretMask {
+		return nil
+	}
+	return &model.ValidationError{Kind: e.Kind(), ID: e.GetMeta().ID, Fields: []model.FieldError{{Field: "token", Rule: "moved",
+		Message: "keys and tokens are credentials now: make one under Credentials and pick it in the source"}}}
+}
+
 // legacyAlias refuses a new alias of addresses or ports: those are hosts,
 // host groups and services now (ADR 0009; the store moves the old ones).
 func legacyAlias(e model.Entity) error {
@@ -700,6 +723,10 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, info model.KindI
 		s.writeErr(w, err)
 		return
 	}
+	if err := legacyToken(e); err != nil {
+		s.writeErr(w, err)
+		return
+	}
 	if e.GetMeta().ID == "" {
 		e.GetMeta().ID = confstore.NewID()
 	}
@@ -727,6 +754,10 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, info model.KindI
 		return
 	}
 	if err := legacyAlias(e); err != nil {
+		s.writeErr(w, err)
+		return
+	}
+	if err := legacyToken(e); err != nil {
 		s.writeErr(w, err)
 		return
 	}
