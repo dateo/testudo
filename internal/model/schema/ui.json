@@ -8563,7 +8563,7 @@
           "type": "string",
           "widget": "list",
           "order": 10,
-          "help": "host:port tried in order; TACACS+ is not encrypted so keep it on a management network",
+          "help": "host:port tried in order; without TLS TACACS+ is not encrypted so keep it on a management network",
           "required": true,
           "list": true,
           "rules": [
@@ -8576,7 +8576,7 @@
           "type": "string",
           "widget": "password",
           "order": 20,
-          "required": true,
+          "help": "Not used over TLS",
           "secret": true
         },
         {
@@ -8592,6 +8592,33 @@
           "type": "string",
           "order": 40,
           "help": "The attribute value pair that names a group; empty is group"
+        },
+        {
+          "name": "tls",
+          "label": "Over TLS",
+          "type": "boolean",
+          "group": "TLS",
+          "order": 50,
+          "help": "TACACS+ over TLS 1.3 (RFC 9887); servers usually listen on port 300"
+        },
+        {
+          "name": "server_ca",
+          "label": "Server authority (PEM)",
+          "type": "string",
+          "widget": "textarea",
+          "group": "TLS",
+          "order": 60,
+          "help": "The certificates the servers' certificates are checked against; empty is the system's"
+        },
+        {
+          "name": "certificate",
+          "label": "Client certificate",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "certificate",
+          "group": "TLS",
+          "order": 70,
+          "help": "Offered to servers that ask for one"
         },
         {
           "name": "scope",

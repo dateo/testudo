@@ -1012,10 +1012,14 @@ type TACACSServer struct {
 	Meta           `yaml:",inline"`
 	Enabled        bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
 	Order          int      `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first"`
-	Servers        []string `json:"servers" yaml:"servers" validate:"required,min=1,max=4,dive,hostport" ui:"label=Servers,widget=list,order=10,help=host:port tried in order; TACACS+ is not encrypted so keep it on a management network"`
-	Secret         string   `json:"secret" yaml:"secret" validate:"required,min=8,max=128" ui:"label=Shared secret,widget=password,order=20" secret:"true"`
+	Servers        []string `json:"servers" yaml:"servers" validate:"required,min=1,max=4,dive,hostport" ui:"label=Servers,widget=list,order=10,help=host:port tried in order; without TLS TACACS+ is not encrypted so keep it on a management network"`
+	Secret         string   `json:"secret,omitempty" yaml:"secret,omitempty" validate:"required_unless=TLS true,omitempty,min=8,max=128" ui:"label=Shared secret,widget=password,order=20,help=Not used over TLS" secret:"true"`
 	Service        string   `json:"service,omitempty" yaml:"service,omitempty" validate:"max=64" ui:"label=Authorization service,order=30,help=Empty is testudo"`
 	GroupAttribute string   `json:"group_attribute,omitempty" yaml:"group_attribute,omitempty" validate:"max=64" ui:"label=Group attribute,order=40,help=The attribute value pair that names a group; empty is group"`
+	// TLS: TACACS+ over TLS 1.3 (RFC 9887), usually on port 300.
+	TLS         bool             `json:"tls,omitempty" yaml:"tls,omitempty" validate:"-" ui:"label=Over TLS,group=TLS,order=50,help=TACACS+ over TLS 1.3 (RFC 9887); servers usually listen on port 300"`
+	ServerCA    string           `json:"server_ca,omitempty" yaml:"server_ca,omitempty" validate:"max=65536" ui:"label=Server authority (PEM),widget=textarea,group=TLS,order=60,help=The certificates the servers' certificates are checked against; empty is the system's"`
+	Certificate Ref[Certificate] `json:"certificate,omitzero" yaml:"certificate,omitempty" validate:"-" ui:"label=Client certificate,widget=ref-picker,ref=certificate,group=TLS,order=70,help=Offered to servers that ask for one"`
 }
 
 func (TACACSServer) Kind() Kind { return KindTACACSServer }
