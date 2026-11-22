@@ -142,7 +142,7 @@ not been tried.
 Done; see [phase-7-cluster.md](phase-7-cluster.md). Since phase 19 a
 member's backup holds the consensus state and the canary and the tolerated
 failures come from a rollout policy ([phase-19](phase-19-ha-cluster.md)).
-Open: a rolling upgrade with two real builds has not been run.
+A rolling upgrade between two real builds and the restore of a lost cluster are rehearsed by `scripts/drill` ([phase-19](phase-19-ha-cluster.md)).
 
 ## 8. SDN fabric
 
