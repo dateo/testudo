@@ -97,6 +97,9 @@ func TestSendToOneMember(t *testing.T) {
 		t.Errorf("received: %q", got)
 	}
 	mu.Unlock()
+	if err := a.mgr.Ping(ctx, b.id); err != nil {
+		t.Errorf("ping a member: %v", err)
+	}
 	if err := a.mgr.SendTo(ctx, "nobody", "/cluster/v1/lanid", nil); err == nil {
 		t.Error("sent to a member that is not there")
 	}

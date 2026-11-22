@@ -835,6 +835,9 @@ func (m *Manager) routes() http.Handler {
 	mux.HandleFunc("GET /cluster/v1/ips-rules/{id}", member(func(w http.ResponseWriter, r *http.Request, _ string) {
 		serveCopy(w, r, m.cfg.IPSRules, "text/plain", true)
 	}))
+	mux.HandleFunc("GET /cluster/v1/ping", member(func(w http.ResponseWriter, _ *http.Request, _ string) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
 	mux.HandleFunc("POST /cluster/v1/lanid", member(func(w http.ResponseWriter, r *http.Request, from string) {
 		if m.cfg.LANIdentity == nil {
 			http.NotFound(w, r)
@@ -1368,6 +1371,33 @@ func (m *Manager) SendTo(ctx context.Context, member, path string, in any) error
 	hc.Timeout = 10 * time.Second
 	_, err := post(ctx, hc, mem.API, path, in, nil)
 	return err
+}
+
+// Ping reports whether another member's API answers, directly.
+func (m *Manager) Ping(ctx context.Context, member string) error {
+	node := m.Node()
+	if node == nil {
+		return ErrNoQuorum
+	}
+	mem, ok := node.State().Members[member]
+	if !ok || mem.API == "" {
+		return fmt.Errorf("cluster: no member %s", member)
+	}
+	hc := m.client()
+	hc.Timeout = 2 * time.Second
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+mem.API+"/cluster/v1/ping", nil)
+	if err != nil {
+		return err
+	}
+	res, err := hc.Do(req)
+	if err != nil {
+		return err
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("cluster: %s answered %s", member, res.Status)
+	}
+	return nil
 }
 
 // GatherResult is one member's answer.
