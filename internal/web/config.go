@@ -118,7 +118,9 @@ func apiIdentity(rec *sessionRecord) confapi.Identity {
 // never passed on to the leader.
 func localOnly(path string) bool {
 	switch path {
-	case "/api/v1/cluster/init", "/api/v1/cluster/join", "/api/v1/cluster/override", "/api/v1/ha/stonith":
+	case "/api/v1/cluster/init", "/api/v1/cluster/join", "/api/v1/cluster/override", "/api/v1/ha/stonith",
+		// A member's backup holds its own consensus state.
+		"/api/v1/cluster/snapshot":
 		return true
 	}
 	return false
