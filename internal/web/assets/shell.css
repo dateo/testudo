@@ -228,3 +228,14 @@
 .int-state.ok { color: var(--accent); }
 .int-state.bad { color: var(--accent-red); }
 .int-state.off { color: var(--fg-faint); }
+
+/* ---- dashboard tiles ---- */
+.kpi-link { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.kpi-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.kpi-edit { margin-left: var(--sp-2); padding: 2px 10px; border: 1px solid var(--border); border-radius: var(--r-pill);
+  background: transparent; color: var(--fg-dim); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.kpi-edit[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); }
+.kpi-editing .kpi-tile { outline: 1px dashed var(--border-strong); }
+.kpi-tile.kpi-hidden { opacity: .4; }
+.kpi-tools { display: flex; gap: 4px; margin-top: var(--sp-2); }
+.kpi-tools button { padding: 0 6px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-card); color: var(--fg); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
