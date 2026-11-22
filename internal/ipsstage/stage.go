@@ -8,6 +8,7 @@ package ipsstage
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -318,13 +319,20 @@ func (s *Stage) applyLocked(ctx context.Context, a artifact) error {
 	if s.Runner == nil {
 		return errors.New("the IPS is not available on this node (no network privileges)")
 	}
+	prev := s.applied
+	if prev == nil {
+		// Suricata may have run on while Testudo restarted (its own unit):
+		// it holds the datasets its files had before this apply.
+		s.loaded = s.onDisk(a)
+	}
 	confChanged, rulesChanged, err := s.files(a, s.Dir)
 	if err != nil {
 		return err
 	}
-	prev := s.applied
+	// A running Suricata with the same configuration is kept; the runner
+	// restarts it when its command line changed.
 	mode := netops.DaemonEnsure
-	if confChanged || prev == nil || !slices.Equal(s.request(*prev, "").Options, s.request(a, "").Options) {
+	if confChanged || prev != nil && !slices.Equal(s.request(*prev, "").Options, s.request(a, "").Options) {
 		mode = netops.DaemonRestart
 	}
 	if st, _ := s.Runner.DaemonState("suricata", s.Dir); st != "running" {
@@ -347,6 +355,27 @@ func (s *Stage) current(a artifact) map[string][]string {
 	out := map[string][]string{}
 	for _, cat := range a.Config.Categories {
 		out[cat] = sortedUnique(s.domains(cat))
+	}
+	return out
+}
+
+// onDisk is what the dataset files in the directory hold.
+func (s *Stage) onDisk(a artifact) map[string][]string {
+	c := a.Config
+	c.RunDir = s.Dir
+	out := map[string][]string{}
+	for _, cat := range c.Categories {
+		raw, err := os.ReadFile(c.DatasetFile(cat))
+		if err != nil {
+			continue
+		}
+		var list []string
+		for _, line := range strings.Fields(string(raw)) {
+			if d, err := base64.StdEncoding.DecodeString(line); err == nil {
+				list = append(list, string(d))
+			}
+		}
+		out[cat] = sortedUnique(list)
 	}
 	return out
 }
