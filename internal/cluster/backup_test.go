@@ -96,3 +96,29 @@ func TestBackupBringsALostClusterBack(t *testing.T) {
 	}
 	wait(t, "the new member has the model", func() bool { return d.store.Current().Index() == want })
 }
+
+// TestRecoveredMemberThatNeverAnnounced: a member recovered alone whose
+// record was made on its behalf when it joined (no commands of its own,
+// as in a backup taken right after the join) announces itself and takes
+// changes again, instead of refusing its own announcement.
+func TestRecoveredMemberThatNeverAnnounced(t *testing.T) {
+	a := newBox(t, "a")
+	if err := a.mgr.Init(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, "a announced", func() bool { return a.mgr.Node().State().Members["a"].Commands != nil })
+	// Its record as a join leaves it: no commands.
+	me := a.mgr.Node().State().Members["a"]
+	me.Commands, me.Schema = nil, 0
+	c, err := command(CmdMember, "", me)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.mgr.Node().propose(c); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, "a announces itself again and takes a token", func() bool {
+		_, err := a.mgr.NewToken(time.Minute, true)
+		return err == nil
+	})
+}

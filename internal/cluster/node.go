@@ -397,8 +397,12 @@ func (n *Node) gate(c Command, schema int) error {
 			continue
 		}
 		m, announced := st.Members[string(srv.ID)]
-		if !announced {
-			continue // a voter is promoted only after it announced itself
+		// A voter is promoted only after it announced itself; one that
+		// never did (its record made on its behalf when it joined) is a
+		// member recovered alone, which announces itself next and must
+		// be able to.
+		if !announced || m.Commands == nil {
+			continue
 		}
 		if m.Commands[c.Type] < c.Version {
 			return fmt.Errorf("%w (member %s cannot apply %s in version %d)", ErrGate, m.ID, c.Type, c.Version)
