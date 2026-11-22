@@ -341,7 +341,7 @@ function download(name, type, text) {
 
 // ---- the table -------------------------------------------------------------
 // dataTable(o) builds a table and returns { el, set(rows), loading(),
-// error(message, retry), refresh() }.
+// error(message, retry, status), refresh() }.
 //
 //   o.id         the table's name for the user's preferences
 //   o.columns    [{ key, label, value(r), text(r), cell(r) -> Node, type
@@ -356,7 +356,7 @@ function download(name, type, text) {
 //   o.create     { label, run } the primary action, at the toolbar's end
 //   o.actions    row -> [{ label, run, danger }] for the row's ⋮ menu
 //   o.bulk       [{ label, run(rows), danger }]; rows become selectable
-//   o.empty      { text, action: { label, run } } when there are no rows
+//   o.empty      { key, vars, run }: the empty.js entry when there are no rows
 //   o.live       rows come and go: freeze while the operator works, pause
 //   o.url        keep filters, sort and the open row in the address
 //   o.selected   key of the row shown as open
@@ -723,13 +723,15 @@ function dataTable(o) {
     const td = mk('td', { colspan: span, class: 'dt-state' });
     // append writes null as the text "null"; absent parts are left out.
     const put = (...k) => td.append(...k.filter(x => x != null));
+    // Empty, filtered and failed states come from empty.js: o.empty is
+    // { key, vars, run } naming its catalogue entry.
+    const E = window.Empty;
+    const clear = () => { st.tokens = []; st.text = ''; input.value = ''; termsChanged(); };
     if (!st.loaded) put(...Array.from({ length: 5 }, () => mk('span', { class: 'dt-skeleton' })));
-    else if (st.err) put(mk('span', { class: 'err', text: st.err.message }),
-      st.err.retry ? mk('button', { type: 'button', class: 'dt-tool', onclick: st.err.retry }, 'Retry') : null);
-    else if (!st.data.length) put(mk('span', { text: o.empty?.text || 'Nothing here yet.' }),
-      o.empty?.action ? mk('button', { type: 'button', class: 'dt-primary', onclick: o.empty.action.run }, o.empty.action.label) : null);
-    else put(mk('span', { text: 'No rows match the filter.' }),
-      mk('button', { type: 'button', class: 'dt-tool', onclick: () => { st.tokens = []; st.text = ''; input.value = ''; termsChanged(); } }, 'Clear filters'));
+    else if (st.err) put(E ? (st.err.status === 403 ? E.denied(st.err.perm) : E.failed(st.err.message, st.err.retry))
+      : mk('span', { class: 'err', text: st.err.message }));
+    else if (!st.data.length) put(E && o.empty?.key ? E.node(o.empty.key, o.empty) : mk('span', { text: 'No rows.' }));
+    else put(E ? E.filtered(TQ.format(allTerms()), clear) : mk('span', { text: 'No row matches.' }));
     return mk('tr', { class: 'dt-staterow' }, td);
   }
   function cellNode(c, r, i) {
@@ -913,7 +915,7 @@ function dataTable(o) {
       requestAnimationFrame(fit);
     },
     loading() { st.loaded = false; repaintRows(); },
-    error(message, retry) { st.loaded = true; st.err = { message, retry }; repaintRows(); },
+    error(message, retry, status) { st.loaded = true; st.err = { message, retry, status }; repaintRows(); },
     refresh: repaintAll,
     // repaint redraws the cells whose value changed (a live column that
     // reads outside data), keeping the order, focus and selection.

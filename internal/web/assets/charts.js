@@ -120,8 +120,8 @@
   function draw(c, lines, from, to, failed) {
     const p = panels[c.id];
     const withData = lines.filter(l => l.kind === 'main' && l.points.length);
-    p.note.textContent = failed ? 'The history could not be read.' : !withData.length ? `Nothing recorded in the last ${RANGE_LABEL[range]}.`
-      : c.more ? `The five slowest of ${c.more + 5} targets; all of them under Probes.` : '';
+    if (!failed && !withData.length) p.note.replaceChildren(Empty.node('traffic.history', { vars: { range: RANGE_LABEL[range] }, compact: true }));
+    else p.note.textContent = failed ? 'The history could not be read.' : c.more ? `The five slowest of ${c.more + 5} targets; all of them under Probes.` : '';
     p.panel.classList.toggle('empty', !withData.length);
     if (p.chart) { p.chart.destroy(); p.chart = null; }
     if (!withData.length || !window.uPlot) return;

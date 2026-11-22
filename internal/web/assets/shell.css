@@ -374,6 +374,25 @@
 .fb-banner.fb-warn { border-left-color: var(--accent-yellow); }
 .fb-banner.fb-error { border-left-color: var(--accent-red); background: var(--bg-sunken); color: var(--fg); box-shadow: none; animation: none; }
 .fb-skeleton { padding: var(--sp-2) 0; }
+/* Empty states (empty.js): icon, title, one sentence, one action. The
+   icon's colour says why it is empty. */
+.fb-empty { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; color: var(--fg-dim); max-width: 72ch; }
+.fb-empty-icon { flex: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fb-empty-words { display: grid; gap: 2px; min-width: 0; }
+.fb-empty-title { color: var(--fg); font: 600 var(--fs-md) var(--font-cond); }
+.fb-empty-text { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.fb-empty-act { flex: none; margin-left: var(--sp-2); }
+a.fb-empty-act { color: var(--accent-blue); }
+button.fb-empty-act { font: inherit; font-size: var(--fs-sm); padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--bg-elevated); color: var(--fg); cursor: pointer; }
+button.fb-empty-act:hover { border-color: var(--accent); }
+.fb-empty-act:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.fb-empty-off .fb-empty-icon { color: var(--accent-yellow); }
+.fb-empty-denied .fb-empty-icon, .fb-empty-error .fb-empty-icon { color: var(--accent-red); }
+.fb-empty-first .fb-empty-icon { color: var(--accent); }
+.fb-empty-compact { padding: var(--sp-1) 0; }
+.fb-empty-compact .fb-empty-words { display: block; }
+@media (max-width: 640px) { .fb-empty { flex-wrap: wrap; } .fb-empty-act { margin-left: 0; } }
 .fb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 button.fb-done { box-shadow: inset 0 -2px 0 var(--accent); }
 @keyframes fb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

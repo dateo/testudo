@@ -579,7 +579,7 @@
     liveTable('subsystems-body', {
       id: 'subsystems', rowKey: x => x.name, sort: [{ id: 'state', desc: false }, { id: 'name', desc: false }], facets: ['state'],
       rowClass: x => x.state === 'failed' ? 'bad' : x.state === 'ok' ? 'dim' : '',
-      empty: { text: 'No subsystems registered yet.' },
+      empty: { key: 'status.subsystems' },
       columns: [
         { key: 'name', label: 'Subsystem', type: 'exact', text: x => x.name + (x.core ? ' (core)' : '') },
         { key: 'state', label: 'State', type: 'exact', sortValue: x => rank(x.state),
@@ -596,7 +596,7 @@
     liveTable('audit-body', {
       id: 'host-audit', rowKey: e => [e.ts, e.op, e.actor].join(' '), sort: [{ id: 'ts', desc: true }], facets: ['op', 'actor', 'result'],
       rowClass: e => e.result && e.result !== 'ok' ? 'bad' : '',
-      empty: { text: 'No privileged changes to the host recorded.' },
+      empty: { key: 'status.privileged' },
       columns: [
         { key: 'ts', label: 'When', type: 'time', aliases: ['time'] },
         { key: 'op', label: 'Operation', type: 'exact', aliases: ['what'] },
@@ -867,7 +867,7 @@
     ];
     liveTable('talkers-hosts-body', {
       id: 'talkers-hosts', rowKey: h => h.host, sort: [{ id: 'bytes', desc: true }], facets: ['side'], actions: h => addrActions(h.host),
-      empty: { text: 'No traffic yet. Start the capture under Flows.' },
+      empty: { key: 'traffic.hosts' },
       columns: [
         { key: 'host', label: 'Host', type: 'address', aliases: ['addr', 'ip'], copy: true },
         { key: 'dns', label: 'Name', value: h => h.dns && h.dns !== h.host ? h.dns : '', truncate: 40 },
@@ -877,12 +877,12 @@
     })?.set(hosts || []);
     liveTable('talkers-procs-body', {
       id: 'talkers-processes', rowKey: x => x.process, sort: [{ id: 'bytes', desc: true }],
-      empty: { text: 'No traffic with a known process yet.' },
+      empty: { key: 'traffic.processes' },
       columns: [{ key: 'process', label: 'Process', type: 'exact', aliases: ['proc'] }, ...counts],
     })?.set(procs || []);
     liveTable('talkers-services-body', {
       id: 'talkers-services', rowKey: x => [x.service, x.proto, x.port].join(' '), sort: [{ id: 'bytes', desc: true }], facets: ['proto'],
-      empty: { text: 'No traffic matched to a service yet.' },
+      empty: { key: 'traffic.services' },
       columns: [
         { key: 'service', label: 'Service', type: 'exact', aliases: ['svc'] },
         { key: 'proto', label: 'Protocol', type: 'exact', text: x => (x.proto || '').toUpperCase() },
@@ -917,7 +917,7 @@
     const list = (rows || []).map(t => Object.assign({}, t, { kind: t.kind || targetKind(t.target) })).filter(t => t.kind !== 'internal');
     liveTable('targets-body', {
       id: 'probe-targets', rowKey: t => t.target, sort: [{ id: 'target', desc: false }], facets: ['kind'],
-      empty: { text: 'Waiting for the first probe.' },
+      empty: { key: 'quality.probes' },
       columns: [
         { key: 'target', label: 'Target', type: 'exact', sortValue: t => (KIND_ORDER[t.kind] ?? 9) + ' ' + t.target,
           cell: t => { const x = document.createElement('span'); const k = document.createElement('span'); k.className = 'probe-kind'; k.textContent = t.kind; x.append(k, t.target); return x; } },
@@ -943,7 +943,7 @@
     const thr = Number(lastThresholds.dns_latency_ms) || 120;
     liveTable('dns-body', {
       id: 'dns-resolvers', rowKey: d => d.name, sort: [{ id: 'name', desc: false }],
-      empty: { text: 'Waiting for the first query.' },
+      empty: { key: 'quality.dns' },
       columns: [
         { key: 'name', label: 'Resolver', type: 'exact' },
         { key: 'trend', label: 'Trend', filter: false, value: d => (series[d.name] || []).join(','), cell: d => trendCell(series[d.name], thr) },
@@ -1056,7 +1056,7 @@
     return liveTable('flows-body', {
       id: 'flows', url: '#/live/flows', rowKey: f => [f.proto, f.iface, f.a, f.b].join(' '),
       sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'iface', 'zone'],
-      empty: { text: 'No flows yet. Start the capture above.' },
+      empty: { key: 'traffic.flows', run: () => document.querySelector('[data-action="capture-start"]')?.click() },
       actions: f => connActions({ proto: f.proto, iface: f.iface, src: hostOf(f.a), dst: hostOf(f.b), sport: portOf(f.a), dport: portOf(f.b) }),
       onTerms: q => syncSankeyFilterPill(q),
       columns: [
@@ -1177,9 +1177,10 @@
       counted ? '' : 'by sessions: byte counts need the capture',
       fromConns ? 'start the capture for zones and interfaces' : 'click to filter the table'].filter(Boolean).join(' · ');
     if (!data.length) {
-      host.innerHTML = `<div class="sankey-empty">${metric === 'bytes' || metric === 'packets'
-        ? 'No traffic counted yet. Connections show here as they carry data; the capture adds zones, interfaces and services.'
-        : 'No connections yet. They show here as traffic passes.'}</div>`;
+      const box = document.createElement('div');
+      box.className = 'sankey-empty';
+      box.append(Empty.node(metric === 'bytes' || metric === 'packets' ? 'traffic.sankey' : 'traffic.sankeyConns'));
+      host.replaceChildren(box);
       return;
     }
 
@@ -1302,7 +1303,7 @@
   function renderDevices(rows) {
     liveTable('devices-body', {
       id: 'devices', rowKey: d => d.ip, sort: [{ id: 'ip', desc: false }], facets: ['vendor'],
-      empty: { text: 'No devices discovered yet. Scan a network above.' },
+      empty: { key: 'inventory.devices' },
       actions: d => [
         { label: 'Scan open ports', run: () => scanDevice(d.ip) },
         ...addrActions(d.ip),
@@ -1349,7 +1350,7 @@
       id: 'neighbours', rowKey: n => n.dev + ' ' + n.ip,
       sort: [{ id: 'conflict', desc: true }, { id: 'state', desc: false }, { id: 'ip', desc: false }], facets: ['state', 'dev'],
       rowClass: n => n.conflict ? 'bad' : '',
-      empty: { text: 'No neighbours learned yet. Reading them needs CAP_NET_ADMIN.' },
+      empty: { key: 'inventory.neighbours' },
       columns: [
         { key: 'ip', label: 'Address', type: 'address', aliases: ['addr'], copy: true,
           cell: n => { const s = document.createElement('span'); s.append(n.ip); if (n.router) s.append(' ', stateCell('router')); return s; } },
@@ -1545,7 +1546,7 @@
   function renderIdentities(rows) {
     liveTable('identities-body', {
       id: 'identities', rowKey: x => x.address, sort: [{ id: 'user', desc: false }], facets: ['source'],
-      empty: { text: 'Nobody reported. Set up RADIUS accounting or give WireGuard peers a user.' },
+      empty: { key: 'users.sessions' },
       columns: [
         { key: 'address', label: 'Address', type: 'address', aliases: ['addr', 'ip'], copy: true },
         { key: 'user', label: 'User', type: 'exact' },
@@ -1572,7 +1573,7 @@
       id: 'firewall-log', url: '#/live/firewall', rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
       sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto'],
       actions: r => connActions({ proto: r.proto, iface: r.in_iface, src: r.src, dst: r.dst, sport: r.src_port, dport: r.dst_port }),
-      empty: { text: "Nothing logged yet. Switch logging on for a rule, or the policy's drop logging." },
+      empty: { key: 'firewall.log' },
       columns: [
         { key: 'time', label: 'When', type: 'time' },
         { key: 'rule', label: 'Rule', type: 'exact', cell: ruleCell },
@@ -1591,7 +1592,7 @@
     liveTable('routes-body', {
       id: 'routes', url: '#/live/routes', rowKey: r => [r.family, r.dst, r.gateway, r.iface, r.metric].join(' '),
       sort: [{ id: 'dst', desc: false }], facets: ['family', 'iface', 'proto'],
-      empty: { text: 'No routes in the kernel.' },
+      empty: { key: 'firewall.routes' },
       columns: [
         { key: 'dst', label: 'Destination', type: 'address', aliases: ['to', 'net'], copy: true },
         { key: 'gateway', label: 'Gateway', type: 'address', aliases: ['via', 'gw'], copy: true },
@@ -1700,7 +1701,7 @@
     liveTable('pam-grants-body', {
       id: 'grants', rowKey: g => g.id, sort: [{ id: 'state', desc: false }, { id: 'id', desc: true }], facets: ['state', 'user'],
       rowClass: g => g.break_glass ? 'bad' : '',
-      empty: { text: 'No grants yet. Request access above; a policy under Access policies says who may.' },
+      empty: { key: 'access.grants' },
       columns: [
         { key: 'id', label: 'Grant', type: 'exact', mono: true, text: g => g.id.replace('grant-', '') + (g.break_glass ? ' break-glass' : '') + (g.ticket ? ' ' + g.ticket : '') },
         { key: 'user', label: 'User', type: 'exact' },
@@ -1734,7 +1735,7 @@
     liveTable('pam-events-body', {
       id: 'access-log', url: '#/live/access', rowKey: e => [e.ts, e.member, e.actor, e.action, e.grant_id].join(' '),
       sort: [{ id: 'ts', desc: true }], facets: ['action', 'actor', 'member'],
-      empty: { text: 'No access events yet.' },
+      empty: { key: 'access.events' },
       columns: [
         { key: 'ts', label: 'When', type: 'time' },
         { key: 'member', label: 'Member', type: 'exact' },
@@ -1821,7 +1822,7 @@
       id: 'fw-running-rules', rowKey: r => r.id, sort: [{ id: 'packets', desc: true }], facets: ['action', 'direction', 'owner'],
       href: r => '#/filter-rules/' + encodeURIComponent(r.id),
       rowClass: r => r.enabled ? '' : 'dim',
-      empty: { text: 'No rules on this node. Add them under Rules.' },
+      empty: { key: 'firewall.rules' },
       columns: [
         { key: 'name', label: 'Rule', type: 'exact' },
         { key: 'action', label: 'Action', type: 'exact', cell: r => actionCell(r.action) },
@@ -1837,7 +1838,7 @@
     (system || []).forEach(t => (t.chains || []).forEach(c => chains.push({ family: t.family, table: t.name, ...c })));
     liveTable('fw-system-body', {
       id: 'fw-chains', rowKey: c => [c.family, c.table, c.name].join(' '), sort: [{ id: 'table', desc: false }, { id: 'name', desc: false }],
-      facets: ['family', 'table'], empty: { text: 'No nftables tables loaded.' },
+      facets: ['family', 'table'], empty: { key: 'firewall.tables' },
       columns: [
         { key: 'table', label: 'Table', type: 'exact' },
         { key: 'name', label: 'Chain', type: 'exact' },
@@ -1866,7 +1867,7 @@
     liveTable('fw-rules-counter-body', {
       id: 'fw-kernel-rules', rowKey: r => [r.family, r.table, r.chain, r.handle].join(' '),
       sort: [{ id: 'blocking', desc: true }, { id: 'packets', desc: true }], facets: ['chain', 'verdict'],
-      empty: { text: 'No kernel rules visible.' },
+      empty: { key: 'firewall.kernel' },
       columns: [
         { key: 'chain', label: 'Chain', type: 'exact', text: r => r.family + '/' + r.table + '/' + r.chain },
         { key: 'handle', label: 'Handle', type: 'number', hidden: true },
@@ -1884,7 +1885,7 @@
     liveTable('nat-body', {
       id: 'nat-running', rowKey: n => n.id, sort: [{ id: 'packets', desc: true }], facets: ['direction'],
       href: n => '#/nat-rules/' + encodeURIComponent(n.id), rowClass: n => n.enabled ? '' : 'dim',
-      empty: { text: 'No NAT rules on this node. Add them under NAT rules.' },
+      empty: { key: 'firewall.nat' },
       columns: [
         { key: 'name', label: 'NAT rule', type: 'exact' },
         { key: 'direction', label: 'Direction', type: 'exact' },
@@ -1972,7 +1973,7 @@
     liveTable('conntrack-body', {
       id: 'connections', url: '#/live/nat', rowKey: f => [f.proto, f.orig_src, f.orig_sport, f.orig_dst, f.orig_dport].join(' '),
       sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'state', 'natted'],
-      empty: { text: 'No connections in the table.' },
+      empty: { key: 'traffic.connections' },
       actions: f => connActions({ proto: f.proto, src: f.orig_src, dst: f.orig_dst, sport: f.orig_sport, dport: f.orig_dport }),
       columns: [
         { key: 'proto', label: 'Protocol', type: 'exact', text: f => (f.proto || '').toUpperCase() },
@@ -2000,7 +2001,7 @@
     };
     liveTable('td-body', {
       id: 'captures', rowKey: j => j.id, sort: [{ id: 'state', desc: false }, { id: 'id', desc: true }], facets: ['state', 'iface'],
-      empty: { text: 'No captures yet. Start one above.' },
+      empty: { key: 'traffic.captures' },
       columns: [
         { key: 'id', label: 'Capture', type: 'exact', mono: true },
         { key: 'state', label: 'State', type: 'exact', sortValue: j => j.state === 'running' ? 0 : j.state === 'failed' ? 1 : 2,
@@ -2020,7 +2021,7 @@
     liveTable('alerts-body', {
       id: 'alerts', url: '#/live/alerts', rowKey: a => a.ts + ' ' + a.severity + ' ' + a.message,
       sort: [{ id: 'severity', desc: true }, { id: 'ts', desc: true }], facets: ['severity'],
-      empty: { text: 'No open alerts.' },
+      empty: { key: 'status.alerts' },
       columns: [
         { key: 'severity', label: 'Severity', type: 'exact', aliases: ['sev'], sortValue: a => SEV_RANK[a.severity] || 0,
           cell: a => { const s = document.createElement('span'); s.className = 'severity severity-' + a.severity; s.textContent = a.severity; return s; } },
@@ -2077,7 +2078,7 @@
     const t = liveTable('history-body', {
       id: 'sessions', live: false, rowKey: x => x.id, sort: [{ id: 'started_at', desc: true }],
       href: x => '#/live/history?open=' + encodeURIComponent(x.id), onOpen: x => openHistorySession(x.id),
-      empty: { text: 'No sessions recorded yet.' },
+      empty: { key: 'replay.sessions' },
       columns: [
         { key: 'id', label: 'Session', type: 'exact', mono: true, truncate: 22 },
         { key: 'started_at', label: 'Started', type: 'time', aliases: ['started'] },
@@ -2111,7 +2112,7 @@
     const anomalies = liveTable('history-anomalies-body', {
       id: 'session-anomalies', live: false, rowKey: a => [a.ts, a.severity, a.message].join(' '),
       sort: [{ id: 'ts', desc: false }], facets: ['severity'],
-      empty: { text: 'No anomalies were recorded in this session.' },
+      empty: { key: 'replay.anomalies' },
       columns: [
         { key: 'ts', label: 'When', type: 'time' },
         { key: 'severity', label: 'Severity', type: 'exact', sortValue: a => SEV_RANK[a.severity] || 0,
@@ -2121,7 +2122,7 @@
     });
     const snapshots = liveTable('history-snapshots-body', {
       id: 'session-snapshots', live: false, rowKey: e => String(e.id), sort: [{ id: 'ts', desc: false }], facets: ['kind'],
-      empty: { text: 'No snapshots were taken in this session.' },
+      empty: { key: 'replay.snapshots' },
       columns: [
         { key: 'id', label: 'Snapshot', type: 'number', mono: true },
         { key: 'kind', label: 'Kind', type: 'exact' },

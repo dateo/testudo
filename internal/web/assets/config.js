@@ -257,7 +257,7 @@ async function route(ev) {
   if (seg === 'service-catalog') { S.form = null; return serviceCatalogView(); }
   if (seg === 'integrations-overview') { S.form = null; return integrationsView(); }
   S.form = S.forms.find(f => f.plural === seg);
-  if (!S.form || !can(S.form, 'read')) return fill($('#cfg-main'), el('p', { text: 'Nothing you may read here.' }));
+  if (!S.form || !can(S.form, 'read')) return fill($('#cfg-main'), Empty.node('objects.denied'));
   if (id === 'new') return S.form.kind === 'api_token' ? tokenView() : editView(S.form, null);
   if (id) {
     const r = await api('GET', `/${S.form.plural}/${id}`);
@@ -712,7 +712,8 @@ async function listView(form) {
     facets: cols.filter(c => c.enum || c.type === 'ref' || c.type === 'boolean').map(c => c.name).concat('scope').slice(0, 3),
     rowClass: o => (sl ? sl.bad(o) : bad(o)) ? 'bad' : '',
     create,
-    empty: { text: `No ${lc(title)} yet.`, action: create },
+    empty: { key: 'objects.list', run: create?.run, vars: { kind: lc(title), one: lc(form.title),
+      help: writable ? Empty.purpose(form.kind) : 'Your role may read them but not create them.' } },
     actions: o => [
       { label: 'Open', run: () => openPanel(o.id) },
       { label: 'Open full page', run: () => { location.hash = `#/${form.plural}/${o.id}`; } },
@@ -783,7 +784,7 @@ async function listView(form) {
     el('header', {}, el('h2', { text: title }), fromTemplate),
     enforcedNote(enf?.kinds?.[form.kind]),
     openUp, caLink, intelBox, disc, layout);
-  if (!r.ok) t.error(r.data?.message || `The ${lc(title)} could not be loaded (HTTP ${r.status}).`, () => listView(form));
+  if (!r.ok) t.error(r.data?.message || `The ${lc(title)} could not be loaded (HTTP ${r.status}).`, () => listView(form), r.status);
   else t.set(r.data || [], Number(r.headers?.get('Testudo-Total') || (r.data || []).length));
   const want = S.reopen || hashParts().query.get('open');
   S.reopen = null;
@@ -1336,7 +1337,7 @@ async function referencesPanel(form, obj) {
     if (!r.ok) return fill(body, el('p', { class: 'err', text: problem(r, 'The references could not be read') }));
     const q = st.q.toLowerCase();
     const items = (r.data.items || []).filter(x => !q || [x.name, x.kind, x.phrase, x.how, x.via, x.field].some(v => (v || '').toLowerCase().includes(q)));
-    if (!items.length) return fill(body, el('p', { class: 'dim', text: q ? 'Nothing matches the filter.' : st.dir === 'used_by' ? `Nothing uses this ${lc(form.title)}.` : `This ${lc(form.title)} uses nothing else.` }));
+    if (!items.length) return fill(body, q ? Empty.filtered(st.q, () => { filter.value = ''; st.q = ''; paint(); }) : Empty.node(st.dir === 'used_by' ? 'objects.usedBy' : 'objects.uses', { vars: { kind: lc(form.title) }, compact: true }));
     if (st.graph) return fill(body, refGraph(obj, items));
     const names = Object.fromEntries(items.map(x => [x.id, x.name]));
     const sentence = x => {
@@ -1399,7 +1400,7 @@ function refGraph(obj, items) {
 async function historyPanel(form, obj) {
   const r = await api('GET', `/history?kind=${form.kind}&id=${obj.id}&limit=50`);
   if (!r.ok) return el('p', { class: 'dim', text: r.data?.message || 'The history is not available to you.' });
-  if (!(r.data || []).length) return el('p', { class: 'dim', text: 'No recorded changes.' });
+  if (!(r.data || []).length) return Empty.node('objects.history', { compact: true });
   return el('table', { class: 'cfg-table' },
     el('thead', {}, el('tr', {}, ['Record', 'When', 'Who', 'What', ''].map(t => el('th', { text: t })))),
     el('tbody', {}, r.data.map(rec => {
@@ -1581,7 +1582,7 @@ function credHelpers(obj, f, extras, ui) {
     const rows = r.data.results || [];
     fill(results, rows.length ? el('ul', { class: 'cred-tests' }, rows.map(t => el('li', { class: t.ok ? 'ok' : 'err' },
       pill(t.kind, t.id, t.name), el('span', { text: t.ok ? ' works' : ' ' + t.error }))))
-      : el('p', { class: 'dim', text: 'Nothing uses it yet, so there is nothing to try it with.' }));
+      : Empty.node('objects.unused', { compact: true }));
   } });
   const st = credState(obj, null);
   const state = el('p', { class: st.bad ? 'err' : 'dim', text: st.text });
@@ -1984,7 +1985,7 @@ async function siteFlowsView() {
         el('td', { text: `${c.proto} ${c.a} → ${c.b}` }), el('td', { text: (c.sites || []).join(', ') }),
         el('td', { text: (c.paths || []).join(', ') }), el('td', { text: fmt(c.bytes || 0) }),
         el('td', {}, (c.sightings || []).map(s => el('div', { class: 'dim', text: `${s.node} ${s.iface || '(socket)'}${where(s) ? ' · ' + where(s) : ''}` }))))))) :
-      el('p', { class: 'dim', text: 'No connection was seen at more than one member in the last minutes. Flow capture has to run on the members (Flows tab).' }));
+      Empty.node('traffic.cluster'));
 }
 
 // credentialsCard shows whether a local user has a password and a second
@@ -2071,7 +2072,7 @@ async function leasesView() {
   fill(main, head, filter,
     leases.length ? el('table', { class: 'cfg-table' },
       el('thead', {}, el('tr', {}, ['Address', 'Name', 'Client', 'Scope', 'Lease'].map(h => el('th', { text: h })))), body) :
-      el('p', { class: 'dim', text: 'No leases yet.' }));
+      Empty.node('inventory.leases', { compact: true }));
   draw();
 }
 
@@ -2110,7 +2111,7 @@ function fabricSection(fab, bgp) {
           el('td', { text: p ? ms(p.latency_ms) : '' }), el('td', { text: p ? ms(p.jitter_ms) : '' }),
           el('td', { class: p && p.loss > 0.05 ? 'err' : '', text: p ? `${Math.round(p.loss * 100)} %` : '' }),
           el('td', { class: p?.down ? 'err' : 'dim', text: p?.down ? 'down' : p?.preferred ? 'preferred' : '' }));
-      }))) : el('p', { class: 'dim', text: 'No tunnels: no other site shares an uplink color with this member.' }));
+      }))) : Empty.node('network.tunnels', { compact: true }));
 }
 
 // auditView lists who did what: logins with their source, configuration

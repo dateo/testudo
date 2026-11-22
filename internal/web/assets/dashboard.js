@@ -271,7 +271,7 @@
     rules: topList('rules', 'Rules by hits', 'packets', '#/filter-rules'),
   };
   const fill = (ol, rows, empty) => {
-    if (!rows.length) { ol.replaceChildren(mk('li', 'top-empty muted', empty)); return; }
+    if (!rows.length) { const li = mk('li', 'top-empty'); li.append(Empty.node(empty, { compact: true })); ol.replaceChildren(li); return; }
     ol.replaceChildren(...rows.slice(0, 5).map(r => {
       const li = mk('li');
       const a = mk('a', '', r.name);
@@ -282,13 +282,13 @@
   };
   function topsPaint() {
     fill(lists.talkers, (snap?.top_hosts || []).map(h => ({ name: h.dns && h.dns !== h.host ? h.dns : h.host,
-      href: '#/live/flows?q=' + encodeURIComponent('addr:' + h.host), value: TQ.bytes(h.bytes || 0) })), 'No traffic yet.');
+      href: '#/live/flows?q=' + encodeURIComponent('addr:' + h.host), value: TQ.bytes(h.bytes || 0) })), 'traffic.hosts');
     const blocked = new Map();
     for (const r of snap?.firewall_log || []) if (/drop|reject/i.test(r.action || '')) blocked.set(r.src, (blocked.get(r.src) || 0) + 1);
     fill(lists.blocked, [...blocked].sort((a, b) => b[1] - a[1]).map(([ip, n]) => ({ name: ip,
-      href: '#/live/firewall?q=' + encodeURIComponent('src:' + ip), value: n.toLocaleString() })), 'Nothing logged as dropped.');
+      href: '#/live/firewall?q=' + encodeURIComponent('src:' + ip), value: n.toLocaleString() })), 'firewall.dropped');
     fill(lists.rules, (snap?.model_rules || []).filter(r => r.packets > 0).sort((a, b) => b.packets - a.packets)
-      .map(r => ({ name: r.name, href: '#/filter-rules/' + r.id, value: Number(r.packets).toLocaleString() })), 'No rule has matched yet.');
+      .map(r => ({ name: r.name, href: '#/filter-rules/' + r.id, value: Number(r.packets).toLocaleString() })), 'firewall.hits');
   }
 
   // ---- layouts by role, kept for the user ----

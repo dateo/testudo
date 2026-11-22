@@ -196,6 +196,70 @@ object lists, live views, history, logs, leases, peers.
   long values cut in the middle with the whole on hover, times as "4 min
   ago" with the absolute time and zone on hover.
 
+## Empty states
+
+An empty page or table is one component (`empty.js`): an icon, a title,
+one sentence and at most one action. The variant says why it is empty,
+so the operator knows what to do next:
+
+| Variant | Means | The action |
+| --- | --- | --- |
+| first | nothing made yet | makes the first one |
+| running | nothing yet; it fills by itself | none |
+| off | a feature or dependency is missing | turns it on, or names the package |
+| filtered | the filter leaves nothing | Clear filters |
+| denied | the role may not read it | none; says which permission and who grants it |
+| error | it could not be read | Retry |
+
+Code names a key, never a sentence; the table draws `filtered`, `denied`
+and `error` by itself. The catalogue (`internal/web/jstest/empty.test.cjs`
+fails when it and this table differ, or when a script writes an empty
+state of its own):
+
+| Key | Variant | Title | Sentence | Action |
+| --- | --- | --- | --- | --- |
+| `status.subsystems` | running | No subsystems yet | Subsystems are listed here as they start. |  |
+| `status.privileged` | running | No privileged changes | Every change the helper makes to the host is listed here. |  |
+| `status.alerts` | running | No open alerts | An alert opens here when a threshold is crossed. |  |
+| `traffic.hosts` | off | No traffic counted | Hosts are counted while the flow capture runs. | Open Flows |
+| `traffic.processes` | running | No process seen yet | Traffic whose process is known is counted here. |  |
+| `traffic.services` | running | No service matched yet | Traffic to a known port or name is counted here. |  |
+| `traffic.flows` | off | No flows yet | Start the capture to see who talks to whom. | Start capture |
+| `traffic.connections` | running | No connections in the table | Connections appear as traffic passes. |  |
+| `traffic.captures` | first | No captures yet | Start one with the form above. |  |
+| `traffic.sankey` | running | No traffic counted yet | Connections show here as they carry data; the capture adds zones, interfaces and services. |  |
+| `traffic.sankeyConns` | running | No connections yet | They show here as traffic passes. |  |
+| `traffic.history` | running | Nothing recorded in the last {range} | Lines appear as samples come in; pick a longer range to look further back. |  |
+| `objects.usedBy` | running | Nothing uses this {kind} | Rules, groups and settings that refer to it are listed here. |  |
+| `objects.uses` | running | This {kind} uses nothing else | Objects it refers to are listed here. |  |
+| `traffic.cluster` | off | No connection seen at more than one member | Flow capture has to run on the members; start it under Flows on each. |  |
+| `quality.probes` | running | Waiting for the first probe | Results come in every few seconds. |  |
+| `quality.dns` | running | Waiting for the first query | DNS timings come in every few seconds. |  |
+| `inventory.devices` | first | No devices yet | Scan a network with the form above to find the devices on it. |  |
+| `inventory.neighbours` | running | No neighbours learned | Reading the neighbour table needs CAP_NET_ADMIN. |  |
+| `inventory.leases` | running | No leases yet | Leases are listed as clients ask for an address. |  |
+| `users.sessions` | first | Nobody reported | Set up RADIUS accounting, or give WireGuard peers a user. |  |
+| `firewall.log` | off | Nothing logged yet | Switch logging on for a rule, or for the policy's drops. |  |
+| `firewall.rules` | first | No rules on this node | Filter rules are made under Policy. | Open filter rules |
+| `firewall.tables` | running | No nftables tables loaded | Tables appear once rules are loaded into the kernel. |  |
+| `firewall.kernel` | running | No kernel rules visible | The kernel shows no rules, or this process may not read them. |  |
+| `firewall.nat` | first | No NAT rules on this node | Publish a server to the internet with a port forward. | Open NAT rules |
+| `firewall.first` | first | No rules yet | Create rule makes the first one; it lands at the top. |  |
+| `firewall.similar` | running | No similar rule | No rule of this direction differs from it in only one part. |  |
+| `firewall.dropped` | running | Nothing dropped | Sources the policy drops are counted here once logging is on. |  |
+| `firewall.hits` | running | No rule has matched yet | Rules are counted as traffic passes them. |  |
+| `firewall.routes` | running | No routes in the kernel | Routes appear once an interface has an address. |  |
+| `access.grants` | first | No grants yet | Request access above; an access policy says who may ask and who approves. |  |
+| `access.events` | running | No access events yet | Requests, approvals and sessions are logged here. |  |
+| `replay.sessions` | running | No sessions recorded yet | A session is recorded while Testudo runs. |  |
+| `replay.anomalies` | running | No anomalies in this session | Nothing crossed a threshold while it was recorded. |  |
+| `replay.snapshots` | running | No snapshots in this session | Snapshots are taken when an incident starts. |  |
+| `objects.list` | first | No {kind} yet | {help} | Create {one} |
+| `objects.history` | running | No recorded changes | Every change to this object is listed here. |  |
+| `objects.unused` | first | Nothing uses it yet | Pick it in a source or server first; then it can be tried. |  |
+| `objects.denied` | denied | Nothing you may read here | Your role has no read permission for this page; an administrator grants it under Users & authentication. |  |
+| `network.tunnels` | first | No tunnels | No other site shares an uplink color with this member. |  |
+
 ## The dashboard
 
 1. **Attention**: only what is not fine, the worst and longest-standing

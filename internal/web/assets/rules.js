@@ -163,7 +163,7 @@ async function ruleTable(form) {
     const sh = Sheet.open({ label: `Rules like ${r.name}` });
     fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: `Rules like ${r.name}` }), el('button', { type: 'button', class: 'sheet-close', text: 'Close', onclick: () => Sheet.close() })));
     fill(sh.body, near.length ? el('ul', { class: 'refs-list' }, near.map(d => el('li', {}, pill('filter_rule', d.x.id, d.x.name),
-      d.diff.length ? ` differs in ${d.diff[0].replace(/_/g, ' ')}` : ' matches the same'))) : el('p', { class: 'dim', text: 'No rule of this direction differs from it in only one part.' }),
+      d.diff.length ? ` differs in ${d.diff[0].replace(/_/g, ' ')}` : ' matches the same'))) : Empty.node('firewall.similar', { compact: true }),
       mergeable ? el('p', { class: 'dim', text: field ? `They differ only in ${field.replace(/_/g, ' ')}: one rule with all of them does the same.` : 'They do the same: one of them is enough.' }) : null);
     fill(sh.foot, mergeable && writable ? el('button', { type: 'button', class: 'primary', text: `Merge into ${r.name}`, onclick: async () => {
       const cs = await api('POST', '/changesets', { name: `merge into ${r.name}` });
@@ -325,7 +325,7 @@ async function ruleTable(form) {
   }
   const table = list.length || rb?.rows?.length ? el('table', { class: 'cfg-table rule-table' },
     el('thead', {}, el('tr', {}, ['', 'Order', 'Name', 'Source', 'Destination', 'Service', 'Action', 'Log', 'Hits', 'Lately', 'Owner'].map(t => el('th', { text: t })))),
-    body) : el('p', { class: 'dim', text: 'No rules yet. Create the first one; it lands at the top.' });
+    body) : Empty.node('firewall.first');
   const rbNote = !rb ? el('p', { class: 'cfg-planned', text: problem(rbRes, 'The defaults and the rules other objects add could not be read') })
     : !rb.current ? el('p', { class: 'cfg-planned', text: 'The kernel differs from the model right now; hits of the defaults and generated rows come back once it holds the model again.' }) : null;
 
