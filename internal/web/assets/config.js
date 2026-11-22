@@ -543,9 +543,13 @@ async function editView(form, obj, origins) {
   const extras = {};
   const helper = !writable || origins ? null : form.kind === 'certificate' ? certHelpers(obj, f, extras)
     : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : wgHelpers(form, obj, f, extras, ui);
-  fill($('#cfg-main'), 
+  const config = el('div', { role: 'tabpanel' });
+  const tabs = obj ? objectTabs(form, obj, config) : null;
+  fill($('#cfg-main'),
     el('header', {}, el('h2', { text: obj ? `${form.title}: ${obj.name}` : `New ${form.title}` }),
       el('a', { href: '#/' + form.plural, text: 'Back' })),
+    tabs?.bar, tabs?.panels, config);
+  fill(config,
     el('form', { class: 'cfg-form', onsubmit: async ev => {
       ev.preventDefault();
       let body;
@@ -568,10 +572,6 @@ async function editView(form, obj, origins) {
     extra.append(host);
     credentialsCard(host, obj, writable);
   }
-  const used = await api('GET', `/${form.plural}/${obj.id}/used-by`);
-  extra.append(el('h3', { text: 'Used by' }), (used.data || []).length
-    ? el('ul', {}, used.data.map(u => el('li', {}, el('a', { href: `#/${S.byKind[u.kind]?.plural}/${u.id}`, text: `${u.kind} "${u.name}"` }), ` (${u.field})`)))
-    : el('p', { class: 'dim', text: 'Nothing references this object.' }));
   if ((obj.overrides || []).length) {
     const pick = el('select', { onchange: async () => {
       const [level, id] = pick.value.split(':');
@@ -584,8 +584,86 @@ async function editView(form, obj, origins) {
   }
 }
 
+// pill names an object anywhere: its kind and name, a link to its detail.
+function pill(kind, id, name, field) {
+  const f = S.byKind[kind];
+  return el('a', { class: 'pill', href: f ? `#/${f.plural}/${id}` : '#', title: field ? `${kind} · ${field}` : kind },
+    el('span', { class: 'pill-kind', text: (f?.title || kind).toLowerCase() }), name || id.slice(0, 8));
+}
+
+// objectTabs gives an object's detail its tabs: what it is, its form, what
+// it uses and what uses it, and its history. The form is the panel config.
+function objectTabs(form, obj, config) {
+  const panels = el('div');
+  const names = ['Overview', 'Configuration', 'References', 'History'];
+  const views = { Overview: () => overviewPanel(form, obj), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
+  const bar = el('div', { class: 'obj-tabs', role: 'tablist', 'aria-label': 'Object' });
+  const show = name => {
+    for (const b of bar.children) b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false');
+    config.hidden = name !== 'Configuration';
+    panels.hidden = name === 'Configuration';
+    if (views[name]) { fill(panels, el('p', { class: 'dim', text: 'Loading…' })); views[name]().then(n => fill(panels, n)); }
+  };
+  for (const name of names) bar.append(el('button', { type: 'button', role: 'tab', 'data-tab': name, text: name, onclick: () => show(name) }));
+  queueMicrotask(() => show('Configuration'));
+  return { bar, panels };
+}
+
+async function overviewPanel(form, obj) {
+  const [uses, used] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/${form.plural}/${obj.id}/used-by`)]);
+  const row = (k, v) => el('tr', {}, el('th', { text: k }), el('td', {}, v));
+  return el('table', { class: 'cfg-table kv' }, el('tbody', {},
+    row('Kind', form.title), row('Name', obj.name), obj.description ? row('Description', obj.description) : null,
+    row('Scope', obj.scope || 'global'), row('Version', String(obj.version)),
+    'enabled' in obj ? row('State', obj.enabled ? 'enabled' : 'disabled') : null,
+    row('Uses', `${(uses.data || []).length} objects`), row('Used by', `${(used.data || []).length} objects`),
+    row('ID', el('code', { text: obj.id }))));
+}
+
+async function referencesPanel(form, obj) {
+  const [uses, used] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/${form.plural}/${obj.id}/used-by`)]);
+  const list = (items, empty) => (items || []).length
+    ? el('ul', { class: 'refs-list' }, items.map(u => el('li', {}, pill(u.kind, u.id, u.name, u.field))))
+    : el('p', { class: 'dim', text: empty });
+  return el('div', {}, el('h3', { text: 'Uses' }), list(uses.data, 'This object uses no other.'),
+    el('h3', { text: 'Used by' }), list(used.data, 'Nothing uses this object.'));
+}
+
+async function historyPanel(form, obj) {
+  const r = await api('GET', `/history?kind=${form.kind}&id=${obj.id}&limit=50`);
+  if (!r.ok) return el('p', { class: 'dim', text: r.data?.message || 'The history is not available to you.' });
+  if (!(r.data || []).length) return el('p', { class: 'dim', text: 'No recorded changes.' });
+  return el('table', { class: 'cfg-table' },
+    el('thead', {}, el('tr', {}, ['Record', 'When', 'Who', 'What', ''].map(t => el('th', { text: t })))),
+    el('tbody', {}, r.data.map(rec => {
+      const c = (rec.changes || []).find(x => x.kind === form.kind && x.id === obj.id) || {};
+      return el('tr', {}, el('td', { class: 'mono', text: String(rec.index) }), el('td', { text: new Date(rec.time).toLocaleString() }),
+        el('td', { text: rec.actor || '' }), el('td', { text: c.type || '' }),
+        el('td', {}, can(form, 'write') ? el('button', { type: 'button', text: 'Revert', title: 'Undo this record through a new change',
+          onclick: async () => {
+            const res = await api('POST', `/history/${rec.index}/revert`, {});
+            if (res.ok) { afterWrite(res); toast('Reverted'); route(); } else toast(res.data?.message || 'Could not revert', 'err');
+          } }) : null));
+    })));
+}
+
+// removeObject deletes after the user typed the name, and only when nothing
+// refers to the object any more; what does is shown first.
 async function removeObject(form, obj, status) {
-  if (!confirm(`Delete ${form.title} "${obj.name}"?`)) return;
+  const used = await api('GET', `/${form.plural}/${obj.id}/used-by`);
+  if ((used.data || []).length) {
+    fill(status, el('p', { class: 'err', text: `${obj.name} is still used by these; change them first:` }),
+      el('ul', { class: 'refs-list' }, used.data.map(u => el('li', {}, pill(u.kind, u.id, u.name, u.field)))));
+    return;
+  }
+  if (!status.querySelector('.confirm-delete')) {
+    const typed = el('input', { 'aria-label': `Type ${obj.name} to delete`, placeholder: obj.name, autocomplete: 'off' });
+    const go = el('button', { type: 'button', class: 'danger', text: 'Delete for good', disabled: true, onclick: () => removeObject(form, obj, status) });
+    typed.addEventListener('input', () => { go.disabled = typed.value !== obj.name; });
+    fill(status, el('div', { class: 'confirm-delete' }, el('p', { text: `Type ${obj.name} to delete this ${form.title.toLowerCase()}.` }), typed, ' ', go));
+    typed.focus();
+    return;
+  }
   const q = S.draft ? '?changeset=' + S.draft : '';
   const r = await api('DELETE', `/${form.plural}/${obj.id}${q}`, undefined, { 'If-Match': `"${obj.version}"` });
   if (r.ok) { afterWrite(r); location.hash = '#/' + form.plural; return; }
