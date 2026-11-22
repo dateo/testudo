@@ -825,7 +825,7 @@
         + tx + ' (peak ' + fmtBytes(b.peak_tx || 0) + '/s)';
       return '<div class="spark" title="' + tip + '">'
         + '<span class="spark-label">' + escape(b.iface) + '</span>'
-        + sparkLines([{ values: b.rx, color: '#58a6ff' }, { values: b.tx, color: '#3cc7b8' }])
+        + sparkLines([{ values: b.rx, color: cssVar('--accent-blue') }, { values: b.tx, color: cssVar('--fg-dim') }])
         + '<span class="spark-value spark-pair"><span class="rx">&darr; ' + rx + '</span>'
         + '<span class="tx">&uarr; ' + tx + '</span></span>'
         + '</div>';
@@ -876,57 +876,68 @@
   // Probe targets: one row per real target with its trend inline, so the
   // dashboard no longer needs a separate sparkline card per protocol.
   // Internal pseudo-targets are dropped (see targetKind).
+  // trendCell is a sparkline (SVG made from numbers only) in the data
+  // colour of the theme.
+  function trendCell(values, thr) {
+    const span = document.createElement('span');
+    span.className = 'trend';
+    span.title = 'dashed line: the ' + thr + ' ms threshold';
+    span.innerHTML = sparkLines([{ values, color: 'currentColor' }], { threshold: thr });
+    return span;
+  }
+  const msCell = (us, warn) => {
+    const s = document.createElement('span');
+    s.textContent = fmtUs(us);
+    if (warn) s.className = 'loss-warn';
+    return s;
+  };
+
+  // Probe targets: the trend against the threshold, then the figures.
   function renderTargets(rows, series) {
     series = series || {};
-    const list = (rows || [])
-      .map(t => Object.assign({}, t, { kind: t.kind || targetKind(t.target) }))
-      .filter(t => t.kind !== 'internal')
-      .sort((a, b) => (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || a.target.localeCompare(b.target));
-    setHTML(document.getElementById('targets-body'), list.map(t => {
-      const thr = targetThreshold(t.kind);
-      const lossClass = t.loss_pct >= 8 ? 'loss-err' : t.loss_pct >= 2 ? 'loss-warn' : 'loss-ok';
-      const lastMs = t.last_rtt_us > 0 ? t.last_rtt_us / 1000 : 0;
-      const lastClass = lastMs > thr ? 'loss-warn' : '';
-      let baseline = '<span class="muted">learning…</span>';
-      if (t.has_baseline) {
-        const d = t.baseline_descr || '';
-        const cls = d.indexOf('▲') >= 0 ? 'loss-warn' : d.indexOf('▼') >= 0 ? 'loss-ok' : '';
-        const band = 'normal band p50 ' + Math.round(t.baseline_p50_ms) + 'ms · p95 '
-          + Math.round(t.baseline_p95_ms) + 'ms (n=' + t.baseline_samples + ')';
-        baseline = '<span class="' + cls + '" title="' + escape(band) + '">' + escape(d) + '</span>';
-      }
-      return '<tr>'
-        + '<td><span class="probe-kind">' + t.kind + '</span>' + escape(t.target) + '</td>'
-        + '<td class="trend-cell" title="dashed line: ' + thr + ' ms threshold">'
-        +   sparkLines([{ values: series[t.target], color: '#58a6ff' }], { threshold: thr }) + '</td>'
-        + '<td class="num ' + lastClass + '">' + fmtUs(t.last_rtt_us) + '</td>'
-        + '<td class="num">' + fmtUs(t.avg_rtt_us) + '</td>'
-        + '<td class="num">' + fmtUs(t.p50_rtt_us) + '</td>'
-        + '<td class="num">' + fmtUs(t.p95_rtt_us) + '</td>'
-        + '<td class="num">' + fmtUs(t.p99_rtt_us) + '</td>'
-        + '<td class="num ' + lossClass + '">' + t.loss_pct.toFixed(1) + '%</td>'
-        + '<td class="num">' + t.jitter_ms.toFixed(1) + 'ms</td>'
-        + '<td>' + baseline + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="10" class="muted">…awaiting first probe</td></tr>');
+    const list = (rows || []).map(t => Object.assign({}, t, { kind: t.kind || targetKind(t.target) })).filter(t => t.kind !== 'internal');
+    liveTable('targets-body', {
+      id: 'probe-targets', rowKey: t => t.target, sort: [{ id: 'target', desc: false }], facets: ['kind'],
+      empty: { text: 'Waiting for the first probe.' },
+      columns: [
+        { key: 'target', label: 'Target', type: 'exact', sortValue: t => (KIND_ORDER[t.kind] ?? 9) + ' ' + t.target,
+          cell: t => { const x = document.createElement('span'); const k = document.createElement('span'); k.className = 'probe-kind'; k.textContent = t.kind; x.append(k, t.target); return x; } },
+        { key: 'kind', label: 'Kind', type: 'exact', hidden: true },
+        { key: 'trend', label: 'Trend', filter: false, value: t => (series[t.target] || []).join(','), cell: t => trendCell(series[t.target], targetThreshold(t.kind)) },
+        { key: 'last', label: 'Last', type: 'number', value: t => t.last_rtt_us, cell: t => msCell(t.last_rtt_us, t.last_rtt_us / 1000 > targetThreshold(t.kind)) },
+        { key: 'avg', label: 'Average', type: 'number', value: t => t.avg_rtt_us, text: t => fmtUs(t.avg_rtt_us) },
+        { key: 'p95', label: 'P95', type: 'number', value: t => t.p95_rtt_us, text: t => fmtUs(t.p95_rtt_us) },
+        { key: 'p99', label: 'P99', type: 'number', value: t => t.p99_rtt_us, text: t => fmtUs(t.p99_rtt_us), hidden: true },
+        { key: 'loss', label: 'Loss', type: 'number', value: t => t.loss_pct, text: t => t.loss_pct.toFixed(1) + ' %',
+          cell: t => { const x = document.createElement('span'); x.textContent = t.loss_pct.toFixed(1) + ' %'; if (t.loss_pct >= 2) x.className = t.loss_pct >= 8 ? 'loss-err' : 'loss-warn'; return x; } },
+        { key: 'jitter', label: 'Jitter', type: 'number', value: t => t.jitter_ms, text: t => t.jitter_ms.toFixed(1) + ' ms' },
+        { key: 'baseline', label: 'Against normal', value: t => t.has_baseline ? (t.baseline_descr || '') : 'learning',
+          cell: t => { const x = document.createElement('span'); x.textContent = t.has_baseline ? (t.baseline_descr || '') : 'learning';
+            if (t.has_baseline) x.title = 'normal: p50 ' + Math.round(t.baseline_p50_ms) + ' ms, p95 ' + Math.round(t.baseline_p95_ms) + ' ms, ' + t.baseline_samples + ' samples';
+            const d = t.baseline_descr || ''; if (d.includes('▲')) x.className = 'loss-warn'; return x; } },
+      ],
+    })?.set(list);
   }
 
   function renderDNS(rows, series) {
     series = series || {};
     const thr = Number(lastThresholds.dns_latency_ms) || 120;
-    setHTML(document.getElementById('dns-body'), (rows || []).map(d => {
-      const lastClass = d.last_us / 1000 > thr ? 'loss-warn' : '';
-      return '<tr>'
-        + '<td>' + escape(d.name) + '</td>'
-        + '<td class="trend-cell" title="dashed line: ' + thr + ' ms threshold">'
-        +   sparkLines([{ values: series[d.name], color: '#3cc7b8' }], { threshold: thr }) + '</td>'
-        + '<td class="num ' + lastClass + '">' + fmtUs(d.last_us) + '</td>'
-        + '<td class="num">' + fmtUs(d.avg_us) + '</td>'
-        + '<td class="num">' + d.queries + '</td>'
-        + '<td class="num">' + (d.failures > 0 ? '<span class="loss-warn">' + d.failures + '</span>' : '0') + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="6" class="muted">…awaiting first query</td></tr>');
+    liveTable('dns-body', {
+      id: 'dns-resolvers', rowKey: d => d.name, sort: [{ id: 'name', desc: false }],
+      empty: { text: 'Waiting for the first query.' },
+      columns: [
+        { key: 'name', label: 'Resolver', type: 'exact' },
+        { key: 'trend', label: 'Trend', filter: false, value: d => (series[d.name] || []).join(','), cell: d => trendCell(series[d.name], thr) },
+        { key: 'last', label: 'Last', type: 'number', value: d => d.last_us, cell: d => msCell(d.last_us, d.last_us / 1000 > thr) },
+        { key: 'avg', label: 'Average', type: 'number', value: d => d.avg_us, text: d => fmtUs(d.avg_us) },
+        { key: 'queries', label: 'Queries', type: 'number' },
+        { key: 'failures', label: 'Failures', type: 'number', cell: d => { const x = document.createElement('span'); x.textContent = String(d.failures || 0); if (d.failures > 0) x.className = 'loss-warn'; return x; } },
+      ],
+    })?.set(rows || []);
   }
+
+  // cssVar reads a colour of the theme, for what is drawn in SVG.
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
   // ---- live views on the console table (table.js, ADR 0006) ----
   // liveTable puts a console table in place of an old table, found by its
@@ -1119,10 +1130,11 @@
     });
 
     const color = name => {
-      if (name.startsWith(TAG.P)) return '#58a6ff'; // process – blue
-      if (name.startsWith(TAG.I)) return '#f0883e'; // iface – orange
-      if (name.startsWith(TAG.S)) return '#e275ad'; // service – pink
-      return '#3cc7b8';                              // host – teal
+      // Categories of the theme: the Sankey's columns are not states.
+      if (name.startsWith(TAG.P)) return cssVar('--accent-blue'); // process
+      if (name.startsWith(TAG.I)) return cssVar('--accent-orange'); // interface
+      if (name.startsWith(TAG.S)) return cssVar('--accent-pink'); // service
+      return cssVar('--fg-dim');                                   // host
     };
     const columnLabel = tag => {
       if (tag === TAG.P) return 'Process';
