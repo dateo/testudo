@@ -215,6 +215,8 @@ async function route(ev) {
     return S.list.open(query.get('open') || '');
   }
   const g = ++gen;
+  // A sheet belongs to the view it was opened from.
+  if (Sheet.isOpen()) Sheet.closeNow();
   if (seg === 'live') return liveRoute(id);
   S.editing = null;
   const pane = paneOf(seg);
@@ -437,18 +439,13 @@ async function listView(form) {
       return { rows: res.data || [], total: Number(res.headers.get('Testudo-Total') || 0) };
     } : null,
   });
-  // Primary–detail: the object opens beside the list, which keeps its
-  // scroll, filter and selection. The address says which (?open=<id>).
-  const panel = el('aside', { class: 'pd-panel', 'aria-label': 'Detail' });
-  const layout = el('div', { class: 'pd' }, el('div', { class: 'pd-list' }, t.el), panel);
+  // Primary–detail: the object opens in the side sheet over the list, which
+  // keeps its width, scroll, filter and selection. The address says which
+  // (?open=<id>); j and k move to the next and previous row.
+  const layout = el('div', { class: 'pd' }, t.el);
+  const sheetClosed = () => { t.open(''); S.editing = null; S.dirty = null; };
   async function openPanel(id, then) {
-    if (!id) {
-      layout.classList.remove('open');
-      panel.replaceChildren();
-      t.open('');
-      S.editing = null;
-      return requestAnimationFrame(t.fit);
-    }
+    if (!id) { if (Sheet.isOpen()) Sheet.closeNow(); else sheetClosed(); return; }
     const res = await api('GET', `/${form.plural}/${id}`);
     if (!res.ok) { toast(res.data?.message || `${form.title} ${id} no longer exists.`, 'err'); return openPanel(''); }
     if (hashParts().query.get('open') !== id) {
@@ -458,10 +455,10 @@ async function listView(form) {
       history.pushState(null, '', path + '?' + q.toString().replace(/\+/g, '%20'));
     }
     t.open(id);
-    layout.classList.add('open');
-    await editView(form, res.data, null, { host: panel, close: () => openPanel(''), reload: () => listView(form) });
-    if (then === 'delete') panel.querySelector('button.danger')?.click();
-    requestAnimationFrame(t.fit);
+    const sh = Sheet.open({ label: `${form.title} ${res.data.name || ''}`, onClose: sheetClosed, dirty: () => S.dirty?.(), back: t.link(id),
+      step: d => { const n = t.next(id, d); if (n) openPanel(n.id); } });
+    await editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => listView(form) });
+    if (then === 'delete') sh.foot.querySelector('button.danger')?.click();
   }
   S.list = { plural: form.plural, open: openPanel, el: layout, shows: t.shows };
   fill(main,
@@ -795,49 +792,69 @@ function conflictBox(form, obj, body, p, ui) {
     el('button', { type: 'button', class: 'danger', text: 'Save mine over it', onclick: async () => { const saved = await save(form, obj, body, ui, p.current_version); if (saved) ui.done(saved); } }));
 }
 
-// editView shows an object's detail and form, as a page of its own or, with
-// opts.host, in the panel beside its list (opts.close closes the panel,
-// opts.reload repaints the list after a change). For a new object,
-// opts.prefill gives first values, opts.save(body) saves it another way
-// (the rule table inserts a rule at its place), opts.onForm(form, node)
-// sees the form once built and opts.title names it.
+// editView shows an object's detail and form, as a page of its own or,
+// with opts.sheet (the parts Sheet.open returns), in the side sheet over
+// its list: title and tabs in its header, the form in its body, the
+// actions in its footer. opts.close closes the sheet (asking first when
+// the form has changes), opts.closeNow without asking, opts.reload
+// repaints the list after a change. For a new object, opts.prefill gives
+// first values, opts.save(body) saves it another way (the rule table
+// inserts a rule at its place), opts.onForm(form, node) sees the form once
+// built and opts.title names it.
 async function editView(form, obj, origins, opts = {}) {
   S.editing = obj ? { kind: form.kind, id: obj.id } : null;
   const writable = can(form, 'write');
   const f = buildForm(form, obj, { writable, origins, prefill: opts.prefill });
   const status = el('div', { id: 'cfg-status' });
-  const host = opts.host || $('#cfg-main');
+  const sh = opts.sheet;
+  const host = sh ? sh.body : $('#cfg-main');
+  // Unsaved edits: the sheet asks before it closes over them.
+  let dirty = false;
+  if (sh) S.dirty = () => dirty;
   const ui = { form: f, status, reload: cur => editView(form, cur, null, opts),
-    done: () => { if (opts.reload) opts.reload(); else location.hash = '#/' + form.plural; },
-    removed: () => { if (opts.close) { opts.close(); opts.reload(); } else location.hash = '#/' + form.plural; } };
+    done: () => { dirty = false; if (opts.reload) opts.reload(); else location.hash = '#/' + form.plural; },
+    removed: () => { dirty = false; if (opts.close) { (opts.closeNow || opts.close)(); opts.reload(); } else location.hash = '#/' + form.plural; } };
   const extra = el('div', { class: 'cfg-extra' });
   // Values a helper sets that the form has no editable field for.
   const extras = {};
   const helper = !writable || origins ? null : form.kind === 'certificate' ? certHelpers(obj, f, extras)
     : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : wgHelpers(form, obj, f, extras, ui);
   const config = el('div', { role: 'tabpanel' });
-  const tabs = obj ? objectTabs(form, obj, config) : null;
-  fill(host,
-    el('header', {}, el('h2', { text: opts.title || (obj ? `${form.title} ${obj.name}` : `New ${lc(form.title)}`) }),
-      opts.host && obj ? el('a', { href: `#/${form.plural}/${obj.id}`, text: 'Open full page' }) : null,
-      opts.close ? el('button', { type: 'button', class: 'pd-close', 'aria-label': 'Close the detail', onclick: opts.close }, 'Close')
-        : el('a', { href: '#/' + form.plural, text: 'Back to the list' })),
-    tabs?.bar, tabs?.panels, config);
-  fill(config,
-    el('form', { class: 'cfg-form', onsubmit: async ev => {
-      ev.preventDefault();
-      let body;
-      try { body = { ...f.collect(), ...extras }; } catch (e) { fill(status, el('p', { class: 'err', text: 'Invalid JSON in a field: ' + e.message })); return; }
-      // A change set chosen for this one save; the next is applied again.
-      const saved = await (opts.save ? opts.save(body, ui) : save(form, obj, body, ui)).finally(() => { S.draft = ''; });
-      if (saved) ui.done(saved);
-    } }, f.node, helper, status,
-      writable ? el('div', { class: 'actions' },
-        el('button', { class: 'primary', text: 'Apply', title: 'Live at once; rolls back unless confirmed in the countdown', onclick: () => { S.draft = ''; } }),
-        el('button', { type: 'button', text: 'Add to change set…', title: 'Keep it with other changes to review and apply together',
-          onclick: ev => pickChangeSet(ev.currentTarget, id => { S.draft = id; ev.target.closest('form').requestSubmit(); }) }),
-        obj ? el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => removeObject(form, obj, status, ui.removed) }) : null) : null),
-    extra);
+  // The form's actions belong to its tab; the other tabs have none.
+  const tabs = obj ? objectTabs(form, obj, config, name => { if (sh) sh.foot.hidden = name !== 'Configuration'; }) : null;
+  const formId = 'cfg-form-' + (obj?.id || 'new');
+  const formEl = el('form', { id: formId, class: 'cfg-form', oninput: () => { dirty = true; }, onchange: () => { dirty = true; }, onsubmit: async ev => {
+    ev.preventDefault();
+    let body;
+    try { body = { ...f.collect(), ...extras }; } catch (e) { fill(status, el('p', { class: 'err', text: 'Invalid JSON in a field: ' + e.message })); return; }
+    // A change set chosen for this one save; the next is applied again.
+    const saved = await (opts.save ? opts.save(body, ui) : save(form, obj, body, ui)).finally(() => { S.draft = ''; });
+    if (saved) ui.done(saved);
+  } }, f.node, helper, status);
+  // In the sheet the buttons sit in its footer and reach the form by its id.
+  const actions = writable ? [
+    el('button', { class: 'primary', form: formId, text: 'Apply', title: 'Live at once; rolls back unless confirmed in the countdown', onclick: () => { S.draft = ''; } }),
+    el('button', { type: 'button', text: 'Add to change set…', title: 'Keep it with other changes to review and apply together',
+      onclick: ev => pickChangeSet(ev.currentTarget, id => { S.draft = id; formEl.requestSubmit(); }) }),
+    obj ? el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => removeObject(form, obj, status, ui.removed) }) : null] : [];
+  const title = opts.title || (obj ? obj.name : `New ${lc(form.title)}`);
+  if (sh) {
+    fill(sh.head,
+      el('div', { class: 'sheet-title' },
+        el('h2', {}, obj && !opts.title ? el('span', { class: 'sheet-kind', text: form.title + ' ' }) : null, title),
+        obj ? el('a', { href: `#/${form.plural}/${obj.id}`, text: 'Open as page' }) : null,
+        el('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Close the panel (Escape)', onclick: opts.close || (() => Sheet.close()) }, 'Close')),
+      tabs?.bar);
+    fill(host, tabs?.panels, config);
+    fill(sh.foot, actions.length ? [...actions.slice(0, 2), el('span', { class: 'spacer' }), actions[2]] : null);
+  } else {
+    fill(host,
+      el('header', {}, el('h2', { text: obj && !opts.title ? `${form.title} ${obj.name}` : title }),
+        el('a', { href: '#/' + form.plural, text: 'Back to the list' })),
+      tabs?.bar, tabs?.panels, config);
+    if (actions.length) formEl.append(el('div', { class: 'actions' }, actions));
+  }
+  fill(config, formEl, extra);
   opts.onForm?.(f, config);
   if (!obj) return;
   if (form.kind === 'wg_peer' && !origins) {
@@ -871,7 +888,7 @@ function pill(kind, id, name, field) {
 
 // objectTabs gives an object's detail its tabs: what it is, its form, what
 // it uses and what uses it, and its history. The form is the panel config.
-function objectTabs(form, obj, config) {
+function objectTabs(form, obj, config, onShow) {
   const panels = el('div');
   const names = ['Overview', 'Configuration', 'References', 'History'];
   const views = { Overview: () => overviewPanel(form, obj), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
@@ -880,6 +897,7 @@ function objectTabs(form, obj, config) {
     for (const b of bar.children) b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false');
     config.hidden = name !== 'Configuration';
     panels.hidden = name === 'Configuration';
+    onShow?.(name);
     if (views[name]) { fill(panels, el('p', { class: 'dim', text: 'Loading…' })); views[name]().then(n => fill(panels, n)); }
   };
   for (const name of names) bar.append(el('button', { type: 'button', role: 'tab', 'data-tab': name, text: name, onclick: () => show(name) }));

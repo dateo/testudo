@@ -106,12 +106,12 @@ check(one && (await page.evaluate(() => location.hash)).includes('q=name%3Asmoke
 await page.focus('#cfg-main .dt-input');
 await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
-await page.waitForSelector('.pd.open .pd-panel h2');
-check((await page.textContent('.pd-panel h2')).includes('smoke-web') && (await page.evaluate(() => location.hash)).includes('open='),
-  'list: arrow and Enter open the row beside the list');
+await page.waitForSelector('.sheet .sheet-title h2');
+check((await page.textContent('.sheet .sheet-title h2')).includes('smoke-web') && (await page.evaluate(() => location.hash)).includes('open='),
+  'list: arrow and Enter open the row in the side sheet');
 await page.screenshot({ path: `${shots}/list-detail.png` });
 await page.goBack();
-const closed = await page.waitForFunction(() => !document.querySelector('.pd.open'), null, { timeout: 5000 }).then(() => true, () => false);
+const closed = await page.waitForFunction(() => !document.querySelector('.sheet'), null, { timeout: 5000 }).then(() => true, () => false);
 check(closed, 'list: back closes the detail and keeps the list');
 await page.reload();
 await page.waitForSelector('#cfg-main .dt-table tbody tr[data-key]');

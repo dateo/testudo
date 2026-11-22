@@ -116,25 +116,41 @@
 .dt-colrow button[disabled] { opacity: .35; cursor: default; }
 .dt-offscreen { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
-/* ---- primary–detail: the list, and the object open beside it ---- */
-.pd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--sp-6); align-items: start; }
-.pd.open { grid-template-columns: minmax(0, 1fr) minmax(400px, 44%); }
-.pd-list { min-width: 0; overflow-x: auto; }
-.pd-panel { display: none; }
-.pd.open .pd-panel {
-  display: block; position: sticky; top: calc(var(--topbar-h) + var(--sp-2));
-  max-height: calc(100vh - var(--topbar-h) - var(--sp-6)); overflow: auto;
-  padding: 0 0 var(--sp-4) var(--sp-5); border-left: 1px solid var(--border);
+/* ---- the side sheet (sheet.js): from the right edge, below the top bar
+   and the pending change, to the bottom of the viewport. The page under it
+   keeps its width; header and footer stay, the body scrolls. ---- */
+.sheet {
+  position: fixed; z-index: 80; right: 0; top: var(--sheet-top, var(--topbar-h)); bottom: 0;
+  width: 40vw; min-width: 480px; max-width: 90vw;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--bg-elevated); border-left: 1px solid var(--border-strong); box-shadow: var(--shadow-pop);
 }
-.pd-panel > header { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-2); }
-.pd-panel > header h2 { flex: 1; margin: 0; font: 600 18px var(--font-cond); }
-.pd-panel .cfg-form { max-width: none; }
-.pd-panel .cfg-field { grid-template-columns: 150px 1fr; }
-.pd-close, .cfg .pd-close { height: 26px; }
+.sheet:focus { outline: none; }
+.sheet:focus-visible { box-shadow: var(--shadow-pop), inset 0 0 0 2px var(--brand); }
+.sheet-grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: ew-resize; touch-action: none; }
+.sheet-grip:hover, .sheet-grip:focus-visible { outline: none; background: linear-gradient(90deg, transparent 3px, var(--brand) 3px, var(--brand) 5px, transparent 5px); }
+.sheet-head { padding: var(--sp-4) var(--sp-5) 0; border-bottom: 1px solid var(--border); }
+.sheet-head > .sheet-title { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-2); }
+.sheet-title h2 { flex: 1; min-width: 0; margin: 0; font: 600 18px var(--font-cond); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-title .sheet-kind { color: var(--fg-dim); font-weight: 500; }
+.sheet-head .obj-tabs { margin-bottom: -1px; border-bottom: 0; }
+.sheet-body { overflow: auto; padding: var(--sp-4) var(--sp-5); overscroll-behavior: contain; }
+.sheet-body .cfg-form { max-width: none; }
+.sheet-body .cfg-field { grid-template-columns: 150px 1fr; }
+.sheet-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--border); background: var(--bg-elevated); }
+.sheet-foot:empty, .sheet-foot[hidden] { display: none; }
+.sheet-foot .spacer { flex: 1; }
+.sheet-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); width: 100%; }
+.sheet-ask > span { flex: 1; font-weight: 500; }
+.sheet-close { height: 26px; }
 .dt-table tr.bad td:first-child { box-shadow: inset 3px 0 0 var(--accent-red); }
-@media (max-width: 1100px) {
-  .pd.open { grid-template-columns: minmax(0, 1fr); }
-  .pd.open .pd-panel { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--border); padding: var(--sp-4) 0 0; margin-top: var(--sp-4); }
+@media (max-width: 900px) {
+  .sheet { left: 0; width: auto !important; min-width: 0; max-width: none; border-left: 0; }
+  .sheet-grip { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet { animation: sheet-in .14s ease-out; }
+  @keyframes sheet-in { from { transform: translateX(24px); opacity: .6; } }
 }
 .dt-table .trend { display: inline-block; width: 160px; height: 24px; color: var(--accent-blue); vertical-align: middle; }
 .dt-table .trend svg { width: 100%; height: 100%; display: block; }

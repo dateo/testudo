@@ -918,6 +918,11 @@ function dataTable(o) {
     // open marks a row as the one shown beside the list.
     open(k) { st.open = k || ''; saveURL(); for (const [rk, r] of rowEls) r.tr.classList.toggle('dt-open', rk === st.open); },
     focusFilter: () => input.focus(),
+    // next gives the row d places after the one with key k in the order
+    // shown (d < 0: before), and link the element that opens a row, for
+    // the side sheet's previous and next.
+    next(k, d) { const i = st.order.indexOf(k); return i < 0 ? null : st.byKey.get(st.order[i + d]) || null; },
+    link: k => rowEls.get(k)?.tr.querySelector('a.dt-link') || rowEls.get(k)?.tr || null,
     // text and setText read and set the free text of the filter, for
     // another view that filters this table (the flows' Sankey).
     text: () => st.text,

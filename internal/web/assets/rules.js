@@ -116,9 +116,8 @@ async function ruleTable(form) {
     el('thead', {}, el('tr', {}, ['', 'Order', 'Name', 'Source', 'Destination', 'Service', 'Action', 'Log', 'Hits', 'Lately', ''].map(t => el('th', { text: t })))),
     body) : el('p', { class: 'dim', text: 'No rules yet. Create the first one; it lands at the top.' });
 
-  // ---- the rule open beside the table, and a new rule at its place ----
-  const panel = el('aside', { class: 'pd-panel', 'aria-label': 'Rule' });
-  const layout = el('div', { class: 'pd' }, el('div', { class: 'pd-list' }, table), panel);
+  // ---- the rule open in the side sheet, and a new rule at its place ----
+  const layout = el('div', { class: 'pd' }, table);
   let draftRow = null;
   const setOpen = id => {
     const [path, search = ''] = location.hash.split('?');
@@ -127,15 +126,23 @@ async function ruleTable(form) {
     const next = path + (q.toString() ? '?' + q : '');
     if (next !== location.hash) history[id ? 'pushState' : 'replaceState'](null, '', next);
   };
-  function closePanel() {
-    layout.classList.remove('open');
-    panel.replaceChildren();
+  // closed tidies up after the sheet has gone: the draft's place, the
+  // open row, the address.
+  function closed() {
     draftRow?.remove();
     draftRow = null;
     for (const x of body.querySelectorAll('.rule-row.open')) x.classList.remove('open');
     S.editing = null;
+    S.dirty = null;
     setOpen('');
   }
+  function closePanel() { if (Sheet.isOpen()) Sheet.closeNow(); else closed(); }
+  const rowOf = id => body.querySelector(`.rule-row[data-id="${id}"]`);
+  // sheet opens the side sheet for a rule or a draft; j and k step through
+  // the rules in table order.
+  const sheet = (label, id) => Sheet.open({ label, onClose: closed, dirty: () => S.dirty?.(),
+    back: id ? rowOf(id)?.querySelector('a, button') || rowOf(id) : null,
+    step: id ? d => { const i = list.findIndex(r => r.id === id); const n = list[i + d]; if (n) openRule(n.id); } : null });
   async function openRule(id) {
     if (!id) return closePanel();
     const res = await api('GET', '/filter-rules/' + id);
@@ -144,8 +151,8 @@ async function ruleTable(form) {
     draftRow = null;
     for (const x of body.querySelectorAll('.rule-row')) x.classList.toggle('open', x.dataset.id === id);
     setOpen(id);
-    layout.classList.add('open');
-    editView(form, res.data, null, { host: panel, close: closePanel, reload: () => ruleTable(form) });
+    const sh = sheet(`Rule ${res.data.name}`, id);
+    editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => ruleTable(form) });
   }
 
   // draft opens a new rule's form for a place in the order: at the top of
@@ -162,7 +169,7 @@ async function ruleTable(form) {
     if (anchorRow) anchorRow.after(draftRow);
     else if (top) body.querySelector(`.rule-row`) ? body.querySelector('.rule-group, .rule-row').before(draftRow) : body.append(draftRow);
     else body.append(draftRow);
-    layout.classList.add('open');
+    draftRow.scrollIntoView({ block: 'nearest' });
     const preview = el('div', { class: 'rule-preview', role: 'status', 'aria-live': 'polite' });
     const where = rule => {
       const order = [...dirRules.slice(0, at), rule, ...dirRules.slice(at)];
@@ -196,9 +203,10 @@ async function ruleTable(form) {
       toast(`Rule ${rule.name} added at place ${at + 1}; confirm within the countdown to keep it.`);
       return rule;
     };
+    const sh = sheet('New rule');
     editView(form, null, null, {
-      host: panel, title: 'New rule', prefill: { action: 'accept', protocol: 'any', ...pair }, save,
-      close: closePanel, reload: () => ruleTable(form),
+      sheet: sh, title: 'New rule', prefill: { action: 'accept', protocol: 'any', ...pair }, save,
+      close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => ruleTable(form),
       onForm: (f, node) => {
         node.prepend(preview);
         const paint = () => { let body = {}; try { body = f.collect(); } catch { /* half typed */ } fill(preview, where({ ...pair, enabled: true, ...body })); };
