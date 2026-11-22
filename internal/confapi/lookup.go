@@ -41,6 +41,23 @@ func (s *Server) policyLookup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+// zoneMatrix answers, for every pair of zones and from every zone to the
+// firewall, how much new traffic passes and which rules decide it: the
+// policy lookup's own answer, asked about any connection between them.
+func (s *Server) zoneMatrix(w http.ResponseWriter, r *http.Request) {
+	if !who(r).Can("firewall", "read") {
+		fail(w, http.StatusForbidden, "forbidden", "needs firewall:read")
+		return
+	}
+	v := r.URL.Query()
+	cells, err := policylookup.Matrix(s.Store.Current(), v.Get("site"), v.Get("node"))
+	if err != nil {
+		fail(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"cells": cells})
+}
+
 // serviceCatalog lists the built-in service names.
 func (s *Server) serviceCatalog(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, services.Catalog())

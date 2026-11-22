@@ -36,6 +36,9 @@ func TestReferencesLookupAndCatalog(t *testing.T) {
 	if m := res.json(t); res.status != 200 || m["verdict"] != "accept" || m["rule"].(map[string]any)["name"] != "to-web" {
 		t.Errorf("lookup: %d %s", res.status, res.body)
 	}
+	if res := r.do("fwonly", "GET", "/api/v1/zone-matrix", nil); res.status != 200 || !strings.Contains(string(res.body), `"cells"`) {
+		t.Errorf("zone matrix: %d %s", res.status, res.body)
+	}
 	if res := r.do("fwonly", "GET", "/api/v1/policy-lookup?src=x&dst=10.0.0.10", nil); res.status != 400 {
 		t.Errorf("a bad address: %d", res.status)
 	}

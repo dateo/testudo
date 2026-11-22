@@ -329,6 +329,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/intel/catalog", s.intelCatalog)
 	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
 	m.HandleFunc("GET /api/v1/policy-lookup", s.policyLookup)
+	m.HandleFunc("GET /api/v1/zone-matrix", s.zoneMatrix)
 	m.HandleFunc("GET /api/v1/services/catalog", s.serviceCatalog)
 	m.HandleFunc("POST /api/v1/oidc/client-secret", s.oidcClientSecret)
 	m.HandleFunc("POST /api/v1/tokens", s.createToken)

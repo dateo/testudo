@@ -739,6 +739,10 @@ func OpenAPI() ([]byte, error) {
 			"opened_total": map[string]any{"type": "integer"}, "stopped": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
 			"opened": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "checked", "stopped", "opened")),
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"changesets": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "changesets"))})}
+	paths["/api/v1/zone-matrix"] = map[string]any{"get": op("zone_matrix", "For every pair of zones, and from every zone to the firewall, how much new traffic passes (all, some, none) and which rules decide it; the policy lookup's answer for any connection between them",
+		ok("Zone matrix", obj(map[string]any{"cells": map[string]any{"type": "array", "items": obj(map[string]any{"from": map[string]any{"type": "string"}, "to": map[string]any{"type": "string"},
+			"reach": map[string]any{"type": "string", "enum": []string{"all", "some", "none"}}, "verdict": map[string]any{"type": "string"}}, "from", "to", "reach", "verdict")}}, "cells")),
+		map[string]any{"parameters": []any{map[string]any{"name": "site", "in": "query", "schema": map[string]any{"type": "string"}}, map[string]any{"name": "node", "in": "query", "schema": map[string]any{"type": "string"}}}})}
 	paths["/api/v1/rulebase"] = map[string]any{"get": op("rulebase", "Every rule that decides traffic on this node, in the order the kernel evaluates it: the firewall defaults, the filter rules and what other objects add, each with its owner, its place around the filter rules and, when the kernel holds exactly this table, its counter",
 		ok("Rule base", obj(map[string]any{"current": map[string]any{"type": "boolean"}, "policies": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
 			"rows": map[string]any{"type": "array", "items": obj(map[string]any{"chain": map[string]any{"type": "string"}, "pos": map[string]any{"type": "integer"},

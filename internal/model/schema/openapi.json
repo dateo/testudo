@@ -34587,6 +34587,79 @@
         }
       ]
     },
+    "/api/v1/zone-matrix": {
+      "get": {
+        "operationId": "zone_matrix",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "site",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "node",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "cells": {
+                      "items": {
+                        "properties": {
+                          "from": {
+                            "type": "string"
+                          },
+                          "reach": {
+                            "enum": [
+                              "all",
+                              "some",
+                              "none"
+                            ],
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "verdict": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "reach",
+                          "to",
+                          "verdict"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "cells"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Zone matrix"
+          }
+        },
+        "summary": "For every pair of zones, and from every zone to the firewall, how much new traffic passes (all, some, none) and which rules decide it; the policy lookup's answer for any connection between them",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/zones": {
       "get": {
         "operationId": "list_zone",
