@@ -324,14 +324,6 @@
   // ({scope, class, detail}) as an inline pill, mirroring the TUI's scope·class
   // tag. Returns '' for an absent/unknown label so callers can append blindly.
   const SCOPE_SHORT = { public: 'pub', private: 'prv', internal: 'int', multicast: 'mcast' };
-  function ipBadge(l) {
-    if (!l || !l.scope) return '';
-    let txt = SCOPE_SHORT[l.scope] || '?';
-    if (l.class) txt += '·' + l.class;
-    const title = l.detail ? l.scope + ' · ' + l.detail : l.scope;
-    return '<span class="ipbadge ipbadge-' + escape(l.scope) + '" title="' + escape(title) + '">'
-      + escape(txt) + '</span>';
-  }
   function fmtBytes(n) {
     if (!n) return '0';
     const u = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
@@ -672,14 +664,12 @@
 
     // --- Network: aggregate Rx/Tx across non-loopback interfaces -------
     const bw = (snap.bandwidth || []).filter(b => b.iface !== 'lo');
-    let curRx = 0, curTx = 0, peakRx = 0, peakTx = 0, cumRx = 0, cumTx = 0;
+    let curRx = 0, curTx = 0, peakRx = 0, peakTx = 0;
     for (const b of bw) {
       curRx  += (b.current_rx || 0);
       curTx  += (b.current_tx || 0);
       peakRx += (b.peak_rx    || 0);
       peakTx += (b.peak_tx    || 0);
-      cumRx  += (b.cum_rx     || 0);
-      cumTx  += (b.cum_tx     || 0);
     }
     // Negotiated link capacity of the upstream interface (the one carrying
     // the lowest-metric IPv4 default route). Summing every NIC would
@@ -704,11 +694,7 @@
       + kpiTile('Download', fmtBytes(curRx) + '/s', {
           arrow: 'down', sub: 'peak ' + fmtBytes(peakRx) + '/s' + linkSub })
       + kpiTile('Upload', fmtBytes(curTx) + '/s', {
-          arrow: 'up', sub: 'peak ' + fmtBytes(peakTx) + '/s' + linkSub })
-      + kpiTile('Session ↓', fmtBytes(cumRx), {
-          sub: bw.length + ' iface' + (bw.length === 1 ? '' : 's') })
-      + kpiTile('Session ↑', fmtBytes(cumTx), {
-          sub: bw.length + ' iface' + (bw.length === 1 ? '' : 's') });
+          arrow: 'up', sub: 'peak ' + fmtBytes(peakTx) + '/s' + linkSub });
 
     // --- Health: live observability ------------------------------------
     const tel = snap.telemetry || {};
@@ -1034,26 +1020,6 @@
       parts.push(l);
     }
     return parts.join(' · ');
-  }
-
-  // Dashboard "Top flows": the five biggest by bytes, then packets - not the
-  // first five the backend happens to list.
-  function renderTopFlows(rows) {
-    const top = (rows || []).slice()
-      .sort((a, b) => ((b.bytes || 0) - (a.bytes || 0)) || ((b.packets || 0) - (a.packets || 0)))
-      .slice(0, 5);
-    setHTML(document.getElementById('flows-body-dash'), top.map(f =>
-      '<tr>'
-      + '<td>' + escape(f.proto.toUpperCase()) + '</td>'
-      + '<td>' + escape(f.iface) + '</td>'
-      + '<td>' + escape(f.process || '-') + '</td>'
-      + '<td>' + escape(f.a) + ipBadge(f.a_label) + '</td>'
-      + '<td>' + escape(f.b) + ipBadge(f.b_label) + '</td>'
-      + '<td>' + escape(f.service || '-') + '</td>'
-      + '<td class="num">' + f.packets + '</td>'
-      + '<td class="num">' + fmtBytes(f.bytes) + '</td>'
-      + '</tr>'
-    ).join('') || '<tr><td colspan="8" class="muted">…awaiting flows</td></tr>');
   }
 
   // Process -> Iface -> Service -> Host Sankey for the Flows tab. Aggregates
@@ -2429,7 +2395,6 @@
       renderWiFi(s.wifi);
       renderTargets(s.targets, s.latency_series);
       renderDNS(s.dns, s.dns_series);
-      renderTopFlows(s.flows);
     },
     flows: s => {
       renderCapture(s.capture || { running: false, ifaces: [] });

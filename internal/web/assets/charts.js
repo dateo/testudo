@@ -60,6 +60,7 @@
   const panels = {};
   for (const c of CHARTS) {
     const p = mk('div', 'chart-panel');
+    p.dataset.chart = c.id;
     const h = mk('h3');
     const a = mk('a', '', c.title);
     a.href = c.href;

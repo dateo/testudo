@@ -249,6 +249,84 @@
   watch();
   Prefs.load().then(arrange);
 
+  // ---- the most active: each row opens the list it came from, filtered ----
+  const tops = mk('section', 'card dash-tops');
+  tops.setAttribute('aria-label', 'Most active');
+  tops.append(mk('h2', '', 'Most active'), mk('div', 'top-grid'));
+  strip.after(tops);
+  const topList = (key, title, unit, href) => {
+    const box = mk('div', 'top-list');
+    box.dataset.top = key;
+    const h = mk('h3');
+    const a = mk('a', '', title);
+    a.href = href;
+    h.append(a, mk('span', 'muted', ' ' + unit));
+    box.append(h, mk('ol'));
+    tops.querySelector('.top-grid').append(box);
+    return box.querySelector('ol');
+  };
+  const lists = {
+    talkers: topList('talkers', 'Talkers', 'bytes', '#/live/talkers'),
+    blocked: topList('blocked', 'Blocked sources', 'logged drops', '#/live/firewall'),
+    rules: topList('rules', 'Rules by hits', 'packets', '#/filter-rules'),
+  };
+  const fill = (ol, rows, empty) => {
+    if (!rows.length) { ol.replaceChildren(mk('li', 'top-empty muted', empty)); return; }
+    ol.replaceChildren(...rows.slice(0, 5).map(r => {
+      const li = mk('li');
+      const a = mk('a', '', r.name);
+      a.href = r.href;
+      li.append(a, mk('span', 'top-val', r.value));
+      return li;
+    }));
+  };
+  function topsPaint() {
+    fill(lists.talkers, (snap?.top_hosts || []).map(h => ({ name: h.dns && h.dns !== h.host ? h.dns : h.host,
+      href: '#/live/flows?q=' + encodeURIComponent('addr:' + h.host), value: TQ.bytes(h.bytes || 0) })), 'No traffic yet.');
+    const blocked = new Map();
+    for (const r of snap?.firewall_log || []) if (/drop|reject/i.test(r.action || '')) blocked.set(r.src, (blocked.get(r.src) || 0) + 1);
+    fill(lists.blocked, [...blocked].sort((a, b) => b[1] - a[1]).map(([ip, n]) => ({ name: ip,
+      href: '#/live/firewall?q=' + encodeURIComponent('src:' + ip), value: n.toLocaleString() })), 'Nothing logged as dropped.');
+    fill(lists.rules, (snap?.model_rules || []).filter(r => r.packets > 0).sort((a, b) => b.packets - a.packets)
+      .map(r => ({ name: r.name, href: '#/filter-rules/' + r.id, value: Number(r.packets).toLocaleString() })), 'No rule has matched yet.');
+  }
+
+  // ---- layouts by role, kept for the user ----
+  // A layout says which parts show; the attention strip always does.
+  const LAYOUTS = {
+    netops: { label: 'Network operations', charts: ['throughput', 'latency', 'conntrack', 'drops'], tops: ['talkers'], hide: [] },
+    security: { label: 'Security', charts: ['drops', 'conntrack', 'throughput'], tops: ['blocked', 'rules'], hide: ['grade', 'links', 'probes', 'dns'] },
+    overview: { label: 'Overview', charts: ['throughput', 'latency'], tops: [], hide: ['tiles', 'links', 'probes', 'dns'] },
+  };
+  const part = name => ({
+    grade: pane.querySelector('.grade-card'), tiles: card, links: pane.querySelector('.card-grid'),
+    probes: document.getElementById('targets-body')?.closest('.card'), dns: document.getElementById('dns-body')?.closest('.card'),
+  })[name];
+  const layoutPick = mk('select', 'layout-pick');
+  layoutPick.setAttribute('aria-label', 'Dashboard layout');
+  for (const [k, v] of Object.entries(LAYOUTS)) { const o = mk('option', '', v.label); o.value = k; layoutPick.append(o); }
+  const reset = mk('button', 'kpi-edit', 'Reset to default');
+  reset.type = 'button';
+  reset.addEventListener('click', () => { Prefs.set('dashboard:layout', undefined); Prefs.set('dashboard:tiles', undefined); applyLayout(); arrange(); });
+  layoutPick.addEventListener('change', () => { Prefs.set('dashboard:layout', layoutPick.value); applyLayout(); });
+  const tools = mk('div', 'card-tools');
+  tools.append(layoutPick, reset);
+  const head = mk('div', 'card-head');
+  strip.querySelector('h2').replaceWith(head);
+  head.append(mk('h2', '', 'Attention'), tools);
+  function applyLayout() {
+    const k = LAYOUTS[Prefs.get('dashboard:layout')] ? Prefs.get('dashboard:layout') : 'netops';
+    const l = LAYOUTS[k];
+    layoutPick.value = k;
+    for (const name of ['grade', 'tiles', 'links', 'probes', 'dns']) { const el = part(name); if (el) el.hidden = l.hide.includes(name); }
+    for (const p of pane.querySelectorAll('.chart-panel')) p.hidden = !l.charts.includes(p.dataset.chart);
+    for (const b of tops.querySelectorAll('.top-list')) b.hidden = !l.tops.includes(b.dataset.top);
+    tops.hidden = !l.tops.length;
+  }
+  Prefs.load().then(applyLayout);
+  // The charts arrive after this script; apply the layout to them too.
+  new MutationObserver(() => applyLayout()).observe(pane, { childList: true });
+
   // ---- feeding it ----
   async function refresh() {
     [apply, cluster, rt] = await Promise.all([json('/api/v1/apply'), json('/api/v1/cluster'), json('/api/v1/runtime')]);
@@ -256,7 +334,7 @@
   }
   document.addEventListener('testudo:snapshot', e => {
     snap = e.detail;
-    if (active()) { tiles(); attention(); }
+    if (active()) { tiles(); attention(); topsPaint(); }
   });
   refresh();
   setInterval(() => { if (active()) refresh(); }, 10000);

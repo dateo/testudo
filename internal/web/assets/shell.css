@@ -260,3 +260,15 @@
 .uplot .u-cursor-x, .uplot .u-cursor-y { border-color: var(--fg-dim) !important; }
 .uplot .u-select { background: var(--tint-blue); }
 .uplot .u-legend .u-series:first-child { display: none; }
+
+/* ---- the dashboard's top lists and layout ---- */
+.top-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--sp-4) var(--sp-8); }
+.top-list h3 { margin: 0 0 var(--sp-1); font: 600 14px var(--font-cond); }
+.top-list h3 a { color: var(--fg); text-decoration: none; }
+.top-list ol { list-style: none; margin: 0; padding: 0; }
+.top-list li { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 4px 0; border-bottom: 1px solid var(--border-soft); font-size: var(--fs-md); }
+.top-list li a { color: var(--fg); text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-list li a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.top-val { color: var(--fg-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.top-empty { border-bottom: 0 !important; }
+.layout-pick, .cfg .layout-pick { width: auto; height: 26px; min-height: 26px; font-size: var(--fs-xs); }
