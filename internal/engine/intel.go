@@ -58,32 +58,46 @@ func intelSources(st *confstore.State) []intel.Source {
 func (e *Engine) openIntel(dir string) {
 	s := intel.NewStore(dir)
 	s.Fetch = func(ctx context.Context, src intel.Source, st intel.Status) (io.ReadCloser, string, error) {
-		mgr := e.cluster.mgr
-		if mgr == nil || !mgr.Member() {
+		rc, sha, fromSource, err := e.leaderCopy(ctx, "/cluster/v1/intel/"+src.ID, st.SHA256)
+		if fromSource {
 			return nil, "", intel.ErrFromSource
 		}
-		h := http.Header{}
-		if st.SHA256 != "" {
-			h.Set("If-None-Match", `"`+st.SHA256+`"`)
-		}
-		res, ok, err := mgr.LeaderGet(ctx, "/cluster/v1/intel/"+src.ID, h)
-		if !ok {
-			return nil, "", intel.ErrFromSource // this member leads
-		}
 		if err != nil {
-			return nil, "", fmt.Errorf("intel: the leader: %w", err)
+			return nil, "", fmt.Errorf("intel: %w", err)
 		}
-		switch res.StatusCode {
-		case http.StatusNotModified:
-			res.Body.Close()
-			return nil, "", nil
-		case http.StatusOK:
-			return res.Body, strings.Trim(res.Header.Get("ETag"), `"`), nil
-		}
-		res.Body.Close()
-		return nil, "", fmt.Errorf("intel: the leader answered %s", res.Status)
+		return rc, sha, nil
 	}
 	e.intel.store = s
+}
+
+// leaderCopy asks the cluster's leader for its copy of a source, by
+// hash: a nil reader when this member's (sha) is current. fromSource
+// says there is nobody to ask: no cluster, or this member leads.
+func (e *Engine) leaderCopy(ctx context.Context, path, sha string) (rc io.ReadCloser, etag string, fromSource bool, err error) {
+	mgr := e.cluster.mgr
+	if mgr == nil || !mgr.Member() {
+		return nil, "", true, nil
+	}
+	h := http.Header{}
+	if sha != "" {
+		h.Set("If-None-Match", `"`+sha+`"`)
+	}
+	res, ok, err := mgr.LeaderGet(ctx, path, h)
+	if !ok {
+		return nil, "", true, nil
+	}
+	if err != nil {
+		return nil, "", false, fmt.Errorf("the leader: %w", err)
+	}
+	switch res.StatusCode {
+	case http.StatusNotModified:
+		res.Body.Close()
+		return nil, "", false, nil
+	case http.StatusOK:
+		return res.Body, strings.Trim(res.Header.Get("ETag"), `"`), false, nil
+	}
+	res.Body.Close()
+	return nil, "", false, fmt.Errorf("the leader answered %s", res.Status)
 }
 
 // blockedDomains are the domains the records list in the categories, for
