@@ -686,3 +686,27 @@ func TestRangePrefixes(t *testing.T) {
 		}
 	}
 }
+
+// TestGoldenSiteAfterTheAliasMigration: the golden site's aliases of
+// addresses and ports move into hosts and services; every rule still
+// renders, and still to the addresses and ports it had.
+func TestGoldenSiteAfterTheAliasMigration(t *testing.T) {
+	f := full(t)
+	before := f.render(opts())
+	if _, err := f.store.MigrateAddressAliases(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	after := f.render(opts())
+	for _, l := range ParseListing(before).Lines {
+		if uuidLike(l.Comment) && !strings.Contains(after, `"`+l.Comment+`"`) {
+			t.Errorf("rule %s no longer renders", l.Comment)
+		}
+	}
+	for _, want := range []string{"192.0.2.10", "2001:db8::10", "10.20.0.0/16", "8443"} {
+		if strings.Contains(before, want) != strings.Contains(after, want) {
+			t.Errorf("%s: before %v, after %v", want, strings.Contains(before, want), strings.Contains(after, want))
+		}
+	}
+}
+
+func uuidLike(s string) bool { return len(s) == 36 && s[8] == '-' }

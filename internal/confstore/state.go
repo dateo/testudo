@@ -392,6 +392,12 @@ func (s *State) prepare(index int64, actor string, now time.Time, ops []Op) (*St
 	// Deleting something that is still referenced is refused, with the list
 	// of referrers. Deleting referrer and target together is fine.
 	for _, d := range deleted {
+		// An object replaced by one of another kind with the same ID (an
+		// alias that became a host group) keeps its referrers; whether
+		// they may point at the new kind is the integrity check's.
+		if next.anyKind(d.GetMeta().ID) {
+			continue
+		}
 		if users := next.UsedBy(d.Kind(), d.GetMeta().ID); len(users) > 0 {
 			return nil, nil, &ReferencedError{Kind: d.Kind(), ID: d.GetMeta().ID, Name: d.GetMeta().Name, UsedBy: users}
 		}
@@ -537,4 +543,14 @@ func kindNames(ks []model.Kind) []string {
 		out = append(out, string(k))
 	}
 	return out
+}
+
+// anyKind reports an object with this ID of any kind.
+func (s *State) anyKind(id string) bool {
+	for _, objs := range s.objects {
+		if objs[id] != nil {
+			return true
+		}
+	}
+	return false
 }
