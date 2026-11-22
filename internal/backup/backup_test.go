@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/rand"
 	"os"
 	"path/filepath"
 	"strings"
@@ -166,5 +167,27 @@ func TestRestoreWaitsForTheDaemon(t *testing.T) {
 	defer store.Close()
 	if _, err := Restore(bytes.NewReader(archive), target, pass, RestoreOptions{Force: true}); err == nil || !strings.Contains(err.Error(), "stop testudo") {
 		t.Errorf("restore while the store is open: %v", err)
+	}
+}
+
+// TestLargeArchive: an archive larger than the reader's buffer opens (the
+// header it is checked with must not be overwritten while the body is
+// read).
+func TestLargeArchive(t *testing.T) {
+	dir := node(t)
+	big := make([]byte, 64<<10)
+	rand.Read(big)
+	if err := (secrets.Store{Dir: filepath.Join(dir, "secrets")}).Put("big", big); err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if _, err := Create(&b, dir, pass); err != nil {
+		t.Fatal(err)
+	}
+	if b.Len() < 32<<10 {
+		t.Fatalf("archive of %d bytes", b.Len())
+	}
+	if _, files, err := Open(bytes.NewReader(b.Bytes()), pass); err != nil || !bytes.Equal(files["secrets/big"], big) {
+		t.Fatalf("open: %v", err)
 	}
 }

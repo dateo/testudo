@@ -338,7 +338,9 @@ func Open(r io.Reader, pass []byte) (Manifest, map[string][]byte, error) {
 	if err != nil || len(line) > maxHeader {
 		return Manifest{}, nil, errors.New("backup: damaged header")
 	}
-	hj := bytes.TrimSuffix(line, []byte("\n"))
+	// A copy: the line is the reader's buffer, which reading the rest of
+	// the archive overwrites, and the header is checked with the body.
+	hj := bytes.Clone(bytes.TrimSuffix(line, []byte("\n")))
 	var h header
 	if err := json.Unmarshal(hj, &h); err != nil || len(h.Nonce) != 12 {
 		return Manifest{}, nil, errors.New("backup: damaged header")
