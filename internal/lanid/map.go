@@ -27,6 +27,9 @@ type Entry struct {
 	Updated time.Time `json:"updated"`
 	// Expires is when the entry goes unless renewed; zero never.
 	Expires time.Time `json:"expires,omitzero"`
+	// Via names the HA partner that reported the entry to it; empty for
+	// what this node learned itself.
+	Via string `json:"via,omitempty"`
 }
 
 // Normalize is the form user names are compared in: lower case, without a
@@ -117,6 +120,57 @@ func (m *Map) Put(e Entry) {
 	old, ok := m.byAddr[a]
 	m.byAddr[a] = e
 	if !ok || !same(old, e) {
+		m.changedLocked()
+	}
+}
+
+// Local returns the entries this node learned itself, by address: what it
+// hands its HA partner.
+func (m *Map) Local() []Entry {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []Entry
+	for _, e := range m.listLocked() {
+		if e.Via == "" {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// Merge takes what the HA partner from learned itself: it replaces what
+// came from that partner before. An entry this node learned itself and
+// that is not older stays.
+func (m *Map) Merge(from string, entries []Entry) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	keep := map[netip.Addr]bool{}
+	n := 0
+	for _, e := range entries {
+		a, err := netip.ParseAddr(e.Address)
+		if err != nil || e.Via != "" {
+			continue
+		}
+		a = a.Unmap()
+		e.Address, e.Via = a.String(), from
+		sort.Strings(e.Groups)
+		old, ok := m.byAddr[a]
+		if ok && old.Via == "" && !old.Updated.Before(e.Updated) {
+			continue
+		}
+		keep[a] = true
+		m.byAddr[a] = e
+		if !ok || !same(old, e) || old.Via != from {
+			n++
+		}
+	}
+	for a, e := range m.byAddr {
+		if e.Via == from && !keep[a] {
+			delete(m.byAddr, a)
+			n++
+		}
+	}
+	if n > 0 {
 		m.changedLocked()
 	}
 }

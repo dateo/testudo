@@ -162,3 +162,42 @@ func TestElements(t *testing.T) {
 		t.Errorf("elements %v", got)
 	}
 }
+
+// TestMergeFromThePartner: an HA partner's entries come in, replace what it
+// said before, never overwrite what this node learned later itself, and
+// are not handed back.
+func TestMergeFromThePartner(t *testing.T) {
+	now := time.Now()
+	m := New("")
+	m.Put(Entry{Address: "10.0.0.1", User: "alice", Source: "radius", Updated: now})
+	m.Merge("fw2", []Entry{
+		{Address: "10.0.0.1", User: "mallory", Source: "radius", Updated: now.Add(-time.Minute)}, // older than ours
+		{Address: "10.0.0.2", User: "bob", Source: "radius", Updated: now},
+		{Address: "10.0.0.3", User: "carol", Source: "radius", Updated: now, Via: "fw3"}, // not its own
+	})
+	if e, _ := m.Lookup(netip.MustParseAddr("10.0.0.1")); e.User != "alice" {
+		t.Errorf("the partner's older entry won: %+v", e)
+	}
+	if e, ok := m.Lookup(netip.MustParseAddr("10.0.0.2")); !ok || e.User != "bob" || e.Via != "fw2" {
+		t.Errorf("the partner's entry: %+v %v", e, ok)
+	}
+	if _, ok := m.Lookup(netip.MustParseAddr("10.0.0.3")); ok {
+		t.Error("an entry the partner learned from a third took")
+	}
+	if l := m.Local(); len(l) != 1 || l[0].User != "alice" {
+		t.Errorf("handed back: %+v", l)
+	}
+	select {
+	case <-m.Changed():
+	default:
+		t.Error("no change signalled")
+	}
+	// The partner's next report no longer has bob: he goes.
+	m.Merge("fw2", nil)
+	if _, ok := m.Lookup(netip.MustParseAddr("10.0.0.2")); ok {
+		t.Error("an entry the partner dropped stayed")
+	}
+	if len(m.List()) != 1 {
+		t.Errorf("entries: %+v", m.List())
+	}
+}
