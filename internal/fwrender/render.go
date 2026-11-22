@@ -301,13 +301,13 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 				z := r.zones[id]
 				set := ident("z", &z.Meta)
 				if z.AntiSpoof {
-					c.Guards = append(c.Guards, fmt.Sprintf("iifname @%s fib saddr . iif oif missing counter drop", set))
+					c.Guards = append(c.Guards, fmt.Sprintf("iifname @%s fib saddr . iif oif missing counter drop comment %s", set, quote("zone:"+z.ID+":anti-spoof")))
 				}
 				if chain == "forward" && z.IntraZone {
-					c.Tail = append(c.Tail, fmt.Sprintf("iifname @%s oifname @%s accept", set, set))
+					c.Tail = append(c.Tail, fmt.Sprintf("iifname @%s oifname @%s accept comment %s", set, set, quote("zone:"+z.ID+":intra-zone")))
 				}
 				if z.DefaultAction != "accept" {
-					c.TailOpen = append(c.TailOpen, fmt.Sprintf("iifname @%s counter %s", set, z.DefaultAction))
+					c.TailOpen = append(c.TailOpen, fmt.Sprintf("iifname @%s counter %s comment %s", set, z.DefaultAction, quote("zone:"+z.ID+":default")))
 				}
 			}
 		}
@@ -336,9 +336,9 @@ func haInput(ha harender.Result) []string {
 	}
 	var out []string
 	if len(devs) > 0 {
-		out = append(out, fmt.Sprintf("iifname { %s } meta l4proto 112 counter accept comment \"ha: vrrp\"", strings.Join(devs, ", ")))
+		out = append(out, fmt.Sprintf("iifname { %s } meta l4proto 112 counter accept comment \"ha_pair: vrrp\"", strings.Join(devs, ", ")))
 	}
-	return append(out, fmt.Sprintf("iifname %s %s saddr %s udp dport %d counter accept comment \"ha: state sync\"",
+	return append(out, fmt.Sprintf("iifname %s %s saddr %s udp dport %d counter accept comment \"ha_pair: state sync\"",
 		quote(ha.SyncInterface), fam, ha.Peer, harender.SyncPort))
 }
 
@@ -456,22 +456,22 @@ func (r *renderer) takeLines() []string {
 func (r *renderer) policyFragment(p *model.FirewallPolicy) PolicyFragment {
 	pf := PolicyFragment{DefaultDeny: p.DefaultDeny, SynFlood: p.SynFloodGuard}
 	if p.AllowEstablished {
-		pf.Stateful = append(pf.Stateful, "ct state established,related accept")
+		pf.Stateful = append(pf.Stateful, `ct state established,related accept comment "defaults:established"`)
 	}
 	if p.DropInvalid {
-		pf.Stateful = append(pf.Stateful, "ct state invalid drop")
+		pf.Stateful = append(pf.Stateful, `ct state invalid drop comment "defaults:invalid"`)
 	}
 	if p.AllowLoopback {
-		pf.Baseline = append(pf.Baseline, `iifname "lo" accept`)
+		pf.Baseline = append(pf.Baseline, `iifname "lo" accept comment "defaults:loopback"`)
 	}
 	if p.AllowICMP {
-		pf.Baseline = append(pf.Baseline, "meta l4proto { icmp, icmpv6 } accept")
+		pf.Baseline = append(pf.Baseline, `meta l4proto { icmp, icmpv6 } accept comment "defaults:icmp"`)
 	}
 	if tcp := uniq(append(intList(r.opt.ProtectedTCPPorts), p.AllowTCPPorts...)); len(tcp) > 0 {
-		pf.Baseline = append(pf.Baseline, fmt.Sprintf("tcp dport { %s } accept", strings.Join(tcp, ", ")))
+		pf.Baseline = append(pf.Baseline, fmt.Sprintf(`tcp dport { %s } accept comment "defaults:management"`, strings.Join(tcp, ", ")))
 	}
 	if udp := uniq(append([]string(nil), p.AllowUDPPorts...)); len(udp) > 0 {
-		pf.Baseline = append(pf.Baseline, fmt.Sprintf("udp dport { %s } accept", strings.Join(udp, ", ")))
+		pf.Baseline = append(pf.Baseline, fmt.Sprintf(`udp dport { %s } accept comment "defaults:open-udp"`, strings.Join(udp, ", ")))
 	}
 	// One timeout object per address family: an inet table needs the layer 3
 	// protocol spelled out.
@@ -484,7 +484,7 @@ func (r *renderer) policyFragment(p *model.FirewallPolicy) PolicyFragment {
 			obj := fmt.Sprintf("%s_%s", name, fam[1])
 			pf.Timeouts += fmt.Sprintf("\tct timeout %s {\n\t\tprotocol %s\n\t\tl3proto %s\n\t\tpolicy = { %s : %d }\n\t}\n",
 				obj, proto, fam[0], state, int(d.Seconds()))
-			pf.Tracking = append(pf.Tracking, fmt.Sprintf("meta nfproto %s meta l4proto %s ct timeout set %s", fam[1], proto, quote(obj)))
+			pf.Tracking = append(pf.Tracking, fmt.Sprintf(`meta nfproto %s meta l4proto %s ct timeout set %s comment "defaults:timeouts"`, fam[1], proto, quote(obj)))
 		}
 	}
 	timeout("tcp_established", "tcp", "established", p.TCPEstablished)
@@ -506,7 +506,7 @@ const (
 	LogDropPrefix = "t:drop:"
 )
 
-const synFloodLine = "tcp flags & (fin | syn | rst | ack) == syn limit rate over 200/second burst 400 packets counter drop"
+const synFloodLine = `tcp flags & (fin | syn | rst | ack) == syn limit rate over 200/second burst 400 packets counter drop comment "defaults:syn-flood"`
 
 // Assemble combines the model's fragments with the running side into the
 // text nft loads. With run == nil the model's own firewall policy decides
@@ -593,7 +593,7 @@ func assembleBody(f Fragments) string {
 		}
 		if chain == "forward" {
 			// Connections a destination NAT rule accepted are forwarded.
-			w("ct status dnat accept")
+			w(`ct status dnat accept comment "defaults:dnat"`)
 		}
 		w(c.Rules...)
 		if chain != "output" {
@@ -602,7 +602,7 @@ func assembleBody(f Fragments) string {
 				w(c.TailOpen...)
 			}
 			if f.Policy.LogPrefix != "" {
-				w(fmt.Sprintf("limit rate 10/second log prefix %s group %d", quote(LogDropPrefix+chain), LogGroup))
+				w(fmt.Sprintf(`limit rate 10/second log prefix %s group %d comment "defaults:log-drops"`, quote(LogDropPrefix+chain), LogGroup))
 			}
 		}
 		b.WriteString("\t}\n")
@@ -810,7 +810,7 @@ func (r *renderer) portal(p *model.CaptivePortal) (input, forward, pre []string)
 		}
 	}
 	n4, n6 := ident("pt4", &p.Meta), ident("pt6", &p.Meta)
-	tag := quote("portal: " + p.Name)
+	tag := quote("captive_portal:" + p.ID)
 	g4, g6, _ := r.addrTerms("daddr", p.Garden, nil)
 	for _, z := range p.Zones {
 		zm := r.zoneMatch("iifname", z)
@@ -821,7 +821,7 @@ func (r *renderer) portal(p *model.CaptivePortal) (input, forward, pre []string)
 			fmt.Sprintf("%s tcp dport { 53, %d } counter accept comment %s", zm, port, tag),
 			fmt.Sprintf("%s udp dport { 53, 67, 547 } counter accept comment %s", zm, tag))
 		for _, g := range append(append([]string(nil), g4...), g6...) {
-			forward = append(forward, fmt.Sprintf("%s %s counter accept comment %s", zm, g, quote("portal: "+p.Name+" garden")))
+			forward = append(forward, fmt.Sprintf("%s %s counter accept comment %s", zm, g, quote("captive_portal:"+p.ID+":garden")))
 		}
 		forward = append(forward,
 			fmt.Sprintf("%s ip saddr != @%s counter reject with icmpx admin-prohibited comment %s", zm, n4, tag),
@@ -1410,7 +1410,7 @@ func (r *renderer) dhcpv6ClientInput() []string {
 		return nil
 	}
 	sort.Strings(devs)
-	return []string{fmt.Sprintf("iifname { %s } ip6 saddr fe80::/10 udp sport 547 udp dport 546 counter accept comment \"dhcpv6 client\"",
+	return []string{fmt.Sprintf("iifname { %s } ip6 saddr fe80::/10 udp sport 547 udp dport 546 counter accept comment \"dhcpv6_client\"",
 		strings.Join(devs, ", "))}
 }
 
@@ -1433,8 +1433,8 @@ func (r *renderer) ipsecInput() []string {
 			from = fam + " saddr " + ip.String() + " "
 		}
 		out = append(out,
-			fmt.Sprintf("%sudp dport { 500, 4500 } counter accept comment %s", from, quote("ipsec: "+t.Name)),
-			fmt.Sprintf("%smeta l4proto esp counter accept comment %s", from, quote("ipsec: "+t.Name)))
+			fmt.Sprintf("%sudp dport { 500, 4500 } counter accept comment %s", from, quote("ipsec_tunnel:"+t.ID+":ike")),
+			fmt.Sprintf("%smeta l4proto esp counter accept comment %s", from, quote("ipsec_tunnel:"+t.ID+":esp")))
 	}
 	return out
 }
@@ -1448,7 +1448,7 @@ func (r *renderer) wireguardInput() []string {
 	var out []string
 	for _, t := range effective[*model.WGTunnel](r, model.KindWGTunnel) {
 		if t.Enabled && t.ListenPort > 0 {
-			out = append(out, fmt.Sprintf("udp dport %d counter accept comment %s", t.ListenPort, quote("wireguard: "+t.Name)))
+			out = append(out, fmt.Sprintf("udp dport %d counter accept comment %s", t.ListenPort, quote("wg_tunnel:"+t.ID)))
 		}
 	}
 	return out
@@ -1487,7 +1487,8 @@ func (r *renderer) ips() []string {
 			continue
 		}
 		set := ident("z", &zone.Meta)
-		out = append(out, fmt.Sprintf("iifname @%s %s", set, verdict), fmt.Sprintf("oifname @%s %s", set, verdict))
+		tag := quote("ips_policy:" + pol.ID)
+		out = append(out, fmt.Sprintf("iifname @%s %s comment %s", set, verdict, tag), fmt.Sprintf("oifname @%s %s comment %s", set, verdict, tag))
 	}
 	return out
 }
@@ -1531,7 +1532,7 @@ func (r *renderer) offload() (string, []string) {
 		ft += "\t\tflags offload\n"
 	}
 	ft += "\t}\n"
-	return ft, []string{fmt.Sprintf("meta l4proto { tcp, udp } ct state established flow add @%s", Flowtable)}
+	return ft, []string{fmt.Sprintf(`meta l4proto { tcp, udp } ct state established flow add @%s comment "defaults:offload"`, Flowtable)}
 }
 
 // Flowtable is the name of the fast path.

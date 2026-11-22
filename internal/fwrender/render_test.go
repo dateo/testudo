@@ -160,7 +160,7 @@ func TestRenderGolden(t *testing.T) {
 // someone writes a rule for it.
 func TestWireGuardListenPortIsOpen(t *testing.T) {
 	out := full(t).render(opts())
-	if !strings.Contains(out, `udp dport 51820 counter accept comment "wireguard: wg0"`) {
+	if !strings.Contains(out, `udp dport 51820 counter accept comment "wg_tunnel:`+id(24)+`"`) {
 		t.Errorf("the tunnel's listen port is not opened:\n%s", out)
 	}
 	f := full(t)
@@ -351,8 +351,8 @@ func TestHAPairOpensVRRPAndSync(t *testing.T) {
 	)
 	out := f.render(Options{SiteID: id(site), NodeID: id(node)})
 	for _, want := range []string{
-		`iifname { "lan0", "wan0" } meta l4proto 112 counter accept comment "ha: vrrp"`,
-		`iifname "sync0" ip saddr 10.9.9.2 udp dport 3780 counter accept comment "ha: state sync"`,
+		`iifname { "lan0", "wan0" } meta l4proto 112 counter accept comment "ha_pair: vrrp"`,
+		`iifname "sync0" ip saddr 10.9.9.2 udp dport 3780 counter accept comment "ha_pair: state sync"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in\n%s", want, out)
@@ -487,7 +487,7 @@ func TestIPSQueue(t *testing.T) {
 	h := base(t)
 	h.add(&model.FirewallPolicy{Meta: meta(40, "default")},
 		&model.IPSPolicy{Meta: meta(60, "ips"), Enabled: true, Mode: "ips", FailClosed: true, Zones: []model.Ref[model.Zone]{zone(lan)}})
-	if out := h.render(opts()); !strings.Contains(out, "queue to 0\n") || strings.Contains(out, "bypass") {
+	if out := h.render(opts()); !strings.Contains(out, "queue to 0 comment \"ips_policy:"+id(60)+"\"\n") || strings.Contains(out, "bypass") {
 		t.Errorf("fail closed:\n%s", out)
 	}
 }
@@ -501,7 +501,7 @@ func TestFlowOffload(t *testing.T) {
 	o.Present = func(dev string) bool { return dev != "wg0" }
 	out := f.render(o)
 	for _, want := range []string{"flowtable fastpath {\n\t\thook ingress priority filter\n\t\tdevices = { \"lan0\", \"lan1\", \"wan0\" }\n\t}",
-		"meta l4proto { tcp, udp } ct state established flow add @fastpath\n\t\tct state established,related accept"} {
+		"meta l4proto { tcp, udp } ct state established flow add @fastpath comment \"defaults:offload\"\n\t\tct state established,related accept"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("ruleset lacks %q:\n%s", want, out)
 		}
@@ -582,7 +582,7 @@ func TestCaptivePortal(t *testing.T) {
 	text := Assemble(frags, nil)
 	for _, want := range []string{
 		"tcp dport { 53, 8008 } counter accept",
-		"ip daddr { 198.51.100.0/24 } counter accept comment \"portal: guests garden\"",
+		"ip daddr { 198.51.100.0/24 } counter accept comment \"captive_portal:" + id(97) + ":garden\"",
 		"ip saddr != @pt4_guests_000000 counter reject with icmpx admin-prohibited",
 		"ip6 saddr != @pt6_guests_000000 counter reject",
 		"ip saddr != @pt4_guests_000000 tcp dport 80 counter redirect to :8008",
@@ -595,7 +595,7 @@ func TestCaptivePortal(t *testing.T) {
 		t.Errorf("signed-in devices: %v", frags.Dynamic)
 	}
 	fwd := text[strings.Index(text, "chain forward"):]
-	if a, b := strings.Index(fwd, "ct state established"), strings.Index(fwd, "portal: guests\""); a < 0 || b < 0 || a > b {
+	if a, b := strings.Index(fwd, "ct state established"), strings.Index(fwd, "captive_portal:"+id(97)+"\""); a < 0 || b < 0 || a > b {
 		t.Errorf("the portal's guard is not after established connections:\n%s", fwd)
 	}
 	// Sign-in by the terms needs the terms.
