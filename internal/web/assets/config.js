@@ -1054,6 +1054,9 @@ function buildForm(form, obj, ctx) {
     // A new object starts enabled: made to be used.
     const w = widget(f, obj ? obj[f.name] : (ctx.prefill?.[f.name] ?? (f.name === 'enabled' && f.type === 'boolean' ? true : undefined)), ctx);
     ws.push(w);
+    // A secret that moved into a credential shows only while an old
+    // object still has it.
+    if (f.widget === 'readonly' && / \(moved\)$/.test(f.label) && !obj?.[f.name]) w.node.hidden = true;
     (groups[f.group || ''] ||= []).push(w.node);
   }
   const node = el('div', {}, Object.entries(groups).map(([g, nodes]) =>
