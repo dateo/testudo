@@ -52,6 +52,9 @@ const (
 	ACSPath      = "/auth/saml/acs"
 	MetadataPath = "/auth/saml/metadata"
 	LoginPath    = "/auth/saml/login"
+	// SLOPath takes the provider's logout requests and its answers to
+	// the console's.
+	SLOPath = "/auth/saml/slo"
 )
 
 // DefaultGroupAttributes are looked for when Config names none.
@@ -86,11 +89,13 @@ func New(cfg Config) (*SP, error) {
 	if err != nil {
 		return nil, fmt.Errorf("saml: the identity provider's metadata: %w", err)
 	}
-	acs, meta := *base, *base
+	acs, meta, slo := *base, *base, *base
 	acs.Path += ACSPath
 	meta.Path += MetadataPath
-	sp := saml.ServiceProvider{EntityID: cfg.EntityID, MetadataURL: meta, AcsURL: acs, IDPMetadata: md,
-		AuthnNameIDFormat: saml.UnspecifiedNameIDFormat}
+	slo.Path += SLOPath
+	sp := saml.ServiceProvider{EntityID: cfg.EntityID, MetadataURL: meta, AcsURL: acs, SloURL: slo, IDPMetadata: md,
+		AuthnNameIDFormat: saml.UnspecifiedNameIDFormat,
+		LogoutBindings:    []string{saml.HTTPRedirectBinding, saml.HTTPPostBinding}}
 	if cfg.Key != nil {
 		if cfg.Certificate == nil {
 			return nil, errors.New("saml: a signing key needs its certificate")
@@ -189,6 +194,89 @@ func (s *SP) identity(a *saml.Assertion) (Identity, error) {
 		id.Groups = append(id.Groups, values(n)...)
 	}
 	return id, nil
+}
+
+// LogoutURL starts a logout at the identity provider for the session of
+// nameID (and sessionIndex): the request's ID, which the answer must name,
+// and where to send the browser. ok is false when the provider offers no
+// HTTP-Redirect single logout.
+func (s *SP) LogoutURL(nameID, sessionIndex, relayState string) (requestID, to string, ok bool, err error) {
+	at := s.sp.GetSLOBindingLocation(saml.HTTPRedirectBinding)
+	if at == "" || nameID == "" {
+		return "", "", false, nil
+	}
+	var opts []saml.LogoutRequestOption
+	if sessionIndex != "" {
+		opts = append(opts, saml.WithSessionIndex(sessionIndex))
+	}
+	req, err := s.sp.MakeLogoutRequest(at, nameID, opts...)
+	if err != nil {
+		return "", "", false, err
+	}
+	u, err := s.sp.RedirectLogoutRequestURL(req, relayState)
+	if err != nil {
+		return "", "", false, err
+	}
+	return req.ID, u.String(), true, nil
+}
+
+// LogoutRequest is what the identity provider asked to end.
+type LogoutRequest struct {
+	ID       string
+	NameID   string
+	Sessions []string // its session indexes; none means every session of NameID
+}
+
+// ParseLogoutRequest checks a logout request the provider sent through the
+// browser (HTTP-Redirect or HTTP-POST): its signature, destination and
+// time.
+func (s *SP) ParseLogoutRequest(r *http.Request) (LogoutRequest, error) {
+	r.Body = http.MaxBytesReader(nil, r.Body, 1<<20)
+	req, err := s.sp.ValidateLogoutRequest(r)
+	if err != nil {
+		var ie *saml.InvalidResponseError
+		if errors.As(err, &ie) {
+			err = fmt.Errorf("%w: %v", err, ie.PrivateErr)
+		}
+		return LogoutRequest{}, fmt.Errorf("saml: %w", err)
+	}
+	out := LogoutRequest{ID: req.ID}
+	if req.NameID != nil {
+		out.NameID = req.NameID.Value
+	}
+	if out.NameID == "" {
+		return LogoutRequest{}, errors.New("saml: the logout request names nobody")
+	}
+	for _, si := range req.AllSessionIndexes() {
+		if si.Value != "" {
+			out.Sessions = append(out.Sessions, si.Value)
+		}
+	}
+	return out, nil
+}
+
+// AnswerLogout is where the browser takes the console's answer to the
+// provider's logout request.
+func (s *SP) AnswerLogout(requestID, relayState string) (string, error) {
+	u, err := s.sp.MakeRedirectLogoutResponse(requestID, relayState)
+	if err != nil {
+		return "", err
+	}
+	return u.String(), nil
+}
+
+// ParseLogoutResponse checks the provider's answer to a logout the console
+// started: it must answer one of requestIDs.
+func (s *SP) ParseLogoutResponse(r *http.Request, requestIDs []string) error {
+	r.Body = http.MaxBytesReader(nil, r.Body, 1<<20)
+	if _, err := s.sp.ParseLogoutResponse(r, requestIDs); err != nil {
+		var ie *saml.InvalidResponseError
+		if errors.As(err, &ie) {
+			err = fmt.Errorf("%w: %v", err, ie.PrivateErr)
+		}
+		return fmt.Errorf("saml: %w", err)
+	}
+	return nil
 }
 
 // Metadata is the console's metadata, for the identity provider.
