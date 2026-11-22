@@ -5,9 +5,11 @@
   <title>Testudo</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="preload" href="/static/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/ibm-plex-sans-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#0b0f14">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121615" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f4f2" media="(prefers-color-scheme: light)">
+  <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="/static/app.css">
   <link rel="stylesheet" href="/static/config.css">
   <link rel="stylesheet" href="/static/shell.css">
@@ -83,7 +85,7 @@
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Policy &amp; Objects</div>
+          <div class="nav-group-label">Policy &amp; objects</div>
           <button data-tab="firewall" class="tab"><svg class="nav-ico"><use href="#i-firewall"/></svg> Firewall</button>
           <button data-tab="nat" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> NAT</button>
           <button data-tab="objects" class="tab"><svg class="nav-ico"><use href="#i-objects"/></svg> Objects</button>
@@ -91,7 +93,7 @@
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Threat Intel &amp; Services</div>
+          <div class="nav-group-label">Threat intel &amp; services</div>
           <button data-tab="intel" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Intelligence</button>
           <button data-tab="svccat" class="tab"><svg class="nav-ico"><use href="#i-catalog"/></svg> Service catalogue</button>
         </div>
@@ -105,18 +107,18 @@
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">VPN &amp; Fabric</div>
+          <div class="nav-group-label">VPN &amp; fabric</div>
           <button data-tab="wireguard" class="tab"><svg class="nav-ico"><use href="#i-wireguard"/></svg> VPN &amp; fabric</button>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Load Balancing &amp; Ingress</div>
+          <div class="nav-group-label">Load balancing &amp; ingress</div>
           <button data-tab="lb" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> Load balancer</button>
           <button data-tab="certs" class="tab"><svg class="nav-ico"><use href="#i-cert"/></svg> Certificates</button>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Identity &amp; Access</div>
+          <div class="nav-group-label">Identity &amp; access</div>
           <button data-tab="identity" class="tab"><svg class="nav-ico"><use href="#i-identity"/></svg> Users &amp; sign-in</button>
           <button data-tab="access" class="tab"><svg class="nav-ico"><use href="#i-access"/></svg> Access</button>
           <button data-tab="guests" class="tab"><svg class="nav-ico"><use href="#i-guest"/></svg> Guests</button>
@@ -158,7 +160,7 @@
         <button type="button" class="ctx-btn" id="ctx-density" aria-label="Switch density"><svg aria-hidden="true"><use href="#i-density"/></svg></button>
         <button type="button" class="ctx-btn" id="ctx-theme" aria-label="Switch theme"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
         <div class="topbar-meta">
-          <span class="muted" id="me-badge" title="signed-in user · role">…</span>
+          <span class="muted" id="me-badge" title="Signed-in user and role">…</span>
           <span class="live-dot" id="live-dot" title="live views pushed by the server">live</span>
           <span class="uptime-wrap">uptime <span id="uptime-top">-</span></span>
         </div>
@@ -169,7 +171,7 @@
     <!-- DASHBOARD ----------------------------------------------------- -->
     <section data-pane="dashboard" class="pane active" role="tabpanel" aria-label="Dashboard">
       <div class="card grade-card">
-        <h2>Network Quality</h2>
+        <h2>Network quality</h2>
         <div class="grade-row">
           <div class="grade-badge" id="grade-badge">-</div>
           <div class="grade-meta">
@@ -183,7 +185,7 @@
       </div>
 
       <div class="card kpi-card">
-        <h2>Key indicators <span class="muted">(live)</span></h2>
+        <h2>Key indicators</h2>
 
         <div class="kpi-group">
           <div class="kpi-group-label">Network</div>
@@ -211,7 +213,7 @@
 
       <div class="card-grid">
         <div class="card">
-          <h2>Bandwidth <span class="muted">per interface · last 120 s</span><span class="legend"><i class="sw sw-rx"></i>rx <i class="sw sw-tx"></i>tx</span></h2>
+          <h2>Bandwidth <span class="muted">per interface, last 120 s</span><span class="legend"><i class="sw sw-rx"></i>rx <i class="sw sw-tx"></i>tx</span></h2>
           <div id="bandwidth-list"></div>
         </div>
         <div class="card">
@@ -323,7 +325,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>Users on the network <span class="muted">· from RADIUS accounting and WireGuard peers</span></h2>
+        <h2>Users on the network <span class="muted">from RADIUS accounting and WireGuard peers</span></h2>
         <p class="muted">Who is behind which address. Identity aliases put these addresses into the rules that name the users or their groups.</p>
         <div class="table-wrap">
           <table>
@@ -351,7 +353,7 @@
     <!-- INTERFACES ---------------------------------------------------- -->
     <section data-pane="ifaces" class="pane" role="tabpanel" aria-label="Interfaces">
       <div class="card">
-        <h2>Interfaces · live kernel state <span id="ifaces-watcher" class="watch-badge"></span></h2>
+        <h2>Interfaces <span class="muted">as the kernel has them</span> <span id="ifaces-watcher" class="watch-badge"></span></h2>
         <p class="muted">All kernel-visible interfaces are monitored. Errors / drops / collisions and a per-radio WiFi badge sit alongside the link state so a degraded NIC is obvious before flows go silent. Addresses, DHCP, MTU and link state are configured in the model, under Configuration above.</p>
         <div class="table-wrap">
           <table>
@@ -370,7 +372,7 @@
     <!-- WIFI ---------------------------------------------------------- -->
     <section data-pane="wifi" class="pane" role="tabpanel" aria-label="WiFi">
       <div class="card">
-        <h2>WiFi · wireless link quality</h2>
+        <h2>WiFi link quality</h2>
         <p class="muted">One card per radio with a computed link-quality grade (RSSI + SNR + TX-failure blend), live signal, PHY bitrate, and the full nl80211/iw counter set. The grade looks beyond raw signal: a strong-signal link with a high retry/failure rate still grades down.</p>
         <div id="wifi-detail" class="wifi-list"></div>
       </div>
@@ -393,12 +395,12 @@
     <!-- FIREWALL ------------------------------------------------------ -->
     <section data-pane="firewall" class="pane" role="tabpanel" aria-label="Firewall">
       <div class="card" id="fw-policy-card">
-        <h2>Policy <span class="muted">· <span id="fw-policy-mode">—</span></span></h2>
+        <h2>Policy <span class="muted"><span id="fw-policy-mode">—</span></span></h2>
         <p class="muted" id="fw-policy-summary">loading…</p>
         <p class="muted">The model's rules on this node with what each has matched, and whether the kernel holds exactly the model's ruleset (it is loaded again when it does not). Change them under <a href="#/filter-rules">Rules</a>, <a href="#/firewall-policies">Policy</a> and <a href="#/nat-rules">NAT rules</a>; access grants and the services' openings come from their own objects.</p>
       </div>
       <div class="card">
-        <h2>Logged packets <span class="muted">· rules with logging on and the policy's drop logging · newest first</span></h2>
+        <h2>Logged packets <span class="muted">from rules that log and the policy's drop logging, newest first</span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Rule</th><th>Action</th><th>In</th><th>Out</th><th>Source</th><th>Destination</th><th>Proto</th></tr></thead>
@@ -407,7 +409,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>Rules <span class="muted">· from the model · read-only here</span></h2>
+        <h2>Rules <span class="muted">as loaded, read-only here</span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Rule</th><th>Direction</th><th>Action</th><th>Match</th><th>Owner</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
@@ -416,7 +418,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>Per-rule counters <span class="muted">· highest-hit DROP/REJECT first</span></h2>
+        <h2>Per-rule counters <span class="muted">drops and rejects with the most hits first</span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Chain</th><th>Handle</th><th>Match</th><th>Verdict</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
@@ -438,7 +440,7 @@
     <!-- NAT ----------------------------------------------------------- -->
     <section data-pane="nat" class="pane" role="tabpanel" aria-label="NAT">
       <div class="card">
-        <h2>NAT rules <span class="muted">· from the model · read-only here</span></h2>
+        <h2>NAT rules <span class="muted">as loaded, read-only here</span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Rule</th><th>Type</th><th>Match</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
@@ -465,7 +467,7 @@
     <!-- WIREGUARD ----------------------------------------------------- -->
     <section data-pane="wireguard" class="pane" role="tabpanel" aria-label="WireGuard">
       <div class="card">
-        <h2>IPsec tunnels <span class="muted">· IKEv2, route-based · set up under IPsec above</span></h2>
+        <h2>IPsec tunnels <span class="muted">IKEv2, route-based</span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Tunnel</th><th>IKE</th><th>Tunnel up</th><th>Peer</th><th>Up for</th><th>In</th><th>Out</th></tr></thead>
@@ -488,7 +490,7 @@
     <!-- TCPDUMP ------------------------------------------------------- -->
     <section data-pane="tcpdump" class="pane" role="tabpanel" aria-label="TCPDump">
       <div class="card">
-        <h2>New capture · with filter wizard</h2>
+        <h2>New capture</h2>
         <div class="form-grid">
           <label>iface<input id="td-iface" placeholder="eth0"/></label>
           <label>name<input id="td-name" placeholder="label (optional)"/></label>
@@ -633,7 +635,7 @@
     <!-- HEALTH -------------------------------------------------------- -->
     <section data-pane="health" class="pane" role="tabpanel" aria-label="Health">
       <div class="card">
-        <h2>Subsystems · supervised health</h2>
+        <h2>Subsystems</h2>
         <div class="muted" id="privsep-info"></div>
         <div class="table-wrap">
           <table>
@@ -643,7 +645,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>Audit Log · privileged mutations</h2>
+        <h2>Audit log <span class="muted">privileged changes to the host</span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Op</th><th>Actor</th><th>UID</th><th>Result</th></tr></thead>
@@ -657,7 +659,7 @@
     <!-- ACCESS (privileged access management) ------------------------- -->
     <section data-pane="access" class="pane" role="tabpanel" aria-label="Access">
       <div class="card">
-        <h2>Privileged access <span class="muted">· <span id="pam-summary">loading…</span></span></h2>
+        <h2>Privileged access <span class="muted"><span id="pam-summary">loading…</span></span></h2>
         <p class="muted">Just-in-time, time-boxed access over WireGuard. A grant compiles into firewall rules for the requester's bound peers, is recorded (per-grant capture), and is torn down - live connections included - when it ends. Every step lands in a hash-chained access log.</p>
       </div>
 
@@ -686,7 +688,7 @@
       </div>
 
       <div class="card">
-        <h2>Resources <span class="muted">· what a grant can reach</span></h2>
+        <h2>Resources <span class="muted">what a grant can reach</span></h2>
         <p class="muted">Resources, the policies that let people ask for them, and which WireGuard peer belongs to whom are objects of the configuration model: <a href="#/access-resources">Access → Resources</a>, <a href="#/access-policies">Access → Policies</a>, the user of each <a href="#/wg-peers">peer</a>. A policy that needs neither approval nor a second factor is a standing rule; the others are asked for here.</p>
         <div class="table-wrap">
           <table>
@@ -703,7 +705,7 @@
       </div>
 
       <div class="card">
-        <h2>Brokers <span class="muted">· sessions without standing credentials</span></h2>
+        <h2>Brokers <span class="muted">sessions without standing credentials</span></h2>
         <p class="muted" id="pam-broker">—</p>
         <p class="muted">SSH targets trust this CA (<code>TrustedUserCAKeys</code>); an active ssh grant can sign your key for exactly its window and login:</p>
         <code id="pam-ssh-ca" style="word-break:break-all">—</code>
@@ -714,7 +716,7 @@
       </div>
 
       <div class="card">
-        <h2>Access log <span class="muted">· hash-chained per member · <span id="pam-chain">—</span></span></h2>
+        <h2>Access log <span class="muted">hash-chained per member: <span id="pam-chain">—</span></span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Member</th><th>Actor</th><th>Action</th><th>Grant</th><th>Detail</th></tr></thead>
@@ -770,7 +772,7 @@
         <div class="muted" id="ipfix-status">IPFIX export: -</div>
       </div>
       <div class="card">
-        <h2>Log export <span class="muted">· to collectors and SIEMs · set up under Log export above</span></h2>
+        <h2>Log export <span class="muted">to collectors and SIEMs</span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Export</th><th>Collector</th><th>State</th><th>Sent</th><th>Dropped</th><th>Last error</th></tr></thead>
@@ -785,7 +787,7 @@
       </div>
 
       <div class="card" id="account-card">
-        <h2>My account <span class="muted">· <span id="me-summary">—</span></span></h2>
+        <h2>My account <span class="muted"><span id="me-summary">—</span></span></h2>
         <div class="form-grid">
           <label>current password<input id="me-cur" type="password" autocomplete="current-password"/></label>
           <label>new password<input id="me-new" type="password" autocomplete="new-password" placeholder="at least 10 characters"/></label>

@@ -71,9 +71,9 @@ async function ruleTable(form) {
   let dragged = null;
   for (const [key, rs] of groups) {
     const [dir, sz, dz] = key.split('|');
-    body.append(el('tr', { class: 'rule-group' }, el('th', { colspan: 10 },
-      `${dirName[dir] || dir} · ${sz ? zoneName[sz] || sz : 'any'} → ${dz ? zoneName[dz] || dz : 'any'} `,
-      el('span', { class: 'dim', text: `(${rs.length})` }))));
+    body.append(el('tr', { class: 'rule-group' }, el('th', { colspan: 11 },
+      `${sz ? zoneName[sz] || sz : 'any'} → ${dz ? zoneName[dz] || dz : 'any'}`,
+      el('span', { class: 'muted', text: `${(dirName[dir] || dir).toLowerCase()}, ${rs.length} ${rs.length === 1 ? 'rule' : 'rules'}` }))));
     for (const r of rs) {
       const hits = counters[r.id]?.packets;
       const shadow = r.enabled ? shadowOf(r) : null;

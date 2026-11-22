@@ -205,7 +205,7 @@ async function integrationsView() {
   const ns = (settings.data || [])[0] || {};
   const when = t => t && !String(t).startsWith('0001') ? new Date(t).toLocaleString() : 'never';
   const state = (ok, text) => el('span', { class: 'int-state ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'off'),
-    text: (ok === true ? '● ' : ok === false ? '▲ ' : '○ ') + text });
+    text }); // the LED before the word comes from the stylesheet
   const card = (title, st, rows, edit, flow) => el('section', { class: 'int-card' },
     el('header', {}, el('h3', { text: title }), st),
     el('dl', {}, rows.filter(Boolean).flatMap(([k, v]) => [el('dt', { text: k }), el('dd', {}, v)])),

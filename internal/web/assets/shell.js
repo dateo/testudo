@@ -87,7 +87,7 @@
         'aria-controls': 'palette-results', autocomplete: 'off', spellcheck: 'false' });
       const list = h('ul', { id: 'palette-results', role: 'listbox', 'aria-label': 'Results' });
       const dialog = h('div', { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search' },
-        input, list, h('footer', {}, '↑↓ to move · Enter to open · Esc to close'));
+        input, list, h('footer', {}, h('kbd', {}, '↑↓'), ' move  ', h('kbd', {}, 'Enter'), ' open  ', h('kbd', {}, 'Esc'), ' close'));
       palette = h('div', { class: 'palette-backdrop', onclick: e => { if (e.target === palette) closePalette(); } }, dialog);
       document.body.append(palette);
       input.focus();
