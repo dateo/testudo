@@ -782,7 +782,8 @@ func (e *Engine) IPsecStatus() ([]netops.IPsecSA, error) {
 }
 
 // refreshRuntime loads the run-time content of aliases (URL tables,
-// intelligence, users) into the packet filter and the early-drop filter.
+// intelligence, users) into the packet filter, the early-drop filter and
+// the application rules.
 func (e *Engine) refreshRuntime(st *confstore.State, why string) {
 	if e.fwNft != nil {
 		if err := e.fwNft.Refresh(st); err != nil {
@@ -792,6 +793,11 @@ func (e *Engine) refreshRuntime(st *confstore.State, why string) {
 	if e.conf.xdp != nil {
 		if err := e.conf.xdp.Refresh(st); err != nil {
 			log.Printf("config: early drop after %s: %v", why, err)
+		}
+	}
+	if e.conf.ips != nil && e.conf.ips.Running() {
+		if err := e.conf.ips.Refresh(context.Background()); err != nil {
+			log.Printf("config: application rules after %s: %v", why, err)
 		}
 	}
 }

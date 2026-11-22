@@ -70,6 +70,13 @@ func (e *Engine) openIPS() {
 		},
 		Domains: func(cat string) []string {
 			return e.IntelIndex().Domains([]intel.Filter{{Category: intel.Category(cat)}})
+		},
+		// The application rules' address sets with run-time aliases.
+		Elements: func() map[string][]string {
+			if e.conf.store == nil {
+				return nil
+			}
+			return e.runtimeElements(e.conf.store.Current())
 		}}
 	if e.netops != nil {
 		s.Runner = e.netops
