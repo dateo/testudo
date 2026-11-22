@@ -91,7 +91,8 @@ function toast(msg, kind = '') {
 // LABEL is the name of its tab there. A section that also has a live view
 // keeps it as its "Running state" tab.
 const PANE = {
-  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', alias: 'objects',
+  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', host: 'objects', host_group: 'objects', alias: 'objects',
+  service: 'svccat', service_group: 'svccat',
   ips_policy: 'ips', ips_rule_source: 'ips', app_rule: 'ips', xdp_filter: 'ips', intel_source: 'intel',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes', path_policy: 'routes',
@@ -105,7 +106,7 @@ const PANE = {
   dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services',
 };
 const LABEL = {
-  filter_rule: 'Filter rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop',
+  filter_rule: 'Filter rules', zone: 'Zones', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
@@ -127,7 +128,7 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', ifaces: 'interfaces', wireguard: 'wg-tunnels', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
-  objects: 'aliases', ips: 'ips-policies', intel: 'intel-sources', svccat: 'service-catalog', certs: 'certificates', identity: 'users',
+  objects: 'hosts', ips: 'ips-policies', intel: 'intel-sources', svccat: 'services', certs: 'certificates', identity: 'users',
   guests: 'captive-portals', integrations: 'integrations-overview' };
 const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
@@ -147,7 +148,7 @@ function buildBars() {
     if (f && can(f, 'read')) (byPane[pane] ||= []).push(f);
   }
   byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }, { plural: 'audit', label: 'Audit log' }];
-  byPane.svccat = [{ plural: 'service-catalog', label: 'Built-in services' }];
+  (byPane.svccat ||= []).push({ plural: 'service-catalog', label: 'Built-in services' });
   (byPane.integrations ||= []).unshift({ plural: 'integrations-overview', label: 'All integrations' });
   (byPane.services ||= []).unshift({ plural: 'services-overview', label: 'Service status' }, { plural: 'dhcp-leases', label: 'Leases' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
@@ -317,7 +318,13 @@ async function serviceCatalogView() {
 // ---- list ----------------------------------------------------------------
 
 const names = {};  // kind -> { id: name }
+// loadNames reads the names of a kind, or of several ("host|host_group":
+// a reference that takes either).
 async function loadNames(kind) {
+  if (kind?.includes('|')) {
+    const all = await Promise.all(kind.split('|').map(loadNames));
+    return Object.assign({}, ...all);
+  }
   const f = S.byKind[kind];
   if (!f) return {};
   const r = await api('GET', '/' + f.plural);
@@ -328,7 +335,7 @@ async function loadNames(kind) {
 function show(field, v) {
   if (v == null || v === '') return '';
   if (field.type === 'ref') {
-    const one = id => names[field.ref]?.[id] || id.slice(0, 8);
+    const one = id => field.ref.split('|').map(k => names[k]?.[id]).find(Boolean) || id.slice(0, 8);
     return Array.isArray(v) ? v.map(one).join(', ') : one(v);
   }
   if (field.enum && OPTION[v]) return OPTION[v];
@@ -745,22 +752,27 @@ function widget(field, value, ctx) {
   } else if (field.type === 'ref') {
     input = el('span', { class: 'ref' });
     const sel = el('select', { multiple: field.list, disabled: ro });
+    // A reference may take several kinds; each is a group of choices.
+    const kinds = field.ref.split('|');
     const load = async chosen => {
-      const opts = await loadNames(field.ref);
       const want = new Set([].concat(chosen || []));
       // The object itself is no choice for its own references.
-      const own = id => field.ref === ctx.kind && id === ctx.id;
-      fill(sel, field.list ? null : el('option', { value: '', text: '-' }),
-        ...Object.entries(opts).filter(([id]) => !own(id)).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el('option', { value: id, text: name, selected: want.has(id) })));
+      const own = id => id === ctx.id;
+      const groups = await Promise.all(kinds.map(async k => {
+        const opts = Object.entries(await loadNames(k)).filter(([id]) => !own(id)).sort((a, b) => a[1].localeCompare(b[1]))
+          .map(([id, name]) => el('option', { value: id, text: name, selected: want.has(id) }));
+        return kinds.length > 1 ? (opts.length ? el('optgroup', { label: S.byKind[k]?.title || k }, opts) : null) : opts;
+      }));
+      fill(sel, field.list ? null : el('option', { value: '', text: '-' }), ...groups.flat());
     };
     load(value);
-    const target = S.byKind[field.ref];
-    input.append(sel, !ro && target && can(target, 'write') ? el('button', {
-      type: 'button', title: `Create a new ${target.title}`, text: '+ new',
-      // Inline creation goes through the same endpoint, validation and audit
-      // trail as the target's own menu.
+    // Inline creation goes through the same endpoint, validation and audit
+    // trail as the target's own menu; one button per kind it takes.
+    const news = kinds.map(k => S.byKind[k]).filter(t => !ro && t && can(t, 'write')).map(target => el('button', {
+      type: 'button', title: `Create a new ${target.title}`, text: kinds.length > 1 ? `+ ${lc(target.title)}` : '+ new',
       onclick: ev => inlineCreate(target, ev.currentTarget.closest('.cfg-field'), created => load(field.list ? [...get() || [], created.id] : created.id)),
-    }) : null);
+    }));
+    input.append(sel, ...news);
     get = () => field.list ? [...sel.selectedOptions].map(o => o.value) : (sel.value || undefined);
   } else if (field.widget === 'scope-picker') {
     input = el('select', { disabled: ro });
