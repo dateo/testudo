@@ -109,8 +109,8 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
   objects: 'aliases', ips: 'ips-policies', intel: 'intel-sources', svccat: 'service-catalog', certs: 'certificates', identity: 'users',
-  guests: 'captive-portals', integrations: 'log-exports' };
-const paneOf = seg => seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
+  guests: 'captive-portals', integrations: 'integrations-overview' };
+const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
 // buildBars gives every section its row of tabs.
@@ -122,6 +122,7 @@ function buildBars() {
   }
   byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'History' }, { plural: 'audit', label: 'Audit log' }];
   byPane.svccat = [{ plural: 'service-catalog', label: 'Built in' }];
+  (byPane.integrations ||= []).unshift({ plural: 'integrations-overview', label: 'Overview' });
   (byPane.services ||= []).unshift({ plural: 'services-overview', label: 'Overview' }, { plural: 'dhcp-leases', label: 'Leases' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Overview' }, { plural: 'site-flows', label: 'Flows across sites' });
   for (const [pane, forms] of Object.entries(byPane)) {
@@ -183,6 +184,7 @@ async function route() {
   if (seg === 'services-overview') { S.form = null; return servicesView(); }
   if (seg === 'dhcp-leases') { S.form = null; return leasesView(); }
   if (seg === 'service-catalog') { S.form = null; return serviceCatalogView(); }
+  if (seg === 'integrations-overview') { S.form = null; return integrationsView(); }
   S.form = S.forms.find(f => f.plural === seg);
   if (!S.form || !can(S.form, 'read')) return fill($('#cfg-main'), el('p', { text: 'Nothing you may read here.' }));
   if (id === 'new') return S.form.kind === 'api_token' ? tokenView() : editView(S.form, null);
@@ -193,6 +195,44 @@ async function route() {
     toast('Object not found', 'err');
   }
   return listView(S.form);
+}
+
+// integrationsView shows every integration as a card: whether it runs, when
+// it last sent, its last error, where its data goes, and where to change it.
+async function integrationsView() {
+  const [snapRes, settings, snmp] = await Promise.all([fetch('/api/snapshot', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}),
+    api('GET', '/node-settings'), api('GET', '/snmp-agents')]);
+  const ns = (settings.data || [])[0] || {};
+  const when = t => t && !String(t).startsWith('0001') ? new Date(t).toLocaleString() : 'never';
+  const state = (ok, text) => el('span', { class: 'int-state ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'off'),
+    text: (ok === true ? '● ' : ok === false ? '▲ ' : '○ ') + text });
+  const card = (title, st, rows, edit, flow) => el('section', { class: 'int-card' },
+    el('header', {}, el('h3', { text: title }), st),
+    el('dl', {}, rows.filter(Boolean).flatMap(([k, v]) => [el('dt', { text: k }), el('dd', {}, v)])),
+    flow ? el('p', { class: 'int-flow' }, flow) : null,
+    edit ? el('p', {}, el('a', { href: edit, text: 'Configure' })) : null);
+  const cards = [];
+  const exports = snapRes.log_exports || [];
+  cards.push(card('Log export (syslog, CEF, JSON)', exports.length ? state(exports.every(e => e.connected && !e.last_error), `${exports.length} destinations`) : state(null, 'not configured'),
+    exports.map(e => [e.name, `${e.connected ? 'connected' : 'not connected'} · ${e.sent} sent · last ${when(e.last_sent)}${e.last_error ? ' · ' + e.last_error : ''}`]),
+    '#/log-exports', 'Firewall decisions, alerts and the audit log → the destinations'));
+  const ipfix = snapRes.ipfix || {};
+  cards.push(card('IPFIX / NetFlow', ipfix.enabled ? state(!ipfix.last_err, ipfix.dialed ? 'sending' : 'not connected') : state(null, 'off'),
+    [['Collector', ipfix.endpoint || '–'], ['Last sent', when(ipfix.last_send)], ipfix.last_err ? ['Last error', ipfix.last_err] : null],
+    '#/node-settings', 'Flow records of this node → the collector'));
+  const agents = snmp.data || [];
+  cards.push(card('SNMP', agents.length ? state(agents.some(a => a.enabled), `${agents.length} agents`) : state(null, 'not configured'),
+    agents.map(a => [a.name, a.enabled ? 'enabled' : 'disabled']), '#/snmp-agents', 'Interface counters and state → the monitoring station (SNMPv3)'));
+  cards.push(card('MaxMind GeoIP', ns.maxmind_enabled ? state(true, 'on') : state(null, 'off'),
+    [['Databases', ns.maxmind_db_dir || '–']], '#/node-settings', 'Country and AS databases ← MaxMind, kept on the node'));
+  cards.push(card('Sentry', ns.sentry_dsn ? state(true, 'configured') : state(null, 'off'), [['DSN', ns.sentry_dsn ? 'set (secret)' : '–']],
+    '#/node-settings', 'Crashes and panics of this program → Sentry'));
+  cards.push(card('Guacamole', ns.guacamole_url ? state(true, 'configured') : state(null, 'off'),
+    [['Address', ns.guacamole_url || '–'], ['API user', ns.guacamole_api_user || '–']], '#/node-settings', 'Brokered SSH and RDP sessions of access grants'));
+  cards.push(card('Intelligence sources', null, [['Sources', 'see Intelligence']], '#/intel-sources', 'Lists, countries, ASNs and services ← their publishers, kept on the node'));
+  fill($('#cfg-main'), el('header', {}, el('h2', { text: 'Integrations' })),
+    el('p', { class: 'muted', text: 'Where data goes out of the firewall and comes in. Changes go through the configuration like any other and are audited.' }),
+    el('div', { class: 'int-grid' }, cards));
 }
 
 // serviceCatalogView lists the built-in service names, read-only.

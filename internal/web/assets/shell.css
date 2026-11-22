@@ -214,3 +214,17 @@
   background: var(--bg-card); color: var(--fg); font: inherit; cursor: pointer; }
 .palette.wizard .actions button.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
 .palette.wizard pre { max-height: 240px; overflow: auto; font-size: var(--fs-xs); }
+
+/* ---- integrations ---- */
+.int-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-3); }
+.int-card { padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card); }
+.int-card header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
+.int-card h3 { margin: 0; font-size: var(--fs-base); }
+.int-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--sp-3); margin: var(--sp-3) 0; font-size: var(--fs-sm); }
+.int-card dt { color: var(--fg-dim); }
+.int-card dd { margin: 0; word-break: break-word; }
+.int-flow { color: var(--fg-dim); font-size: var(--fs-xs); }
+.int-state { font-size: var(--fs-xs); white-space: nowrap; }
+.int-state.ok { color: var(--accent); }
+.int-state.bad { color: var(--accent-red); }
+.int-state.off { color: var(--fg-faint); }
