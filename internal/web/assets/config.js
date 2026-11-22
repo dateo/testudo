@@ -929,8 +929,14 @@ async function removeObject(form, obj, status, done) {
     const typed = el('input', { 'aria-label': `Type ${obj.name} to delete`, placeholder: obj.name, autocomplete: 'off' });
     const go = el('button', { type: 'button', class: 'danger', text: 'Delete for good', disabled: true, onclick: () => removeObject(form, obj, status, done) });
     typed.addEventListener('input', () => { go.disabled = typed.value !== obj.name; });
-    fill(status, el('div', { class: 'confirm-delete' }, el('p', { text: `Type ${obj.name} to delete this ${lc(form.title)}.` }), typed, ' ', go));
+    const box = el('div', { class: 'confirm-delete' }, el('p', { text: `Type ${obj.name} to delete this ${lc(form.title)}.` }), typed, ' ', go);
+    fill(status, box);
     typed.focus();
+    // What it would stop, for what decides what passes.
+    if (['filter_rule', 'zone', 'alias', 'firewall_policy', 'nat_rule'].includes(form.kind)) {
+      const x = await impactOfDelete(form, obj);
+      if (x && box.isConnected) box.append(impactView(x));
+    }
     return;
   }
   const q = S.draft ? '?changeset=' + S.draft : '';
@@ -1188,7 +1194,9 @@ async function changeSetsView() {
     if (!chosen().length) return toast('Select at least one change set', 'err');
     const r = await api('POST', path, { changesets: chosen(), note });
     if (!r.ok) return fill(out, el('p', { class: 'err', text: problem(r, 'The change sets could not be checked') }));
-    if (path === '/plan') {
+    if (path === '/impact') {
+      fill(out, impactView(r.data));
+    } else if (path === '/plan') {
       fill(out, el('h3', { text: 'Combined diff' }), changeRows(r.data.changes),
         ...Object.entries(r.data.rendered || {}).map(([stage, text]) => el('details', {}, el('summary', { text: 'Rendered: ' + stage }), el('pre', { text }))));
     } else { afterWrite(r); changeSetsView(); }
@@ -1215,8 +1223,45 @@ async function changeSetsView() {
     ...cards,
     sets.length ? el('div', { class: 'actions' }, note,
       el('button', { text: 'Review combined diff', onclick: () => run('/plan') }),
+      el('button', { text: 'Which connections would stop', title: 'Put every connection open now to the policy as it would be', onclick: () => run('/impact') }),
       el('button', { class: 'primary', text: 'Apply selected', onclick: () => run('/apply', note.value) })) : null,
     out);
+}
+
+// impactView says which of the connections open now a change would stop
+// and which it would let through, with the rule before and after.
+function impactView(x) {
+  const rule = r => r ? pill('filter_rule', r.id, r.name) : el('span', { class: 'dim', text: 'the default' });
+  const conn = c => `${c.proto} ${c.src}${c.src_port ? ':' + c.src_port : ''} → ${c.dst}${c.dst_port ? ':' + c.dst_port : ''}`;
+  const table = list => el('table', { class: 'cfg-table' },
+    el('thead', {}, el('tr', {}, ['Connection', 'Direction', 'Now', 'After'].map(t => el('th', { text: t })))),
+    el('tbody', {}, list.map(c => el('tr', {}, el('td', { class: 'mono', text: conn(c) }), el('td', { text: c.direction }),
+      el('td', {}, el('span', { class: 'act act-' + c.before, text: c.before }), ' by ', rule(c.was)),
+      el('td', {}, el('span', { class: 'act act-' + c.after, text: c.after }), ' by ', rule(c.now))))));
+  const more = (n, shown) => n > shown ? el('p', { class: 'dim', text: `and ${n - shown} more` }) : null;
+  return el('div', { class: 'impact' },
+    el('h3', { text: 'Connections open now' }),
+    el('p', { class: x.stopped_total ? 'err' : 'dim', text: x.stopped_total
+      ? `${x.stopped_total} of the ${x.checked} connections open now would stop.`
+      : `None of the ${x.checked} connections open now would stop.` }),
+    x.stopped.length ? [table(x.stopped), more(x.stopped_total, x.stopped.length)] : null,
+    x.opened_total ? [el('p', { text: `${x.opened_total} that are refused now would pass.` }), table(x.opened), more(x.opened_total, x.opened.length)] : null);
+}
+
+// impactOfDelete asks which connections deleting an object would stop:
+// the deletion goes into a change set of its own for the question and the
+// set is discarded at once.
+async function impactOfDelete(form, obj) {
+  const cs = await api('POST', '/changesets', { name: `what deleting ${obj.name} would stop` });
+  if (!cs.ok) return null;
+  try {
+    const d = await api('DELETE', `/${form.plural}/${obj.id}?changeset=${cs.data.id}`, undefined, { 'If-Match': `"${obj.version}"` });
+    if (!d.ok) return null;
+    const r = await api('POST', '/impact', { changesets: [cs.data.id] });
+    return r.ok ? r.data : null;
+  } finally {
+    await api('DELETE', '/changesets/' + cs.data.id);
+  }
 }
 
 async function historyView() {
