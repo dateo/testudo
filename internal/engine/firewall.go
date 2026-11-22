@@ -285,6 +285,26 @@ func (e *Engine) RenderedFirewall() (string, error) {
 	return string(out), err
 }
 
+// FirewallLines reads this node's firewall as the kernel runs it: the table
+// the model renders, the kernel's rules per chain with their counters, and
+// whether the kernel holds exactly that table.
+func (e *Engine) FirewallLines() (text string, kernel map[string][]fwstage.LineCounter, current bool, siteID, nodeID string, err error) {
+	if e.conf.store == nil {
+		return "", nil, false, "", "", errors.New("the configuration model is unavailable")
+	}
+	siteID, nodeID = e.locate(e.conf.store.Current())
+	if text, err = e.RenderedFirewall(); err != nil {
+		return "", nil, false, siteID, nodeID, err
+	}
+	if e.fwNft != nil {
+		var kerr error
+		if kernel, current, kerr = e.fwNft.Lines(); kerr != nil {
+			kernel, current = nil, false
+		}
+	}
+	return text, kernel, current, siteID, nodeID, nil
+}
+
 // AuditFirewall records a firewall operation to the audit log.
 func (e *Engine) AuditFirewall(actor, op, args string, opErr error) {
 	e.auditOp(context.Background(), actor, "fw_"+op, args, opErr)
