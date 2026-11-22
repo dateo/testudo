@@ -66,6 +66,8 @@ const (
 	KindXDPFilter      Kind = "xdp_filter"
 	KindRolloutPolicy  Kind = "rollout_policy"
 	KindFenceDevice    Kind = "fence_device"
+	KindCaptivePortal  Kind = "captive_portal"
+	KindVoucherBatch   Kind = "voucher_batch"
 )
 
 func init() {
@@ -118,6 +120,8 @@ func init() {
 	register("path-policies", "Path policy", "routing/paths", allLevels, func() Entity { return &PathPolicy{} })
 	register("ha-pairs", "HA pair", "cluster/ha", []string{"site"}, func() Entity { return &HAPair{} })
 	register("fence-devices", "Fence device", "cluster/fence", globalOny, func() Entity { return &FenceDevice{} })
+	register("captive-portals", "Captive portal", "access/portals", allLevels, func() Entity { return &CaptivePortal{} })
+	register("voucher-batches", "Guest vouchers", "access/vouchers", globalOny, func() Entity { return &VoucherBatch{} })
 	register("dhcp-scopes", "DHCP scope", "services/dhcp", []string{"site", "node"}, func() Entity { return &DHCPScope{} })
 	register("router-adverts", "Router advertisement", "services/ra", []string{"site", "node"}, func() Entity { return &RouterAdvert{} })
 	register("dns-resolvers", "DNS resolver", "services/dns", allLevels, func() Entity { return &DNSResolver{} })
@@ -1140,6 +1144,48 @@ type FenceDevice struct {
 }
 
 func (FenceDevice) Kind() Kind { return KindFenceDevice }
+
+// CaptivePortal holds the devices on the networks of its zones until their
+// user signs in on its page: with a voucher, an account of a directory,
+// by accepting the terms, or by registering an email address. Until then
+// they reach DHCP, DNS, the portal and the walled garden; their web
+// requests are sent to the portal. A signed-in device is a user on the
+// network for its session (identity aliases name it).
+type CaptivePortal struct {
+	Meta            `yaml:",inline"`
+	Enabled         bool         `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Zones           []Ref[Zone]  `json:"zones" yaml:"zones" validate:"required,min=1,max=16" ui:"label=Zones,widget=ref-picker,ref=zone,order=10,help=The guest networks held at the portal"`
+	Methods         []string     `json:"methods" yaml:"methods" validate:"required,min=1,max=4,dive,oneof=vouchers directory terms register" ui:"label=Sign-in,widget=multi-select,order=20,help=vouchers: codes staff hand out; directory: accounts of the console's users and directories; terms: accepting the terms; register: a code sent to an email address"`
+	Port            int          `json:"port,omitempty" yaml:"port,omitempty" validate:"omitempty,min=1,max=65535" ui:"label=Port,order=30,help=Where the node serves the portal page; empty is 8008"`
+	Title           string       `json:"title,omitempty" yaml:"title,omitempty" validate:"max=128" ui:"label=Title,order=40"`
+	Terms           string       `json:"terms,omitempty" yaml:"terms,omitempty" validate:"max=16384" ui:"label=Terms of use,widget=textarea,order=50,help=Shown on the page; every guest accepts them when set"`
+	Duration        string       `json:"duration,omitempty" yaml:"duration,omitempty" validate:"omitempty,duration" ui:"label=Session length,order=60,help=How long a sign-in lasts; empty is 8h; a voucher has its own"`
+	Garden          []Ref[Alias] `json:"garden,omitempty" yaml:"garden,omitempty" validate:"max=16" ui:"label=Walled garden,widget=ref-picker,ref=alias,order=70,help=Destinations guests reach before signing in"`
+	DirectoryGroups []Ref[Group] `json:"directory_groups,omitempty" yaml:"directory_groups,omitempty" validate:"max=16" ui:"label=Directory groups,widget=ref-picker,ref=group,group=Directory,order=80,help=Only members of these groups sign in with an account; empty is every account"`
+	RegisterDomains []string     `json:"register_domains,omitempty" yaml:"register_domains,omitempty" validate:"max=32,dive,fqdn_or_wildcard" ui:"label=Email domains,widget=list,group=Registration,order=90,help=Only addresses of these domains register; empty is any"`
+	SMTPServer      string       `json:"smtp_server,omitempty" yaml:"smtp_server,omitempty" validate:"omitempty,hostport" ui:"label=Mail server,group=Registration,order=100,help=host:port that sends the codes (STARTTLS when offered)"`
+	SMTPUser        string       `json:"smtp_user,omitempty" yaml:"smtp_user,omitempty" validate:"max=256" ui:"label=Mail user,group=Registration,order=110"`
+	SMTPPassword    string       `json:"smtp_password,omitempty" yaml:"smtp_password,omitempty" validate:"max=256" ui:"label=Mail password,widget=password,group=Registration,order=120" secret:"true"`
+	SMTPFrom        string       `json:"smtp_from,omitempty" yaml:"smtp_from,omitempty" validate:"omitempty,email" ui:"label=Sender,group=Registration,order=130"`
+}
+
+func (CaptivePortal) Kind() Kind { return KindCaptivePortal }
+
+// VoucherBatch is a set of voucher codes for a captive portal, made from a
+// key the cluster keeps: the console shows them for printing. A code is
+// good for its duration from its first use, on up to Devices devices at a
+// time.
+type VoucherBatch struct {
+	Meta       `yaml:",inline"`
+	Enabled    bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Portal     Ref[CaptivePortal] `json:"portal" yaml:"portal" validate:"required" ui:"label=Portal,widget=ref-picker,ref=captive_portal,order=10"`
+	Count      int                `json:"count" yaml:"count" validate:"required,min=1,max=1000" ui:"label=Codes,order=20"`
+	Duration   string             `json:"duration" yaml:"duration" validate:"required,duration" ui:"label=Duration,order=30,help=How long a code lasts from its first use such as 24h"`
+	Devices    int                `json:"devices,omitempty" yaml:"devices,omitempty" validate:"omitempty,min=1,max=16" ui:"label=Devices per code,order=40,help=Empty is 1"`
+	ValidUntil string             `json:"valid_until,omitempty" yaml:"valid_until,omitempty" validate:"omitempty,datetime=2006-01-02" ui:"label=Usable until,order=50,help=The last day a code can be first used such as 2027-06-30; empty is no end"`
+}
+
+func (VoucherBatch) Kind() Kind { return KindVoucherBatch }
 
 // RolloutPolicy says how a change spreads over the cluster: which member
 // tries it first (the canary) and how many members may fail to apply it

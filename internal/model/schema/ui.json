@@ -9927,6 +9927,445 @@
       ]
     },
     {
+      "kind": "captive_portal",
+      "plural": "captive-portals",
+      "title": "Captive portal",
+      "menu": "access/portals",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "zones",
+          "label": "Zones",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "zone",
+          "order": 10,
+          "help": "The guest networks held at the portal",
+          "required": true,
+          "list": true
+        },
+        {
+          "name": "methods",
+          "label": "Sign-in",
+          "type": "string",
+          "widget": "multi-select",
+          "order": 20,
+          "help": "vouchers: codes staff hand out; directory: accounts of the console's users and directories; terms: accepting the terms; register: a code sent to an email address",
+          "required": true,
+          "list": true,
+          "enum": [
+            "vouchers",
+            "directory",
+            "terms",
+            "register"
+          ]
+        },
+        {
+          "name": "port",
+          "label": "Port",
+          "type": "integer",
+          "order": 30,
+          "help": "Where the node serves the portal page; empty is 8008"
+        },
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "string",
+          "order": 40
+        },
+        {
+          "name": "terms",
+          "label": "Terms of use",
+          "type": "string",
+          "widget": "textarea",
+          "order": 50,
+          "help": "Shown on the page; every guest accepts them when set"
+        },
+        {
+          "name": "duration",
+          "label": "Session length",
+          "type": "string",
+          "order": 60,
+          "help": "How long a sign-in lasts; empty is 8h; a voucher has its own",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "garden",
+          "label": "Walled garden",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "alias",
+          "order": 70,
+          "help": "Destinations guests reach before signing in",
+          "list": true
+        },
+        {
+          "name": "directory_groups",
+          "label": "Directory groups",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "group",
+          "group": "Directory",
+          "order": 80,
+          "help": "Only members of these groups sign in with an account; empty is every account",
+          "list": true
+        },
+        {
+          "name": "register_domains",
+          "label": "Email domains",
+          "type": "string",
+          "widget": "list",
+          "group": "Registration",
+          "order": 90,
+          "help": "Only addresses of these domains register; empty is any",
+          "list": true,
+          "rules": [
+            "fqdn_or_wildcard"
+          ]
+        },
+        {
+          "name": "smtp_server",
+          "label": "Mail server",
+          "type": "string",
+          "group": "Registration",
+          "order": 100,
+          "help": "host:port that sends the codes (STARTTLS when offered)",
+          "rules": [
+            "hostport"
+          ]
+        },
+        {
+          "name": "smtp_user",
+          "label": "Mail user",
+          "type": "string",
+          "group": "Registration",
+          "order": 110
+        },
+        {
+          "name": "smtp_password",
+          "label": "Mail password",
+          "type": "string",
+          "widget": "password",
+          "group": "Registration",
+          "order": 120,
+          "secret": true
+        },
+        {
+          "name": "smtp_from",
+          "label": "Sender",
+          "type": "string",
+          "group": "Registration",
+          "order": 130
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        }
+      ]
+    },
+    {
+      "kind": "voucher_batch",
+      "plural": "voucher-batches",
+      "title": "Guest vouchers",
+      "menu": "access/vouchers",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "portal",
+          "label": "Portal",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "captive_portal",
+          "order": 10,
+          "required": true
+        },
+        {
+          "name": "count",
+          "label": "Codes",
+          "type": "integer",
+          "order": 20,
+          "required": true
+        },
+        {
+          "name": "duration",
+          "label": "Duration",
+          "type": "string",
+          "order": 30,
+          "help": "How long a code lasts from its first use such as 24h",
+          "required": true,
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "devices",
+          "label": "Devices per code",
+          "type": "integer",
+          "order": 40,
+          "help": "Empty is 1"
+        },
+        {
+          "name": "valid_until",
+          "label": "Usable until",
+          "type": "string",
+          "order": 50,
+          "help": "The last day a code can be first used such as 2027-06-30; empty is no end"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        }
+      ]
+    },
+    {
       "kind": "dhcp_scope",
       "plural": "dhcp-scopes",
       "title": "DHCP scope",
