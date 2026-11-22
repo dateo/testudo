@@ -70,6 +70,9 @@ type confCore struct {
 	ips     *ipsstage.Stage
 	xdp     *xdpstage.Stage
 	secrets secrets.Store
+	// creds notes when this node last used each credential and which
+	// expiry it warned about.
+	creds credBook
 	// routing is the routing stage; gateways watches the gateways whose
 	// health decides which routes it renders.
 	routing  *frrstage.Stage
@@ -765,6 +768,7 @@ func (e *Engine) ConfigRuntime() map[string]any {
 	}
 	if e.conf.store != nil {
 		out["certificates"] = e.certificateRuntime()
+		out["credentials"] = e.credentialRuntime()
 	}
 	if e.conf.store != nil {
 		if f := e.fabricRuntime(); f != nil {

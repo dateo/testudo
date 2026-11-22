@@ -50,8 +50,18 @@ func (e *Engine) credentialValue(id string) (string, error) {
 	return string(v), nil
 }
 
-// credentialAuth is a credential as an HTTP source presents it.
+// credentialAuth is a credential as an HTTP source presents it, for a
+// source that fetches with it now.
 func (e *Engine) credentialAuth(st *confstore.State, ref model.Ref[model.Credential]) (string, intel.Auth, error) {
+	tok, auth, err := e.authOf(st, ref)
+	if err == nil {
+		e.conf.creds.use(ref.ID)
+	}
+	return tok, auth, err
+}
+
+// authOf is a credential as an HTTP source presents it.
+func (e *Engine) authOf(st *confstore.State, ref model.Ref[model.Credential]) (string, intel.Auth, error) {
 	o, ok := st.Get(model.KindCredential, ref.ID)
 	if !ok {
 		return "", intel.Auth{}, fmt.Errorf("credential %s does not exist", ref.ID)
@@ -194,7 +204,7 @@ func (e *Engine) TestCredential(ctx context.Context, credID string, user model.E
 
 // fetchWith fetches the first bytes of a source with the credential.
 func (e *Engine) fetchWith(ctx context.Context, st *confstore.State, credID, url string) error {
-	tok, auth, err := e.credentialAuth(st, model.Ref[model.Credential]{ID: credID})
+	tok, auth, err := e.authOf(st, model.Ref[model.Credential]{ID: credID})
 	if err != nil {
 		return err
 	}
@@ -217,10 +227,16 @@ func (e *Engine) credentialLoop(ctx context.Context) {
 	changes, cancel := e.conf.store.Subscribe(16)
 	defer cancel()
 	seen := credentialIDs(e.conf.store.Current())
+	tick := time.NewTicker(time.Hour)
+	defer tick.Stop()
+	e.credentialExpiry(e.conf.store.Current(), time.Now())
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-tick.C:
+			e.credentialExpiry(e.conf.store.Current(), time.Now())
+			continue
 		case _, ok := <-changes:
 			if !ok {
 				return
@@ -234,6 +250,7 @@ func (e *Engine) credentialLoop(ctx context.Context) {
 				}
 			}
 			seen = now
+			e.credentialExpiry(e.conf.store.Current(), time.Now())
 		}
 	}
 }
@@ -250,7 +267,15 @@ func (e *Engine) FillSecrets(st *confstore.State) *confstore.State {
 	return st.WithSecrets(e.credentialBytes)
 }
 
-func (e *Engine) credentialBytes(id string) ([]byte, error) { return e.conf.secrets.Get(credName(id)) }
+// credentialBytes reads a value for a renderer or an integration that
+// uses it now.
+func (e *Engine) credentialBytes(id string) ([]byte, error) {
+	v, err := e.conf.secrets.Get(credName(id))
+	if err == nil {
+		e.conf.creds.use(id)
+	}
+	return v, err
+}
 
 // secretStage renders a stage from the state with its secrets filled in;
 // everything else is the stage's own.
