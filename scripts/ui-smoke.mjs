@@ -47,7 +47,7 @@ const api = (path, body) => page.evaluate(async ([p, b]) => {
   return j;
 }, [path, body]);
 const lan = await api('/zones', { name: 'smoke-lan', default_action: 'accept' });
-const web = await api('/aliases', { name: 'smoke-web', type: 'host', entries: ['10.9.0.10'] });
+const web = await api('/hosts', { name: 'smoke-web', addresses: ['10.9.0.10'] });
 await api('/filter-rules', { name: 'smoke-to-web', enabled: true, action: 'accept', direction: 'forward', protocol: 'tcp', ports: ['443'],
   destination_zone: lan.id, destination: [web.id] });
 
@@ -108,7 +108,7 @@ for (const theme of ['light', 'dark']) {
 // An object list: a term becomes a chip and goes into the address; the
 // keyboard alone reaches a row and opens it beside the list; back closes
 // it; a reload keeps the filter.
-await page.evaluate(() => { location.hash = '#/aliases'; });
+await page.evaluate(() => { location.hash = '#/hosts'; });
 await page.waitForSelector('#cfg-main .dt-table tbody tr[data-key]');
 await page.fill('#cfg-main .dt-input', 'name:smoke-web ');
 const one = await page.waitForFunction(() => document.querySelectorAll('#cfg-main .dt-table tbody tr[data-key]').length === 1, null, { timeout: 5000 }).then(() => true, () => false);

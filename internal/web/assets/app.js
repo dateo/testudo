@@ -995,19 +995,36 @@
       proto: ['tcp', 'udp', 'icmp'].includes(c.proto) ? c.proto : '', raw_filter: f });
     showToast(`Capturing ${c.src} ⇄ ${c.dst} for five minutes; the file is under TCPDump.`);
   }
+  // addToAlias saves an address as a host, or adds it to a host group (as
+  // a host of its own, reused when one has that address already).
   async function addToAlias(addr) {
     const anchor = document.activeElement || document.body;
-    const r = await window.api('GET', '/aliases');
-    const fits = (r.data || []).filter(a => a.type === 'host' || a.type === 'network');
-    const add = async a => {
-      if ((a.entries || []).includes(addr)) return showToast(`${addr} is in ${a.name} already.`);
-      const res = await window.api('PUT', '/aliases/' + a.id, { ...a, entries: [...(a.entries || []), addr] }, { 'If-Match': `"${a.version}"` });
-      if (!res.ok) return showToast(window.problem(res, `${addr} was not added to ${a.name}`), true);
+    const [hosts, groups] = await Promise.all([window.api('GET', '/hosts'), window.api('GET', '/host-groups')]);
+    const slug = 'host-' + addr.replace(/[^\w]+/g, '-');
+    const hostFor = async () => {
+      const have = (hosts.data || []).find(h => (h.addresses || []).length === 1 && h.addresses[0] === addr);
+      if (have) return have;
+      const res = await window.api('POST', '/hosts', { name: slug, addresses: [addr] });
+      if (!res.ok) { showToast(window.problem(res, `${addr} was not saved as a host`), true); return null; }
       window.afterWrite(res);
-      showToast(`${addr} added to ${a.name}; confirm within the countdown to keep it.`);
+      return res.data;
     };
-    popup(anchor, fits.length ? fits.map(a => ({ label: a.name, hint: `${(a.entries || []).length} entries`, run: () => add(a) }))
-      : [{ label: 'No host or network alias yet', disabled: true, run() {} }], { label: `Add ${addr} to an alias` });
+    const saveHost = async () => {
+      const h = await hostFor();
+      if (h) { showToast(`${addr} is the host ${h.name}; confirm within the countdown to keep it.`); location.hash = '#/hosts/' + h.id; }
+    };
+    const add = async g => {
+      const h = await hostFor();
+      if (!h) return;
+      if ((g.members || []).includes(h.id)) return showToast(`${addr} is in ${g.name} already.`);
+      const res = await window.api('PUT', '/host-groups/' + g.id, { ...g, members: [...(g.members || []), h.id] }, { 'If-Match': `"${g.version}"` });
+      if (!res.ok) return showToast(window.problem(res, `${addr} was not added to ${g.name}`), true);
+      window.afterWrite(res);
+      showToast(`${addr} added to ${g.name}; confirm within the countdown to keep it.`);
+    };
+    popup(anchor, [{ label: 'Save as host', hint: slug, run: saveHost },
+      ...(groups.data || []).map(g => ({ label: `Add to ${g.name}`, hint: `${(g.members || []).length} members`, run: () => add(g) }))],
+      { label: `${addr} as a host` });
   }
   const blockAddr = addr => window.draftRuleWith({ direction: 'forward', action: 'drop', protocol: 'any', log: true,
     name: 'block-' + addr.replace(/[^\w]+/g, '-'), source_nets: [addr + (addr.includes(':') ? '/128' : '/32')] });
@@ -1015,10 +1032,10 @@
   const connActions = c => [
     { label: 'Capture this connection', run: () => captureConn(c) },
     ...[c.src, c.dst].filter(Boolean).flatMap(h => [
-      { label: `Add ${h} to an alias…`, run: () => addToAlias(h) },
+      { label: `Save ${h} as a host…`, run: () => addToAlias(h) },
       { label: `Block ${h}…`, run: () => blockAddr(h), danger: true }]),
   ];
-  const addrActions = h => [{ label: `Add ${h} to an alias…`, run: () => addToAlias(h) }, { label: `Block ${h}…`, run: () => blockAddr(h), danger: true }];
+  const addrActions = h => [{ label: `Save ${h} as a host…`, run: () => addToAlias(h) }, { label: `Block ${h}…`, run: () => blockAddr(h), danger: true }];
 
   // The flows: a flow's ends are A and B as the kernel keys them, not a
   // source and a destination. The Sankey filters this table by clicking.

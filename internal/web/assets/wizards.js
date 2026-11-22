@@ -148,10 +148,11 @@ const isIP = v => /^(\d{1,3}\.){3}\d{1,3}$/.test(v) || /^[0-9a-f:]+$/i.test(v) &
 const isPort = v => /^\d{1,5}$/.test(v) && +v > 0 && +v < 65536;
 
 async function portForward() {
-  const [zones, aliases] = await Promise.all([api('GET', '/zones'), api('GET', '/aliases')]);
+  const [zones, aliases, hosts, groups] = await Promise.all([api('GET', '/zones'), api('GET', '/aliases'), api('GET', '/hosts'), api('GET', '/host-groups')]);
   const zs = (zones.data || []).map(z => [z.id, z.name]);
   const wan = (zones.data || []).find(z => /wan|internet|outside/i.test(z.name))?.id;
-  const as = (aliases.data || []).filter(a => a.type === 'host' || a.type === 'network' || a.type === 'intel' || a.type === 'geoip').map(a => [a.id, `${a.name} (${a.type})`]);
+  const as = [...(hosts.data || []).map(h => [h.id, `${h.name} (host)`]), ...(groups.data || []).map(g => [g.id, `${g.name} (host group)`]),
+    ...(aliases.data || []).filter(a => a.type === 'intel' || a.type === 'geoip' || a.type === 'url_table').map(a => [a.id, `${a.name} (${a.type})`])];
   wizard('Port forward', [
     { title: 'What', render: s => el('div', {}, field(s, 'name', 'Name', { placeholder: 'web-server' }),
       field(s, 'proto', 'Protocol', { options: [['tcp', 'TCP'], ['udp', 'UDP']] }),
@@ -165,8 +166,8 @@ async function portForward() {
       field(s, 'ext', 'Address outside', { placeholder: 'any address of the zone' }, 'Leave empty to forward the port on every address of the zone.')),
       check: s => !s.zone ? 'Pick the zone the connections come from.' : s.ext && !isIP(s.ext) ? 'The address outside is an address.' : null },
     { title: 'Who may', render: s => el('div', {},
-      field(s, 'sources', 'Existing aliases', { options: as, multiple: true }, 'Reuse what is there: hold Ctrl to pick several.'),
-      field(s, 'nets', 'Or networks', { placeholder: '203.0.113.0/24, 198.51.100.7' }, 'Empty and no alias: anyone.'),
+      field(s, 'sources', 'Hosts, host groups or lists', { options: as, multiple: true }, 'Reuse what is there: hold Ctrl to pick several.'),
+      field(s, 'nets', 'Or networks', { placeholder: '203.0.113.0/24, 198.51.100.7' }, 'Empty and none picked: anyone.'),
       field(s, 'rule', 'Make the filter rule too', { options: [['yes', 'Yes, let these sources in'], ['no', 'No, only the NAT rule']] })) },
   ], async (s, create) => {
     const toPort = s.toPort || s.port;
