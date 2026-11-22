@@ -33,8 +33,15 @@ socket do not depend on any directory.
 * The console is the service provider. Its metadata is at
   `<console address>/auth/saml/metadata`; the provider posts its answer to
   `/auth/saml/acs`.
-* The provider's metadata is pasted into the model, so a login fetches
-  nothing.
+* The provider's metadata is pasted into the model, or fetched from its
+  address (`idp_metadata_url`). Fetched metadata is taken only with an
+  enveloped signature by the certificate pinned in the model
+  (`idp_metadata_signer`, the provider's or its federation's), not past its
+  `validUntil`, and only what the signature covers is used: whoever can
+  change the metadata can log in as anyone. It is fetched again once a
+  day, kept in `<storage>/config` (0600), and the last good copy stays in
+  use while the address cannot be reached and the copy is valid. A login
+  fetches only when the copy is a day old.
 * Each login is a request with an ID of its own; the answer must name it
   (unsolicited answers are refused) and is good once. The request is found
   by its RelayState, kept on the node, because the provider's cross-site
@@ -42,6 +49,15 @@ socket do not depend on any directory.
 * With a certificate of the model (`certificate`, imported or issued by
   the internal authority) the requests are signed and the provider may
   encrypt the assertion to it.
+* **Single logout** (`/auth/saml/slo`, in the console's metadata, HTTP-
+  Redirect and HTTP-POST): logging out of the console sends the browser on
+  to the provider with a logout request for the session (NameID and
+  SessionIndex); only the provider's answer to a request the console sent
+  is taken. A logout the provider starts (the user logged out elsewhere)
+  must be signed by it; it ends that user's console sessions on every
+  member (sessions are shared), those of its session indexes when it names
+  them, and is answered. A provider without single logout leaves the
+  console's logout local.
 
 ### Secrets
 
@@ -117,7 +133,5 @@ rule  forward accept tcp from admins to servers port 22
 
 ## Open
 
-* SAML single logout, and fetching the provider's metadata by URL with its
-  signature checked.
 * A captive portal for guests and devices that do not do 802.1X.
 * TACACS+ over TLS (RFC 9887) once servers offer it.
