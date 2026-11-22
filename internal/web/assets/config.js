@@ -412,7 +412,7 @@ async function listView(form) {
   const writable = can(form, 'write');
   const create = writable ? { label: `Create ${lc(form.title)}`, run: () => { location.hash = `#/${form.plural}/new`; } } : null;
   const t = dataTable({
-    id: form.kind, url: true, columns: listColumns(cols, showLiveCol ? { title: liveTitle, live, bad } : null, r.data || []),
+    id: form.kind, url: '#/' + form.plural, columns: listColumns(cols, showLiveCol ? { title: liveTitle, live, bad } : null, r.data || []),
     href: o => `#/${form.plural}/${o.id}`, sort: [{ id: 'name', desc: false }],
     facets: cols.filter(c => c.enum || c.type === 'ref' || c.type === 'boolean').map(c => c.name).concat('scope').slice(0, 3),
     rowClass: o => bad(o) ? 'bad' : '',
@@ -614,8 +614,10 @@ function widget(field, value, ctx) {
     const load = async chosen => {
       const opts = await loadNames(field.ref);
       const want = new Set([].concat(chosen || []));
+      // The object itself is no choice for its own references.
+      const own = id => field.ref === ctx.kind && id === ctx.id;
       fill(sel, field.list ? null : el('option', { value: '', text: '-' }),
-        ...Object.entries(opts).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el('option', { value: id, text: name, selected: want.has(id) })));
+        ...Object.entries(opts).filter(([id]) => !own(id)).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el('option', { value: id, text: name, selected: want.has(id) })));
     };
     load(value);
     const target = S.byKind[field.ref];
@@ -623,7 +625,7 @@ function widget(field, value, ctx) {
       type: 'button', title: `Create a new ${target.title}`, text: '+ new',
       // Inline creation goes through the same endpoint, validation and audit
       // trail as the target's own menu.
-      onclick: () => dialog(target, null, created => load(field.list ? [...get() || [], created.id] : created.id)),
+      onclick: ev => inlineCreate(target, ev.currentTarget.closest('.cfg-field'), created => load(field.list ? [...get() || [], created.id] : created.id)),
     }) : null);
     get = () => field.list ? [...sel.selectedOptions].map(o => o.value) : (sel.value || undefined);
   } else if (field.widget === 'scope-picker') {
@@ -682,13 +684,16 @@ function widget(field, value, ctx) {
 function buildForm(form, obj, ctx) {
   const groups = {};
   const ws = [];
+  ctx = { ...ctx, kind: form.kind, id: obj?.id };
   for (const f of form.fields) {
-    const w = widget(f, obj?.[f.name], ctx);
+    // A new object starts enabled: made to be used.
+    const w = widget(f, obj ? obj[f.name] : (f.name === 'enabled' && f.type === 'boolean' ? true : undefined), ctx);
     ws.push(w);
     (groups[f.group || ''] ||= []).push(w.node);
   }
   const node = el('div', {}, Object.entries(groups).map(([g, nodes]) =>
     g ? el('details', { class: 'cfg-group', open: g !== 'Meta' ? '' : null }, el('summary', { text: g }), nodes) : el('div', { class: 'cfg-group' }, nodes)));
+  if (form.kind === 'filter_rule') zonesFirst(ws);
   const collect = () => {
     const out = {};
     for (const w of ws) {
@@ -710,6 +715,43 @@ function buildForm(form, obj, ctx) {
   return { node, collect, mark, ws };
 }
 
+// zonesFirst makes a rule's form ask what operators think in, from which
+// zone to which, before anything else. "This firewall" as either end
+// stands for the traffic to or from the node itself; the direction (in,
+// out, forward) follows from the pair and is not asked.
+function zonesFirst(ws) {
+  const w = n => ws.find(x => x.field.name === n);
+  const dir = w('direction'), src = w('source_zone'), dst = w('destination_zone'), act = w('action');
+  if (!dir || !src || !dst || !act || dir.input.disabled) return;
+  const sel = x => x.input.querySelector('select');
+  const initial = dir.get();
+  const self = (x, on) => {
+    const s = sel(x);
+    // The zone list fills in later; the choice is put back each time.
+    const put = () => {
+      if (!s.querySelector('option[value="__self"]')) s.insertBefore(el('option', { value: '__self', text: 'This firewall' }), s.children[1] || null);
+      if (on && !s.dataset.touched) s.value = '__self';
+    };
+    new MutationObserver(put).observe(s, { childList: true });
+    put();
+    s.addEventListener('change', () => { s.dataset.touched = '1'; say(); });
+  };
+  self(src, initial === 'out');
+  self(dst, initial === 'in');
+  for (const [x, label] of [[src, 'From'], [dst, 'To']]) x.node.querySelector('.lbl').firstChild.textContent = label;
+  const hint = el('small', { class: 'derived' });
+  dst.node.append(hint);
+  const derived = () => sel(src).value === '__self' ? 'out' : sel(dst).value === '__self' ? 'in' : 'forward';
+  const say = () => { hint.textContent = { in: 'Traffic to the firewall itself (direction in)', out: 'Traffic the firewall sends (direction out)', forward: 'Traffic through the firewall (direction forward)' }[derived()]; };
+  say();
+  const zoneGet = x => () => { const v = sel(x).value; return v && v !== '__self' ? v : undefined; };
+  src.get = zoneGet(src);
+  dst.get = zoneGet(dst);
+  dir.get = derived;
+  dir.node.hidden = true;
+  act.node.before(src.node, dst.node);
+}
+
 // save sends the form and explains every way the server can refuse it.
 async function save(form, obj, body, ui, version) {
   const q = S.draft ? '?changeset=' + S.draft : '';
@@ -722,7 +764,7 @@ async function save(form, obj, body, ui, version) {
   if (p.error === 'invalid') ui.status.append(...ui.form.mark(p.fields).map(m => el('p', { class: 'err', text: m })));
   else if (p.error === 'inconsistent') ui.status.append(...ui.form.mark(p.problems.map(x => ({ field: x.field, message: x.message }))).map(m => el('p', { class: 'err', text: m })));
   else if (p.error === 'conflict') ui.status.append(conflictBox(form, obj, body, p, ui));
-  else ui.status.append(el('p', { class: 'err', text: p.message || `failed (${r.status})` }));
+  else ui.status.append(el('p', { class: 'err', text: problem(r, obj ? `${obj.name} was not saved` : 'It was not created') }));
   return null;
 }
 
@@ -1025,25 +1067,34 @@ function wgHelpers(form, obj, f, extras, ui) {
 }
 
 // dialog edits or creates an object on top of the current view.
-function dialog(form, obj, onSaved) {
-  const f = buildForm(form, obj, { writable: true });
+// inlineCreate makes a referenced object in place, under the field that
+// needs it: the form stays in view and no dialog stacks on another. It is
+// a section of its own (a form cannot hold a form); Enter creates.
+function inlineCreate(form, after, onSaved) {
+  if (after.nextElementSibling?.classList.contains('inline-create')) return after.nextElementSibling.querySelector('input, select')?.focus();
+  const f = buildForm(form, null, { writable: true });
   const status = el('div');
-  const dlg = el('dialog', { class: 'cfg-dialog' });
-  const ui = { form: f, status, reload: () => {}, done: saved => { dlg.close(); dlg.remove(); onSaved(saved); } };
-  dlg.append(el('h3', { text: `New ${form.title}` }), el('form', { class: 'cfg-form', onsubmit: async ev => {
-    ev.preventDefault();
+  const box = el('section', { class: 'inline-create', 'aria-label': `New ${lc(form.title)}` });
+  const close = () => { box.remove(); after.querySelector('button')?.focus(); };
+  const ui = { form: f, status, reload: () => {}, done: saved => { close(); onSaved(saved); } };
+  const create = async () => {
     let body;
     try { body = f.collect(); } catch (e) { fill(status, el('p', { class: 'err', text: e.message })); return; }
-    // A stable id lets the caller reference the object even while it only
+    // A stable id lets the form reference the object even while it only
     // exists in a change set.
     body.id ||= crypto.randomUUID();
-    const saved = await save(form, obj, body, ui);
+    const saved = await save(form, null, body, ui);
     if (saved) ui.done(saved);
-  } }, f.node, status, el('div', { class: 'actions' },
-    el('button', { class: 'primary', text: 'Create' }),
-    el('button', { type: 'button', text: 'Cancel', onclick: () => { dlg.close(); dlg.remove(); } }))));
-  document.body.append(dlg);
-  dlg.showModal();
+  };
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); e.stopPropagation(); create(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+  });
+  box.append(el('h4', { text: `New ${lc(form.title)}` }), f.node, status, el('div', { class: 'actions' },
+    el('button', { type: 'button', class: 'primary', text: `Create ${lc(form.title)}`, onclick: create }),
+    el('button', { type: 'button', text: 'Cancel', onclick: close })));
+  after.after(box);
+  box.querySelector('input, select, textarea')?.focus();
 }
 
 // ---- pending confirmation ------------------------------------------------
