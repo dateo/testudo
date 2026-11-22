@@ -177,3 +177,11 @@
 #cfg-main .lookup input[aria-label="Destination port"] { width: 6em; }
 .lookup-out { flex-basis: 100%; }
 .lookup-out p { margin: var(--sp-1) 0; }
+
+/* ---- the topology ---- */
+.topo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.topo-wrap { display: grid; grid-template-columns: 1fr 260px; gap: var(--sp-3); }
+.topo-graph { height: min(70vh, 720px); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card); }
+.topo-info { padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card); }
+.topo-info h3 { margin: 0 0 var(--sp-1); }
+@media (max-width: 900px) { .topo-wrap { grid-template-columns: 1fr; } }

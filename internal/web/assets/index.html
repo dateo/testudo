@@ -71,6 +71,7 @@
         <div class="nav-group">
           <div class="nav-group-label">Monitor</div>
           <button data-tab="dashboard" class="tab active" aria-current="page"><svg class="nav-ico"><use href="#i-dash"/></svg> Dashboard</button>
+          <button data-tab="topology" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Topology</button>
           <button data-tab="flows" class="tab"><svg class="nav-ico"><use href="#i-flows"/></svg> Flows</button>
           <button data-tab="devices" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Devices</button>
           <button data-tab="talkers" class="tab"><svg class="nav-ico"><use href="#i-talkers"/></svg> Talkers</button>
@@ -726,6 +727,17 @@
     <section data-pane="services" class="pane" role="tabpanel" aria-label="Services"></section>
     <section data-pane="cluster" class="pane" role="tabpanel" aria-label="Cluster"></section>
     <section data-pane="changes" class="pane" role="tabpanel" aria-label="Changes"></section>
+    <section data-pane="topology" class="pane" role="tabpanel" aria-label="Topology">
+      <div class="topo-bar">
+        <label>Site <select id="topo-site"><option value="">all sites</option></select></label>
+        <button type="button" id="topo-fit">Fit</button>
+        <span class="dim">Links of this node show their throughput, live; red ones count errors. Click a zone, node or link to open it.</span>
+      </div>
+      <div class="topo-wrap">
+        <div id="topo-graph" class="topo-graph" role="img" aria-label="Topology of sites, nodes, zones and tunnels"></div>
+        <aside id="topo-info" class="topo-info" aria-live="polite"><p class="dim">Select a zone, a node or a link.</p></aside>
+      </div>
+    </section>
     <section data-pane="objects" class="pane" role="tabpanel" aria-label="Objects"></section>
     <section data-pane="ips" class="pane" role="tabpanel" aria-label="IPS and early drop"></section>
     <section data-pane="intel" class="pane" role="tabpanel" aria-label="Intelligence"></section>
@@ -809,8 +821,11 @@
   <meta name="lazy-script" data-lib="sankey" content="/static/vendor/d3-selection.min.js">
   <meta name="lazy-script" data-lib="sankey" content="/static/vendor/d3-sankey.min.js">
   <meta name="lazy-script" data-lib="qr" content="/static/vendor/qrcode.js">
+  <meta name="lazy-script" data-lib="cytoscape" content="/static/vendor/cytoscape.min.js">
+  <meta name="lazy-script" data-lib="uplot" content="/static/vendor/uPlot.iife.min.js">
   <script src="/static/app.js" defer></script>
   <script src="/static/config.js" defer></script>
   <script src="/static/rules.js" defer></script>
+  <script src="/static/topology.js" defer></script>
 </body>
 </html>
