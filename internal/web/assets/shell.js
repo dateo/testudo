@@ -94,7 +94,7 @@
       let results = [], sel = 0;
       const open = item => {
         closePalette();
-        if (item.tab) document.querySelector(`.tab[data-tab="${item.tab}"]`)?.click();
+        if (item.tab) document.querySelector(`.tab[data-tab="${item.tab}"]`)?.click(); // the tab sets the address
         else location.hash = `#/${item.plural}/${item.id}`;
       };
       const paint = () => {

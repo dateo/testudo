@@ -142,11 +142,29 @@ function markBar(pane, seg) {
   for (const b of paneEl(pane)?.querySelectorAll('.cfg-bar button') || []) b.classList.toggle('active', b.dataset.seg === seg);
 }
 
-// showLive puts a section back on its live view.
+// showLive puts a section back on its live view; the view has an address
+// of its own (#/live/<section>), so back, reload and a link return to it.
 function showLive(pane) {
   paneEl(pane)?.classList.remove('cfg-on');
   markBar(pane, '');
-  if (location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search);
+  const want = '#/live/' + pane;
+  if (location.hash.split('?')[0] !== want) location.hash = want;
+}
+
+// hashParts splits "#/<seg>/<id>?<query>" into its pieces.
+function hashParts(hash = location.hash) {
+  const [path, query = ''] = hash.replace(/^#/, '').split('?');
+  const [, seg = '', id = ''] = path.split('/');
+  return { seg, id, query: new URLSearchParams(query) };
+}
+
+// liveRoute shows a section's live view for #/live/<section>.
+function liveRoute(pane) {
+  const tab = document.querySelector(`.tab[data-tab="${pane}"]`);
+  if (!tab) return;
+  if (!tab.classList.contains('active')) { switching = true; tab.click(); switching = false; }
+  paneEl(pane)?.classList.remove('cfg-on');
+  markBar(pane, '');
 }
 
 // mount moves the shared editor into a section and hides its live view.
@@ -171,8 +189,9 @@ async function route() {
   // The pane shares the page with the rest of the console; only hashes of
   // the form #/<kind>/... belong to it.
   if (!location.hash.startsWith('#/')) return;
-  const [, seg, id] = location.hash.split('/');
+  const { seg, id } = hashParts();
   const g = ++gen;
+  if (seg === 'live') return liveRoute(id);
   S.editing = null;
   const pane = paneOf(seg);
   if (!pane || !mount(pane, seg)) return;
@@ -1327,10 +1346,13 @@ async function main() {
       if (switching) return;
       const pane = tab.dataset.tab, seg = OPENS_ON[pane];
       if (!seg) return showLive(pane);
-      if (location.hash.split('/')[1] && paneOf(location.hash.split('/')[1]) === pane) return route();
+      const cur = hashParts().seg;
+      if (cur && cur !== 'live' && paneOf(cur) === pane) return route();
       if (location.hash === '#/' + seg) route(); else location.hash = '#/' + seg;
     });
   }
-  if (location.hash.startsWith('#/')) route();
+  // Every view has an address; the console opens on the dashboard's.
+  if (!location.hash.startsWith('#/')) history.replaceState(null, '', '#/live/dashboard');
+  route();
 }
 main();

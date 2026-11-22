@@ -31,10 +31,8 @@
     t.addEventListener('click', () => { if (!editing) go(); });
     return t;
   };
-  const open = (tab, hash) => () => {
-    document.querySelector(`.tab[data-tab="${tab}"]`)?.click();
-    if (hash) setTimeout(() => { location.hash = hash; }, 0);
-  };
+  // Every view has an address; a tile goes to it.
+  const open = (tab, hash) => () => { location.hash = hash || '#/live/' + tab; };
   const json = async p => { try { const r = await fetch(p, { credentials: 'same-origin' }); return r.ok ? r.json() : null; } catch { return null; } };
   async function status() {
     if (!document.querySelector('.pane[data-pane="dashboard"]')?.classList.contains('active')) return;
