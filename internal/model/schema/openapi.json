@@ -281,6 +281,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -427,6 +451,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -592,6 +640,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "max_duration": {
             "description": "For example 4h",
             "minLength": 1,
@@ -751,6 +823,30 @@
             "title": "Login name",
             "type": "string"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -909,6 +1005,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "members": {
@@ -1134,6 +1254,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -1325,6 +1469,30 @@
             "minimum": 1,
             "title": "Local AS",
             "type": "integer"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
@@ -1519,6 +1687,30 @@
             "title": "LACP rate",
             "type": "string"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "members": {
             "description": "Devices joined into the bond",
             "items": {
@@ -1686,6 +1878,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -1849,6 +2065,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "methods": {
@@ -2097,6 +2337,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -2277,6 +2541,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "mesh_index": {
@@ -2478,6 +2766,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -2637,6 +2949,30 @@
             "minimum": 300,
             "title": "Lease time (s)",
             "type": "integer"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
@@ -2873,6 +3209,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -2996,6 +3356,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -3257,6 +3641,30 @@
             "title": "Local domain",
             "type": "string"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "mode": {
             "description": "recursive: ask the root and authoritative servers; forward: ask the upstream servers",
             "enum": [
@@ -3431,6 +3839,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -3622,6 +4054,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -3869,6 +4325,30 @@
           "log": {
             "title": "Log matches",
             "type": "boolean"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
           },
           "mark": {
             "description": "Used by policy routing",
@@ -4161,6 +4641,30 @@
             "title": "Log prefix",
             "type": "string"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -4315,6 +4819,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "monitor": {
             "description": "Probed to decide whether the gateway is up",
             "format": "ip",
@@ -4458,6 +4986,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -4638,6 +5190,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -4845,6 +5421,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "mode": {
             "description": "ips: inline and what the rules drop is dropped; ids: a copy is inspected and nothing is dropped",
             "enum": [
@@ -5041,6 +5641,30 @@
             "maxLength": 256,
             "title": "License",
             "type": "string"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
@@ -5243,6 +5867,30 @@
             "maxItems": 32,
             "title": "Local networks",
             "type": "array"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
@@ -5460,6 +6108,30 @@
             "title": "License",
             "type": "string"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -5638,6 +6310,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "mtu": {
@@ -5859,6 +6555,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -6005,6 +6725,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "middlewares": {
@@ -6206,6 +6950,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "mode": {
             "description": "kernel balances in the packet filter for high throughput",
             "enum": [
@@ -6397,6 +7165,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -6608,6 +7400,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -6738,6 +7554,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -6891,6 +7731,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -7101,6 +7965,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -7349,6 +8237,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "maxmind_account_id": {
             "maxLength": 64,
             "title": "Account ID",
@@ -7555,6 +8467,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -7740,6 +8676,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -7883,6 +8843,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "mtu": {
@@ -8038,6 +9022,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "mark": {
@@ -8215,6 +9223,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "mark": {
@@ -8396,6 +9428,30 @@
             "type": "string",
             "x-rule": "hostport"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -8536,6 +9592,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -8682,6 +9762,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -8819,6 +9923,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "max_failed": {
@@ -8962,6 +10090,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "metric": {
@@ -9119,6 +10271,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "mode": {
@@ -9314,6 +10490,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -9468,6 +10668,30 @@
             "title": "Location",
             "type": "string"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -9602,6 +10826,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -9752,6 +11000,30 @@
             "maxLength": 128,
             "title": "Location",
             "type": "string"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
           },
           "mesh_endpoint": {
             "description": "host:port; an IPv6 address goes in brackets",
@@ -9906,6 +11178,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -10109,6 +11405,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -10273,6 +11593,30 @@
             "title": "Labels",
             "type": "object"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
             "minLength": 1,
@@ -10407,6 +11751,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "mesh_slot": {
@@ -10568,6 +11936,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -10740,6 +12132,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {
@@ -10952,6 +12368,30 @@
             "title": "Listen port",
             "type": "integer"
           },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
           "mode": {
             "enum": [
               "road_warrior",
@@ -11126,6 +12566,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "mode": {
@@ -11310,6 +12774,30 @@
             },
             "maxProperties": 32,
             "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
             "type": "object"
           },
           "name": {

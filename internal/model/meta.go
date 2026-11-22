@@ -71,6 +71,16 @@ type Meta struct {
 	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty" validate:"max=32,dive,keys,objname,endkeys,max=128" ui:"label=Labels,widget=key-value,group=Meta,order=906"`
 	Scope       Scope             `json:"scope" yaml:"scope" validate:"required,scope" ui:"label=Scope,widget=scope-picker,group=Scope,order=800,help=global or one site or one node"`
 	Overrides   []Override        `json:"overrides,omitempty" yaml:"overrides,omitempty" validate:"dive" ui:"label=Overrides,widget=override-list,group=Scope,order=801"`
+	// MadeWith is the object this one was made with: the main object of a
+	// wizard's result (its NAT rule owns the filter rule that lets the
+	// traffic in), or what generated it. Empty for what people made.
+	MadeWith *OwnerRef `json:"made_with,omitempty" yaml:"made_with,omitempty" validate:"omitempty" ui:"label=Made with,widget=readonly,group=Meta,order=907"`
+}
+
+// OwnerRef names an object of any kind.
+type OwnerRef struct {
+	Kind Kind   `json:"kind" yaml:"kind" validate:"required,max=64" ui:"label=Kind,order=1"`
+	ID   string `json:"id" yaml:"id" validate:"required,uuid4" ui:"label=ID,order=2"`
 }
 
 // GetMeta gives generic code access to the embedded Meta.
