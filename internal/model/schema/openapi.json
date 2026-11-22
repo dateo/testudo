@@ -29839,6 +29839,108 @@
         }
       ]
     },
+    "/api/v1/rulebase": {
+      "get": {
+        "operationId": "rulebase",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "current": {
+                      "type": "boolean"
+                    },
+                    "policies": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "rows": {
+                      "items": {
+                        "properties": {
+                          "action": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          },
+                          "chain": {
+                            "type": "string"
+                          },
+                          "comment": {
+                            "type": "string"
+                          },
+                          "owner": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "part": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "type": "object"
+                          },
+                          "packets": {
+                            "type": "integer"
+                          },
+                          "place": {
+                            "enum": [
+                              "before",
+                              "rule",
+                              "after",
+                              "nat"
+                            ],
+                            "type": "string"
+                          },
+                          "pos": {
+                            "type": "integer"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "chain",
+                          "owner",
+                          "place",
+                          "pos",
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "current",
+                    "policies",
+                    "rows"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Rule base"
+          }
+        },
+        "summary": "Every rule that decides traffic on this node, in the order the kernel evaluates it: the firewall defaults, the filter rules and what other objects add, each with its owner, its place around the filter rules and, when the kernel holds exactly this table, its counter",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/runtime": {
       "get": {
         "operationId": "runtime",

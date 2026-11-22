@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/noahzmr/testudo/internal/confapi"
+	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/identity"
 )
 
@@ -49,7 +50,20 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Issuer:       s.Issuer,
 		Prefs:        prefStore{s.shared},
 		Connections:  s.connections,
-		AuditWrite:   s.Engine.Audit,
+		RuleBase: func() (confapi.RuleBaseInput, error) {
+			text, kernel, current, site, node, err := s.Engine.FirewallLines()
+			if err != nil {
+				return confapi.RuleBaseInput{}, err
+			}
+			in := confapi.RuleBaseInput{Listing: fwrender.ParseListing(text), Current: current, SiteID: site, NodeID: node, Kernel: map[string][]confapi.KernelLine{}}
+			for chain, lines := range kernel {
+				for _, l := range lines {
+					in.Kernel[chain] = append(in.Kernel[chain], confapi.KernelLine{Comment: l.Comment, Packets: l.Packets, Bytes: l.Bytes, Counted: l.HasCounter})
+				}
+			}
+			return in, nil
+		},
+		AuditWrite: s.Engine.Audit,
 		Audit: func(ctx context.Context, limit int) ([]confapi.AuditRow, error) {
 			entries, err := s.Engine.RecentAudit(ctx, limit)
 			rows := make([]confapi.AuditRow, 0, len(entries))

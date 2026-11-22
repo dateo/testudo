@@ -739,6 +739,13 @@ func OpenAPI() ([]byte, error) {
 			"opened_total": map[string]any{"type": "integer"}, "stopped": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
 			"opened": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "checked", "stopped", "opened")),
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"changesets": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "changesets"))})}
+	paths["/api/v1/rulebase"] = map[string]any{"get": op("rulebase", "Every rule that decides traffic on this node, in the order the kernel evaluates it: the firewall defaults, the filter rules and what other objects add, each with its owner, its place around the filter rules and, when the kernel holds exactly this table, its counter",
+		ok("Rule base", obj(map[string]any{"current": map[string]any{"type": "boolean"}, "policies": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
+			"rows": map[string]any{"type": "array", "items": obj(map[string]any{"chain": map[string]any{"type": "string"}, "pos": map[string]any{"type": "integer"},
+				"text": map[string]any{"type": "string"}, "comment": map[string]any{"type": "string"}, "action": map[string]any{"type": "string"},
+				"place":   map[string]any{"type": "string", "enum": []string{"before", "rule", "after", "nat"}},
+				"owner":   obj(map[string]any{"kind": map[string]any{"type": "string"}, "id": map[string]any{"type": "string"}, "name": map[string]any{"type": "string"}, "part": map[string]any{"type": "string"}}, "kind"),
+				"packets": map[string]any{"type": "integer"}, "bytes": map[string]any{"type": "integer"}}, "chain", "pos", "text", "owner", "place")}}, "current", "policies", "rows")), nil)}
 	paths["/api/v1/plan"] = map[string]any{"post": op("plan", "Combined diff and rendered output of several change sets, without committing",
 		map[string]any{"200": resp("Plan", obj(map[string]any{"changes": changes, "rendered": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}}}, "changes", "rendered")),
 			"409": rr("Conflict"), "422": rr("Invalid")}, map[string]any{"requestBody": sets})}

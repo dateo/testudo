@@ -111,6 +111,9 @@ type Server struct {
 	// Runtime, when set, reports what the model's objects are doing in the
 	// running system (counters, alias refresh state). Served at /runtime.
 	Runtime func() map[string]any
+	// RuleBase, when set, reads this node's firewall as the kernel runs it.
+	// Served at /rulebase.
+	RuleBase func() (RuleBaseInput, error)
 	// Keys creates WireGuard key material on the node; nil disables the
 	// key endpoints.
 	Keys KeyMaker
@@ -306,6 +309,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, who(r)) })
 	s.prefRoutes(m)
 	m.HandleFunc("GET /api/v1/events", s.events)
+	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
 	m.HandleFunc("GET /api/v1/runtime", func(w http.ResponseWriter, r *http.Request) {
 		out := map[string]any{}
 		if s.Runtime != nil && who(r).Can("firewall", "read") {
