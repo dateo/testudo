@@ -1,0 +1,47 @@
+package confapi
+
+import (
+	"net/http"
+	"net/netip"
+	"strconv"
+
+	"github.com/noahzmr/testudo/internal/policylookup"
+	"github.com/noahzmr/testudo/internal/services"
+)
+
+// policyLookup answers which filter rule a new connection meets, from the
+// model: ?src=&dst=&port=&proto=&direction=&src_zone=&dst_zone=&site=&node=
+func (s *Server) policyLookup(w http.ResponseWriter, r *http.Request) {
+	if !who(r).Can("firewall", "read") {
+		fail(w, http.StatusForbidden, "forbidden", "needs firewall:read")
+		return
+	}
+	v := r.URL.Query()
+	src, err1 := netip.ParseAddr(v.Get("src"))
+	dst, err2 := netip.ParseAddr(v.Get("dst"))
+	if err1 != nil || err2 != nil {
+		fail(w, http.StatusBadRequest, "invalid", "src and dst are addresses")
+		return
+	}
+	port := 0
+	if p := v.Get("port"); p != "" {
+		n, err := strconv.Atoi(p)
+		if err != nil || n < 1 || n > 65535 {
+			fail(w, http.StatusBadRequest, "invalid", "port is 1 to 65535")
+			return
+		}
+		port = n
+	}
+	res, err := policylookup.Lookup(s.Store.Current(), policylookup.Query{Src: src, Dst: dst, Port: port, Proto: v.Get("proto"),
+		Direction: v.Get("direction"), SrcZone: v.Get("src_zone"), DstZone: v.Get("dst_zone"), SiteID: v.Get("site"), NodeID: v.Get("node")})
+	if err != nil {
+		fail(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+// serviceCatalog lists the built-in service names.
+func (s *Server) serviceCatalog(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, services.Catalog())
+}

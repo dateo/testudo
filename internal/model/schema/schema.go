@@ -545,6 +545,12 @@ func OpenAPI() ([]byte, error) {
 				"summary":   "List the objects that reference this " + info.Title,
 				"responses": map[string]any{"200": rr("UsedBy")}},
 		}
+		paths["/api/v1/"+info.Plural+"/{id}/uses"] = map[string]any{
+			"parameters": []any{pr("id")},
+			"get": map[string]any{"operationId": "uses_" + string(info.Kind), "tags": tag,
+				"summary":   "List the objects this " + info.Title + " references",
+				"responses": map[string]any{"200": rr("UsedBy")}},
+		}
 	}
 	// Operations that are not about one kind.
 	schemas["Change"] = obj(map[string]any{
@@ -634,6 +640,20 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/cluster/snapshot"] = map[string]any{"post": cl("cluster_snapshot", "Write the consensus state to a snapshot now, so that a backup made next holds it")}
 	paths["/api/v1/ha/stonith"] = map[string]any{"post": tagged(op("ha_stonith", "Power this node's HA partner off through its fence device when it does not answer; keepalived asks when the node takes over",
 		map[string]any{"200": resp("What was done", strs("result")), "502": problem("The fence device failed; the message says why.", nil)}), "cluster")}
+	paths["/api/v1/policy-lookup"] = map[string]any{"get": tagged(op("policy_lookup", "Which filter rule a new connection meets first, from the model, with the rules before it that may match and a destination NAT it meets",
+		map[string]any{"200": resp("The answer", map[string]any{"type": "object"}), "400": rr("Not addresses")},
+		map[string]any{"parameters": []any{
+			map[string]any{"name": "src", "in": "query", "required": true, "schema": map[string]any{"type": "string"}},
+			map[string]any{"name": "dst", "in": "query", "required": true, "schema": map[string]any{"type": "string"}},
+			map[string]any{"name": "port", "in": "query", "schema": map[string]any{"type": "integer"}},
+			map[string]any{"name": "proto", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"tcp", "udp", "icmp", "icmpv6", "any"}}},
+			map[string]any{"name": "direction", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"forward", "in", "out"}}},
+			map[string]any{"name": "src_zone", "in": "query", "schema": map[string]any{"type": "string"}},
+			map[string]any{"name": "dst_zone", "in": "query", "schema": map[string]any{"type": "string"}},
+		}}), "firewall")}
+	paths["/api/v1/services/catalog"] = map[string]any{"get": tagged(op("service_catalog", "The built-in service names by protocol and port, read-only",
+		ok("Services", map[string]any{"type": "array", "items": obj(map[string]any{"proto": map[string]any{"type": "string"},
+			"port": map[string]any{"type": "integer"}, "name": map[string]any{"type": "string"}, "encrypted": map[string]any{"type": "boolean"}}, "proto", "port", "name")})), "firewall")}
 	paths["/api/v1/voucher-batches/{id}/codes"] = map[string]any{"get": tagged(op("voucher_codes", "A voucher batch's codes with their first use, for printing; needs access:write",
 		map[string]any{"200": resp("Codes", map[string]any{"type": "array", "items": obj(map[string]any{"code": map[string]any{"type": "string"}, "first_use": map[string]any{"type": "string", "format": "date-time"}}, "code")}),
 			"409": problem("Not available; the message says why.", nil)},

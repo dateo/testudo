@@ -11600,6 +11600,25 @@
         }
       ]
     },
+    "/api/v1/access-grants/{id}/uses": {
+      "get": {
+        "operationId": "uses_access_grant",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Access grant references",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/access-policies": {
       "get": {
         "operationId": "list_access_policy",
@@ -11862,6 +11881,25 @@
           }
         },
         "summary": "List the objects that reference this Access policy",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/access-policies/{id}/uses": {
+      "get": {
+        "operationId": "uses_access_policy",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Access policy references",
         "tags": [
           "access"
         ]
@@ -12144,6 +12182,25 @@
         }
       ]
     },
+    "/api/v1/access-resources/{id}/uses": {
+      "get": {
+        "operationId": "uses_access_resource",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Access resource references",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/aliases": {
       "get": {
         "operationId": "list_alias",
@@ -12406,6 +12463,25 @@
           }
         },
         "summary": "List the objects that reference this Alias",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/aliases/{id}/uses": {
+      "get": {
+        "operationId": "uses_alias",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Alias references",
         "tags": [
           "firewall"
         ]
@@ -12688,6 +12764,25 @@
         }
       ]
     },
+    "/api/v1/api-tokens/{id}/uses": {
+      "get": {
+        "operationId": "uses_api_token",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this API token references",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/app-rules": {
       "get": {
         "operationId": "list_app_rule",
@@ -12950,6 +13045,25 @@
           }
         },
         "summary": "List the objects that reference this Application rule",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/app-rules/{id}/uses": {
+      "get": {
+        "operationId": "uses_app_rule",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Application rule references",
         "tags": [
           "firewall"
         ]
@@ -13450,6 +13564,25 @@
         }
       ]
     },
+    "/api/v1/bgp-neighbors/{id}/uses": {
+      "get": {
+        "operationId": "uses_bgp_neighbor",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this BGP neighbor references",
+        "tags": [
+          "routing"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/bonds": {
       "get": {
         "operationId": "list_bond",
@@ -13712,6 +13845,25 @@
           }
         },
         "summary": "List the objects that reference this Bond",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/bonds/{id}/uses": {
+      "get": {
+        "operationId": "uses_bond",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Bond references",
         "tags": [
           "interfaces"
         ]
@@ -13994,6 +14146,25 @@
         }
       ]
     },
+    "/api/v1/bridges/{id}/uses": {
+      "get": {
+        "operationId": "uses_bridge",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Bridge references",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/captive-portals": {
       "get": {
         "operationId": "list_captive_portal",
@@ -14266,6 +14437,25 @@
         }
       ]
     },
+    "/api/v1/captive-portals/{id}/uses": {
+      "get": {
+        "operationId": "uses_captive_portal",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Captive portal references",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/certificates": {
       "get": {
         "operationId": "list_certificate",
@@ -14528,6 +14718,25 @@
           }
         },
         "summary": "List the objects that reference this Certificate",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/certificates/{id}/uses": {
+      "get": {
+        "operationId": "uses_certificate",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Certificate references",
         "tags": [
           "system"
         ]
@@ -14940,6 +15149,25 @@
           }
         },
         "summary": "List the objects that reference this Cluster node",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/cluster-nodes/{id}/uses": {
+      "get": {
+        "operationId": "uses_cluster_node",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Cluster node references",
         "tags": [
           "cluster"
         ]
@@ -15593,6 +15821,25 @@
         }
       ]
     },
+    "/api/v1/dhcp-relays/{id}/uses": {
+      "get": {
+        "operationId": "uses_dhcp_relay",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this DHCP relay references",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/dhcp-scopes": {
       "get": {
         "operationId": "list_dhcp_scope",
@@ -15855,6 +16102,25 @@
           }
         },
         "summary": "List the objects that reference this DHCP scope",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/dhcp-scopes/{id}/uses": {
+      "get": {
+        "operationId": "uses_dhcp_scope",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this DHCP scope references",
         "tags": [
           "services"
         ]
@@ -16161,6 +16427,25 @@
         }
       ]
     },
+    "/api/v1/dhcpv6-clients/{id}/uses": {
+      "get": {
+        "operationId": "uses_dhcpv6_client",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this DHCPv6 client references",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/dns-records": {
       "get": {
         "operationId": "list_dns_record",
@@ -16433,6 +16718,25 @@
         }
       ]
     },
+    "/api/v1/dns-records/{id}/uses": {
+      "get": {
+        "operationId": "uses_dns_record",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this DNS record references",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/dns-resolvers": {
       "get": {
         "operationId": "list_dns_resolver",
@@ -16695,6 +16999,25 @@
           }
         },
         "summary": "List the objects that reference this DNS resolver",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/dns-resolvers/{id}/uses": {
+      "get": {
+        "operationId": "uses_dns_resolver",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this DNS resolver references",
         "tags": [
           "services"
         ]
@@ -17009,6 +17332,25 @@
           }
         },
         "summary": "List the objects that reference this Fabric",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/fabrics/{id}/uses": {
+      "get": {
+        "operationId": "uses_fabric",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Fabric references",
         "tags": [
           "cluster"
         ]
@@ -17340,6 +17682,25 @@
         }
       ]
     },
+    "/api/v1/fence-devices/{id}/uses": {
+      "get": {
+        "operationId": "uses_fence_device",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Fence device references",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/filter-rules": {
       "get": {
         "operationId": "list_filter_rule",
@@ -17612,6 +17973,25 @@
         }
       ]
     },
+    "/api/v1/filter-rules/{id}/uses": {
+      "get": {
+        "operationId": "uses_filter_rule",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Filter rule references",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/firewall-policies": {
       "get": {
         "operationId": "list_firewall_policy",
@@ -17874,6 +18254,25 @@
           }
         },
         "summary": "List the objects that reference this Firewall policy",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/firewall-policies/{id}/uses": {
+      "get": {
+        "operationId": "uses_firewall_policy",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Firewall policy references",
         "tags": [
           "firewall"
         ]
@@ -18177,6 +18576,25 @@
         }
       ]
     },
+    "/api/v1/gateways/{id}/uses": {
+      "get": {
+        "operationId": "uses_gateway",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Gateway references",
+        "tags": [
+          "routing"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/groups": {
       "get": {
         "operationId": "list_group",
@@ -18449,6 +18867,25 @@
         }
       ]
     },
+    "/api/v1/groups/{id}/uses": {
+      "get": {
+        "operationId": "uses_group",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Group references",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/ha-pairs": {
       "get": {
         "operationId": "list_ha_pair",
@@ -18711,6 +19148,25 @@
           }
         },
         "summary": "List the objects that reference this HA pair",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/ha-pairs/{id}/uses": {
+      "get": {
+        "operationId": "uses_ha_pair",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this HA pair references",
         "tags": [
           "cluster"
         ]
@@ -19219,6 +19675,25 @@
         }
       ]
     },
+    "/api/v1/intel-sources/{id}/uses": {
+      "get": {
+        "operationId": "uses_intel_source",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Intelligence source references",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/intel/catalog": {
       "get": {
         "operationId": "intel_catalog",
@@ -19571,6 +20046,25 @@
         }
       ]
     },
+    "/api/v1/interfaces/{id}/uses": {
+      "get": {
+        "operationId": "uses_interface",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Interface references",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/ips-policies": {
       "get": {
         "operationId": "list_ips_policy",
@@ -19833,6 +20327,25 @@
           }
         },
         "summary": "List the objects that reference this Intrusion prevention",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/ips-policies/{id}/uses": {
+      "get": {
+        "operationId": "uses_ips_policy",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Intrusion prevention references",
         "tags": [
           "firewall"
         ]
@@ -20115,6 +20628,25 @@
         }
       ]
     },
+    "/api/v1/ips-rule-sources/{id}/uses": {
+      "get": {
+        "operationId": "uses_ips_rule_source",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this IPS rule source references",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/ipsec-tunnels": {
       "get": {
         "operationId": "list_ipsec_tunnel",
@@ -20377,6 +20909,25 @@
           }
         },
         "summary": "List the objects that reference this IPsec tunnel",
+        "tags": [
+          "vpn"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/ipsec-tunnels/{id}/uses": {
+      "get": {
+        "operationId": "uses_ipsec_tunnel",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this IPsec tunnel references",
         "tags": [
           "vpn"
         ]
@@ -20659,6 +21210,25 @@
         }
       ]
     },
+    "/api/v1/lb-backend-pools/{id}/uses": {
+      "get": {
+        "operationId": "uses_lb_backend_pool",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Backend pool references",
+        "tags": [
+          "loadbalancer"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/lb-routers": {
       "get": {
         "operationId": "list_lb_router",
@@ -20931,6 +21501,25 @@
         }
       ]
     },
+    "/api/v1/lb-routers/{id}/uses": {
+      "get": {
+        "operationId": "uses_lb_router",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Router references",
+        "tags": [
+          "loadbalancer"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/lb-services": {
       "get": {
         "operationId": "list_lb_service",
@@ -21193,6 +21782,25 @@
           }
         },
         "summary": "List the objects that reference this Load balancer service",
+        "tags": [
+          "loadbalancer"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/lb-services/{id}/uses": {
+      "get": {
+        "operationId": "uses_lb_service",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Load balancer service references",
         "tags": [
           "loadbalancer"
         ]
@@ -21518,6 +22126,25 @@
         }
       ]
     },
+    "/api/v1/ldap-directories/{id}/uses": {
+      "get": {
+        "operationId": "uses_ldap_directory",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this LDAP directory references",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/log-exports": {
       "get": {
         "operationId": "list_log_export",
@@ -21780,6 +22407,25 @@
           }
         },
         "summary": "List the objects that reference this Log export",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/log-exports/{id}/uses": {
+      "get": {
+        "operationId": "uses_log_export",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Log export references",
         "tags": [
           "system"
         ]
@@ -22062,6 +22708,25 @@
         }
       ]
     },
+    "/api/v1/middlewares/{id}/uses": {
+      "get": {
+        "operationId": "uses_middleware",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Middleware references",
+        "tags": [
+          "loadbalancer"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/nat-rules": {
       "get": {
         "operationId": "list_nat_rule",
@@ -22324,6 +22989,25 @@
           }
         },
         "summary": "List the objects that reference this NAT rule",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/nat-rules/{id}/uses": {
+      "get": {
+        "operationId": "uses_nat_rule",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this NAT rule references",
         "tags": [
           "firewall"
         ]
@@ -22606,6 +23290,25 @@
         }
       ]
     },
+    "/api/v1/node-settings/{id}/uses": {
+      "get": {
+        "operationId": "uses_node_settings",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Node settings references",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/ntp-services": {
       "get": {
         "operationId": "list_ntp_service",
@@ -22878,6 +23581,25 @@
         }
       ]
     },
+    "/api/v1/ntp-services/{id}/uses": {
+      "get": {
+        "operationId": "uses_ntp_service",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this NTP service references",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/oidc-providers": {
       "get": {
         "operationId": "list_oidc_provider",
@@ -23140,6 +23862,25 @@
           }
         },
         "summary": "List the objects that reference this OIDC provider",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/oidc-providers/{id}/uses": {
+      "get": {
+        "operationId": "uses_oidc_provider",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this OIDC provider references",
         "tags": [
           "system"
         ]
@@ -23468,6 +24209,25 @@
         }
       ]
     },
+    "/api/v1/ospf-areas/{id}/uses": {
+      "get": {
+        "operationId": "uses_ospf_area",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this OSPF area references",
+        "tags": [
+          "routing"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/path-policies": {
       "get": {
         "operationId": "list_path_policy",
@@ -23740,6 +24500,25 @@
         }
       ]
     },
+    "/api/v1/path-policies/{id}/uses": {
+      "get": {
+        "operationId": "uses_path_policy",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Path policy references",
+        "tags": [
+          "routing"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/pki/ca": {
       "get": {
         "operationId": "pki_ca",
@@ -23970,6 +24749,95 @@
         "summary": "Combined diff and rendered output of several change sets, without committing",
         "tags": [
           "changes"
+        ]
+      }
+    },
+    "/api/v1/policy-lookup": {
+      "get": {
+        "operationId": "policy_lookup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "src",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dst",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "port",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "proto",
+            "schema": {
+              "enum": [
+                "tcp",
+                "udp",
+                "icmp",
+                "icmpv6",
+                "any"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "schema": {
+              "enum": [
+                "forward",
+                "in",
+                "out"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "src_zone",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dst_zone",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The answer"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not addresses"
+          }
+        },
+        "summary": "Which filter rule a new connection meets first, from the model, with the rules before it that may match and a destination NAT it meets",
+        "tags": [
+          "firewall"
         ]
       }
     },
@@ -24235,6 +25103,25 @@
           }
         },
         "summary": "List the objects that reference this Policy route",
+        "tags": [
+          "routing"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/policy-routes/{id}/uses": {
+      "get": {
+        "operationId": "uses_policy_route",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Policy route references",
         "tags": [
           "routing"
         ]
@@ -24517,6 +25404,25 @@
         }
       ]
     },
+    "/api/v1/pppoe/{id}/uses": {
+      "get": {
+        "operationId": "uses_pppoe",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this PPPoE link references",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/radius-accounting": {
       "get": {
         "operationId": "list_radius_accounting",
@@ -24779,6 +25685,25 @@
           }
         },
         "summary": "List the objects that reference this RADIUS accounting",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/radius-accounting/{id}/uses": {
+      "get": {
+        "operationId": "uses_radius_accounting",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this RADIUS accounting references",
         "tags": [
           "system"
         ]
@@ -25061,6 +25986,25 @@
         }
       ]
     },
+    "/api/v1/radius-servers/{id}/uses": {
+      "get": {
+        "operationId": "uses_radius_server",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this RADIUS server references",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/roles": {
       "get": {
         "operationId": "list_role",
@@ -25323,6 +26267,25 @@
           }
         },
         "summary": "List the objects that reference this Role",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/roles/{id}/uses": {
+      "get": {
+        "operationId": "uses_role",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Role references",
         "tags": [
           "system"
         ]
@@ -25605,6 +26568,25 @@
         }
       ]
     },
+    "/api/v1/rollout-policies/{id}/uses": {
+      "get": {
+        "operationId": "uses_rollout_policy",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Rollout policy references",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/router-adverts": {
       "get": {
         "operationId": "list_router_advert",
@@ -25877,6 +26859,25 @@
         }
       ]
     },
+    "/api/v1/router-adverts/{id}/uses": {
+      "get": {
+        "operationId": "uses_router_advert",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Router advertisement references",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/routes": {
       "get": {
         "operationId": "list_route",
@@ -26139,6 +27140,25 @@
           }
         },
         "summary": "List the objects that reference this Static route",
+        "tags": [
+          "routing"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/routes/{id}/uses": {
+      "get": {
+        "operationId": "uses_route",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Static route references",
         "tags": [
           "routing"
         ]
@@ -26442,6 +27462,25 @@
         }
       ]
     },
+    "/api/v1/saml-providers/{id}/uses": {
+      "get": {
+        "operationId": "uses_saml_provider",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this SAML identity provider references",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/schema/openapi.json": {
       "get": {
         "operationId": "schema_openapi",
@@ -26481,6 +27520,49 @@
         "summary": "Form descriptions for every kind",
         "tags": [
           "changes"
+        ]
+      }
+    },
+    "/api/v1/services/catalog": {
+      "get": {
+        "operationId": "service_catalog",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "encrypted": {
+                        "type": "boolean"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "port": {
+                        "type": "integer"
+                      },
+                      "proto": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "port",
+                      "proto"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Services"
+          }
+        },
+        "summary": "The built-in service names by protocol and port, read-only",
+        "tags": [
+          "firewall"
         ]
       }
     },
@@ -26746,6 +27828,25 @@
           }
         },
         "summary": "List the objects that reference this Site",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/sites/{id}/uses": {
+      "get": {
+        "operationId": "uses_site",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Site references",
         "tags": [
           "cluster"
         ]
@@ -27028,6 +28129,25 @@
         }
       ]
     },
+    "/api/v1/snmp-agents/{id}/uses": {
+      "get": {
+        "operationId": "uses_snmp_agent",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this SNMP agent references",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/snmp-users": {
       "get": {
         "operationId": "list_snmp_user",
@@ -27300,6 +28420,25 @@
         }
       ]
     },
+    "/api/v1/snmp-users/{id}/uses": {
+      "get": {
+        "operationId": "uses_snmp_user",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this SNMP user references",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/tacacs-servers": {
       "get": {
         "operationId": "list_tacacs_server",
@@ -27562,6 +28701,25 @@
           }
         },
         "summary": "List the objects that reference this TACACS+ server",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/tacacs-servers/{id}/uses": {
+      "get": {
+        "operationId": "uses_tacacs_server",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this TACACS+ server references",
         "tags": [
           "system"
         ]
@@ -28044,6 +29202,25 @@
         }
       ]
     },
+    "/api/v1/users/{id}/uses": {
+      "get": {
+        "operationId": "uses_user",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this User references",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/vlans": {
       "get": {
         "operationId": "list_vlan",
@@ -28306,6 +29483,25 @@
           }
         },
         "summary": "List the objects that reference this VLAN",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/vlans/{id}/uses": {
+      "get": {
+        "operationId": "uses_vlan",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this VLAN references",
         "tags": [
           "interfaces"
         ]
@@ -28644,6 +29840,25 @@
         }
       ]
     },
+    "/api/v1/voucher-batches/{id}/uses": {
+      "get": {
+        "operationId": "uses_voucher_batch",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Guest vouchers references",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/vrfs": {
       "get": {
         "operationId": "list_vrf",
@@ -28906,6 +30121,25 @@
           }
         },
         "summary": "List the objects that reference this VRF",
+        "tags": [
+          "routing"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/vrfs/{id}/uses": {
+      "get": {
+        "operationId": "uses_vrf",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this VRF references",
         "tags": [
           "routing"
         ]
@@ -29233,6 +30467,25 @@
         }
       ]
     },
+    "/api/v1/wg-peers/{id}/uses": {
+      "get": {
+        "operationId": "uses_wg_peer",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this WireGuard peer references",
+        "tags": [
+          "vpn"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/wg-tunnels": {
       "get": {
         "operationId": "list_wg_tunnel",
@@ -29495,6 +30748,25 @@
           }
         },
         "summary": "List the objects that reference this WireGuard tunnel",
+        "tags": [
+          "vpn"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/wg-tunnels/{id}/uses": {
+      "get": {
+        "operationId": "uses_wg_tunnel",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this WireGuard tunnel references",
         "tags": [
           "vpn"
         ]
@@ -29912,6 +31184,25 @@
         }
       ]
     },
+    "/api/v1/xdp-filters/{id}/uses": {
+      "get": {
+        "operationId": "uses_xdp_filter",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Early drop references",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/zones": {
       "get": {
         "operationId": "list_zone",
@@ -30174,6 +31465,25 @@
           }
         },
         "summary": "List the objects that reference this Zone",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/zones/{id}/uses": {
+      "get": {
+        "operationId": "uses_zone",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Zone references",
         "tags": [
           "firewall"
         ]

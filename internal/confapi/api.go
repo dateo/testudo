@@ -317,6 +317,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/lb/firewall-hints", s.lbFirewallHints)
 	m.HandleFunc("GET /api/v1/intel/catalog", s.intelCatalog)
 	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
+	m.HandleFunc("GET /api/v1/policy-lookup", s.policyLookup)
+	m.HandleFunc("GET /api/v1/services/catalog", s.serviceCatalog)
 	m.HandleFunc("POST /api/v1/oidc/client-secret", s.oidcClientSecret)
 	m.HandleFunc("POST /api/v1/tokens", s.createToken)
 	m.HandleFunc("GET /api/v1/audit", s.audit)
@@ -360,6 +362,7 @@ func (s *Server) routes() {
 	m.HandleFunc("PUT /api/v1/{plural}/{id}", s.kind(s.update, "write"))
 	m.HandleFunc("DELETE /api/v1/{plural}/{id}", s.kind(s.remove, "write"))
 	m.HandleFunc("GET /api/v1/{plural}/{id}/used-by", s.kind(s.usedBy, "read"))
+	m.HandleFunc("GET /api/v1/{plural}/{id}/uses", s.kind(s.uses, "read"))
 	m.HandleFunc("GET /api/v1/{plural}/{id}/effective", s.kind(s.effective, "read"))
 	s.mux, s.patterns = m.ServeMux, m.patterns
 }
@@ -512,6 +515,24 @@ func (s *Server) usedBy(w http.ResponseWriter, r *http.Request, info model.KindI
 		uses = []confstore.Use{}
 	}
 	writeJSON(w, http.StatusOK, uses)
+}
+
+// uses lists the objects this one references.
+func (s *Server) uses(w http.ResponseWriter, r *http.Request, info model.KindInfo) {
+	e, ok := s.readable(w, r, info)
+	if !ok {
+		return
+	}
+	st := s.Store.Current()
+	out := []confstore.Use{}
+	for _, ref := range model.Refs(e) {
+		u := confstore.Use{Kind: ref.Target, ID: ref.ID, Field: ref.Field}
+		if t, ok := st.Get(ref.Target, ref.ID); ok {
+			u.Name = t.GetMeta().Name
+		}
+		out = append(out, u)
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // effective returns the object as one node sees it and where each
