@@ -236,6 +236,7 @@ function show(field, v) {
 }
 
 async function listView(form) {
+  if (form.kind === 'filter_rule' && typeof ruleTable === 'function') return ruleTable(form);
   const main = $('#cfg-main');
   const g = gen;
   const cols = form.fields.filter(f => !f.group?.match(/^(Meta|Scope)$/) && f.name !== 'description').slice(0, 5);

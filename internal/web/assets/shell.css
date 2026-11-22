@@ -154,3 +154,26 @@
   .ctx-search { min-width: 0; width: 32px; padding: 0; justify-content: center; }
   .ctx-search .ctx-search-label, .ctx-search kbd { display: none; }
 }
+
+/* ---- the rule table ---- */
+.rule-table .rule-group th { text-align: left; padding-top: var(--sp-4); color: var(--fg-muted); font-weight: 600; border-bottom: 1px solid var(--border-strong); }
+.rule-table .rule-row.off td { opacity: .5; }
+.rule-table .rule-row.hit td { background: var(--tint-brand); }
+.rule-table .rule-row.dragging { opacity: .4; }
+.rule-table .rule-row.drop-target td { box-shadow: inset 0 2px 0 var(--brand); }
+.rule-table .grip { cursor: grab; color: var(--fg-faint); width: 1.5em; }
+.rule-table .num { text-align: right; }
+.rule-table .rule-spark { color: var(--brand); letter-spacing: -1px; background: none; }
+.rule-table td { vertical-align: top; }
+.rule-table td .pill { margin: 0 4px 4px 0; }
+.act { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.act-accept { background: var(--tint-green); color: var(--accent); }
+.act-drop, .act-reject { background: var(--tint-red); color: var(--accent-red); }
+.flag { display: inline-block; margin: 0 4px 4px 0; font-size: var(--fs-xs); color: var(--fg-dim); }
+.flag.warn { color: var(--accent-yellow); }
+.lookup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0; padding: var(--sp-3);
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); }
+#cfg-main .lookup input, #cfg-main .lookup select { display: inline-block; width: auto; flex: 0 1 auto; height: 30px; margin: 0; }
+#cfg-main .lookup input[aria-label="Destination port"] { width: 6em; }
+.lookup-out { flex-basis: 100%; }
+.lookup-out p { margin: var(--sp-1) 0; }
