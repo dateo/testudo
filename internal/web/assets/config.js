@@ -238,7 +238,11 @@ async function listView(form) {
       if (!o.enabled) return 'disabled';
       if (!st) return 'not running';
       const on = (o.interfaces || []).map(i => st.interfaces?.[i] ? `${i} (${st.interfaces[i]})` : `${i} (not attached)`);
-      return `${on.join(', ')} · ${st.networks.toLocaleString()} networks · ${st.dropped.toLocaleString()} dropped`;
+      const why = Object.entries(st.drops || {}).filter(([, n]) => n).map(([k, n]) => `${n.toLocaleString()} ${{ lists: 'listed', ports: 'by port', syn: 'over the rate' }[k] || k}`);
+      const what = [`${st.networks.toLocaleString()} networks`];
+      if (st.ports) what.push(`${st.ports.toLocaleString()} ports`);
+      if (st.syn_rate) what.push(`${st.syn_rate.toLocaleString()} SYN/s a source`);
+      return `${on.join(', ')} · ${what.join(' · ')} · ${st.dropped.toLocaleString()} dropped${why.length ? ' (' + why.join(', ') + ')' : ''}`;
     }
     if (form.kind === 'ips_rule_source') {
       const st = (rt.data?.ips_rules || []).find(x => x.id === o.id);
