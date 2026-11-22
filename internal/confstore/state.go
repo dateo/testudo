@@ -399,9 +399,13 @@ func (s *State) prepare(index int64, actor string, now time.Time, ops []Op) (*St
 	var problems []Problem
 	for _, e := range touched {
 		for _, r := range model.Refs(e) {
-			if next.peek(r.Target, r.ID) == nil {
+			if next.Target(r) == "" {
+				what := string(r.Target)
+				if what == "" {
+					what = strings.Join(kindNames(r.Kinds), " or ")
+				}
 				problems = append(problems, Problem{Kind: e.Kind(), ID: e.GetMeta().ID, Name: e.GetMeta().Name,
-					Field: r.Field, Message: fmt.Sprintf("references %s %s, which does not exist", r.Target, r.ID)})
+					Field: r.Field, Message: fmt.Sprintf("references %s %s, which does not exist", what, r.ID)})
 			}
 		}
 	}
@@ -526,3 +530,11 @@ func (c Change) Masked() Change {
 
 // NewID returns a fresh object identifier.
 func NewID() string { return uuid.NewString() }
+
+func kindNames(ks []model.Kind) []string {
+	out := make([]string, 0, len(ks))
+	for _, k := range ks {
+		out = append(out, string(k))
+	}
+	return out
+}

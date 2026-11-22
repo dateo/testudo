@@ -66,3 +66,17 @@ func RoleOfTag(ui string) string {
 	}
 	return ""
 }
+
+// KindsOfTag reads ref=a|b from a ui tag.
+func KindsOfTag(ui string) []Kind {
+	for _, part := range strings.Split(ui, ",") {
+		if k, v, ok := strings.Cut(part, "="); ok && k == "ref" {
+			var out []Kind
+			for _, x := range strings.Split(v, "|") {
+				out = append(out, Kind(x))
+			}
+			return out
+		}
+	}
+	return nil
+}

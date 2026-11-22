@@ -306,6 +306,13 @@ func build(t reflect.Type) (map[string]any, []Field, error) {
 		if ui.Widget == "readonly" {
 			s["readOnly"] = true
 		}
+		// A reference to one of several kinds names them in its tag.
+		if s["x-ref"] == "" {
+			s["x-ref"] = ui.Ref
+		}
+		if it, ok := s["items"].(map[string]any); ok && it["x-ref"] == "" {
+			it["x-ref"] = ui.Ref
+		}
 		fld.Name, fld.Label, fld.Widget, fld.Ref, fld.Role = name, ui.Label, ui.Widget, ui.Ref, ui.Role
 		if ui.Role != "" {
 			s["x-role"] = ui.Role

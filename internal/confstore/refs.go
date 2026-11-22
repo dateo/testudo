@@ -114,7 +114,11 @@ func (s *State) neighbours(e model.Entity, direction string) []Reference {
 	}
 	if direction == "uses" {
 		for _, r := range model.Refs(e) {
-			out = append(out, Reference{Use: Use{Kind: r.Target, ID: r.ID, Name: name(r.Target, r.ID), Field: r.Field, Role: r.Role}, How: Direct})
+			k := s.Target(r)
+			if k == "" {
+				k = r.Target // dangling: still say what it should be
+			}
+			out = append(out, Reference{Use: Use{Kind: k, ID: r.ID, Name: name(k, r.ID), Field: r.Field, Role: r.Role}, How: Direct})
 		}
 		if w := m.MadeWith; w != nil {
 			out = append(out, Reference{Use: Use{Kind: w.Kind, ID: w.ID, Name: name(w.Kind, w.ID), Field: "made_with"}, How: Generated})
@@ -512,4 +516,22 @@ func (s *Store) TypeInterfaceNames(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	return len(ops), nil
+}
+
+// Target is the kind of the object a reference points at: its own for a
+// typed one, for an ObjRef the first of its kinds that has an object with
+// its ID; empty when the object does not exist.
+func (s *State) Target(r model.RefUse) model.Kind {
+	if r.Target != "" {
+		if s.peek(r.Target, r.ID) == nil {
+			return ""
+		}
+		return r.Target
+	}
+	for _, k := range r.Kinds {
+		if s.peek(k, r.ID) != nil {
+			return k
+		}
+	}
+	return ""
 }

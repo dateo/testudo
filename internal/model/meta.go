@@ -109,6 +109,37 @@ func (r Ref[T]) TargetKind() Kind { var z T; return z.Kind() }
 func (r Ref[T]) TargetID() string { return r.ID }
 func (r Ref[T]) IsZero() bool     { return r.ID == "" }
 
+// ObjRef refers to an object of one of several kinds by its UUID, which is
+// unique across kinds; the field's ui tag lists the kinds it accepts
+// (ref=host|host_group|alias). Stored like Ref, as the bare UUID, so a
+// field that took one kind can take more without a migration.
+type ObjRef struct{ ID string }
+
+func (r ObjRef) TargetKind() Kind             { return "" }
+func (r ObjRef) TargetID() string             { return r.ID }
+func (r ObjRef) IsZero() bool                 { return r.ID == "" }
+func (r ObjRef) MarshalJSON() ([]byte, error) { return json.Marshal(r.ID) }
+func (r *ObjRef) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		r.ID = ""
+		return nil
+	}
+	return json.Unmarshal(b, &r.ID)
+}
+func (r ObjRef) MarshalYAML() (any, error) { return r.ID, nil }
+func (r *ObjRef) UnmarshalYAML(unmarshal func(any) error) error {
+	return unmarshal(&r.ID)
+}
+
+// ObjIDs lists the IDs of references.
+func ObjIDs(refs []ObjRef) []string {
+	out := make([]string, 0, len(refs))
+	for _, r := range refs {
+		out = append(out, r.ID)
+	}
+	return out
+}
+
 // IfaceNames are interface references that hold device names, as
 // configurations written before interfaces were referenced by id hold
 // them (confstore.State.Device reads them as the device).

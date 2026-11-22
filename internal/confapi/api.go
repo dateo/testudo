@@ -584,8 +584,12 @@ func (s *Server) uses(w http.ResponseWriter, r *http.Request, info model.KindInf
 	st := s.Store.Current()
 	out := []confstore.Use{}
 	for _, ref := range model.Refs(e) {
-		u := confstore.Use{Kind: ref.Target, ID: ref.ID, Field: ref.Field}
-		if t, ok := st.Get(ref.Target, ref.ID); ok {
+		k := st.Target(ref)
+		if k == "" {
+			k = ref.Target
+		}
+		u := confstore.Use{Kind: k, ID: ref.ID, Field: ref.Field, Role: ref.Role}
+		if t, ok := st.Get(k, ref.ID); ok {
 			u.Name = t.GetMeta().Name
 		}
 		out = append(out, u)

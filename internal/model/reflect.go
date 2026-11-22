@@ -15,6 +15,9 @@ type RefUse struct {
 	ID     string
 	// Role is what the reference means (RefRoles).
 	Role string
+	// Kinds are the kinds an ObjRef may point at; Target is empty then and
+	// the store finds the kind by the ID.
+	Kinds []Kind
 }
 
 var anyRefType = reflect.TypeOf((*AnyRef)(nil)).Elem()
@@ -23,7 +26,7 @@ var anyRefType = reflect.TypeOf((*AnyRef)(nil)).Elem()
 // included: a site- or node-scoped object depends on that site or node.
 func Refs(e Entity) []RefUse {
 	var out []RefUse
-	walkRefs(reflect.ValueOf(e).Elem(), "", "", &out)
+	walkRefs(reflect.ValueOf(e).Elem(), "", "", nil, &out)
 	m := e.GetMeta()
 	scopes := []struct {
 		path string
@@ -46,22 +49,26 @@ func Refs(e Entity) []RefUse {
 	return out
 }
 
-func walkRefs(v reflect.Value, path, role string, out *[]RefUse) {
+func walkRefs(v reflect.Value, path, role string, kinds []Kind, out *[]RefUse) {
 	if v.Type().Implements(anyRefType) {
 		r := v.Interface().(AnyRef)
 		if r.TargetID() != "" {
-			*out = append(*out, RefUse{Field: path, Target: r.TargetKind(), ID: r.TargetID(), Role: role})
+			u := RefUse{Field: path, Target: r.TargetKind(), ID: r.TargetID(), Role: role}
+			if u.Target == "" {
+				u.Kinds = kinds
+			}
+			*out = append(*out, u)
 		}
 		return
 	}
 	switch v.Kind() {
 	case reflect.Pointer:
 		if !v.IsNil() {
-			walkRefs(v.Elem(), path, role, out)
+			walkRefs(v.Elem(), path, role, kinds, out)
 		}
 	case reflect.Slice:
 		for i := 0; i < v.Len(); i++ {
-			walkRefs(v.Index(i), fmt.Sprintf("%s[%d]", path, i), role, out)
+			walkRefs(v.Index(i), fmt.Sprintf("%s[%d]", path, i), role, kinds, out)
 		}
 	case reflect.Struct:
 		t := v.Type()
@@ -78,7 +85,7 @@ func walkRefs(v reflect.Value, path, role string, out *[]RefUse) {
 				}
 				p += name
 			}
-			walkRefs(v.Field(i), p, RoleOfTag(f.Tag.Get("ui")), out)
+			walkRefs(v.Field(i), p, RoleOfTag(f.Tag.Get("ui")), KindsOfTag(f.Tag.Get("ui")), out)
 		}
 	}
 }

@@ -104,10 +104,16 @@ func lintStruct(t *testing.T, st reflect.Type, top bool) {
 		}
 		if ft.Implements(anyRefType) {
 			target := reflect.Zero(ft).Interface().(AnyRef).TargetKind()
-			if _, ok := Lookup(string(target)); !ok {
-				t.Errorf("%s: references unregistered kind %q", where, target)
+			targets := []Kind{target}
+			if target == "" {
+				targets = KindsOfTag(ui) // an ObjRef names its kinds
 			}
-			if !strings.Contains(ui, "ref="+string(target)) || !strings.Contains(ui, "widget=ref-picker") {
+			for _, k := range targets {
+				if _, ok := Lookup(string(k)); !ok {
+					t.Errorf("%s: references unregistered kind %q", where, k)
+				}
+			}
+			if target != "" && !strings.Contains(ui, "ref="+string(target)) || !strings.Contains(ui, "widget=ref-picker") {
 				t.Errorf("%s: ui tag must carry widget=ref-picker and ref=%s", where, target)
 			}
 			if role := RoleOfTag(ui); role == "" {
