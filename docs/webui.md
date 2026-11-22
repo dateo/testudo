@@ -144,17 +144,50 @@ Each step validates on its own and proposes existing objects; the summary
 lists every object to be made with its references and the difference; the
 result is one change, committed and confirmed as one.
 
+## Tables
+
+Every list is one table (`table.js`, [ADR 0006](adr/0006-console-tables-and-rendering.md)):
+object lists, live views, history, logs, leases, peers.
+
+* **Toolbar**: filter with chips, quick filters with counts, the count,
+  the live state and Pause, Columns, Export, the primary action at the
+  end. With rows selected, a bulk bar takes its place (several deletions
+  are one change, through a change set).
+* **Filter terms**: free text, `field:value`, `-field:value` to exclude,
+  `a,b` for any of, `"two words"`; addresses match by containment
+  (`src:10.1.0.0/16`), ports by range (`port:1000-2000`), numbers and
+  durations by comparison (`hits:>1000`, `age:<5m`), `used:0` finds
+  unused objects. A click on a value offers filter to this, exclude
+  this, copy.
+* **The address** holds the terms, the sort (`sort=-hits,name`, shift-
+  click for a second key) and the open row; the user's preferences hold
+  columns and their order (`/api/v1/preferences`, server-side).
+* **Rows are links**; ↑↓ move, Enter opens, Space selects, `/` filters.
+  An object opens beside its list, which keeps its scroll; back closes
+  it.
+* **Live tables** update rows in place by key; while the pointer is in
+  them, a row is selected or text is selected, rows hold still (values
+  still change) and new rows wait behind a button; Pause stops all.
+  Long lists keep only the rows in view in the page.
+* **Cells**: units and tabular figures, addresses in mono with Copy,
+  long values cut in the middle with the whole on hover, times as "4 min
+  ago" with the absolute time and zone on hover.
+
 ## The dashboard
 
-```text
-┌ Network quality  A  ─────────────┐ ┌ Throughput ┐ ┌ Drops ┐ ┌ Sessions ┐
-│ latency · loss · DNS · WireGuard │ │ ▁▂▃▅▇ 1.2G │ │ 31/s  │ │ 12,409   │
-└──────────────────────────────────┘ └────────────┘ └───────┘ └──────────┘
-┌ Tunnels 4/4 ┐ ┌ HA active ┐ ┌ Certificates: 1 expires in 9 d ┐ ┌ Conntrack 7% ┐
-```
+1. **Attention**: only what is not fine, the worst and longest-standing
+   first, each with where and since, and one action; one quiet line when
+   all checks are fine.
+2. **Over time**: throughput, drops, the connection table and the
+   probes' latency over 15 min, 1 h, 24 h or 7 days; one cursor across
+   them, a dashed baseline (a day or a week before), a mark per
+   committed change naming who changed what.
+3. **Most active**: talkers, blocked sources, rules by hits, each row
+   opening its list filtered.
+4. Network quality, tiles, the probes and DNS.
 
-Every tile opens the page behind it; tiles can be hidden and ordered, per
-user.
+Layouts by role (network operations, security, overview) choose what
+shows; the choice, the range and the tiles' order are kept per user.
 
 ## What is built
 
@@ -165,13 +198,16 @@ user.
 | Rule table | `rules.js` | rules by direction and zone pair, in order, with source, destination, service, action, log, hits and a sparkline of recent hits; rules that never matched, disabled ones and ones behind a broader rule are flagged; the destination NAT that leads to a rule is shown; rows are dragged to reorder (one change that numbers the direction's rules ten apart); the policy lookup points at the rule a connection meets |
 | Topology | `topology.js` | sites, nodes, zones, interfaces and tunnels with Cytoscape; this node's links carry their throughput and turn red on errors; filter by site; a click opens the object |
 | Wizards | `wizards.js` | a port forward (NAT and filter rule, the sources from existing aliases or networks) and a new network segment (VLAN, zone, interface, DHCP, the way out), each step checked, the summary with the plan, applied as one change |
-| Dashboard | `dashboard.js` | tiles of the pending change, the cluster, tunnels, certificates and the connection table that open their page; every tile can be hidden and moved, per user |
+| Table | `table.js`, `table.css` | the one table of every list (see Tables) |
+| Dashboard | `dashboard.js`, `charts.js` | attention strip, charts with baselines and change marks, top lists, layouts by role, tiles per user |
 | Integrations | `config.js` | a card per integration: state, last transfer, last error, where its data goes, where to configure it |
 | Service catalogue | `config.js` | the built-in service names, read-only |
 
 API the console added: `GET /api/v1/{kind}/{id}/uses`, `GET
 /api/v1/history?kind=&id=`, `GET /api/v1/policy-lookup`, `GET
-/api/v1/services/catalog`.
+/api/v1/services/catalog`, `GET/PUT/DELETE /api/v1/preferences/{key}`
+(per user), `GET /api/v1/{kind}?with=used_by`, and `GET /api/series`
+(the node's figures over time, recorded every 30 s and kept 15 days).
 
 ## Where each page applies which law
 
@@ -194,17 +230,52 @@ API the console added: `GET /api/v1/{kind}/{id}/uses`, `GET
 
 * Custom services and service groups as model kinds (the catalogue is
   built in today).
-* Virtualised tables for lists of tens of thousands of objects.
+* Server-side filter, sort and paging for kinds and logs larger than the
+  browser should hold (the token grammar is ready for `?q=`).
+* A new rule drafted as a row at its place in the rule table, zones
+  before direction in the rule form, a change preview of affected
+  connections (concept §4).
+* Row actions of live tables beyond filter and open: capture this
+  five-tuple, add to an alias, block.
 * Wizards for publishing a service, egress, load balancing, site-to-site
-  and remote-access VPN, and threat protection.
-* A heatmap of rule hits and one time cursor shared by the charts and the
-  replay.
+  and remote-access VPN, and threat protection; a heatmap of rule hits;
+  the charts' cursor shared with Replay.
+
+## Glossary
+
+One word for one thing, in the console and the docs; a test
+(`jstest/glossary.test.cjs`) fails on the words in the right column.
+
+| Term | Means | Not |
+| --- | --- | --- |
+| rule | a filter rule: match and action | policy rule, ACL |
+| NAT rule | a translation | port mapping |
+| policy | the firewall policy object: default actions and logging | ruleset |
+| object | anything of the model with an id | item, entity |
+| alias | a named set of addresses, networks or ports | group, set |
+| zone | a named set of interfaces with a default action | segment |
+| change | one write to the model | edit, update |
+| change set | changes prepared together, applied as one | draft, staging |
+| apply | make changes live, with the countdown | save, commit, deploy |
+| confirm | keep live changes | accept, approve |
+| roll back | undo live changes | revert, undo |
+| connection | an entry of the connection table | session, state |
+| flow | observed traffic between two ends | connection |
+| session | a signed-in user or a brokered access | connection |
+| node | one Testudo host | device, box, appliance |
 
 ## Tests
 
 * Go tests for every endpoint the console uses (`internal/confapi`).
+* `go test ./internal/web` runs the scripts' unit tests with Node
+  (`internal/web/jstest`): filter terms, address and port matching, the
+  view state in the address, formatting; no table rows written as HTML;
+  the glossary.
 * `scripts/ui-smoke.mjs`: a Playwright walk over the main paths
   (navigation, search, an object's detail and its references, the rule
-  table and the lookup, a wizard to its summary) in light and dark, with
-  screenshots; run it against a console with `npx playwright` (see the
-  file).
+  table and the lookup, a wizard to its summary) in light and dark; an
+  object list by keyboard only (filter, open beside the list, back,
+  reload); a live table under 50 updates a second keeping scroll,
+  selection and selected text.
+* `scripts/ui-shots.mjs`: every page in light and dark, for reviews
+  (`docs/webui-audit.md`).
