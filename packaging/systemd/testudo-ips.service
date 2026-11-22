@@ -1,0 +1,29 @@
+# Suricata for Testudo's IPS, started and stopped by Testudo while the model
+# has an IPS policy. Testudo writes its configuration, rules and command
+# line (the queues) under /var/lib/testudo/ips and loads rule and dataset
+# changes over its command socket; it inspects on while Testudo restarts.
+[Unit]
+Description=Suricata (IPS) for Testudo
+Documentation=file:///usr/share/doc/testudo/operations.md
+After=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=simple
+# SURICATA_ARGS: the configuration, the pid file, and the queues (-q N) or
+# --af-packet.
+EnvironmentFile=/var/lib/testudo/ips/suricata.env
+ExecStart=/usr/bin/suricata $SURICATA_ARGS
+# A reload reopens its logs; rules are reloaded over the socket.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_IPC_LOCK CAP_SYS_NICE CAP_DAC_OVERRIDE CAP_CHOWN CAP_SETUID CAP_SETGID
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
+ProtectHome=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectControlGroups=yes
+ProtectKernelModules=yes
