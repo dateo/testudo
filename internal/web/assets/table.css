@@ -140,6 +140,9 @@
 .sheet-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--border); background: var(--bg-elevated); }
 .sheet-foot:empty, .sheet-foot[hidden] { display: none; }
 .sheet-foot .spacer { flex: 1; }
+.sheet-foot .sheet-status { flex: 1 0 100%; max-height: 30vh; overflow: auto; }
+.sheet-foot .sheet-status:empty { display: none; }
+.sheet-foot .sheet-status p { margin: 0 0 var(--sp-2); }
 .sheet-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); width: 100%; }
 .sheet-ask > span { flex: 1; font-weight: 500; }
 .sheet-close { height: 26px; }

@@ -106,7 +106,8 @@
    Grouped by zone pair; each group's name is a rule like a section's.
    The action is a word in its colour, not a badge: accept is quiet ink,
    what stops traffic is red. */
-.rule-mode { flex: 1; min-width: 0; color: var(--fg-dim); font-size: var(--fs-md); }
+.rule-mode { display: block; margin: calc(-1 * var(--sp-2)) 0 var(--sp-3); color: var(--fg-dim); font-size: var(--fs-md); }
+#cfg-main header .rule-views { margin-left: auto; }
 .rule-mode strong { color: var(--fg); font-weight: 600; }
 .rule-mode .warn { color: var(--accent-yellow); }
 .rule-table .rule-group th {
@@ -114,6 +115,33 @@
   border-bottom: 1px solid var(--border-strong); background: var(--bg); position: static;
 }
 .rule-table .rule-group th .muted { font: 400 var(--fs-xs) var(--font-ui); margin-left: var(--sp-2); }
+.rule-table .rule-section th {
+  padding: var(--sp-6) 0 var(--sp-2); font: 600 17px var(--font-cond); color: var(--fg); text-align: left;
+  border-bottom: 2px solid var(--fg); background: var(--bg); position: static;
+}
+.rule-table .rule-section th .muted { font: 400 var(--fs-xs) var(--font-ui); margin-left: var(--sp-2); }
+/* Rows other objects and the defaults put into the table: read-only,
+   quieter than the operator's rules, in their real place. */
+.rule-table .rule-gen td { color: var(--fg-dim); font-size: var(--fs-md); padding-top: 3px; padding-bottom: 3px; }
+.rule-table .rule-gen td a { color: var(--fg); }
+.rule-table .rule-gen .rule-match { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.rule-table .rule-end td { border-bottom: 1px solid var(--border-strong); }
+.rule-table .rule-group.hit th { color: var(--accent-yellow); }
+.rule-table .owner-default { font: 500 var(--fs-xs) var(--font-ui); color: var(--fg-dim); letter-spacing: .02em; }
+.rule-views { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-sm); overflow: hidden; }
+.rule-views button { height: var(--ctl-h); padding: 0 var(--sp-3); border: 0; border-right: 1px solid var(--border); border-radius: 0; background: none; color: var(--fg-dim); font: 500 var(--fs-md) var(--font-ui); cursor: pointer; }
+.rule-views button:last-child { border-right: 0; }
+.rule-views button.active { background: var(--fg); color: var(--bg); }
+/* The zone matrix: each cell says how much new traffic passes. */
+.mx-wrap { overflow-x: auto; }
+.mx-table th { text-align: left; white-space: nowrap; }
+.mx-table td.mx { padding: 0; }
+.mx-table td.mx button { display: block; width: 100%; padding: 6px var(--sp-3); border: 0; background: none; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+.mx-table td.mx button:hover { background: var(--bg-hover); }
+.mx-table td.mx-all { box-shadow: inset 3px 0 0 var(--accent); }
+.mx-table td.mx-some { box-shadow: inset 3px 0 0 var(--accent-yellow); }
+.mx-table td.mx-none { box-shadow: inset 3px 0 0 var(--accent-red); }
+.mx-table td.mx-none strong { color: var(--accent-red); }
 .rule-table .rule-row.off td { color: var(--fg-faint); }
 .rule-table .rule-row.hit td { background: var(--tint-yellow); }
 .rule-table .rule-row.hit td:first-child { box-shadow: inset 3px 0 0 var(--accent-yellow); }

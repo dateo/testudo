@@ -133,10 +133,11 @@ const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg ===
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
 // LIVE_TAB names the live view a section keeps as a tab; NO_TAB are kinds
-// whose list is that live view (grants are made by requests, and the
-// Grants view acts on them).
+// shown elsewhere in their section: grants on the Grants view (they are made
+// by requests and acted on there), the firewall defaults as rows of the rule
+// table and its Settings.
 const LIVE_TAB = { access: 'Grants', settings: 'This node' };
-const NO_TAB = new Set(['access_grant']);
+const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 
 // buildBars gives every section its row of tabs.
 function buildBars() {
@@ -905,6 +906,7 @@ async function save(form, obj, body, ui, version) {
   else if (p.error === 'inconsistent') ui.status.append(...ui.form.mark(p.problems.map(x => ({ field: x.field, message: x.message }))).map(m => el('p', { class: 'err', text: m })));
   else if (p.error === 'conflict') ui.status.append(conflictBox(form, obj, body, p, ui));
   else ui.status.append(el('p', { class: 'err', text: problem(r, obj ? `${obj.name} was not saved` : 'It was not created') }));
+  ui.status.scrollIntoView?.({ block: 'nearest' });
   return null;
 }
 
@@ -956,7 +958,7 @@ async function editView(form, obj, origins, opts = {}) {
     // A change set chosen for this one save; the next is applied again.
     const saved = await (opts.save ? opts.save(body, ui) : save(form, obj, body, ui)).finally(() => { S.draft = ''; });
     if (saved) ui.done(saved);
-  } }, f.node, helper, status);
+  } }, f.node, helper, sh ? null : status);
   // In the sheet the buttons sit in its footer and reach the form by its id.
   const actions = writable ? [
     el('button', { class: 'primary', form: formId, text: 'Apply', title: 'Live at once; rolls back unless confirmed in the countdown', onclick: () => { S.draft = ''; } }),
@@ -972,7 +974,10 @@ async function editView(form, obj, origins, opts = {}) {
         el('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Close the panel (Escape)', onclick: opts.close || (() => Sheet.close()) }, 'Close')),
       tabs?.bar);
     fill(host, tabs?.panels, config);
-    fill(sh.foot, actions.length ? [...actions.slice(0, 2), el('span', { class: 'spacer' }), actions[2]] : null);
+    // What a save says (an error, a conflict) stays in sight above the
+    // buttons, however long the form.
+    status.classList.add('sheet-status');
+    fill(sh.foot, actions.length ? [status, ...actions.slice(0, 2), el('span', { class: 'spacer' }), actions[2]] : null);
   } else {
     fill(host,
       el('header', {}, el('h2', { text: obj && !opts.title ? `${form.title} ${obj.name}` : title }),
