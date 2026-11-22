@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -45,6 +46,9 @@ type Stage struct {
 	// BackendDown returns the backends of kernel-mode load balancing that
 	// failed their health check.
 	BackendDown func() map[string]bool
+	// Dir keeps what the stage changed in the kernel besides the table, so
+	// that it is undone after a restart too; empty keeps it in memory.
+	Dir string
 
 	mu      sync.Mutex
 	frags   fwrender.Fragments
@@ -53,6 +57,9 @@ type Stage struct {
 	// held are the fragments behind applied, so a change of only the
 	// run-time sets' content can be loaded into those sets alone.
 	held *fwrender.Fragments
+	// looseOff: this stage turned connection tracking's pickup of TCP
+	// connections off for the SYN proxy.
+	looseOff bool
 }
 
 func (s *Stage) Name() string { return "packet-filter" }
@@ -281,6 +288,58 @@ func (s *Stage) loadLocked() error {
 		return err
 	}
 	s.applied, s.held = text, cloneFrags(s.frags)
+	return s.trackingLocked(s.frags.SynProxy())
+}
+
+// sysctlRunner changes kernel settings. *netops.Writer implements it.
+type sysctlRunner interface {
+	SetSysctl(key, value string) error
+}
+
+const (
+	looseKey    = "net/netfilter/nf_conntrack_tcp_loose"
+	looseMarker = "tcp-loose-off"
+)
+
+// trackingLocked makes connection tracking refuse TCP connections it did
+// not see begin while a rule uses the SYN proxy (the last packet of the
+// handshake it answered must be invalid to reach it), and lets it pick
+// them up again once none does, if it was this stage that stopped it.
+func (s *Stage) trackingLocked(proxy bool) error {
+	sr, ok := s.Runner.(sysctlRunner)
+	if !ok {
+		if proxy {
+			return errors.New("the SYN proxy needs the privileged side to change connection tracking")
+		}
+		return nil
+	}
+	marker := ""
+	if s.Dir != "" {
+		marker = filepath.Join(s.Dir, looseMarker)
+	}
+	set := s.looseOff
+	if marker != "" {
+		_, err := os.Stat(marker)
+		set = set || err == nil
+	}
+	switch {
+	case proxy:
+		if err := sr.SetSysctl(looseKey, "0"); err != nil {
+			return fmt.Errorf("the SYN proxy: %w", err)
+		}
+		s.looseOff = true
+		if marker != "" {
+			_ = os.WriteFile(marker, nil, 0o600)
+		}
+	case set:
+		if err := sr.SetSysctl(looseKey, "1"); err != nil {
+			return err
+		}
+		s.looseOff = false
+		if marker != "" {
+			_ = os.Remove(marker)
+		}
+	}
 	return nil
 }
 
@@ -416,11 +475,14 @@ func (s *Stage) Counters() (map[string]Counter, error) {
 	}
 	out := map[string]Counter{}
 	for _, r := range st.rules {
-		if uuidRe.MatchString(r.comment) {
-			c := out[r.comment]
+		// The SYN proxy's lines count for their rule: the connection
+		// attempts it answers never reach the rule's own line.
+		id := strings.TrimPrefix(r.comment, "synproxy:")
+		if uuidRe.MatchString(id) {
+			c := out[id]
 			c.Packets += r.Packets
 			c.Bytes += r.Bytes
-			out[r.comment] = c
+			out[id] = c
 		}
 	}
 	return out, nil
