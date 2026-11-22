@@ -14,8 +14,23 @@ type Entry struct {
 	Confidence uint8  `json:"confidence,omitempty"`
 	License    string `json:"license"`
 	Homepage   string `json:"homepage"`
-	// Token says what the source needs in the token field, if anything.
+	// Token says in words what key the source needs, if any.
 	Token string `json:"token,omitempty"`
+	// Key says how to ask for that key and present it: the console makes
+	// a credential of this shape together with the source.
+	Key *KeyShape `json:"key,omitempty"`
+}
+
+// KeyShape is the credential a catalogue source needs.
+type KeyShape struct {
+	// Type is the credential's type (bearer, basic, query, header).
+	Type string `json:"type"`
+	// User names what goes in the user name field of basic.
+	User string `json:"user,omitempty"`
+	// Value names the secret.
+	Value string `json:"value"`
+	// Where says where an operator gets it.
+	Where string `json:"where,omitempty"`
 }
 
 // Catalog lists the sources the console offers.
@@ -29,12 +44,15 @@ var Catalog = []Entry{
 		License: "PDDL v1.0 (public domain)", Homepage: "https://iptoasn.com/"},
 	{Name: "geolite2-country", Importer: "mmdb", URL: "https://download.maxmind.com/geoip/databases/GeoLite2-Country/download?suffix=tar.gz",
 		License: "GeoLite2 End User License Agreement", Homepage: "https://dev.maxmind.com/geoip/geolite2-free-geolocation-data",
-		Token: "account ID and license key as id:key"},
+		Token: "a MaxMind account ID and licence key",
+		Key:   &KeyShape{Type: "basic", User: "Account ID", Value: "Licence key", Where: "https://www.maxmind.com/en/accounts/current/license-key"}},
 	{Name: "geolite2-asn", Importer: "mmdb", URL: "https://download.maxmind.com/geoip/databases/GeoLite2-ASN/download?suffix=tar.gz",
 		License: "GeoLite2 End User License Agreement", Homepage: "https://dev.maxmind.com/geoip/geolite2-free-geolocation-data",
-		Token: "account ID and license key as id:key"},
+		Token: "a MaxMind account ID and licence key",
+		Key:   &KeyShape{Type: "basic", User: "Account ID", Value: "Licence key", Where: "https://www.maxmind.com/en/accounts/current/license-key"}},
 	{Name: "ipinfo-lite", Importer: "mmdb", URL: "https://ipinfo.io/data/ipinfo_lite.mmdb?token={token}",
-		License: "CC BY-SA 4.0", Homepage: "https://ipinfo.io/lite", Token: "the free access token"},
+		License: "CC BY-SA 4.0", Homepage: "https://ipinfo.io/lite", Token: "the free access token",
+		Key: &KeyShape{Type: "bearer", Value: "Access token", Where: "https://ipinfo.io/account/token"}},
 
 	// Services: who runs a network, in the providers' own words.
 	{Name: "aws", Importer: "aws", URL: "https://ip-ranges.amazonaws.com/ip-ranges.json",
