@@ -16,6 +16,10 @@ does not load and the change is rolled back.
 
 * The flowtable lists the node's forwarding devices: the interfaces and
   tunnels of the zones that exist when the ruleset is built.
+* A device that comes or goes later (a PPPoE session that comes up, a
+  tunnel) joins or leaves the flowtable at once: the packet filter watches
+  the kernel's devices and loads the ruleset again within a second (not
+  while a change waits for its confirmation).
 * Only connections the rules accepted get there: the line
   `meta l4proto { tcp, udp } ct state established flow add @fastpath`
   comes before the established accept, and a connection is established
@@ -90,7 +94,5 @@ prints the timings). On a developer workstation, in the test container:
 
 ## Open
 
-* The flowtable learns about a device that appears later (a PPPoE session
-  that comes up) at the next load of the ruleset.
 * Early drop by port and by a source's rate of connection attempts is in
   [phase 20](phase-20-ips-and-early-drop.md).

@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"log"
 	"net"
 	"path/filepath"
 	"sort"
@@ -92,6 +93,12 @@ func (e *Engine) startFirewallReconciler(ctx context.Context) {
 		return
 	}
 	e.MarkSubsystem("firewall", false, health.StateOK, "", "")
+	if e.conf.store != nil {
+		busy := func() bool { _, pending := e.conf.apply.Pending(); return pending }
+		if err := e.fwNft.WatchDevices(ctx, e.conf.store.Current, busy); err != nil {
+			log.Printf("firewall: devices that come later join the fast path at the next change: %v", err)
+		}
+	}
 	e.wg.Add(1)
 	go func() {
 		defer e.wg.Done()
