@@ -122,6 +122,14 @@ func (e *Engine) openConfig() {
 		log.Printf("config: model store unavailable: %v", c.err)
 		return
 	}
+	// A model written before interfaces were referenced by id names them
+	// by device; that becomes references to interface objects, once. A
+	// cluster member that does not lead leaves it to the leader.
+	if n, err := c.store.TypeInterfaceNames(context.Background()); err != nil {
+		log.Printf("config: interface names stay as they are for now: %v", err)
+	} else if n > 0 {
+		log.Printf("config: %d objects now reference interfaces by id", n)
+	}
 	// The packet filter is the first subsystem the model drives: through
 	// the nftables stage where nft can be run with privileges, through the
 	// bridge into the netlink path otherwise.
