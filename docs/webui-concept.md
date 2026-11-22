@@ -1,6 +1,7 @@
 # Web console: tables, live views, dashboard (concept)
 
-Status: proposed, waiting for approval. Built on
+Status: accepted 2026-11-22 (live tables hold their rows while the
+operator works in them; values in visible cells keep updating). Built on
 [webui-audit.md](webui-audit.md) (what is wrong, by page) and
 [ADR 0006](adr/0006-console-tables-and-rendering.md) (how it is built).
 The look of [webui.md](webui.md#look) stays: colour means state, IBM
@@ -18,7 +19,8 @@ a pasted link restore it (audit A1, M6):
 #/aliases/3f2c…?tab=references              a detail, its tab
 #/aliases?q=type:host&open=3f2c…            list with the detail beside it
 #/live/flows?q=src:10.1.0.0/16&paused=1     a live view, paused
-#/dashboard?range=24h                       the dashboard, last 24 h
+#/live/dashboard?range=24h                  the dashboard, last 24 h
+#/live/firewall                             a section's running state
 ```
 
 Filters, sort, the open row and the tab are in the URL. Column choice,

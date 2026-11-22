@@ -1,6 +1,6 @@
 # ADR 0006: One table and one way to render in the web console
 
-Status: proposed.
+Status: accepted (option A), 2026-11-22.
 
 ## Context
 
@@ -64,7 +64,7 @@ toolchain.
 The effort figures are for one person and include the tests the brief
 asks for; they are estimates to compare the options, not a plan.
 
-## Decision (proposed)
+## Decision
 
 Option A. The hard parts are the same in every option and the console
 already has one good way to build nodes; a framework would add a second
