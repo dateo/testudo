@@ -1,0 +1,364 @@
+// Package policylookup answers which filter rule a new connection meets:
+// the model's rules in their order, with what each one needs. Where the
+// model alone cannot decide (the content of an alias filled at run time, a
+// zone the addresses do not tell, a port not given), the rule is listed as
+// one that may match, and the search goes on.
+package policylookup
+
+import (
+	"fmt"
+	"net/netip"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/model"
+)
+
+// Query is a new connection.
+type Query struct {
+	Src, Dst netip.Addr
+	Proto    string // tcp, udp, icmp, icmpv6, any
+	Port     int    // destination port; 0 when not given
+	// Direction is forward (through the firewall), in (to it) or out.
+	Direction string
+	// SrcZone and DstZone name zones (by name or ID); empty ones are
+	// worked out from the interfaces' networks when they can be.
+	SrcZone, DstZone string
+	SiteID, NodeID   string
+}
+
+// RuleRef names a rule.
+type RuleRef struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Sequence int    `json:"sequence"`
+	Action   string `json:"action"`
+}
+
+// Maybe is a rule that matches if what it depends on does.
+type Maybe struct {
+	Rule RuleRef `json:"rule"`
+	If   string  `json:"if"`
+}
+
+// Result is the answer.
+type Result struct {
+	// Verdict is the action of the first rule that certainly matches, or
+	// of the default when none does.
+	Verdict string   `json:"verdict"`
+	Rule    *RuleRef `json:"rule,omitempty"`
+	Default string   `json:"default,omitempty"` // why the default applies
+	// Maybe are the rules before it that may match.
+	Maybe   []Maybe `json:"maybe,omitempty"`
+	SrcZone string  `json:"src_zone,omitempty"`
+	DstZone string  `json:"dst_zone,omitempty"`
+	// NAT is a destination translation the connection meets first.
+	NAT *NATRef `json:"nat,omitempty"`
+}
+
+// NATRef is a NAT rule and where it sends the connection.
+type NATRef struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	To   string `json:"to"`
+}
+
+type scope struct {
+	st         *confstore.State
+	site, node string
+}
+
+func effective[T model.Entity](s scope, kind model.Kind) []T {
+	var out []T
+	for _, o := range s.st.List(kind) {
+		if !model.AppliesTo(o, s.site, s.node) {
+			continue
+		}
+		eff, _, err := model.Effective(o, s.site, s.node)
+		if err == nil {
+			out = append(out, eff.(T))
+		}
+	}
+	return out
+}
+
+// Lookup evaluates q against the model.
+func Lookup(st *confstore.State, q Query) (Result, error) {
+	if !q.Src.IsValid() || !q.Dst.IsValid() {
+		return Result{}, fmt.Errorf("source and destination addresses are needed")
+	}
+	if q.Direction == "" {
+		q.Direction = "forward"
+	}
+	if q.Proto == "" {
+		q.Proto = "tcp"
+	}
+	s := scope{st, q.SiteID, q.NodeID}
+	zones := map[string]*model.Zone{}
+	for _, z := range effective[*model.Zone](s, model.KindZone) {
+		zones[z.ID] = z
+	}
+	resolve := func(name string) string {
+		for id, z := range zones {
+			if id == name || z.Name == name {
+				return id
+			}
+		}
+		return ""
+	}
+	// The zones of the addresses, from the interfaces' networks.
+	ifaceZone := func(a netip.Addr) string {
+		best, bits := "", -1
+		for _, i := range effective[*model.Interface](s, model.KindInterface) {
+			if !i.Enabled || i.Zone.ID == "" {
+				continue
+			}
+			for _, cidr := range i.Addresses {
+				if p, err := netip.ParsePrefix(cidr); err == nil && p.Masked().Contains(a) && p.Bits() > bits {
+					best, bits = i.Zone.ID, p.Bits()
+				}
+			}
+		}
+		return best
+	}
+	srcZone, dstZone := resolve(q.SrcZone), resolve(q.DstZone)
+	if q.SrcZone == "" {
+		srcZone = ifaceZone(q.Src)
+	}
+	if q.DstZone == "" {
+		dstZone = ifaceZone(q.Dst)
+	}
+	res := Result{}
+	if z := zones[srcZone]; z != nil {
+		res.SrcZone = z.Name
+	}
+	if z := zones[dstZone]; z != nil {
+		res.DstZone = z.Name
+	}
+	aliases := map[string]*model.Alias{}
+	for _, a := range effective[*model.Alias](s, model.KindAlias) {
+		aliases[a.ID] = a
+	}
+	// A destination NAT the connection meets first.
+	nats := effective[*model.NATRule](s, model.KindNATRule)
+	sort.SliceStable(nats, func(i, j int) bool { return nats[i].Sequence < nats[j].Sequence })
+	for _, n := range nats {
+		if !n.Enabled || n.Type != "dnat" || !protoOK(n.Protocol, q.Proto) {
+			continue
+		}
+		if n.Destination != "" && !inNet(n.Destination, q.Dst) {
+			continue
+		}
+		if n.Port != "" && (q.Port == 0 || !inPorts([]string{n.Port}, q.Port)) {
+			continue
+		}
+		to := n.TranslateTo
+		if n.TranslatePort != "" {
+			to += ":" + n.TranslatePort
+		}
+		res.NAT = &NATRef{ID: n.ID, Name: n.Name, To: to}
+		break
+	}
+	rules := effective[*model.FilterRule](s, model.KindFilterRule)
+	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Sequence < rules[j].Sequence })
+	for _, r := range rules {
+		if !r.Enabled || r.Direction != q.Direction {
+			continue
+		}
+		if len(r.States) > 0 && !contains(r.States, "new") {
+			continue // the lookup is about new connections
+		}
+		var ifs []string
+		match := true
+		zoneOK := func(want model.Ref[model.Zone], have, side string) {
+			if want.ID == "" || !match {
+				return
+			}
+			switch {
+			case have == "":
+				name := want.ID
+				if z := zones[want.ID]; z != nil {
+					name = z.Name
+				}
+				ifs = append(ifs, fmt.Sprintf("the connection %s zone %s", side, name))
+			case have != want.ID:
+				match = false
+			}
+		}
+		if q.Direction != "out" {
+			zoneOK(r.SourceZone, srcZone, "comes from")
+		}
+		if q.Direction != "in" {
+			zoneOK(r.DestinationZone, dstZone, "goes to")
+		}
+		if match && !protoOK(r.Protocol, q.Proto) {
+			match = false
+		}
+		if match {
+			ports := append([]string(nil), r.Ports...)
+			for _, pa := range r.PortAliases {
+				if a := aliases[pa.ID]; a != nil {
+					ports = append(ports, a.Entries...)
+				}
+			}
+			if len(ports) > 0 {
+				switch {
+				case q.Port == 0:
+					ifs = append(ifs, "the port is one of "+strings.Join(ports, ", "))
+				case !inPorts(ports, q.Port):
+					match = false
+				}
+			}
+		}
+		for _, side := range []struct {
+			refs []model.Ref[model.Alias]
+			nets []string
+			addr netip.Addr
+			name string
+		}{{r.Source, r.SourceNets, q.Src, "source"}, {r.Destination, r.DestinationNets, q.Dst, "destination"}} {
+			if !match || (len(side.refs) == 0 && len(side.nets) == 0) {
+				continue
+			}
+			in, dynamic := addrIn(aliases, side.refs, side.nets, side.addr)
+			switch {
+			case in:
+			case len(dynamic) > 0:
+				ifs = append(ifs, fmt.Sprintf("the %s is in %s now", side.name, strings.Join(dynamic, " or ")))
+			default:
+				match = false
+			}
+		}
+		if match && r.Tunnel.ID != "" {
+			ifs = append(ifs, "the connection comes through its tunnel")
+		}
+		if !match {
+			continue
+		}
+		ref := RuleRef{ID: r.ID, Name: r.Name, Sequence: r.Sequence, Action: r.Action}
+		if len(ifs) > 0 {
+			res.Maybe = append(res.Maybe, Maybe{Rule: ref, If: strings.Join(ifs, " and ")})
+			continue
+		}
+		res.Rule, res.Verdict = &ref, r.Action
+		return res, nil
+	}
+	// No rule: the policy's default, then the source zone's.
+	pol := policy(s)
+	switch {
+	case q.Direction == "out":
+		res.Verdict, res.Default = "accept", "outgoing traffic of the firewall is accepted"
+	case pol != nil && pol.DefaultDeny:
+		res.Verdict, res.Default = "drop", "the policy denies what no rule accepts"
+	case zones[srcZone] != nil:
+		res.Verdict, res.Default = zones[srcZone].DefaultAction, "the default action of zone "+zones[srcZone].Name
+	default:
+		res.Verdict, res.Default = "accept", "no rule and no default-deny"
+	}
+	return res, nil
+}
+
+func policy(s scope) *model.FirewallPolicy {
+	var best *model.FirewallPolicy
+	for _, p := range effective[*model.FirewallPolicy](s, model.KindFirewallPolicy) {
+		if best == nil || rank(p.Scope) > rank(best.Scope) {
+			best = p
+		}
+	}
+	return best
+}
+
+func rank(sc model.Scope) int {
+	switch sc.Level() {
+	case "node":
+		return 2
+	case "site":
+		return 1
+	}
+	return 0
+}
+
+func contains(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func protoOK(rule, q string) bool {
+	switch rule {
+	case "", "any":
+		return true
+	}
+	return q == "any" || rule == q
+}
+
+func inNet(cidrOrIP string, a netip.Addr) bool {
+	if p, err := netip.ParsePrefix(cidrOrIP); err == nil {
+		return p.Masked().Contains(a.Unmap())
+	}
+	if b, err := netip.ParseAddr(cidrOrIP); err == nil {
+		return b.Unmap() == a.Unmap()
+	}
+	return false
+}
+
+func inPorts(ports []string, port int) bool {
+	for _, p := range ports {
+		lo, hi, ok := strings.Cut(p, "-")
+		if !ok {
+			hi = lo
+		}
+		a, err1 := strconv.Atoi(strings.TrimSpace(lo))
+		b, err2 := strconv.Atoi(strings.TrimSpace(hi))
+		if err1 == nil && err2 == nil && port >= a && port <= b {
+			return true
+		}
+	}
+	return false
+}
+
+// addrIn reports whether a is in the networks or the static aliases; the
+// aliases filled at run time it may be in are returned by name.
+func addrIn(aliases map[string]*model.Alias, refs []model.Ref[model.Alias], nets []string, a netip.Addr) (bool, []string) {
+	for _, n := range nets {
+		if inNet(n, a) {
+			return true, nil
+		}
+	}
+	var dynamic []string
+	seen := map[string]bool{}
+	var walk func(id string) bool
+	walk = func(id string) bool {
+		al := aliases[id]
+		if al == nil || seen[id] {
+			return false
+		}
+		seen[id] = true
+		switch al.Type {
+		case "host", "network":
+			for _, e := range al.Entries {
+				if inNet(e, a) {
+					return true
+				}
+			}
+		case "url_table", "geoip", "identity", "intel":
+			dynamic = append(dynamic, al.Name)
+		}
+		for _, m := range al.Members {
+			if walk(m.ID) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, r := range refs {
+		if walk(r.ID) {
+			return true, nil
+		}
+	}
+	return false, dynamic
+}
