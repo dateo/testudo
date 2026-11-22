@@ -626,6 +626,11 @@ func OpenAPI() ([]byte, error) {
 	}
 	paths["/api/v1/cluster"] = map[string]any{"get": tagged(op("cluster_status", "The cluster as this member sees it", ok("Cluster status", clusterStatus)), "cluster")}
 	paths["/api/v1/cluster/snapshot"] = map[string]any{"post": cl("cluster_snapshot", "Write the consensus state to a snapshot now, so that a backup made next holds it")}
+	paths["/api/v1/ha/stonith"] = map[string]any{"post": tagged(op("ha_stonith", "Power this node's HA partner off through its fence device when it does not answer; keepalived asks when the node takes over",
+		map[string]any{"200": resp("What was done", strs("result")), "502": problem("The fence device failed; the message says why.", nil)}), "cluster")}
+	paths["/api/v1/fence-devices/{id}/status"] = map[string]any{"get": tagged(op("fence_device_status", "Ask a fence device for its node's power state, which checks its address and credentials",
+		map[string]any{"200": resp("Power state", strs("power")), "502": problem("The device did not answer; the message says why.", nil)},
+		map[string]any{"parameters": []any{map[string]any{"name": "id", "in": "path", "required": true, "schema": map[string]any{"type": "string"}}}}), "cluster")}
 	paths["/api/v1/flows/sites"] = map[string]any{"get": tagged(op("site_flows", "Connections seen at more than one member, with where, over which tunnel and path; query all=1 adds the rest",
 		ok("Correlated connections", map[string]any{"type": "object"})), "cluster")}
 	paths["/api/v1/users/{id}/credentials"] = map[string]any{"get": tagged(op("user_credentials", "Whether a local user has a password and a second factor",

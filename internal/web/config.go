@@ -41,6 +41,8 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		SiteFlows:    s.Engine.SiteFlows,
 		DHCPLeases:   s.Engine.DHCPLeases,
 		Intel:        s.Engine.IntelIndex,
+		Stonith:      s.Engine.Stonith,
+		FenceStatus:  s.Engine.FenceStatus,
 		LocalSecrets: s.Engine.LocalSecrets(),
 		Issuer:       s.Issuer,
 		AuditWrite:   s.Engine.Audit,
@@ -115,7 +117,7 @@ func apiIdentity(rec *sessionRecord) confapi.Identity {
 // never passed on to the leader.
 func localOnly(path string) bool {
 	switch path {
-	case "/api/v1/cluster/init", "/api/v1/cluster/join", "/api/v1/cluster/override":
+	case "/api/v1/cluster/init", "/api/v1/cluster/join", "/api/v1/cluster/override", "/api/v1/ha/stonith":
 		return true
 	}
 	return false

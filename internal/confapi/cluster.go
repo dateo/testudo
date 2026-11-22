@@ -193,3 +193,39 @@ func (s *Server) siteFlows(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, s.SiteFlows(r.Context(), r.URL.Query().Get("all") == "1"))
 }
+
+// stonith fences this node's HA partner if it does not answer.
+func (s *Server) stonith(w http.ResponseWriter, r *http.Request) {
+	if !who(r).Can(ClusterArea, "write") {
+		fail(w, http.StatusForbidden, "forbidden", "needs cluster:write")
+		return
+	}
+	if s.Stonith == nil {
+		fail(w, http.StatusServiceUnavailable, "unavailable", "fencing is not available on this node")
+		return
+	}
+	did, err := s.Stonith(r.Context())
+	if err != nil {
+		fail(w, http.StatusBadGateway, "fence_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"result": did})
+}
+
+// fenceStatus asks a fence device for its node's power state.
+func (s *Server) fenceStatus(w http.ResponseWriter, r *http.Request) {
+	if !who(r).Can(ClusterArea, "read") {
+		fail(w, http.StatusForbidden, "forbidden", "needs cluster:read")
+		return
+	}
+	if s.FenceStatus == nil {
+		fail(w, http.StatusServiceUnavailable, "unavailable", "fencing is not available on this node")
+		return
+	}
+	state, err := s.FenceStatus(r.Context(), r.PathValue("id"))
+	if err != nil {
+		fail(w, http.StatusBadGateway, "fence_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"power": state})
+}

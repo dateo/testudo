@@ -121,6 +121,11 @@ type Server struct {
 	Secrets SecretKeeper
 	// Cluster is this node's cluster membership; nil disables clustering.
 	Cluster ClusterAdmin
+	// Stonith powers this node's HA partner off when it does not answer
+	// (keepalived asks when the node takes over); FenceStatus asks a fence
+	// device for its node's power state. nil disables them.
+	Stonith     func(ctx context.Context) (string, error)
+	FenceStatus func(ctx context.Context, id string) (string, error)
 	// SiteFlows correlates the members' flows; nil disables it.
 	SiteFlows func(ctx context.Context, all bool) any
 	// LocalSecrets keeps local users' password hashes and second factors;
@@ -325,6 +330,8 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /api/v1/cluster/token", s.clusterToken)
 	m.HandleFunc("POST /api/v1/cluster/transfer", s.clusterTransfer)
 	m.HandleFunc("POST /api/v1/cluster/snapshot", s.clusterSnapshot)
+	m.HandleFunc("POST /api/v1/ha/stonith", s.stonith)
+	m.HandleFunc("GET /api/v1/fence-devices/{id}/status", s.fenceStatus)
 	m.HandleFunc("POST /api/v1/cluster/members/{id}/{action}", s.clusterMember)
 	m.HandleFunc("DELETE /api/v1/cluster/members/{id}", s.clusterMember)
 	m.HandleFunc("POST /api/v1/cluster/override", s.clusterOverride)
