@@ -81,6 +81,12 @@ func (e *Engine) openCluster() {
 			}
 			return e.intel.store.RecordsFile(id)
 		},
+		IPSRules: func(id string) (string, string, bool) {
+			if e.ips.rules == nil {
+				return "", "", false
+			}
+			return e.ips.rules.RulesFile(id)
+		},
 		Partner: e.haPartner,
 		// The fabric key is this member's own; everything else the node
 		// kept before goes to the cluster when it starts one.

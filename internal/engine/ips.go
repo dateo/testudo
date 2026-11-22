@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -48,6 +49,18 @@ func (e *Engine) ipsDir() string { return filepath.Join(e.cfg.StorageDir, "ips")
 
 func (e *Engine) openIPS() {
 	e.ips.rules = ips.NewRuleStore(filepath.Join(e.cfg.StorageDir, "ips-rules"))
+	// Cluster members copy the leader's rules: a cluster asks each source
+	// once.
+	e.ips.rules.Fetch = func(ctx context.Context, src ips.RuleSource, st ips.SourceStatus) (io.ReadCloser, string, error) {
+		rc, sha, fromSource, err := e.leaderCopy(ctx, "/cluster/v1/ips-rules/"+src.ID, st.SHA256)
+		if fromSource {
+			return nil, "", ips.ErrFromSource
+		}
+		if err != nil {
+			return nil, "", fmt.Errorf("ips: %w", err)
+		}
+		return rc, sha, nil
+	}
 	e.ips.eve = &ips.Eve{Path: filepath.Join(e.ipsDir(), ips.EveFile)}
 	s := &ipsstage.Stage{Locate: e.locate, Dir: e.ipsDir(),
 		Rules: func(id string) (string, bool) {

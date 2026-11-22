@@ -191,7 +191,5 @@ host, `ssh`.
 
 ## Open
 
-* Rule sources are fetched by every member; the leader copy the
-  intelligence store has would serve them too.
 * Application rules (allow or block by TLS server name and application in
   the filter's own terms) on top of the names Suricata reports.
