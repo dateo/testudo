@@ -74,7 +74,10 @@ var CustomRules = map[string]struct {
 	"iprange":          {"address range such as 192.168.1.100-192.168.1.199, or a network", "", validIPRange},
 	"dnsupstream":      {"IP address, optionally @port and #TLS name", "", validDNSUpstream},
 	"hostorip":         {"host name or IP address", "", validHostOrIP},
+	"hostaddr":         {"IP address, network in CIDR form, or range such as 10.0.0.10-10.0.0.20", "", validHostAddr},
 }
+
+func validHostAddr(s string) bool { return validCIDROrIP(s) || validIPRange(s) }
 
 var duidRe = regexp.MustCompile(`^([0-9A-Fa-f]{2}:){1,129}[0-9A-Fa-f]{2}$`)
 
