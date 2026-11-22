@@ -71,9 +71,11 @@ async function ruleTable(form) {
   let dragged = null;
   for (const [key, rs] of groups) {
     const [dir, sz, dz] = key.split('|');
-    body.append(el('tr', { class: 'rule-group' }, el('th', { colspan: 11 },
+    const head = el('tr', { class: 'rule-group' }, el('th', { colspan: 11 },
       `${sz ? zoneName[sz] || sz : 'any'} → ${dz ? zoneName[dz] || dz : 'any'}`,
-      el('span', { class: 'muted', text: `${(dirName[dir] || dir).toLowerCase()}, ${rs.length} ${rs.length === 1 ? 'rule' : 'rules'}` }))));
+      el('span', { class: 'muted', text: `${(dirName[dir] || dir).toLowerCase()}, ${rs.length} ${rs.length === 1 ? 'rule' : 'rules'}` }),
+      writable ? el('button', { type: 'button', class: 'rule-add', onclick: () => draft({ direction: dir, source_zone: sz, destination_zone: dz }, null, head) }, 'Add rule here') : null));
+    body.append(head);
     for (const r of rs) {
       const hits = counters[r.id]?.packets;
       const shadow = r.enabled ? shadowOf(r) : null;
@@ -86,7 +88,11 @@ async function ruleTable(form) {
       const row = el('tr', { class: 'rule-row' + (r.enabled ? '' : ' off'), 'data-id': r.id, draggable: writable ? 'true' : 'false' },
         el('td', { class: 'grip', title: writable ? 'Drag to move' : 'You may not change the order', text: writable ? '≡' : '' }),
         el('td', { class: 'mono', text: String(r.sequence) }),
-        el('td', {}, el('a', { href: `#/filter-rules/${r.id}`, text: r.name })),
+        el('td', {}, el('a', { href: `#/filter-rules/${r.id}`, text: r.name, onclick: e => {
+          if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          openRule(r.id);
+        } })),
         el('td', {}, side(r.source, r.source_nets)),
         el('td', {}, side(r.destination, r.destination_nets)),
         el('td', { class: 'mono', text: service(r) }),
@@ -94,7 +100,8 @@ async function ruleTable(form) {
         el('td', { text: r.log ? 'log' : '' }),
         el('td', { class: 'mono num', text: hits == null ? '–' : hits.toLocaleString() }),
         el('td', { class: 'rule-spark mono', 'aria-hidden': 'true', text: spark(r.id) }),
-        el('td', {}, flags));
+        el('td', {}, flags, writable ? el('button', { type: 'button', class: 'rule-add', title: `Add a rule after ${r.name}`,
+          onclick: () => draft({ direction: r.direction, source_zone: r.source_zone, destination_zone: r.destination_zone }, r, row) }, '+ after') : null));
       if (writable) {
         row.addEventListener('dragstart', e => { dragged = r; e.dataTransfer.effectAllowed = 'move'; row.classList.add('dragging'); });
         row.addEventListener('dragend', () => row.classList.remove('dragging'));
@@ -105,13 +112,114 @@ async function ruleTable(form) {
       body.append(row);
     }
   }
+  const table = list.length ? el('table', { class: 'cfg-table rule-table' },
+    el('thead', {}, el('tr', {}, ['', 'Order', 'Name', 'Source', 'Destination', 'Service', 'Action', 'Log', 'Hits', 'Lately', ''].map(t => el('th', { text: t })))),
+    body) : el('p', { class: 'dim', text: 'No rules yet. Create the first one; it lands at the top.' });
+
+  // ---- the rule open beside the table, and a new rule at its place ----
+  const panel = el('aside', { class: 'pd-panel', 'aria-label': 'Rule' });
+  const layout = el('div', { class: 'pd' }, el('div', { class: 'pd-list' }, table), panel);
+  let draftRow = null;
+  const setOpen = id => {
+    const [path, search = ''] = location.hash.split('?');
+    const q = new URLSearchParams(search);
+    if (id) q.set('open', id); else q.delete('open');
+    const next = path + (q.toString() ? '?' + q : '');
+    if (next !== location.hash) history[id ? 'pushState' : 'replaceState'](null, '', next);
+  };
+  function closePanel() {
+    layout.classList.remove('open');
+    panel.replaceChildren();
+    draftRow?.remove();
+    draftRow = null;
+    for (const x of body.querySelectorAll('.rule-row.open')) x.classList.remove('open');
+    S.editing = null;
+    setOpen('');
+  }
+  async function openRule(id) {
+    if (!id) return closePanel();
+    const res = await api('GET', '/filter-rules/' + id);
+    if (!res.ok) { toast(problem(res, 'The rule could not be opened'), 'err'); return closePanel(); }
+    draftRow?.remove();
+    draftRow = null;
+    for (const x of body.querySelectorAll('.rule-row')) x.classList.toggle('open', x.dataset.id === id);
+    setOpen(id);
+    layout.classList.add('open');
+    editView(form, res.data, null, { host: panel, close: closePanel, reload: () => ruleTable(form) });
+  }
+
+  // draft opens a new rule's form for a place in the order: at the top of
+  // a zone pair (after = null) or after a rule. A row in the table marks
+  // the place; the form says where it lands and what it would shadow or
+  // be shadowed by, while it is filled in. Applying inserts it there and
+  // numbers the direction's rules ten apart, in one change.
+  function draft(pair, after, anchorRow) {
+    closePanel();
+    const dirRules = list.filter(r => r.direction === pair.direction);
+    const firstOfPair = dirRules.findIndex(r => (r.source_zone || '') === (pair.source_zone || '') && (r.destination_zone || '') === (pair.destination_zone || ''));
+    const at = after ? dirRules.findIndex(r => r.id === after.id) + 1 : (firstOfPair < 0 ? dirRules.length : firstOfPair);
+    draftRow = el('tr', { class: 'rule-draft' }, el('td', { colspan: 11 }, 'The new rule lands here'));
+    if (anchorRow) anchorRow.after(draftRow); else body.append(draftRow);
+    layout.classList.add('open');
+    const preview = el('div', { class: 'rule-preview', role: 'status', 'aria-live': 'polite' });
+    const where = rule => {
+      const order = [...dirRules.slice(0, at), rule, ...dirRules.slice(at)];
+      const i = order.indexOf(rule);
+      const before = order[i - 1], next = order[i + 1];
+      const out = [el('p', {}, `Lands at place ${i + 1} of ${order.length} rules ${(dirName[rule.direction] || '').toLowerCase()}`,
+        before ? [', after ', pill('filter_rule', before.id, before.name)] : ', first', next ? [', before ', pill('filter_rule', next.id, next.name)] : '', '.')];
+      const hidden = order.slice(0, i).find(a => a.enabled && covers(a, rule));
+      if (hidden) out.push(el('p', { class: 'warn' }, '⚠ ', pill('filter_rule', hidden.id, hidden.name), ' before it matches all of this: the new rule would never match.'));
+      const takes = rule.enabled ? order.slice(i + 1).filter(b => covers(rule, b)) : [];
+      if (takes.length) out.push(el('p', { class: 'warn' }, '⚠ It matches all of what ', takes.map((b, k) => [k ? ', ' : '', pill('filter_rule', b.id, b.name)]),
+        ` ${takes.length === 1 ? 'does' : 'do'} after it; ${takes.length === 1 ? 'that rule' : 'those'} would never match again.`));
+      return out;
+    };
+    const save = async body => {
+      const rule = { ...body, id: body.id || crypto.randomUUID() };
+      const order = [...dirRules.slice(0, at), rule, ...dirRules.slice(at)];
+      const cs = S.draft ? { ok: true, data: { id: S.draft }, kept: true } : await api('POST', '/changesets', { name: `add rule ${rule.name || ''}`.trim() });
+      if (!cs.ok) { toast(problem(cs, 'The change could not be started'), 'err'); return null; }
+      const undo = async msg => { if (!cs.kept) await api('DELETE', '/changesets/' + cs.data.id); toast(msg, 'err'); return null; };
+      for (const [k, r] of order.entries()) {
+        const seq = (k + 1) * 10;
+        const res = r === rule ? await api('POST', `/filter-rules?changeset=${cs.data.id}`, { ...rule, sequence: seq })
+          : r.sequence === seq ? { ok: true } : await api('PUT', `/filter-rules/${r.id}?changeset=${cs.data.id}`, { ...r, sequence: seq }, { 'If-Match': `"${r.version}"` });
+        if (!res.ok) return undo(problem(res, r === rule ? 'The rule was not added' : `${r.name} could not be moved down`));
+      }
+      if (cs.kept) { toast(`Added to the change set; it lands at place ${at + 1}.`); refreshDrafts(); return rule; }
+      const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: `add rule ${rule.name || ''} at place ${at + 1}` });
+      if (!ap.ok) return undo(problem(ap, 'The rule was not applied'));
+      afterWrite(ap);
+      toast(`Rule ${rule.name} added at place ${at + 1}; confirm within the countdown to keep it.`);
+      return rule;
+    };
+    editView(form, null, null, {
+      host: panel, title: 'New rule', prefill: { ...pair, action: 'accept', protocol: 'any' }, save,
+      close: closePanel, reload: () => ruleTable(form),
+      onForm: (f, node) => {
+        node.prepend(preview);
+        const paint = () => { let body = {}; try { body = f.collect(); } catch { /* half typed */ } fill(preview, where({ ...pair, enabled: true, ...body })); };
+        node.addEventListener('input', paint);
+        node.addEventListener('change', paint);
+        paint();
+      },
+    });
+  }
+
   fill(main,
     el('header', {}, el('h2', { text: 'Rules' }),
-      writable ? el('button', { type: 'button', class: 'primary', text: 'New rule', onclick: () => { location.hash = '#/filter-rules/new'; } }) : el('span', { class: 'dim', text: 'You may read the rules, not change them.' })),
-    lookup,
-    list.length ? el('table', { class: 'cfg-table rule-table' },
-      el('thead', {}, el('tr', {}, ['', 'Order', 'Name', 'Source', 'Destination', 'Service', 'Action', 'Log', 'Hits', 'Lately', ''].map(t => el('th', { text: t })))),
-      body) : el('p', { class: 'dim', text: 'No rules yet.' }));
+      writable ? el('button', { type: 'button', class: 'primary', text: 'Create rule',
+        // A rule made from here lands last of its direction; the table's
+        // own buttons place one elsewhere.
+        onclick: () => {
+          const last = list.filter(r => r.direction === 'forward').pop();
+          draft({ direction: 'forward', source_zone: '', destination_zone: '' }, last || null, last ? body.querySelector(`.rule-row[data-id="${last.id}"]`) : null);
+        } }) : el('span', { class: 'dim', text: 'You may read the rules, not change them.' })),
+    lookup, layout);
+  S.list = { plural: form.plural, open: openRule, el: layout, shows: () => true };
+  const want = hashParts().query.get('open');
+  if (want) openRule(want);
 }
 
 // moveRule puts rule before target: one change that gives the rules of its

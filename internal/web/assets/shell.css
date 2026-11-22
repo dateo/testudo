@@ -281,3 +281,15 @@
 }
 .help-btn:hover, .help-btn[aria-expanded="true"] { color: var(--fg); border-color: var(--fg-dim); }
 .help-text { max-width: 72ch; padding: var(--sp-2) var(--sp-3); border-left: 2px solid var(--border-strong); background: var(--bg-sunken); }
+
+/* ---- the rule table: open rule, a new rule's place ---- */
+.rule-table .rule-row.open td { background: var(--bg-hover); }
+.rule-table .rule-row.open td:first-child { box-shadow: inset 3px 0 0 var(--fg); }
+.rule-table .rule-draft td { padding: 6px var(--sp-3); border: 1px dashed var(--fg-dim); background: var(--tint-blue); font: 600 var(--fs-md) var(--font-cond); }
+.rule-add, .cfg .rule-add { height: 22px; margin-left: var(--sp-2); padding: 0 6px; border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: transparent; color: var(--fg-dim); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; vertical-align: 1px; }
+.rule-add:hover, .rule-add:focus-visible { color: var(--fg); border-color: var(--fg-dim); }
+.rule-table .rule-row .rule-add { color: var(--fg-faint); border-color: var(--border-soft); }
+.rule-preview { margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--bg-sunken); border-left: 3px solid var(--fg-dim); font-size: var(--fs-md); }
+.rule-preview p { margin: 2px 0; }
+.rule-preview .warn { color: var(--accent-yellow); }

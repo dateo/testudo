@@ -119,7 +119,7 @@
 /* ---- primary–detail: the list, and the object open beside it ---- */
 .pd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--sp-6); align-items: start; }
 .pd.open { grid-template-columns: minmax(0, 1fr) minmax(400px, 44%); }
-.pd-list { min-width: 0; }
+.pd-list { min-width: 0; overflow-x: auto; }
 .pd-panel { display: none; }
 .pd.open .pd-panel {
   display: block; position: sticky; top: calc(var(--topbar-h) + var(--sp-2));

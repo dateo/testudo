@@ -14,7 +14,8 @@ function el(tag, attrs = {}, ...kids) {
     else if (k === 'checked' || k === 'disabled' || k === 'selected' || k === 'multiple') n[k] = !!v;
     else n.setAttribute(k, v);
   }
-  for (const kid of kids.flat()) if (kid != null) n.append(kid);
+  // Any depth: a list of [text, node] pairs is a common child.
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid);
   return n;
 }
 
@@ -687,7 +688,7 @@ function buildForm(form, obj, ctx) {
   ctx = { ...ctx, kind: form.kind, id: obj?.id };
   for (const f of form.fields) {
     // A new object starts enabled: made to be used.
-    const w = widget(f, obj ? obj[f.name] : (f.name === 'enabled' && f.type === 'boolean' ? true : undefined), ctx);
+    const w = widget(f, obj ? obj[f.name] : (ctx.prefill?.[f.name] ?? (f.name === 'enabled' && f.type === 'boolean' ? true : undefined)), ctx);
     ws.push(w);
     (groups[f.group || ''] ||= []).push(w.node);
   }
@@ -729,21 +730,28 @@ function zonesFirst(ws) {
     const s = sel(x);
     // The zone list fills in later; the choice is put back each time.
     const put = () => {
+      // Only once the zones are there: alone, it would be the choice.
+      if (!s.options.length) return;
       if (!s.querySelector('option[value="__self"]')) s.insertBefore(el('option', { value: '__self', text: 'This firewall' }), s.children[1] || null);
-      if (on && !s.dataset.touched) s.value = '__self';
+      if (on && !s.dataset.touched && s.value !== '__self') {
+        s.value = '__self';
+        say();
+        // Whoever shows what the form says (the rule's place) reads again.
+        s.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     };
     new MutationObserver(put).observe(s, { childList: true });
     put();
     s.addEventListener('change', () => { s.dataset.touched = '1'; say(); });
   };
-  self(src, initial === 'out');
-  self(dst, initial === 'in');
   for (const [x, label] of [[src, 'From'], [dst, 'To']]) x.node.querySelector('.lbl').firstChild.textContent = label;
   const hint = el('small', { class: 'derived' });
   dst.node.append(hint);
   const derived = () => sel(src).value === '__self' ? 'out' : sel(dst).value === '__self' ? 'in' : 'forward';
-  const say = () => { hint.textContent = { in: 'Traffic to the firewall itself (direction in)', out: 'Traffic the firewall sends (direction out)', forward: 'Traffic through the firewall (direction forward)' }[derived()]; };
+  function say() { hint.textContent = { in: 'Traffic to the firewall itself (direction in)', out: 'Traffic the firewall sends (direction out)', forward: 'Traffic through the firewall (direction forward)' }[derived()]; }
   say();
+  self(src, initial === 'out');
+  self(dst, initial === 'in');
   const zoneGet = x => () => { const v = sel(x).value; return v && v !== '__self' ? v : undefined; };
   src.get = zoneGet(src);
   dst.get = zoneGet(dst);
@@ -780,11 +788,14 @@ function conflictBox(form, obj, body, p, ui) {
 
 // editView shows an object's detail and form, as a page of its own or, with
 // opts.host, in the panel beside its list (opts.close closes the panel,
-// opts.reload repaints the list after a change).
+// opts.reload repaints the list after a change). For a new object,
+// opts.prefill gives first values, opts.save(body) saves it another way
+// (the rule table inserts a rule at its place), opts.onForm(form, node)
+// sees the form once built and opts.title names it.
 async function editView(form, obj, origins, opts = {}) {
   S.editing = obj ? { kind: form.kind, id: obj.id } : null;
   const writable = can(form, 'write');
-  const f = buildForm(form, obj, { writable, origins });
+  const f = buildForm(form, obj, { writable, origins, prefill: opts.prefill });
   const status = el('div', { id: 'cfg-status' });
   const host = opts.host || $('#cfg-main');
   const ui = { form: f, status, reload: cur => editView(form, cur, null, opts),
@@ -798,7 +809,7 @@ async function editView(form, obj, origins, opts = {}) {
   const config = el('div', { role: 'tabpanel' });
   const tabs = obj ? objectTabs(form, obj, config) : null;
   fill(host,
-    el('header', {}, el('h2', { text: obj ? `${form.title} ${obj.name}` : `New ${lc(form.title)}` }),
+    el('header', {}, el('h2', { text: opts.title || (obj ? `${form.title} ${obj.name}` : `New ${lc(form.title)}`) }),
       opts.host && obj ? el('a', { href: `#/${form.plural}/${obj.id}`, text: 'Open full page' }) : null,
       opts.close ? el('button', { type: 'button', class: 'pd-close', 'aria-label': 'Close the detail', onclick: opts.close }, 'Close')
         : el('a', { href: '#/' + form.plural, text: 'Back to the list' })),
@@ -809,7 +820,7 @@ async function editView(form, obj, origins, opts = {}) {
       let body;
       try { body = { ...f.collect(), ...extras }; } catch (e) { fill(status, el('p', { class: 'err', text: 'Invalid JSON in a field: ' + e.message })); return; }
       // A change set chosen for this one save; the next is applied again.
-      const saved = await save(form, obj, body, ui).finally(() => { S.draft = ''; });
+      const saved = await (opts.save ? opts.save(body, ui) : save(form, obj, body, ui)).finally(() => { S.draft = ''; });
       if (saved) ui.done(saved);
     } }, f.node, helper, status,
       writable ? el('div', { class: 'actions' },
@@ -818,6 +829,7 @@ async function editView(form, obj, origins, opts = {}) {
           onclick: ev => pickChangeSet(ev.currentTarget, id => { S.draft = id; ev.target.closest('form').requestSubmit(); }) }),
         obj ? el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => removeObject(form, obj, status, ui.removed) }) : null) : null),
     extra);
+  opts.onForm?.(f, config);
   if (!obj) return;
   if (form.kind === 'wg_peer' && !origins) {
     const host = el('div');
