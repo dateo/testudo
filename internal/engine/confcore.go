@@ -168,6 +168,12 @@ func (e *Engine) openConfig() {
 		}
 		return local.Put(name, value)
 	}
+	// Keys that sources kept inline become credentials, once (ADR 0007).
+	if n, err := c.store.MoveSourceTokens(context.Background(), func(id string, v []byte) error { return c.secrets.Put(credName(id), v) }); err != nil {
+		log.Printf("config: source keys stay in their sources for now: %v", err)
+	} else if n > 0 {
+		log.Printf("config: the keys of %d sources are credentials now", n)
+	}
 	// The devices come first: everything after them uses their addresses.
 	c.ifaces = &ifstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "interfaces"), RunDir: ifRunDir}
 	if e.netops != nil {
@@ -306,6 +312,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.startIntel(ctx)
 	e.startIPS(ctx)
 	go e.grantLoop(ctx)
+	go e.credentialLoop(ctx)
 	if e.fwNft != nil {
 		go e.hostNamesLoop(ctx)
 		go e.aliasFeedLoop(ctx)

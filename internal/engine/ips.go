@@ -92,7 +92,7 @@ func (e *Engine) IPSRuleStatus() []ips.SourceStatus {
 	return e.ips.rules.Statuses()
 }
 
-func ruleSources(st *confstore.State) []ips.RuleSource {
+func (e *Engine) ruleSources(st *confstore.State) []ips.RuleSource {
 	var out []ips.RuleSource
 	for _, o := range st.List(model.KindIPSRuleSource) {
 		r := o.(*model.IPSRuleSource)
@@ -100,6 +100,14 @@ func ruleSources(st *confstore.State) []ips.RuleSource {
 			continue
 		}
 		src := ips.RuleSource{ID: r.ID, Name: r.Name, URL: r.URL, Token: r.Token, License: r.License}
+		if r.Credential.ID != "" {
+			tok, auth, err := e.credentialAuth(st, r.Credential)
+			if err != nil {
+				e.credLog("signature source "+r.Name, err)
+				continue
+			}
+			src.Token, src.Auth = tok, auth
+		}
 		src.Refresh, _ = time.ParseDuration(r.Refresh)
 		out = append(out, src)
 	}
@@ -121,7 +129,7 @@ func (e *Engine) startIPS(ctx context.Context) {
 		dirty := false
 		var retry <-chan time.Time
 		for {
-			if e.ips.rules.Sync(ctx, ruleSources(e.conf.store.Current())) {
+			if e.ips.rules.Sync(ctx, e.ruleSources(e.conf.store.Current())) {
 				dirty = true
 			}
 			if dirty {

@@ -179,7 +179,7 @@ func (e *Engine) startIntel(ctx context.Context) {
 		var retry <-chan time.Time
 		for {
 			st := e.conf.store.Current()
-			if e.intel.store.Sync(ctx, intelSources(st)) {
+			if e.intel.store.Sync(ctx, e.sourcesWithCredentials(st)) {
 				dirty = true
 			}
 			if dirty {
