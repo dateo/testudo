@@ -132,6 +132,30 @@
       else if (e.key === 'Escape' && palette) closePalette();
     });
 
+    // ---- explanations on request ----
+    // A section's explanatory paragraph (right after its title) is hidden
+    // behind a "?" at the title; the page opens on its data, not on prose.
+    let helpN = 0;
+    window.helpify = (root = document) => {
+      for (const p of root.querySelectorAll('.card > h2 + p.muted, .card > .card-head + p.muted, header + p.muted, header + p.dim')) {
+        if (p.dataset.help) continue;
+        const prev = p.previousElementSibling;
+        const title = prev.matches('h2') ? prev : prev.querySelector('h2');
+        if (!title) continue;
+        p.dataset.help = '1';
+        p.id ||= 'help-' + (++helpN);
+        p.classList.add('help-text');
+        p.hidden = true;
+        const b = h('button', { type: 'button', class: 'help-btn', 'aria-expanded': 'false', 'aria-controls': p.id,
+          'aria-label': 'What is this?', title: 'What is this?', onclick: () => {
+            p.hidden = !p.hidden;
+            b.setAttribute('aria-expanded', String(!p.hidden));
+          } }, '?');
+        title.append(b);
+      }
+    };
+    window.helpify();
+
     // ---- the pending change ----
     const bar = $('#pending-bar');
     let deadline = 0, ticker = null;

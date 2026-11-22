@@ -73,3 +73,7 @@
 .cfg-secret { padding: var(--sp-3); border: 1px dashed var(--border-strong); user-select: all; word-break: break-all; white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--fs-sm); }
 .cfg-form fieldset { border: 0; border-left: 2px solid var(--border); border-radius: 0; padding: 2px 0 2px var(--sp-3); margin: var(--sp-2) 0; display: grid; gap: 4px; }
 .cfg-form fieldset legend { font: 600 13px var(--font-cond); color: var(--fg-muted); padding: 0 0 2px; }
+.intel-out h3 { margin: var(--sp-3) 0 var(--sp-1); font: 600 15px var(--font-mono); }
+.intel-dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--sp-4); margin: 0 0 var(--sp-3); font-size: var(--fs-md); }
+.intel-dl dt { color: var(--fg-dim); }
+.intel-dl dd { margin: 0; }
