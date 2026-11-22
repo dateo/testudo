@@ -132,8 +132,55 @@ result is one change, committed and confirmed as one.
 Every tile opens the page behind it; tiles can be hidden and ordered, per
 user.
 
+## What is built
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Shell | `shell.js`, `shell.css` | navigation by task; search over pages, objects and addresses (Ctrl K); the pending change with its countdown, confirm and roll back; light, dark and the system's; comfortable and compact (kept per browser) |
+| Object pattern | `config.js` | every kind's list and detail; the detail's tabs Overview, Configuration, References (pills of what it uses and what uses it), History (its records, with revert); a delete that names what still uses the object and wants its name typed |
+| Rule table | `rules.js` | rules by direction and zone pair, in order, with source, destination, service, action, log, hits and a sparkline of recent hits; rules that never matched, disabled ones and ones behind a broader rule are flagged; the destination NAT that leads to a rule is shown; rows are dragged to reorder (one change that numbers the direction's rules ten apart); the policy lookup points at the rule a connection meets |
+| Topology | `topology.js` | sites, nodes, zones, interfaces and tunnels with Cytoscape; this node's links carry their throughput and turn red on errors; filter by site; a click opens the object |
+| Wizards | `wizards.js` | a port forward (NAT and filter rule, the sources from existing aliases or networks) and a new network segment (VLAN, zone, interface, DHCP, the way out), each step checked, the summary with the plan, applied as one change |
+| Dashboard | `dashboard.js` | tiles of the pending change, the cluster, tunnels, certificates and the connection table that open their page; every tile can be hidden and moved, per user |
+| Integrations | `config.js` | a card per integration: state, last transfer, last error, where its data goes, where to configure it |
+| Service catalogue | `config.js` | the built-in service names, read-only |
+
+API the console added: `GET /api/v1/{kind}/{id}/uses`, `GET
+/api/v1/history?kind=&id=`, `GET /api/v1/policy-lookup`, `GET
+/api/v1/services/catalog`.
+
+## Where each page applies which law
+
+* **Jakob**: the rule table, objects and pending bar follow the consoles
+  operators know (zone pairs, pills, commit and confirm).
+* **Hick, progressive disclosure**: wizards ask three short steps; the
+  detail opens on its form, the rest is a tab away.
+* **Miller, chunking**: navigation in nine groups; forms in their groups;
+  the rule table in zone pairs.
+* **Fitts**: the primary action of a page (New, Apply, Confirm) is the
+  large filled button at a fixed place.
+* **Tesler**: wizards make the IDs, the references and the change set;
+  the policy lookup works out zones from the interfaces.
+* **Doherty**: lists and tabs show at once and fill in; the search keeps
+  its index for a minute.
+* **Nielsen**: the pending change is always visible; a delete names what
+  it would break and wants the name; errors say what to do.
+
+## Open
+
+* Custom services and service groups as model kinds (the catalogue is
+  built in today).
+* Virtualised tables for lists of tens of thousands of objects.
+* Wizards for publishing a service, egress, load balancing, site-to-site
+  and remote-access VPN, and threat protection.
+* A heatmap of rule hits and one time cursor shared by the charts and the
+  replay.
+
 ## Tests
 
-* Go tests for every endpoint the console uses.
-* Playwright for the main paths (navigation, search, an object's detail,
-  a change with its confirmation), with screenshots in light and dark.
+* Go tests for every endpoint the console uses (`internal/confapi`).
+* `scripts/ui-smoke.mjs`: a Playwright walk over the main paths
+  (navigation, search, an object's detail and its references, the rule
+  table and the lookup, a wizard to its summary) in light and dark, with
+  screenshots; run it against a console with `npx playwright` (see the
+  file).

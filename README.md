@@ -362,7 +362,9 @@ Latency Timeline
 
 ### Web Interface
 
-The web UI mirrors every TUI view: dashboard, flows, devices, interfaces, routes, firewall, NAT, alerts, settings. Authentication uses bcrypt-hashed credentials stored locally; sessions are cookie-based with an 8-hour TTL. Default user: `testudo` (rotate with `testudo user passwd`).
+The web console is organised by task (Monitor; Policy & Objects; Threat Intel & Services; Network; VPN & Fabric; Load Balancing & Ingress; Identity & Access; Integrations; System). It keeps the live views (grade, flows, Sankey, topology) at the front and gives every object of the model the same list and detail (overview, configuration, references, history). The rule table groups rules by zones with their hits and answers which rule a connection meets; wizards make a port forward or a network segment as one change; search (Ctrl K) finds pages, objects and addresses; the pending change and its countdown stay in sight; light and dark, comfortable and compact. Everything goes through the model's draft, commit and confirm path. Design and structure: [docs/webui.md](docs/webui.md), [ADR 0005](docs/adr/0005-console-libraries.md).
+
+Authentication uses bcrypt-hashed credentials stored locally; sessions are cookie-based with an 8-hour TTL. Default user: `testudo` (rotate with `testudo user passwd`).
 
 ### Integrations
 
