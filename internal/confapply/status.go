@@ -24,6 +24,8 @@ type StageFailure struct {
 // StageStatus is what one stage runs compared with the model.
 type StageStatus struct {
 	Kinds []model.Kind `json:"kinds,omitempty"`
+	// Applied: the stage has applied the model since the start.
+	Applied bool `json:"applied"`
 	// InSync: what the stage last applied is what the current model
 	// renders to.
 	InSync  bool          `json:"in_sync"`
@@ -54,8 +56,9 @@ func (e *Engine) Status() map[string]StageStatus {
 		if f, ok := e.stageErr[st.Name()]; ok {
 			ss.Failure = &f
 		}
-		if last, ok := e.appliedArt[st.Name()]; ok && rerr == nil {
-			ss.InSync = bytes.Equal(last, arts[st.Name()])
+		if last, ok := e.appliedArt[st.Name()]; ok {
+			ss.Applied = true
+			ss.InSync = rerr == nil && bytes.Equal(last, arts[st.Name()])
 		}
 		out[st.Name()] = ss
 	}

@@ -286,6 +286,14 @@ type secretStage struct {
 
 func (s secretStage) Render(st *confstore.State) ([]byte, error) { return s.Stage.Render(s.fill(st)) }
 
+// Kinds are the wrapped stage's (ADR 0013).
+func (s secretStage) Kinds() []model.Kind {
+	if kr, ok := s.Stage.(confapply.KindReader); ok {
+		return kr.Kinds()
+	}
+	return nil
+}
+
 // secretRedactor keeps a stage's redaction of what a person is shown.
 type secretRedactor struct {
 	secretStage
