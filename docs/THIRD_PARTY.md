@@ -30,6 +30,7 @@ been copied from any of them.**
 | strongSwan (charon) | GPL-2.0-or-later | runtime dependency: separate daemon, driven over its vici socket | no. Run as a separate program only |
 | Unbound | BSD-3-Clause | runtime dependency: separate daemon (resolver and its response policy zone) | not applicable; nothing copied |
 | Suricata | GPL-2.0 | runtime dependency: separate daemon (the IPS), configured through files and its command socket | no. Run as a separate program only |
+| fence-agents | GPL-2.0+ and LGPL-2.0+ | optional runtime dependency: separate programs that power a node off (STONITH), options on standard input | no. Run as separate programs only |
 | Siemens Software-Defined Systems | not software; published material | principle only | not applicable |
 
 Separate daemons under GPL or AGPL are executed and configured, never linked

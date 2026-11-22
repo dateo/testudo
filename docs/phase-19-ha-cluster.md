@@ -24,6 +24,35 @@ the node back as standby (without preemption the partner keeps the
 addresses). The check sends one ICMP echo per witness and, for the
 cluster, asks the running daemon over its root-only control socket.
 
+### Powering the partner off (STONITH)
+
+Witnesses decide by reachability; a pair can also make sure. With
+`stonith` on the pair, a node that becomes active (keepalived's
+become-active script runs `testudo ha stonith` in the background) asks the
+running daemon to power its partner off when the partner does not answer
+on the cluster's member API (three tries a second apart). A partner that
+answers is up and is left alone.
+
+The partner is powered off through its `fence_device` (global, one per
+node):
+
+* `redfish`: the server's management controller (iDRAC, iLO, XCC and most
+  others), built in: `ForceOff` (or `ForceRestart` with the action
+  `reboot`) on the controller's first system or the one named, with the
+  user and password of the device; a power-off counts once the controller
+  reports `Off` (within a minute). The controller's certificate is checked
+  against `ca` or the system's authorities.
+* `agent`: a program of the fence-agents package (`fence_ipmilan`,
+  `fence_apc_snmp`, `fence_vmware_rest`...), run as a separate program
+  with its options on standard input (`ip`, `username`, `password`, the
+  device's `options`, `action`), never on the command line.
+
+Every fence is audited (`ha.stonith`) and raised as an alert; one that
+fails, or a partner without a device, is critical. A node fences at most
+once in five minutes. `GET /api/v1/fence-devices/{id}/status` asks a
+device for its node's power state, which checks its address and
+credentials.
+
 ## Backups with the consensus state
 
 A cluster member's backup now holds its consensus state: the member file
@@ -82,6 +111,4 @@ lets the confirmation window run out, and the change goes.
 
 ## Open
 
-* Fencing by a power switch or an out-of-band controller (STONITH); the
-  witnesses decide by reachability only.
 * A whole-cluster restore drill with real daemons on several machines.
