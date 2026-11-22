@@ -2,8 +2,10 @@ package dirauth
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -15,10 +17,16 @@ import (
 // console's service: each argument named GroupAttribute is one group.
 //
 // TACACS+ hides its packets with an MD5-based obfuscation, not real
-// encryption (RFC 8907 §10.5): it belongs on a management network.
+// encryption (RFC 8907 §10.5): it belongs on a management network, unless
+// it runs over TLS (RFC 9887, TLS set).
 type TACACS struct {
-	Servers []string // host:port, 49 by default
+	Servers []string // host:port, 49 by default (300 over TLS)
 	Secret  string
+	// TLS, when set, speaks TACACS+ over TLS 1.3: the server's certificate
+	// is checked (ServerName is set per server from its host), a client
+	// certificate is offered if the config has one, and Secret is not
+	// used.
+	TLS *tls.Config
 	// Service is the authorization service the console asks for; empty
 	// is "testudo".
 	Service string
@@ -48,6 +56,22 @@ func (c TACACS) Authenticate(ctx context.Context, user, password string) ([]stri
 	for _, server := range c.Servers {
 		cl := &tacplus.Client{Addr: server, ConnConfig: tacplus.ConnConfig{Secret: []byte(c.Secret),
 			ReadTimeout: timeout, WriteTimeout: timeout, Log: func(...interface{}) {}}}
+		if c.TLS != nil {
+			cfg := c.TLS.Clone()
+			cfg.MinVersion = tls.VersionTLS13
+			if cfg.ServerName == "" {
+				cfg.ServerName, _, _ = net.SplitHostPort(server)
+			}
+			cl.ConnConfig.Secret = nil
+			cl.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+				d := tls.Dialer{Config: cfg}
+				conn, err := d.DialContext(ctx, network, addr)
+				if err != nil {
+					return nil, err
+				}
+				return newClearConn(conn), nil
+			}
+		}
 		cctx, cancel := context.WithTimeout(ctx, timeout)
 		groups, err := c.ask(cctx, cl, service, user, password)
 		cancel()
