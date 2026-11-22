@@ -168,6 +168,17 @@ the remote networks are routed through it. strongSwan runs as
 testudo-ipsec` and `/var/lib/testudo/ipsec/charon.log` show the
 negotiation. The VPN section shows whether each tunnel is up.
 
+## IPS
+
+Security → IPS: Suricata runs as `testudo-ips.service` while a policy
+wants it, with the configuration, rules and command line Testudo writes
+to `/var/lib/testudo/ips`. It inspects on while Testudo restarts or is
+upgraded; Testudo takes it over when it comes back and restarts it only
+when its configuration changed. Its events are in
+`/var/lib/testudo/ips/eve.json`, its own log in `journalctl -u
+testudo-ips`. Debian's `suricata.service` is not used: `systemctl disable
+--now suricata`.
+
 ## Logs, SIEM and monitoring
 
 * Logged packets (rules with "log" on, the policy's drop logging) show on

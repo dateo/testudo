@@ -191,8 +191,6 @@ host, `ssh`.
 
 ## Open
 
-* Suricata stops with Testudo (it runs under the privileged helper); a
-  unit of its own would keep inspection up across restarts.
 * Rule sources are fetched by every member; the leader copy the
   intelligence store has would serve them too.
 * Application rules (allow or block by TLS server name and application in
