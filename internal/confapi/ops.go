@@ -107,6 +107,7 @@ func (s *Server) deleteChangeSet(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, err)
 		return
 	}
+	s.forgetStagedValues(cs.Ops)
 	w.WriteHeader(http.StatusNoContent)
 }
 

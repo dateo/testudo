@@ -26,6 +26,8 @@ func (f *fakeKeeper) ReplaceCredential(id string, value []byte) (func(), error) 
 	}, nil
 }
 
+func (f *fakeKeeper) DeleteCredential(id string) error { delete(f.values, id); return nil }
+
 func (f *fakeKeeper) TestCredential(_ context.Context, id string, user model.Entity) error {
 	f.tried = append(f.tried, user.GetMeta().Name)
 	if f.values[id] != "good" {
@@ -84,5 +86,27 @@ func TestCredentialValuesAreWriteOnly(t *testing.T) {
 		"url": "https://intel.example.com/list?key={token}", "token": "s3cret"})
 	if res.status != 422 || !strings.Contains(string(res.body), "Credentials") {
 		t.Errorf("an inline token: %d %s", res.status, res.body)
+	}
+
+	// A client cannot say a value is set.
+	res = r.do("admin", "POST", "/api/v1/credentials", map[string]any{"name": "liar", "type": "bearer", "value_set": true})
+	if res.status != 201 || res.json(t)["value_set"] == true {
+		t.Errorf("value_set from the client: %d %s", res.status, res.body)
+	}
+	r.settle()
+	// A value comes with the credential, applied or in a change set; a
+	// discarded set takes its value along.
+	res = r.do("admin", "POST", "/api/v1/credentials", map[string]any{"name": "with-value", "type": "bearer", "value": "v1"})
+	if got := res.json(t); res.status != 201 || got["value_set"] != true || keep.values[got["id"].(string)] != "v1" || strings.Contains(string(res.body), "v1") {
+		t.Errorf("create with a value: %d %s", res.status, res.body)
+	}
+	r.settle()
+	cs := r.do("admin", "POST", "/api/v1/changesets", map[string]any{"name": "src"}).json(t)["id"].(string)
+	staged := "00000000-0000-4000-8000-000000000099"
+	if res := r.do("admin", "POST", "/api/v1/credentials?changeset="+cs, map[string]any{"id": staged, "name": "staged", "type": "bearer", "value": "v2"}); res.status != 202 || keep.values[staged] != "v2" {
+		t.Fatalf("staged with a value: %d %s", res.status, res.body)
+	}
+	if res := r.do("admin", "DELETE", "/api/v1/changesets/"+cs, nil); res.status != 204 || keep.values[staged] != "" {
+		t.Errorf("discarded: %d, value %q", res.status, keep.values[staged])
 	}
 }

@@ -714,6 +714,11 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, info model.KindI
 		s.writeErr(w, err)
 		return
 	}
+	// A credential's value may come along; it is not part of the object.
+	var value string
+	if info.Kind == model.KindCredential {
+		body, value = splitValue(body)
+	}
 	e, err := model.Decode(info.Kind, body)
 	if err != nil {
 		s.writeErr(w, bad("%v", err))
@@ -730,8 +735,18 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, info model.KindI
 	if e.GetMeta().ID == "" {
 		e.GetMeta().ID = confstore.NewID()
 	}
+	undo := func() {}
+	if c, ok := e.(*model.Credential); ok {
+		if undo, err = s.credentialOnCreate(r, c, value); s.deny(w, err) {
+			return
+		}
+	}
 	obj, _ := json.Marshal(e)
-	s.write(w, r, confstore.Op{Type: confstore.OpCreate, Kind: info.Kind, ID: e.GetMeta().ID, Object: obj}, http.StatusCreated)
+	rec := &statusRecorder{ResponseWriter: w}
+	s.write(rec, r, confstore.Op{Type: confstore.OpCreate, Kind: info.Kind, ID: e.GetMeta().ID, Object: obj}, http.StatusCreated)
+	if rec.status >= 300 {
+		undo()
+	}
 }
 
 func (s *Server) update(w http.ResponseWriter, r *http.Request, info model.KindInfo) {
@@ -770,6 +785,17 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, info model.KindI
 	// Restore masked secrets here so a draft never stores the mask.
 	if cur, ok := s.Store.Current().Get(info.Kind, id); ok {
 		model.KeepMaskedSecrets(e, cur)
+		// Whether a credential's value is set is the server's to say.
+		if c, ok := e.(*model.Credential); ok {
+			old := cur.(*model.Credential)
+			c.ValueSet, c.SetAt, c.SetBy = old.ValueSet, old.SetAt, old.SetBy
+		}
+	} else if c, ok := e.(*model.Credential); ok {
+		// Only in a change set so far: as it was created there.
+		c.ValueSet, c.SetAt, c.SetBy = false, time.Time{}, ""
+		if old := s.stagedCredential(r.URL.Query().Get("changeset"), id); old != nil {
+			c.ValueSet, c.SetAt, c.SetBy = old.ValueSet, old.SetAt, old.SetBy
+		}
 	}
 	obj, _ := json.Marshal(e)
 	s.write(w, r, confstore.Op{Type: confstore.OpUpdate, Kind: info.Kind, ID: id, Object: obj, IfMatch: v}, http.StatusOK)
