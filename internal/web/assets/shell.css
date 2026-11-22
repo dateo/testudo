@@ -234,3 +234,29 @@
 }
 .att-fine { display: flex; align-items: center; gap: var(--sp-3); color: var(--fg-dim); font-size: var(--fs-base); padding: 2px 0; }
 .attention.fine { padding-bottom: var(--sp-3); }
+
+/* ---- the dashboard's charts ---- */
+.range-pick { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-sm); overflow: hidden; }
+.range-pick button { height: 26px; padding: 0 var(--sp-3); border: 0; border-left: 1px solid var(--border); background: transparent;
+  color: var(--fg-dim); font: 500 var(--fs-md) var(--font-ui); cursor: pointer; }
+.range-pick button:first-child { border-left: 0; }
+.range-pick button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: var(--sp-5) var(--sp-8); }
+.chart-panel { min-width: 0; }
+.chart-panel h3 { margin: 0 0 var(--sp-1); font: 600 14px var(--font-cond); }
+.chart-panel h3 a { color: var(--fg); text-decoration: none; }
+.chart-panel h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.chart-plot { min-height: 0; }
+.chart-panel.empty .chart-plot { display: none; }
+.chart-note { margin: var(--sp-1) 0 0; }
+.chart-panel.empty .chart-note { padding: var(--sp-5) 0; border-top: 1px dashed var(--border); }
+.chart-tip { position: fixed; z-index: 150; max-width: 340px; padding: 6px var(--sp-3); background: var(--fg); color: var(--bg);
+  border-radius: var(--r-sm); font-size: var(--fs-xs); pointer-events: none; box-shadow: var(--shadow-pop); }
+.uplot { font-family: var(--font-ui); }
+.uplot .u-legend { font-size: var(--fs-xs); color: var(--fg-dim); text-align: left; margin-top: 2px; }
+.uplot .u-legend th { font-weight: 400; }
+.uplot .u-legend .u-series > * { padding: 1px 6px 1px 0; }
+.uplot .u-legend .u-value { color: var(--fg); font-variant-numeric: tabular-nums; }
+.uplot .u-cursor-x, .uplot .u-cursor-y { border-color: var(--fg-dim) !important; }
+.uplot .u-select { background: var(--tint-blue); }
+.uplot .u-legend .u-series:first-child { display: none; }
