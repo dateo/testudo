@@ -1908,7 +1908,7 @@
     }
     const bits = [];
     bits.push(p.rule_count + ' rule' + (p.rule_count === 1 ? '' : 's'));
-    bits.push(p.in_sync ? "kernel holds the model's ruleset" : 'kernel differs from the model (reloaded automatically)');
+    bits.push(p.in_sync ? "the kernel holds the model's rules" : 'the kernel differs from the model (loaded again by itself)');
     if (!p.writes_allowed) bits.push('netops writes disabled (read-only)');
     if (p.policy) bits.push('policy ' + p.policy);
     if (p.error) bits.push('error: ' + p.error);

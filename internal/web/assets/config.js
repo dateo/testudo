@@ -899,7 +899,7 @@ async function newClientKeypair() {
   } catch {
     const r = await api('POST', '/wg/client-keypair');
     if (!r.ok) throw new Error(r.data?.message || 'key generation failed');
-    return { ...r.data, where: 'on the appliance (this browser cannot)' };
+    return { ...r.data, where: 'on the node (this browser cannot)' };
   }
 }
 
