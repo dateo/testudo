@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"html/template"
@@ -10,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"net/mail"
-	"net/smtp"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,6 +18,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/localauth"
+	"github.com/noahzmr/testudo/internal/mailer"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/portal"
 )
@@ -429,31 +428,11 @@ func (s *Server) portalAccount(ctx context.Context, p *model.CaptivePortal, st *
 // sendPortalCode mails a registration code: STARTTLS when the server
 // offers it, a login only over TLS.
 func sendPortalCode(p *model.CaptivePortal, to, code string) error {
-	host, _, err := net.SplitHostPort(p.SMTPServer)
+	c, err := mailer.Open(p.SMTPServer, p.SMTPUser, p.SMTPPassword)
 	if err != nil {
-		return err
-	}
-	conn, err := net.DialTimeout("tcp", p.SMTPServer, 10*time.Second)
-	if err != nil {
-		return err
-	}
-	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
-	c, err := smtp.NewClient(conn, host)
-	if err != nil {
-		conn.Close()
 		return err
 	}
 	defer c.Close()
-	if ok, _ := c.Extension("STARTTLS"); ok {
-		if err := c.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
-			return err
-		}
-	}
-	if p.SMTPUser != "" {
-		if err := c.Auth(smtp.PlainAuth("", p.SMTPUser, p.SMTPPassword, host)); err != nil {
-			return err
-		}
-	}
 	if err := c.Mail(p.SMTPFrom); err != nil {
 		return err
 	}
