@@ -60,6 +60,10 @@ func firewallProtectedPorts(cfg config.Config) []int {
 	return ports
 }
 
+// ProtectedTCPPorts are the ports this node keeps open to itself whatever
+// its firewall defaults say: SSH and the console.
+func (e *Engine) ProtectedTCPPorts() []int { return firewallProtectedPorts(e.cfg) }
+
 // unavailableRunner stands in for the privileged side when there is none:
 // every change of the packet filter is refused with the reason.
 type unavailableRunner struct{}

@@ -37,7 +37,7 @@ func TestMatrixAgreesWithTheLookup(t *testing.T) {
 			t.Fatalf("%s: %v", e.GetMeta().Name, err)
 		}
 	}
-	cells, err := Matrix(st.Current(), "", "")
+	cells, err := Matrix(st.Current(), "", "", []int{22})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestMatrixAgreesWithTheLookup(t *testing.T) {
 	}
 	for pair, want := range map[[2]string]string{
 		{id(1), id(2)}: "all", {id(3), id(2)}: "some", {id(3), id(1)}: "some", {id(2), id(1)}: "none",
-		{id(1), ""}: "some", {id(2), ""}: "none",
+		{id(1), ""}: "some", {id(2), ""}: "some", // SSH to the firewall stays open from anywhere
 	} {
 		if reach[pair] != want {
 			t.Errorf("%v: %q, want %q", pair, reach[pair], want)
@@ -68,7 +68,7 @@ func TestMatrixAgreesWithTheLookup(t *testing.T) {
 	for _, c := range cells {
 		seen := map[string]bool{}
 		for _, p := range probes {
-			p.SrcZone, p.DstZone, p.Direction = c.From, c.To, "forward"
+			p.SrcZone, p.DstZone, p.Direction, p.ProtectedTCPPorts = c.From, c.To, "forward", []int{22}
 			if c.To == "" {
 				p.Direction = "in"
 			}
@@ -91,6 +91,39 @@ func TestMatrixAgreesWithTheLookup(t *testing.T) {
 			if !seen["accept"] || len(seen) < 2 {
 				t.Errorf("%s -> %s says some, the lookup says %v", c.From, c.To, seen)
 			}
+		}
+	}
+}
+
+// TestDefaultsOpenTheFirewall: a connection to the firewall itself meets
+// its defaults before any rule, as in the kernel's input chain.
+func TestDefaultsOpenTheFirewall(t *testing.T) {
+	st, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	for _, e := range []model.Entity{
+		&model.Zone{Meta: model.Meta{ID: id(2), Name: "wan"}, DefaultAction: "drop"},
+		&model.FirewallPolicy{Meta: model.Meta{ID: id(7), Name: "default"}, DefaultDeny: true, AllowICMP: true, AllowUDPPorts: []string{"51820"}},
+	} {
+		if _, err := st.Create(context.Background(), "test", e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := netip.MustParseAddr
+	for _, c := range []struct {
+		proto   string
+		port    int
+		verdict string
+	}{{"tcp", 22, "accept"}, {"tcp", 8443, "accept"}, {"tcp", 80, "drop"}, {"icmp", 0, "accept"}, {"udp", 51820, "accept"}, {"udp", 53, "drop"}} {
+		r, err := Lookup(st.Current(), Query{Src: a("203.0.113.5"), Dst: a("198.51.100.2"), Proto: c.proto, Port: c.port, Direction: "in",
+			SrcZone: "wan", ProtectedTCPPorts: []int{22, 8443}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Verdict != c.verdict {
+			t.Errorf("%s %d to the firewall: %s (%s), want %s", c.proto, c.port, r.Verdict, r.Default, c.verdict)
 		}
 	}
 }

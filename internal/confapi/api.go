@@ -114,6 +114,9 @@ type Server struct {
 	// RuleBase, when set, reads this node's firewall as the kernel runs it.
 	// Served at /rulebase.
 	RuleBase func() (RuleBaseInput, error)
+	// ProtectedTCPPorts are the ports the node keeps open to itself
+	// whatever its firewall defaults say; the policy lookup counts them.
+	ProtectedTCPPorts func() []int
 	// Keys creates WireGuard key material on the node; nil disables the
 	// key endpoints.
 	Keys KeyMaker

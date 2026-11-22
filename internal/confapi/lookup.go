@@ -33,7 +33,8 @@ func (s *Server) policyLookup(w http.ResponseWriter, r *http.Request) {
 		port = n
 	}
 	res, err := policylookup.Lookup(s.Store.Current(), policylookup.Query{Src: src, Dst: dst, Port: port, Proto: v.Get("proto"),
-		Direction: v.Get("direction"), SrcZone: v.Get("src_zone"), DstZone: v.Get("dst_zone"), SiteID: v.Get("site"), NodeID: v.Get("node")})
+		Direction: v.Get("direction"), SrcZone: v.Get("src_zone"), DstZone: v.Get("dst_zone"), SiteID: v.Get("site"), NodeID: v.Get("node"),
+		ProtectedTCPPorts: s.protected()})
 	if err != nil {
 		fail(w, http.StatusBadRequest, "invalid", err.Error())
 		return
@@ -50,7 +51,7 @@ func (s *Server) zoneMatrix(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := r.URL.Query()
-	cells, err := policylookup.Matrix(s.Store.Current(), v.Get("site"), v.Get("node"))
+	cells, err := policylookup.Matrix(s.Store.Current(), v.Get("site"), v.Get("node"), s.protected())
 	if err != nil {
 		fail(w, http.StatusBadRequest, "invalid", err.Error())
 		return
@@ -61,4 +62,12 @@ func (s *Server) zoneMatrix(w http.ResponseWriter, r *http.Request) {
 // serviceCatalog lists the built-in service names.
 func (s *Server) serviceCatalog(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, services.Catalog())
+}
+
+// protected are the ports the firewall keeps open to itself.
+func (s *Server) protected() []int {
+	if s.ProtectedTCPPorts == nil {
+		return nil
+	}
+	return s.ProtectedTCPPorts()
 }

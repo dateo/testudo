@@ -28,6 +28,9 @@ type Query struct {
 	// worked out from the interfaces' networks when they can be.
 	SrcZone, DstZone string
 	SiteID, NodeID   string
+	// ProtectedTCPPorts are the ports the firewall keeps open to itself
+	// whatever the defaults say (SSH and the console).
+	ProtectedTCPPorts []int
 	// ZoneOnly asks about any new connection between the zones: without
 	// addresses, and with what a rule needs of the protocol, the port or
 	// the addresses as conditions (Maybe).
@@ -168,6 +171,36 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		}
 		res.NAT = &NATRef{ID: n.ID, Name: n.Name, To: to}
 		break
+	}
+	// To the firewall itself, its defaults come before every rule: ICMP and
+	// the always-open ports (fwrender's input baseline).
+	if pol := policy(s); pol != nil && q.Direction == "in" {
+		defaults := func(part, cond string, hit bool) bool {
+			ref := RuleRef{ID: pol.ID, Name: "Firewall defaults: " + part, Action: "accept"}
+			switch {
+			case q.ZoneOnly:
+				res.Maybe = append(res.Maybe, Maybe{Rule: ref, If: cond})
+			case hit:
+				res.Verdict, res.Default = "accept", "the firewall defaults accept "+part
+				return true
+			}
+			return false
+		}
+		if pol.AllowICMP && defaults("ICMP", "the protocol is icmp", q.Proto == "icmp" || q.Proto == "icmpv6") {
+			return res, nil
+		}
+		tcp := append([]string(nil), pol.AllowTCPPorts...)
+		for _, p := range q.ProtectedTCPPorts {
+			tcp = append(tcp, strconv.Itoa(p))
+		}
+		if len(tcp) > 0 && defaults("management ports", "the protocol is tcp and the port is one of "+strings.Join(tcp, ", "),
+			(q.Proto == "tcp" || q.Proto == "any") && q.Port != 0 && inPorts(tcp, q.Port)) {
+			return res, nil
+		}
+		if len(pol.AllowUDPPorts) > 0 && defaults("open UDP ports", "the protocol is udp and the port is one of "+strings.Join(pol.AllowUDPPorts, ", "),
+			(q.Proto == "udp" || q.Proto == "any") && q.Port != 0 && inPorts(pol.AllowUDPPorts, q.Port)) {
+			return res, nil
+		}
 	}
 	rules := effective[*model.FilterRule](s, model.KindFilterRule)
 	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Sequence < rules[j].Sequence })
@@ -404,12 +437,12 @@ type Cell struct {
 // Matrix asks the lookup about every pair of zones: through the firewall
 // between each two, and from each to the firewall itself. It is the
 // lookup's own answer, so the two cannot disagree.
-func Matrix(st *confstore.State, siteID, nodeID string) ([]Cell, error) {
+func Matrix(st *confstore.State, siteID, nodeID string, protected []int) ([]Cell, error) {
 	zones := effective[*model.Zone](scope{st, siteID, nodeID}, model.KindZone)
 	var out []Cell
 	for _, a := range zones {
 		for _, b := range append(zones, nil) {
-			q := Query{ZoneOnly: true, Direction: "forward", SrcZone: a.ID, SiteID: siteID, NodeID: nodeID}
+			q := Query{ZoneOnly: true, Direction: "forward", SrcZone: a.ID, SiteID: siteID, NodeID: nodeID, ProtectedTCPPorts: protected}
 			to := ""
 			if b == nil {
 				q.Direction = "in"
