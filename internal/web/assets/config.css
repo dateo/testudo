@@ -80,3 +80,8 @@
 .cfg-field .derived { grid-column: 2; color: var(--fg-dim); }
 .inline-create { margin: var(--sp-2) 0 var(--sp-3) var(--sp-4); padding: var(--sp-2) 0 var(--sp-2) var(--sp-4); border-left: 2px solid var(--fg); }
 .inline-create h4 { margin: 0 0 var(--sp-2); font: 600 14px var(--font-cond); }
+
+/* Devices of this node no object names yet: one line above the list. */
+.discovered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: 0 0 var(--sp-3); font-size: var(--fs-md); }
+.discovered .disc-dev { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.discovered button { height: 22px; padding: 0 var(--sp-2); font-size: var(--fs-xs); }

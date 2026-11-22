@@ -915,6 +915,9 @@ function dataTable(o) {
     loading() { st.loaded = false; repaintRows(); },
     error(message, retry) { st.loaded = true; st.err = { message, retry }; repaintRows(); },
     refresh: repaintAll,
+    // repaint redraws the cells whose value changed (a live column that
+    // reads outside data), keeping the order, focus and selection.
+    repaint: () => repaintRows(true),
     // open marks a row as the one shown beside the list.
     open(k) { st.open = k || ''; saveURL(); for (const [rk, r] of rowEls) r.tr.classList.toggle('dt-open', rk === st.open); },
     focusFilter: () => input.focus(),

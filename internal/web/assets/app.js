@@ -1451,43 +1451,6 @@
     return n > 0 ? '<b class="warn">' + n + '</b>' : String(n || 0);
   }
 
-  // ifaceKind says what an interface is, by its name and flags.
-  function ifaceKind(i) {
-    const n = i.name;
-    if (i.is_wireless || /^(wl|wlan)/.test(n)) return 'wifi';
-    if (n === 'lo') return 'loopback';
-    if (/^(docker|br-|virbr|veth|cni|flannel|cilium|kube)/.test(n)) return 'container';
-    if (/^(tun|tap|wg|gre|sit|ipsec|nordlynx)/.test(n)) return 'tunnel';
-    if (/^(en|eth)/.test(n)) return 'wired';
-    return 'virtual';
-  }
-  // Interfaces: those that are down or count errors first.
-  function renderIfaces(rows, wifi) {
-    const wifiByIface = {};
-    (wifi || []).forEach(w => { wifiByIface[w.iface] = w; });
-    const errs = i => (i.rx_errors || 0) + (i.tx_errors || 0);
-    liveTable('ifaces-body', {
-      id: 'interfaces', rowKey: i => i.name,
-      sort: [{ id: 'state', desc: false }, { id: 'errors', desc: true }, { id: 'name', desc: false }], facets: ['state', 'kind'],
-      rowClass: i => errs(i) ? 'bad' : '',
-      empty: { text: 'No interfaces visible.' },
-      columns: [
-        { key: 'name', label: 'Name', type: 'exact', aliases: ['if', 'iface'] },
-        { key: 'state', label: 'State', type: 'exact', value: i => i.up ? 'up' : 'down', cell: i => stateCell(i.up ? 'up' : 'down', i.up ? 'on' : 'off') },
-        { key: 'kind', label: 'Kind', type: 'exact', value: ifaceKind },
-        { key: 'addrs', label: 'Addresses', type: 'address', aliases: ['addr', 'ip'], truncate: 56, copy: true },
-        { key: 'mtu', label: 'MTU', type: 'number' },
-        { key: 'hw', label: 'MAC', type: 'exact', mono: true, hidden: true },
-        { key: 'rx_bytes', label: 'Received', type: 'bytes', aliases: ['rx'] },
-        { key: 'tx_bytes', label: 'Sent', type: 'bytes', aliases: ['tx'] },
-        { key: 'errors', label: 'Errors', type: 'number', value: errs },
-        { key: 'dropped', label: 'Dropped', type: 'number', value: i => (i.rx_dropped || 0) + (i.tx_dropped || 0) },
-        { key: 'collisions', label: 'Collisions', type: 'number', hidden: true },
-        { key: 'wifi', label: 'WiFi', value: i => { const w = wifiByIface[i.name]; return !w ? '' : !w.associated ? 'not associated'
-          : (w.signal_dbm ? Math.round(w.signal_dbm) + ' dBm' : 'associated') + (w.ssid ? ', ' + w.ssid : ''); }, hidden: !(wifi || []).length },
-      ],
-    })?.set(rows || []);
-  }
 
   // renderWiFi renders one card per wireless interface on the
   // Dashboard. Empty when the host has no wifi NICs, otherwise the
@@ -1656,22 +1619,6 @@
     })?.set(rows || []);
   }
 
-  function renderIPsec(rows) {
-    liveTable('ipsec-body', {
-      id: 'ipsec', rowKey: x => x.name, sort: [{ id: 'state', desc: false }, { id: 'name', desc: false }],
-      empty: { text: 'No IPsec tunnel on this node.' },
-      columns: [
-        { key: 'name', label: 'Tunnel', type: 'exact' },
-        { key: 'state', label: 'IKE', type: 'exact', value: x => x.state === 'ESTABLISHED' ? 'established' : (x.state ? x.state.toLowerCase() : 'down'),
-          cell: x => stateCell(x.state === 'ESTABLISHED' ? 'established' : (x.state ? x.state.toLowerCase() : 'down'), x.state === 'ESTABLISHED' ? 'on' : 'warn') },
-        { key: 'child_up', label: 'Tunnel up', type: 'exact', value: x => x.child_up ? 'yes' : 'no' },
-        { key: 'remote', label: 'Peer', type: 'address', copy: true },
-        { key: 'established', label: 'Up for', type: 'duration', text: x => x.established ? x.established + ' s' : '' },
-        { key: 'bytes_in', label: 'In', type: 'bytes' },
-        { key: 'bytes_out', label: 'Out', type: 'bytes' },
-      ],
-    })?.set(rows || []);
-  }
 
   function renderLogExports(rows) {
     liveTable('logx-body', {
@@ -2053,65 +2000,9 @@
     })?.set(rows || []);
   }
 
-  // Tiny unicode sparkline for per-peer throughput history.
-  function wgSpark(values) {
-    const bars = '▁▂▃▄▅▆▇█';
-    const v = (values || []).filter(x => typeof x === 'number');
-    if (!v.length) return '<span class="muted">-</span>';
-    const max = Math.max.apply(null, v) || 1;
-    return v.map(x => bars[Math.min(bars.length - 1, Math.floor((x / max) * (bars.length - 1)))]).join('');
-  }
 
-  // What a peer's live state says against netplan.
-  const WG_DRIFT = { 'not-persistent': 'not in netplan, lost on the next apply', 'config-only': 'in netplan, not up',
-    'config-mismatch': 'allowed addresses differ from netplan' };
 
-  function wgSevClass(sev) {
-    if (sev === 'CRITICAL' || sev === 'ERROR') return 'off';
-    if (sev === 'WARN') return 'warn';
-    return 'on';
-  }
 
-  // renderWGStats fills the WireGuard-only KPI strip from the WG snapshot.
-  // rx/tx errors + drops are interface-level (WireGuard has no per-peer error
-  // counters) and summed across every wg device for the global view.
-  function renderWGStats(devs) {
-    const el = document.getElementById('wg-stats');
-    if (!el) return;
-    let peers = 0, healthy = 0, warn = 0, down = 0, never = 0, rx = 0, tx = 0;
-    let rxErr = 0, txErr = 0, rxDrop = 0, txDrop = 0;
-    for (const d of devs) {
-      rxErr += (d.rx_errors || 0); txErr += (d.tx_errors || 0);
-      rxDrop += (d.rx_dropped || 0); txDrop += (d.tx_dropped || 0);
-      for (const p of (d.peers || [])) {
-        peers++;
-        rx += (p.rx_bytes || 0);
-        tx += (p.tx_bytes || 0);
-        switch (p.severity) {
-          case 'OK': healthy++; break;
-          case 'WARN': warn++; break;
-          case 'ERROR': down++; break;
-          case 'CRITICAL': never++; break;
-        }
-      }
-    }
-    const unhealthy = warn + down + never;
-    const healthState = peers === 0 ? '' : (down + never > 0 ? 'err' : (warn > 0 ? 'warn' : 'ok'));
-    const errTotal = rxErr + txErr;
-    const dropTotal = rxDrop + txDrop;
-    el.innerHTML = ''
-      + kpiTile('Devices', String(devs.length), { sub: 'wg interfaces' })
-      + kpiTile('Peers', String(peers), { sub: healthy + ' healthy', state: healthState })
-      + kpiTile('Degraded', String(unhealthy), {
-          state: unhealthy ? (down + never ? 'err' : 'warn') : '',
-          sub: warn + ' stale · ' + down + ' down · ' + never + ' never' })
-      + kpiTile('RX', fmtBytes(rx), { arrow: 'down', sub: 'total received' })
-      + kpiTile('TX', fmtBytes(tx), { arrow: 'up', sub: 'total sent' })
-      + kpiTile('Errors', String(errTotal), {
-          state: errTotal ? 'err' : '', sub: rxErr + ' rx · ' + txErr + ' tx (iface)' })
-      + kpiTile('Drops', String(dropTotal), {
-          state: dropTotal ? 'warn' : '', sub: rxDrop + ' rx · ' + txDrop + ' tx (iface)' });
-  }
 
   // renderWGDashboard fills the dashboard's WireGuard section: an overall
   // "healthy/degraded" line + KPI tiles (D2) and a per-interface summary (D1).
@@ -2159,62 +2050,6 @@
     }).join('');
   }
 
-  // WireGuard: a line per tunnel, then one table of every peer, the
-  // worst handshake first, updated in place.
-  function renderWireGuard(devices) {
-    const el = document.getElementById('wg-body');
-    const devs = devices || [];
-    renderWGStats(devs);
-    if (!el || typeof dataTable !== 'function') return;
-    if (!el.querySelector('.wg-devs')) {
-      el.replaceChildren();
-      const lines = document.createElement('div');
-      lines.className = 'wg-devs';
-      el.append(lines);
-    }
-    const line = d => {
-      const p = document.createElement('p');
-      p.className = 'wg-dev-head';
-      const b = document.createElement('b');
-      b.textContent = d.label || d.name;
-      const bits = [':' + d.listen_port, d.configured_address, (d.peers || []).length + ' peers',
-        'received ' + TQ.bytes(d.rx_bytes || 0), 'sent ' + TQ.bytes(d.tx_bytes || 0)];
-      const err = (d.rx_errors || 0) + (d.tx_errors || 0);
-      if (err) bits.push(err + ' errors' + ((d.err_delta || 0) > 0 ? ', ' + d.err_delta + ' new' : ''));
-      p.append(b, ' ', stateCell(!d.up ? 'down' : d.running ? 'up' : 'up, no carrier', !d.up ? 'off' : d.running ? 'on' : 'warn'), ' ',
-        stateCell((d.health || 'OK').toLowerCase(), wgSevClass(d.health || 'OK')), ' ',
-        stateCell(!d.netplan_known ? 'not in netplan' : d.drift_count > 0 ? d.drift_count + ' peers differ from netplan' : 'matches netplan',
-          !d.netplan_known ? '' : d.drift_count > 0 ? 'warn' : 'on'),
-        ' ', document.createTextNode(bits.filter(Boolean).join(', ')));
-      return p;
-    };
-    el.querySelector('.wg-devs').replaceChildren(...(devs.length ? devs.map(line)
-      : [Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No WireGuard devices found. Reading them needs CAP_NET_ADMIN; a tunnel may still be up.' })]));
-    let t = liveTables['wg-peers'];
-    if (!t) {
-      t = liveTables['wg-peers'] = dataTable({
-        id: 'wg-peers', live: true, rowKey: p => p.dev + ' ' + p.public_key,
-        sort: [{ id: 'severity', desc: true }, { id: 'name', desc: false }], facets: ['dev', 'severity'],
-        empty: { text: 'No peers configured.' },
-        columns: [
-          { key: 'name', label: 'Peer', type: 'exact', value: p => p.name || p.short },
-          { key: 'dev', label: 'Tunnel', type: 'exact', aliases: ['tunnel'] },
-          { key: 'severity', label: 'Handshake', type: 'exact', sortValue: p => SEV_RANK[p.severity] || 0,
-            text: p => p.handshake, cell: p => stateCell(p.handshake, wgSevClass(p.severity)) },
-          { key: 'health', label: 'Health', type: 'exact', value: p => (p.health || p.severity || 'OK').toLowerCase(),
-            cell: p => stateCell((p.health || p.severity || 'OK').toLowerCase() + (WG_DRIFT[p.drift] ? ', ' + WG_DRIFT[p.drift] : ''), wgSevClass(p.health || p.severity || 'OK')) },
-          { key: 'endpoint', label: 'Endpoint', type: 'address', copy: true },
-          { key: 'allowed_ips', label: 'Allowed addresses', type: 'address', aliases: ['allowed', 'addr'], truncate: 48 },
-          { key: 'rx_bytes', label: 'Received', type: 'bytes' },
-          { key: 'tx_bytes', label: 'Sent', type: 'bytes' },
-          { key: 'trend', label: 'Sending', value: p => wgSpark(p.tx_history), filter: false },
-          { key: 'public_key', label: 'Public key', type: 'exact', mono: true, truncate: 16, copy: true, hidden: true },
-        ],
-      });
-      el.append(t.el);
-    }
-    t.set(devs.flatMap(d => (d.peers || []).map(p => ({ ...p, dev: d.label || d.name }))));
-  }
 
   function renderConntrack(ct, allowWrite) {
     ct = ct || {};
@@ -2466,7 +2301,6 @@
     talkers:   s => renderTalkers(s.top_hosts, s.top_processes, s.top_services),
     devices:   s => { renderDevices(s.devices); renderIdentities(s.identities); },
     neighbours: s => renderNeighbours(s.neighbours, s.ip_conflicts),
-    ifaces:    s => { renderIfaces(s.ifaces, s.wifi); renderWatcher(s.watcher); },
     wifi:      s => renderWiFiDetail(s.wifi),
     kroutes:   s => { renderRoutes(s.routes); renderWatcher(s.watcher); },
     // The raw state of the kernel, read-only; the object pages show what
@@ -2474,7 +2308,6 @@
     diagnostics: s => { renderFirewall(s.model_rules, s.firewall, s.firewall_rules); renderNAT(s.model_nat); },
     connections: s => renderConntrack(s.conntrack, s.thresholds && s.thresholds.allow_netops_write),
     logs:      s => { renderFirewallLog(s.firewall_log); renderHostAudit(s.audit); },
-    wireguard: s => { renderWireGuard(s.wireguard); renderIPsec(s.ipsec); },
     tcpdump:   s => renderTCPDump(s.tcpdump),
     alerts:    s => renderAlerts(s.anomalies),
     health:    s => renderHealth(s.subsystems, s.privsep),

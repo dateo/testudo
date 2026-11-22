@@ -322,21 +322,6 @@
 
     <!-- INTERFACES ---------------------------------------------------- -->
     <section data-pane="ifaces" class="pane" role="tabpanel" aria-label="Interfaces">
-      <div class="card">
-        <h2>Interfaces <span class="muted">as the kernel has them</span> <span id="ifaces-watcher" class="watch-badge"></span></h2>
-        <p class="muted">All kernel-visible interfaces are monitored. Errors / drops / collisions and a per-radio WiFi badge sit alongside the link state so a degraded NIC is obvious before flows go silent. Addresses, DHCP, MTU and link state are configured in the model, under Configuration above.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr>
-              <th>Name</th><th>State</th><th>Type</th><th>MTU</th><th>HW addr</th><th>Addresses</th>
-              <th>RX</th><th>TX</th>
-              <th>RX err</th><th>TX err</th><th>Drops</th><th>Coll.</th>
-              <th>WiFi</th>
-            </tr></thead>
-            <tbody id="ifaces-body"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- WIFI ---------------------------------------------------------- -->
@@ -362,25 +347,6 @@
 
     <!-- WIREGUARD ----------------------------------------------------- -->
     <section data-pane="wireguard" class="pane" role="tabpanel" aria-label="WireGuard">
-      <div class="card">
-        <h2>IPsec tunnels <span class="muted">IKEv2, route-based</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Tunnel</th><th>IKE</th><th>Tunnel up</th><th>Peer</th><th>Up for</th><th>In</th><th>Out</th></tr></thead>
-            <tbody id="ipsec-body"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card kpi-card">
-        <h2>WireGuard stats</h2>
-        <div class="kpi-strip" id="wg-stats"></div>
-      </div>
-      <div class="card">
-        <h2>Devices &amp; peers</h2>
-        <p class="muted">Tunnels and peers are objects of the configuration model: <a href="#/wg-tunnels">Tunnels</a>, <a href="#/wg-peers">Peers</a>. This view shows what the kernel runs.</p>
-        <p class="muted">Handshake age is the health signal - <b>never</b>/stale peers are flagged. Public keys only.</p>
-        <div id="wg-body"></div>
-      </div>
     </section>
 
     <!-- TCPDUMP ------------------------------------------------------- -->

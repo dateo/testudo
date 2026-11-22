@@ -126,7 +126,7 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
   'intel_source', 'ips_policy', 'ips_rule_source', 'app_rule', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy', 'fence_device',
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
 // Sections that open on the model instead of their live view.
-const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
+const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', ifaces: 'interfaces', wireguard: 'wg-tunnels', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
   objects: 'aliases', ips: 'ips-policies', intel: 'intel-sources', svccat: 'service-catalog', certs: 'certificates', identity: 'users',
   guests: 'captive-portals', integrations: 'integrations-overview' };
 const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
@@ -181,6 +181,13 @@ function hashParts(hash = location.hash) {
 function liveRoute(pane) {
   const tab = document.querySelector(`.tab[data-tab="${pane}"]`);
   if (!tab) return;
+  // A section without a live view of its own (an old link) opens on its
+  // objects.
+  const host = paneEl(pane);
+  if (OPENS_ON[pane] && host && ![...host.children].some(c => !c.matches('.cfg-bar, #cfg-shell'))) {
+    history.replaceState(null, '', '#/' + OPENS_ON[pane]);
+    return route();
+  }
   if (!tab.classList.contains('active')) { switching = true; tab.click(); switching = false; }
   paneEl(pane)?.classList.remove('cfg-on');
   markBar(pane, '');
@@ -320,6 +327,96 @@ function show(field, v) {
   return String(v);
 }
 
+// SNAP_LIVE is what the kernel shows about an object, read from the newest
+// live snapshot: the state column, the columns after it, and when a row is
+// in trouble. The list repaints these columns as the snapshot moves.
+const snapNow = () => window.liveSnap || {};
+const kernelIface = o => (snapNow().ifaces || []).find(i => i.name === o.device);
+const wgDevice = o => (snapNow().wireguard || []).find(d => d.name === o.device);
+const wgPeerOf = o => { for (const d of snapNow().wireguard || []) for (const p of d.peers || []) if (p.public_key === o.public_key) return p; return null; };
+const ipsecOf = o => (snapNow().ipsec || []).find(x => x.name === o.name);
+const kernelRoute = o => (snapNow().routes || []).find(r => r.dst === o.destination || (r.dst === 'default' && /^(0\.0\.0\.0|::)\/0$/.test(o.destination || '')));
+const SNAP_LIVE = {
+  interface: {
+    title: 'Link', live: o => { const i = kernelIface(o); return !i ? 'no such device here' : i.up ? 'up' : 'down'; },
+    bad: o => o.enabled && !o.down && !kernelIface(o)?.up,
+    extra: [
+      { key: 'kernel_addrs', label: 'Addresses now', type: 'address', value: o => kernelIface(o)?.addrs || [], text: o => (kernelIface(o)?.addrs || []).join(', '), mono: true, truncate: 48 },
+      { key: 'rx', label: 'Received', type: 'bytes', value: o => kernelIface(o)?.rx_bytes },
+      { key: 'tx', label: 'Sent', type: 'bytes', value: o => kernelIface(o)?.tx_bytes },
+      { key: 'errors', label: 'Errors', type: 'number', value: o => { const i = kernelIface(o); return i ? (i.rx_errors || 0) + (i.tx_errors || 0) : null; } },
+    ],
+  },
+  wg_tunnel: {
+    title: 'Running', live: o => { const d = wgDevice(o); if (!o.enabled) return 'disabled'; if (!d) return 'not running';
+      const n = (d.peers || []).length, ok = (d.peers || []).filter(p => (p.severity || 'OK') === 'OK').length;
+      return `${d.up ? 'up' : 'down'} · port ${d.listen_port} · ${ok} of ${n} peer${n === 1 ? '' : 's'} with a fresh handshake`; },
+    bad: o => o.enabled && !wgDevice(o)?.up,
+    extra: [
+      { key: 'rx', label: 'Received', type: 'bytes', value: o => wgDevice(o)?.rx_bytes },
+      { key: 'tx', label: 'Sent', type: 'bytes', value: o => wgDevice(o)?.tx_bytes },
+      { key: 'errors', label: 'Errors', type: 'number', value: o => { const d = wgDevice(o); return d ? (d.rx_errors || 0) + (d.tx_errors || 0) : null; } },
+    ],
+  },
+  wg_peer: {
+    title: 'Handshake', live: o => { const p = wgPeerOf(o); return !p ? 'not on a running tunnel' : `${p.handshake || 'never'}${p.endpoint ? ' · from ' + p.endpoint : ''}${p.drift ? ' · ' + p.drift : ''}`; },
+    bad: o => ['ERROR', 'CRITICAL'].includes(wgPeerOf(o)?.severity),
+    extra: [
+      { key: 'rx', label: 'Received', type: 'bytes', value: o => wgPeerOf(o)?.rx_bytes },
+      { key: 'tx', label: 'Sent', type: 'bytes', value: o => wgPeerOf(o)?.tx_bytes },
+      { key: 'trend', label: 'Sending', value: o => spark(wgPeerOf(o)?.tx_history), filter: false, mono: true },
+    ],
+  },
+  ipsec_tunnel: {
+    title: 'Tunnel', live: o => { const x = ipsecOf(o); if (!o.enabled) return 'disabled'; if (!x) return 'down';
+      return `${x.state === 'ESTABLISHED' ? 'IKE established' : (x.state || 'down').toLowerCase()} · ${x.child_up ? 'tunnel up' : 'tunnel down'}${x.established ? ' · up ' + x.established + ' s' : ''}`; },
+    bad: o => o.enabled && !ipsecOf(o)?.child_up,
+    extra: [
+      { key: 'rx', label: 'In', type: 'bytes', value: o => ipsecOf(o)?.bytes_in },
+      { key: 'tx', label: 'Out', type: 'bytes', value: o => ipsecOf(o)?.bytes_out },
+    ],
+  },
+  route: {
+    title: 'In the kernel', live: o => { if (!o.enabled) return 'disabled'; const r = kernelRoute(o); return r ? `installed${r.gateway ? ' via ' + r.gateway : ''}${r.iface ? ' on ' + r.iface : ''}` : 'not in the main table'; },
+    bad: o => o.enabled && !kernelRoute(o) && !o.vrf,
+  },
+};
+
+// spark draws a series as a line of block characters.
+function spark(values) {
+  const v = (values || []).filter(x => typeof x === 'number');
+  if (!v.length) return '';
+  const bars = '▁▂▃▄▅▆▇█', max = Math.max(...v) || 1;
+  return v.map(x => bars[Math.min(7, Math.floor((x / max) * 7))]).join('');
+}
+
+// discovered lists this node's network devices that no interface object
+// names, each with Adopt: an object that only names the device, so
+// nothing on the device changes until it is given addresses or a zone.
+function unmanagedTunnels(rows) {
+  const known = new Set(rows.map(o => o.device));
+  const devs = (snapNow().wireguard || []).filter(d => !known.has(d.name));
+  return devs.length ? el('p', { class: 'discovered' }, el('span', { class: 'dim', text: 'Running on this node, not in the model: ' }),
+    devs.map(d => el('span', { class: 'disc-dev' }, el('span', { class: 'mono', text: d.name }), el('span', { class: 'dim', text: ` port ${d.listen_port}, ${(d.peers || []).length} peers` })))) : null;
+}
+
+function discovered(form, rows, nodeID, reload) {
+  const known = new Set(rows.map(o => o.device));
+  const devs = (snapNow().ifaces || []).filter(i => i.name !== 'lo' && !known.has(i.name));
+  if (!devs.length) return null;
+  const adopt = async i => {
+    if (!nodeID) return toast('This node is not in the model yet; add it under Cluster & HA, then adopt its devices.', 'err');
+    const res = await api('POST', '/interfaces', { name: i.name, scope: 'node:' + nodeID, enabled: true, down: !i.up, device: i.name });
+    if (!res.ok) return toast(problem(res, `${i.name} could not be adopted`), 'err');
+    afterWrite(res);
+    toast(`${i.name} adopted; give it a zone and addresses when it should carry traffic.`);
+    reload(res.data?.id);
+  };
+  return el('p', { class: 'discovered' }, el('span', { class: 'dim', text: 'On this node, not in the model: ' }),
+    devs.map(i => el('span', { class: 'disc-dev' }, el('span', { class: 'mono', text: i.name }), el('span', { class: 'dim', text: i.up ? ' up' : ' down' }),
+      can(form, 'write') ? el('button', { type: 'button', text: 'Adopt', title: `Make ${i.name} an interface object; nothing on it changes`, onclick: () => adopt(i) }) : null)));
+}
+
 async function listView(form) {
   if (form.kind === 'filter_rule' && typeof ruleTable === 'function') return ruleTable(form);
   const main = $('#cfg-main');
@@ -416,12 +513,14 @@ async function listView(form) {
   const intelBox = form.kind === 'intel_source' ? await intelPanel(form, r.data || []) : null;
   const title = LABEL[form.kind] || form.title;
   const writable = can(form, 'write');
+  // Kinds whose state the live snapshot carries (SNAP_LIVE).
+  const sl = SNAP_LIVE[form.kind];
   const create = writable ? { label: `Create ${lc(form.title)}`, run: () => { location.hash = `#/${form.plural}/new`; } } : null;
   const t = dataTable({
-    id: form.kind, url: '#/' + form.plural, columns: listColumns(cols, showLiveCol ? { title: liveTitle, live, bad } : null, r.data || []),
+    id: form.kind, url: '#/' + form.plural, columns: listColumns(cols, sl || (showLiveCol ? { title: liveTitle, live, bad } : null), r.data || []),
     href: o => `#/${form.plural}/${o.id}`, sort: [{ id: 'name', desc: false }],
     facets: cols.filter(c => c.enum || c.type === 'ref' || c.type === 'boolean').map(c => c.name).concat('scope').slice(0, 3),
-    rowClass: o => bad(o) ? 'bad' : '',
+    rowClass: o => (sl ? sl.bad(o) : bad(o)) ? 'bad' : '',
     create,
     empty: { text: `No ${lc(title)} yet.`, action: create },
     actions: o => [
@@ -461,13 +560,25 @@ async function listView(form) {
     if (then === 'delete') sh.foot.querySelector('button.danger')?.click();
   }
   S.list = { plural: form.plural, open: openPanel, el: layout, shows: t.shows };
+  // Live columns follow the snapshot, at most every two seconds.
+  if (sl) {
+    let timer = null;
+    const on = () => {
+      if (!layout.isConnected) return document.removeEventListener('testudo:snapshot', on);
+      timer ||= setTimeout(() => { timer = null; t.repaint(); }, 2000);
+    };
+    document.addEventListener('testudo:snapshot', on);
+  }
+  const disc = form.kind === 'interface' ? discovered(form, r.data || [], rt.data?.node_id, id => { if (id) S.reopen = id; listView(form); })
+    : form.kind === 'wg_tunnel' ? unmanagedTunnels(r.data || []) : null;
   fill(main,
     el('header', {}, el('h2', { text: title })),
-    ENFORCED.has(form.kind) ? null : el('p', { class: 'cfg-planned', text: 'Stored, versioned and audited. Not applied to the running system yet; use Running state for what is in effect.' }),
-    openUp, caLink, intelBox, layout);
+    ENFORCED.has(form.kind) ? null : el('p', { class: 'cfg-planned', text: 'Stored, versioned and audited; not applied to the running system yet.' }),
+    openUp, caLink, intelBox, disc, layout);
   if (!r.ok) t.error(r.data?.message || `The ${lc(title)} could not be loaded (HTTP ${r.status}).`, () => listView(form));
   else t.set(r.data || [], Number(r.headers?.get('Testudo-Total') || (r.data || []).length));
-  const want = hashParts().query.get('open');
+  const want = S.reopen || hashParts().query.get('open');
+  S.reopen = null;
   if (want) openPanel(want);
 }
 
@@ -494,6 +605,7 @@ function listColumns(fields, live, rows) {
       mono: typeOf(f) === 'address' || typeOf(f) === 'port', truncate: 48,
     })),
     live ? { key: 'state', label: live.title, value: o => live.live(o), filter: false } : null,
+    ...(live?.extra || []),
     usedKnown ? { key: 'used_by', label: 'Used by', type: 'number', value: o => o.used_by,
       text: o => o.used_by ? `${o.used_by} ${o.used_by === 1 ? 'object' : 'objects'}` : 'unused', aliases: ['used'] } : null,
     { key: 'updated_at', label: 'Changed', type: 'time', aliases: ['changed'] },
