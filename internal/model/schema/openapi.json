@@ -23356,6 +23356,27 @@
         }
       ]
     },
+    "/api/v1/enforcement": {
+      "get": {
+        "operationId": "enforcement",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Enforcement"
+          }
+        },
+        "summary": "Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/events": {
       "get": {
         "operationId": "events",

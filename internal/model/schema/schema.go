@@ -629,6 +629,7 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/schema/ui.json"] = map[string]any{"get": op("schema_ui", "Form descriptions for every kind", ok("UI schema", map[string]any{"type": "object"}))}
 	paths["/api/v1/events"] = map[string]any{"get": op("events", "Server-sent events: 'change' per committed record, 'apply' per apply outcome",
 		map[string]any{"200": map[string]any{"description": "Event stream", "content": map[string]any{"text/event-stream": map[string]any{"schema": map[string]any{"type": "string"}}}}})}
+	paths["/api/v1/enforcement"] = map[string]any{"get": op("enforcement", "Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node", ok("Enforcement", map[string]any{"type": "object"}))}
 	paths["/api/v1/runtime"] = map[string]any{"get": op("runtime", "What the model's objects do in the running system: packet-filter path, per-object counters, state of run-time aliases", ok("Runtime state", map[string]any{"type": "object"}))}
 	strs := func(names ...string) map[string]any {
 		props := map[string]any{}

@@ -25,6 +25,7 @@ type rig struct {
 	srv   *httptest.Server
 	store *confstore.Store
 	eng   *confapply.Engine
+	api   *Server
 }
 
 var users = map[string]Identity{
@@ -51,7 +52,7 @@ func newRig(t *testing.T) *rig {
 	api.Engine = eng
 	srv := httptest.NewServer(api)
 	t.Cleanup(func() { srv.Close(); store.Close() })
-	return &rig{t: t, srv: srv, store: store, eng: eng}
+	return &rig{t: t, srv: srv, store: store, eng: eng, api: api}
 }
 
 type resp struct {

@@ -10,6 +10,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/identity"
+	"github.com/noahzmr/testudo/internal/model"
 )
 
 // mountConfig serves the configuration model's versioned API below /api/v1/.
@@ -36,6 +37,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Engine:            s.Engine.ConfigApply(),
 		Done:              s.stopping,
 		Runtime:           s.Engine.ConfigRuntime,
+		Enforcement:       func(kind model.Kind, ids []string) any { return s.Engine.Enforcement(kind, ids) },
 		Keys:              s.Engine,
 		Certs:             s.Engine,
 		Secrets:           s.Engine,

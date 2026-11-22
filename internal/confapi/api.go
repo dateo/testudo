@@ -114,6 +114,10 @@ type Server struct {
 	// RuleBase, when set, reads this node's firewall as the kernel runs it.
 	// Served at /rulebase.
 	RuleBase func() (RuleBaseInput, error)
+	// Enforcement, when set, says per kind, and per object of a kind or
+	// with given ids, whether it is applied on this node (ADR 0013).
+	// Served at /enforcement.
+	Enforcement func(kind model.Kind, ids []string) any
 	// Credentials keeps and tries the values of credentials; nil disables
 	// the value and test endpoints.
 	Credentials CredentialKeeper
@@ -316,6 +320,7 @@ func (s *Server) routes() {
 	s.prefRoutes(m)
 	m.HandleFunc("GET /api/v1/events", s.events)
 	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
+	m.HandleFunc("GET /api/v1/enforcement", s.enforcement)
 	m.HandleFunc("GET /api/v1/runtime", func(w http.ResponseWriter, r *http.Request) {
 		out := map[string]any{}
 		if s.Runtime != nil && who(r).Can("firewall", "read") {
