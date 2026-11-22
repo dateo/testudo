@@ -1,0 +1,99 @@
+// A walk over the console's main paths in a real browser, in light and
+// dark, with screenshots. It changes the model of the console it runs
+// against: use a throwaway one.
+//
+//   testudo web --listen 127.0.0.1:18778 --storage /tmp/t --db /tmp/t/testudo.db --privsep=false
+//   mkdir /tmp/smoke && cd /tmp/smoke && npm i playwright && npx playwright install chromium
+//   TESTUDO_URL=http://127.0.0.1:18778 TESTUDO_PASSWORD=<printed at first start> \
+//     node <repo>/scripts/ui-smoke.mjs
+//
+// TESTUDO_CHROMIUM may name a Chromium already installed; it has to be the
+// one that Playwright version expects (a mismatch drops input events).
+//
+// Playwright is taken from the working directory's node_modules. Screenshots
+// go to ./ui-smoke/ (or $TESTUDO_SHOTS). It exits non-zero on a failed
+// check or a script error in the page.
+import { createRequire } from 'node:module';
+const pw = await import(createRequire(process.cwd() + '/').resolve('playwright'));
+const { chromium } = pw.chromium ? pw : pw.default;
+import { mkdirSync } from 'node:fs';
+
+const base = process.env.TESTUDO_URL || 'http://127.0.0.1:18778';
+const pass = process.env.TESTUDO_PASSWORD;
+const shots = process.env.TESTUDO_SHOTS || 'ui-smoke';
+if (!pass) { console.error('set TESTUDO_PASSWORD'); process.exit(2); }
+mkdirSync(shots, { recursive: true });
+
+// TESTUDO_CHROMIUM names a browser already installed (no download).
+const browser = await chromium.launch(process.env.TESTUDO_CHROMIUM ? { executablePath: process.env.TESTUDO_CHROMIUM } : {});
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+const check = (ok, what) => { if (!ok) { console.error('FAIL:', what); process.exitCode = 1; } else console.log('ok:', what); };
+
+await page.goto(base + '/');
+await page.fill('input[name="username"]', 'testudo');
+await page.fill('input[type="password"]', pass);
+await page.keyboard.press('Enter');
+await page.waitForSelector('.nav-group-label');
+
+// api makes an object, or takes the one of that name an earlier walk made.
+const api = (path, body) => page.evaluate(async ([p, b]) => {
+  const have = (await (await fetch('/api/v1' + p)).json()).find(o => o.name === b.name);
+  if (have) return have;
+  const r = await fetch('/api/v1' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  const j = await r.json();
+  await fetch('/api/v1/apply/confirm', { method: 'POST' });
+  return j;
+}, [path, body]);
+const lan = await api('/zones', { name: 'smoke-lan', default_action: 'accept' });
+const web = await api('/aliases', { name: 'smoke-web', type: 'host', entries: ['10.9.0.10'] });
+await api('/filter-rules', { name: 'smoke-to-web', enabled: true, action: 'accept', direction: 'forward', protocol: 'tcp', ports: ['443'],
+  destination_zone: lan.id, destination: [web.id] });
+
+for (const theme of ['light', 'dark']) {
+  await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+  // Navigation by task.
+  const groups = await page.$$eval('.nav-group-label', g => g.map(x => x.textContent));
+  check(groups.length === 9 && groups[0] === 'Monitor', `${theme}: nine groups of navigation`);
+  await page.screenshot({ path: `${shots}/dashboard-${theme}.png` });
+  // Search.
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.palette input');
+  await page.fill('.palette input', 'smoke-web');
+  // Pages show at once; objects when they are loaded.
+  const found = await page.waitForFunction(() => document.querySelector('.palette ul')?.textContent.includes('smoke-web'), null, { timeout: 90000 })
+    .then(() => true, () => false);
+  check(found, `${theme}: search finds an object` + (found ? '' : ` (the palette shows: ${await page.textContent('.palette ul').catch(() => 'no palette')})`));
+  await page.keyboard.press('Enter');
+  // The object's detail and its references.
+  await page.waitForSelector('.obj-tabs');
+  await page.click('.obj-tabs button[data-tab="References"]');
+  await page.waitForSelector('.refs-list .pill');
+  check((await page.textContent('.refs-list')).includes('smoke-to-web'), `${theme}: the alias shows the rule that uses it`);
+  await page.screenshot({ path: `${shots}/detail-${theme}.png` });
+  // The rule table and the lookup.
+  await page.click('.tab[data-tab="firewall"]');
+  await page.waitForSelector('.rule-table');
+  await page.fill('.lookup input[aria-label="Source address"]', '192.0.2.1');
+  await page.fill('.lookup input[aria-label="Destination address"]', '10.9.0.10');
+  await page.fill('.lookup input[aria-label="Destination port"]', '443');
+  await page.selectOption('.lookup select[aria-label="Destination zone"]', lan.id);
+  await page.click('.lookup button[type="submit"]');
+  await page.waitForSelector('.rule-row.hit');
+  check((await page.textContent('.lookup-out')).includes('smoke-to-web'), `${theme}: the lookup finds the rule`);
+  await page.screenshot({ path: `${shots}/rules-${theme}.png` });
+  // A wizard to its summary, then away without applying.
+  await page.click('#ctx-wizards');
+  await page.click('.wizard-list button:has-text("Port forward")');
+  await page.fill('input[aria-label="Name"]', 'smoke-fwd');
+  await page.fill('input[aria-label="Port outside"]', '8443');
+  await page.fill('input[aria-label="Server inside"]', '10.9.0.10');
+  for (let i = 0; i < 3; i++) await page.click('.wizard .actions button.primary');
+  await page.waitForSelector('.wizard-body table');
+  check((await page.textContent('.wizard-body')).includes('smoke-fwd'), `${theme}: the wizard's summary lists the objects`);
+  await page.screenshot({ path: `${shots}/wizard-${theme}.png` });
+  await page.keyboard.press('Escape');
+}
+check(errors.length === 0, 'no script errors: ' + errors.join('; '));
+await browser.close();
