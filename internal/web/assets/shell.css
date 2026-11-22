@@ -1,0 +1,156 @@
+/* The console's shell: light and dark, comfortable and compact, the
+   context bar (search, the pending change, theme), the search palette.
+   The dark tokens are app.css's :root; the light ones override them. */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:           #f5f7fa;
+  --bg-sunken:    #eef1f5;
+  --bg-sidebar:   #ffffff;
+  --bg-card:      #ffffff;
+  --bg-elevated:  #ffffff;
+  --bg-row:       #ffffff;
+  --bg-row-alt:   #f7f9fb;
+  --bg-hover:     #eaeef3;
+  --border:       #d0d7de;
+  --border-soft:  #e1e6eb;
+  --border-strong:#afb8c1;
+  --fg:           #1f2328;
+  --fg-muted:     #32383f;
+  --fg-dim:       #57606a;
+  --fg-faint:     #6e7781;
+  --brand:         #0f7a6f;
+  --brand-hover:   #0b6a60;
+  --brand-ink:     #ffffff;
+  --tint-brand:    rgba(15, 122, 111, 0.10);
+  --line-brand:    rgba(15, 122, 111, 0.40);
+  --accent:        #1a7f37;
+  --accent-strong: #116329;
+  --accent-blue:   #0969da;
+  --accent-yellow: #9a6700;
+  --accent-orange: #bc4c00;
+  --accent-red:    #cf222e;
+  --accent-pink:   #bf3989;
+  --tint-green:  rgba(26, 127, 55, 0.10);
+  --tint-blue:   rgba(9, 105, 218, 0.10);
+  --tint-yellow: rgba(154, 103, 0, 0.12);
+  --tint-orange: rgba(188, 76, 0, 0.12);
+  --tint-red:    rgba(207, 34, 46, 0.10);
+  --line-green:  rgba(26, 127, 55, 0.40);
+  --line-blue:   rgba(9, 105, 218, 0.40);
+  --line-yellow: rgba(154, 103, 0, 0.45);
+  --line-red:    rgba(207, 34, 46, 0.45);
+  --shadow-1: 0 1px 2px rgba(31, 35, 40, 0.08);
+  --shadow-2: 0 4px 16px rgba(31, 35, 40, 0.10);
+  --shadow-pop: 0 12px 32px rgba(31, 35, 40, 0.18);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #f5f7fa; --bg-sunken: #eef1f5; --bg-sidebar: #ffffff; --bg-card: #ffffff; --bg-elevated: #ffffff;
+    --bg-row: #ffffff; --bg-row-alt: #f7f9fb; --bg-hover: #eaeef3;
+    --border: #d0d7de; --border-soft: #e1e6eb; --border-strong: #afb8c1;
+    --fg: #1f2328; --fg-muted: #32383f; --fg-dim: #57606a; --fg-faint: #6e7781;
+    --brand: #0f7a6f; --brand-hover: #0b6a60; --brand-ink: #ffffff;
+    --tint-brand: rgba(15, 122, 111, 0.10); --line-brand: rgba(15, 122, 111, 0.40);
+    --accent: #1a7f37; --accent-strong: #116329; --accent-blue: #0969da; --accent-yellow: #9a6700;
+    --accent-orange: #bc4c00; --accent-red: #cf222e; --accent-pink: #bf3989;
+    --tint-green: rgba(26, 127, 55, 0.10); --tint-blue: rgba(9, 105, 218, 0.10); --tint-yellow: rgba(154, 103, 0, 0.12);
+    --tint-orange: rgba(188, 76, 0, 0.12); --tint-red: rgba(207, 34, 46, 0.10);
+    --line-green: rgba(26, 127, 55, 0.40); --line-blue: rgba(9, 105, 218, 0.40); --line-yellow: rgba(154, 103, 0, 0.45);
+    --line-red: rgba(207, 34, 46, 0.45);
+    --shadow-1: 0 1px 2px rgba(31, 35, 40, 0.08); --shadow-2: 0 4px 16px rgba(31, 35, 40, 0.10); --shadow-pop: 0 12px 32px rgba(31, 35, 40, 0.18);
+  }
+}
+
+/* Compact: more rows on a screen for operators who live in the tables. */
+:root[data-density="compact"] {
+  --sp-2: 6px; --sp-3: 8px; --sp-4: 12px; --sp-5: 14px; --sp-6: 18px;
+  --fs-md: 12px; --fs-base: 13px;
+  --topbar-h: 48px;
+}
+:root[data-density="compact"] td, :root[data-density="compact"] th { padding-top: 3px; padding-bottom: 3px; }
+
+/* ---- the context bar ---- */
+.ctx-search {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  min-width: 220px; height: 32px; padding: 0 var(--sp-3);
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--bg-sunken); color: var(--fg-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.ctx-search:hover { border-color: var(--border-strong); color: var(--fg-muted); }
+.ctx-search svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.ctx-search kbd, .palette kbd {
+  margin-left: auto; padding: 1px 6px; border: 1px solid var(--border); border-radius: var(--r-sm);
+  font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--fg-dim);
+}
+.ctx-btn {
+  display: inline-grid; place-items: center; width: 32px; height: 32px;
+  border: 1px solid var(--border); border-radius: var(--r-md); background: transparent; color: var(--fg-dim); cursor: pointer;
+}
+.ctx-btn:hover { color: var(--fg); border-color: var(--border-strong); }
+.ctx-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.ctx-search:focus-visible, .ctx-btn:focus-visible, .pending-bar button:focus-visible,
+.palette input:focus-visible, .palette li[aria-selected="true"] { outline: none; box-shadow: var(--focus-ring); }
+
+/* ---- the pending change, always in sight ---- */
+.pending-bar {
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line-yellow);
+  background: var(--tint-yellow); color: var(--fg); font-size: var(--fs-sm);
+}
+.pending-bar .pending-what { font-weight: 600; }
+.pending-bar .pending-what::before { content: "⚠ "; }
+.pending-bar .pending-time { font-family: var(--font-mono); }
+.pending-bar .spacer { flex: 1; }
+.pending-bar button {
+  height: 28px; padding: 0 var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--border-strong);
+  background: var(--bg-card); color: var(--fg); font: inherit; cursor: pointer;
+}
+.pending-bar button.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.pending-bar button[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* ---- the search palette ---- */
+.palette-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .45); display: grid; place-items: start center; padding-top: 12vh; }
+.palette {
+  width: min(640px, calc(100vw - 32px)); max-height: 70vh; display: flex; flex-direction: column;
+  background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); overflow: hidden;
+}
+.palette input {
+  width: 100%; padding: var(--sp-4); border: 0; border-bottom: 1px solid var(--border);
+  background: transparent; color: var(--fg); font: inherit; font-size: var(--fs-lg);
+}
+.palette ul { list-style: none; margin: 0; padding: var(--sp-2) 0; overflow-y: auto; }
+.palette li { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); cursor: pointer; }
+.palette li[aria-selected="true"], .palette li:hover { background: var(--bg-hover); }
+.palette .pal-kind {
+  min-width: 96px; padding: 1px 8px; border-radius: var(--r-pill); background: var(--tint-brand); color: var(--brand);
+  font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .04em; text-align: center;
+}
+.palette .pal-name { color: var(--fg); }
+.palette .pal-hint { margin-left: auto; color: var(--fg-faint); font-family: var(--font-mono); font-size: var(--fs-xs); }
+.palette .pal-empty { padding: var(--sp-4); color: var(--fg-dim); }
+.palette footer { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--border); color: var(--fg-faint); font-size: var(--fs-xs); }
+
+/* ---- pills: an object anywhere it is named ---- */
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 1px 8px; border: 1px solid var(--border); border-radius: var(--r-pill);
+  background: var(--bg-sunken); color: var(--fg); font-size: var(--fs-xs); text-decoration: none; white-space: nowrap;
+}
+.pill:hover { border-color: var(--line-brand); }
+.pill .pill-kind { color: var(--fg-dim); text-transform: uppercase; font-size: var(--fs-2xs); letter-spacing: .04em; }
+
+/* ---- the detail's tabs ---- */
+.obj-tabs { display: flex; gap: var(--sp-1); border-bottom: 1px solid var(--border); margin: var(--sp-3) 0; }
+.obj-tabs button {
+  padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: 2px solid transparent; background: none;
+  color: var(--fg-dim); font: inherit; cursor: pointer;
+}
+.obj-tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--brand); }
+.refs-list { list-style: none; padding: 0; margin: 0 0 var(--sp-4); display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+@media (max-width: 720px) {
+  .ctx-search { min-width: 0; width: 32px; padding: 0; justify-content: center; }
+  .ctx-search .ctx-search-label, .ctx-search kbd { display: none; }
+}

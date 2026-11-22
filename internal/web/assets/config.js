@@ -72,15 +72,18 @@ function toast(msg, kind = '') {
 // LABEL is the name of its tab there. A section that also has a live view
 // keeps it as its "Running state" tab.
 const PANE = {
-  filter_rule: 'firewall', zone: 'firewall', alias: 'firewall', firewall_policy: 'firewall', intel_source: 'firewall', ips_policy: 'firewall', ips_rule_source: 'firewall', app_rule: 'firewall', xdp_filter: 'firewall',
+  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', alias: 'objects',
+  ips_policy: 'ips', ips_rule_source: 'ips', app_rule: 'ips', xdp_filter: 'ips', intel_source: 'intel',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
-  route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes',
-  wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard',
-  access_resource: 'access', access_policy: 'access', access_grant: 'access', captive_portal: 'access', voucher_batch: 'access',
-  user: 'settings', group: 'settings', role: 'settings', node_settings: 'settings', log_export: 'settings', certificate: 'settings', oidc_provider: 'settings', ldap_directory: 'settings', radius_server: 'settings', tacacs_server: 'settings', saml_provider: 'settings', radius_accounting: 'settings', api_token: 'settings',
+  route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes', path_policy: 'routes',
+  wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard', fabric: 'wireguard',
+  access_resource: 'access', access_policy: 'access', access_grant: 'access', captive_portal: 'guests', voucher_batch: 'guests',
+  user: 'identity', group: 'identity', role: 'identity', api_token: 'identity', oidc_provider: 'identity', ldap_directory: 'identity',
+  radius_server: 'identity', tacacs_server: 'identity', saml_provider: 'identity', radius_accounting: 'identity',
+  node_settings: 'settings', log_export: 'integrations', snmp_agent: 'integrations', snmp_user: 'integrations', certificate: 'certs',
   lb_service: 'lb', lb_router: 'lb', lb_backend_pool: 'lb', middleware: 'lb',
-  site: 'cluster', cluster_node: 'cluster', fabric: 'cluster', path_policy: 'routes', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
-  dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services', snmp_agent: 'services', snmp_user: 'services',
+  site: 'cluster', cluster_node: 'cluster', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
+  dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services',
 };
 const LABEL = {
   filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS', ips_rule_source: 'IPS rules', app_rule: 'Applications', xdp_filter: 'Early drop',
@@ -104,8 +107,10 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
   'intel_source', 'ips_policy', 'ips_rule_source', 'app_rule', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy', 'fence_device',
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
 // Sections that open on the model instead of their live view.
-const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview' };
-const paneOf = seg => seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
+const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
+  objects: 'aliases', ips: 'ips-policies', intel: 'intel-sources', svccat: 'service-catalog', certs: 'certificates', identity: 'users',
+  guests: 'captive-portals', integrations: 'log-exports' };
+const paneOf = seg => seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
 // buildBars gives every section its row of tabs.
@@ -116,6 +121,7 @@ function buildBars() {
     if (f && can(f, 'read')) (byPane[pane] ||= []).push(f);
   }
   byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'History' }, { plural: 'audit', label: 'Audit log' }];
+  byPane.svccat = [{ plural: 'service-catalog', label: 'Built in' }];
   (byPane.services ||= []).unshift({ plural: 'services-overview', label: 'Overview' }, { plural: 'dhcp-leases', label: 'Leases' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Overview' }, { plural: 'site-flows', label: 'Flows across sites' });
   for (const [pane, forms] of Object.entries(byPane)) {
@@ -176,6 +182,7 @@ async function route() {
   if (seg === 'site-flows') { S.form = null; return siteFlowsView(); }
   if (seg === 'services-overview') { S.form = null; return servicesView(); }
   if (seg === 'dhcp-leases') { S.form = null; return leasesView(); }
+  if (seg === 'service-catalog') { S.form = null; return serviceCatalogView(); }
   S.form = S.forms.find(f => f.plural === seg);
   if (!S.form || !can(S.form, 'read')) return fill($('#cfg-main'), el('p', { text: 'Nothing you may read here.' }));
   if (id === 'new') return S.form.kind === 'api_token' ? tokenView() : editView(S.form, null);
@@ -186,6 +193,23 @@ async function route() {
     toast('Object not found', 'err');
   }
   return listView(S.form);
+}
+
+// serviceCatalogView lists the built-in service names, read-only.
+async function serviceCatalogView() {
+  const r = await api('GET', '/services/catalog');
+  const q = el('input', { type: 'search', placeholder: 'Filter by name or port', 'aria-label': 'Filter services' });
+  const body = el('tbody');
+  const paint = () => {
+    const f = q.value.trim().toLowerCase();
+    fill(body, (r.data || []).filter(s => !f || s.name.toLowerCase().includes(f) || String(s.port).startsWith(f)).map(s =>
+      el('tr', {}, el('td', { text: s.name }), el('td', { class: 'mono', text: s.proto }), el('td', { class: 'mono', text: String(s.port) }),
+        el('td', { text: s.encrypted ? 'encrypted' : '' }))));
+  };
+  q.addEventListener('input', paint);
+  fill($('#cfg-main'), el('p', { class: 'muted', text: 'The names the console gives ports in flows, talkers and rules. Built in, read-only.' }), q,
+    el('table', { class: 'cfg-table' }, el('thead', {}, el('tr', {}, ['Service', 'Protocol', 'Port', ''].map(t => el('th', { text: t })))), body));
+  paint();
 }
 
 // ---- list ----------------------------------------------------------------

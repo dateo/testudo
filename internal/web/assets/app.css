@@ -332,7 +332,7 @@ a { color: var(--accent-blue); }
   gap: var(--sp-4);
   height: var(--topbar-h);
   padding: 0 var(--sp-6);
-  background: rgba(11, 15, 20, 0.86);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(10px) saturate(1.2);
   border-bottom: 1px solid var(--border);
   position: sticky;
