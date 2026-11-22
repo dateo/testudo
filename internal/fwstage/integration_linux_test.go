@@ -16,6 +16,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/testnet"
@@ -242,6 +243,34 @@ func TestRulesetOnARealKernel(t *testing.T) {
 	counters, err := stage.Counters()
 	if err != nil || counters[id(50)].Packets == 0 {
 		t.Errorf("counters for the allow rule: %+v, %v", counters[id(50)], err)
+	}
+
+	// 2b. The kernel's rules line up with the rendered text, rule for rule,
+	//     so the console's rule base can join its lines to their counters.
+	text, err := fwrender.Render(store.Current(), fwrender.Options{SiteID: id(siteN), NodeID: id(nodeN), ProtectedTCPPorts: []int{22}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	listing := fwrender.ParseListing(string(text))
+	lines, current, err := stage.Lines()
+	if err != nil || !current {
+		t.Fatalf("kernel lines: current %v, %v", current, err)
+	}
+	byChain := map[string][]fwrender.Line{}
+	for _, l := range listing.Lines {
+		byChain[l.Chain] = append(byChain[l.Chain], l)
+	}
+	for chain, want := range byChain {
+		got := lines[chain]
+		if len(got) != len(want) {
+			t.Errorf("chain %s: kernel has %d rules, the text %d", chain, len(got), len(want))
+			continue
+		}
+		for i := range want {
+			if got[i].Comment != want[i].Comment {
+				t.Errorf("chain %s rule %d: kernel %q, text %q", chain, i, got[i].Comment, want[i].Comment)
+			}
+		}
 	}
 
 	// 3. A run-time alias: once the client is on the block list, it is cut off.

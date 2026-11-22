@@ -464,6 +464,29 @@ func (s *Stage) forget() {
 	s.mu.Unlock()
 }
 
+// LineCounter is what one rule of the kernel's table has matched.
+type LineCounter struct {
+	Comment string `json:"comment"`
+	Counter
+	HasCounter bool `json:"has_counter"`
+}
+
+// Lines returns the rules of the kernel's table per chain, in their order,
+// with their counters, and whether the kernel holds exactly the ruleset
+// loaded last: only then does the n-th rule of a chain belong to the n-th
+// line of the rendered text (fwrender.ParseListing).
+func (s *Stage) Lines() (map[string][]LineCounter, bool, error) {
+	st, err := s.read()
+	if err != nil {
+		return nil, false, err
+	}
+	out := map[string][]LineCounter{}
+	for _, r := range st.rules {
+		out[r.chain] = append(out[r.chain], LineCounter{Comment: r.comment, Counter: r.Counter, HasCounter: r.hasCounter})
+	}
+	return out, st.exists && st.current, nil
+}
+
 var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
 // Counters returns what each model object has matched, by object id. A model
