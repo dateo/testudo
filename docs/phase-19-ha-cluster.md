@@ -94,6 +94,33 @@ before anyone else ran it. A change cannot be confirmed before its canary
 has applied it (confirming ends the rollout); a canary that never answers
 lets the confirmation window run out, and the change goes.
 
+## Drills
+
+`go run ./scripts/drill restore` and `go run ./scripts/drill upgrade`
+rehearse both on privileged containers that stand in for machines, each
+with the real daemon on a network of its own, driven over the console API
+as an operator's tools would be (each step is printed; the steps are the
+same on real machines):
+
+* **restore**: three machines form a cluster and get a model; a backup of
+  one member (with the consensus state) is taken off them; every machine
+  is lost; a new machine restores that member with `--cluster`, recovers
+  it as a cluster of one (`testudo cluster recover --unsafe`), logs in with
+  the cluster's old administrator, has the model, and two new machines
+  join it with fresh tokens and get a new change.
+* **upgrade**: three machines run an older build (`--from`, default
+  `origin/main`), form a cluster and get a model; one node at a time, and
+  only while every member votes, is stopped, given the new build and
+  started again, while the others keep a majority and take a change; at
+  the end every member runs the new build and has every change.
+
+Running them found three faults, now fixed: an archive larger than 4 KiB
+could not be opened (the header it is checked with was overwritten while
+the body was read); a member's backup asked the leader, not itself, for
+the snapshot of the consensus state, so it held none; a member recovered
+alone whose own record was made when it joined could not announce itself,
+and so could not take a token.
+
 ## Tests
 
 * Unit: the fence script and keepalived's tracking; the archive's cluster
@@ -111,4 +138,3 @@ lets the confirmation window run out, and the change goes.
 
 ## Open
 
-* A whole-cluster restore drill with real daemons on several machines.
