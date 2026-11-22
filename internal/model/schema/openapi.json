@@ -28,6 +28,16 @@
         "schema": {
           "type": "string"
         }
+      },
+      "key": {
+        "description": "A preference's name: 1 to 64 lower-case letters, digits and . _ : -",
+        "in": "path",
+        "name": "key",
+        "required": true,
+        "schema": {
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,63}$",
+          "type": "string"
+        }
       }
     },
     "responses": {
@@ -25422,6 +25432,98 @@
           "$ref": "#/components/parameters/id"
         }
       ]
+    },
+    "/api/v1/preferences": {
+      "get": {
+        "operationId": "list_preferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Preferences"
+          }
+        },
+        "summary": "The caller's console preferences (table columns, filters, dashboard layout), by key",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/preferences/{key}": {
+      "delete": {
+        "operationId": "delete_preference",
+        "responses": {
+          "204": {
+            "description": "Removed"
+          }
+        },
+        "summary": "Remove one of the caller's console preferences",
+        "tags": [
+          "changes"
+        ]
+      },
+      "get": {
+        "operationId": "get_preference",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Value"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "One of the caller's console preferences",
+        "tags": [
+          "changes"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/key"
+        }
+      ],
+      "put": {
+        "operationId": "put_preference",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Stored"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The value is larger than 16 KiB."
+          }
+        },
+        "summary": "Store one of the caller's console preferences (any JSON value, at most 16 KiB); it is not part of the model",
+        "tags": [
+          "changes"
+        ]
+      }
     },
     "/api/v1/radius-accounting": {
       "get": {

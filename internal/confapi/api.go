@@ -135,6 +135,8 @@ type Server struct {
 	// authenticator apps.
 	LocalSecrets localauth.Secrets
 	Issuer       string
+	// Prefs keeps users' console preferences; nil answers 503.
+	Prefs PrefStore
 	// AuditWrite records an operation in the audit log.
 	AuditWrite func(actor, op, args string, err error)
 	// DHCPLeases lists the node's DHCP leases; nil disables it.
@@ -298,6 +300,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/schema/openapi.json", static("application/json", schema.OpenAPIJSON))
 	m.HandleFunc("GET /api/v1/schema/ui.json", static("application/json", schema.UIJSON))
 	m.HandleFunc("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, who(r)) })
+	s.prefRoutes(m)
 	m.HandleFunc("GET /api/v1/events", s.events)
 	m.HandleFunc("GET /api/v1/runtime", func(w http.ResponseWriter, r *http.Request) {
 		out := map[string]any{}

@@ -88,5 +88,5 @@ the no-build constraint.
 * `app.js` shrinks page by page; a check fails when a new `innerHTML`
   write to a table body appears.
 * Per-user preferences (columns, filters, dashboard layout) need an API:
-  `GET/PUT /api/v1/me/preferences/{key}`, stored with the user and
+  `GET/PUT /api/v1/preferences/{key}`, stored with the user and
   replicated like the user.

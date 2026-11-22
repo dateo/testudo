@@ -286,7 +286,7 @@ that use a listed "not" word.
 
 | Need | Endpoint |
 | --- | --- |
-| per-user preferences (columns, filters, dashboard layout, time zone) | `GET/PUT /api/v1/me/preferences/{key}`, stored with the user, replicated |
+| per-user preferences (columns, filters, dashboard layout, time zone) | `GET/PUT /api/v1/preferences/{key}`, stored with the user, replicated |
 | server-side filter, sort, paging for big kinds, history, logs | `?q=&sort=&after=&limit=` on list endpoints, the token grammar of §2 |
 | "used by" counts in lists | `used_by` count per object in list responses, or `?with=used_by` |
 | time series with baselines | `GET /api/v1/metrics?series=&from=&to=&step=&baseline=1d` |

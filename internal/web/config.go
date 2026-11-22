@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/identity"
@@ -46,6 +47,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		VoucherCodes: func(id string) (any, error) { return s.Engine.VoucherCodes(id) },
 		LocalSecrets: s.Engine.LocalSecrets(),
 		Issuer:       s.Issuer,
+		Prefs:        prefStore{s.shared},
 		AuditWrite:   s.Engine.Audit,
 		Audit: func(ctx context.Context, limit int) ([]confapi.AuditRow, error) {
 			entries, err := s.Engine.RecentAudit(ctx, limit)
@@ -115,8 +117,12 @@ func apiIdentity(rec *sessionRecord) confapi.Identity {
 }
 
 // localOnly reports whether a write concerns this member alone and is
-// never passed on to the leader.
+// never passed on to the leader. Preferences replicate with the secret
+// store; they need no leader.
 func localOnly(path string) bool {
+	if strings.HasPrefix(path, "/api/v1/preferences/") {
+		return true
+	}
 	switch path {
 	case "/api/v1/cluster/init", "/api/v1/cluster/join", "/api/v1/cluster/override", "/api/v1/ha/stonith",
 		// A member's backup holds its own consensus state.

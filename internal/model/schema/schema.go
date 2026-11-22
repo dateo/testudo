@@ -484,6 +484,9 @@ func OpenAPI() ([]byte, error) {
 		"changeset": map[string]any{"name": "changeset", "in": "query", "required": false,
 			"description": "Record the change in this change set instead of applying it immediately.",
 			"schema":      map[string]any{"type": "string", "format": "uuid"}},
+		"key": map[string]any{"name": "key", "in": "path", "required": true,
+			"description": "A preference's name: 1 to 64 lower-case letters, digits and . _ : -",
+			"schema":      map[string]any{"type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{0,63}$"}},
 	}
 	rr := func(name string) map[string]any { return map[string]any{"$ref": "#/components/responses/" + name} }
 	pr := func(name string) map[string]any { return map[string]any{"$ref": "#/components/parameters/" + name} }
@@ -585,6 +588,15 @@ func OpenAPI() ([]byte, error) {
 	applied := map[string]any{"200": pending, "409": rr("Conflict"), "422": rr("Invalid"), "423": rr("Pending"), "502": rr("StageFailed")}
 	paths["/api/v1/whoami"] = map[string]any{"get": op("whoami", "The caller and their permissions", ok("Identity", obj(map[string]any{
 		"name": map[string]any{"type": "string"}, "permissions": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "name", "permissions")))}
+	paths["/api/v1/preferences"] = map[string]any{"get": op("list_preferences", "The caller's console preferences (table columns, filters, dashboard layout), by key",
+		ok("Preferences", map[string]any{"type": "object"}))}
+	paths["/api/v1/preferences/{key}"] = map[string]any{"parameters": []any{pr("key")},
+		"get": op("get_preference", "One of the caller's console preferences", map[string]any{"200": resp("Value", map[string]any{}), "404": rr("NotFound")}),
+		"put": op("put_preference", "Store one of the caller's console preferences (any JSON value, at most 16 KiB); it is not part of the model",
+			map[string]any{"204": resp("Stored", nil), "400": rr("Invalid"), "413": problem("The value is larger than 16 KiB.", nil)},
+			map[string]any{"requestBody": jsonBody(map[string]any{})}),
+		"delete": op("delete_preference", "Remove one of the caller's console preferences", map[string]any{"204": resp("Removed", nil)}),
+	}
 	paths["/api/v1/schema/openapi.json"] = map[string]any{"get": op("schema_openapi", "This document", ok("OpenAPI document", map[string]any{"type": "object"}))}
 	paths["/api/v1/schema/ui.json"] = map[string]any{"get": op("schema_ui", "Form descriptions for every kind", ok("UI schema", map[string]any{"type": "object"}))}
 	paths["/api/v1/events"] = map[string]any{"get": op("events", "Server-sent events: 'change' per committed record, 'apply' per apply outcome",
