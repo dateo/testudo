@@ -271,3 +271,143 @@ count from any page; the search (Ctrl K) counts as one.
 Two conventions all three share and Testudo lacks: **objects first**
 (addresses, groups, services, schedules edited in one place and only
 referenced by rules) and **one traffic log tied to the rule base**.
+
+## 8. Round 4: where things live and what comes first
+
+Audit of 2026-11-22 for the brief "firewall-first navigation, area
+dashboards, consolidated network services, useful data from the first
+start, discovery to hosts, feedback". Feedback has its own audit:
+[webui-feedback.md](webui-feedback.md). The concept is
+[webui-concept-4.md](webui-concept-4.md).
+
+### 8.1 The sidebar today
+
+| Group | Entries | Count |
+| --- | --- | --- |
+| Monitor | Dashboard, Logs, Connections, Devices, Flows, Talkers, Alerts, Topology, Routes, Neighbours, Probes, Captures, Replay | 13 |
+| Policy | Firewall, NAT, Access, Threat protection, Guest access | 5 |
+| Objects | Hosts, Services, Intelligence, Credentials | 4 |
+| Network | Interfaces, Routing, Network services, Wireless, VPN, Load balancer, Certificates | 7 |
+| Identity | Users & sign-in (eleven kinds as tabs) | 1 |
+| System | Health, Changes, Cluster & HA, Integrations, Diagnostics, Settings | 6 |
+
+36 entries in 6 groups. On a 900 px high screen the Policy group starts
+below the fold (Monitor alone is 13 rows plus its label).
+
+### 8.2 The brief's findings, checked against the code
+
+| # | Finding | Holds? | Evidence |
+| --- | --- | --- | --- |
+| 1 | Monitor first, 13 entries mixing firewall, network and diagnostics | yes | `index.html` nav, table above |
+| 2 | Overlaps: Routes/Routing, Connections/Flows/Talkers, Alerts/Logs/Threat protection, Aliases next to Hosts | yes; Aliases now open as a tab of Hosts (`PANE.alias = 'objects'`) | `config.js` `PANE` |
+| 3 | Identity: one entry hiding eleven kinds; Routing seven kinds; Network services six | yes (Routing: route, gateway, policy_route, bgp_neighbor, ospf_area, vrf, path_policy) | `PANE` |
+| 4 | Certificates under Network, Credentials under Objects, diagnostics in Monitor, VPN's tab id `wireguard` | yes | `index.html`, `OPENS_ON.wireguard` |
+| 5 | `ENFORCED` is hard-coded and wrong | yes: it lacks `host`, `host_group`, `service`, `service_group`, `vlan`, `bond`, `bridge`, `pppoe`, `dhcpv6_client`, `dhcp_relay`, `policy_set`, `policy_set_instance`, `snmp_agent`, `snmp_user`, `log_export`, `node_settings`; each of them shows "Stored, versioned and audited; not applied to the running system yet." although `fwrender`, `ifstage` or `svcstage` render it | `config.js:123`, `config.js:772` |
+| 6 | nmap scan from a text field, toasts only, no progress, cancel or history | yes; the request blocks for up to 5 minutes (`internal/web/connect.go:79`) | [feedback audit](webui-feedback.md#what-the-operator-sees-by-situation) |
+| 7 | "Save as host" keeps only the address and names it `host-10-1-2-3` | yes (`app.js` `addToAlias`, slug `'host-' + addr`); hostname, MAC, vendor, type, OS hint, ports and services are dropped although `discovery.Device` has all of them | `internal/discovery/devices.go:18` |
+| 8 | Discovery outside `/api/v1` | yes: `/api/device/scan`, `/api/device/nmap-scan`; 35 routes in all still live outside `/api/v1` | `internal/web/web.go` |
+| 9 | ~110 toasts, errors disappear | 107 calls, 62 errors; 3.5 s and 6 s | feedback audit |
+| 10 | native `confirm()` | 10 calls | feedback audit |
+| 11 | ad-hoc loading | one skeleton, five texts | feedback audit |
+| 12 | free-form empty states | 72 strings | feedback audit |
+| 13 | every write ends in a countdown | yes: `confapply.DefaultWindow` applies to every commit | `internal/confapply/engine.go:64` |
+| 14 | Sankey lost | was true; fixed in `1b5271a` (it leads Flows, draws without the capture, falls back to the connection table). Still to do: its place in a Traffic overview and the zone/service/destination columns from server-side direction | `app.js` `renderFlowsSankey` |
+| 15 | network services spread out | yes: `dhcp_scope`, `dhcp_relay`, `router_advert`, `dns_resolver`, `dns_record`, `ntp_service` are tabs of one page; DHCPv6 client sits under Interfaces | `PANE` |
+| 16 | no client DNS/NTP for the appliance itself | yes: `node_settings` has thresholds, flow export, Sentry, Guacamole, MaxMind; nothing for the node's own resolver or time | `model/entities.go` `NodeSettings` |
+| 17 | fresh install starts empty | yes: only roles are seeded (`seedRoles`); the catalogue has 25 entries | `internal/intel/catalog.go` |
+
+New, found while checking:
+
+* **The keyless URLhaus exports are gone.** abuse.ch answers HTTP 410 to
+  the URLhaus text and CSV exports without an Auth-Key (reported since
+  mid-2025, e.g. [opnsense/core#11078](https://github.com/opnsense/core/issues/11078)).
+  The catalogue's `urlhaus-domains` and `urlhaus-urls` cannot work
+  without a key and must become keyed entries.
+* **The service catalogue is 60-odd ports** in a Go map
+  (`internal/services/services.go`); flows to port 443 of some hosts are
+  named `rpc-dynamic` because the higher end's port is looked up as well.
+* **35 console routes live outside `/api/v1`** (snapshot, live stream,
+  capture, tcpdump, conntrack flush, PAM, device scans). The TUI and CLI
+  cannot share them cleanly.
+
+### 8.3 Task inventory
+
+Frequency: **D** daily, **W** weekly, **R** rare. Audience: **S**
+security, **N** network, **A** administration. Clicks are counted from
+any page; the search (Ctrl K) counts as one.
+
+| # | Task | Freq | Who | Today: path | Clicks |
+| --- | --- | --- | --- | --- | --- |
+| 1 | What was blocked in the last hour? | D | S | Monitor → Logs (last 200 logged packets, memory only) | 1 |
+| 2 | Which rule dropped A → B? | D | S | Policy → Firewall → "Which rule?" | 2 |
+| 3 | Block an attacking address | D | S | its row on Logs, Flows or Devices → ⋮ → Block | 2–3 |
+| 4 | Who uses the bandwidth? | D | N | Monitor → Talkers, or Flows | 1 |
+| 5 | Is the VPN up? | D | N | Network → VPN | 1 |
+| 6 | Is the box healthy? | D | A | Dashboard, System → Health | 1 |
+| 7 | Publish a server (port forward) | W | S N | Wizards → Port forward, or Policy → NAT → New | 2 |
+| 8 | Add a host or a host group | W | S | Objects → Hosts → New | 2 |
+| 9 | Define a custom service | W | S | Objects → Services → New | 2 |
+| 10 | End a stuck connection | W | N | Monitor → Connections → End | 2 |
+| 11 | Does a threat feed update? | W | S | Objects → Intelligence, State column | 1 |
+| 12 | Make a discovered device a host | W | N S | Monitor → Devices → ⋮ → Save as host (address only) | 3 |
+| 13 | Add a peer for a remote user | W | N | Network → VPN → Peers → New | 3 |
+| 14 | Why does traffic leave by the wrong link? | W | N | Monitor → Routes (kernel) or Network → Routing; two places | 1–2 |
+| 15 | Who changed what, and undo it | W | A | System → Changes | 1 |
+| 16 | Temporary access for a contractor | W | S | Policy → Access | 1–2 |
+| 17 | Add a DNS record | W | N | Network → Network services → DNS records → New | 3 |
+| 18 | Serve DHCP on a new segment | R | N | Network → Interfaces → VLANs → New, then Network services → DHCP → New | 6 |
+| 19 | Turn on intrusion prevention | R | S | Policy → Threat protection → IPS policy | 2 |
+| 20 | Set the firewall's own DNS servers and time sources | R | A | nowhere | — |
+
+### 8.4 How the established consoles divide it
+
+| Area | FortiGate | PAN-OS | OPNsense | What Testudo takes |
+| --- | --- | --- | --- | --- |
+| Start | Dashboard (widgets per area, FortiView) | Dashboard, ACC | Dashboard | a summary that links into area overviews |
+| Rules | Policy & Objects (policies, addresses, services, schedules, VIPs) | Policies; Objects separate | Firewall (rules, NAT, aliases) | Policy first; Objects next to it |
+| Threats | Security Profiles | Objects → Security Profiles, Policies | Services → Intrusion Detection | one "Threat prevention" page under Policy |
+| Logs | Log & Report | Monitor | Firewall → Log files; Reporting | one Logs page; Sessions and Traffic beside it |
+| Network | Network (interfaces, DNS, routing, SD-WAN) | Network (interfaces, zones, routers, DHCP, DNS proxy) | Interfaces; Services (DHCP, DNS, NTP) | Network with one page per service |
+| VPN | VPN | Network → IPSec, GlobalProtect | VPN | under Network |
+| Users | User & Authentication | Device → Authentication; User-ID | System → Access | its own group |
+| System | System (admins, HA, certificates, settings, firmware) | Device | System | one System group |
+
+Known pain points to avoid: FortiGate's split of "Policy & Objects" and
+"Security Profiles" makes one rule's threat settings two places away;
+PAN-OS's Device/Network split hides DNS and NTP for the box itself under
+Device → Setup → Services; OPNsense spreads one service over
+Services, Interfaces and Firewall pages.
+
+### 8.5 Tree test on paper
+
+For each task: where an experienced firewall administrator looks first,
+whether today's sidebar puts it there, and where the target puts it
+(target: [webui-concept-4.md §1](webui-concept-4.md#1-firewall-first-navigation)).
+
+| # | First guess | Today right? | Target | Clicks |
+| --- | --- | --- | --- | --- |
+| 1 | Logs | yes, but memory-only and the threats are under Alerts | Logs & monitoring → Logs, category Traffic, action blocked | 1 |
+| 2 | Firewall rules, or the log record | partly: the log record does not name the rule everywhere | Policy → Firewall rules → "Which rule?"; the log record's rule link | 1–2 |
+| 3 | the log or session row | yes | row action Block on Logs, Sessions, Traffic, Devices | 1–2 |
+| 4 | Traffic / FortiView-like page | no: Flows, Talkers and Dashboard compete | Logs & monitoring → Traffic | 1 |
+| 5 | VPN | yes | Network → VPN, Overview | 1 |
+| 6 | Dashboard | yes | Dashboard; System → Health | 1 |
+| 7 | NAT, or a port-forward wizard | yes | Policy → NAT → New ▾ Port forward | 2 |
+| 8 | Objects / Addresses | yes | Objects → Hosts & groups → New | 2 |
+| 9 | Objects / Services | yes | Objects → Services & groups → New | 2 |
+| 10 | Sessions | no: "Connections" under Monitor | Logs & monitoring → Sessions → End | 1–2 |
+| 11 | Threat prevention, or the feed list | no: Intelligence is under Objects, threat settings under Policy | Objects → Dynamic lists & intelligence (state per source); Threat prevention overview links to it | 1 |
+| 12 | Devices | yes, but the result loses everything but the address | Inventory → Devices → Convert to host | 2 |
+| 13 | VPN | yes | Network → VPN → Peers → New | 2 |
+| 14 | Routing | no: two "route" entries | Network → Routing (kernel table as a view) | 1–2 |
+| 15 | System / Changes | yes | System → Changes | 1 |
+| 16 | Users, or Access | no: Access sits between NAT and Threat protection without saying it is about people | Policy → Zero-trust access | 1–2 |
+| 17 | DNS | no: "Network services" | Network → DNS → Records → New | 2 |
+| 18 | Interfaces, then DHCP | no: two pages, six clicks | Network → DHCP → New, or Network → Interfaces → the VLAN → "Enable DHCP here" | 1–2 |
+| 19 | Threat prevention / Security profiles | yes | Policy → Threat prevention → IPS | 1–2 |
+| 20 | System settings | no: does not exist | System → Settings → Name resolution & time | 2 |
+
+Clicks count to the page where the task is done (a New button or a row
+action on that page is the task itself). Today 11 of 20 first guesses are
+right; the target gets all 20 right in at most two clicks from the
+sidebar. The Playwright tree test in round 4 checks this.
