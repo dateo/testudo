@@ -53,9 +53,11 @@ type confCore struct {
 	store *confstore.Store
 	// hostNames holds what the DNS names of hosts resolve to.
 	hostNames hostNames
-	apply     *confapply.Engine
-	err       error
-	notify    atomic.Pointer[func(confapply.Notice)]
+	// svcNames indexes the model's services for naming flows.
+	svcNames svcIndex
+	apply    *confapply.Engine
+	err      error
+	notify   atomic.Pointer[func(confapply.Notice)]
 	// feed holds the content of URL-table and GeoIP aliases.
 	feed *aliasfeed.Feed
 	// wg is the WireGuard stage; secrets holds its keys on this node.

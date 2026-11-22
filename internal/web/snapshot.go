@@ -802,7 +802,7 @@ func (s *Server) buildSnapshot() snapshot {
 	// Flows (top 100 by recency, decorated). Per-flow TCP telemetry rides
 	// along on the same row so the dashboard renders identical numbers to the
 	// TUI - one flow table, source-tagged.
-	for _, f := range eng.Attribute(flows.Decorate(eng.Flows().TopByRecency(100), eng.DNSCache(), eng.ProcMatcher())) {
+	for _, f := range eng.Attribute(eng.NameServices(flows.Decorate(eng.Flows().TopByRecency(100), eng.DNSCache(), eng.ProcMatcher()))) {
 		fv := flowView{
 			Proto: f.Key.Proto, Iface: f.Key.Iface,
 			Process: f.Process, A: f.Key.A.String(), B: f.Key.B.String(),
@@ -1054,7 +1054,7 @@ func (s *Server) buildSnapshot() snapshot {
 	}
 
 	// Top-talkers rollups, built from the decorated flow snapshot.
-	decorated := flows.Decorate(eng.Flows().TopByRecency(500), eng.DNSCache(), eng.ProcMatcher())
+	decorated := eng.NameServices(flows.Decorate(eng.Flows().TopByRecency(500), eng.DNSCache(), eng.ProcMatcher()))
 	for _, h := range flows.TopHosts(decorated, 20) {
 		snap.TopHosts = append(snap.TopHosts, hostRollupView{
 			Host: h.Host, DNS: h.DNS, IsLAN: h.IsLAN,
