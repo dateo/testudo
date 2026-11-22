@@ -99,11 +99,11 @@ for (const theme of ['light', 'dark']) {
 // keyboard alone reaches a row and opens it beside the list; back closes
 // it; a reload keeps the filter.
 await page.evaluate(() => { location.hash = '#/aliases'; });
-await page.waitForSelector('.pane.active .dt-table tbody tr[data-key]');
-await page.fill('.pane.active .dt-input', 'name:smoke-web ');
-const one = await page.waitForFunction(() => document.querySelectorAll('.pane.active .dt-table tbody tr[data-key]').length === 1, null, { timeout: 5000 }).then(() => true, () => false);
+await page.waitForSelector('#cfg-main .dt-table tbody tr[data-key]');
+await page.fill('#cfg-main .dt-input', 'name:smoke-web ');
+const one = await page.waitForFunction(() => document.querySelectorAll('#cfg-main .dt-table tbody tr[data-key]').length === 1, null, { timeout: 5000 }).then(() => true, () => false);
 check(one && (await page.evaluate(() => location.hash)).includes('q=name%3Asmoke-web'), 'list: a filter term narrows the rows and is in the address');
-await page.focus('.pane.active .dt-input');
+await page.focus('#cfg-main .dt-input');
 await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter');
 await page.waitForSelector('.pd.open .pd-panel h2');
@@ -114,8 +114,8 @@ await page.goBack();
 const closed = await page.waitForFunction(() => !document.querySelector('.pd.open'), null, { timeout: 5000 }).then(() => true, () => false);
 check(closed, 'list: back closes the detail and keeps the list');
 await page.reload();
-await page.waitForSelector('.pane.active .dt-table tbody tr[data-key]');
-check((await page.$$eval('.pane.active .dt-chip', c => c.map(x => x.textContent))).some(t => t.includes('name:smoke-web')), 'list: a reload keeps the filter');
+await page.waitForSelector('#cfg-main .dt-table tbody tr[data-key]');
+check((await page.$$eval('#cfg-main .dt-chip', c => c.map(x => x.textContent))).some(t => t.includes('name:smoke-web')), 'list: a reload keeps the filter');
 // A live table under 50 updates a second keeps its scroll position, the
 // selected text and the selected row, and only the rows in view exist.
 const stable = await page.evaluate(async () => {
@@ -149,5 +149,26 @@ const stable = await page.evaluate(async () => {
   return { ok: after.top === before.top && after.selected === text && text !== '' && after.still && after.rendered < 400, before, after, text };
 });
 check(stable.ok, 'live table: 100 updates at 50/s keep scroll, selected text and the selected row' + (stable.ok ? '' : ' ' + JSON.stringify(stable)));
+// A list too large for the browser asks the server for each filter and
+// sort, by the column's key, and says how many matched.
+const remote = await page.evaluate(async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const calls = [];
+  const t = dataTable({ id: 'smoke-remote', columns: [{ key: 'name' }, { key: 'used_by', type: 'number', aliases: ['used'] }],
+    remote: async (q, sort) => { calls.push(q + ' | ' + sort.map(s => (s.desc ? '-' : '') + s.id).join(',')); return { rows: [{ id: 'a', name: 'only', used_by: 0 }], total: 1 }; } });
+  host.append(t.el);
+  t.set(Array.from({ length: 50 }, (_, i) => ({ id: 'r' + i, name: 'n' + i, used_by: i })), 25000);
+  const before = host.querySelector('.dt-count').textContent;
+  const input = host.querySelector('.dt-input');
+  input.value = 'used:0 ';
+  input.dispatchEvent(new Event('input'));
+  await new Promise(r => setTimeout(r, 400));
+  const after = { rows: host.querySelectorAll('tbody tr[data-key]').length, count: host.querySelector('.dt-count').textContent };
+  host.remove();
+  return { before, after, calls };
+});
+check(remote.before.includes('of 25,000') && remote.calls[0]?.startsWith('used_by:0') && remote.after.rows === 1,
+  'large list: the server filters by the column\'s key and the table says how many matched' + ' ' + JSON.stringify(remote));
 check(errors.length === 0, 'no script errors: ' + errors.join('; '));
 await browser.close();
