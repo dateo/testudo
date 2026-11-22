@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
@@ -88,6 +89,8 @@ type Config struct {
 	// records and their hash: members copy the leader's instead of asking
 	// the source themselves, so a cluster asks each source once.
 	IntelRecords func(id string) (path, sha string, ok bool)
+	// IPSRules does the same for an IPS rule source's rules.
+	IPSRules func(id string) (path, sha string, ok bool)
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -596,6 +599,41 @@ func (m *Manager) LeaderAPI() string {
 	return node.State().Members[id].API
 }
 
+// serveCopy hands a member the file this member keeps of a source, named
+// by its hash; compress gzips it on the way when the member takes that.
+func serveCopy(w http.ResponseWriter, r *http.Request, file func(id string) (path, sha string, ok bool), ctype string, compress bool) {
+	if file == nil {
+		http.NotFound(w, r)
+		return
+	}
+	path, sha, ok := file(r.PathValue("id"))
+	if !ok {
+		http.Error(w, "this member keeps nothing of that source", http.StatusNotFound)
+		return
+	}
+	etag := `"` + sha + `"`
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		http.Error(w, "the file is gone", http.StatusNotFound)
+		return
+	}
+	defer f.Close()
+	w.Header().Set("ETag", etag)
+	w.Header().Set("Content-Type", ctype)
+	if compress && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		w.Header().Set("Content-Encoding", "gzip")
+		zw := gzip.NewWriter(w)
+		io.Copy(zw, f)
+		zw.Close()
+		return
+	}
+	io.Copy(w, f)
+}
+
 // LeaderGet asks the leader's member API for path. ok is false when this
 // node leads or is in no cluster: then there is nobody to ask.
 func (m *Manager) LeaderGet(ctx context.Context, path string, header http.Header) (res *http.Response, ok bool, err error) {
@@ -789,29 +827,10 @@ func (m *Manager) routes() http.Handler {
 		w.Write(data)
 	}))
 	mux.HandleFunc("GET /cluster/v1/intel/{id}", member(func(w http.ResponseWriter, r *http.Request, _ string) {
-		if m.cfg.IntelRecords == nil {
-			http.NotFound(w, r)
-			return
-		}
-		path, sha, ok := m.cfg.IntelRecords(r.PathValue("id"))
-		if !ok {
-			http.Error(w, "this member has no records of that source", http.StatusNotFound)
-			return
-		}
-		etag := `"` + sha + `"`
-		if r.Header.Get("If-None-Match") == etag {
-			w.WriteHeader(http.StatusNotModified)
-			return
-		}
-		f, err := os.Open(path)
-		if err != nil {
-			http.Error(w, "the records are gone", http.StatusNotFound)
-			return
-		}
-		defer f.Close()
-		w.Header().Set("ETag", etag)
-		w.Header().Set("Content-Type", "application/gzip")
-		io.Copy(w, f)
+		serveCopy(w, r, m.cfg.IntelRecords, "application/gzip", false)
+	}))
+	mux.HandleFunc("GET /cluster/v1/ips-rules/{id}", member(func(w http.ResponseWriter, r *http.Request, _ string) {
+		serveCopy(w, r, m.cfg.IPSRules, "text/plain", true)
 	}))
 	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, _ string) {
 		if _, ok := m.leaderOnly(w); !ok {
