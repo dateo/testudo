@@ -92,5 +92,5 @@ prints the timings). On a developer workstation, in the test container:
 
 * The flowtable learns about a device that appears later (a PPPoE session
   that comes up) at the next load of the ruleset.
-* Early drop by destination port or rate (SYN floods) on top of the source
-  lists.
+* Early drop by port and by a source's rate of connection attempts is in
+  [phase 20](phase-20-ips-and-early-drop.md).

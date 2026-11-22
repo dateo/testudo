@@ -191,5 +191,5 @@ host, `ssh`.
 
 ## Open
 
-* Application rules (allow or block by TLS server name and application in
-  the filter's own terms) on top of the names Suricata reports.
+Done in [phase 20](phase-20-ips-and-early-drop.md): Suricata as its own
+unit, the leader's copy of rule sources, application rules.

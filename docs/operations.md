@@ -170,14 +170,16 @@ negotiation. The VPN section shows whether each tunnel is up.
 
 ## IPS
 
-Security → IPS: Suricata runs as `testudo-ips.service` while a policy
+Firewall → IPS: Suricata runs as `testudo-ips.service` while a policy
 wants it, with the configuration, rules and command line Testudo writes
 to `/var/lib/testudo/ips`. It inspects on while Testudo restarts or is
 upgraded; Testudo takes it over when it comes back and restarts it only
 when its configuration changed. Its events are in
 `/var/lib/testudo/ips/eve.json`, its own log in `journalctl -u
 testudo-ips`. Debian's `suricata.service` is not used: `systemctl disable
---now suricata`.
+--now suricata`. Firewall → Applications drops or accepts connections by
+application and server name where the IPS inspects inline; members of a
+cluster copy the leader's rule sources instead of downloading them.
 
 ## Logs, SIEM and monitoring
 

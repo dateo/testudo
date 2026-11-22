@@ -218,6 +218,7 @@ exists.
 | 17 | IPS, application identification, DNS filtering, threat feeds, one format for geo, ASN, service and threat data | Suricata (NFQUEUE), Unbound RPZ, open data sources ([phase-17](phase-17-intel-ips.md)) |
 | 18 | Flowtable offload, XDP early drop, scale tests | nftables, XDP with cilium/ebpf ([phase-18](phase-18-performance.md)) |
 | 19 | Fencing, backups with the consensus state, a canary that is not the leader | keepalived, Raft ([phase-19](phase-19-ha-cluster.md)) |
+| 20 | Suricata as its own unit, rule sources fetched once per cluster, application rules, early drop by port and SYN rate | systemd, Suricata, XDP ([phase-20](phase-20-ips-and-early-drop.md)) |
 
 ## Phase 0 deliverables
 
