@@ -28,6 +28,10 @@ type Query struct {
 	// worked out from the interfaces' networks when they can be.
 	SrcZone, DstZone string
 	SiteID, NodeID   string
+	// ZoneOnly asks about any new connection between the zones: without
+	// addresses, and with what a rule needs of the protocol, the port or
+	// the addresses as conditions (Maybe).
+	ZoneOnly bool
 }
 
 // RuleRef names a rule.
@@ -87,7 +91,7 @@ func effective[T model.Entity](s scope, kind model.Kind) []T {
 
 // Lookup evaluates q against the model.
 func Lookup(st *confstore.State, q Query) (Result, error) {
-	if !q.Src.IsValid() || !q.Dst.IsValid() {
+	if !q.ZoneOnly && (!q.Src.IsValid() || !q.Dst.IsValid()) {
 		return Result{}, fmt.Errorf("source and destination addresses are needed")
 	}
 	if q.Direction == "" {
@@ -125,10 +129,10 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		return best
 	}
 	srcZone, dstZone := resolve(q.SrcZone), resolve(q.DstZone)
-	if q.SrcZone == "" {
+	if q.SrcZone == "" && !q.ZoneOnly {
 		srcZone = ifaceZone(q.Src)
 	}
-	if q.DstZone == "" {
+	if q.DstZone == "" && !q.ZoneOnly {
 		dstZone = ifaceZone(q.Dst)
 	}
 	res := Result{}
@@ -146,6 +150,9 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 	nats := effective[*model.NATRule](s, model.KindNATRule)
 	sort.SliceStable(nats, func(i, j int) bool { return nats[i].Sequence < nats[j].Sequence })
 	for _, n := range nats {
+		if q.ZoneOnly {
+			break // a translation depends on the address
+		}
 		if !n.Enabled || n.Type != "dnat" || !protoOK(n.Protocol, q.Proto) {
 			continue
 		}
@@ -194,7 +201,11 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		if q.Direction != "in" {
 			zoneOK(r.DestinationZone, dstZone, "goes to")
 		}
-		if match && !protoOK(r.Protocol, q.Proto) {
+		switch {
+		case !match:
+		case q.ZoneOnly && r.Protocol != "" && r.Protocol != "any":
+			ifs = append(ifs, "the protocol is "+r.Protocol)
+		case !protoOK(r.Protocol, q.Proto):
 			match = false
 		}
 		if match {
@@ -220,6 +231,16 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			name string
 		}{{r.Source, r.SourceNets, q.Src, "source"}, {r.Destination, r.DestinationNets, q.Dst, "destination"}} {
 			if !match || (len(side.refs) == 0 && len(side.nets) == 0) {
+				continue
+			}
+			if q.ZoneOnly {
+				names := append([]string(nil), side.nets...)
+				for _, ref := range side.refs {
+					if a := aliases[ref.ID]; a != nil {
+						names = append(names, a.Name)
+					}
+				}
+				ifs = append(ifs, fmt.Sprintf("the %s is in %s", side.name, strings.Join(names, " or ")))
 				continue
 			}
 			in, dynamic := addrIn(aliases, side.refs, side.nets, side.addr)
@@ -353,4 +374,54 @@ func addrIn(aliases map[string]*model.Alias, refs []model.Ref[model.Alias], nets
 		}
 	}
 	return false, dynamic
+}
+
+// Reach says how much of the new traffic between two zones a result lets
+// through: all, some (rules accept or drop part of it on conditions), or
+// none.
+func (r Result) Reach() string {
+	accept := r.Verdict == "accept"
+	for _, m := range r.Maybe {
+		if (m.Rule.Action == "accept") != accept {
+			return "some"
+		}
+	}
+	if accept {
+		return "all"
+	}
+	return "none"
+}
+
+// Cell is the answer for new connections from one zone to another ("" in
+// To: to the firewall itself).
+type Cell struct {
+	From  string `json:"from"`
+	To    string `json:"to"`
+	Reach string `json:"reach"`
+	Result
+}
+
+// Matrix asks the lookup about every pair of zones: through the firewall
+// between each two, and from each to the firewall itself. It is the
+// lookup's own answer, so the two cannot disagree.
+func Matrix(st *confstore.State, siteID, nodeID string) ([]Cell, error) {
+	zones := effective[*model.Zone](scope{st, siteID, nodeID}, model.KindZone)
+	var out []Cell
+	for _, a := range zones {
+		for _, b := range append(zones, nil) {
+			q := Query{ZoneOnly: true, Direction: "forward", SrcZone: a.ID, SiteID: siteID, NodeID: nodeID}
+			to := ""
+			if b == nil {
+				q.Direction = "in"
+			} else {
+				q.DstZone, to = b.ID, b.ID
+			}
+			res, err := Lookup(st, q)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, Cell{From: a.ID, To: to, Reach: res.Reach(), Result: res})
+		}
+	}
+	return out, nil
 }
