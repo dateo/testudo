@@ -47,6 +47,9 @@ type Stage struct {
 	// Domains returns the domains the intelligence records list in a
 	// threat category.
 	Domains func(category string) []string
+	// Elements returns the content of the run-time aliases, by alias ID,
+	// for the application rules' address sets.
+	Elements func() map[string][]string
 	// Wait is how long Apply waits for the command socket; 0 is 2 minutes.
 	Wait time.Duration
 
@@ -64,8 +67,11 @@ type artifact struct {
 	Drop    []string   `json:"drop,omitempty"`
 	Disable []string   `json:"disable,omitempty"`
 	Enable  []string   `json:"enable,omitempty"`
-	// Apps are the application rules that apply to the node.
-	Apps []ips.AppRule `json:"apps,omitempty"`
+	// Apps are the application rules that apply to the node; AppSets the
+	// address sets of their sides with run-time aliases, whose content is
+	// read when the files are written.
+	Apps    []ips.AppRule    `json:"apps,omitempty"`
+	AppSets []ips.AddressSet `json:"app_sets,omitempty"`
 }
 
 func (a artifact) policy() (ips.Policy, error) {
@@ -124,11 +130,11 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 		if _, err := a.policy(); err != nil {
 			return nil, fmt.Errorf("ips policy %s: %w", pol.Name, err)
 		}
-		apps, err := appRules(st, site, node)
+		apps, sets, err := appRules(st, site, node)
 		if err != nil {
 			return nil, err
 		}
-		a.Apps = apps
+		a.Apps, a.AppSets, a.Config.Reputation = apps, sets, len(sets) > 0
 		if _, err := ips.AppRulesText(apps, a.Config.IPS); err != nil {
 			return nil, err
 		}
@@ -233,7 +239,21 @@ func (s *Stage) files(a artifact, dir string) (conf, rules bool, err error) {
 			return
 		}
 	}
-	return conf, r1 || r2 || r3, nil
+	var r4, r5 bool
+	if len(a.AppSets) > 0 {
+		var content map[string][]string
+		if s.Elements != nil {
+			content = s.Elements()
+		}
+		if r4, err = writeIfChanged(filepath.Join(dir, ips.CategoriesFile), []byte(ips.CategoriesText(a.AppSets))); err != nil {
+			return
+		}
+		if r5, err = writeIfChanged(filepath.Join(dir, ips.ReputationFile), []byte(ips.ReputationText(a.AppSets, content))); err != nil {
+			return
+		}
+	}
+	// The reputation is loaded again with the rules.
+	return conf, r1 || r2 || r3 || r4 || r5, nil
 }
 
 func (s *Stage) domains(cat string) []string {

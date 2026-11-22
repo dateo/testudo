@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -121,11 +122,42 @@ func TestAppRulesRender(t *testing.T) {
 	if len(a.Apps) != 1 || a.Apps[0].Name != "no-ssh" || strings.Join(a.Apps[0].Source, ",") != "10.1.0.2,10.9.0.0/16" {
 		t.Errorf("application rules: %+v", a.Apps)
 	}
+	// A run-time alias: the side becomes an address set, its content read
+	// when the files are written.
 	if _, err := store.Create(ctx, "test", &model.AppRule{Meta: mk(8, "from-feed"), Enabled: true, Action: "drop",
-		Applications: []string{"ssh"}, Source: ref(4)}); err != nil {
+		Applications: []string{"ssh"}, Source: ref(4), SourceNets: []string{"192.0.2.1"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Render(store.Current()); err == nil || !strings.Contains(err.Error(), "host and network aliases") {
-		t.Errorf("a run-time alias: %v", err)
+	a = render()
+	if len(a.AppSets) != 1 || a.AppSets[0].Name != "set1" || a.AppSets[0].Aliases[0] != mk(4, "").ID ||
+		strings.Join(a.AppSets[0].Static, ",") != "192.0.2.1" || !a.Config.Reputation {
+		t.Fatalf("address sets: %+v", a.AppSets)
+	}
+	if a.Apps[0].Name != "from-feed" || a.Apps[0].SourceSet != "set1" || len(a.Apps[0].Source) != 0 {
+		t.Errorf("rule over a set: %+v", a.Apps[0])
+	}
+	s.Elements = func() map[string][]string { return map[string][]string{mk(4, "").ID: {"198.51.100.0/24"}} }
+	if _, rules, err := s.files(a, s.Dir); err != nil || !rules {
+		t.Fatalf("files: %v %v", rules, err)
+	}
+	rep, _ := os.ReadFile(filepath.Join(s.Dir, ips.ReputationFile))
+	if string(rep) != "192.0.2.1,1,1\n198.51.100.0/24,1,1\n" {
+		t.Errorf("reputation:\n%s", rep)
+	}
+	// New content of the alias: the rules are loaded again.
+	s.Elements = func() map[string][]string { return map[string][]string{mk(4, "").ID: {"203.0.113.0/24"}} }
+	if _, rules, _ := s.files(a, s.Dir); !rules {
+		t.Error("new content of a run-time alias was not taken for a change of the rules")
+	}
+	// Port aliases are no addresses.
+	if _, err := store.Create(ctx, "test", &model.Alias{Meta: mk(9, "ports"), Type: "port", Entries: []string{"22"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Create(ctx, "test", &model.AppRule{Meta: mk(10, "by-port"), Enabled: true, Action: "drop",
+		Applications: []string{"ssh"}, Destination: ref(9)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Render(store.Current()); err == nil || !strings.Contains(err.Error(), "aliases of addresses") {
+		t.Errorf("a port alias: %v", err)
 	}
 }

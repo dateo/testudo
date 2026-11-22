@@ -94,6 +94,7 @@ alert http any any -> any any (msg:"TEST noisy"; flow:to_server,established; htt
 	}
 	var mu sync.Mutex
 	domains := []string{"bad.example"}
+	feed := []string{"10.1.0.0/24"} // the content of a URL table
 	nw := &netops.Writer{AllowWrites: true}
 	s := &Stage{Runner: nw, Dir: filepath.Join(dir, "ips"),
 		Rules: func(string) (string, bool) { return rules, true },
@@ -101,6 +102,11 @@ alert http any any -> any any (msg:"TEST noisy"; flow:to_server,established; htt
 			mu.Lock()
 			defer mu.Unlock()
 			return append([]string(nil), domains...)
+		},
+		Elements: func() map[string][]string {
+			mu.Lock()
+			defer mu.Unlock()
+			return map[string][]string{id(11): append([]string(nil), feed...)}
 		}}
 	t.Cleanup(func() {
 		nw.DaemonControl(netops.DaemonRequest{Name: "suricata", Mode: netops.DaemonStop, RunDir: s.Dir})
@@ -237,6 +243,32 @@ alert http any any -> any any (msg:"TEST noisy"; flow:to_server,established; htt
 	}
 	if now := pidof(); now != pid {
 		t.Errorf("Suricata restarted for application rules (%s, then %s)", pid, now)
+	}
+
+	// An application rule over a URL table: its networks are dropped,
+	// and new content of the table is loaded without a restart.
+	for _, e := range []model.Entity{
+		&model.Alias{Meta: meta(11, "feed"), Type: "url_table", URL: "https://lists.example/feed.txt"},
+		&model.AppRule{Meta: meta(12, "feed-names"), Enabled: true, Action: "drop", ServerNames: []string{"feed.example"},
+			Source: []model.Ref[model.Alias]{{ID: id(11)}}},
+	} {
+		if _, err := store.Create(ctx, "test", e); err != nil {
+			t.Fatalf("create %s: %v", e.GetMeta().Name, err)
+		}
+	}
+	raw, err = s.Render(store.Current())
+	testnet.Must(t, err)
+	testnet.Must(t, s.Check(ctx, raw))
+	testnet.Must(t, s.Apply(ctx, raw))
+	expect("/", "feed.example", "no answer")
+	pid = pidof() // the reputation's first set restarts Suricata once
+	mu.Lock()
+	feed = []string{"10.99.0.0/24"}
+	mu.Unlock()
+	testnet.Must(t, s.Refresh(ctx))
+	expect("/", "feed.example", "HTTP/1.1 200")
+	if now := pidof(); now != pid {
+		t.Errorf("Suricata restarted for new content of a URL table (%s, then %s)", pid, now)
 	}
 
 	// Disabled: Suricata stops.
