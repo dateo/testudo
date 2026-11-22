@@ -49,14 +49,10 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNav(); });
 
   // ---- Toast ----
-  const toast = document.getElementById('toast');
-  let toastTimer = null;
+  // A note leaves by itself; an error stays until dismissed (feedback.js).
   function showToast(msg, isErr) {
-    toast.textContent = msg;
-    toast.classList.toggle('error', !!isErr);
-    toast.classList.add('show');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+    if (isErr) Feedback.error(msg);
+    else Feedback.ok(msg);
   }
 
   // ---- API helpers ----
@@ -130,7 +126,9 @@
         await loadAccess();
         break;
       case 'pam-breakglass': {
-        if (!confirm('BREAK GLASS: immediate access without policy or approval, loudly logged. Continue?')) return;
+        if (!await Feedback.confirm({ title: 'Break glass', danger: true, confirmLabel: 'Open access now', typeToConfirm: 'break glass',
+          body: 'Opens access to the resource at once, without a policy or an approval.',
+          impact: ['Raises a WARN alert and is recorded with your name and justification', 'Lasts at most 4 hours', 'Approvers see it immediately'] })) return;
         await post('/api/pam/breakglass', {
           resource_id: val('pam-res'), ttl_sec: parseInt(val('pam-ttl') || '60', 10) * 60,
           justification: val('pam-just'),
@@ -146,24 +144,31 @@
         await loadAccess();
         break;
       case 'pam-deny': {
-        const reason = prompt('Reason for denying ' + btn.dataset.id + ':');
-        if (reason === null) return;
+        const a = await Feedback.ask({ title: 'Deny the request?', confirmLabel: 'Deny', danger: true,
+          body: `Request ${btn.dataset.id} is refused; the requester sees the reason.`, fields: [{ name: 'reason', label: 'Reason' }] });
+        if (!a) return;
+        const reason = a.reason;
         await post('/api/pam/deny', { grant_id: btn.dataset.id, reason });
         showToast('grant denied');
         await loadAccess();
         break;
       }
       case 'pam-revoke': {
-        const reason = prompt('Reason for revoking ' + btn.dataset.id + ' (live connections will be cut):');
-        if (reason === null) return;
+        const a = await Feedback.ask({ title: 'Revoke the grant?', confirmLabel: 'Revoke', danger: true,
+          body: `Grant ${btn.dataset.id} ends now and its live connections are cut.`, fields: [{ name: 'reason', label: 'Reason' }] });
+        if (!a) return;
+        const reason = a.reason;
         await post('/api/pam/revoke', { grant_id: btn.dataset.id, reason });
         showToast('grant revoked');
         await loadAccess();
         break;
       }
       case 'pam-ssh-cert': {
-        const pub = prompt('Paste your SSH public key (contents of ~/.ssh/id_ed25519.pub). It is signed for this grant only:');
-        if (!pub) return;
+        const a = await Feedback.ask({ title: 'Sign an SSH key', confirmLabel: 'Sign',
+          body: 'The key is signed for this grant only and expires with it.',
+          fields: [{ name: 'pub', label: 'Public key', type: 'textarea', help: 'The contents of ~/.ssh/id_ed25519.pub' }] });
+        if (!a) return;
+        const pub = a.pub.trim();
         const r = await post('/api/pam/ssh/cert', { grant_id: btn.dataset.id, public_key: pub });
         if (r && r.certificate) {
           const box = document.getElementById('pam-cert-result');
@@ -184,16 +189,20 @@
         clearInputs(['me-cur', 'me-new']);
         break;
       case 'me-totp-enroll': {
-        const pw = prompt('Confirm your password to enroll an authenticator app:');
-        if (!pw) return;
+        const a = await Feedback.ask({ title: 'Enroll an authenticator app', confirmLabel: 'Continue',
+          fields: [{ name: 'pw', label: 'Your password', type: 'password', current: true }] });
+        if (!a) return;
+        const pw = a.pw;
         const r = await post('/api/me/totp/enroll', { password: pw });
         showTOTP(r && r.otpauth);
         loadMe();
         break;
       }
       case 'me-totp-disable': {
-        const pw = prompt('Confirm your password to disable MFA:');
-        if (!pw) return;
+        const a = await Feedback.ask({ title: 'Turn off the second factor?', confirmLabel: 'Turn off', danger: true,
+          body: 'You sign in with the password alone afterwards.', fields: [{ name: 'pw', label: 'Your password', type: 'password', current: true }] });
+        if (!a) return;
+        const pw = a.pw;
         await post('/api/me/totp/disable', { password: pw });
         showToast('MFA disabled');
         hideTOTP();
@@ -201,7 +210,8 @@
         break;
       }
       case 'fw-reset': {
-        if (!confirm('Reset counter on ' + btn.dataset.table + '/' + btn.dataset.chain + ' handle ' + btn.dataset.handle + '?')) return;
+        if (!await Feedback.confirm({ title: 'Reset the counter?', confirmLabel: 'Reset',
+          body: `The packet and byte counter of rule ${btn.dataset.handle} in ${btn.dataset.table}/${btn.dataset.chain} starts again at zero. The rule itself is not changed.` })) return;
         await post('/api/firewall/reset-counter', {
           family: btn.dataset.family,
           table:  btn.dataset.table,
@@ -213,7 +223,9 @@
       }
       case 'ct-flush': {
         const f = JSON.parse(btn.dataset.flow);
-        if (!confirm('Flush ' + f.proto + ' flow ' + f.orig_src + ':' + f.orig_sport + ' -> ' + f.orig_dst + ':' + f.orig_dport + '?')) return;
+        if (!await Feedback.confirm({ title: 'End this connection?', danger: true, confirmLabel: 'End connection',
+          body: `${f.proto.toUpperCase()} ${f.orig_src}:${f.orig_sport} → ${f.orig_dst}:${f.orig_dport}`,
+          impact: ['The kernel forgets it; the next packet must pass the rules again', 'An application may reconnect at once'] })) return;
         await post('/api/conntrack/flush', {
           proto: f.proto,
           orig_src: f.orig_src,
@@ -245,7 +257,8 @@
         showToast('capture stopping…');
         break;
       case 'td-remove':
-        if (!confirm('Delete capture ' + btn.dataset.id + ' (file will be removed)?')) return;
+        if (!await Feedback.confirm({ title: 'Delete the capture?', danger: true, confirmLabel: 'Delete',
+          body: `Capture ${btn.dataset.id} and its file are removed from the node. This cannot be undone.` })) return;
         await post('/api/tcpdump/remove', { id: btn.dataset.id });
         showToast('capture removed');
         break;
@@ -262,7 +275,7 @@
             : 'nmap found no hosts on ' + target);
           await refresh();
         } catch (e) {
-          showToast('nmap scan failed: ' + e.message);
+          showToast('The scan did not finish: ' + e.message + '. Check the target and that nmap is installed, then scan again.', true);
         } finally {
           btn.disabled = false;
         }
@@ -292,7 +305,7 @@
           const r = await post('/api/baseline/reset', {});
           showToast('baseline reset for ' + (r && r.reset != null ? r.reset : 0) + ' target(s)');
         } catch (e) {
-          showToast('baseline reset failed: ' + e.message);
+          showToast('The baseline was not reset: ' + e.message + '. Try again; the old baseline stays in use meanwhile.', true);
         }
         break;
 

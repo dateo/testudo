@@ -346,3 +346,36 @@
 .diff-one h3 { margin: var(--sp-3) 0 var(--sp-1); font: 600 14px var(--font-cond); }
 .diff-old { color: var(--accent-red); text-decoration: line-through; }
 .diff-new { color: var(--accent); }
+
+/* ============================================================================
+   FEEDBACK (feedback.js): toasts, error notices, dialogs, banners
+   ========================================================================== */
+.fb-stack { position: fixed; right: var(--sp-4); bottom: var(--sp-4); display: flex; flex-direction: column; align-items: flex-end;
+  gap: var(--sp-2); z-index: 70; max-width: min(480px, calc(100vw - 2 * var(--sp-4))); }
+.fb-toast, .fb-error { display: flex; align-items: flex-start; gap: var(--sp-3); background: var(--fg); color: var(--bg);
+  border-left: 4px solid var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); box-shadow: var(--shadow-pop);
+  font-size: var(--fs-md); animation: fb-in 160ms var(--ease); }
+.fb-error { border-left-color: var(--accent-red); }
+.fb-error.fb-again { animation: fb-again 300ms var(--ease); }
+.fb-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fb-acts { display: flex; gap: var(--sp-2); align-items: center; flex: none; }
+.fb-act, .fb-close { background: transparent; color: inherit; border: 1px solid currentColor; border-radius: var(--r-sm);
+  font: inherit; font-size: var(--fs-sm); padding: 1px 8px; cursor: pointer; opacity: .85; }
+.fb-close { border: 0; font-size: 18px; line-height: 1; padding: 0 4px; }
+.fb-act:hover, .fb-close:hover { opacity: 1; }
+.fb-act:focus-visible, .fb-close:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.fb-dialog { width: min(520px, 92vw); }
+.fb-dialog .fb-title { margin: 0 0 var(--sp-3); font: 600 var(--fs-lg) var(--font-cond); }
+.fb-dialog .fb-impact { margin: 0 0 var(--sp-3); padding-left: 1.2em; color: var(--fg-muted); }
+.fb-dialog .fb-type { display: grid; gap: 4px; margin: 0 0 var(--sp-3); }
+.fb-dialog .actions { display: flex; gap: var(--sp-2); justify-content: flex-end; }
+.fb-banner { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-3);
+  border-left: 3px solid var(--accent-blue); background: var(--bg-sunken); }
+.fb-banner.fb-warn { border-left-color: var(--accent-yellow); }
+.fb-banner.fb-error { border-left-color: var(--accent-red); background: var(--bg-sunken); color: var(--fg); box-shadow: none; animation: none; }
+.fb-skeleton { padding: var(--sp-2) 0; }
+.fb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+button.fb-done { box-shadow: inset 0 -2px 0 var(--accent); }
+@keyframes fb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fb-again { 50% { transform: translateX(-4px); } }
+@media (prefers-reduced-motion: reduce) { .fb-toast, .fb-error, .fb-error.fb-again { animation: none; } }

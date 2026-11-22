@@ -79,10 +79,11 @@ function problem(res, what) {
   return `${what} (${st ? 'HTTP ' + st : 'no answer from the server'})${hint ? ': ' + hint : ''}.`;
 }
 
-function toast(msg, kind = '') {
-  const t = el('div', { class: 'cfg-toast ' + kind, text: msg });
-  $('#cfg-toasts').append(t);
-  setTimeout(() => t.remove(), 6000);
+// toast is a short note that leaves by itself; an error (kind 'err')
+// stays until dismissed (feedback.js).
+function toast(msg, kind = '', opts) {
+  if (kind === 'err') return Feedback.error(msg, opts);
+  return Feedback.ok(msg, opts);
 }
 
 // ---- navigation ----------------------------------------------------------
@@ -1289,7 +1290,12 @@ function objectTabs(form, obj, config, onShow) {
     config.hidden = name !== 'Configuration';
     panels.hidden = name === 'Configuration';
     onShow?.(name);
-    if (views[name]) { fill(panels, el('p', { class: 'dim', text: 'Loading…' })); views[name]().then(n => fill(panels, n)); }
+    if (views[name]) {
+      // Another tab's content goes at once; a skeleton only if this one is slow.
+      panels.replaceChildren();
+      const stop = Feedback.later(panels);
+      views[name]().then(n => { stop(); fill(panels, n); });
+    }
   };
   for (const name of names) bar.append(el('button', { type: 'button', role: 'tab', 'data-tab': name, text: name, onclick: () => show(name) }));
   queueMicrotask(() => show('Configuration'));
@@ -1323,8 +1329,10 @@ async function referencesPanel(form, obj) {
   const HOW = { direct: 'reference', generated: 'made with it', derived: 'by address' };
   const kindTitle = k => lc(S.byKind[k]?.title || String(k).replace(/_/g, ' '));
   async function paint() {
-    fill(body, el('p', { class: 'dim', text: 'Loading…' }));
+    // A refresh keeps what is shown until the answer is there.
+    const stop = body.childElementCount ? (body.setAttribute('aria-busy', 'true'), () => body.removeAttribute('aria-busy')) : Feedback.later(body);
     const r = await api('GET', `/${form.plural}/${obj.id}/references?direction=${st.dir}&depth=${st.depth}`);
+    stop();
     if (!r.ok) return fill(body, el('p', { class: 'err', text: problem(r, 'The references could not be read') }));
     const q = st.q.toLowerCase();
     const items = (r.data.items || []).filter(x => !q || [x.name, x.kind, x.phrase, x.how, x.via, x.field].some(v => (v || '').toLowerCase().includes(q)));
@@ -1791,7 +1799,15 @@ async function changeSetsView() {
     boxes.push([c.id, box]);
     return el('section', { class: 'cfg-card' },
       el('header', {}, el('label', { class: 'inline' }, box, ' ', el('strong', { text: c.name })), el('span', { class: 'dim', text: ` by ${c.owner}` }),
-        el('button', { text: 'Discard', onclick: async () => { if (confirm('Discard this change set?')) { await api('DELETE', '/changesets/' + c.id); changeSetsView(); } } })),
+        el('button', { text: 'Discard', onclick: async () => {
+          const n = (v.changes || []).length;
+          if (!await Feedback.confirm({ title: `Discard ${c.name}?`, danger: true, confirmLabel: 'Discard', typeToConfirm: n > 1 ? c.name : '',
+            body: `Its ${n} ${n === 1 ? 'change is' : 'changes are'} dropped without being applied. This cannot be undone.` })) return;
+          const d = await api('DELETE', '/changesets/' + c.id);
+          if (!d.ok) return toast(problem(d, `${c.name} was not discarded`), 'err');
+          toast(`${c.name} discarded`);
+          changeSetsView();
+        } })),
       v.problem ? el('p', { class: 'err', text: 'No longer applies: ' + v.problem }) : changeRows(v.changes));
   }));
   if (g !== gen) return;
@@ -1857,7 +1873,8 @@ async function historyView() {
       el('header', {}, el('strong', { text: `#${rec.index} ${rec.type}` }),
         el('span', { class: 'dim', text: ` ${new Date(rec.time).toLocaleString()} · ${rec.actor}${rec.note ? ' · ' + rec.note : ''}` }),
         (rec.changes || []).length ? el('button', { text: 'Revert', onclick: async () => {
-          if (!confirm(`Revert record ${rec.index}?`)) return;
+          if (!await Feedback.confirm({ title: `Revert change #${rec.index}?`, confirmLabel: 'Revert',
+            body: `A new change undoes the ${(rec.changes || []).length} object changes of #${rec.index}; it applies like any change and waits for your confirmation.` })) return;
           const x = await api('POST', `/history/${rec.index}/revert`);
           if (x.ok) { afterWrite(x); historyView(); } else toast(problem(x, 'The record could not be reverted'), 'err');
         } }) : null),
@@ -1889,7 +1906,8 @@ async function clusterView() {
       el('p', { text: 'This node is ready for a cluster and belongs to none.' }),
       admin ? el('section', { class: 'cfg-card' }, el('h3', { text: 'Start a new cluster here' }),
         el('p', { class: 'dim', text: 'This node becomes the first member. Its configuration becomes the cluster\'s.' }),
-        el('button', { type: 'button', class: 'primary', text: 'Start a cluster', onclick: () => { if (confirm('Make this node the first member of a new cluster?')) act('POST', '/cluster/init'); } })) : null,
+        el('button', { type: 'button', class: 'primary', text: 'Start a cluster', onclick: async () => { if (await Feedback.confirm({ title: 'Start a cluster?', confirmLabel: 'Start a cluster',
+          body: 'This node becomes the first member of a new cluster. Others join it with a join token; the model is replicated to them.' })) act('POST', '/cluster/init'); } })) : null,
       admin ? el('section', { class: 'cfg-card' }, el('h3', { text: 'Join an existing cluster' }),
         el('p', { class: 'dim', text: 'Paste a join token from a member of that cluster. This node has to be empty; it receives the cluster\'s configuration.' }),
         token, el('div', { class: 'actions' }, el('button', { type: 'button', text: 'Join', onclick: () => act('POST', '/cluster/join', { token: token.value }) }))) : null);
@@ -1912,8 +1930,10 @@ async function clusterView() {
     ov ? el('section', { class: 'cfg-card' }, el('h3', { text: 'Local override in force on this member' }),
       el('p', { text: `${ov.actor} changed what runs here on ${new Date(ov.at).toLocaleString()}: "${ov.reason}". The configuration was not changed, and this member does not follow the cluster until the override is resolved.` }),
       el('pre', { text: JSON.stringify(ov.ops, null, 1) }),
-      admin ? el('button', { type: 'button', text: 'Resolve: go back to the cluster\'s configuration', onclick: () => {
-        if (confirm('End the override? Its changes are shown above; make them again as a normal change if they should stay.')) act('DELETE', '/cluster/override');
+      admin ? el('button', { type: 'button', text: 'Resolve: go back to the cluster\'s configuration', onclick: async () => {
+        if (await Feedback.confirm({ title: 'End the override?', danger: true, confirmLabel: 'Go back to the cluster', typeToConfirm: 'end override',
+          body: 'This member drops the local changes shown above and runs the cluster\'s configuration again.',
+          impact: ['Make the changes again as a normal change if they should stay'] })) act('DELETE', '/cluster/override');
       } }) : null) : null,
     el('p', { class: 'dim', text: `This member: ${c.id} · leader: ${c.leader || 'none'} · term ${st.term ?? '-'} · committed ${st.commit_index ?? '-'} · applied ${st.applied_index ?? '-'} · configuration record ${c.model_index}` +
       (c.pending ? ` · change ${c.pending.index} by ${c.pending.actor} waits for confirmation` : '') +
@@ -1928,7 +1948,9 @@ async function clusterView() {
         el('td', {}, admin && c.quorum && m.id !== c.leader ? [
           m.role === 'non-voter' ? el('button', { type: 'button', text: 'Make voter', onclick: () => act('POST', `/cluster/members/${encodeURIComponent(m.id)}/promote`) })
             : el('button', { type: 'button', text: 'Take vote', onclick: () => act('POST', `/cluster/members/${encodeURIComponent(m.id)}/demote`) }),
-          el('button', { type: 'button', text: 'Remove', onclick: () => { if (confirm(`Remove ${m.id} from the cluster? Its certificate is revoked.`)) act('DELETE', `/cluster/members/${encodeURIComponent(m.id)}`); } }),
+          el('button', { type: 'button', text: 'Remove', onclick: async () => { if (await Feedback.confirm({ title: `Remove ${m.id}?`, danger: true, confirmLabel: 'Remove member', typeToConfirm: m.id,
+            body: `${m.id} leaves the cluster and its certificate is revoked; it must join again with a new token.`,
+            impact: ['It stops receiving the model and changes', 'The quorum is counted without it'] })) act('DELETE', `/cluster/members/${encodeURIComponent(m.id)}`); } }),
         ] : null))))),
     admin && c.quorum ? el('div', { class: 'actions' },
       el('button', { type: 'button', text: 'Token for a voter', onclick: () => mkToken(true) }),
@@ -1982,17 +2004,19 @@ async function credentialsCard(host, obj, writable) {
     el('p', { class: c.password ? '' : 'err', text: c.password ? 'Has a password.' : 'No password yet: this user cannot log in.' }),
     el('p', { text: c.mfa ? 'Second factor (TOTP) enrolled.' : 'No second factor.' }),
     writable ? el('div', { class: 'actions' },
-      el('button', { type: 'button', text: 'Set password', onclick: () => {
-        const pw = prompt(`New password for ${obj.username} (at least 10 characters)`);
-        if (!pw) return;
-        if (prompt('Again') !== pw) return toast('The passwords differ', 'err');
-        act('POST', `/users/${obj.id}/password`, { password: pw });
+      el('button', { type: 'button', text: 'Set password', onclick: async () => {
+        const a = await Feedback.ask({ title: `New password for ${obj.username}`, confirmLabel: 'Set password',
+          fields: [{ name: 'pw', label: 'Password', type: 'password', min: 10, help: 'At least 10 characters' },
+            { name: 'again', label: 'Again', type: 'password', same: 'pw' }] });
+        if (!a) return;
+        act('POST', `/users/${obj.id}/password`, { password: a.pw });
       } }),
       el('button', { type: 'button', text: c.mfa ? 'Replace second factor' : 'Enroll second factor', onclick: () =>
         act('POST', `/users/${obj.id}/totp`, null, d => fill(out, el('p', { text: 'Add this to the authenticator app; it is shown once:' }),
           el('pre', { class: 'cfg-secret', text: d.otpauth }))) }),
-      c.mfa ? el('button', { type: 'button', class: 'danger', text: 'Remove second factor', onclick: () => {
-        if (confirm(`Remove ${obj.username}'s second factor?`)) act('DELETE', `/users/${obj.id}/totp`);
+      c.mfa ? el('button', { type: 'button', class: 'danger', text: 'Remove second factor', onclick: async () => {
+        if (await Feedback.confirm({ title: `Remove ${obj.username}'s second factor?`, danger: true, confirmLabel: 'Remove',
+          body: `${obj.username} signs in with the password alone until a new second factor is enrolled.` })) act('DELETE', `/users/${obj.id}/totp`);
       } }) : null) : null,
     out);
 }

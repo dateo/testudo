@@ -63,10 +63,6 @@
 .cfg-dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .cfg-extra h3 { font: 600 14px var(--font-cond); color: var(--fg); margin: var(--sp-5) 0 6px; }
 .cfg pre { background: var(--bg-sunken); padding: var(--sp-2) var(--sp-3); border-radius: 0; overflow: auto; font-size: var(--fs-sm); }
-#cfg-toasts { position: fixed; right: var(--sp-4); bottom: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); z-index: 50; }
-.cfg-toast { background: var(--fg); color: var(--bg); border-left: 4px solid var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3);
-  max-width: 380px; box-shadow: var(--shadow-pop); font-size: var(--fs-md); }
-.cfg-toast.err { border-left-color: var(--accent-red); color: var(--bg); }
 .cfg-qr { margin: var(--sp-3) 0; padding: var(--sp-3); background: #fff; display: inline-block; border-radius: var(--r-sm); }
 .cfg a.btn { display: inline-flex; align-items: center; height: var(--ctl-h); padding: 0 var(--sp-3); border: 1px solid var(--border-strong);
   border-radius: var(--r-sm); color: var(--fg); text-decoration: none; }

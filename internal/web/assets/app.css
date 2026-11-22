@@ -798,29 +798,6 @@ tr.row-danger > td { background: rgba(248, 81, 73, 0.12) !important; }
   color: var(--fg-dim);
 }
 
-/* ============================================================================
-   TOAST - transient feedback (bottom-right)
-   ========================================================================== */
-.toast {
-  position: fixed;
-  bottom: var(--sp-6);
-  right: var(--sp-6);
-  background: var(--fg);
-  color: var(--bg);
-  border: 0;
-  border-left: 4px solid var(--accent);
-  padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--r-sm);
-  box-shadow: var(--shadow-pop);
-  display: none;
-  max-width: 60ch;
-  z-index: 60;
-  font-size: var(--fs-md);
-  animation: toast-in var(--t-med) var(--ease);
-}
-@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.toast.show { display: block; }
-.toast.error { border-left-color: var(--accent-red); }
 
 /* ============================================================================
    DASHBOARD - the grade
