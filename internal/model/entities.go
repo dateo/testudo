@@ -192,6 +192,7 @@ type FilterRule struct {
 	Log             bool          `json:"log,omitempty" yaml:"log,omitempty" validate:"-" ui:"label=Log matches,group=Options,order=120"`
 	RateLimit       string        `json:"rate_limit,omitempty" yaml:"rate_limit,omitempty" validate:"omitempty,ratelimit" ui:"label=Rate limit,group=Options,order=130,help=For example 10/second"`
 	Mark            uint32        `json:"mark,omitempty" yaml:"mark,omitempty" validate:"-" ui:"label=Firewall mark,group=Options,order=140,help=Used by policy routing"`
+	SynProxy        bool          `json:"syn_proxy,omitempty" yaml:"syn_proxy,omitempty" validate:"-" ui:"label=SYN proxy,group=Options,order=145,help=The firewall completes the TCP handshake itself and connects to the server only for clients that complete it: against floods from spoofed addresses; for accept rules over tcp with destination addresses and ports; while a rule uses it the kernel no longer picks up TCP connections it did not see begin"`
 	Owner           string        `json:"owner,omitempty" yaml:"owner,omitempty" validate:"max=128" ui:"label=Owner,widget=readonly,group=Options,order=150"`
 }
 

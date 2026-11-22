@@ -1953,6 +1953,14 @@
           "help": "Used by policy routing"
         },
         {
+          "name": "syn_proxy",
+          "label": "SYN proxy",
+          "type": "boolean",
+          "group": "Options",
+          "order": 145,
+          "help": "The firewall completes the TCP handshake itself and connects to the server only for clients that complete it: against floods from spoofed addresses; for accept rules over tcp with destination addresses and ports; while a rule uses it the kernel no longer picks up TCP connections it did not see begin"
+        },
+        {
           "name": "owner",
           "label": "Owner",
           "type": "string",

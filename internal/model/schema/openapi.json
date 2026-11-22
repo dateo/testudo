@@ -3564,6 +3564,11 @@
             "title": "Connection states",
             "type": "array"
           },
+          "syn_proxy": {
+            "description": "The firewall completes the TCP handshake itself and connects to the server only for clients that complete it: against floods from spoofed addresses; for accept rules over tcp with destination addresses and ports; while a rule uses it the kernel no longer picks up TCP connections it did not see begin",
+            "title": "SYN proxy",
+            "type": "boolean"
+          },
           "tunnel": {
             "format": "uuid",
             "title": "Only via tunnel",
