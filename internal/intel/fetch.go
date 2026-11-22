@@ -19,13 +19,22 @@ import (
 // Download describes one fetch of a source: its URL template, its token
 // and the validators of the last download, for a conditional request.
 type Download struct {
-	URL, Token         string
+	URL, Token string
+	// Auth says how Token is presented when the URL has no {token}.
+	Auth               Auth
 	ETag, LastModified string
 	// Dir is where the download is kept while it is read.
 	Dir    string
 	Client *http.Client
 	Now    time.Time
 	Agent  string
+}
+
+// Auth is how a credential is presented: bearer, header (Header), query
+// (Param), basic (User and the token as password); empty for a token of
+// before credentials.
+type Auth struct {
+	Kind, Header, Param, User string
 }
 
 // Downloaded is a fetched file, or nothing when the source said that
@@ -122,10 +131,24 @@ func (d Download) get(ctx context.Context, u string) (*http.Response, error) {
 	}
 	req.Header.Set("User-Agent", agent)
 	if d.Token != "" && !strings.Contains(d.URL, "{token}") {
-		if user, pass, ok := strings.Cut(d.Token, ":"); ok {
-			req.SetBasicAuth(user, pass)
-		} else {
+		switch d.Auth.Kind {
+		case "basic":
+			req.SetBasicAuth(d.Auth.User, d.Token)
+		case "header":
+			req.Header.Set(d.Auth.Header, d.Token)
+		case "query":
+			q := req.URL.Query()
+			q.Set(d.Auth.Param, d.Token)
+			req.URL.RawQuery = q.Encode()
+		case "bearer":
 			req.Header.Set("Authorization", "Bearer "+d.Token)
+		default:
+			// A token from before credentials: id:key is basic.
+			if user, pass, ok := strings.Cut(d.Token, ":"); ok {
+				req.SetBasicAuth(user, pass)
+			} else {
+				req.Header.Set("Authorization", "Bearer "+d.Token)
+			}
 		}
 	}
 	if d.ETag != "" {

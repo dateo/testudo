@@ -23,8 +23,10 @@ import (
 // (Emerging Threats Open, for example).
 type RuleSource struct {
 	ID, Name, URL, Token string
-	Refresh              time.Duration
-	License              string
+	// Auth says how Token is presented when the URL has no {token}.
+	Auth    intel.Auth
+	Refresh time.Duration
+	License string
 }
 
 // SourceStatus is what is known about a rule source's rules on the node.
@@ -123,7 +125,7 @@ func (s *RuleStore) Statuses() []SourceStatus {
 }
 
 func (src RuleSource) config() string {
-	h := sha256.Sum256([]byte(src.URL + "\x00" + src.Token))
+	h := sha256.Sum256([]byte(src.URL + "\x00" + src.Token + "\x00" + src.Auth.Kind + src.Auth.Header + src.Auth.Param + src.Auth.User))
 	return hex.EncodeToString(h[:8])
 }
 
@@ -202,7 +204,7 @@ func (s *RuleStore) update(ctx context.Context, src RuleSource, st *SourceStatus
 			return s.copyRules(src, st, rc, sha)
 		}
 	}
-	d := intel.Download{URL: src.URL, Token: src.Token, Dir: s.Dir, Client: s.Client, Now: s.now(), Agent: "testudo-ips"}
+	d := intel.Download{URL: src.URL, Token: src.Token, Auth: src.Auth, Dir: s.Dir, Client: s.Client, Now: s.now(), Agent: "testudo-ips"}
 	if st.SHA256 != "" {
 		d.ETag, d.LastModified = st.ETag, st.LastModified
 	}

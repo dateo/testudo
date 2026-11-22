@@ -29,6 +29,7 @@ type Source struct {
 	// month (DB-IP names its monthly files so).
 	URL   string
 	Token string
+	Auth  Auth
 	// Refresh is how often the source is asked; zero is the importer's.
 	Refresh time.Duration
 	// Defaults fill the facets a record leaves empty: a threat list's
@@ -39,7 +40,7 @@ type Source struct {
 }
 
 func (s Source) config() string {
-	raw, _ := json.Marshal([]any{s.Importer, s.URL, s.Defaults, s.Priority})
+	raw, _ := json.Marshal([]any{s.Importer, s.URL, s.Defaults, s.Priority, s.Auth})
 	h := sha256.Sum256(append(raw, s.Token...))
 	return hex.EncodeToString(h[:8])
 }
@@ -320,7 +321,7 @@ func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status
 
 // download asks the source itself.
 func (s *Store) download(ctx context.Context, src Source, imp Importer, st *Status) (*table, error) {
-	d := Download{URL: src.URL, Token: src.Token, Dir: s.Dir, Client: s.Client, Now: s.now()}
+	d := Download{URL: src.URL, Token: src.Token, Auth: src.Auth, Dir: s.Dir, Client: s.Client, Now: s.now()}
 	if st.SHA256 != "" {
 		d.ETag, d.LastModified = st.ETag, st.LastModified
 	}
