@@ -132,8 +132,8 @@ func TestRenderGolden(t *testing.T) {
 
 	// Things a reviewer should not have to find in the golden file.
 	for _, want := range []string{
-		"tcp dport { 22, 443, 8080 } accept", // protected ports merged with the policy's
-		`elements = { "lan0", "lan1" }`,      // zone set from this node's interfaces
+		"tcp dport { 22, 443, 8080 } counter accept", // protected ports merged with the policy's
+		`elements = { "lan0", "lan1" }`,              // zone set from this node's interfaces
 		"policy drop;",
 	} {
 		if !strings.Contains(out, want) {
@@ -183,7 +183,7 @@ func TestProtectedPortsSurviveAnyPolicy(t *testing.T) {
 	f := base(t)
 	f.add(&model.FirewallPolicy{Meta: meta(40, "bare"), DefaultDeny: true})
 	out := f.render(opts())
-	if !strings.Contains(out, "tcp dport { 22, 8080 } accept") {
+	if !strings.Contains(out, "tcp dport { 22, 8080 } counter accept") {
 		t.Errorf("a policy without any baseline dropped the protected ports:\n%s", out)
 	}
 	if strings.Contains(out, "established") {
@@ -501,7 +501,7 @@ func TestFlowOffload(t *testing.T) {
 	o.Present = func(dev string) bool { return dev != "wg0" }
 	out := f.render(o)
 	for _, want := range []string{"flowtable fastpath {\n\t\thook ingress priority filter\n\t\tdevices = { \"lan0\", \"lan1\", \"wan0\" }\n\t}",
-		"meta l4proto { tcp, udp } ct state established flow add @fastpath comment \"defaults:offload\"\n\t\tct state established,related accept"} {
+		"meta l4proto { tcp, udp } ct state established flow add @fastpath comment \"defaults:offload\"\n\t\tct state established,related counter accept"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("ruleset lacks %q:\n%s", want, out)
 		}
@@ -542,7 +542,7 @@ func TestSynProxy(t *testing.T) {
 	}
 	text := Assemble(frags, nil)
 	fwd := text[strings.Index(text, "chain forward"):]
-	if p, s := strings.Index(fwd, "synproxy mss"), strings.Index(fwd, "ct state established,related accept"); p < 0 || s < 0 || p > s {
+	if p, s := strings.Index(fwd, "synproxy mss"), strings.Index(fwd, "ct state established,related counter accept"); p < 0 || s < 0 || p > s {
 		t.Errorf("the proxy does not come before the stateful lines:\n%s", fwd)
 	}
 	if !strings.Contains(text, "chain untracked {\n\t\ttype filter hook prerouting priority raw;") {

@@ -304,7 +304,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 					c.Guards = append(c.Guards, fmt.Sprintf("iifname @%s fib saddr . iif oif missing counter drop comment %s", set, quote("zone:"+z.ID+":anti-spoof")))
 				}
 				if chain == "forward" && z.IntraZone {
-					c.Tail = append(c.Tail, fmt.Sprintf("iifname @%s oifname @%s accept comment %s", set, set, quote("zone:"+z.ID+":intra-zone")))
+					c.Tail = append(c.Tail, fmt.Sprintf("iifname @%s oifname @%s counter accept comment %s", set, set, quote("zone:"+z.ID+":intra-zone")))
 				}
 				if z.DefaultAction != "accept" {
 					c.TailOpen = append(c.TailOpen, fmt.Sprintf("iifname @%s counter %s comment %s", set, z.DefaultAction, quote("zone:"+z.ID+":default")))
@@ -456,22 +456,22 @@ func (r *renderer) takeLines() []string {
 func (r *renderer) policyFragment(p *model.FirewallPolicy) PolicyFragment {
 	pf := PolicyFragment{DefaultDeny: p.DefaultDeny, SynFlood: p.SynFloodGuard}
 	if p.AllowEstablished {
-		pf.Stateful = append(pf.Stateful, `ct state established,related accept comment "defaults:established"`)
+		pf.Stateful = append(pf.Stateful, `ct state established,related counter accept comment "defaults:established"`)
 	}
 	if p.DropInvalid {
-		pf.Stateful = append(pf.Stateful, `ct state invalid drop comment "defaults:invalid"`)
+		pf.Stateful = append(pf.Stateful, `ct state invalid counter drop comment "defaults:invalid"`)
 	}
 	if p.AllowLoopback {
-		pf.Baseline = append(pf.Baseline, `iifname "lo" accept comment "defaults:loopback"`)
+		pf.Baseline = append(pf.Baseline, `iifname "lo" counter accept comment "defaults:loopback"`)
 	}
 	if p.AllowICMP {
-		pf.Baseline = append(pf.Baseline, `meta l4proto { icmp, icmpv6 } accept comment "defaults:icmp"`)
+		pf.Baseline = append(pf.Baseline, `meta l4proto { icmp, icmpv6 } counter accept comment "defaults:icmp"`)
 	}
 	if tcp := uniq(append(intList(r.opt.ProtectedTCPPorts), p.AllowTCPPorts...)); len(tcp) > 0 {
-		pf.Baseline = append(pf.Baseline, fmt.Sprintf(`tcp dport { %s } accept comment "defaults:management"`, strings.Join(tcp, ", ")))
+		pf.Baseline = append(pf.Baseline, fmt.Sprintf(`tcp dport { %s } counter accept comment "defaults:management"`, strings.Join(tcp, ", ")))
 	}
 	if udp := uniq(append([]string(nil), p.AllowUDPPorts...)); len(udp) > 0 {
-		pf.Baseline = append(pf.Baseline, fmt.Sprintf(`udp dport { %s } accept comment "defaults:open-udp"`, strings.Join(udp, ", ")))
+		pf.Baseline = append(pf.Baseline, fmt.Sprintf(`udp dport { %s } counter accept comment "defaults:open-udp"`, strings.Join(udp, ", ")))
 	}
 	// One timeout object per address family: an inet table needs the layer 3
 	// protocol spelled out.
@@ -593,7 +593,7 @@ func assembleBody(f Fragments) string {
 		}
 		if chain == "forward" {
 			// Connections a destination NAT rule accepted are forwarded.
-			w(`ct status dnat accept comment "defaults:dnat"`)
+			w(`ct status dnat counter accept comment "defaults:dnat"`)
 		}
 		w(c.Rules...)
 		if chain != "output" {

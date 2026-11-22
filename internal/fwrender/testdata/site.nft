@@ -1,7 +1,7 @@
 table inet testudo
 delete table inet testudo
 table inet testudo {
-	set gen_7f8129f9d13bbd99 {
+	set gen_2d8649a561ed874d {
 		type ifname
 	}
 	set z_lan_000000 {
@@ -105,14 +105,14 @@ table inet testudo {
 		meta nfproto ipv6 meta l4proto tcp ct timeout set "tcp_established_ipv6" comment "defaults:timeouts"
 		meta nfproto ipv4 meta l4proto udp ct timeout set "udp_stream_ipv4" comment "defaults:timeouts"
 		meta nfproto ipv6 meta l4proto udp ct timeout set "udp_stream_ipv6" comment "defaults:timeouts"
-		ct state established,related accept comment "defaults:established"
-		ct state invalid drop comment "defaults:invalid"
-		iifname "lo" accept comment "defaults:loopback"
+		ct state established,related counter accept comment "defaults:established"
+		ct state invalid counter drop comment "defaults:invalid"
+		iifname "lo" counter accept comment "defaults:loopback"
 		iifname @z_wan_000000 fib saddr . iif oif missing counter drop comment "zone:00000000-0000-4000-8000-000000000011:anti-spoof"
 		tcp flags & (fin | syn | rst | ack) == syn limit rate over 200/second burst 400 packets counter drop comment "defaults:syn-flood"
-		meta l4proto { icmp, icmpv6 } accept comment "defaults:icmp"
-		tcp dport { 22, 443, 8080 } accept comment "defaults:management"
-		udp dport { 51820 } accept comment "defaults:open-udp"
+		meta l4proto { icmp, icmpv6 } counter accept comment "defaults:icmp"
+		tcp dport { 22, 443, 8080 } counter accept comment "defaults:management"
+		udp dport { 51820 } counter accept comment "defaults:open-udp"
 		udp dport 51820 counter accept comment "wg_tunnel:00000000-0000-4000-8000-000000000024"
 		iifname @z_lan_000000 meta l4proto tcp th dport { 9090 } meta mark set 0x10 counter accept comment "00000000-0000-4000-8000-000000000054"
 		limit rate 10/second log prefix "t:drop:input" group 7 comment "defaults:log-drops"
@@ -123,17 +123,17 @@ table inet testudo {
 		meta nfproto ipv6 meta l4proto tcp ct timeout set "tcp_established_ipv6" comment "defaults:timeouts"
 		meta nfproto ipv4 meta l4proto udp ct timeout set "udp_stream_ipv4" comment "defaults:timeouts"
 		meta nfproto ipv6 meta l4proto udp ct timeout set "udp_stream_ipv6" comment "defaults:timeouts"
-		ct state established,related accept comment "defaults:established"
-		ct state invalid drop comment "defaults:invalid"
+		ct state established,related counter accept comment "defaults:established"
+		ct state invalid counter drop comment "defaults:invalid"
 		iifname @z_wan_000000 fib saddr . iif oif missing counter drop comment "zone:00000000-0000-4000-8000-000000000011:anti-spoof"
-		ct status dnat accept comment "defaults:dnat"
+		ct status dnat counter accept comment "defaults:dnat"
 		ip saddr @a4_blocklist_000000 log prefix "t:00000000-0000-4000-8000-000000000050" group 7 counter drop comment "00000000-0000-4000-8000-000000000050"
 		ip6 saddr @a6_blocklist_000000 log prefix "t:00000000-0000-4000-8000-000000000050" group 7 counter drop comment "00000000-0000-4000-8000-000000000050"
 		iifname @z_lan_000000 oifname @z_wan_000000 ip daddr { 192.0.2.10 } meta l4proto tcp th dport { 443, 80, 8000-8099 } ct state { new } counter accept comment "00000000-0000-4000-8000-000000000051"
 		iifname @z_lan_000000 oifname @z_wan_000000 ip6 daddr { 2001:db8::10 } meta l4proto tcp th dport { 443, 80, 8000-8099 } ct state { new } counter accept comment "00000000-0000-4000-8000-000000000051"
 		iifname @z_vpn_000000 ip saddr { 10.8.0.0/24 } ip daddr { 10.0.0.53 } meta l4proto { tcp, udp } th dport { 53 } limit rate 100/second counter accept comment "00000000-0000-4000-8000-000000000052"
 		ip saddr { 198.51.100.7 } ip daddr { 10.0.0.0/8, 10.20.0.0/16 } meta l4proto tcp th dport { 22 } counter accept comment "00000000-0000-4000-8000-000000000053"
-		iifname @z_lan_000000 oifname @z_lan_000000 accept comment "zone:00000000-0000-4000-8000-000000000010:intra-zone"
+		iifname @z_lan_000000 oifname @z_lan_000000 counter accept comment "zone:00000000-0000-4000-8000-000000000010:intra-zone"
 		limit rate 10/second log prefix "t:drop:forward" group 7 comment "defaults:log-drops"
 	}
 	chain output {
