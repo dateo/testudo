@@ -16,6 +16,9 @@ const AVOID = [
   [/\bCustomi[sz]e\b/, 'Arrange'],
   [/\bSubmit\b/, 'a verb and its object'],
   [/\bNo objects yet\b/, 'an empty state that names the kind and offers to create one'],
+  [/\bRunning state\b/, 'the object\'s own row and detail; raw kernel state is Diagnostics'],
+  [/\bIPS rules\b/, 'IPS signatures or signature sources'],
+  [/\bnetops writes\b/, 'kernel writes'],
 ];
 
 function strings(file) {
