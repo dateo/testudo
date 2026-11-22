@@ -91,6 +91,9 @@ type Config struct {
 	IntelRecords func(id string) (path, sha string, ok bool)
 	// IPSRules does the same for an IPS rule source's rules.
 	IPSRules func(id string) (path, sha string, ok bool)
+	// LANIdentity takes what another member (its HA partner) learned about
+	// who is behind which address, as that member sent it (SendTo).
+	LANIdentity func(from string, body []byte) error
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -832,6 +835,19 @@ func (m *Manager) routes() http.Handler {
 	mux.HandleFunc("GET /cluster/v1/ips-rules/{id}", member(func(w http.ResponseWriter, r *http.Request, _ string) {
 		serveCopy(w, r, m.cfg.IPSRules, "text/plain", true)
 	}))
+	mux.HandleFunc("POST /cluster/v1/lanid", member(func(w http.ResponseWriter, r *http.Request, from string) {
+		if m.cfg.LANIdentity == nil {
+			http.NotFound(w, r)
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, 32<<20))
+		if err == nil {
+			err = m.cfg.LANIdentity(from, body)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+		}
+	}))
 	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, _ string) {
 		if _, ok := m.leaderOnly(w); !ok {
 			return
@@ -1335,6 +1351,23 @@ func (m *Manager) Gather(ctx context.Context, path string) map[string]GatherResu
 	}
 	wg.Wait()
 	return out
+}
+
+// SendTo posts in to one other member's API, not through the leader or
+// the log.
+func (m *Manager) SendTo(ctx context.Context, member, path string, in any) error {
+	node := m.Node()
+	if node == nil {
+		return ErrNoQuorum
+	}
+	mem, ok := node.State().Members[member]
+	if !ok || mem.API == "" {
+		return fmt.Errorf("cluster: no member %s", member)
+	}
+	hc := m.client()
+	hc.Timeout = 10 * time.Second
+	_, err := post(ctx, hc, mem.API, path, in, nil)
+	return err
 }
 
 // GatherResult is one member's answer.

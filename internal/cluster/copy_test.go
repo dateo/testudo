@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -70,6 +71,40 @@ func TestMembersCopyTheLeadersSources(t *testing.T) {
 		res.Body.Close()
 		if res.StatusCode != http.StatusUnauthorized {
 			t.Errorf("rules without a member certificate: %d", res.StatusCode)
+		}
+	}
+}
+
+// TestSendToOneMember: a member's post reaches exactly the member it names,
+// which learns who sent it; nobody outside the cluster can post.
+func TestSendToOneMember(t *testing.T) {
+	got := map[string]string{}
+	var mu sync.Mutex
+	a, b, c := trio(t, func(cfg *Config) {
+		me := cfg.ID
+		cfg.LANIdentity = func(from string, body []byte) error {
+			mu.Lock()
+			defer mu.Unlock()
+			got[me] = from + " " + string(body)
+			return nil
+		}
+	})
+	if err := a.mgr.SendTo(ctx, b.id, "/cluster/v1/lanid", []string{"x"}); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	if got[b.id] != a.id+` ["x"]` || got[c.id] != "" || got[a.id] != "" {
+		t.Errorf("received: %q", got)
+	}
+	mu.Unlock()
+	if err := a.mgr.SendTo(ctx, "nobody", "/cluster/v1/lanid", nil); err == nil {
+		t.Error("sent to a member that is not there")
+	}
+	anon := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+	if res, err := anon.Post("https://"+b.cfg.APIBind+"/cluster/v1/lanid", "application/json", strings.NewReader("[]")); err == nil {
+		res.Body.Close()
+		if res.StatusCode != http.StatusUnauthorized {
+			t.Errorf("a post without a member certificate: %d", res.StatusCode)
 		}
 	}
 }
