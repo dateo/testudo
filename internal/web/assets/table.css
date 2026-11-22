@@ -138,3 +138,6 @@
 }
 .dt-table .trend { display: inline-block; width: 160px; height: 24px; color: var(--accent-blue); vertical-align: middle; }
 .dt-table .trend svg { width: 100%; height: 100%; display: block; }
+.cs-new { display: flex; gap: var(--sp-2); padding: 6px var(--sp-3); border-top: 1px solid var(--border); margin-top: 4px; }
+.cs-new input { min-height: 26px; height: 26px; font-size: var(--fs-md); }
+.cs-new button { height: 26px; padding: 0 var(--sp-2); border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: none; color: var(--fg); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; white-space: nowrap; }

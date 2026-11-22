@@ -22,6 +22,8 @@ function el(tag, attrs = {}, ...kids) {
 // would render null as the text "null").
 function fill(node, ...kids) {
   node?.replaceChildren(...kids.flat().filter(k => k != null));
+  // A view's explanation goes behind the "?" at its title (shell.js).
+  if (node?.id === 'cfg-main') window.helpify?.(node);
 }
 
 const S = { forms: [], byKind: {}, who: null, form: null, draft: '', editing: null, mask: '********' };
@@ -59,6 +61,18 @@ const can = (form, verb) => (S.who?.permissions || []).some(p => {
   const v = rest.split('@')[0];
   return (area === '*' || area === form.menu.split('/')[0]) && (v === verb || v === 'write');
 });
+
+// problem says what went wrong: the server's own words when it gave
+// some, else what was being done, how the server answered and, where one
+// is known, what to do.
+function problem(res, what) {
+  if (res?.data?.message) return `${what}: ${res.data.message}`;
+  const st = res?.status;
+  const hint = { 401: 'sign in again', 403: 'your role may not do this', 404: 'it no longer exists; reload the list',
+    409: 'someone changed it first; reload and try again', 423: 'a change waits for confirmation; confirm or roll it back first',
+    502: 'a stage of the apply failed; see Changes', 503: 'the service is not available on this node' }[st];
+  return `${what} (${st ? 'HTTP ' + st : 'no answer from the server'})${hint ? ': ' + hint : ''}.`;
+}
 
 function toast(msg, kind = '') {
   const t = el('div', { class: 'cfg-toast ' + kind, text: msg });
@@ -384,7 +398,7 @@ async function listView(form) {
     el('p', { text: `No filter rule lets clients reach: ${closed.map(h => h.name).join(', ')}. With a default-deny policy these services are not reachable.` }),
     closed.map(h => el('button', { type: 'button', text: `Create rule "${h.rule.name}" (${h.rule.protocol} ${h.rule.ports.join(', ')})`, onclick: async () => {
       const res = await api('POST', '/filter-rules', h.rule);
-      if (!res.ok) return toast(res.data?.message || 'failed', 'err');
+      if (!res.ok) return toast(problem(res, 'The rule could not be created'), 'err');
       afterWrite(res); toast('Rule created'); listView(form);
     } }))) : closed.length ? el('p', { class: 'cfg-planned', text: `No filter rule lets clients reach: ${closed.map(h => h.name).join(', ')}.` }) : null;
   const caLink = form.kind === 'certificate' ? el('p', { class: 'dim' }, el('a', { href: '/api/v1/pki/ca', download: 'testudo-ca.pem', text: 'Download the local authority\'s certificate' }),
@@ -512,11 +526,31 @@ async function bulkDelete(form, rows) {
 // store; adding a source is an ordinary model change.
 async function intelPanel(form, have) {
   const cat = await api('GET', '/intel/catalog');
-  const out = el('pre', { class: 'dim' });
-  const q = el('input', { type: 'text', placeholder: 'Address or DNS name, e.g. 1.1.1.1 or example.com' });
+  const out = el('div', { class: 'intel-out', 'aria-live': 'polite' });
+  const q = el('input', { type: 'text', placeholder: 'Address or DNS name, e.g. 1.1.1.1 or example.com', 'aria-label': 'Address or DNS name' });
+  // The answer as a result: where it is, what it is, what the lists say,
+  // and where it shows in this firewall's traffic.
   const look = async () => {
-    const res = await api('GET', '/intel/lookup?q=' + encodeURIComponent(q.value.trim()));
-    out.textContent = res.ok ? (Object.keys(res.data).length ? JSON.stringify(res.data, null, 2) : 'nothing known') : (res.data?.message || 'failed');
+    const term = q.value.trim();
+    if (!term) return q.focus();
+    const res = await api('GET', '/intel/lookup?q=' + encodeURIComponent(term));
+    if (!res.ok) return fill(out, el('p', { class: 'err', text: problem(res, 'The lookup did not work') }));
+    const x = res.data || {};
+    const row = (k, v) => v ? [el('dt', { text: k }), el('dd', {}, v)] : [];
+    const isAddr = /^[0-9a-f.:]+$/i.test(term);
+    const where = isAddr ? el('dd', {}, el('a', { href: '#/live/flows?q=' + encodeURIComponent('addr:' + term), text: 'Flows with this address' }), ', ',
+      el('a', { href: '#/live/firewall?q=' + encodeURIComponent('addr:' + term), text: 'logged packets' })) : null;
+    const known = x.country || x.asn || (x.services || []).length || (x.threats || []).length;
+    fill(out, el('h3', { text: term }),
+      known ? null : el('p', { class: 'dim', text: 'The sources on this node know nothing about it.' }),
+      el('dl', { class: 'intel-dl' },
+        row('Country', x.country), row('Network', x.asn ? `AS${x.asn}${x.org ? ' ' + x.org : ''}` : ''),
+        row('Service', (x.services || []).join(', ') + (x.region ? ` (${x.region})` : '')),
+        where ? [el('dt', { text: 'Here' }), where] : []),
+      (x.threats || []).length ? el('table', { class: 'cfg-table' },
+        el('thead', {}, el('tr', {}, ['Listed by', 'Category', 'Confidence', 'Tags'].map(t => el('th', { text: t })))),
+        el('tbody', {}, x.threats.map(t => el('tr', {}, el('td', { text: t.source }), el('td', { class: 'err', text: t.category }),
+          el('td', { text: t.confidence ? t.confidence + ' %' : '' }), el('td', { text: (t.tags || []).join(', ') }))))) : null);
   };
   q.addEventListener('keydown', ev => { if (ev.key === 'Enter') look(); });
   const known = new Set(have.map(o => o.url));
@@ -528,7 +562,7 @@ async function intelPanel(form, have) {
     if (e.service) body.service = e.service;
     if (e.confidence) body.confidence = e.confidence;
     const res = await api('POST', '/' + form.plural, body);
-    if (!res.ok) return toast(res.data?.message || 'failed', 'err');
+    if (!res.ok) return toast(problem(res, 'The source could not be added'), 'err');
     afterWrite(res);
     toast(e.token ? `Added disabled: it needs ${e.token}` : 'Added');
     listView(form);
@@ -728,11 +762,14 @@ async function editView(form, obj, origins, opts = {}) {
       ev.preventDefault();
       let body;
       try { body = { ...f.collect(), ...extras }; } catch (e) { fill(status, el('p', { class: 'err', text: 'Invalid JSON in a field: ' + e.message })); return; }
-      const saved = await save(form, obj, body, ui);
+      // A change set chosen for this one save; the next is applied again.
+      const saved = await save(form, obj, body, ui).finally(() => { S.draft = ''; });
       if (saved) ui.done(saved);
     } }, f.node, helper, status,
       writable ? el('div', { class: 'actions' },
-        el('button', { class: 'primary', text: S.draft ? 'Add to change set' : 'Save and apply' }),
+        el('button', { class: 'primary', text: 'Apply', title: 'Live at once; rolls back unless confirmed in the countdown', onclick: () => { S.draft = ''; } }),
+        el('button', { type: 'button', text: 'Add to change set…', title: 'Keep it with other changes to review and apply together',
+          onclick: ev => pickChangeSet(ev.currentTarget, id => { S.draft = id; ev.target.closest('form').requestSubmit(); }) }),
         obj ? el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => removeObject(form, obj, status, ui.removed) }) : null) : null),
     extra);
   if (!obj) return;
@@ -925,7 +962,7 @@ function certHelpers(obj, f, extras) {
         try { domains = f.collect().domains; } catch { domains = null; }
         if (!domains?.length) return toast('Enter the domains first', 'err');
         const r = await api('POST', '/pki/issue', { domains });
-        if (!r.ok) return toast(r.data?.message || 'failed', 'err');
+        if (!r.ok) return toast(problem(r, 'The certificate could not be issued'), 'err');
         took(r.data, `Issued, valid until ${new Date(r.data.not_after).toLocaleDateString()}. Save to use it.`);
       } }), note),
     el('details', {}, el('summary', { text: 'Import a certificate with its private key' }),
@@ -935,7 +972,7 @@ function certHelpers(obj, f, extras) {
         const chain = input('chain_pem')?.value;
         if (!chain || !key.value) return toast('Both the chain and the key are needed', 'err');
         const r = await api('POST', '/pki/import', { chain_pem: chain, key_pem: key.value });
-        if (!r.ok) return toast(r.data?.message || 'failed', 'err');
+        if (!r.ok) return toast(problem(r, 'The certificate could not be imported'), 'err');
         key.value = '';
         took(r.data, `Key stored; the certificate is valid until ${new Date(r.data.not_after).toLocaleDateString()}. Save to use it.`);
       } }))));
@@ -948,7 +985,7 @@ function wgHelpers(form, obj, f, extras, ui) {
   if (form.kind === 'wg_tunnel') {
     return el('div', { class: 'actions' }, el('button', { type: 'button', text: obj ? 'Rotate the tunnel key' : 'Create the tunnel key on this node', onclick: async () => {
       const r = await api('POST', '/wg/tunnel-key');
-      if (!r.ok) return toast(r.data?.message || 'failed', 'err');
+      if (!r.ok) return toast(problem(r, 'The tunnel key could not be made'), 'err');
       input('public_key').value = r.data.public_key;
       extras.key_ref = r.data.key_ref;
       note.textContent = obj ? 'New key created. Saving puts it into effect; every client then needs the new public key.'
@@ -976,7 +1013,7 @@ function wgHelpers(form, obj, f, extras, ui) {
     } }),
     el('button', { type: 'button', text: 'Add a preshared key', onclick: async () => {
       const r = await api('POST', '/wg/preshared-key');
-      if (!r.ok) return toast(r.data?.message || 'failed', 'err');
+      if (!r.ok) return toast(problem(r, 'The preshared key could not be made'), 'err');
       extras.preshared_ref = r.data.preshared_ref;
       secrets.preshared_key = r.data.preshared_key;
       note.textContent = 'Preshared key created. It is part of the client configuration shown after saving.';
@@ -1042,12 +1079,25 @@ function showPending(deadline) {
 
 async function refreshDrafts() {
   const r = await api('GET', '/changesets');
-  const sel = $('#cfg-draft');
-  const mine = (r.data || []);
-  fill(sel, el('option', { value: '', text: 'Apply immediately' }),
-    ...mine.map(c => el('option', { value: c.id, text: `Change set: ${c.name} (${c.ops}, ${c.owner})`, selected: c.id === S.draft })));
-  if (!mine.some(c => c.id === S.draft)) S.draft = '';
-  return mine;
+  return r.data || [];
+}
+
+// pickChangeSet offers the change sets to add a change to, and a new one.
+async function pickChangeSet(anchor, chosen) {
+  const sets = await refreshDrafts();
+  const name = el('input', { type: 'text', placeholder: 'Name of a new change set', 'aria-label': 'Name of a new change set' });
+  const create = async () => {
+    if (!name.value.trim()) return name.focus();
+    const r = await api('POST', '/changesets', { name: name.value.trim() });
+    if (!r.ok) return toast(r.data?.message || `The change set could not be created (HTTP ${r.status}).`, 'err');
+    menu.close();
+    chosen(r.data.id);
+  };
+  name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); create(); } });
+  const menu = popup(anchor, [
+    ...sets.map(c => ({ label: c.name, hint: `${c.ops} ${c.ops === 1 ? 'change' : 'changes'}`, run: () => chosen(c.id) })),
+    { node: el('div', { class: 'cs-new' }, name, el('button', { type: 'button', text: 'Create and add', onclick: create })) },
+  ], { label: 'Add to change set' });
 }
 
 function changeRows(changes) {
@@ -1070,7 +1120,7 @@ async function changeSetsView() {
   const run = async (path, note) => {
     if (!chosen().length) return toast('Select at least one change set', 'err');
     const r = await api('POST', path, { changesets: chosen(), note });
-    if (!r.ok) return fill(out, el('p', { class: 'err', text: r.data?.message || 'failed' }));
+    if (!r.ok) return fill(out, el('p', { class: 'err', text: problem(r, 'The change sets could not be checked') }));
     if (path === '/plan') {
       fill(out, el('h3', { text: 'Combined diff' }), changeRows(r.data.changes),
         ...Object.entries(r.data.rendered || {}).map(([stage, text]) => el('details', {}, el('summary', { text: 'Rendered: ' + stage }), el('pre', { text }))));
@@ -1092,8 +1142,8 @@ async function changeSetsView() {
     el('p', { class: 'dim', text: 'Prepare changes without applying them, review the combined diff, then apply several change sets as one transaction.' }),
     el('div', { class: 'actions' }, name, el('button', { text: 'Create', onclick: async () => {
       const r = await api('POST', '/changesets', { name: name.value });
-      if (!r.ok) return toast(r.data?.message || 'failed', 'err');
-      S.draft = r.data.id; changeSetsView();
+      if (!r.ok) return toast(r.data?.message || `The change set could not be created (HTTP ${r.status}).`, 'err');
+      changeSetsView();
     } })),
     ...cards,
     sets.length ? el('div', { class: 'actions' }, note,
@@ -1113,7 +1163,7 @@ async function historyView() {
         (rec.changes || []).length ? el('button', { text: 'Revert', onclick: async () => {
           if (!confirm(`Revert record ${rec.index}?`)) return;
           const x = await api('POST', `/history/${rec.index}/revert`);
-          if (x.ok) { afterWrite(x); historyView(); } else toast(x.data?.message || 'failed', 'err');
+          if (x.ok) { afterWrite(x); historyView(); } else toast(problem(x, 'The record could not be reverted'), 'err');
         } }) : null),
       changeRows(rec.changes))));
 }
@@ -1126,10 +1176,10 @@ async function clusterView() {
   if (g !== gen) return;
   const main = $('#cfg-main'), c = r.data || {}, fab = rt.data?.fabric;
   const head = el('header', {}, el('h2', { text: 'Cluster' }));
-  if (!r.ok) return fill(main, head, el('p', { class: 'err', text: r.data?.message || 'failed' }));
+  if (!r.ok) return fill(main, head, el('p', { class: 'err', text: problem(r, 'The state of the cluster could not be read') }));
   const act = async (method, path, body, done) => {
     const x = await api(method, path, body);
-    if (!x.ok) return toast(x.data?.message || 'failed', 'err');
+    if (!x.ok) return toast(problem(x, 'The cluster did not take the change'), 'err');
     done ? done(x.data) : clusterView();
   };
   const admin = (S.who?.permissions || []).some(p => p === '*:write' || p === 'cluster:write');
@@ -1203,7 +1253,7 @@ async function siteFlowsView() {
   if (g !== gen) return;
   const main = $('#cfg-main'), head = el('header', {}, el('h2', { text: 'Flows across sites' }),
     el('button', { type: 'button', text: 'Refresh', onclick: () => siteFlowsView() }));
-  if (!r.ok) return fill(main, head, el('p', { class: 'err', text: r.data?.message || 'failed' }));
+  if (!r.ok) return fill(main, head, el('p', { class: 'err', text: problem(r, 'The flows across sites could not be read') }));
   const nodes = r.data.nodes || [], conns = r.data.connections || [];
   const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? (n / 1e3).toFixed(1) + ' kB' : n + ' B';
   const where = s => [s.attrs?.zone, s.attrs?.tunnel === 'fabric' ? `fabric → ${s.attrs.peer || '?'} via ${s.attrs.path || '?'}${s.attrs.carrier ? ' (encrypted)' : ''}` : s.attrs?.tunnel,
@@ -1228,7 +1278,7 @@ async function credentialsCard(host, obj, writable) {
   const out = el('div');
   const act = async (method, path, body, after) => {
     const x = await api(method, path, body);
-    if (!x.ok) return toast(x.data?.message || 'failed', 'err');
+    if (!x.ok) return toast(problem(x, 'The rollout did not take the change'), 'err');
     toast('Done');
     if (after) after(x.data); else credentialsCard(host, obj, writable);
   };
@@ -1259,7 +1309,7 @@ async function servicesView() {
   if (g !== gen) return;
   const main = $('#cfg-main'), sv = rt.data?.services;
   const head = el('header', {}, el('h2', { text: 'Network services' }), el('button', { type: 'button', text: 'Refresh', onclick: () => servicesView() }));
-  if (!rt.ok) return fill(main, head, el('p', { class: 'err', text: rt.data?.message || 'failed' }));
+  if (!rt.ok) return fill(main, head, el('p', { class: 'err', text: problem(rt, 'The state of the services could not be read') }));
   if (!sv) return fill(main, head, el('p', { class: 'dim', text: 'This node offers no DHCP, DNS or NTP yet. Add a DHCP scope, a DNS resolver or an NTP service in the tabs above; each one names the interfaces it serves, and the firewall opens its port on those interfaces only.' }));
   const NAMES = { 'kea-dhcp4': 'DHCPv4 (Kea)', 'kea-dhcp6': 'DHCPv6 (Kea)', unbound: 'DNS (Unbound)', chronyd: 'NTP (chrony)', radvd: 'Router advertisements (radvd)' };
   const o = sv.open || {};
@@ -1285,7 +1335,7 @@ async function leasesView() {
   if (g !== gen) return;
   const main = $('#cfg-main');
   const head = el('header', {}, el('h2', { text: 'DHCP leases' }), el('button', { type: 'button', text: 'Refresh', onclick: () => leasesView() }));
-  if (!r.ok) return fill(main, head, el('p', { class: 'err', text: r.data?.message || 'failed' }));
+  if (!r.ok) return fill(main, head, el('p', { class: 'err', text: problem(r, 'The leases could not be read') }));
   const leases = r.data || [];
   const filter = el('input', { type: 'search', placeholder: 'Filter by address, name or hardware address' });
   const body = el('tbody');
@@ -1350,7 +1400,7 @@ async function auditView() {
   const r = await api('GET', '/audit?limit=300');
   if (g !== gen) return;
   const main = $('#cfg-main');
-  if (!r.ok) return fill(main, el('header', {}, el('h2', { text: 'Audit log' })), el('p', { class: 'err', text: r.data?.message || 'failed' }));
+  if (!r.ok) return fill(main, el('header', {}, el('h2', { text: 'Audit log' })), el('p', { class: 'err', text: problem(r, 'The audit log could not be read') }));
   const detail = row => {
     let d;
     try { d = JSON.parse(row.detail); } catch { return row.detail; }
@@ -1382,7 +1432,7 @@ function tokenView() {
       const chosen = boxes.map(b => b.querySelector('input')).filter(i => i.checked).map(i => i.value);
       if (!chosen.length) return fill(status, el('p', { class: 'err', text: 'Choose at least one permission.' }));
       const r = await api('POST', '/tokens', { name: name.value, permissions: chosen, ttl_hours: Number(ttl.value) || 0 });
-      if (!r.ok) return fill(status, el('p', { class: 'err', text: r.data?.message || 'failed' }));
+      if (!r.ok) return fill(status, el('p', { class: 'err', text: problem(r, 'The token could not be made') }));
       fill(main, el('header', {}, el('h2', { text: `Token ${r.data.name}` }), el('a', { href: '#/api-tokens', text: 'Done' })),
         el('p', { text: 'Copy the token now. It is not stored and cannot be shown again.' }),
         el('pre', { class: 'cfg-secret', text: r.data.token }),
@@ -1404,7 +1454,7 @@ function oidcHelpers(obj, extras) {
     el('div', { class: 'actions' }, el('button', { type: 'button', text: 'Store the secret on this node', onclick: async () => {
       if (!secret.value) return toast('Enter the secret first', 'err');
       const r = await api('POST', '/oidc/client-secret', { secret: secret.value });
-      if (!r.ok) return toast(r.data?.message || 'failed', 'err');
+      if (!r.ok) return toast(problem(r, 'The secret could not be stored'), 'err');
       secret.value = '';
       extras.client_secret_ref = r.data.client_secret_ref;
       note.textContent = 'Stored. Save to use it.';
@@ -1445,7 +1495,6 @@ async function main() {
   if (!ui.ok) { fill($('#cfg-main'), el('p', { class: 'err', text: ui.data?.message || 'The configuration model is unavailable.' })); return; }
   S.forms = ui.data.forms; S.mask = ui.data.secret_mask; S.who = who.data;
   for (const f of S.forms) S.byKind[f.kind] = f;
-  $('#cfg-draft').addEventListener('change', ev => { S.draft = ev.target.value; route(); });
   await refreshDrafts();
   const st = await api('GET', '/apply');
   if (st.data?.pending) showPending(st.data.pending.deadline);
