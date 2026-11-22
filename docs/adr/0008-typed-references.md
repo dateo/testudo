@@ -39,10 +39,10 @@ creates them. `UsedBy` scans every object on each call.
    scoped to a site with the device name overridable per node (the
    override mechanism the model has), so a site-wide reference still
    resolves per member.
-5. **Owner** moves into `Meta`: `owner {kind, id}` for objects made by
-   another object or by a wizard run; the reverse index treats it as a
-   *generated* reference. `FilterRule.Owner` (a principal string)
-   becomes `meta.created_by` semantics and is kept read-only.
+5. **Made with** is in `Meta`: `made_with {kind, id}` names the object
+   another one was made with (a wizard's first object, or what generated
+   it); the references treat it as *generated*. (`owner` was taken: it is
+   a principal on filter rules and API tokens.)
 6. **Derived references** are computed, not stored: an index of every
    address-bearing field (prefix trie) and every name-bearing field
    answers "what lies in 10.1.0.0/24" and "what is named
@@ -82,3 +82,18 @@ through the migration. Needs the owner's approval before it is built.
 * A larger migration than any before; it is tested by loading every
   golden configuration in `testdata` before and after and comparing the
   rendering.
+
+## As built
+
+* The migration is not a per-object schema step (those cannot see other
+  objects) but part of every commit: `prepare` turns a device name in an
+  interface reference into the interface object of that device in the
+  object's scope, the global one, or the only one of that device, and
+  makes one that only names the device when there is none (its id comes
+  from scope and device, so a replay makes the same). At start the engine
+  commits that once for every stored object (actor `system`). Clients
+  that still send device names keep working.
+* Renderers read an interface reference as the device it names on their
+  node (`State.Device`, `State.ResolveDevices`).
+* `nat_rule.interface` is rendered: the rule matches the device besides
+  its zone.

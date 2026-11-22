@@ -192,7 +192,7 @@ See [ADR 0008](adr/0008-typed-references.md).
     whose names match a host's FQDN. Shown with "derived from 10.1.0.0/24";
     they warn on change or delete, never block;
   * *generated*: objects and rules made by another object or a wizard,
-    through `meta.owner {kind, id}`; shown with their owner.
+    through `made_with {kind, id}`; shown with what they were made with.
 * **Reverse index** in `confstore`, rebuilt incrementally on every
   commit (forward refs of the changed objects in, old ones out), with
   the derived index (a prefix trie of every address-bearing field) next
@@ -294,9 +294,9 @@ New intelligence source ─ step 2 of 5 ─────────────�
   existing objects (pick or create, inline), "create related policies"
   with source selection, a summary with every object, its references and
   the diff from `POST /api/v1/plan`, one transaction with confirm and
-  rollback. Every object a wizard makes carries `meta.owner` of the
-  wizard run (a `wizard_run` record kept in the change set) and the
-  label `wizard:<name>`, so "Continue as edit" opens them as a group.
+  rollback. Every object a wizard makes carries the label
+  `wizard=<name>`, and all but the first are `made_with` the first, so
+  each shows the others among its references.
 * The eight wizards of round two move onto the engine; the brief's
   missing ones (publish, egress, load balancing, site-to-site, remote
   access, threat protection) exist already and move with them.
