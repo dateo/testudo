@@ -116,5 +116,38 @@ check(closed, 'list: back closes the detail and keeps the list');
 await page.reload();
 await page.waitForSelector('.dt-table tbody tr[data-key]');
 check((await page.$$eval('.dt-chip', c => c.map(x => x.textContent))).some(t => t.includes('name:smoke-web')), 'list: a reload keeps the filter');
+// A live table under 50 updates a second keeps its scroll position, the
+// selected text and the selected row, and only the rows in view exist.
+const stable = await page.evaluate(async () => {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;inset:80px 40px 40px 300px;z-index:500;background:var(--bg);padding:8px';
+  document.body.append(host);
+  const rows = n => Array.from({ length: 2000 }, (_, i) => ({ id: 'f' + i, addr: `10.0.${i >> 8}.${i & 255}`, bytes: (i * 7919 + n * 104729) % 1e9 }));
+  const t = dataTable({ id: 'smoke-live', live: true, bulk: [{ label: 'Nothing', run() {} }], sort: [{ id: 'bytes', desc: true }],
+    columns: [{ key: 'addr', label: 'Address', type: 'address' }, { key: 'bytes', label: 'Bytes', type: 'bytes' }] });
+  host.append(t.el);
+  t.set(rows(0));
+  await new Promise(r => setTimeout(r, 300));
+  t.fit();
+  const scroll = host.querySelector('.dt-scroll');
+  scroll.scrollTop = 4000;
+  await new Promise(r => setTimeout(r, 200));
+  const first = host.querySelector('tbody tr[data-key]:not(.dt-spacer)');
+  const before = { top: scroll.scrollTop, first: first?.dataset.key };
+  first.querySelector('.dt-check input').click();
+  const cell = first.querySelector('td[data-col="addr"]');
+  const range = document.createRange();
+  range.selectNodeContents(cell);
+  getSelection().removeAllRanges();
+  getSelection().addRange(range);
+  const text = getSelection().toString();
+  for (let n = 1; n <= 100; n++) { t.set(rows(n)); await new Promise(r => setTimeout(r, 20)); }
+  const after = { top: scroll.scrollTop, selected: getSelection().toString(), still: first.isConnected && first.classList.contains('dt-selected'),
+    rendered: host.querySelectorAll('tbody tr[data-key]').length };
+  getSelection().removeAllRanges();
+  host.remove();
+  return { ok: after.top === before.top && after.selected === text && text !== '' && after.still && after.rendered < 400, before, after, text };
+});
+check(stable.ok, 'live table: 100 updates at 50/s keep scroll, selected text and the selected row' + (stable.ok ? '' : ' ' + JSON.stringify(stable)));
 check(errors.length === 0, 'no script errors: ' + errors.join('; '));
 await browser.close();
