@@ -700,6 +700,11 @@ func (e *Engine) aliasFeedLoop(ctx context.Context) {
 // state of run-time aliases.
 func (e *Engine) ConfigRuntime() map[string]any {
 	out := map[string]any{"packet_filter": "netlink"}
+	// Where this node is in the model: the console scopes what it adopts
+	// from this node's kernel (an interface) to it.
+	if site, node := e.locate(e.conf.store.Current()); node != "" {
+		out["node_id"], out["site_id"] = node, site
+	}
 	if e.fwNft != nil {
 		out["packet_filter"] = "nftables"
 		if c, err := e.fwNft.Counters(); err == nil {
