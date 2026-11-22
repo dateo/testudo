@@ -30108,6 +30108,94 @@
         }
       ]
     },
+    "/api/v1/jobs": {
+      "get": {
+        "operationId": "list_jobs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Jobs"
+          }
+        },
+        "summary": "The node's long tasks the caller may see (their own, and those of areas they read), newest first; ?kind=, ?state=, ?mine=1, ?since=24h",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/jobs/{id}": {
+      "delete": {
+        "operationId": "cancel_job",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The stopped job"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The job has ended, or cannot be stopped halfway."
+          }
+        },
+        "summary": "Stop a running job; the one who started it, or a writer of its area",
+        "tags": [
+          "changes"
+        ]
+      },
+      "get": {
+        "operationId": "get_job",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Job"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "One job: state, progress, result or error",
+        "tags": [
+          "changes"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/lb-backend-pools": {
       "get": {
         "operationId": "list_lb_backend_pool",

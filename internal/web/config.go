@@ -38,6 +38,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Done:              s.stopping,
 		Runtime:           s.Engine.ConfigRuntime,
 		Enforcement:       func(kind model.Kind, ids []string) any { return s.Engine.Enforcement(kind, ids) },
+		Jobs:              s.Engine.Jobs(),
 		Keys:              s.Engine,
 		Certs:             s.Engine,
 		Secrets:           s.Engine,

@@ -24,6 +24,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/localauth"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/model/schema"
@@ -158,6 +159,8 @@ type Server struct {
 	AuditWrite func(actor, op, args string, err error)
 	// DHCPLeases lists the node's DHCP leases; nil disables it.
 	DHCPLeases func(ctx context.Context) (any, error)
+	// Jobs runs the node's long tasks; nil lists none.
+	Jobs *jobs.Runner
 	// Intel is the node's view of its intelligence records; nil disables
 	// the lookup.
 	Intel func() *intel.Index
@@ -321,6 +324,9 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/events", s.events)
 	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
 	m.HandleFunc("GET /api/v1/enforcement", s.enforcement)
+	m.HandleFunc("GET /api/v1/jobs", s.jobsList)
+	m.HandleFunc("GET /api/v1/jobs/{id}", s.jobGet)
+	m.HandleFunc("DELETE /api/v1/jobs/{id}", s.jobCancel)
 	m.HandleFunc("GET /api/v1/runtime", func(w http.ResponseWriter, r *http.Request) {
 		out := map[string]any{}
 		if s.Runtime != nil && who(r).Can("firewall", "read") {
