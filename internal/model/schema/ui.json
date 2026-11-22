@@ -15080,6 +15080,498 @@
           ]
         }
       ]
+    },
+    {
+      "kind": "policy_set",
+      "plural": "policy-sets",
+      "title": "Policy set",
+      "menu": "firewall/policy-sets",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "rules",
+          "label": "Rules",
+          "type": "object",
+          "order": 10,
+          "required": true,
+          "list": true,
+          "fields": [
+            {
+              "name": "name",
+              "label": "Name",
+              "type": "string",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "objname"
+              ]
+            },
+            {
+              "name": "action",
+              "label": "Action",
+              "type": "string",
+              "widget": "select",
+              "order": 2,
+              "required": true,
+              "enum": [
+                "accept",
+                "drop",
+                "reject"
+              ]
+            },
+            {
+              "name": "protocol",
+              "label": "Protocol",
+              "type": "string",
+              "widget": "select",
+              "order": 3,
+              "required": true,
+              "enum": [
+                "any",
+                "tcp",
+                "udp",
+                "icmp",
+                "icmpv6"
+              ]
+            },
+            {
+              "name": "services",
+              "label": "Services",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "service|service_group",
+              "role": "matches_ports",
+              "order": 4,
+              "list": true
+            },
+            {
+              "name": "ports",
+              "label": "Ports",
+              "type": "string",
+              "widget": "list",
+              "order": 5,
+              "list": true,
+              "rules": [
+                "portrange"
+              ]
+            },
+            {
+              "name": "source",
+              "label": "Source",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "alias|host|host_group",
+              "role": "matches_from",
+              "order": 6,
+              "help": "Empty: the instance's sources",
+              "list": true
+            },
+            {
+              "name": "destination",
+              "label": "Destination",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "alias|host|host_group",
+              "role": "matches_to",
+              "order": 7,
+              "help": "Empty: the instance's destinations",
+              "list": true
+            },
+            {
+              "name": "log",
+              "label": "Log matches",
+              "type": "boolean",
+              "order": 8
+            }
+          ]
+        },
+        {
+          "name": "tags",
+          "label": "Tags",
+          "type": "string",
+          "widget": "list",
+          "order": 20,
+          "list": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "policy_set_instance",
+      "plural": "policy-set-instances",
+      "title": "Policy set instance",
+      "menu": "firewall/policy-set-instances",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "set",
+          "label": "Policy set",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "policy_set",
+          "role": "uses",
+          "order": 10,
+          "required": true
+        },
+        {
+          "name": "direction",
+          "label": "Direction",
+          "type": "string",
+          "widget": "select",
+          "order": 20,
+          "required": true,
+          "enum": [
+            "in",
+            "out",
+            "forward"
+          ]
+        },
+        {
+          "name": "source_zone",
+          "label": "Source zone",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "zone",
+          "role": "matches_from",
+          "order": 30
+        },
+        {
+          "name": "destination_zone",
+          "label": "Destination zone",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "zone",
+          "role": "matches_to",
+          "order": 40
+        },
+        {
+          "name": "source",
+          "label": "Sources",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "alias|host|host_group",
+          "role": "matches_from",
+          "order": 50,
+          "list": true
+        },
+        {
+          "name": "destination",
+          "label": "Destinations",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "alias|host|host_group",
+          "role": "matches_to",
+          "order": 60,
+          "list": true
+        },
+        {
+          "name": "sequence",
+          "label": "Order",
+          "type": "integer",
+          "order": 70,
+          "help": "Where its rules start among the filter rules; they take this and the next numbers"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "secret_mask": "********"

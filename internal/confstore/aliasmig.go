@@ -120,3 +120,7 @@ func derivedID(parts ...string) string {
 	x := hex.EncodeToString(sum[:16])
 	return x[0:8] + "-" + x[8:12] + "-" + x[12:16] + "-" + x[16:20] + "-" + x[20:32]
 }
+
+// DerivedID is a version 4 UUID made from its parts, the same every time:
+// for objects one object makes of another, so a second run finds them.
+func DerivedID(parts ...string) string { return derivedID(parts...) }
