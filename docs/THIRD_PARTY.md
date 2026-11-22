@@ -75,5 +75,7 @@ or copied, so their terms do not extend to Testudo's source.
 | `layeh.com/radius` | v0.0.0-20231213012653-1006025d24f8 | MPL-2.0 |
 | `modernc.org/sqlite` | v1.50.1 | BSD-3-Clause |
 
-The Web UI vendors d3-sankey and a QR code library under
-`internal/web/assets/vendor/`; see the README in that directory.
+The Web UI vendors d3-sankey (BSD-3-Clause), a QR code library (MIT),
+Cytoscape.js 3.30.2 (MIT) for the topology and uPlot 1.6.31 (MIT) for live
+time series under `internal/web/assets/vendor/`, each with its licence; see
+the README in that directory and [ADR 0005](adr/0005-console-libraries.md).
