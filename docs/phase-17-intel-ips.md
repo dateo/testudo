@@ -197,5 +197,3 @@ host, `ssh`.
   intelligence store has would serve them too.
 * Application rules (allow or block by TLS server name and application in
   the filter's own terms) on top of the names Suricata reports.
-* Flow offload (phase 18) must leave the inspected zones' flows to the
-  queue.
