@@ -65,6 +65,7 @@ const (
 	KindAppRule        Kind = "app_rule"
 	KindXDPFilter      Kind = "xdp_filter"
 	KindRolloutPolicy  Kind = "rollout_policy"
+	KindFenceDevice    Kind = "fence_device"
 )
 
 func init() {
@@ -116,6 +117,7 @@ func init() {
 	register("fabrics", "Fabric", "cluster/fabric", globalOny, func() Entity { return &Fabric{} })
 	register("path-policies", "Path policy", "routing/paths", allLevels, func() Entity { return &PathPolicy{} })
 	register("ha-pairs", "HA pair", "cluster/ha", []string{"site"}, func() Entity { return &HAPair{} })
+	register("fence-devices", "Fence device", "cluster/fence", globalOny, func() Entity { return &FenceDevice{} })
 	register("dhcp-scopes", "DHCP scope", "services/dhcp", []string{"site", "node"}, func() Entity { return &DHCPScope{} })
 	register("router-adverts", "Router advertisement", "services/ra", []string{"site", "node"}, func() Entity { return &RouterAdvert{} })
 	register("dns-resolvers", "DNS resolver", "services/dns", allLevels, func() Entity { return &DNSResolver{} })
@@ -653,6 +655,7 @@ type HAPair struct {
 	// two halves of a split network never both answer for them.
 	Witnesses      []string `json:"witnesses,omitempty" yaml:"witnesses,omitempty" validate:"max=8,dive,ip" ui:"label=Witnesses,widget=list,group=Fencing,order=60,help=Addresses a node must reach to hold the virtual addresses (the upstream router and a core switch say); a node that reaches none of them gives them up"`
 	FenceOnCluster bool     `json:"fence_on_cluster,omitempty" yaml:"fence_on_cluster,omitempty" validate:"-" ui:"label=Need the cluster's majority,group=Fencing,order=70,help=A node that has lost contact with the cluster's majority gives the virtual addresses up"`
+	Stonith        bool     `json:"stonith,omitempty" yaml:"stonith,omitempty" validate:"-" ui:"label=Power the partner off on takeover,group=Fencing,order=80,help=A node that takes the virtual addresses over from a partner it cannot reach powers that partner off through its fence device"`
 }
 
 func (HAPair) Kind() Kind { return KindHAPair }
@@ -1116,6 +1119,27 @@ type XDPFilter struct {
 }
 
 func (XDPFilter) Kind() Kind { return KindXDPFilter }
+
+// FenceDevice powers one node off: its server's management controller
+// (Redfish) or a fence agent (IPMI, a switched power strip, a hypervisor).
+// An HA pair with STONITH uses the partner's device when it takes over.
+type FenceDevice struct {
+	Meta     `yaml:",inline"`
+	Enabled  bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Node     Ref[ClusterNode] `json:"node" yaml:"node" validate:"required" ui:"label=Node,widget=ref-picker,ref=cluster_node,order=10,help=The node this device powers off"`
+	Type     string           `json:"type" yaml:"type" validate:"required,oneof=redfish agent" ui:"label=Type,widget=select,order=20,help=redfish: the server's controller (iDRAC or iLO or XCC and most others); agent: a fence agent of the fence-agents package"`
+	Address  string           `json:"address,omitempty" yaml:"address,omitempty" validate:"required_if=Type redfish,max=512" ui:"label=Address,order=30,help=The controller's address such as https://bmc1.example; for an agent its ip option"`
+	Username string           `json:"username,omitempty" yaml:"username,omitempty" validate:"max=128" ui:"label=User,order=40"`
+	Password string           `json:"password,omitempty" yaml:"password,omitempty" validate:"max=256" ui:"label=Password,widget=password,order=50" secret:"true"`
+	System   string           `json:"system,omitempty" yaml:"system,omitempty" validate:"max=256" ui:"label=Redfish system,order=60,help=Its path such as /redfish/v1/Systems/1; empty takes the controller's first"`
+	CA       string           `json:"ca,omitempty" yaml:"ca,omitempty" validate:"max=65536" ui:"label=Controller authority (PEM),widget=textarea,order=70,help=What the controller's certificate is checked against; empty is the system's"`
+	Insecure bool             `json:"insecure,omitempty" yaml:"insecure,omitempty" validate:"-" ui:"label=Do not check the certificate,order=75,help=Only for a controller with a self-signed certificate on an isolated network"`
+	Agent    string           `json:"agent,omitempty" yaml:"agent,omitempty" validate:"required_if=Type agent,max=64" ui:"label=Fence agent,order=80,help=Such as fence_ipmilan or fence_apc_snmp"`
+	Options  []string         `json:"options,omitempty" yaml:"options,omitempty" validate:"max=32,dive,max=256" ui:"label=Agent options,widget=list,order=90,help=key=value such as lanplus=1 or plug=4"`
+	Action   string           `json:"action,omitempty" yaml:"action,omitempty" validate:"omitempty,oneof=off reboot" ui:"label=Action,widget=select,order=100,help=off (the default) is confirmed before the takeover is called done; reboot is not"`
+}
+
+func (FenceDevice) Kind() Kind { return KindFenceDevice }
 
 // RolloutPolicy says how a change spreads over the cluster: which member
 // tries it first (the canary) and how many members may fail to apply it

@@ -3299,6 +3299,201 @@
           "global"
         ]
       },
+      "FenceDevice": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "off (the default) is confirmed before the takeover is called done; reboot is not",
+            "enum": [
+              "off",
+              "reboot"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "address": {
+            "description": "The controller's address such as https://bmc1.example; for an agent its ip option",
+            "maxLength": 512,
+            "title": "Address",
+            "type": "string",
+            "x-required-if": "Type redfish"
+          },
+          "agent": {
+            "description": "Such as fence_ipmilan or fence_apc_snmp",
+            "maxLength": 64,
+            "title": "Fence agent",
+            "type": "string",
+            "x-required-if": "Type agent"
+          },
+          "ca": {
+            "description": "What the controller's certificate is checked against; empty is the system's",
+            "maxLength": 65536,
+            "title": "Controller authority (PEM)",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "insecure": {
+            "description": "Only for a controller with a self-signed certificate on an isolated network",
+            "title": "Do not check the certificate",
+            "type": "boolean"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "node": {
+            "description": "The node this device powers off",
+            "format": "uuid",
+            "title": "Node",
+            "type": "string",
+            "x-ref": "cluster_node"
+          },
+          "options": {
+            "description": "key=value such as lanplus=1 or plug=4",
+            "items": {
+              "maxLength": 256,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Agent options",
+            "type": "array"
+          },
+          "overrides": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "global, site:<uuid> or node:<uuid>",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 256,
+            "title": "Password",
+            "type": "string",
+            "x-secret": true
+          },
+          "scope": {
+            "description": "global or one site or one node",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "system": {
+            "description": "Its path such as /redfish/v1/Systems/1; empty takes the controller's first",
+            "maxLength": 256,
+            "title": "Redfish system",
+            "type": "string"
+          },
+          "type": {
+            "description": "redfish: the server's controller (iDRAC or iLO or XCC and most others); agent: a fence agent of the fence-agents package",
+            "enum": [
+              "redfish",
+              "agent"
+            ],
+            "minLength": 1,
+            "title": "Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 128,
+            "title": "User",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "node",
+          "scope",
+          "type"
+        ],
+        "type": "object",
+        "x-kind": "fence_device",
+        "x-menu": "cluster/fence",
+        "x-scopes": [
+          "global"
+        ]
+      },
       "FieldDiff": {
         "properties": {
           "current": {},
@@ -4243,6 +4438,11 @@
             "title": "Scope",
             "type": "string",
             "x-rule": "scope"
+          },
+          "stonith": {
+            "description": "A node that takes the virtual addresses over from a partner it cannot reach powers that partner off through its fence device",
+            "title": "Power the partner off on takeover",
+            "type": "boolean"
           },
           "sync_interface": {
             "description": "A link between the two nodes that carries nothing else",
@@ -16170,6 +16370,327 @@
         }
       ]
     },
+    "/api/v1/fence-devices": {
+      "get": {
+        "operationId": "list_fence_device",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FenceDevice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Fence device objects",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "post": {
+        "operationId": "create_fence_device",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FenceDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FenceDevice"
+                }
+              }
+            },
+            "description": "Fence device",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Fence device",
+        "tags": [
+          "cluster"
+        ]
+      }
+    },
+    "/api/v1/fence-devices/{id}": {
+      "delete": {
+        "operationId": "delete_fence_device",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Fence device",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "get": {
+        "operationId": "get_fence_device",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FenceDevice"
+                }
+              }
+            },
+            "description": "Fence device",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Fence device",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_fence_device",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FenceDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FenceDevice"
+                }
+              }
+            },
+            "description": "Fence device",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Fence device",
+        "tags": [
+          "cluster"
+        ]
+      }
+    },
+    "/api/v1/fence-devices/{id}/effective": {
+      "get": {
+        "operationId": "effective_fence_device",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/FenceDevice"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Fence device as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/fence-devices/{id}/status": {
+      "get": {
+        "operationId": "fence_device_status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "power": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "power"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Power state"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The device did not answer; the message says why."
+          }
+        },
+        "summary": "Ask a fence device for its node's power state, which checks its address and credentials",
+        "tags": [
+          "cluster"
+        ]
+      }
+    },
+    "/api/v1/fence-devices/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_fence_device",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Fence device",
+        "tags": [
+          "cluster"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/filter-rules": {
       "get": {
         "operationId": "list_filter_rule",
@@ -17550,6 +18071,45 @@
           "$ref": "#/components/parameters/id"
         }
       ]
+    },
+    "/api/v1/ha/stonith": {
+      "post": {
+        "operationId": "ha_stonith",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "What was done"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The fence device failed; the message says why."
+          }
+        },
+        "summary": "Power this node's HA partner off through its fence device when it does not answer; keepalived asks when the node takes over",
+        "tags": [
+          "cluster"
+        ]
+      }
     },
     "/api/v1/history": {
       "get": {

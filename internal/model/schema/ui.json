@@ -9588,6 +9588,243 @@
           "help": "A node that has lost contact with the cluster's majority gives the virtual addresses up"
         },
         {
+          "name": "stonith",
+          "label": "Power the partner off on takeover",
+          "type": "boolean",
+          "group": "Fencing",
+          "order": 80,
+          "help": "A node that takes the virtual addresses over from a partner it cannot reach powers that partner off through its fence device"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        }
+      ]
+    },
+    {
+      "kind": "fence_device",
+      "plural": "fence-devices",
+      "title": "Fence device",
+      "menu": "cluster/fence",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "node",
+          "label": "Node",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "cluster_node",
+          "order": 10,
+          "help": "The node this device powers off",
+          "required": true
+        },
+        {
+          "name": "type",
+          "label": "Type",
+          "type": "string",
+          "widget": "select",
+          "order": 20,
+          "help": "redfish: the server's controller (iDRAC or iLO or XCC and most others); agent: a fence agent of the fence-agents package",
+          "required": true,
+          "enum": [
+            "redfish",
+            "agent"
+          ]
+        },
+        {
+          "name": "address",
+          "label": "Address",
+          "type": "string",
+          "order": 30,
+          "help": "The controller's address such as https://bmc1.example; for an agent its ip option"
+        },
+        {
+          "name": "username",
+          "label": "User",
+          "type": "string",
+          "order": 40
+        },
+        {
+          "name": "password",
+          "label": "Password",
+          "type": "string",
+          "widget": "password",
+          "order": 50,
+          "secret": true
+        },
+        {
+          "name": "system",
+          "label": "Redfish system",
+          "type": "string",
+          "order": 60,
+          "help": "Its path such as /redfish/v1/Systems/1; empty takes the controller's first"
+        },
+        {
+          "name": "ca",
+          "label": "Controller authority (PEM)",
+          "type": "string",
+          "widget": "textarea",
+          "order": 70,
+          "help": "What the controller's certificate is checked against; empty is the system's"
+        },
+        {
+          "name": "insecure",
+          "label": "Do not check the certificate",
+          "type": "boolean",
+          "order": 75,
+          "help": "Only for a controller with a self-signed certificate on an isolated network"
+        },
+        {
+          "name": "agent",
+          "label": "Fence agent",
+          "type": "string",
+          "order": 80,
+          "help": "Such as fence_ipmilan or fence_apc_snmp"
+        },
+        {
+          "name": "options",
+          "label": "Agent options",
+          "type": "string",
+          "widget": "list",
+          "order": 90,
+          "help": "key=value such as lanplus=1 or plug=4",
+          "list": true
+        },
+        {
+          "name": "action",
+          "label": "Action",
+          "type": "string",
+          "widget": "select",
+          "order": 100,
+          "help": "off (the default) is confirmed before the takeover is called done; reboot is not",
+          "enum": [
+            "off",
+            "reboot"
+          ]
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
