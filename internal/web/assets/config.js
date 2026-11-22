@@ -118,14 +118,21 @@ const LABEL = {
 const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 'Imported',
   'http-01': 'HTTP-01 (port 80)', 'tls-alpn-01': 'TLS-ALPN-01 (port 443)', 'dns-01': 'DNS-01 (wildcards)',
   proxy: 'Proxy (HTTP, TLS, SNI)', kernel: 'Packet filter (TCP/UDP, fastest)' };
-// What the running system is driven by today. Everything else is stored,
-// versioned and audited, and takes effect when its subsystem moves over.
-const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'nat_rule', 'interface',
-  'route', 'gateway', 'policy_route', 'bgp_neighbor', 'ospf_area', 'vrf',
-  'wg_tunnel', 'wg_peer', 'access_resource', 'access_policy', 'access_grant', 'captive_portal', 'voucher_batch',
-  'lb_service', 'lb_router', 'lb_backend_pool', 'middleware', 'certificate',
-  'intel_source', 'credential', 'ips_policy', 'ips_rule_source', 'app_rule', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy', 'fence_device',
-  'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
+// What the engine says of a kind or an object (ADR 0013): applied,
+// pending, failed, n/a here or stored only.
+const ENF_TEXT = { applied: 'applied', pending: 'waiting for confirmation', failed: 'failed', 'n/a here': 'not on this node', 'stored only': 'stored only' };
+// enforcedNote is the line over a list or in a sheet when the engine does
+// not apply what it shows; nothing when it does.
+function enforcedNote(e, what = 'these objects') {
+  if (!e || e.state === 'applied') return null;
+  const text = {
+    'stored only': `Stored, versioned and audited; nothing on this node applies ${what} yet.`,
+    pending: 'In the change waiting for confirmation: confirm it to keep it.',
+    failed: `Not applied: ${e.detail || 'its stage failed'}.`,
+    'n/a here': `Not applied on this node: ${e.detail || 'it is for another site or node'}.`,
+  }[e.state];
+  return text ? el('p', { class: 'cfg-planned' + (e.state === 'failed' ? ' err' : ''), text }) : null;
+}
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', ifaces: 'interfaces', wireguard: 'wg-tunnels', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
   objects: 'hosts', ips: 'ips-policies', intel: 'intel-sources', creds: 'credentials', svccat: 'services', certs: 'certificates', identity: 'users',
@@ -590,8 +597,10 @@ async function listView(form) {
   // At most LIST_LIMIT objects come at once; a kind with more is filtered
   // and sorted by the server (the table's remote mode).
   const LIST_LIMIT = 2000;
-  const [r, rt, hintsRes, credRes] = await Promise.all([api('GET', `/${form.plural}?with=used_by&limit=${LIST_LIMIT}`), api('GET', '/runtime'),
-    form.kind === 'lb_service' ? api('GET', '/lb/firewall-hints') : null, form.kind === 'credential' ? api('GET', '/credentials/status') : null]);
+  const [r, rt, hintsRes, credRes, enfRes] = await Promise.all([api('GET', `/${form.plural}?with=used_by&limit=${LIST_LIMIT}`), api('GET', '/runtime'),
+    form.kind === 'lb_service' ? api('GET', '/lb/firewall-hints') : null, form.kind === 'credential' ? api('GET', '/credentials/status') : null,
+    api('GET', `/enforcement?kind=${form.kind}`)]);
+  const enf = enfRes?.ok ? enfRes.data : null;
   const credTests = credRes?.data || {};
   if (g !== gen) return;
   const lb = rt.data?.load_balancer || {}, certs = rt.data?.certificates || {};
@@ -697,7 +706,7 @@ async function listView(form) {
   const sl = SNAP_LIVE[form.kind];
   const create = writable ? { label: `Create ${lc(form.title)}`, run: () => { location.hash = `#/${form.plural}/new`; } } : null;
   const t = dataTable({
-    id: form.kind, url: '#/' + form.plural, columns: listColumns(cols, sl || (showLiveCol ? { title: liveTitle, live, bad } : null), r.data || []),
+    id: form.kind, url: '#/' + form.plural, columns: listColumns(cols, sl || (showLiveCol ? { title: liveTitle, live, bad } : null), r.data || [], enf?.objects),
     href: o => `#/${form.plural}/${o.id}`, sort: [{ id: 'name', desc: false }],
     facets: cols.filter(c => c.enum || c.type === 'ref' || c.type === 'boolean').map(c => c.name).concat('scope').slice(0, 3),
     rowClass: o => (sl ? sl.bad(o) : bad(o)) ? 'bad' : '',
@@ -737,6 +746,8 @@ async function listView(form) {
     const sh = Sheet.open({ label: `${form.title} ${res.data.name || ''}`, onClose: sheetClosed, dirty: () => S.dirty?.(), back: t.link(id),
       step: d => { const n = t.next(id, d); if (n) openPanel(n.id); } });
     await editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => listView(form) });
+    // Whether the engine applies this object; a line only when it does not.
+    api('GET', `/enforcement?ids=${id}`).then(e => { const n = enforcedNote(e.data?.objects?.[id], 'this object'); if (n && sh.body.isConnected) sh.body.prepend(n); });
     if (then === 'delete') sh.foot.querySelector('button.danger')?.click();
     // A policy set and its placements bring their rules along on demand,
     // and a placement can let go of its set.
@@ -769,7 +780,7 @@ async function listView(form) {
     : form.kind === 'wg_tunnel' ? unmanagedTunnels(r.data || []) : null;
   fill(main,
     el('header', {}, el('h2', { text: title }), fromTemplate),
-    ENFORCED.has(form.kind) ? null : el('p', { class: 'cfg-planned', text: 'Stored, versioned and audited; not applied to the running system yet.' }),
+    enforcedNote(enf?.kinds?.[form.kind]),
     openUp, caLink, intelBox, disc, layout);
   if (!r.ok) t.error(r.data?.message || `The ${lc(title)} could not be loaded (HTTP ${r.status}).`, () => listView(form));
   else t.set(r.data || [], Number(r.headers?.get('Testudo-Total') || (r.data || []).length));
@@ -782,7 +793,7 @@ async function listView(form) {
 // fields that say what the object is, its state in the running system,
 // what uses it, and when it changed. Scope and version are there for whoever
 // wants them, hidden at first.
-function listColumns(fields, live, rows) {
+function listColumns(fields, live, rows, enforced) {
   const typeOf = f => {
     const rules = (f.rules || []).map(String);
     if (rules.some(x => /cidr|iprange|hostorip|hostport/.test(x))) return 'address';
@@ -801,6 +812,9 @@ function listColumns(fields, live, rows) {
       mono: typeOf(f) === 'address' || typeOf(f) === 'port', truncate: 48,
     })),
     live ? { key: 'state', label: live.title, value: o => live.live(o), filter: false } : null,
+    // Whether the engine applies it (ADR 0013); shown when some row is not.
+    enforced ? { key: 'enforced', label: 'Applied', type: 'exact', value: o => enforced[o.id]?.state || '',
+      text: o => ENF_TEXT[enforced[o.id]?.state] ?? '', hidden: rows.every(o => !enforced[o.id] || enforced[o.id].state === 'applied'), aliases: ['applied'] } : null,
     ...(live?.extra || []),
     usedKnown ? { key: 'used_by', label: 'Used by', type: 'number', value: o => o.used_by,
       text: o => o.used_by ? `${o.used_by} ${o.used_by === 1 ? 'object' : 'objects'}` : 'unused', aliases: ['used'] } : null,
@@ -1283,12 +1297,15 @@ function objectTabs(form, obj, config, onShow) {
 }
 
 async function overviewPanel(form, obj) {
-  const [uses, used] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/${form.plural}/${obj.id}/used-by`)]);
+  const [uses, used, enf] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/${form.plural}/${obj.id}/used-by`),
+    api('GET', `/enforcement?ids=${obj.id}`)]);
+  const applied = enf.ok ? enf.data?.objects?.[obj.id] : null;
   const row = (k, v) => el('tr', {}, el('th', { text: k }), el('td', {}, v));
   return el('table', { class: 'cfg-table kv' }, el('tbody', {},
     row('Kind', form.title), row('Name', obj.name), obj.description ? row('Description', obj.description) : null,
     row('Scope', obj.scope || 'global'), row('Version', String(obj.version)),
     'enabled' in obj ? row('State', obj.enabled ? 'enabled' : 'disabled') : null,
+    applied ? row('Applied', ENF_TEXT[applied.state] + (applied.detail ? ` · ${applied.detail}` : '')) : null,
     row('Uses', `${(uses.data || []).length} objects`), row('Used by', `${(used.data || []).length} objects`),
     row('ID', el('code', { text: obj.id }))));
 }
