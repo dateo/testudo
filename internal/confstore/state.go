@@ -18,6 +18,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -128,6 +129,8 @@ type Use struct {
 	ID    string     `json:"id"`
 	Name  string     `json:"name"`
 	Field string     `json:"field"`
+	// Role is what the reference means (model.RefRoles).
+	Role string `json:"role,omitempty"`
 }
 
 // ReferencedError blocks the deletion of an object that is still in use.
@@ -180,6 +183,8 @@ type State struct {
 	hash       string // the chain hash of the record at index
 	objects    map[model.Kind]map[string]model.Entity
 	changesets map[string]*ChangeSet
+	// rev is the index of references by target, made on first use.
+	rev atomic.Pointer[map[string][]Use]
 }
 
 func newState() *State {
@@ -213,20 +218,7 @@ func (s *State) List(kind model.Kind) []model.Entity {
 
 // UsedBy lists the objects that reference the given one.
 func (s *State) UsedBy(kind model.Kind, id string) []Use {
-	var out []Use
-	for _, info := range model.Kinds() {
-		for _, e := range s.objects[info.Kind] {
-			for _, r := range model.Refs(e) {
-				if r.Target == kind && r.ID == id {
-					out = append(out, Use{Kind: e.Kind(), ID: e.GetMeta().ID, Name: e.GetMeta().Name, Field: r.Field})
-				}
-			}
-		}
-	}
-	sort.Slice(out, func(i, j int) bool {
-		return string(out[i].Kind)+out[i].Name+out[i].Field < string(out[j].Kind)+out[j].Name+out[j].Field
-	})
-	return out
+	return append([]Use(nil), s.reverse()[id]...)
 }
 
 // UsedByCounts counts, for every object of a kind that something
@@ -234,14 +226,13 @@ func (s *State) UsedBy(kind model.Kind, id string) []Use {
 // whole list. An object missing from the map is used by nothing.
 func (s *State) UsedByCounts(kind model.Kind) map[string]int {
 	out := map[string]int{}
-	for _, info := range model.Kinds() {
-		for _, e := range s.objects[info.Kind] {
-			seen := map[string]bool{}
-			for _, r := range model.Refs(e) {
-				if r.Target == kind && !seen[r.ID] {
-					seen[r.ID] = true
-					out[r.ID]++
-				}
+	idx := s.reverse()
+	for id := range s.objects[kind] {
+		seen := map[string]bool{}
+		for _, u := range idx[id] {
+			if !seen[u.ID] {
+				seen[u.ID] = true
+				out[id]++
 			}
 		}
 	}

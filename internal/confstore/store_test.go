@@ -108,7 +108,7 @@ func TestRenameKeepsReferencesAndDeleteIsBlocked(t *testing.T) {
 	}
 
 	use := s.Current().UsedBy(model.KindAlias, a.ID)
-	want := []Use{{Kind: model.KindFilterRule, ID: rule.ID, Name: "allow-web", Field: "destination[0]"}}
+	want := []Use{{Kind: model.KindFilterRule, ID: rule.ID, Name: "allow-web", Field: "destination[0]", Role: "matches_to"}}
 	if len(use) != 1 || use[0] != want[0] {
 		t.Fatalf("UsedBy = %+v", use)
 	}
