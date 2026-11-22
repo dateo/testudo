@@ -211,3 +211,26 @@
 .kpi-tile.kpi-hidden { opacity: .4; }
 .kpi-tools { display: flex; gap: 4px; margin-top: var(--sp-2); }
 .kpi-tools button { height: 22px; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--fg); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+
+/* ---- the dashboard's attention strip ----
+   The page's lead: what is not fine, one line each, in reading size;
+   when all is fine, one quiet line. */
+.attention .att-list { list-style: none; margin: 0; padding: 0; }
+.att-item {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: baseline; gap: var(--sp-3);
+  padding: 8px 0; border-bottom: 1px solid var(--border-soft); font-size: 15px;
+}
+.att-item:last-child { border-bottom: 0; }
+.att-led { width: 8px; height: 8px; background: var(--accent-yellow); align-self: center; }
+.sev-3 .att-led, .sev-4 .att-led { background: var(--accent-red); }
+.sev-4 .att-what { font-weight: 600; }
+.att-led.ok { background: var(--accent); }
+.att-what { color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.att-what:hover { text-decoration: underline; text-underline-offset: 3px; }
+.att-since { color: var(--fg-dim); font-size: var(--fs-md); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.att-act {
+  height: 26px; padding: 0 var(--sp-3); border: 1px solid var(--brand); border-radius: var(--r-sm);
+  background: var(--brand); color: var(--brand-ink); font: 600 var(--fs-md) var(--font-ui); cursor: pointer;
+}
+.att-fine { display: flex; align-items: center; gap: var(--sp-3); color: var(--fg-dim); font-size: var(--fs-base); padding: 2px 0; }
+.attention.fine { padding-bottom: var(--sp-3); }

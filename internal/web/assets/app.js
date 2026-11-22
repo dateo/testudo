@@ -2484,6 +2484,8 @@
     renderSettings(snap.thresholds);
     lastWG = snap.wireguard || [];
     renderActive();
+    // The dashboard's attention strip and charts read every push.
+    document.dispatchEvent(new CustomEvent('testudo:snapshot', { detail: snap }));
   }
   function markStale() {
     // Say so instead of silently showing the last snapshot as if live.
