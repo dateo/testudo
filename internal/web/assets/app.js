@@ -1922,76 +1922,92 @@
     summary.className = p.in_sync && !p.error ? 'muted' : 'muted warn';
   }
 
+  // actionCell is a rule's action: what stops traffic in red.
+  function actionCell(action) {
+    const s = document.createElement('span');
+    s.className = 'act act-' + (action || '').toLowerCase();
+    s.textContent = (action || '').toLowerCase();
+    return s;
+  }
+  // The firewall as loaded: the model's rules with their counters, the
+  // kernel's tables and chains, every kernel rule with its counter.
   function renderFirewall(rules, system, ruleCounters) {
-    document.getElementById('fw-rules-body').innerHTML = (rules || []).map(r => {
-      const actionCls = (r.action === 'drop' || r.action === 'reject') ? ' class="status-pill off"' : '';
-      return '<tr' + (r.enabled ? '' : ' class="dim"') + '>'
-        + '<td>' + escape(r.name) + '</td>'
-        + '<td>' + escape(r.direction) + '</td>'
-        + '<td><span' + actionCls + '>' + escape((r.action || '').toUpperCase()) + '</span></td>'
-        + '<td><code>' + escape(r.match || 'any') + '</code></td>'
-        + '<td>' + escape(r.owner || '') + '</td>'
-        + '<td>' + (r.packets || 0) + '</td>'
-        + '<td>' + fmtBytes(r.bytes || 0) + '</td>'
-        + '<td><a href="#/filter-rules/' + encodeURIComponent(r.id) + '">edit</a></td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="8" class="muted">no rules on this node - add them under Rules</td></tr>';
+    liveTable('fw-rules-body', {
+      id: 'fw-running-rules', rowKey: r => r.id, sort: [{ id: 'packets', desc: true }], facets: ['action', 'direction', 'owner'],
+      href: r => '#/filter-rules/' + encodeURIComponent(r.id),
+      rowClass: r => r.enabled ? '' : 'dim',
+      empty: { text: 'No rules on this node. Add them under Rules.' },
+      columns: [
+        { key: 'name', label: 'Rule', type: 'exact' },
+        { key: 'action', label: 'Action', type: 'exact', cell: r => actionCell(r.action) },
+        { key: 'direction', label: 'Direction', type: 'exact' },
+        { key: 'match', label: 'Match', mono: true, truncate: 80, value: r => r.match || 'any' },
+        { key: 'owner', label: 'Owner', type: 'exact' },
+        { key: 'packets', label: 'Packets', type: 'number', aliases: ['hits'], text: r => Number(r.packets || 0).toLocaleString() },
+        { key: 'bytes', label: 'Bytes', type: 'bytes' },
+      ],
+    })?.set(rules || []);
 
-    const sysRows = [];
-    (system || []).forEach(t => {
-      (t.chains || []).forEach(c => {
-        sysRows.push('<tr>'
-          + '<td>' + escape(t.family) + '</td>'
-          + '<td>' + escape(t.name) + '</td>'
-          + '<td>' + escape(c.name) + '</td>'
-          + '<td>' + escape(c.hook) + '</td>'
-          + '<td>' + escape(c.type) + '</td>'
-          + '<td>' + c.rules + '</td>'
-          + '</tr>');
-      });
-    });
-    document.getElementById('fw-system-body').innerHTML =
-      sysRows.join('') || '<tr><td colspan="6" class="muted">no nftables tables loaded</td></tr>';
+    const chains = [];
+    (system || []).forEach(t => (t.chains || []).forEach(c => chains.push({ family: t.family, table: t.name, ...c })));
+    liveTable('fw-system-body', {
+      id: 'fw-chains', rowKey: c => [c.family, c.table, c.name].join(' '), sort: [{ id: 'table', desc: false }, { id: 'name', desc: false }],
+      facets: ['family', 'table'], empty: { text: 'No nftables tables loaded.' },
+      columns: [
+        { key: 'table', label: 'Table', type: 'exact' },
+        { key: 'name', label: 'Chain', type: 'exact' },
+        { key: 'hook', label: 'Hook', type: 'exact' },
+        { key: 'type', label: 'Type', type: 'exact' },
+        { key: 'family', label: 'Family', type: 'exact' },
+        { key: 'rules', label: 'Rules', type: 'number' },
+      ],
+    })?.set(chains);
 
-    // Per-rule counters. Rules arrive top-sorted per chain (highest-hit
-    // DROP/REJECT first). A rule without a counter renders pkts/bytes as a
-    // dash and the reset button is disabled with a legacy-rule hint.
-    document.getElementById('fw-rules-counter-body').innerHTML =
-      (ruleCounters || []).map(r => {
-        const pkts = r.has_counter ? r.packets : '-';
-        const bytes = r.has_counter ? fmtBytes(r.bytes) : '-';
-        const chain = escape(r.family + '/' + r.table + '/' + r.chain);
-        const verdictCls = r.blocking ? ' class="status-pill off"' : '';
-        const resetBtn = r.has_counter
-          ? '<button class="btn btn-small" data-action="fw-reset"'
-            + ' data-family="' + escape(r.family) + '"'
-            + ' data-table="' + escape(r.table) + '"'
-            + ' data-chain="' + escape(r.chain) + '"'
-            + ' data-handle="' + r.handle + '">reset</button>'
-          : '<span class="muted" title="legacy rule - recreate via Testudo to enable counting">no counter</span>';
-        return '<tr>'
-          + '<td>' + chain + '</td>'
-          + '<td>' + r.handle + '</td>'
-          + '<td><code>' + escape(r.match || 'any') + '</code></td>'
-          + '<td><span' + verdictCls + '>' + escape(r.verdict || '-') + '</span></td>'
-          + '<td>' + pkts + '</td>'
-          + '<td>' + bytes + '</td>'
-          + '<td>' + resetBtn + '</td>'
-          + '</tr>';
-      }).join('') || '<tr><td colspan="7" class="muted">no kernel rules visible</td></tr>';
+    // Every kernel rule; those that stop traffic and match most first.
+    const resetCell = r => {
+      if (!r.has_counter) {
+        const s = document.createElement('span');
+        s.className = 'muted';
+        s.title = 'A rule made outside Testudo has no counter; recreate it in the model to count it';
+        s.textContent = 'no counter';
+        return s;
+      }
+      const b = document.createElement('button');
+      b.className = 'btn btn-small';
+      b.textContent = 'Reset';
+      Object.assign(b.dataset, { action: 'fw-reset', family: r.family, table: r.table, chain: r.chain, handle: String(r.handle) });
+      return b;
+    };
+    liveTable('fw-rules-counter-body', {
+      id: 'fw-kernel-rules', rowKey: r => [r.family, r.table, r.chain, r.handle].join(' '),
+      sort: [{ id: 'blocking', desc: true }, { id: 'packets', desc: true }], facets: ['chain', 'verdict'],
+      empty: { text: 'No kernel rules visible.' },
+      columns: [
+        { key: 'chain', label: 'Chain', type: 'exact', text: r => r.family + '/' + r.table + '/' + r.chain },
+        { key: 'handle', label: 'Handle', type: 'number', hidden: true },
+        { key: 'match', label: 'Match', mono: true, truncate: 80, value: r => r.match || 'any' },
+        { key: 'verdict', label: 'Verdict', type: 'exact', cell: r => actionCell(r.verdict || '') },
+        { key: 'blocking', label: 'Stops traffic', type: 'exact', value: r => r.blocking ? 'yes' : 'no', hidden: true },
+        { key: 'packets', label: 'Packets', type: 'number', aliases: ['hits'], text: r => r.has_counter ? Number(r.packets || 0).toLocaleString() : '' },
+        { key: 'bytes', label: 'Bytes', type: 'bytes', text: r => r.has_counter ? TQ.bytes(r.bytes || 0) : '' },
+        { key: 'reset', label: 'Counter', value: () => '', cell: resetCell, filter: false },
+      ],
+    })?.set(ruleCounters || []);
   }
 
   function renderNAT(rows) {
-    document.getElementById('nat-body').innerHTML = (rows || []).map(n =>
-      '<tr' + (n.enabled ? '' : ' class="dim"') + '>'
-      + '<td>' + escape(n.name) + '</td>'
-      + '<td>' + escape(n.direction) + '</td>'
-      + '<td><code>' + escape(n.match || 'any') + '</code></td>'
-      + '<td>' + (n.packets || 0) + '</td>'
-      + '<td>' + fmtBytes(n.bytes || 0) + '</td>'
-      + '<td><a href="#/nat-rules/' + encodeURIComponent(n.id) + '">edit</a></td>'
-      + '</tr>'
-    ).join('') || '<tr><td colspan="6" class="muted">no NAT rules on this node - add them under NAT rules</td></tr>';
+    liveTable('nat-body', {
+      id: 'nat-running', rowKey: n => n.id, sort: [{ id: 'packets', desc: true }], facets: ['direction'],
+      href: n => '#/nat-rules/' + encodeURIComponent(n.id), rowClass: n => n.enabled ? '' : 'dim',
+      empty: { text: 'No NAT rules on this node. Add them under NAT rules.' },
+      columns: [
+        { key: 'name', label: 'NAT rule', type: 'exact' },
+        { key: 'direction', label: 'Direction', type: 'exact' },
+        { key: 'match', label: 'Match', mono: true, truncate: 80, value: n => n.match || 'any' },
+        { key: 'packets', label: 'Packets', type: 'number', aliases: ['hits'], text: n => Number(n.packets || 0).toLocaleString() },
+        { key: 'bytes', label: 'Bytes', type: 'bytes' },
+      ],
+    })?.set(rows || []);
   }
 
   // Tiny unicode sparkline for per-peer throughput history.
@@ -2195,45 +2211,58 @@
         gauge.innerHTML = '<span class="muted">conntrack not loaded</span>';
       }
     }
-    const body = document.getElementById('conntrack-body');
-    if (!body) return;
-    body.innerHTML = (ct.flows || []).map(f => {
-      const orig = escape(f.orig_src) + ':' + f.orig_sport + ' → ' + escape(f.orig_dst) + ':' + f.orig_dport;
-      const reply = f.natted
-        ? '<span class="status-pill warn">NAT</span> ' + escape(f.reply_src) + ' → ' + escape(f.reply_dst)
-        : '<span class="muted">-</span>';
-      const dataFlow = JSON.stringify(f).replace(/"/g, '&quot;');
-      const flushBtn = allowWrite
-        ? '<button class="btn btn-small btn-danger" data-action="ct-flush" data-flow="' + dataFlow + '">flush</button>'
-        : '<button class="btn btn-small" disabled title="enable netops writes in Settings to flush">flush</button>';
-      return '<tr>'
-        + '<td>' + escape(f.proto.toUpperCase()) + '</td>'
-        + '<td>' + orig + '</td>'
-        + '<td>' + reply + '</td>'
-        + '<td><span class="status-pill">' + escape(f.state) + '</span></td>'
-        + '<td>' + fmtBytes(f.bytes) + '</td>'
-        + '<td>' + f.timeout_sec + 's</td>'
-        + '<td>' + flushBtn + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="7" class="muted">no live conntrack flows</td></tr>';
+    // actButton is a button the page's click handler acts on (data-action).
+    const actButton = (label, data, opts) => {
+      const b = document.createElement('button');
+      b.className = 'btn btn-small' + (opts && opts.danger ? ' btn-danger' : '');
+      b.textContent = label;
+      if (opts && opts.disabled) { b.disabled = true; b.title = opts.disabled; }
+      Object.assign(b.dataset, data);
+      return b;
+    };
+    liveTable('conntrack-body', {
+      id: 'connections', url: true, rowKey: f => [f.proto, f.orig_src, f.orig_sport, f.orig_dst, f.orig_dport].join(' '),
+      sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'state', 'natted'],
+      empty: { text: 'No connections in the table.' },
+      columns: [
+        { key: 'proto', label: 'Protocol', type: 'exact', text: f => (f.proto || '').toUpperCase() },
+        { key: 'src', label: 'Source', type: 'address', aliases: ['addr', 'ip'], value: f => f.orig_src, text: f => f.orig_src + ':' + f.orig_sport, copy: true },
+        { key: 'dst', label: 'Destination', type: 'address', aliases: ['addr', 'ip'], value: f => f.orig_dst, text: f => f.orig_dst + ':' + f.orig_dport, copy: true },
+        { key: 'port', label: 'Port', type: 'port', value: f => String(f.orig_dport), hidden: true },
+        { key: 'natted', label: 'Translated to', type: 'exact', value: f => f.natted ? f.reply_src + ' → ' + f.reply_dst : '' },
+        { key: 'state', label: 'State', type: 'exact' },
+        { key: 'bytes', label: 'Bytes', type: 'bytes' },
+        { key: 'timeout_sec', label: 'Expires in', type: 'duration', text: f => f.timeout_sec + ' s' },
+        { key: 'flush', label: 'Connection', value: () => '', filter: false,
+          cell: f => actButton('End', { action: 'ct-flush', flow: JSON.stringify(f) },
+            allowWrite ? { danger: true } : { disabled: 'Allow netops writes in Settings to end connections' }) },
+      ],
+    })?.set(ct.flows || []);
   }
 
   function renderTCPDump(rows) {
-    document.getElementById('td-body').innerHTML = (rows || []).map(j => {
-      const stateCls = j.state === 'running' ? 'status-pill on' : j.state === 'failed' ? 'status-pill off' : 'status-pill';
-      const stopBtn = j.state === 'running'
-        ? '<button class="btn btn-small" data-action="td-stop" data-id="' + escape(j.id) + '">stop</button>'
-        : '<button class="btn btn-small btn-danger" data-action="td-remove" data-id="' + escape(j.id) + '">remove</button>';
-      return '<tr>'
-        + '<td><b>' + escape(j.id) + '</b></td>'
-        + '<td><span class="' + stateCls + '">' + escape(j.state) + '</span></td>'
-        + '<td>' + escape(j.iface) + '</td>'
-        + '<td>' + fmtBytes(j.bytes) + '</td>'
-        + '<td><code>' + escape(j.filter || 'any') + '</code></td>'
-        + '<td title="' + escape(j.output_path) + '"><code>' + escape(shortenMid(j.output_path, 40)) + '</code></td>'
-        + '<td>' + stopBtn + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="7" class="muted">no captures yet - start one above</td></tr>';
+    const b = (label, action, id, danger) => {
+      const x = document.createElement('button');
+      x.className = 'btn btn-small' + (danger ? ' btn-danger' : '');
+      x.textContent = label;
+      Object.assign(x.dataset, { action, id });
+      return x;
+    };
+    liveTable('td-body', {
+      id: 'captures', rowKey: j => j.id, sort: [{ id: 'state', desc: false }, { id: 'id', desc: true }], facets: ['state', 'iface'],
+      empty: { text: 'No captures yet. Start one above.' },
+      columns: [
+        { key: 'id', label: 'Capture', type: 'exact', mono: true },
+        { key: 'state', label: 'State', type: 'exact', sortValue: j => j.state === 'running' ? 0 : j.state === 'failed' ? 1 : 2,
+          cell: j => stateCell(j.state, j.state === 'running' ? 'on' : j.state === 'failed' ? 'off' : '') },
+        { key: 'iface', label: 'Interface', type: 'exact', aliases: ['if'] },
+        { key: 'bytes', label: 'Size', type: 'bytes' },
+        { key: 'filter', label: 'Filter', mono: true, value: j => j.filter || 'any', truncate: 60 },
+        { key: 'output_path', label: 'File', mono: true, truncate: 40, copy: true },
+        { key: 'do', label: '', value: () => '', filter: false,
+          cell: j => j.state === 'running' ? b('Stop', 'td-stop', j.id) : b('Remove', 'td-remove', j.id, true) },
+      ],
+    })?.set(rows || []);
   }
 
   // Alerts: the worst first, then the newest.
@@ -2277,12 +2306,6 @@
     if (settingsLoaded) return;
     settingsLoaded = true;
     document.getElementById('s-allow').checked = !!t.allow_netops_write;
-  }
-
-  function shortenMid(s, max) {
-    if (!s || s.length <= max) return s || '';
-    const keep = Math.floor((max - 1) / 2);
-    return s.slice(0, keep) + '…' + s.slice(s.length - (max - 1 - keep));
   }
 
   // ---- History tab ---------------------------------------------------
