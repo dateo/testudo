@@ -758,6 +758,15 @@ func OpenAPI() ([]byte, error) {
 			"opened_total": map[string]any{"type": "integer"}, "stopped": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
 			"opened": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "checked", "stopped", "opened")),
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"changesets": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "changesets"))})}
+	syncAnswer := ok("Change set to review", obj(map[string]any{"changeset": map[string]any{"type": "string"},
+		"instances": map[string]any{"type": "array", "items": obj(map[string]any{"id": map[string]any{"type": "string"}, "name": map[string]any{"type": "string"},
+			"created": map[string]any{"type": "integer"}, "updated": map[string]any{"type": "integer"}, "deleted": map[string]any{"type": "integer"}}, "id", "name")}}, "changeset"))
+	paths["/api/v1/policy-sets/{id}/sync"] = map[string]any{"parameters": []any{pr("id")},
+		"post": op("sync_policy_set", "The changes that make the rules of every placement of a policy set what the set says, as a change set to review and apply; nothing is applied", syncAnswer, nil)}
+	paths["/api/v1/policy-set-instances/{id}/sync"] = map[string]any{"parameters": []any{pr("id")},
+		"post": op("sync_policy_set_instance", "The changes that make the rules of one placement what its set says, as a change set to review and apply", syncAnswer, nil)}
+	paths["/api/v1/policy-set-instances/{id}/detach"] = map[string]any{"parameters": []any{pr("id")},
+		"post": op("detach_policy_set_instance", "A change set that keeps a placement's rules as ordinary rules and removes the placement", syncAnswer, nil)}
 	paths["/api/v1/zone-matrix"] = map[string]any{"get": op("zone_matrix", "For every pair of zones, and from every zone to the firewall, how much new traffic passes (all, some, none) and which rules decide it; the policy lookup's answer for any connection between them",
 		ok("Zone matrix", obj(map[string]any{"cells": map[string]any{"type": "array", "items": obj(map[string]any{"from": map[string]any{"type": "string"}, "to": map[string]any{"type": "string"},
 			"reach": map[string]any{"type": "string", "enum": []string{"all", "some", "none"}}, "verdict": map[string]any{"type": "string"}}, "from", "to", "reach", "verdict")}}, "cells")),

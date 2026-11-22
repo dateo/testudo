@@ -380,6 +380,15 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/{plural}/{id}/used-by", s.kind(s.usedBy, "read"))
 	m.HandleFunc("GET /api/v1/{plural}/{id}/uses", s.kind(s.uses, "read"))
 	m.HandleFunc("GET /api/v1/{plural}/{id}/references", s.kind(s.references, "read"))
+	m.HandleFunc("POST /api/v1/policy-sets/{id}/sync", func(w http.ResponseWriter, r *http.Request) {
+		info, _ := model.Lookup(string(model.KindPolicySet))
+		s.syncPolicySet(w, r, info)
+	})
+	m.HandleFunc("POST /api/v1/policy-set-instances/{id}/sync", func(w http.ResponseWriter, r *http.Request) {
+		info, _ := model.Lookup(string(model.KindPolicySetInstance))
+		s.syncPolicySet(w, r, info)
+	})
+	m.HandleFunc("POST /api/v1/policy-set-instances/{id}/detach", s.detachInstance)
 	m.HandleFunc("GET /api/v1/{plural}/{id}/effective", s.kind(s.effective, "read"))
 	s.mux, s.patterns = m.ServeMux, m.patterns
 }
