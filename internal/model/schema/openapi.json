@@ -471,7 +471,8 @@
             "format": "uuid",
             "title": "Policy",
             "type": "string",
-            "x-ref": "access_policy"
+            "x-ref": "access_policy",
+            "x-role": "granted_under"
           },
           "reason": {
             "maxLength": 512,
@@ -489,7 +490,8 @@
             "format": "uuid",
             "title": "Resource",
             "type": "string",
-            "x-ref": "access_resource"
+            "x-ref": "access_resource",
+            "x-role": "gives_access"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -514,7 +516,8 @@
             "format": "uuid",
             "title": "User",
             "type": "string",
-            "x-ref": "user"
+            "x-ref": "user",
+            "x-role": "granted_to"
           },
           "version": {
             "minimum": 0,
@@ -571,7 +574,8 @@
             },
             "maxItems": 64,
             "title": "Groups",
-            "type": "array"
+            "type": "array",
+            "x-role": "lets_in"
           },
           "id": {
             "format": "uuid",
@@ -646,7 +650,8 @@
             "format": "uuid",
             "title": "Resource",
             "type": "string",
-            "x-ref": "access_resource"
+            "x-ref": "access_resource",
+            "x-role": "gives_access"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -675,7 +680,8 @@
             },
             "maxItems": 256,
             "title": "Users",
-            "type": "array"
+            "type": "array",
+            "x-role": "lets_in"
           },
           "version": {
             "minimum": 0,
@@ -913,7 +919,8 @@
             },
             "maxItems": 64,
             "title": "Nested aliases",
-            "type": "array"
+            "type": "array",
+            "x-role": "includes"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
@@ -1095,7 +1102,8 @@
             },
             "maxItems": 64,
             "title": "Destination",
-            "type": "array"
+            "type": "array",
+            "x-role": "matches_to"
           },
           "destination_nets": {
             "items": {
@@ -1192,7 +1200,8 @@
             },
             "maxItems": 64,
             "title": "Source",
-            "type": "array"
+            "type": "array",
+            "x-role": "matches_from"
           },
           "source_nets": {
             "items": {
@@ -1401,7 +1410,8 @@
             "format": "uuid",
             "title": "Update source",
             "type": "string",
-            "x-ref": "interface"
+            "x-ref": "interface",
+            "x-role": "speaks_from"
           },
           "updated_at": {
             "format": "date-time",
@@ -1424,7 +1434,8 @@
             "format": "uuid",
             "title": "VRF",
             "type": "string",
-            "x-ref": "vrf"
+            "x-ref": "vrf",
+            "x-role": "in_vrf"
           }
         },
         "required": [
@@ -1799,7 +1810,8 @@
             },
             "maxItems": 16,
             "title": "Directory groups",
-            "type": "array"
+            "type": "array",
+            "x-role": "admits"
           },
           "duration": {
             "description": "How long a sign-in lasts; empty is 8h; a voucher has its own",
@@ -1821,7 +1833,8 @@
             },
             "maxItems": 16,
             "title": "Walled garden",
-            "type": "array"
+            "type": "array",
+            "x-role": "lets_through"
           },
           "id": {
             "format": "uuid",
@@ -1979,7 +1992,8 @@
             "maxItems": 16,
             "minItems": 1,
             "title": "Zones",
-            "type": "array"
+            "type": "array",
+            "x-role": "protects"
           }
         },
         "required": [
@@ -2336,7 +2350,8 @@
             "format": "uuid",
             "title": "Site",
             "type": "string",
-            "x-ref": "site"
+            "x-ref": "site",
+            "x-role": "belongs_to"
           },
           "sync_address": {
             "description": "Where the partner node sends connection state",
@@ -3515,7 +3530,8 @@
             "format": "uuid",
             "title": "Zone of the tunnels",
             "type": "string",
-            "x-ref": "zone"
+            "x-ref": "zone",
+            "x-role": "in_zone"
           }
         },
         "required": [
@@ -3621,7 +3637,8 @@
             "format": "uuid",
             "title": "Node",
             "type": "string",
-            "x-ref": "cluster_node"
+            "x-ref": "cluster_node",
+            "x-role": "fences"
           },
           "options": {
             "description": "key=value such as lanplus=1 or plug=4",
@@ -3800,7 +3817,8 @@
             },
             "maxItems": 64,
             "title": "Destination",
-            "type": "array"
+            "type": "array",
+            "x-role": "matches_to"
           },
           "destination_nets": {
             "items": {
@@ -3816,7 +3834,8 @@
             "format": "uuid",
             "title": "Destination zone",
             "type": "string",
-            "x-ref": "zone"
+            "x-ref": "zone",
+            "x-role": "matches_to"
           },
           "direction": {
             "enum": [
@@ -3909,7 +3928,8 @@
             },
             "maxItems": 16,
             "title": "Port aliases",
-            "type": "array"
+            "type": "array",
+            "x-role": "matches_ports"
           },
           "ports": {
             "items": {
@@ -3964,7 +3984,8 @@
             },
             "maxItems": 64,
             "title": "Source",
-            "type": "array"
+            "type": "array",
+            "x-role": "matches_from"
           },
           "source_nets": {
             "items": {
@@ -3980,7 +4001,8 @@
             "format": "uuid",
             "title": "Source zone",
             "type": "string",
-            "x-ref": "zone"
+            "x-ref": "zone",
+            "x-role": "matches_from"
           },
           "states": {
             "items": {
@@ -4005,7 +4027,8 @@
             "format": "uuid",
             "title": "Only via tunnel",
             "type": "string",
-            "x-ref": "wg_tunnel"
+            "x-ref": "wg_tunnel",
+            "x-role": "through"
           },
           "updated_at": {
             "format": "date-time",
@@ -4281,7 +4304,8 @@
             "format": "uuid",
             "title": "Interface",
             "type": "string",
-            "x-ref": "interface"
+            "x-ref": "interface",
+            "x-role": "reached_on"
           },
           "labels": {
             "additionalProperties": {
@@ -4371,7 +4395,8 @@
             "format": "uuid",
             "title": "VRF",
             "type": "string",
-            "x-ref": "vrf"
+            "x-ref": "vrf",
+            "x-role": "in_vrf"
           },
           "weight": {
             "maximum": 255,
@@ -4481,7 +4506,8 @@
             },
             "maxItems": 16,
             "title": "Roles",
-            "type": "array"
+            "type": "array",
+            "x-role": "has_role"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -4632,7 +4658,8 @@
             "maxItems": 2,
             "minItems": 2,
             "title": "Nodes",
-            "type": "array"
+            "type": "array",
+            "x-role": "includes"
           },
           "overrides": {
             "items": {
@@ -4881,7 +4908,8 @@
             },
             "maxItems": 16,
             "title": "Rule sources",
-            "type": "array"
+            "type": "array",
+            "x-role": "uses"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -4951,7 +4979,8 @@
             "maxItems": 32,
             "minItems": 1,
             "title": "Zones",
-            "type": "array"
+            "type": "array",
+            "x-role": "protects"
           }
         },
         "required": [
@@ -5684,13 +5713,15 @@
             "format": "uuid",
             "title": "VRF",
             "type": "string",
-            "x-ref": "vrf"
+            "x-ref": "vrf",
+            "x-role": "in_vrf"
           },
           "zone": {
             "format": "uuid",
             "title": "Zone",
             "type": "string",
-            "x-ref": "zone"
+            "x-ref": "zone",
+            "x-role": "in_zone"
           }
         },
         "required": [
@@ -5738,7 +5769,8 @@
                   "format": "uuid",
                   "title": "Site",
                   "type": "string",
-                  "x-ref": "site"
+                  "x-ref": "site",
+                  "x-role": "belongs_to"
                 },
                 "weight": {
                   "maximum": 1000,
@@ -5927,7 +5959,8 @@
             "title": "Certificate",
             "type": "string",
             "x-ref": "certificate",
-            "x-required-if": "TLS terminate"
+            "x-required-if": "TLS terminate",
+            "x-role": "signs_with"
           },
           "created_at": {
             "format": "date-time",
@@ -5982,7 +6015,8 @@
             },
             "maxItems": 16,
             "title": "Middlewares",
-            "type": "array"
+            "type": "array",
+            "x-role": "uses"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
@@ -6031,7 +6065,8 @@
             "format": "uuid",
             "title": "Pool",
             "type": "string",
-            "x-ref": "lb_backend_pool"
+            "x-ref": "lb_backend_pool",
+            "x-role": "forwards_to"
           },
           "priority": {
             "maximum": 100000,
@@ -6047,7 +6082,8 @@
             },
             "maxItems": 64,
             "title": "Require login and one of",
-            "type": "array"
+            "type": "array",
+            "x-role": "admits"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -6061,7 +6097,8 @@
             "format": "uuid",
             "title": "Service",
             "type": "string",
-            "x-ref": "lb_service"
+            "x-ref": "lb_service",
+            "x-role": "routes_for"
           },
           "sni": {
             "items": {
@@ -6142,7 +6179,8 @@
             "format": "uuid",
             "title": "Fallback pool",
             "type": "string",
-            "x-ref": "lb_backend_pool"
+            "x-ref": "lb_backend_pool",
+            "x-role": "forwards_to"
           },
           "description": {
             "maxLength": 512,
@@ -6262,13 +6300,15 @@
             "format": "uuid",
             "title": "VRF",
             "type": "string",
-            "x-ref": "vrf"
+            "x-ref": "vrf",
+            "x-role": "in_vrf"
           },
           "zone": {
             "format": "uuid",
             "title": "Listen zone",
             "type": "string",
-            "x-ref": "zone"
+            "x-ref": "zone",
+            "x-role": "in_zone"
           }
         },
         "required": [
@@ -6842,7 +6882,8 @@
             "format": "uuid",
             "title": "Interface",
             "type": "string",
-            "x-ref": "interface"
+            "x-ref": "interface",
+            "x-role": "translates_on"
           },
           "labels": {
             "additionalProperties": {
@@ -6982,7 +7023,8 @@
             "format": "uuid",
             "title": "Zone",
             "type": "string",
-            "x-ref": "zone"
+            "x-ref": "zone",
+            "x-role": "translates_on"
           }
         },
         "required": [
@@ -7683,7 +7725,8 @@
             "maxItems": 64,
             "minItems": 1,
             "title": "Interfaces",
-            "type": "array"
+            "type": "array",
+            "x-role": "runs_on"
           },
           "ipv6": {
             "title": "OSPFv3",
@@ -7768,7 +7811,8 @@
             "format": "uuid",
             "title": "VRF",
             "type": "string",
-            "x-ref": "vrf"
+            "x-ref": "vrf",
+            "x-role": "in_vrf"
           }
         },
         "required": [
@@ -8147,7 +8191,8 @@
             "title": "Gateway",
             "type": "string",
             "x-ref": "gateway",
-            "x-required-without": "GatewayGroup"
+            "x-required-without": "GatewayGroup",
+            "x-role": "routes_via"
           },
           "gateway_group": {
             "description": "letters, digits, dot, dash, underscore; at most 63",
@@ -8314,7 +8359,8 @@
             "format": "uuid",
             "title": "Group lookup",
             "type": "string",
-            "x-ref": "ldap_directory"
+            "x-ref": "ldap_directory",
+            "x-role": "looks_up"
           },
           "enabled": {
             "title": "Enabled",
@@ -8733,14 +8779,16 @@
             "format": "uuid",
             "title": "Canary node",
             "type": "string",
-            "x-ref": "cluster_node"
+            "x-ref": "cluster_node",
+            "x-role": "tries_first"
           },
           "canary_site": {
             "description": "Or a member of this site; the first that answers",
             "format": "uuid",
             "title": "Canary site",
             "type": "string",
-            "x-ref": "site"
+            "x-ref": "site",
+            "x-role": "tries_first"
           },
           "created_at": {
             "format": "date-time",
@@ -8890,7 +8938,8 @@
             "title": "Gateway",
             "type": "string",
             "x-ref": "gateway",
-            "x-required-without": "GatewayGroup"
+            "x-required-without": "GatewayGroup",
+            "x-role": "routes_via"
           },
           "gateway_group": {
             "description": "Use the healthy gateways of this group instead of one gateway; the lowest tier wins and equal tiers share the load",
@@ -8988,7 +9037,8 @@
             "format": "uuid",
             "title": "VRF",
             "type": "string",
-            "x-ref": "vrf"
+            "x-ref": "vrf",
+            "x-role": "in_vrf"
           }
         },
         "required": [
@@ -9185,7 +9235,8 @@
             "format": "uuid",
             "title": "Signing certificate",
             "type": "string",
-            "x-ref": "certificate"
+            "x-ref": "certificate",
+            "x-role": "signs_with"
           },
           "console_url": {
             "description": "This console's public address; the provider posts to it under /auth/saml/acs and reads its metadata at /auth/saml/metadata",
@@ -9483,7 +9534,8 @@
             "maxItems": 16,
             "minItems": 1,
             "title": "Users",
-            "type": "array"
+            "type": "array",
+            "x-role": "answers"
           },
           "version": {
             "minimum": 0,
@@ -9783,7 +9835,8 @@
             "format": "uuid",
             "title": "Voting node",
             "type": "string",
-            "x-ref": "cluster_node"
+            "x-ref": "cluster_node",
+            "x-role": "decided_by"
           },
           "witness": {
             "description": "Votes but carries no traffic",
@@ -9811,7 +9864,8 @@
             "format": "uuid",
             "title": "Client certificate",
             "type": "string",
-            "x-ref": "certificate"
+            "x-ref": "certificate",
+            "x-role": "signs_with"
           },
           "created_at": {
             "format": "date-time",
@@ -10037,7 +10091,8 @@
             },
             "maxItems": 64,
             "title": "Groups",
-            "type": "array"
+            "type": "array",
+            "x-role": "member_of"
           },
           "id": {
             "format": "uuid",
@@ -10100,7 +10155,8 @@
             },
             "maxItems": 16,
             "title": "Roles",
-            "type": "array"
+            "type": "array",
+            "x-role": "has_role"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -10556,7 +10612,8 @@
             "format": "uuid",
             "title": "Portal",
             "type": "string",
-            "x-ref": "captive_portal"
+            "x-ref": "captive_portal",
+            "x-role": "belongs_to"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -10661,7 +10718,8 @@
             },
             "maxItems": 64,
             "title": "Groups",
-            "type": "array"
+            "type": "array",
+            "x-role": "member_of"
           },
           "id": {
             "format": "uuid",
@@ -10752,7 +10810,8 @@
             "format": "uuid",
             "title": "Tunnel",
             "type": "string",
-            "x-ref": "wg_tunnel"
+            "x-ref": "wg_tunnel",
+            "x-role": "belongs_to"
           },
           "updated_at": {
             "format": "date-time",
@@ -10769,7 +10828,8 @@
             "format": "uuid",
             "title": "User",
             "type": "string",
-            "x-ref": "user"
+            "x-ref": "user",
+            "x-role": "belongs_to"
           },
           "version": {
             "minimum": 0,
@@ -10982,7 +11042,8 @@
             "format": "uuid",
             "title": "Zone",
             "type": "string",
-            "x-ref": "zone"
+            "x-ref": "zone",
+            "x-role": "in_zone"
           }
         },
         "required": [
@@ -11016,7 +11077,8 @@
             },
             "maxItems": 32,
             "title": "Drop from",
-            "type": "array"
+            "type": "array",
+            "x-role": "drops"
           },
           "created_at": {
             "format": "date-time",

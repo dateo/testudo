@@ -50,6 +50,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "in_zone",
           "order": 20
         },
         {
@@ -87,6 +88,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "vrf",
+          "role": "in_vrf",
           "order": 60
         },
         {
@@ -1613,6 +1615,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "alias",
+          "role": "includes",
           "order": 30,
           "list": true
         },
@@ -1808,6 +1811,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "matches_from",
           "group": "Match",
           "order": 40
         },
@@ -1817,6 +1821,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "matches_to",
           "group": "Match",
           "order": 50
         },
@@ -1842,6 +1847,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "alias",
+          "role": "matches_from",
           "group": "Match",
           "order": 70,
           "list": true
@@ -1864,6 +1870,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "alias",
+          "role": "matches_to",
           "group": "Match",
           "order": 80,
           "list": true
@@ -1898,6 +1905,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "alias",
+          "role": "matches_ports",
           "group": "Match",
           "order": 91,
           "list": true
@@ -1923,6 +1931,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "wg_tunnel",
+          "role": "through",
           "group": "Match",
           "order": 110
         },
@@ -2131,6 +2140,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "interface",
+          "role": "translates_on",
           "order": 30
         },
         {
@@ -2139,6 +2149,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "translates_on",
           "order": 31
         },
         {
@@ -2350,6 +2361,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "interface",
+          "role": "reached_on",
           "order": 10,
           "required": true
         },
@@ -2366,6 +2378,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "vrf",
+          "role": "in_vrf",
           "order": 30
         },
         {
@@ -2547,6 +2560,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "gateway",
+          "role": "routes_via",
           "order": 20
         },
         {
@@ -2565,6 +2579,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "vrf",
+          "role": "in_vrf",
           "order": 30
         },
         {
@@ -2736,6 +2751,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "vrf",
+          "role": "in_vrf",
           "order": 40
         },
         {
@@ -2744,6 +2760,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "interface",
+          "role": "speaks_from",
           "order": 50
         },
         {
@@ -2961,6 +2978,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "interface",
+          "role": "runs_on",
           "order": 20,
           "required": true,
           "list": true
@@ -2971,6 +2989,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "vrf",
+          "role": "in_vrf",
           "order": 30
         },
         {
@@ -3340,6 +3359,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "in_zone",
           "order": 70,
           "required": true
         },
@@ -3519,6 +3539,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "wg_tunnel",
+          "role": "belongs_to",
           "order": 10,
           "required": true
         },
@@ -3579,6 +3600,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "user",
+          "role": "belongs_to",
           "group": "Identity",
           "order": 80
         },
@@ -3588,6 +3610,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "group",
+          "role": "member_of",
           "group": "Identity",
           "order": 90,
           "list": true
@@ -3775,6 +3798,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "group",
+          "role": "member_of",
           "order": 50,
           "list": true
         },
@@ -3784,6 +3808,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "role",
+          "role": "has_role",
           "order": 60,
           "list": true
         },
@@ -3935,6 +3960,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "role",
+          "role": "has_role",
           "order": 20,
           "list": true
         },
@@ -4439,6 +4465,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "in_zone",
           "order": 10,
           "required": true
         },
@@ -4489,6 +4516,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "lb_backend_pool",
+          "role": "forwards_to",
           "order": 60
         },
         {
@@ -4497,6 +4525,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "vrf",
+          "role": "in_vrf",
           "order": 70
         },
         {
@@ -4680,6 +4709,7 @@
               "type": "ref",
               "widget": "ref-picker",
               "ref": "site",
+              "role": "belongs_to",
               "order": 40
             }
           ]
@@ -4891,6 +4921,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "lb_service",
+          "role": "routes_for",
           "order": 10,
           "required": true
         },
@@ -4950,6 +4981,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "certificate",
+          "role": "signs_with",
           "order": 70
         },
         {
@@ -4958,6 +4990,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "lb_backend_pool",
+          "role": "forwards_to",
           "order": 80,
           "required": true
         },
@@ -4967,6 +5000,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "middleware",
+          "role": "uses",
           "order": 90,
           "list": true
         },
@@ -4976,6 +5010,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "group",
+          "role": "admits",
           "group": "Identity",
           "order": 100,
           "list": true
@@ -5277,6 +5312,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "cluster_node",
+          "role": "decided_by",
           "order": 20
         },
         {
@@ -5452,6 +5488,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "site",
+          "role": "belongs_to",
           "order": 10,
           "required": true
         },
@@ -6130,6 +6167,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "gateway",
+          "role": "routes_via",
           "order": 20
         },
         {
@@ -6285,6 +6323,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "access_resource",
+          "role": "gives_access",
           "order": 10,
           "required": true
         },
@@ -6294,6 +6333,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "user",
+          "role": "lets_in",
           "order": 20,
           "list": true
         },
@@ -6303,6 +6343,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "group",
+          "role": "lets_in",
           "order": 30,
           "list": true
         },
@@ -7130,6 +7171,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "ldap_directory",
+          "role": "looks_up",
           "order": 50,
           "help": "A directory that finds the groups of users whose report carries none"
         },
@@ -7299,6 +7341,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "protects",
           "order": 20,
           "help": "Forwarded traffic from or to these zones is inspected",
           "required": true,
@@ -7331,6 +7374,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "ips_rule_source",
+          "role": "uses",
           "order": 60,
           "list": true
         },
@@ -7767,6 +7811,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "alias",
+          "role": "matches_from",
           "group": "Match",
           "order": 40,
           "help": "Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any",
@@ -7790,6 +7835,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "alias",
+          "role": "matches_to",
           "group": "Match",
           "order": 50,
           "help": "Aliases of addresses: hosts and networks and URL tables and intel and users; empty is any",
@@ -7942,6 +7988,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "cluster_node",
+          "role": "tries_first",
           "order": 10,
           "help": "The member that applies a change first; empty is the leader"
         },
@@ -7951,6 +7998,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "site",
+          "role": "tries_first",
           "order": 20,
           "help": "Or a member of this site; the first that answers"
         },
@@ -8129,6 +8177,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "alias",
+          "role": "drops",
           "order": 30,
           "help": "Aliases of addresses and networks: lists and intel selections and URL tables",
           "list": true
@@ -8616,6 +8665,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "certificate",
+          "role": "signs_with",
           "group": "TLS",
           "order": 70,
           "help": "Offered to servers that ask for one"
@@ -8813,6 +8863,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "certificate",
+          "role": "signs_with",
           "order": 60,
           "help": "Its key signs requests and decrypts assertions; empty sends requests unsigned"
         },
@@ -9176,6 +9227,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "in_zone",
           "order": 60,
           "required": true
         },
@@ -9501,6 +9553,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "cluster_node",
+          "role": "includes",
           "order": 10,
           "help": "The first one is preferred unless the nodes set their own VRRP priority",
           "required": true,
@@ -9736,6 +9789,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "cluster_node",
+          "role": "fences",
           "order": 10,
           "help": "The node this device powers off",
           "required": true
@@ -9967,6 +10021,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
+          "role": "protects",
           "order": 10,
           "help": "The guest networks held at the portal",
           "required": true,
@@ -10025,6 +10080,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "alias",
+          "role": "lets_through",
           "order": 70,
           "help": "Destinations guests reach before signing in",
           "list": true
@@ -10035,6 +10091,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "group",
+          "role": "admits",
           "group": "Directory",
           "order": 80,
           "help": "Only members of these groups sign in with an account; empty is every account",
@@ -10228,6 +10285,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "captive_portal",
+          "role": "belongs_to",
           "order": 10,
           "required": true
         },
@@ -11840,6 +11898,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "snmp_user",
+          "role": "answers",
           "order": 30,
           "required": true,
           "list": true
@@ -11993,6 +12052,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "access_resource",
+          "role": "gives_access",
           "order": 10,
           "required": true
         },
@@ -12002,6 +12062,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "user",
+          "role": "granted_to",
           "order": 20,
           "required": true
         },
@@ -12019,6 +12080,7 @@
           "type": "ref",
           "widget": "ref-picker",
           "ref": "access_policy",
+          "role": "granted_under",
           "order": 40
         },
         {

@@ -13,6 +13,8 @@ type RefUse struct {
 	Field  string // JSON path of the referring field, e.g. "source[1]"
 	Target Kind
 	ID     string
+	// Role is what the reference means (RefRoles).
+	Role string
 }
 
 var anyRefType = reflect.TypeOf((*AnyRef)(nil)).Elem()
@@ -21,7 +23,7 @@ var anyRefType = reflect.TypeOf((*AnyRef)(nil)).Elem()
 // included: a site- or node-scoped object depends on that site or node.
 func Refs(e Entity) []RefUse {
 	var out []RefUse
-	walkRefs(reflect.ValueOf(e).Elem(), "", &out)
+	walkRefs(reflect.ValueOf(e).Elem(), "", "", &out)
 	m := e.GetMeta()
 	scopes := []struct {
 		path string
@@ -36,30 +38,30 @@ func Refs(e Entity) []RefUse {
 	for _, sc := range scopes {
 		switch sc.s.Level() {
 		case "site":
-			out = append(out, RefUse{Field: sc.path, Target: KindSite, ID: sc.s.Target()})
+			out = append(out, RefUse{Field: sc.path, Target: KindSite, ID: sc.s.Target(), Role: "scoped_to"})
 		case "node":
-			out = append(out, RefUse{Field: sc.path, Target: KindClusterNode, ID: sc.s.Target()})
+			out = append(out, RefUse{Field: sc.path, Target: KindClusterNode, ID: sc.s.Target(), Role: "scoped_to"})
 		}
 	}
 	return out
 }
 
-func walkRefs(v reflect.Value, path string, out *[]RefUse) {
+func walkRefs(v reflect.Value, path, role string, out *[]RefUse) {
 	if v.Type().Implements(anyRefType) {
 		r := v.Interface().(AnyRef)
 		if r.TargetID() != "" {
-			*out = append(*out, RefUse{Field: path, Target: r.TargetKind(), ID: r.TargetID()})
+			*out = append(*out, RefUse{Field: path, Target: r.TargetKind(), ID: r.TargetID(), Role: role})
 		}
 		return
 	}
 	switch v.Kind() {
 	case reflect.Pointer:
 		if !v.IsNil() {
-			walkRefs(v.Elem(), path, out)
+			walkRefs(v.Elem(), path, role, out)
 		}
 	case reflect.Slice:
 		for i := 0; i < v.Len(); i++ {
-			walkRefs(v.Index(i), fmt.Sprintf("%s[%d]", path, i), out)
+			walkRefs(v.Index(i), fmt.Sprintf("%s[%d]", path, i), role, out)
 		}
 	case reflect.Struct:
 		t := v.Type()
@@ -76,7 +78,7 @@ func walkRefs(v reflect.Value, path string, out *[]RefUse) {
 				}
 				p += name
 			}
-			walkRefs(v.Field(i), p, out)
+			walkRefs(v.Field(i), p, RoleOfTag(f.Tag.Get("ui")), out)
 		}
 	}
 }

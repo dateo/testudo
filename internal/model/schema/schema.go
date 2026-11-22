@@ -86,8 +86,8 @@ var (
 
 // UITag is the parsed form of a `ui:"..."` struct tag.
 type UITag struct {
-	Label, Widget, Ref, Group, Help, Menu string
-	Order                                 int
+	Label, Widget, Ref, Role, Group, Help, Menu string
+	Order                                       int
 }
 
 // ParseUITag parses "key=value,key=value". Values cannot contain commas.
@@ -108,6 +108,8 @@ func ParseUITag(tag string) (UITag, error) {
 			t.Widget = v
 		case "ref":
 			t.Ref = v
+		case "role":
+			t.Role = v
 		case "group":
 			t.Group = v
 		case "help":
@@ -137,6 +139,7 @@ type Field struct {
 	Type     string   `json:"type"`
 	Widget   string   `json:"widget,omitempty"`
 	Ref      string   `json:"ref,omitempty"`
+	Role     string   `json:"role,omitempty"`
 	Group    string   `json:"group,omitempty"`
 	Order    int      `json:"order"`
 	Help     string   `json:"help,omitempty"`
@@ -303,7 +306,10 @@ func build(t reflect.Type) (map[string]any, []Field, error) {
 		if ui.Widget == "readonly" {
 			s["readOnly"] = true
 		}
-		fld.Name, fld.Label, fld.Widget, fld.Ref = name, ui.Label, ui.Widget, ui.Ref
+		fld.Name, fld.Label, fld.Widget, fld.Ref, fld.Role = name, ui.Label, ui.Widget, ui.Ref, ui.Role
+		if ui.Role != "" {
+			s["x-role"] = ui.Role
+		}
 		fld.Group, fld.Order, fld.Help = ui.Group, ui.Order, ui.Help
 		if f.Tag.Get("secret") == "true" {
 			fld.Secret = true

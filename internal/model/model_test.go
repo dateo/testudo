@@ -36,6 +36,30 @@ func TestTagLint(t *testing.T) {
 	}
 }
 
+// pointsByName reports a string field that looks like a pointer at another
+// object: validated as an interface name, or named after a kind.
+var pointerName = regexp.MustCompile(`(Interface|Zone|Gateway|Certificate|Tunnel|Resolver|Credential|Pool|Peer|Directory)s?$`)
+
+func pointsByName(f reflect.StructField) bool {
+	return strings.Contains(f.Tag.Get("validate"), "ifname") || pointerName.MatchString(f.Name)
+}
+
+// byName are the string fields pointsByName finds that are not pointers:
+// they define a name (the device an object creates) or name something that
+// is not an object.
+var byName = map[string]bool{
+	"Interface.Device": true, "WGTunnel.Device": true, "IPsecTunnel.Device": true, "Bond.Device": true, "Bridge.Device": true,
+	"VLAN.Device": true, "PPPoE.Device": true,
+	// Address ranges and upstream NTP pools, not objects.
+	"Fabric.Pool": true, "DHCPScope.Pools": true, "NTPService.Pools": true,
+	// Interfaces named by device; they become references with the
+	// migration of ADR 0008.
+	"Bond.Members": true, "Bond.Primary": true, "Bridge.Ports": true, "VLAN.Parent": true, "PPPoE.Parent": true,
+	"HAPair.SyncInterface": true, "VRRPInstance.Interface": true, "DHCPScope.Interface": true, "RouterAdvert.Interface": true,
+	"DNSResolver.Interfaces": true, "NTPService.Interfaces": true, "DHCPRelay.Interfaces": true, "DHCPv6Client.Interface": true,
+	"PrefixAssignment.Interface": true, "SNMPAgent.Interfaces": true, "XDPFilter.Interfaces": true,
+}
+
 func lintStruct(t *testing.T, st reflect.Type, top bool) {
 	t.Helper()
 	names := map[string]bool{}
@@ -92,11 +116,18 @@ func lintStruct(t *testing.T, st reflect.Type, top bool) {
 			if !strings.Contains(ui, "ref="+string(target)) || !strings.Contains(ui, "widget=ref-picker") {
 				t.Errorf("%s: ui tag must carry widget=ref-picker and ref=%s", where, target)
 			}
+			if role := RoleOfTag(ui); role == "" {
+				t.Errorf("%s: a reference needs a role (ui role=, one of RefRoles)", where)
+			} else if _, ok := RefRoles[role]; !ok {
+				t.Errorf("%s: role %q is not in RefRoles", where, role)
+			}
 			if f.Type.Kind() != reflect.Slice && jsonOpts != "" && jsonOpts != "omitzero" {
 				t.Errorf("%s: an optional single reference uses json omitzero", where)
 			}
 		} else if ft.Kind() == reflect.Struct && ft.PkgPath() == st.PkgPath() {
 			lintStruct(t, ft, false)
+		} else if ft.Kind() == reflect.String && pointsByName(f) && !byName[where] {
+			t.Errorf("%s: points at another object by name; make it a Ref with a role", where)
 		}
 		if f.Tag.Get("secret") != "" {
 			if f.Tag.Get("secret") != "true" || f.Type.Kind() != reflect.String {
@@ -250,10 +281,10 @@ func TestRefs(t *testing.T) {
 		SourceZone: Ref[Zone]{ID: idC}, Source: []Ref[Alias]{{ID: idA}, {ID: idB}}}
 	got := Refs(r)
 	want := []RefUse{
-		{Field: "source_zone", Target: KindZone, ID: idC},
-		{Field: "source[0]", Target: KindAlias, ID: idA},
-		{Field: "source[1]", Target: KindAlias, ID: idB},
-		{Field: "scope", Target: KindSite, ID: idB},
+		{Field: "source_zone", Target: KindZone, ID: idC, Role: "matches_from"},
+		{Field: "source[0]", Target: KindAlias, ID: idA, Role: "matches_from"},
+		{Field: "source[1]", Target: KindAlias, ID: idB, Role: "matches_from"},
+		{Field: "scope", Target: KindSite, ID: idB, Role: "scoped_to"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Refs = %+v\nwant   %+v", got, want)

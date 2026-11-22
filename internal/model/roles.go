@@ -1,0 +1,68 @@
+package model
+
+import "strings"
+
+// RefRole says what a reference means, so a reference can be read as a
+// sentence both ways: "Interface lan0 is in zone lan" and "zone lan
+// contains interface lan0". Every reference field names its role in its
+// ui tag (role=...); a test fails on a reference without one.
+type RefRole struct {
+	// Uses reads from the object that holds the reference.
+	Uses string `json:"uses"`
+	// UsedBy reads from the object it points at.
+	UsedBy string `json:"used_by"`
+}
+
+// RefRoles is the closed list of reference roles.
+var RefRoles = map[string]RefRole{
+	"in_zone":       {"is in", "contains"},
+	"in_vrf":        {"routes in", "routes"},
+	"matches_from":  {"matches traffic from", "is the source of"},
+	"matches_to":    {"matches traffic to", "is the destination of"},
+	"matches_ports": {"matches the ports of", "gives ports to"},
+	"through":       {"matches traffic through", "carries the traffic of"},
+	"translates_on": {"translates on", "has its traffic translated by"},
+	"routes_via":    {"routes via", "carries the routes of"},
+	"reached_on":    {"is reached on", "reaches"},
+	"speaks_from":   {"speaks from", "is the source address of"},
+	"runs_on":       {"runs on", "runs"},
+	"belongs_to":    {"belongs to", "has"},
+	"member_of":     {"is a member of", "has as member"},
+	"has_role":      {"has role", "is the role of"},
+	"includes":      {"includes", "is included in"},
+	"forwards_to":   {"forwards to", "receives from"},
+	"routes_for":    {"routes requests of", "is routed by"},
+	"signs_with":    {"uses certificate", "is the certificate of"},
+	"uses":          {"uses", "is used by"},
+	"admits":        {"admits members of", "is admitted by"},
+	"decided_by":    {"is decided by", "decides"},
+	"gives_access":  {"gives access to", "is reached through"},
+	"lets_in":       {"lets in", "may request through"},
+	"granted_to":    {"is granted to", "holds"},
+	"granted_under": {"was granted under", "granted"},
+	"protects":      {"protects", "is protected by"},
+	"lets_through":  {"lets through to", "is reachable from"},
+	"drops":         {"drops", "is dropped by"},
+	"answers":       {"answers", "is answered by"},
+	"fences":        {"can fence", "is fenced by"},
+	"tries_first":   {"tries first on", "is tried first by"},
+	"looks_up":      {"looks up groups in", "is looked up by"},
+	"listens_on":    {"listens on", "has listening on it"},
+	"serves":        {"serves", "is served by"},
+	"built_on":      {"is built on", "carries"},
+	"syncs_over":    {"syncs over", "carries the sync of"},
+	"client_on":     {"is a client on", "has a client"},
+	"delegates_to":  {"hands prefixes to", "gets prefixes from"},
+	"scoped_to":     {"applies at", "has"},
+	"admitted_by":   {"admits", "is admitted by"},
+}
+
+// RoleOfTag reads role=... from a ui tag.
+func RoleOfTag(ui string) string {
+	for _, part := range strings.Split(ui, ",") {
+		if k, v, ok := strings.Cut(part, "="); ok && k == "role" {
+			return v
+		}
+	}
+	return ""
+}
