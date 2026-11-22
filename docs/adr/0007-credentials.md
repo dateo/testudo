@@ -109,11 +109,25 @@ files loadable, and it needs the owner's approval before it is built.
   `PUT /credentials/{id}/value`. `value_set`, `set_at` and `set_by` are the
   server's. The value of a deleted credential is removed when the
   deletion is seen; a value written ahead of its credential is left alone.
-* `POST /credentials/{id}/test` tries intelligence and signature sources
-  so far; the other users answer that they cannot be tested yet. Expiry
-  shows in the Credentials list (two weeks ahead); an alert for it is
-  still to come, as are `last_used` / `last_ok`, which the list's last
-  test stands in for.
+* `POST /credentials/{id}/test` tries the credential for each object that
+  uses it: a source fetches its first bytes; LDAP binds as the service
+  account; a RADIUS or TACACS+ server is asked for a user nobody has, and
+  a readable refusal proves the shared secret (an answer signed with
+  another secret is thrown away); a fence device reports the power state;
+  the portal logs in to its mail server; the node settings log in to
+  Guacamole. A secret only a peer checks (BGP, IPsec, PPPoE, the SNMP
+  agent's users, RADIUS accounting, the Sentry DSN and MaxMind key) is not
+  tried, and the answer says where its failure shows instead.
+* Expiry: `expires` is the last day a credential works. A credential in
+  use raises a WARN alert from 14 days ahead and an ERROR from the day
+  before, once a day, naming what uses it; the Credentials list shows the
+  same.
+* `last_used` is the node's, not the model's: each node notes when it last
+  handed the value to something that uses it (a renderer, a source fetch,
+  a directory login) and reports it in `GET /api/v1/runtime` under
+  `credentials`; a test does not count. It is not committed, because it
+  changes on every render. `last_ok` is the list's last test; the audit
+  record of each use is still to come.
 * The checks refuse an enabled object that needs a secret (LDAP, RADIUS,
   TACACS+ without TLS, RADIUS accounting, IPsec, SNMPv3 users) without a
   credential, and any enabled object whose credential has no value.
