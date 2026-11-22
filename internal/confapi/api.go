@@ -673,21 +673,20 @@ func (s *Server) effective(w http.ResponseWriter, r *http.Request, info model.Ki
 	})
 }
 
-// legacyToken refuses a key written into a source: keys are credentials
+// legacyToken refuses a secret written inline: secrets are credentials
 // now (ADR 0007; the store moved the old ones).
 func legacyToken(e model.Entity) error {
-	var tok string
-	switch v := e.(type) {
-	case *model.IntelSource:
-		tok = v.Token
-	case *model.IPSRuleSource:
-		tok = v.Token
+	var fields []model.FieldError
+	for _, m := range model.MovedSecretsOf(e.Kind()) {
+		if v := m.Inline(e); v != nil && *v != "" && *v != model.SecretMask {
+			fields = append(fields, model.FieldError{Field: m.Field, Rule: "moved",
+				Message: "secrets are credentials now: make one under Credentials and pick it in " + m.Credential})
+		}
 	}
-	if tok == "" || tok == model.SecretMask {
+	if fields == nil {
 		return nil
 	}
-	return &model.ValidationError{Kind: e.Kind(), ID: e.GetMeta().ID, Fields: []model.FieldError{{Field: "token", Rule: "moved",
-		Message: "keys and tokens are credentials now: make one under Credentials and pick it in the source"}}}
+	return &model.ValidationError{Kind: e.Kind(), ID: e.GetMeta().ID, Fields: fields}
 }
 
 // legacyAlias refuses a new alias of addresses or ports: those are hosts,

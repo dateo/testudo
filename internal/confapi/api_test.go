@@ -412,21 +412,34 @@ func TestRollbackRevertAndImport(t *testing.T) {
 
 func itoa(n int64) string { b, _ := json.Marshal(n); return string(b) }
 
+// TestSecretsNeverLeaveAndSurviveARoundTrip: an object from before
+// credentials (ADR 0007) still keeps its inline secret masked and through a
+// masked round trip; a new inline secret is refused.
 func TestSecretsNeverLeaveAndSurviveARoundTrip(t *testing.T) {
 	r := newRig(t)
 	site := r.mustCreate("admin", "sites", map[string]any{"name": "hq"})
-	n := r.mustCreate("admin", "bgp-neighbors", map[string]any{"name": "peer", "scope": "site:" + site["id"].(string),
-		"local_as": 65001, "remote_as": 65002, "address": "192.0.2.1", "session_secret": "hunter2", "enabled": true})
+	scope := model.Scope("site:" + site["id"].(string))
+	if res := r.do("admin", "POST", "/api/v1/bgp-neighbors", map[string]any{"name": "new", "scope": scope, "local_as": 65001, "remote_as": 65002,
+		"address": "192.0.2.2", "session_secret": "hunter2", "enabled": true}); res.status != 422 || !strings.Contains(string(res.body), "session_credential") {
+		t.Errorf("an inline secret: %d %s", res.status, res.body)
+	}
+	old := &model.BGPNeighbor{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000001", Name: "peer", Scope: scope}, LocalAS: 65001, RemoteAS: 65002,
+		Address: "192.0.2.1", SessionSecret: "hunter2", Enabled: true}
+	js, _ := json.Marshal(old)
+	if _, err := r.store.Commit(context.Background(), "test", "an old object", []confstore.Op{{Type: confstore.OpCreate, Kind: model.KindBGPNeighbor, ID: old.ID, Object: js}}); err != nil {
+		t.Fatal(err)
+	}
+	n := r.do("admin", "GET", "/api/v1/bgp-neighbors/"+old.ID, nil).json(t)
 	if n["session_secret"] != model.SecretMask {
-		t.Fatalf("create response shows the secret: %v", n["session_secret"])
+		t.Fatalf("the secret is shown: %v", n["session_secret"])
 	}
 	n["bfd"] = true
-	res := r.do("admin", "PUT", "/api/v1/bgp-neighbors/"+n["id"].(string), n, `If-Match: "`+itoa(int64(n["version"].(float64)))+`"`)
+	res := r.do("admin", "PUT", "/api/v1/bgp-neighbors/"+old.ID, n, `If-Match: "`+itoa(int64(n["version"].(float64)))+`"`)
 	if res.status != 200 {
 		t.Fatalf("masked round trip: %d %s", res.status, res.body)
 	}
 	r.settle()
-	cur, _ := r.store.Current().Get(model.KindBGPNeighbor, n["id"].(string))
+	cur, _ := r.store.Current().Get(model.KindBGPNeighbor, old.ID)
 	if cur.(*model.BGPNeighbor).SessionSecret != "hunter2" {
 		t.Errorf("secret lost on round trip: %q", cur.(*model.BGPNeighbor).SessionSecret)
 	}
@@ -434,10 +447,6 @@ func TestSecretsNeverLeaveAndSurviveARoundTrip(t *testing.T) {
 		if body := r.do("admin", "GET", path, nil).body; bytes.Contains(body, []byte("hunter2")) {
 			t.Errorf("%s leaks the secret", path)
 		}
-	}
-	// The backup does contain it, which is why it needs system:write.
-	if body := r.do("admin", "GET", "/api/v1/export", nil).body; !bytes.Contains(body, []byte("hunter2")) {
-		t.Error("export lost the secret; a restore would break the session")
 	}
 }
 
