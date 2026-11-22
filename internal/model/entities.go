@@ -1040,16 +1040,17 @@ func (TACACSServer) Kind() Kind { return KindTACACSServer }
 // source's pace, never per lookup.
 type IntelSource struct {
 	Meta       `yaml:",inline"`
-	Enabled    bool   `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Importer   string `json:"importer" yaml:"importer" validate:"required,oneof=addresses domains urls spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly" ui:"label=Format,widget=select,order=10"`
-	URL        string `json:"url" yaml:"url" validate:"required,url,max=1024" ui:"label=URL,order=20,help={token} stands for the token and {yyyy} and {mm} for the month"`
-	Token      string `json:"token,omitempty" yaml:"token,omitempty" validate:"max=512" ui:"label=Token,widget=password,order=30,help=A license key or access token; id:key is sent as basic authentication" secret:"true"`
-	Refresh    string `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh,order=40,help=Empty is the format's own pace; sources are never asked more often than the format allows"`
-	Category   string `json:"category,omitempty" yaml:"category,omitempty" validate:"omitempty,oneof=c2 malware phishing botnet attacker scanner spam tor anonymizer cryptomining ads tracking adult gambling other" ui:"label=Threat category,widget=select,order=50,help=For a threat list: what its entries are"`
-	Service    string `json:"service,omitempty" yaml:"service,omitempty" validate:"max=128" ui:"label=Service,order=60,help=For a list of a service's ranges: its name such as cloudflare"`
-	Confidence int    `json:"confidence,omitempty" yaml:"confidence,omitempty" validate:"min=0,max=100" ui:"label=Confidence,order=70,help=1 to 100: how sure the list is of its entries"`
-	Priority   int    `json:"priority,omitempty" yaml:"priority,omitempty" validate:"min=0,max=1000" ui:"label=Priority,order=80,help=Where sources disagree on a country or an AS the lower wins"`
-	License    string `json:"license,omitempty" yaml:"license,omitempty" validate:"max=256" ui:"label=License,order=90,help=The terms the data comes under"`
+	Enabled    bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Importer   string          `json:"importer" yaml:"importer" validate:"required,oneof=addresses domains urls spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly" ui:"label=Format,widget=select,order=10"`
+	URL        string          `json:"url" yaml:"url" validate:"required,url,max=1024" ui:"label=URL,order=20,help={token} stands for the token and {yyyy} and {mm} for the month"`
+	Token      string          `json:"token,omitempty" yaml:"token,omitempty" validate:"max=512" ui:"label=Token (moved),widget=readonly,order=31,help=Kept in a credential now; see Credential" secret:"true"`
+	Credential Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Credential,widget=ref-picker,ref=credential,role=authenticates_with,order=30,help=The key or token the source asks for; it goes into {token} in the URL or as the credential's type says"`
+	Refresh    string          `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh,order=40,help=Empty is the format's own pace; sources are never asked more often than the format allows"`
+	Category   string          `json:"category,omitempty" yaml:"category,omitempty" validate:"omitempty,oneof=c2 malware phishing botnet attacker scanner spam tor anonymizer cryptomining ads tracking adult gambling other" ui:"label=Threat category,widget=select,order=50,help=For a threat list: what its entries are"`
+	Service    string          `json:"service,omitempty" yaml:"service,omitempty" validate:"max=128" ui:"label=Service,order=60,help=For a list of a service's ranges: its name such as cloudflare"`
+	Confidence int             `json:"confidence,omitempty" yaml:"confidence,omitempty" validate:"min=0,max=100" ui:"label=Confidence,order=70,help=1 to 100: how sure the list is of its entries"`
+	Priority   int             `json:"priority,omitempty" yaml:"priority,omitempty" validate:"min=0,max=1000" ui:"label=Priority,order=80,help=Where sources disagree on a country or an AS the lower wins"`
+	License    string          `json:"license,omitempty" yaml:"license,omitempty" validate:"max=256" ui:"label=License,order=90,help=The terms the data comes under"`
 }
 
 func (IntelSource) Kind() Kind { return KindIntelSource }
@@ -1078,12 +1079,13 @@ func (IPSPolicy) Kind() Kind { return KindIPSPolicy }
 // IPSRuleSource is a published rule set for Suricata, kept on the node and
 // fetched again at its pace (Emerging Threats Open, for example).
 type IPSRuleSource struct {
-	Meta    `yaml:",inline"`
-	Enabled bool   `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	URL     string `json:"url" yaml:"url" validate:"required,url,max=1024" ui:"label=URL,order=10,help=A .rules file or an archive of them; {token} stands for the token"`
-	Token   string `json:"token,omitempty" yaml:"token,omitempty" validate:"max=512" ui:"label=Token,widget=password,order=20,help=An oinkcode or access token if the source needs one" secret:"true"`
-	Refresh string `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh,order=30,help=Empty is daily; never more often than hourly"`
-	License string `json:"license,omitempty" yaml:"license,omitempty" validate:"max=256" ui:"label=License,order=40"`
+	Meta       `yaml:",inline"`
+	Enabled    bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	URL        string          `json:"url" yaml:"url" validate:"required,url,max=1024" ui:"label=URL,order=10,help=A .rules file or an archive of them; {token} stands for the token"`
+	Token      string          `json:"token,omitempty" yaml:"token,omitempty" validate:"max=512" ui:"label=Token (moved),widget=readonly,order=21,help=Kept in a credential now; see Credential" secret:"true"`
+	Credential Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Credential,widget=ref-picker,ref=credential,role=authenticates_with,order=20,help=An oinkcode or access token if the source needs one"`
+	Refresh    string          `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh,order=30,help=Empty is daily; never more often than hourly"`
+	License    string          `json:"license,omitempty" yaml:"license,omitempty" validate:"max=256" ui:"label=License,order=40"`
 }
 
 func (IPSRuleSource) Kind() Kind { return KindIPSRuleSource }

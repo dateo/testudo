@@ -771,6 +771,17 @@ func OpenAPI() ([]byte, error) {
 		ok("Zone matrix", obj(map[string]any{"cells": map[string]any{"type": "array", "items": obj(map[string]any{"from": map[string]any{"type": "string"}, "to": map[string]any{"type": "string"},
 			"reach": map[string]any{"type": "string", "enum": []string{"all", "some", "none"}}, "verdict": map[string]any{"type": "string"}}, "from", "to", "reach", "verdict")}}, "cells")),
 		map[string]any{"parameters": []any{map[string]any{"name": "site", "in": "query", "schema": map[string]any{"type": "string"}}, map[string]any{"name": "node", "in": "query", "schema": map[string]any{"type": "string"}}}})}
+	paths["/api/v1/credentials/{id}/value"] = map[string]any{"parameters": []any{pr("id")},
+		"put": op("set_credential_value", "Write a credential's value to the node's secret store; the credential records that it is set, when and by whom. The value is never sent back by any interface",
+			map[string]any{"200": resp("The credential", map[string]any{"type": "object"}), "404": rr("NotFound"), "422": rr("Invalid")},
+			map[string]any{"requestBody": jsonBody(obj(map[string]any{"value": map[string]any{"type": "string", "writeOnly": true}}, "value"))})}
+	credTest := obj(map[string]any{"kind": map[string]any{"type": "string"}, "id": map[string]any{"type": "string"}, "name": map[string]any{"type": "string"},
+		"ok": map[string]any{"type": "boolean"}, "error": map[string]any{"type": "string"}, "at": map[string]any{"type": "string", "format": "date-time"}}, "kind", "id", "name", "ok", "at")
+	paths["/api/v1/credentials/{id}/test"] = map[string]any{"parameters": []any{pr("id")},
+		"post": op("test_credential", "Try a credential for every object that uses it, the way that object does; needs the right to change credentials",
+			map[string]any{"200": resp("Results", obj(map[string]any{"results": map[string]any{"type": "array", "items": credTest}}, "results")), "404": rr("NotFound")}, nil)}
+	paths["/api/v1/credentials/status"] = map[string]any{"get": op("credential_status", "The last test of each credential, by credential id",
+		ok("Last tests", map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "array", "items": credTest}}), nil)}
 	paths["/api/v1/rulebase"] = map[string]any{"get": op("rulebase", "Every rule that decides traffic on this node, in the order the kernel evaluates it: the firewall defaults, the filter rules and what other objects add, each with its owner, its place around the filter rules and, when the kernel holds exactly this table, its counter",
 		ok("Rule base", obj(map[string]any{"current": map[string]any{"type": "boolean"}, "policies": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
 			"rows": map[string]any{"type": "array", "items": obj(map[string]any{"chain": map[string]any{"type": "string"}, "pos": map[string]any{"type": "integer"},
