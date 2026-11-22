@@ -235,6 +235,12 @@ func applyRules(s map[string]any, rules []rule, t reflect.Type) (required bool, 
 			s["format"] = "host-port"
 		case "ipv4":
 			s["format"] = "ipv4"
+		case "datetime":
+			if r.param == "2006-01-02" {
+				s["format"] = "date"
+			} else {
+				s["x-datetime"] = r.param
+			}
 		case "required_if", "required_unless", "required_with", "required_without", "excluded_with":
 			// Conditional requirements are enforced by the server; the
 			// extension lets the UI mirror them.
