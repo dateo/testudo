@@ -63,8 +63,9 @@
       const lists = await Promise.all(forms.map(async f => {
         try {
           const r = await fetch('/api/v1/' + f.plural, { credentials: 'same-origin' });
-          if (!r.ok) return [];
-          return (await r.json()).map(o => ({ kind: f.title, plural: f.plural, id: o.id, name: o.name,
+          const list = r.ok ? await r.json() : null;
+          if (!Array.isArray(list)) return [];
+          return list.map(o => ({ kind: f.title, plural: f.plural, id: o.id, name: o.name || '',
             text: (o.name + ' ' + JSON.stringify(o)).toLowerCase() }));
         } catch { return []; }
       }));
@@ -102,9 +103,14 @@
           r.id ? h('span', { class: 'pal-hint', text: r.plural }) : null)) : [h('li', { class: 'pal-empty', text: input.value ? 'Nothing found' : 'Type to search' })]));
         list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
       };
+      let asked = 0;
       const search = async () => {
         const q = input.value.trim().toLowerCase();
-        const all = [...pages(), ...(q ? await loadObjects() : [])];
+        const mine = ++asked;
+        let found = [];
+        try { found = q ? await loadObjects() : []; } catch { found = []; }
+        if (mine !== asked) return; // a newer query is on its way
+        const all = [...pages(), ...found];
         results = q ? all.filter(x => x.text.includes(q)).slice(0, 50) : pages().slice(0, 12);
         // Names that start with the query first.
         results.sort((a, b) => (b.name.toLowerCase().startsWith(q) ? 1 : 0) - (a.name.toLowerCase().startsWith(q) ? 1 : 0));
