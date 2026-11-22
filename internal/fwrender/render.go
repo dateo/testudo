@@ -245,6 +245,11 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	rules := effective[*model.FilterRule](r, model.KindFilterRule)
 	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Sequence < rules[j].Sequence })
 	zoneIDs := sortedKeys(r.zones, func(id string) string { return r.zones[id].Name })
+	var portalIn, portalFwd, portalPre []string
+	for _, p := range r.portals() {
+		in, fwd, pre := r.portal(p)
+		portalIn, portalFwd, portalPre = append(portalIn, in...), append(portalFwd, fwd...), append(portalPre, pre...)
+	}
 	for chain, direction := range map[string]string{"input": "in", "forward": "forward", "output": "out"} {
 		var c Chain
 		for _, fr := range rules {
@@ -279,6 +284,12 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		if chain == "input" && ha.Enabled {
 			c.Rules = append(haInput(ha), c.Rules...)
 		}
+		switch chain {
+		case "input":
+			c.Rules = append(append([]string(nil), portalIn...), c.Rules...)
+		case "forward":
+			c.Guards = append(c.Guards, portalFwd...)
+		}
 		if chain == "input" {
 			c.Rules = append(serviceInput(svc.Open), c.Rules...)
 			c.Rules = append(r.dhcpv6ClientInput(), c.Rules...)
@@ -304,6 +315,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	nat := effective[*model.NATRule](r, model.KindNATRule)
 	sort.SliceStable(nat, func(i, j int) bool { return nat[i].Sequence < nat[j].Sequence })
 	f.Pre, f.Post = r.nat(nat)
+	f.Pre = append(portalPre, f.Pre...)
 	f.Pre = append(f.Pre, r.balance()...)
 	f.Raw = r.raw
 	return f, r.err()
@@ -747,7 +759,77 @@ func (r *renderer) sets() map[string][]string {
 		r.set(ident("a4", &a.Meta), "ipv4_addr", true, v4, false)
 		r.set(ident("a6", &a.Meta), "ipv6_addr", true, v6, false)
 	}
+	// The devices signed in at each captive portal, by its ID.
+	for _, p := range r.portals() {
+		var v4, v6 []string
+		for _, e := range r.opt.Elements[p.ID] {
+			if isV6(e) {
+				v6 = append(v6, e)
+			} else {
+				v4 = append(v4, e)
+			}
+		}
+		n4, n6 := ident("pt4", &p.Meta), ident("pt6", &p.Meta)
+		r.set(n4, "ipv4_addr", true, nil, false)
+		r.set(n6, "ipv6_addr", true, nil, false)
+		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
+	}
 	return dyn
+}
+
+// portals are the enabled captive portals of the node.
+func (r *renderer) portals() []*model.CaptivePortal {
+	var out []*model.CaptivePortal
+	for _, p := range effective[*model.CaptivePortal](r, model.KindCaptivePortal) {
+		if p.Enabled {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// PortalPort is where a portal's page is served when it names no port.
+const PortalPort = 8008
+
+// portal renders what holds the devices of a captive portal's zones until
+// they sign in: the input chain lets them reach DHCP, DNS and the portal;
+// in the forward chain, after established connections, they reach the
+// walled garden and nothing else; their web requests go to the portal.
+func (r *renderer) portal(p *model.CaptivePortal) (input, forward, pre []string) {
+	port := p.Port
+	if port == 0 {
+		port = PortalPort
+	}
+	for _, m := range p.Methods {
+		switch {
+		case m == "terms" && strings.TrimSpace(p.Terms) == "":
+			r.errs = append(r.errs, fmt.Sprintf("captive portal %q: sign-in by the terms needs the terms", p.Name))
+		case m == "register" && (p.SMTPServer == "" || p.SMTPFrom == ""):
+			r.errs = append(r.errs, fmt.Sprintf("captive portal %q: registration needs a mail server and a sender", p.Name))
+		}
+	}
+	n4, n6 := ident("pt4", &p.Meta), ident("pt6", &p.Meta)
+	tag := quote("portal: " + p.Name)
+	g4, g6, _ := r.addrTerms("daddr", p.Garden, nil)
+	for _, z := range p.Zones {
+		zm := r.zoneMatch("iifname", z)
+		if zm == "" {
+			continue
+		}
+		input = append(input,
+			fmt.Sprintf("%s tcp dport { 53, %d } counter accept comment %s", zm, port, tag),
+			fmt.Sprintf("%s udp dport { 53, 67, 547 } counter accept comment %s", zm, tag))
+		for _, g := range append(append([]string(nil), g4...), g6...) {
+			forward = append(forward, fmt.Sprintf("%s %s counter accept comment %s", zm, g, quote("portal: "+p.Name+" garden")))
+		}
+		forward = append(forward,
+			fmt.Sprintf("%s ip saddr != @%s counter reject with icmpx admin-prohibited comment %s", zm, n4, tag),
+			fmt.Sprintf("%s ip6 saddr != @%s counter reject with icmpx admin-prohibited comment %s", zm, n6, tag))
+		pre = append(pre,
+			fmt.Sprintf("%s ip saddr != @%s tcp dport 80 counter redirect to :%d comment %s", zm, n4, port, tag),
+			fmt.Sprintf("%s ip6 saddr != @%s tcp dport 80 counter redirect to :%d comment %s", zm, n6, port, tag))
+	}
+	return input, forward, pre
 }
 
 // Elements is the transaction's part that fills the sets of run-time

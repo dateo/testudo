@@ -547,3 +547,46 @@ func TestSynProxy(t *testing.T) {
 		}
 	}
 }
+
+// TestCaptivePortal: the devices of a portal's zones reach DHCP, DNS and
+// the portal, the walled garden after established connections and nothing
+// else until they are in its set; their web requests go to the portal.
+func TestCaptivePortal(t *testing.T) {
+	f := base(t)
+	f.add(&model.FirewallPolicy{Meta: meta(95, "default"), AllowEstablished: true},
+		&model.Alias{Meta: meta(96, "garden"), Type: "network", Entries: []string{"198.51.100.0/24"}},
+		&model.CaptivePortal{Meta: meta(97, "guests"), Enabled: true, Zones: []model.Ref[model.Zone]{zone(lan)},
+			Methods: []string{"vouchers"}, Garden: []model.Ref[model.Alias]{alias(96)}})
+	opt := opts()
+	opt.Elements = map[string][]string{id(97): {"10.0.0.5", "2001:db8::5"}}
+	frags, err := Build(f.store.Current(), opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := Assemble(frags, nil)
+	for _, want := range []string{
+		"tcp dport { 53, 8008 } counter accept",
+		"ip daddr { 198.51.100.0/24 } counter accept comment \"portal: guests garden\"",
+		"ip saddr != @pt4_guests_000000 counter reject with icmpx admin-prohibited",
+		"ip6 saddr != @pt6_guests_000000 counter reject",
+		"ip saddr != @pt4_guests_000000 tcp dport 80 counter redirect to :8008",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if d := frags.Dynamic["pt4_guests_000000"]; len(d) != 1 || d[0] != "10.0.0.5" || frags.Dynamic["pt6_guests_000000"][0] != "2001:db8::5" {
+		t.Errorf("signed-in devices: %v", frags.Dynamic)
+	}
+	fwd := text[strings.Index(text, "chain forward"):]
+	if a, b := strings.Index(fwd, "ct state established"), strings.Index(fwd, "portal: guests\""); a < 0 || b < 0 || a > b {
+		t.Errorf("the portal's guard is not after established connections:\n%s", fwd)
+	}
+	// Sign-in by the terms needs the terms.
+	g := base(t)
+	g.add(&model.FirewallPolicy{Meta: meta(95, "default")}, &model.CaptivePortal{Meta: meta(97, "guests"), Enabled: true,
+		Zones: []model.Ref[model.Zone]{zone(lan)}, Methods: []string{"terms"}})
+	if _, err := Build(g.store.Current(), opts()); err == nil || !strings.Contains(err.Error(), "needs the terms") {
+		t.Errorf("terms without terms: %v", err)
+	}
+}
