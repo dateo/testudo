@@ -5,6 +5,7 @@ package ipsstage
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -186,6 +187,58 @@ alert http any any -> any any (msg:"TEST noisy"; flow:to_server,established; htt
 			t.Errorf("no blocked alert for sid %s: %s", sid, got)
 		}
 	}
+	// Application rules: HTTP and TLS to blocked.example and its
+	// subdomains are dropped for the client's alias, one subdomain is
+	// accepted (an accept wins); loaded without a restart.
+	for _, e := range []model.Entity{
+		&model.Alias{Meta: meta(8, "client"), Type: "host", Entries: []string{"10.1.0.2"}},
+		&model.AppRule{Meta: meta(9, "no-blocked"), Enabled: true, Action: "drop", ServerNames: []string{"blocked.example"},
+			Source: []model.Ref[model.Alias]{{ID: id(8)}}},
+		&model.AppRule{Meta: meta(10, "but-ok"), Enabled: true, Action: "accept", ServerNames: []string{"ok.blocked.example"}},
+	} {
+		if _, err := store.Create(ctx, "test", e); err != nil {
+			t.Fatalf("create %s: %v", e.GetMeta().Name, err)
+		}
+	}
+	raw, err = s.Render(store.Current())
+	testnet.Must(t, err)
+	testnet.Must(t, s.Check(ctx, raw))
+	testnet.Must(t, s.Apply(ctx, raw))
+	expect("/", "blocked.example", "no answer")
+	expect("/", "www.blocked.example", "no answer")
+	expect("/", "ok.blocked.example", "HTTP/1.1 200")
+	expect("/", "notblocked.example", "HTTP/1.1 200")
+	hello := func(name string) string {
+		var got string
+		client.Do(func() error {
+			c, err := net.DialTimeout("tcp", "10.2.0.2:80", 2*time.Second)
+			if err != nil {
+				got = "dial: " + err.Error()
+				return nil
+			}
+			defer c.Close()
+			c.SetDeadline(time.Now().Add(3 * time.Second))
+			// The server speaks plain HTTP and answers a TLS hello with an
+			// error; a dropped hello gets nothing.
+			err = tls.Client(c, &tls.Config{ServerName: name, InsecureSkipVerify: true}).Handshake()
+			if ne, ok := err.(net.Error); ok && ne.Timeout() {
+				got = "no answer"
+			} else {
+				got = "answered"
+			}
+			return nil
+		})
+		return got
+	}
+	for name, want := range map[string]string{"blocked.example": "no answer", "ok.blocked.example": "answered", "other.example": "answered"} {
+		if got := hello(name); got != want {
+			t.Errorf("TLS hello for %s: %s, want %s\n%s", name, got, want, logs())
+		}
+	}
+	if now := pidof(); now != pid {
+		t.Errorf("Suricata restarted for application rules (%s, then %s)", pid, now)
+	}
+
 	// Disabled: Suricata stops.
 	cur, _ := store.Current().Get(model.KindIPSPolicy, id(7))
 	off := *cur.(*model.IPSPolicy)

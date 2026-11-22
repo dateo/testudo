@@ -64,6 +64,8 @@ type artifact struct {
 	Drop    []string   `json:"drop,omitempty"`
 	Disable []string   `json:"disable,omitempty"`
 	Enable  []string   `json:"enable,omitempty"`
+	// Apps are the application rules that apply to the node.
+	Apps []ips.AppRule `json:"apps,omitempty"`
 }
 
 func (a artifact) policy() (ips.Policy, error) {
@@ -121,6 +123,14 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 		a.Drop, a.Disable, a.Enable = pol.Drop, pol.Disable, pol.Enable
 		if _, err := a.policy(); err != nil {
 			return nil, fmt.Errorf("ips policy %s: %w", pol.Name, err)
+		}
+		apps, err := appRules(st, site, node)
+		if err != nil {
+			return nil, err
+		}
+		a.Apps = apps
+		if _, err := ips.AppRulesText(apps, a.Config.IPS); err != nil {
+			return nil, err
 		}
 	}
 	return json.MarshalIndent(a, "", " ")
@@ -210,12 +220,20 @@ func (s *Stage) files(a artifact, dir string) (conf, rules bool, err error) {
 	if err != nil {
 		return
 	}
+	apps, err := ips.AppRulesText(a.Apps, c.IPS)
+	if err != nil {
+		return
+	}
+	r3, err := writeIfChanged(filepath.Join(dir, ips.AppsFile), []byte(apps))
+	if err != nil {
+		return
+	}
 	for _, cat := range c.Categories {
 		if _, err = writeIfChanged(c.DatasetFile(cat), []byte(ips.DatasetText(s.domains(cat)))); err != nil {
 			return
 		}
 	}
-	return conf, r1 || r2, nil
+	return conf, r1 || r2 || r3, nil
 }
 
 func (s *Stage) domains(cat string) []string {
