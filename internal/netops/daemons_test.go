@@ -2,6 +2,8 @@ package netops
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -139,5 +141,80 @@ func TestDHCPClientsRunAsUnitsUnderSystemd(t *testing.T) {
 	}
 	if want := "start testudo-dhcp@eth0.service"; calls[0] != want {
 		t.Errorf("first call %q, want %q", calls[0], want)
+	}
+}
+
+// TestSuricataRunsAsItsUnit: under systemd Suricata is testudo-ips; its
+// command line goes into the unit's environment file, a changed one
+// restarts it, an unchanged one leaves a running Suricata alone, and a
+// reload is a SIGHUP, not a restart.
+func TestSuricataRunsAsItsUnit(t *testing.T) {
+	var calls []string
+	active := false
+	oldHas, oldCtl := systemdHasUnit, systemctl
+	t.Cleanup(func() { systemdHasUnit, systemctl = oldHas, oldCtl })
+	systemdHasUnit = func(string) bool { return true }
+	systemctl = func(args ...string) (string, error) {
+		calls = append(calls, strings.Join(args, " "))
+		switch args[0] {
+		case "start", "restart":
+			active = true
+		case "stop":
+			active = false
+		case "is-active":
+			if active {
+				return "active", nil
+			}
+			return "inactive", errors.New("exit status 3")
+		}
+		return "", nil
+	}
+	dir := t.TempDir()
+	spec := daemonSpecs["suricata"]
+	run := func(mode DaemonMode, opts ...string) NftResult {
+		return runUnit(DaemonRequest{Name: "suricata", Mode: mode, ConfigFile: filepath.Join(dir, "suricata.yaml"), RunDir: dir,
+			Options: opts}, spec, nil)
+	}
+	mutations := func() []string {
+		var out []string
+		for _, c := range calls {
+			if !strings.HasPrefix(c, "is-active") {
+				out = append(out, c)
+			}
+		}
+		calls = nil
+		return out
+	}
+	if r := run(DaemonEnsure, "queue:0", "queue:1"); r.Error != "" {
+		t.Fatal(r.Error)
+	}
+	env, err := os.ReadFile(filepath.Join(dir, "suricata.env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "SURICATA_ARGS=-c " + dir + "/suricata.yaml --pidfile " + dir + "/suricata.pid -q 0 -q 1\n"; string(env) != want {
+		t.Errorf("environment file %q, want %q", env, want)
+	}
+	if got := mutations(); strings.Join(got, ",") != "start testudo-ips.service" {
+		t.Errorf("first ensure: %v", got)
+	}
+	run(DaemonEnsure, "queue:0", "queue:1")
+	if got := mutations(); strings.Join(got, ",") != "start testudo-ips.service" {
+		t.Errorf("ensure with the same command line: %v", got)
+	}
+	run(DaemonEnsure, "queue:0")
+	if got := mutations(); strings.Join(got, ",") != "restart testudo-ips.service" {
+		t.Errorf("ensure with another command line: %v", got)
+	}
+	run(DaemonReload)
+	if got := mutations(); strings.Join(got, ",") != "reload testudo-ips.service" {
+		t.Errorf("reload: %v", got)
+	}
+	if r := run(DaemonEnsure, "queue:0", "queue:1;x"); r.Error == "" {
+		t.Error("a bad option was written")
+	}
+	bad := DaemonRequest{Name: "suricata", Mode: DaemonRestart, ConfigFile: "/tmp/a b/suricata.yaml", RunDir: dir}
+	if r := runUnit(bad, spec, nil); r.Error == "" || len(mutations()) != 0 {
+		t.Errorf("a path with a blank reached systemctl: %+v", r)
 	}
 }

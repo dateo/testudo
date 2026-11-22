@@ -87,6 +87,10 @@ type daemonSpec struct {
 	// does (testudo-dhcp@): outside Testudo's own sandbox, so the client's
 	// script may set the resolver, and on when Testudo restarts.
 	unit string
+	// unitEnv, for a unit that takes the daemon's command line from a file
+	// (testudo-ips: the queues), is that file's name next to the
+	// configuration; it holds <NAME>_ARGS, the arguments args returns.
+	unitEnv string
 }
 
 // keaEnv keeps Kea's pid and lock files in the run directory instead of
@@ -129,8 +133,10 @@ var daemonSpecs = map[string]daemonSpec{
 	// Suricata: inline on NFQUEUE (an option per queue) or on a copy of
 	// the interfaces' traffic ("ids", AF_PACKET). SIGHUP reopens its logs;
 	// rules are reloaded over its command socket.
+	// Under systemd it runs as testudo-ips, so inspection goes on while
+	// Testudo restarts.
 	"suricata": {paths: []string{"/usr/bin/suricata", "/usr/sbin/suricata"}, conf: "suricata.yaml", hup: true,
-		options: []string{"ids"}, optionOK: suricataQueue,
+		options: []string{"ids"}, optionOK: suricataQueue, unit: "testudo-ips", unitEnv: "suricata.env",
 		args: func(r DaemonRequest) []string {
 			args := []string{"-c", r.ConfigFile, "--pidfile", filepath.Join(r.RunDir, "suricata.pid")}
 			if r.has("ids") {
@@ -249,7 +255,9 @@ func stopDaemon(key string) {
 	delete(daemons.procs, key)
 }
 
-func startDaemon(req DaemonRequest, spec daemonSpec, bin string) error {
+// checkRequest refuses a request whose paths or options the daemon's
+// spec does not allow.
+func checkRequest(req DaemonRequest, spec daemonSpec) error {
 	if spec.perIface {
 		confOK := req.ConfigFile == ""
 		if spec.ifaceConf != "" {
@@ -261,9 +269,6 @@ func startDaemon(req DaemonRequest, spec daemonSpec, bin string) error {
 	} else if req.Interface != "" || !cleanPath(req.ConfigFile) || filepath.Base(req.ConfigFile) != spec.conf || !cleanPath(req.RunDir) {
 		return fmt.Errorf("%s: bad configuration or run directory path", req.Name)
 	}
-	if err := os.MkdirAll(req.RunDir, 0o700); err != nil {
-		return err
-	}
 	for _, o := range req.Options {
 		known := false
 		for _, k := range spec.options {
@@ -273,6 +278,16 @@ func startDaemon(req DaemonRequest, spec daemonSpec, bin string) error {
 		if !known {
 			return fmt.Errorf("%s: unknown option %q", req.Name, o)
 		}
+	}
+	return nil
+}
+
+func startDaemon(req DaemonRequest, spec daemonSpec, bin string) error {
+	if err := checkRequest(req, spec); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(req.RunDir, 0o700); err != nil {
+		return err
 	}
 	cmd := exec.Command(bin, spec.args(req)...)
 	if spec.env != nil {
@@ -442,26 +457,44 @@ func runUnit(req DaemonRequest, spec daemonSpec, missing error) NftResult {
 		}
 		unit = spec.unit + req.Interface + ".service"
 	}
+	active := func() bool {
+		out, _ := systemctl("is-active", unit)
+		return out == "active" || out == "activating"
+	}
+	if missing != nil && (req.Mode == DaemonEnsure || req.Mode == DaemonRestart || req.Mode == DaemonReload) {
+		return NftResult{Error: req.Name + " is not installed"}
+	}
 	var err error
 	switch req.Mode {
 	case DaemonStatus:
 		if missing != nil {
 			return NftResult{Output: "missing"}
 		}
-		if out, _ := systemctl("is-active", unit); out == "active" || out == "activating" {
+		if active() {
 			return NftResult{Output: "running"}
 		}
 		return NftResult{Output: "stopped"}
 	case DaemonEnsure:
-		if missing != nil {
-			return NftResult{Error: req.Name + " is not installed"}
+		// A daemon whose command line changed starts again with it.
+		changed, werr := writeUnitEnv(req, spec)
+		switch {
+		case werr != nil:
+			err = werr
+		case changed && active():
+			_, err = systemctl("restart", unit)
+		default:
+			_, err = systemctl("start", unit)
 		}
-		_, err = systemctl("start", unit)
-	case DaemonReload, DaemonRestart:
-		if missing != nil {
-			return NftResult{Error: req.Name + " is not installed"}
+	case DaemonReload:
+		if spec.hup && active() {
+			_, err = systemctl("reload", unit)
+			break
 		}
-		_, err = systemctl("restart", unit)
+		fallthrough
+	case DaemonRestart:
+		if _, err = writeUnitEnv(req, spec); err == nil {
+			_, err = systemctl("restart", unit)
+		}
 	case DaemonStop:
 		_, err = systemctl("stop", unit)
 	default:
@@ -471,6 +504,33 @@ func runUnit(req DaemonRequest, spec daemonSpec, missing error) NftResult {
 		return NftResult{Error: fmt.Sprintf("%s: %v", unit, err)}
 	}
 	return NftResult{Output: "ok"}
+}
+
+// writeUnitEnv writes the command line of a unit that reads it from a
+// file, and reports whether it changed. Each argument is one word of
+// plain characters: systemd splits the variable at blanks.
+func writeUnitEnv(req DaemonRequest, spec daemonSpec) (bool, error) {
+	if spec.unitEnv == "" {
+		return false, nil
+	}
+	if err := checkRequest(req, spec); err != nil {
+		return false, err
+	}
+	args := spec.args(req)
+	for _, a := range args {
+		if a == "" || strings.ContainsAny(a, " \t\n\r\"'\\$%;`") {
+			return false, fmt.Errorf("%s: argument %q cannot go into a unit's environment", req.Name, a)
+		}
+	}
+	body := []byte(strings.ToUpper(req.Name) + "_ARGS=" + strings.Join(args, " ") + "\n")
+	path := filepath.Join(filepath.Dir(req.ConfigFile), spec.unitEnv)
+	if old, err := os.ReadFile(path); err == nil && string(old) == string(body) {
+		return false, nil
+	}
+	if err := os.WriteFile(path+".tmp", body, 0o600); err != nil {
+		return false, err
+	}
+	return true, os.Rename(path+".tmp", path)
 }
 
 // suricataQueue accepts "queue:<n>", an NFQUEUE number.
