@@ -118,3 +118,67 @@ func TestFlowOffloadOnARealKernel(t *testing.T) {
 		t.Errorf("the connection was not offloaded:\n%s", out)
 	}
 }
+
+// TestLateDeviceJoinsTheFlowtable: a device of a zone that comes up after
+// the ruleset was loaded (a PPPoE session, a tunnel) joins the flowtable at
+// once, and leaves it when it goes.
+func TestLateDeviceJoinsTheFlowtable(t *testing.T) {
+	if testnet.Isolate(t) {
+		return
+	}
+	if _, err := exec.LookPath("nft"); err != nil {
+		t.Skip("nft is not installed")
+	}
+	for _, d := range []string{"lan0", "wan0"} {
+		testnet.Must(t, exec.Command("ip", "link", "add", d, "type", "dummy").Run())
+		testnet.Must(t, exec.Command("ip", "link", "set", d, "up").Run())
+	}
+	dir := t.TempDir()
+	store, err := confstore.Open(filepath.Join(dir, "config"))
+	testnet.Must(t, err)
+	defer store.Close()
+	atNode := func(m model.Meta) model.Meta { m.Scope = model.NodeScope(id(nodeN)); return m }
+	for _, e := range []model.Entity{
+		&model.Site{Meta: meta(siteN, "hq")},
+		&model.ClusterNode{Meta: meta(nodeN, "fw1"), Site: model.Ref[model.Site]{ID: id(siteN)}, Hostname: "fw1", Address: "10.88.1.1"},
+		&model.Zone{Meta: meta(10, "lan"), DefaultAction: "accept"},
+		&model.Zone{Meta: meta(11, "wan"), DefaultAction: "accept"},
+		&model.Interface{Meta: atNode(meta(20, "lan0")), Device: "lan0", Zone: zone(10), Enabled: true},
+		&model.Interface{Meta: atNode(meta(21, "wan0")), Device: "wan0", Zone: zone(11), Enabled: true},
+		&model.Interface{Meta: atNode(meta(22, "ppp0")), Device: "ppp0", Zone: zone(11), Enabled: true},
+		&model.FirewallPolicy{Meta: meta(40, "default"), AllowEstablished: true, FlowOffload: true},
+	} {
+		if _, err := store.Create(context.Background(), "test", e); err != nil {
+			t.Fatalf("create %s: %v", e.GetMeta().Name, err)
+		}
+	}
+	stage := &Stage{Runner: &netops.Writer{AllowWrites: true}, ProtectedTCPPorts: []int{22}, Locate: func(*confstore.State) (string, string) { return id(siteN), id(nodeN) },
+		Present: func(dev string) bool { _, err := net.InterfaceByName(dev); return err == nil }}
+	raw, err := stage.Render(store.Current())
+	testnet.Must(t, err)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	testnet.Must(t, stage.Apply(ctx, raw))
+	testnet.Must(t, stage.WatchDevices(ctx, store.Current, nil))
+	devices := func() string {
+		out, _ := exec.Command("nft", "list", "flowtable", "inet", "testudo", "fastpath").CombinedOutput()
+		return string(out)
+	}
+	await := func(what string, cond func(string) bool) {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+			if cond(devices()) {
+				return
+			}
+		}
+		t.Fatalf("never: %s\n%s", what, devices())
+	}
+	if strings.Contains(devices(), "ppp0") {
+		t.Fatalf("an absent device is in the flowtable:\n%s", devices())
+	}
+	// The session comes up (a dummy stands in for the PPP device).
+	testnet.Must(t, exec.Command("ip", "link", "add", "ppp0", "type", "dummy").Run())
+	await("ppp0 joins the flowtable", func(s string) bool { return strings.Contains(s, "ppp0") })
+	testnet.Must(t, exec.Command("ip", "link", "del", "ppp0").Run())
+	await("ppp0 leaves the flowtable", func(s string) bool { return strings.Contains(s, "lan0") && !strings.Contains(s, "ppp0") })
+}
