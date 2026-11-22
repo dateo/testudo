@@ -250,4 +250,10 @@ func TestClientReloginsOnRejectedToken(t *testing.T) {
 	if strings.Contains(err.Error(), "wrong") {
 		t.Fatal("password echoed in error")
 	}
+	if err := c.CheckLogin(context.Background()); err != nil {
+		t.Errorf("check with the right password: %v", err)
+	}
+	if err := bad.CheckLogin(context.Background()); err == nil {
+		t.Error("check with a wrong password passed")
+	}
 }

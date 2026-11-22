@@ -94,6 +94,14 @@ func (c *Client) login(ctx context.Context) error {
 	return nil
 }
 
+// CheckLogin signs in with the client's user and password: the test of
+// its credentials.
+func (c *Client) CheckLogin(ctx context.Context) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.login(ctx)
+}
+
 // do performs an authenticated data-source request, logging in first when
 // needed and once more if the token was rejected. out may be nil.
 func (c *Client) do(ctx context.Context, method, path string, body any, out any) error {
