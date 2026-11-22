@@ -132,6 +132,11 @@ func (e *Engine) openConfig() {
 	} else if n > 0 {
 		log.Printf("config: %d objects now reference interfaces by id", n)
 	}
+	if n, err := c.store.MigrateAddressAliases(context.Background()); err != nil {
+		log.Printf("config: aliases of addresses and ports stay aliases for now: %v", err)
+	} else if n > 0 {
+		log.Printf("config: %d aliases of addresses and ports are hosts and services now", n)
+	}
 	// The packet filter is the first subsystem the model drives: through
 	// the nftables stage where nft can be run with privileges, through the
 	// bridge into the netlink path otherwise.
