@@ -143,4 +143,3 @@ rule  forward accept tcp from admins to servers port 22
 
 ## Open
 
-* A captive portal for guests and devices that do not do 802.1X.

@@ -219,6 +219,7 @@ exists.
 | 18 | Flowtable offload, XDP early drop, scale tests | nftables, XDP with cilium/ebpf ([phase-18](phase-18-performance.md)) |
 | 19 | Fencing, backups with the consensus state, a canary that is not the leader | keepalived, Raft ([phase-19](phase-19-ha-cluster.md)) |
 | 20 | Suricata as its own unit, rule sources fetched once per cluster, application rules, early drop by port and SYN rate, SYN proxy | systemd, Suricata, XDP, nftables synproxy ([phase-20](phase-20-ips-and-early-drop.md)) |
+| 21 | Captive portal: vouchers, directory accounts, terms, self-registration; STONITH through Redfish and fence agents; TACACS+ over TLS; SAML single logout | nftables, Redfish, fence-agents ([phase-21](phase-21-captive-portal.md), [phase-19](phase-19-ha-cluster.md)) |
 
 ## Phase 0 deliverables
 
