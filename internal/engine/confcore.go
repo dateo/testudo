@@ -50,10 +50,12 @@ import (
 // through internal/fwbridge; routing, VPN and proxy stages are added as those
 // subsystems move onto the model.
 type confCore struct {
-	store  *confstore.Store
-	apply  *confapply.Engine
-	err    error
-	notify atomic.Pointer[func(confapply.Notice)]
+	store *confstore.Store
+	// hostNames holds what the DNS names of hosts resolve to.
+	hostNames hostNames
+	apply     *confapply.Engine
+	err       error
+	notify    atomic.Pointer[func(confapply.Notice)]
 	// feed holds the content of URL-table and GeoIP aliases.
 	feed *aliasfeed.Feed
 	// wg is the WireGuard stage; secrets holds its keys on this node.
@@ -298,6 +300,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.startIPS(ctx)
 	go e.grantLoop(ctx)
 	if e.fwNft != nil {
+		go e.hostNamesLoop(ctx)
 		go e.aliasFeedLoop(ctx)
 		go e.backendHealthLoop(ctx)
 	}
@@ -712,6 +715,9 @@ func (e *Engine) ConfigRuntime() map[string]any {
 	// from this node's kernel (an interface) to it.
 	if site, node := e.locate(e.conf.store.Current()); node != "" {
 		out["node_id"], out["site_id"] = node, site
+	}
+	if h := e.HostNames(); len(h) > 0 {
+		out["host_names"] = h
 	}
 	if e.fwNft != nil {
 		out["packet_filter"] = "nftables"

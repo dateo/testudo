@@ -465,6 +465,14 @@ async function listView(form) {
       const st = feeds[o.id];
       return !st ? '' : st.error ? `${st.entries} entries · ${st.error}` : `${st.entries} entries · ${new Date(st.refreshed).toLocaleTimeString()}`;
     }
+    if (form.kind === 'host') {
+      // A host with DNS names: what they resolve to now.
+      if (!(o.fqdns || []).length) return '';
+      const st = rt.data?.host_names?.[o.id];
+      if (!st) return 'not resolved yet';
+      const when = st.resolved ? ' · ' + new Date(st.resolved).toLocaleTimeString([], { hourCycle: 'h23' }) : '';
+      return `${(st.addresses || []).join(', ') || 'no address'}${when}${st.error ? ' · ' + st.error : ''}`;
+    }
     if (form.kind === 'xdp_filter') {
       const st = rt.data?.xdp;
       if (!o.enabled) return 'disabled';
@@ -512,11 +520,11 @@ async function listView(form) {
     const c = counters?.[o.id];
     return c ? `${c.packets.toLocaleString()} pkts` : '';
   };
-  const liveTitle = { xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
-  const bad = o => feeds[o.id]?.error || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
+  const liveTitle = { host: 'Resolves to', xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
+  const bad = o => feeds[o.id]?.error || rt.data?.host_names?.[o.id]?.error || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
     || (form.kind === 'lb_backend_pool' && poolDown(o).length) || (form.kind === 'lb_service' && o.enabled && o.mode === 'proxy' && (lb.process !== 'running' || hints[o.id]?.covered === false))
     || (form.kind === 'certificate' && (certs[o.id]?.error || certs[o.id]?.days_left < 14));
-  const showLiveCol = form.kind === 'xdp_filter' || form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
+  const showLiveCol = form.kind === 'host' || form.kind === 'xdp_filter' || form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
     || (rt.data?.routing && (form.kind === 'gateway' || form.kind === 'bgp_neighbor'))
     || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate';
   // Services no filter rule lets clients reach. The rule is proposed; it

@@ -49,6 +49,7 @@ type acctConfig struct {
 func (e *Engine) runtimeElements(st *confstore.State) map[string][]string {
 	out := e.conf.feed.Snapshot()
 	e.intelElements(st, out)
+	e.hostNameElements(out)
 	entries := lanid.PeerEntries(st)
 	if e.lan.m != nil {
 		entries = append(entries, e.lan.m.List()...)
