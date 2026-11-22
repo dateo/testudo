@@ -25,7 +25,8 @@
     // History is opt-in: its query is not part of the live stream.
     // Load it lazily when the tab is shown.
     if (target === 'history') loadHistory();
-    if (target === 'access') loadAccess();
+    // The access log is on Logs, the rest on Access.
+    if (target === 'access' || target === 'logs') loadAccess();
     // Hidden panes are not rendered on a push; paint this one now from
     // the last snapshot instead of waiting for the next one.
     renderActive();
@@ -556,7 +557,7 @@
   // posture, and the read-only audit log of privileged mutations (mirrors the
   // TUI Health tab). The web server itself is unprivileged - the privsep line
   // states it explicitly.
-  function renderHealth(subsystems, audit, privsep) {
+  function renderHealth(subsystems, privsep) {
     const info = document.getElementById('privsep-info');
     if (info) info.textContent = privsep || '';
 
@@ -574,6 +575,11 @@
         { key: 'detail', label: 'Last error or what it needs', value: x => (x.state === 'unprivileged' && x.hint) ? x.hint : (x.last_err || ''), truncate: 120 },
       ],
     })?.set(subsystems || []);
+  }
+
+  // renderHostAudit is the privileged changes to the host (Logs →
+  // Configuration & audit).
+  function renderHostAudit(audit) {
     liveTable('audit-body', {
       id: 'host-audit', rowKey: e => [e.ts, e.op, e.actor].join(' '), sort: [{ id: 'ts', desc: true }], facets: ['op', 'actor', 'result'],
       rowClass: e => e.result && e.result !== 'ok' ? 'bad' : '',
@@ -2458,16 +2464,20 @@
       renderFlowsSankey(s.flows);
     },
     talkers:   s => renderTalkers(s.top_hosts, s.top_processes, s.top_services),
-    devices:   s => { renderDevices(s.devices); renderNeighbours(s.neighbours, s.ip_conflicts); renderIdentities(s.identities); },
+    devices:   s => { renderDevices(s.devices); renderIdentities(s.identities); },
+    neighbours: s => renderNeighbours(s.neighbours, s.ip_conflicts),
     ifaces:    s => { renderIfaces(s.ifaces, s.wifi); renderWatcher(s.watcher); },
     wifi:      s => renderWiFiDetail(s.wifi),
-    routes:    s => { renderRoutes(s.routes); renderWatcher(s.watcher); },
-    firewall:  s => { renderFirewall(s.model_rules, s.firewall, s.firewall_rules); renderFirewallLog(s.firewall_log); },
-    nat:       s => { renderNAT(s.model_nat); renderConntrack(s.conntrack, s.thresholds && s.thresholds.allow_netops_write); },
+    kroutes:   s => { renderRoutes(s.routes); renderWatcher(s.watcher); },
+    // The raw state of the kernel, read-only; the object pages show what
+    // each object does.
+    diagnostics: s => { renderFirewall(s.model_rules, s.firewall, s.firewall_rules); renderNAT(s.model_nat); },
+    connections: s => renderConntrack(s.conntrack, s.thresholds && s.thresholds.allow_netops_write),
+    logs:      s => { renderFirewallLog(s.firewall_log); renderHostAudit(s.audit); },
     wireguard: s => { renderWireGuard(s.wireguard); renderIPsec(s.ipsec); },
     tcpdump:   s => renderTCPDump(s.tcpdump),
     alerts:    s => renderAlerts(s.anomalies),
-    health:    s => renderHealth(s.subsystems, s.audit, s.privsep),
+    health:    s => renderHealth(s.subsystems, s.privsep),
     settings:  s => { renderIPFIX(s.ipfix); renderLogExports(s.log_exports); },
   };
   function activePaneName() {
@@ -2504,6 +2514,8 @@
     renderFirewallPolicy(snap.firewall_policy);
     renderSettings(snap.thresholds);
     lastWG = snap.wireguard || [];
+    // The object pages read the newest snapshot for their live columns.
+    window.liveSnap = snap;
     renderActive();
     // The dashboard's attention strip and charts read every push.
     document.dispatchEvent(new CustomEvent('testudo:snapshot', { detail: snap }));

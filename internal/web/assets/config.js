@@ -105,11 +105,11 @@ const PANE = {
   dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services',
 };
 const LABEL = {
-  filter_rule: 'Rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Policy', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS', ips_rule_source: 'IPS rules', app_rule: 'Applications', xdp_filter: 'Early drop',
-  interface: 'Configuration', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
-  wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
-  user: 'Users', group: 'Groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
-  lb_service: 'Services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
+  filter_rule: 'Filter rules', zone: 'Zones', alias: 'Aliases', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop',
+  interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
+  wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
+  user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
+  lb_service: 'Load balancer services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
   dhcp_scope: 'DHCP', router_advert: 'Router advertisements', dns_resolver: 'DNS resolver', dns_record: 'DNS records', ntp_service: 'NTP', dhcp_relay: 'DHCP relay', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
 };
@@ -126,7 +126,7 @@ const ENFORCED = new Set(['filter_rule', 'zone', 'alias', 'firewall_policy', 'na
   'intel_source', 'ips_policy', 'ips_rule_source', 'app_rule', 'xdp_filter', 'user', 'group', 'role', 'oidc_provider', 'ldap_directory', 'radius_server', 'tacacs_server', 'saml_provider', 'radius_accounting', 'api_token', 'fabric', 'path_policy', 'site', 'cluster_node', 'ha_pair', 'rollout_policy', 'fence_device',
   'dhcp_scope', 'router_advert', 'dns_resolver', 'dns_record', 'ntp_service']);
 // Sections that open on the model instead of their live view.
-const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
+const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
   objects: 'aliases', ips: 'ips-policies', intel: 'intel-sources', svccat: 'service-catalog', certs: 'certificates', identity: 'users',
   guests: 'captive-portals', integrations: 'integrations-overview' };
 const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
@@ -139,7 +139,7 @@ function buildBars() {
     const f = S.byKind[kind];
     if (f && can(f, 'read')) (byPane[pane] ||= []).push(f);
   }
-  byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'History' }, { plural: 'audit', label: 'Audit log' }];
+  byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }, { plural: 'audit', label: 'Audit log' }];
   byPane.svccat = [{ plural: 'service-catalog', label: 'Built in' }];
   (byPane.integrations ||= []).unshift({ plural: 'integrations-overview', label: 'Overview' });
   (byPane.services ||= []).unshift({ plural: 'services-overview', label: 'Overview' }, { plural: 'dhcp-leases', label: 'Leases' });

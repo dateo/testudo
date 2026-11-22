@@ -7,6 +7,28 @@
 
 const ruleSamples = {}; // rule id -> recent packet counts, newest last
 
+// modeLine says how the firewall runs, in the rule table's header: the
+// default action, whether the kernel holds the model, and why not. It
+// follows the live snapshot while the table is on the page.
+function modeLine() {
+  const line = el('span', { class: 'rule-mode', role: 'status' });
+  const paint = p => {
+    if (!p) return fill(line, el('span', { class: 'dim', text: 'packet filter state unknown' }));
+    const bits = [];
+    if (!p.has_policy) bits.push(el('span', { class: 'warn', text: 'no firewall defaults in the model: nothing is filtered' }));
+    else bits.push(el('strong', { text: p.enforce ? 'default-deny' : 'default-accept' }));
+    bits.push(`${p.rule_count} rule${p.rule_count === 1 ? '' : 's'} loaded`);
+    bits.push(p.in_sync ? el('span', { text: 'kernel in sync' }) : el('span', { class: 'warn', text: 'kernel differs from the model; loading it again' }));
+    if (!p.writes_allowed) bits.push(el('span', { class: 'warn', text: 'kernel writes are off on this node' }));
+    if (p.error) bits.push(el('span', { class: 'err', text: p.error }));
+    fill(line, bits.flatMap((b, i) => i ? [' · ', b] : [b]));
+  };
+  paint(window.liveSnap?.firewall_policy);
+  const on = e => { if (!line.isConnected) return document.removeEventListener('testudo:snapshot', on); paint(e.detail.firewall_policy); };
+  document.addEventListener('testudo:snapshot', on);
+  return line;
+}
+
 async function ruleTable(form) {
   const main = $('#cfg-main');
   const g = gen;
@@ -218,7 +240,7 @@ async function ruleTable(form) {
   }
 
   fill(main,
-    el('header', {}, el('h2', { text: 'Rules' }),
+    el('header', {}, el('h2', { text: 'Filter rules' }), modeLine(),
       writable ? el('button', { type: 'button', class: 'primary', text: 'Create rule',
         // A rule made from here lands last of its direction; the table's
         // own buttons place one elsewhere.

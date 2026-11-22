@@ -52,6 +52,9 @@
       <symbol id="i-guest" viewBox="0 0 24 24"><path d="M2 8.5a16 16 0 0 1 20 0"/><path d="M5 12a11 11 0 0 1 14 0"/><circle cx="12" cy="17.5" r="2.5"/></symbol>
       <symbol id="i-cert" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><circle cx="12" cy="17" r="3"/><polyline points="10.5 19.5 10 22 12 21 14 22 13.5 19.5"/></symbol>
       <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0z"/><line x1="12" y1="18" x2="12" y2="22"/></symbol>
+      <symbol id="i-logs" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="4" y2="6"/><line x1="3" y1="12" x2="4" y2="12"/><line x1="3" y1="18" x2="4" y2="18"/></symbol>
+      <symbol id="i-conn" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><line x1="7.5" y1="12" x2="16.5" y2="12"/></symbol>
+      <symbol id="i-diag" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
       <symbol id="i-settings" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2"/></symbol>
     </defs>
   </svg>
@@ -75,66 +78,59 @@
         <div class="nav-group">
           <div class="nav-group-label">Monitor</div>
           <button data-tab="dashboard" class="tab active" aria-current="page"><svg class="nav-ico"><use href="#i-dash"/></svg> Dashboard</button>
-          <button data-tab="topology" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Topology</button>
-          <button data-tab="flows" class="tab"><svg class="nav-ico"><use href="#i-flows"/></svg> Flows</button>
+          <button data-tab="logs" class="tab"><svg class="nav-ico"><use href="#i-logs"/></svg> Logs</button>
+          <button data-tab="connections" class="tab"><svg class="nav-ico"><use href="#i-conn"/></svg> Connections</button>
           <button data-tab="devices" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Devices</button>
+          <button data-tab="flows" class="tab"><svg class="nav-ico"><use href="#i-flows"/></svg> Flows</button>
           <button data-tab="talkers" class="tab"><svg class="nav-ico"><use href="#i-talkers"/></svg> Talkers</button>
           <button data-tab="alerts" class="tab"><svg class="nav-ico"><use href="#i-alerts"/></svg> Alerts</button>
-          <button data-tab="history" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> History</button>
-          <button data-tab="health" class="tab"><svg class="nav-ico"><use href="#i-health"/></svg> Health</button>
+          <button data-tab="topology" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Topology</button>
+          <button data-tab="kroutes" class="tab"><svg class="nav-ico"><use href="#i-routes"/></svg> Routes</button>
+          <button data-tab="neighbours" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Neighbours</button>
           <button data-tab="probes" class="tab"><svg class="nav-ico"><use href="#i-probes"/></svg> Probes</button>
-          <button data-tab="tcpdump" class="tab"><svg class="nav-ico"><use href="#i-tcpdump"/></svg> TCPDump</button>
+          <button data-tab="tcpdump" class="tab"><svg class="nav-ico"><use href="#i-tcpdump"/></svg> Captures</button>
+          <button data-tab="history" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> Replay</button>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Policy &amp; objects</div>
+          <div class="nav-group-label">Policy</div>
           <button data-tab="firewall" class="tab"><svg class="nav-ico"><use href="#i-firewall"/></svg> Firewall</button>
           <button data-tab="nat" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> NAT</button>
-          <button data-tab="objects" class="tab"><svg class="nav-ico"><use href="#i-objects"/></svg> Objects</button>
-          <button data-tab="ips" class="tab"><svg class="nav-ico"><use href="#i-ips"/></svg> IPS &amp; early drop</button>
+          <button data-tab="access" class="tab"><svg class="nav-ico"><use href="#i-access"/></svg> Access</button>
+          <button data-tab="ips" class="tab"><svg class="nav-ico"><use href="#i-ips"/></svg> Threat protection</button>
+          <button data-tab="guests" class="tab"><svg class="nav-ico"><use href="#i-guest"/></svg> Guest access</button>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Threat intel &amp; services</div>
-          <button data-tab="intel" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Intelligence</button>
+          <div class="nav-group-label">Objects</div>
+          <button data-tab="objects" class="tab"><svg class="nav-ico"><use href="#i-objects"/></svg> Aliases</button>
           <button data-tab="svccat" class="tab"><svg class="nav-ico"><use href="#i-catalog"/></svg> Service catalogue</button>
+          <button data-tab="intel" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Intelligence</button>
         </div>
 
         <div class="nav-group">
           <div class="nav-group-label">Network</div>
           <button data-tab="ifaces" class="tab"><svg class="nav-ico"><use href="#i-ifaces"/></svg> Interfaces</button>
           <button data-tab="routes" class="tab"><svg class="nav-ico"><use href="#i-routes"/></svg> Routing</button>
-          <button data-tab="services" class="tab"><svg class="nav-ico"><use href="#i-ifaces"/></svg> DHCP &amp; DNS</button>
-          <button data-tab="wifi" class="tab"><svg class="nav-ico"><use href="#i-wifi"/></svg> WiFi</button>
-        </div>
-
-        <div class="nav-group">
-          <div class="nav-group-label">VPN &amp; fabric</div>
-          <button data-tab="wireguard" class="tab"><svg class="nav-ico"><use href="#i-wireguard"/></svg> VPN &amp; fabric</button>
-        </div>
-
-        <div class="nav-group">
-          <div class="nav-group-label">Load balancing &amp; ingress</div>
+          <button data-tab="services" class="tab"><svg class="nav-ico"><use href="#i-ifaces"/></svg> Network services</button>
+          <button data-tab="wifi" class="tab"><svg class="nav-ico"><use href="#i-wifi"/></svg> Wireless</button>
+          <button data-tab="wireguard" class="tab"><svg class="nav-ico"><use href="#i-wireguard"/></svg> VPN</button>
           <button data-tab="lb" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> Load balancer</button>
           <button data-tab="certs" class="tab"><svg class="nav-ico"><use href="#i-cert"/></svg> Certificates</button>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Identity &amp; access</div>
+          <div class="nav-group-label">Identity</div>
           <button data-tab="identity" class="tab"><svg class="nav-ico"><use href="#i-identity"/></svg> Users &amp; sign-in</button>
-          <button data-tab="access" class="tab"><svg class="nav-ico"><use href="#i-access"/></svg> Access</button>
-          <button data-tab="guests" class="tab"><svg class="nav-ico"><use href="#i-guest"/></svg> Guests</button>
-        </div>
-
-        <div class="nav-group">
-          <div class="nav-group-label">Integrations</div>
-          <button data-tab="integrations" class="tab"><svg class="nav-ico"><use href="#i-plug"/></svg> Integrations</button>
         </div>
 
         <div class="nav-group">
           <div class="nav-group-label">System</div>
-          <button data-tab="cluster" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Cluster &amp; HA</button>
+          <button data-tab="health" class="tab"><svg class="nav-ico"><use href="#i-health"/></svg> Health</button>
           <button data-tab="changes" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> Changes</button>
+          <button data-tab="cluster" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Cluster &amp; HA</button>
+          <button data-tab="integrations" class="tab"><svg class="nav-ico"><use href="#i-plug"/></svg> Integrations</button>
+          <button data-tab="diagnostics" class="tab"><svg class="nav-ico"><use href="#i-diag"/></svg> Diagnostics</button>
           <button data-tab="settings" class="tab"><svg class="nav-ico"><use href="#i-settings"/></svg> Settings</button>
         </div>
       </nav>
@@ -322,20 +318,6 @@
           </table>
         </div>
       </div>
-      <div class="card">
-        <h2>Neighbours (ARP / NDP)</h2>
-        <p class="muted">
-          The kernel neighbour table for both address families, with resolution state.
-          Duplicate IPs (one address answered by two MACs) are flagged - a hard local-network fault.
-        </p>
-        <div id="neigh-conflicts" class="banner" style="display:none"></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>IP</th><th>MAC</th><th>Dev</th><th>Family</th><th>State</th></tr></thead>
-            <tbody id="neigh-body"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- INTERFACES ---------------------------------------------------- -->
@@ -368,88 +350,14 @@
 
     <!-- ROUTES -------------------------------------------------------- -->
     <section data-pane="routes" class="pane" role="tabpanel" aria-label="Routes">
-      <div class="card">
-        <h2>Kernel routes <span id="routes-watcher" class="watch-badge"></span></h2>
-        <p class="muted">The routing table as the kernel holds it. Static routes are objects of the model, under Static routes and Gateways above; the routing daemon installs them.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Family</th><th>Dst</th><th>Gateway</th><th>Iface</th><th>Proto</th><th>Metric</th></tr></thead>
-            <tbody id="routes-body"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- FIREWALL ------------------------------------------------------ -->
     <section data-pane="firewall" class="pane" role="tabpanel" aria-label="Firewall">
-      <div class="card" id="fw-policy-card">
-        <h2>Policy <span class="muted"><span id="fw-policy-mode">—</span></span></h2>
-        <p class="muted" id="fw-policy-summary">loading…</p>
-        <p class="muted">The model's rules on this node with what each has matched, and whether the kernel holds exactly the model's rules (they are loaded again when it does not). Change them under <a href="#/filter-rules">Rules</a>, <a href="#/firewall-policies">Policy</a> and <a href="#/nat-rules">NAT rules</a>; access grants and the services' openings come from their own objects.</p>
-      </div>
-      <div class="card">
-        <h2>Logged packets <span class="muted">from rules that log and the policy's drop logging, newest first</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Time</th><th>Rule</th><th>Action</th><th>In</th><th>Out</th><th>Source</th><th>Destination</th><th>Proto</th></tr></thead>
-            <tbody id="fw-log-body"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Rules <span class="muted">as loaded, read-only here</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Rule</th><th>Direction</th><th>Action</th><th>Match</th><th>Owner</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
-            <tbody id="fw-rules-body"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Per-rule counters <span class="muted">drops and rejects with the most hits first</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Chain</th><th>Handle</th><th>Match</th><th>Verdict</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
-            <tbody id="fw-rules-counter-body"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h2>System nftables <span class="muted">(read-only)</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Family</th><th>Table</th><th>Chain</th><th>Hook</th><th>Type</th><th>Rules</th></tr></thead>
-            <tbody id="fw-system-body"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- NAT ----------------------------------------------------------- -->
     <section data-pane="nat" class="pane" role="tabpanel" aria-label="NAT">
-      <div class="card">
-        <h2>NAT rules <span class="muted">as loaded, read-only here</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Rule</th><th>Type</th><th>Match</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
-            <tbody id="nat-body"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Conntrack - live flows</h2>
-        <p class="muted">
-          The kernel connection-tracking table. The reply tuple differs from the original once
-          NAT rewrites it. <b>Flush</b> kills a stuck or translated flow (needs netops writes).
-        </p>
-        <div id="conntrack-util" class="row"></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Proto</th><th>Original</th><th>Reply (NAT)</th><th>State</th><th>Bytes</th><th>Timeout</th><th>Action</th></tr></thead>
-            <tbody id="conntrack-body"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- WIREGUARD ----------------------------------------------------- -->
@@ -630,15 +538,6 @@
           </table>
         </div>
       </div>
-      <div class="card">
-        <h2>Audit log <span class="muted">privileged changes to the host</span></h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Time</th><th>Op</th><th>Actor</th><th>UID</th><th>Result</th></tr></thead>
-            <tbody id="audit-body"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- SETTINGS ------------------------------------------------------ -->
@@ -701,12 +600,134 @@
         </div>
       </div>
 
-      <div class="card">
+    </section>
+
+    <!-- LOGS ---------------------------------------------------------- -->
+    <section data-pane="logs" class="pane" role="tabpanel" aria-label="Logs">
+      <div class="cfg-bar logs-cats" role="tablist" aria-label="Log category">
+        <button type="button" role="tab" data-cat="traffic">Traffic</button>
+        <button type="button" role="tab" data-cat="access">Authentication &amp; access</button>
+        <button type="button" role="tab" data-cat="audit">Configuration &amp; audit</button>
+      </div>
+      <div class="card" data-logcat="traffic">
+        <h2>Logged packets <span class="muted">from rules that log and the policy's drop logging, newest first</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Rule</th><th>Action</th><th>In</th><th>Out</th><th>Source</th><th>Destination</th><th>Proto</th></tr></thead>
+            <tbody id="fw-log-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" data-logcat="access">
         <h2>Access log <span class="muted">hash-chained per member: <span id="pam-chain">—</span></span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Member</th><th>Actor</th><th>Action</th><th>Grant</th><th>Detail</th></tr></thead>
             <tbody id="pam-events-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" data-logcat="audit">
+        <h2>Audit log <span class="muted">privileged changes to the host</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Op</th><th>Actor</th><th>UID</th><th>Result</th></tr></thead>
+            <tbody id="audit-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONNECTIONS --------------------------------------------------- -->
+    <section data-pane="connections" class="pane" role="tabpanel" aria-label="Connections">
+      <div class="card">
+        <h2>Connection table</h2>
+        <p class="muted">
+          Every connection the kernel tracks. The reply differs from the original once NAT rewrites
+          it. <b>Flush</b> ends a stuck or translated connection (needs kernel writes on this node).
+        </p>
+        <div id="conntrack-util" class="row"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Proto</th><th>Original</th><th>Reply (NAT)</th><th>State</th><th>Bytes</th><th>Timeout</th><th>Action</th></tr></thead>
+            <tbody id="conntrack-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROUTES (the kernel's table) ----------------------------------- -->
+    <section data-pane="kroutes" class="pane" role="tabpanel" aria-label="Routes">
+      <div class="card">
+        <h2>Kernel routes <span id="routes-watcher" class="watch-badge"></span></h2>
+        <p class="muted">The routing table as the kernel holds it. Static routes, gateways and BGP are objects of the model, under <a href="#/routes">Routing</a>; the routing daemon installs them.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Family</th><th>Dst</th><th>Gateway</th><th>Iface</th><th>Proto</th><th>Metric</th></tr></thead>
+            <tbody id="routes-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEIGHBOURS ---------------------------------------------------- -->
+    <section data-pane="neighbours" class="pane" role="tabpanel" aria-label="Neighbours">
+      <div class="card">
+        <h2>Neighbours (ARP / NDP)</h2>
+        <p class="muted">
+          The kernel neighbour table for both address families, with resolution state.
+          Duplicate IPs (one address answered by two MACs) are flagged - a hard local-network fault.
+        </p>
+        <div id="neigh-conflicts" class="banner" style="display:none"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>IP</th><th>MAC</th><th>Dev</th><th>Family</th><th>State</th></tr></thead>
+            <tbody id="neigh-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAGNOSTICS: the raw state of the kernel, read-only ------------ -->
+    <section data-pane="diagnostics" class="pane" role="tabpanel" aria-label="Diagnostics">
+      <div class="card" id="fw-policy-card">
+        <h2>Packet filter <span class="muted"><span id="fw-policy-mode">—</span></span></h2>
+        <p class="muted" id="fw-policy-summary">loading…</p>
+        <p class="muted">What the kernel holds, as it holds it: every rule of the table <code>inet testudo</code> with its counter, and the tables of other programs. Read-only; rules are changed under <a href="#/filter-rules">Firewall</a> and <a href="#/nat-rules">NAT</a>, access grants and the services' openings by their own objects.</p>
+      </div>
+      <div class="card">
+        <h2>Rules <span class="muted">as loaded, read-only here</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rule</th><th>Direction</th><th>Action</th><th>Match</th><th>Owner</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
+            <tbody id="fw-rules-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Per-rule counters <span class="muted">drops and rejects with the most hits first</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Chain</th><th>Handle</th><th>Match</th><th>Verdict</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
+            <tbody id="fw-rules-counter-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>NAT rules <span class="muted">as loaded, read-only here</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rule</th><th>Type</th><th>Match</th><th>Pkts</th><th>Bytes</th><th></th></tr></thead>
+            <tbody id="nat-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>System nftables <span class="muted">(read-only)</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Family</th><th>Table</th><th>Chain</th><th>Hook</th><th>Type</th><th>Rules</th></tr></thead>
+            <tbody id="fw-system-body"></tbody>
           </table>
         </div>
       </div>
@@ -818,5 +839,6 @@
   <script src="/static/wizards.js" defer></script>
   <script src="/static/dashboard.js" defer></script>
   <script src="/static/charts.js" defer></script>
+  <script src="/static/logs.js" defer></script>
 </body>
 </html>

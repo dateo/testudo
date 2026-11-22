@@ -55,7 +55,7 @@ for (const theme of ['light', 'dark']) {
   await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
   // Navigation by task.
   const groups = await page.$$eval('.nav-group-label', g => g.map(x => x.textContent));
-  check(groups.length === 9 && groups[0] === 'Monitor', `${theme}: nine groups of navigation`);
+  check(groups.join('|') === 'Monitor|Policy|Objects|Network|Identity|System', `${theme}: six groups of navigation, Monitor first`);
   await page.screenshot({ path: `${shots}/dashboard-${theme}.png` });
   // Search.
   await page.keyboard.press('Control+k');
