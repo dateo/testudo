@@ -132,6 +132,12 @@ const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes',
 const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
+// LIVE_TAB names the live view a section keeps as a tab; NO_TAB are kinds
+// whose list is that live view (grants are made by requests, and the
+// Grants view acts on them).
+const LIVE_TAB = { access: 'Grants', settings: 'This node' };
+const NO_TAB = new Set(['access_grant']);
+
 // buildBars gives every section its row of tabs.
 function buildBars() {
   const byPane = {};
@@ -140,18 +146,21 @@ function buildBars() {
     if (f && can(f, 'read')) (byPane[pane] ||= []).push(f);
   }
   byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }, { plural: 'audit', label: 'Audit log' }];
-  byPane.svccat = [{ plural: 'service-catalog', label: 'Built in' }];
-  (byPane.integrations ||= []).unshift({ plural: 'integrations-overview', label: 'Overview' });
-  (byPane.services ||= []).unshift({ plural: 'services-overview', label: 'Overview' }, { plural: 'dhcp-leases', label: 'Leases' });
-  (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Overview' }, { plural: 'site-flows', label: 'Flows across sites' });
+  byPane.svccat = [{ plural: 'service-catalog', label: 'Built-in services' }];
+  (byPane.integrations ||= []).unshift({ plural: 'integrations-overview', label: 'All integrations' });
+  (byPane.services ||= []).unshift({ plural: 'services-overview', label: 'Service status' }, { plural: 'dhcp-leases', label: 'Leases' });
+  (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
   for (const [pane, forms] of Object.entries(byPane)) {
     const host = paneEl(pane);
     if (!host || host.querySelector('.cfg-bar')) continue;
-    const live = host.children.length > 0;  // the section has a live view of its own
-    const bar = el('div', { class: 'cfg-bar', role: 'tablist' },
-      forms.map(f => el('button', { type: 'button', 'data-seg': f.plural, text: f.label || LABEL[f.kind] || f.title,
+    // A section's own live view is a tab only where it holds something no
+    // object page shows: the grants with their actions, this node's switch.
+    const live = host.children.length > 0 && LIVE_TAB[pane];
+    const liveBtn = live ? el('button', { type: 'button', 'data-seg': '', text: LIVE_TAB[pane], onclick: () => showLive(pane) }) : null;
+    const bar = el('div', { class: 'cfg-bar', role: 'tablist' }, pane === 'access' ? liveBtn : null,
+      forms.filter(f => !NO_TAB.has(f.kind)).map(f => el('button', { type: 'button', 'data-seg': f.plural, text: f.label || LABEL[f.kind] || f.title,
         onclick: () => { location.hash = '#/' + f.plural; } })),
-      live ? el('button', { type: 'button', 'data-seg': '', text: 'Running state', onclick: () => showLive(pane) }) : null);
+      pane === 'access' ? null : liveBtn);
     host.prepend(bar);
     markBar(pane, live && !OPENS_ON[pane] ? '' : null);
   }
@@ -375,6 +384,11 @@ const SNAP_LIVE = {
       { key: 'rx', label: 'In', type: 'bytes', value: o => ipsecOf(o)?.bytes_in },
       { key: 'tx', label: 'Out', type: 'bytes', value: o => ipsecOf(o)?.bytes_out },
     ],
+  },
+  log_export: {
+    title: 'Sending', live: o => { const x = (snapNow().log_exports || []).find(e => e.name === o.name); if (!o.enabled) return 'disabled'; if (!x) return 'not started';
+      return `${x.connected ? 'connected' : 'not connected'} · ${Number(x.sent || 0).toLocaleString()} sent${x.dropped ? ' · ' + Number(x.dropped).toLocaleString() + ' dropped' : ''}${x.last_error ? ' · ' + x.last_error : ''}`; },
+    bad: o => { const x = (snapNow().log_exports || []).find(e => e.name === o.name); return o.enabled && (!x?.connected || !!x?.dropped); },
   },
   route: {
     title: 'In the kernel', live: o => { if (!o.enabled) return 'disabled'; const r = kernelRoute(o); return r ? `installed${r.gateway ? ' via ' + r.gateway : ''}${r.iface ? ' on ' + r.iface : ''}` : 'not in the main table'; },

@@ -1620,21 +1620,6 @@
   }
 
 
-  function renderLogExports(rows) {
-    liveTable('logx-body', {
-      id: 'log-exports', rowKey: x => x.name, sort: [{ id: 'connected', desc: true }, { id: 'name', desc: false }],
-      empty: { text: 'No log export. Set one up under Log export.' },
-      columns: [
-        { key: 'name', label: 'Export', type: 'exact' },
-        { key: 'address', label: 'Collector', type: 'address', copy: true },
-        { key: 'connected', label: 'State', type: 'exact', value: x => x.connected ? 'connected' : 'not connected',
-          cell: x => stateCell(x.connected ? 'connected' : 'not connected', x.connected ? 'on' : 'warn') },
-        { key: 'sent', label: 'Sent', type: 'number', text: x => Number(x.sent || 0).toLocaleString() },
-        { key: 'dropped', label: 'Dropped', type: 'number', text: x => Number(x.dropped || 0).toLocaleString() },
-        { key: 'last_error', label: 'Last error', truncate: 80 },
-      ],
-    })?.set(rows || []);
-  }
 
   // Logged packets, newest first; each names the rule that logged it.
   function renderFirewallLog(rows) {
@@ -1778,7 +1763,7 @@
     liveTable('pam-grants-body', {
       id: 'grants', rowKey: g => g.id, sort: [{ id: 'state', desc: false }, { id: 'id', desc: true }], facets: ['state', 'user'],
       rowClass: g => g.break_glass ? 'bad' : '',
-      empty: { text: 'No grants yet. Request access above.' },
+      empty: { text: 'No grants yet. Request access above; a policy under Access policies says who may.' },
       columns: [
         { key: 'id', label: 'Grant', type: 'exact', mono: true, text: g => g.id.replace('grant-', '') + (g.break_glass ? ' break-glass' : '') + (g.ticket ? ' ' + g.ticket : '') },
         { key: 'user', label: 'User', type: 'exact' },
@@ -1792,33 +1777,6 @@
         { key: 'do', label: '', value: () => '', filter: false, cell: grantActions },
       ],
     })?.set(ov.grants || []);
-
-    liveTable('pam-res-body', {
-      id: 'access-resources', rowKey: r => r.name, sort: [{ id: 'name', desc: false }], facets: ['kind'],
-      empty: { text: 'No resources yet. Add them under Access, Resources.' },
-      columns: [
-        { key: 'name', label: 'Resource', type: 'exact' },
-        { key: 'kind', label: 'Kind', type: 'exact' },
-        { key: 'cidr', label: 'Address', type: 'address', aliases: ['addr'], copy: true },
-        { key: 'port', label: 'Port', type: 'port', value: r => r.port_lo ? String(r.port_lo) + (r.port_hi ? '-' + r.port_hi : '') : '',
-          text: r => r.port_lo ? (r.proto + '/' + r.port_lo + (r.port_hi ? '-' + r.port_hi : '')) : (r.proto || 'any') },
-        { key: 'login', label: 'Login', type: 'exact' },
-        { key: 'broker_ref', label: 'Broker', type: 'exact' },
-      ],
-    })?.set(ov.resources || []);
-
-    liveTable('pam-pol-body', {
-      id: 'access-policies', rowKey: p => p.name, sort: [{ id: 'name', desc: false }],
-      empty: { text: 'No policy to ask under yet. Add one under Access, Policies.' },
-      columns: [
-        { key: 'name', label: 'Policy', type: 'exact' },
-        { key: 'subject', label: 'Who may ask', type: 'exact', mono: true },
-        { key: 'resource', label: 'Resource', type: 'exact', value: p => (resById[p.resource_id] || {}).name || p.resource_id },
-        { key: 'ttl', label: 'At most', type: 'number', value: p => Math.round(p.max_ttl_sec / 60), text: p => Math.round(p.max_ttl_sec / 60) + ' min' },
-        { key: 'approval', label: 'Approval', type: 'exact', value: p => p.requires_approval ? 'required' : 'automatic' },
-        { key: 'mfa', label: 'MFA', type: 'exact', value: p => p.requires_mfa ? 'required' : 'no' },
-      ],
-    })?.set(ov.policies || []);
 
     const chain = document.getElementById('pam-chain');
     if (chain) {
@@ -2311,7 +2269,7 @@
     tcpdump:   s => renderTCPDump(s.tcpdump),
     alerts:    s => renderAlerts(s.anomalies),
     health:    s => renderHealth(s.subsystems, s.privsep),
-    settings:  s => { renderIPFIX(s.ipfix); renderLogExports(s.log_exports); },
+    settings:  s => renderIPFIX(s.ipfix),
   };
   function activePaneName() {
     const p = document.querySelector('.pane.active');

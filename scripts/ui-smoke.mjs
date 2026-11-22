@@ -56,6 +56,16 @@ for (const theme of ['light', 'dark']) {
   // Navigation by task.
   const groups = await page.$$eval('.nav-group-label', g => g.map(x => x.textContent));
   check(groups.join('|') === 'Monitor|Policy|Objects|Network|Identity|System', `${theme}: six groups of navigation, Monitor first`);
+  // One place per thing: no tab mirrors its section as "Running state", and
+  // no two pages or tabs carry the same name.
+  // (A section's first tab may carry the section's own name.)
+  const names = await page.evaluate(() => [
+    ...[...document.querySelectorAll('.sidebar-nav .tab')].map(b => [b.dataset.tab, b.textContent.trim()]),
+    ...[...document.querySelectorAll('.pane .cfg-bar button')].map(b => [b.closest('.pane').dataset.pane, b.textContent.trim()])]);
+  const where = {};
+  for (const [section, name] of names) (where[name] ||= new Set()).add(section);
+  const twice = Object.entries(where).filter(([, w]) => w.size > 1).map(([n]) => n);
+  check(!where['Running state'] && !twice.length, `${theme}: every page and tab has a name of its own ${JSON.stringify(twice)}`);
   await page.screenshot({ path: `${shots}/dashboard-${theme}.png` });
   // Search.
   await page.keyboard.press('Control+k');
