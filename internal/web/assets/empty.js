@@ -61,6 +61,8 @@
     'replay.sessions': ['running', 'No sessions recorded yet', 'A session is recorded while Testudo runs.'],
     'replay.anomalies': ['running', 'No anomalies in this session', 'Nothing crossed a threshold while it was recorded.'],
     'replay.snapshots': ['running', 'No snapshots in this session', 'Snapshots are taken when an incident starts.'],
+    // Activity
+    'activity.none': ['running', 'Nothing running', 'Scans, imports and other long tasks show here while they run, and for a day after.'],
     // Objects
     'objects.list': ['first', 'No {kind} yet', '{help}', { label: 'Create {one}' }],
     'objects.history': ['running', 'No recorded changes', 'Every change to this object is listed here.'],

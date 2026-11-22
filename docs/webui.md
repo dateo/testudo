@@ -196,6 +196,16 @@ object lists, live views, history, logs, leases, peers.
   long values cut in the middle with the whole on hover, times as "4 min
   ago" with the absolute time and zone on hover.
 
+## Activity centre
+
+The header's activity button holds the node's long tasks (`activity.js`,
+[ADR 0012](adr/0012-discovery-jobs.md)): a ring while one runs, a dot
+when one ended that the user has not looked at. The tray lists running
+jobs with their step, progress, time and Stop, then the day's finished
+ones with their result and a link to it. A job the user started that
+ends while they are elsewhere in the console says so in a toast (with
+Review), or in an error notice when it failed.
+
 ## Empty states
 
 An empty page or table is one component (`empty.js`): an icon, a title,
@@ -254,6 +264,7 @@ state of its own):
 | `replay.sessions` | running | No sessions recorded yet | A session is recorded while Testudo runs. |  |
 | `replay.anomalies` | running | No anomalies in this session | Nothing crossed a threshold while it was recorded. |  |
 | `replay.snapshots` | running | No snapshots in this session | Snapshots are taken when an incident starts. |  |
+| `activity.none` | running | Nothing running | Scans, imports and other long tasks show here while they run, and for a day after. |  |
 | `objects.list` | first | No {kind} yet | {help} | Create {one} |
 | `objects.history` | running | No recorded changes | Every change to this object is listed here. |  |
 | `objects.unused` | first | Nothing uses it yet | Pick it in a source or server first; then it can be tried. |  |

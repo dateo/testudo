@@ -43,6 +43,7 @@
       <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></symbol>
       <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="18" cy="7" r="2"/></symbol>
       <symbol id="i-density" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="10" x2="20" y2="10"/><line x1="4" y1="14" x2="20" y2="14"/><line x1="4" y1="18" x2="20" y2="18"/></symbol>
       <symbol id="i-objects" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
       <symbol id="i-ips" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></symbol>
@@ -157,6 +158,7 @@
         <div class="topbar-spacer"></div>
         <button type="button" class="ctx-search" id="ctx-search" aria-label="Search (Ctrl K)"><svg class="nav-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="ctx-search-label">Search</span><kbd>Ctrl K</kbd></button>
         <button type="button" class="ctx-wizards" id="ctx-wizards">Wizards</button>
+        <button type="button" class="ctx-btn ctx-activity" id="ctx-activity" aria-label="Activity"><svg aria-hidden="true"><use href="#i-activity"/></svg></button>
         <button type="button" class="ctx-btn" id="ctx-density" aria-label="Switch density"><svg aria-hidden="true"><use href="#i-density"/></svg></button>
         <button type="button" class="ctx-btn" id="ctx-theme" aria-label="Switch theme"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
         <div class="topbar-meta">
@@ -779,6 +781,7 @@
   <script src="/static/sheet.js" defer></script>
   <script src="/static/feedback.js" defer></script>
   <script src="/static/empty.js" defer></script>
+  <script src="/static/activity.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/config.js" defer></script>
   <script src="/static/rules.js" defer></script>

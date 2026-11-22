@@ -1,8 +1,10 @@
 // How the console answers (docs/webui-concept-4.md §3): one place for
 // toasts, error notices, dialogs, banners, skeletons and busy buttons.
 //
-//   Feedback.ok(text, {undo})      a success or a note; 5 s, held while
-//                                  hovered or focused; Undo when given
+//   Feedback.ok(text, {undo, action})
+//                                  a success or a note; 5 s, held while
+//                                  hovered or focused; Undo and one
+//                                  action ({label, run}) when given
 //   Feedback.error(text, {details, retry})
 //                                  stays until dismissed; Copy details
 //   Feedback.confirm({...})        a modal question; resolves true or false
@@ -54,6 +56,12 @@
       u.type = 'button';
       u.onclick = async () => { clearTimeout(timer); u.disabled = true; try { await opts.undo(); } finally { go(); } };
       t.append(u);
+    }
+    if (opts.action) {
+      const a = mk('button', 'fb-act', opts.action.label);
+      a.type = 'button';
+      a.onclick = () => { go(); opts.action.run(); };
+      t.append(a);
     }
     t.addEventListener('mouseenter', () => clearTimeout(timer));
     t.addEventListener('mouseleave', arm);

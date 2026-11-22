@@ -397,4 +397,39 @@ button.fb-empty-act:hover { border-color: var(--accent); }
 button.fb-done { box-shadow: inset 0 -2px 0 var(--accent); }
 @keyframes fb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes fb-again { 50% { transform: translateX(-4px); } }
-@media (prefers-reduced-motion: reduce) { .fb-toast, .fb-error, .fb-error.fb-again { animation: none; } }
+/* Activity centre (activity.js): the header button and its tray. */
+.ctx-activity { position: relative; }
+.ctx-activity.act-running::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--accent); border-right-color: transparent;
+  border-radius: 50%; animation: act-spin 1s linear infinite; }
+.ctx-activity.act-fresh::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.act-panel { position: fixed; top: calc(var(--topbar-h) + 4px); right: var(--sp-4); width: min(420px, calc(100vw - 2 * var(--sp-4)));
+  max-height: min(70vh, 640px); overflow: auto; z-index: 65; background: var(--bg-elevated); border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm); box-shadow: var(--shadow-pop); }
+.act-panel[hidden] { display: none; }
+.act-panel-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg-elevated); }
+.act-panel-head h2 { margin: 0; font: 600 var(--fs-md) var(--font-cond); }
+.act-panel .fb-close { color: var(--fg-dim); }
+.act-list { list-style: none; margin: 0; padding: 0 var(--sp-3); }
+.act-list > .fb-empty { padding: var(--sp-3) 0; }
+.act-item { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); display: grid; gap: 4px; }
+.act-item:last-child { border-bottom: 0; }
+.act-head { display: flex; gap: var(--sp-2); align-items: baseline; justify-content: space-between; }
+.act-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.act-state { flex: none; font-size: var(--fs-xs); color: var(--fg-dim); }
+.act-failed .act-state, .act-error { color: var(--accent-red); }
+.act-done .act-state { color: var(--accent); }
+.act-meta, .act-step { font-size: var(--fs-xs); color: var(--fg-dim); }
+.act-row { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; font-size: var(--fs-sm); }
+.act-link { color: var(--accent-blue); flex: none; }
+.act-bar { height: 4px; background: var(--bg-sunken); border-radius: 2px; overflow: hidden; }
+.act-bar span { display: block; height: 100%; background: var(--accent); transition: width 200ms var(--ease); }
+.act-bar-any span { width: 30%; animation: act-slide 1.4s var(--ease) infinite; }
+.act-stop { color: var(--fg); }
+@keyframes act-spin { to { transform: rotate(360deg); } }
+@keyframes act-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+@media (prefers-reduced-motion: reduce) {
+  .fb-toast, .fb-error, .fb-error.fb-again { animation: none; }
+  .ctx-activity.act-running::after { animation: none; border-right-color: var(--accent); }
+  .act-bar-any span { animation: none; width: 100%; opacity: .5; }
+}
