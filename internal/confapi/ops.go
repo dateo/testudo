@@ -272,10 +272,38 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	recs, err := s.Store.History(before, limit)
-	if err != nil {
-		s.writeErr(w, err)
-		return
+	// With kind and id, only the records that changed that object, paged
+	// back through the log until limit of them are found.
+	kind, objID := r.URL.Query().Get("kind"), r.URL.Query().Get("id")
+	var recs []confstore.Record
+	for {
+		page, err := s.Store.History(before, 200)
+		if err != nil {
+			s.writeErr(w, err)
+			return
+		}
+		if kind == "" || objID == "" {
+			recs = page
+			if len(recs) > limit {
+				recs = recs[:limit]
+			}
+			break
+		}
+		for _, rec := range page {
+			for _, c := range rec.Changes {
+				if string(c.Kind) == kind && c.ID == objID {
+					recs = append(recs, rec)
+					break
+				}
+			}
+		}
+		if len(recs) >= limit || len(page) < 200 {
+			break
+		}
+		before = page[len(page)-1].Index
+	}
+	if len(recs) > limit {
+		recs = recs[:limit]
 	}
 	id := who(r)
 	out := make([]confstore.Record, 0, len(recs))

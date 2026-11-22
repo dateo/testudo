@@ -47,3 +47,34 @@ func TestReferencesLookupAndCatalog(t *testing.T) {
 		t.Errorf("catalog: %d %s", res.status, res.body[:min(len(res.body), 200)])
 	}
 }
+
+// TestObjectHistory: the history of one object is the records that changed
+// it, newest first.
+func TestObjectHistory(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	a := &model.Alias{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000001", Name: "a"}, Type: "host", Entries: []string{"10.0.0.1"}}
+	b := &model.Alias{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000002", Name: "b"}, Type: "host", Entries: []string{"10.0.0.2"}}
+	for _, e := range []model.Entity{a, b} {
+		if _, err := r.store.Create(ctx, "test", e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cur, _ := r.store.Current().Get(model.KindAlias, a.ID)
+	upd := *cur.(*model.Alias)
+	upd.Entries = []string{"10.0.0.9"}
+	if _, err := r.store.Update(ctx, "test", &upd, upd.Version); err != nil {
+		t.Fatal(err)
+	}
+	res := r.do("viewer", "GET", "/api/v1/history?kind=alias&id="+a.ID, nil)
+	var recs []map[string]any
+	json.Unmarshal(res.body, &recs)
+	if res.status != 200 || len(recs) != 2 || recs[0]["index"].(float64) < recs[1]["index"].(float64) {
+		t.Errorf("history of a: %d %s", res.status, res.body)
+	}
+	res = r.do("viewer", "GET", "/api/v1/history?limit=10", nil)
+	json.Unmarshal(res.body, &recs)
+	if len(recs) != 3 {
+		t.Errorf("whole history: %d records", len(recs))
+	}
+}
