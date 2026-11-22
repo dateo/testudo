@@ -8,6 +8,7 @@ package policylookup
 import (
 	"fmt"
 	"net/netip"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -167,7 +168,7 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		if !r.Enabled || r.Direction != q.Direction {
 			continue
 		}
-		if len(r.States) > 0 && !contains(r.States, "new") {
+		if len(r.States) > 0 && !slices.Contains(r.States, "new") {
 			continue // the lookup is about new connections
 		}
 		var ifs []string
@@ -277,15 +278,6 @@ func rank(sc model.Scope) int {
 		return 1
 	}
 	return 0
-}
-
-func contains(list []string, v string) bool {
-	for _, x := range list {
-		if x == v {
-			return true
-		}
-	}
-	return false
 }
 
 func protoOK(rule, q string) bool {
