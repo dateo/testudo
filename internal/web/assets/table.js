@@ -462,6 +462,7 @@ function dataTable(o) {
     saveURL();
     savePrefs();
     recompute(true);
+    o.onTerms?.(TQ.format(allTerms()));
   }
   // Typing filters at once; a complete field:value term becomes a chip
   // with Enter or a space; Backspace in the empty field takes the last one.
@@ -473,7 +474,7 @@ function dataTable(o) {
       if (t.length && t.every(x => x.field)) { input.value = ''; st.text = ''; for (const x of t) addTerm(x); return; }
     }
     clearTimeout(typing);
-    typing = setTimeout(() => { st.text = input.value; saveURL(); recompute(true); }, 120);
+    typing = setTimeout(() => { st.text = input.value; saveURL(); recompute(true); o.onTerms?.(TQ.format(allTerms())); }, 120);
   });
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
@@ -684,12 +685,14 @@ function dataTable(o) {
   const last = new Map();
   function stateRow(span) {
     const td = mk('td', { colspan: span, class: 'dt-state' });
-    if (!st.loaded) td.append(...Array.from({ length: 5 }, () => mk('span', { class: 'dt-skeleton' })));
-    else if (st.err) td.append(mk('span', { class: 'err', text: st.err.message }), ' ',
+    // append writes null as the text "null"; absent parts are left out.
+    const put = (...k) => td.append(...k.filter(x => x != null));
+    if (!st.loaded) put(...Array.from({ length: 5 }, () => mk('span', { class: 'dt-skeleton' })));
+    else if (st.err) put(mk('span', { class: 'err', text: st.err.message }),
       st.err.retry ? mk('button', { type: 'button', class: 'dt-tool', onclick: st.err.retry }, 'Retry') : null);
-    else if (!st.data.length) td.append(mk('span', { text: o.empty?.text || 'Nothing here yet.' }), ' ',
+    else if (!st.data.length) put(mk('span', { text: o.empty?.text || 'Nothing here yet.' }),
       o.empty?.action ? mk('button', { type: 'button', class: 'dt-primary', onclick: o.empty.action.run }, o.empty.action.label) : null);
-    else td.append(mk('span', { text: 'No rows match the filter.' }), ' ',
+    else put(mk('span', { text: 'No rows match the filter.' }),
       mk('button', { type: 'button', class: 'dt-tool', onclick: () => { st.tokens = []; st.text = ''; input.value = ''; termsChanged(); } }, 'Clear filters'));
     return mk('tr', { class: 'dt-staterow' }, td);
   }
@@ -876,6 +879,10 @@ function dataTable(o) {
     // open marks a row as the one shown beside the list.
     open(k) { st.open = k || ''; saveURL(); for (const [rk, r] of rowEls) r.tr.classList.toggle('dt-open', rk === st.open); },
     focusFilter: () => input.focus(),
+    // text and setText read and set the free text of the filter, for
+    // another view that filters this table (the flows' Sankey).
+    text: () => st.text,
+    setText(s) { input.value = st.text = s || ''; saveURL(); recompute(true); o.onTerms?.(TQ.format(allTerms())); },
     // shows reports whether the table shows what an address's query asks
     // for, apart from the open row.
     shows(search) {
