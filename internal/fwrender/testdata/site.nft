@@ -1,7 +1,7 @@
 table inet testudo
 delete table inet testudo
 table inet testudo {
-	set gen_bb0d208b81cfdb43 {
+	set gen_ea59a6f11f049bf7 {
 		type ifname
 	}
 	set z_lan_000000 {
@@ -113,6 +113,7 @@ table inet testudo {
 		meta l4proto { icmp, icmpv6 } accept
 		tcp dport { 22, 443, 8080 } accept
 		udp dport { 51820 } accept
+		udp dport 51820 counter accept comment "wireguard: wg0"
 		iifname @z_lan_000000 meta l4proto tcp th dport { 9090 } meta mark set 0x10 counter accept comment "00000000-0000-4000-8000-000000000054"
 		limit rate 10/second log prefix "t:drop:input" group 7
 	}

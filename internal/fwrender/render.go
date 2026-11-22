@@ -294,6 +294,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 			c.Rules = append(serviceInput(svc.Open), c.Rules...)
 			c.Rules = append(r.dhcpv6ClientInput(), c.Rules...)
 			c.Rules = append(r.ipsecInput(), c.Rules...)
+			c.Rules = append(r.wireguardInput(), c.Rules...)
 		}
 		if chain != "output" {
 			for _, id := range zoneIDs {
@@ -1434,6 +1435,21 @@ func (r *renderer) ipsecInput() []string {
 		out = append(out,
 			fmt.Sprintf("%sudp dport { 500, 4500 } counter accept comment %s", from, quote("ipsec: "+t.Name)),
 			fmt.Sprintf("%smeta l4proto esp counter accept comment %s", from, quote("ipsec: "+t.Name)))
+	}
+	return out
+}
+
+// wireguardInput lets the handshakes and data of the node's WireGuard
+// tunnels in on their listen ports, from anywhere: a tunnel answers only
+// to the keys it knows, and road warriors come from addresses nobody
+// knows in advance. What comes out of a tunnel arrives on its device and
+// meets the zone that device is in.
+func (r *renderer) wireguardInput() []string {
+	var out []string
+	for _, t := range effective[*model.WGTunnel](r, model.KindWGTunnel) {
+		if t.Enabled && t.ListenPort > 0 {
+			out = append(out, fmt.Sprintf("udp dport %d counter accept comment %s", t.ListenPort, quote("wireguard: "+t.Name)))
+		}
 	}
 	return out
 }

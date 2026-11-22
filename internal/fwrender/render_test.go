@@ -155,6 +155,22 @@ func TestRenderGolden(t *testing.T) {
 	}
 }
 
+// TestWireGuardListenPortIsOpen: a default-deny input chain must still
+// let the tunnels' handshakes in, or a remote-access tunnel is dead until
+// someone writes a rule for it.
+func TestWireGuardListenPortIsOpen(t *testing.T) {
+	out := full(t).render(opts())
+	if !strings.Contains(out, `udp dport 51820 counter accept comment "wireguard: wg0"`) {
+		t.Errorf("the tunnel's listen port is not opened:\n%s", out)
+	}
+	f := full(t)
+	f.add(&model.WGTunnel{Meta: func() model.Meta { m := meta(90, "off"); m.Scope = model.NodeScope(id(node)); return m }(), Enabled: false, Device: "wg9", Mode: "road_warrior", ListenPort: 51999,
+		Addresses: []string{"10.9.0.1/24"}, PublicKey: "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=", Zone: zone(vpn)})
+	if out := f.render(opts()); strings.Contains(out, "51999") {
+		t.Errorf("a disabled tunnel's port is opened:\n%s", out)
+	}
+}
+
 func TestNoPolicyRendersAnInertRuleset(t *testing.T) {
 	f := base(t)
 	want := "table inet testudo\ndelete table inet testudo\n"
