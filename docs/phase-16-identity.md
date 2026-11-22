@@ -12,7 +12,7 @@ addresses.
 | --- | --- | --- |
 | `ldap_directory` | a bind as the user after the service account found them (LDAPS or StartTLS only) | `memberOf` (or another attribute); nested groups through Active Directory's in-chain match |
 | `radius_server` | PAP with a Message-Authenticator on every request (BlastRADIUS, CVE-2024-3596) | `Filter-Id` or `Class` in the answer |
-| `tacacs_server` | PAP | an authorization request for the service `testudo`: each `group=` pair |
+| `tacacs_server` | PAP, obfuscated with the shared secret or over TLS 1.3 (RFC 9887) | an authorization request for the service `testudo`: each `group=` pair |
 | `saml_provider` | the identity provider's signed answer (SAML 2.0, HTTP-Redirect out, HTTP-POST back) | an attribute (`groups`, `memberOf` and the Entra ID claim by default) |
 | `oidc_provider` | the provider's ID token (phase 6) | a claim |
 
@@ -27,6 +27,16 @@ the order of its `order` field (a directory that is down or does not know
 the user passes the login on), then the host's PAM stack. Break-glass stays
 where it was: a host account in `testudo-admin` and root on the control
 socket do not depend on any directory.
+
+### TACACS+ over TLS
+
+`tls` on a `tacacs_server` speaks TACACS+ over TLS 1.3 (RFC 9887, servers
+usually on port 300): the server's certificate is checked against
+`server_ca` (or the system's authorities) and the host of its address, a
+`certificate` of the model is offered as the client's when the server asks
+for one, and the packets travel inside TLS in the clear with the
+unencrypted flag; the shared secret is not used. A server that obfuscates
+anyway, or offers less than TLS 1.3, is refused.
 
 ### SAML
 
@@ -134,4 +144,3 @@ rule  forward accept tcp from admins to servers port 22
 ## Open
 
 * A captive portal for guests and devices that do not do 802.1X.
-* TACACS+ over TLS (RFC 9887) once servers offer it.

@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"log"
@@ -25,7 +27,7 @@ type directory struct {
 	auth         func(ctx context.Context, user, password string) ([]string, error)
 }
 
-func directories(st *confstore.State) []directory {
+func (s *Server) directories(st *confstore.State) []directory {
 	if st == nil {
 		return nil
 	}
@@ -52,6 +54,14 @@ func directories(st *confstore.State) []directory {
 			continue
 		}
 		c := dirauth.TACACS{Servers: d.Servers, Secret: d.Secret, Service: d.Service, GroupAttribute: d.GroupAttribute}
+		if d.TLS {
+			cfg, err := s.tacacsTLS(st, d)
+			if err != nil {
+				log.Printf("tacacs %s: %v", d.Name, err)
+				continue
+			}
+			c.TLS = cfg
+		}
 		out = append(out, directory{name: d.Name, source: identity.SourceTACACS, order: d.Order, auth: c.Authenticate})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -67,7 +77,7 @@ func directories(st *confstore.State) []directory {
 // login, which then goes on to the host's PAM stack (the break-glass
 // accounts) or is refused.
 func (s *Server) directoryLogin(w http.ResponseWriter, r *http.Request, st *confstore.State, user, pass string) bool {
-	dirs := directories(st)
+	dirs := s.directories(st)
 	if len(dirs) == 0 {
 		return false
 	}
@@ -104,4 +114,38 @@ func (s *Server) directoryLogin(w http.ResponseWriter, r *http.Request, st *conf
 		return true
 	}
 	return false
+}
+
+// tacacsTLS is how the console speaks TLS to a TACACS+ server: the
+// authority its certificate is checked against and the client certificate
+// offered.
+func (s *Server) tacacsTLS(st *confstore.State, d *model.TACACSServer) (*tls.Config, error) {
+	cfg := &tls.Config{MinVersion: tls.VersionTLS13}
+	if d.ServerCA != "" {
+		cfg.RootCAs = x509.NewCertPool()
+		if !cfg.RootCAs.AppendCertsFromPEM([]byte(d.ServerCA)) {
+			return nil, errors.New("the server authority holds no certificate")
+		}
+	}
+	if d.Certificate.IsZero() {
+		return cfg, nil
+	}
+	e, ok := st.Get(model.KindCertificate, d.Certificate.ID)
+	if !ok {
+		return nil, errors.New("the client certificate is gone")
+	}
+	cert := e.(*model.Certificate)
+	if cert.ChainPEM == "" || cert.KeyRef == "" || s.Engine == nil {
+		return nil, fmt.Errorf("the certificate %s has no chain and key on this node", cert.Name)
+	}
+	key, err := s.Engine.Secret(cert.KeyRef)
+	if err != nil {
+		return nil, fmt.Errorf("the certificate's key is not on this node: %w", err)
+	}
+	pair, err := tls.X509KeyPair([]byte(cert.ChainPEM), key)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Certificates = []tls.Certificate{pair}
+	return cfg, nil
 }
