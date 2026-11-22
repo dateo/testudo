@@ -1164,7 +1164,7 @@ th.num, td.num { text-align: right; }
    ========================================================================== */
 .sankey-wrap {
   width: 100%;
-  min-height: 520px;
+  min-height: 260px;
   margin-top: var(--sp-3);
   overflow: hidden;
 }
@@ -1173,8 +1173,8 @@ th.num, td.num { text-align: right; }
 .sankey-wrap:has(.sankey-empty) { min-height: 0; }
 .sankey-wrap .sankey-node rect { stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.5; cursor: pointer; }
 .sankey-wrap .sankey-node rect:hover { stroke: var(--fg); stroke-width: 1.2; }
-.sankey-wrap .sankey-link { fill: none; mix-blend-mode: screen; transition: stroke-opacity var(--t-fast) var(--ease); cursor: pointer; }
-.sankey-wrap .sankey-link:hover { stroke-opacity: 0.75 !important; }
+.sankey-wrap .sankey-link { fill: none; stroke-opacity: 0.4; transition: stroke-opacity var(--t-fast) var(--ease); cursor: pointer; }
+.sankey-wrap .sankey-link:hover { stroke-opacity: 0.75; }
 .sankey-wrap .sankey-label {
   font: 11px/1.2 var(--font-mono);
   fill: var(--fg-muted);

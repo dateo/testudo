@@ -1097,261 +1097,168 @@
     return parts.join(' · ');
   }
 
-  // Process -> Iface -> Service -> Host Sankey for the Flows tab. Aggregates
-  // the live flow snapshot into a 4-column flow graph weighted by bytes or
-  // packets. The Iface column makes tunnel traffic legible: a flow on wg0
-  // is visually separated from the same {process, service} pair captured on
-  // wlan0/eth0, so the encrypted underlay and decrypted inner traffic don't
-  // pile into one bar. Each column is capped to top-N by weight; the
-  // remainder rolls into "(other)" so the diagram stays legible under load.
-  function renderFlowsSankey(rows) {
+  // The traffic Sankey leads the Flows page: where traffic enters (zone,
+  // else interface), what it is (service) and where it goes (the named end,
+  // else the address; or its country). Captured flows are its source; while
+  // the capture is off it draws the kernel's connection table, which a
+  // firewall always has, so the page is never blank. Each column keeps its
+  // top N by weight and rolls the rest into "(other)". Clicking a node or a
+  // band filters the flow table below it.
+  const SANKEY_VIEWS = {
+    firewall: ['in', 'svc', 'dst'],
+    geo: ['in', 'svc', 'country'],
+    host: ['proc', 'iface', 'svc', 'dst'],
+  };
+  const SANKEY_COLS = {
+    in: { label: 'Zone / interface', color: '--accent-orange', of: f => f.attrs?.zone || f.iface || (f.tcp_source ? '(this host)' : '(no interface)') },
+    iface: { label: 'Interface', color: '--accent-orange', of: f => f.iface || '(no interface)' },
+    proc: { label: 'Process', color: '--accent-blue', of: f => f.process || '(forwarded)' },
+    svc: { label: 'Service', color: '--accent-pink', of: f => f.service || (f.port ? f.port + '/' + f.proto : (f.proto || '?').toUpperCase()) },
+    dst: { label: 'Destination', color: '--fg-dim', of: f => serverEnd(f) || '?' },
+    country: { label: 'Country', color: '--fg-dim', of: f => f.attrs?.country || (f.attrs?.asn ? 'AS' + f.attrs.asn : '(unknown)') },
+  };
+  // A connection of the kernel's table in the shape of a flow.
+  const connAsFlow = c => ({ proto: c.proto, a: c.orig_src, b: c.orig_dst, port: c.orig_dport, bytes: c.bytes || 0, packets: c.packets || 0, conn: true });
+  // serverEnd is the address a flow goes to: a flow's ends are A and B as
+  // the kernel keys them, so the end with the lower port is the server.
+  function serverEnd(f) {
+    if (f.conn) return f.b;
+    const pa = +portOf(f.a), pb = +portOf(f.b);
+    return hostOf(pa && pb && pa < pb ? f.a : f.b);
+  }
+
+  function renderFlowsSankey(rows, ct) {
     const host = document.getElementById('flows-sankey');
     if (!host) return;
+    const sub = document.getElementById('sankey-sub');
     if (typeof d3 === 'undefined' || !d3.sankey) {
-      host.innerHTML = '<div class="sankey-empty">loading sankey library…</div>';
+      if (!host.querySelector('svg')) host.innerHTML = '<div class="sankey-empty">Drawing the traffic…</div>';
       loadLib('sankey').then(renderActive, () => {
-        host.innerHTML = '<div class="sankey-empty">the Sankey library could not be loaded</div>';
+        host.innerHTML = '<div class="sankey-empty">The chart library could not be loaded; the table below has the same traffic.</div>';
       });
       return;
     }
-    const metric = (document.getElementById('sankey-metric') || {}).value || 'bytes';
-    const topN = parseInt((document.getElementById('sankey-topn') || {}).value, 10) || 12;
-    const weightOf = f => metric === 'packets' ? (f.packets || 0) : (f.bytes || 0);
-    const fmtWeight = v => metric === 'packets' ? (v.toLocaleString() + ' pkt') : fmtBytes(v);
+    let metric = document.getElementById('sankey-metric')?.value || 'bytes';
+    const topN = parseInt(document.getElementById('sankey-topn')?.value, 10) || 12;
+    let view = document.getElementById('sankey-view')?.value || 'firewall';
+    const weightOf = f => metric === 'packets' ? (f.packets || 0) : metric === 'sessions' ? 1 : (f.bytes || 0);
+    const fmtWeight = v => metric === 'packets' ? v.toLocaleString() + ' packets' : metric === 'sessions' ? v.toLocaleString() + (v === 1 ? ' session' : ' sessions') : fmtBytes(v);
 
-    const data = (rows || []).filter(f => weightOf(f) > 0);
+    let data = rows || [];
+    const fromConns = !data.length;
+    if (fromConns) {
+      data = (ct?.flows || []).map(connAsFlow);
+      // The connection table knows no interface or process.
+      if (view === 'host') view = 'firewall';
+    }
+    // Without the capture the flows carry no counts: they are weighed by
+    // number, not dropped.
+    let counted = true;
+    if (metric !== 'sessions' && data.length && !data.some(f => weightOf(f) > 0)) { metric = 'sessions'; counted = false; }
+    data = data.filter(f => weightOf(f) > 0);
+    const cols = SANKEY_VIEWS[view].map(k => ({ key: k, ...SANKEY_COLS[k] }))
+      .filter(c => !(fromConns && c.key === 'in'));
+    if (fromConns) cols.unshift({ key: 'src', label: 'Source', color: '--accent-orange', of: f => f.a || '?' });
+    if (sub) sub.textContent = [cols.map(c => c.label.toLowerCase()).join(' → '),
+      fromConns ? 'from the connection table' : `${data.length.toLocaleString()} flows`,
+      counted ? '' : 'by sessions: byte counts need the capture',
+      fromConns ? 'start the capture for zones and interfaces' : 'click to filter the table'].filter(Boolean).join(' · ');
     if (!data.length) {
-      host.innerHTML = '<div class="sankey-empty">no flows yet - start capture in this tab</div>';
+      host.innerHTML = `<div class="sankey-empty">${metric === 'bytes' || metric === 'packets'
+        ? 'No traffic counted yet. Connections show here as they carry data; the capture adds zones, interfaces and services.'
+        : 'No connections yet. They show here as traffic passes.'}</div>`;
       return;
     }
 
-    // Tag node names with a column prefix so the same string in two columns
-    // (e.g. an IP that's also a "service" label) can't collapse into one node.
-    const TAG = { P: 'P:', I: 'I:', S: 'S:', H: 'H:' };
-    const strip = n => n.slice(2);
-    // Show the dst host with port for raw-IP flows so users can tell
-    // 192.168.1.1:53 (DNS) apart from 192.168.1.1:443 (HTTPS) when there's
-    // no DNS name available.
-    const hostOf = f => f.dns || f.b || f.a || '?';
-    const svcOf  = f => f.service || (f.proto ? f.proto.toUpperCase() : 'proto');
-    const procOf = f => f.process || '(unknown)';
-    const ifaceOf = f => f.iface || '(no iface)';
-
-    // First pass: total weight per node so we can pick the top-N per column.
-    const total = { P: new Map(), I: new Map(), S: new Map(), H: new Map() };
-    const bump = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+    // Top N per column, by weight; the rest is "(other)".
+    const kept = cols.map(c => {
+      const tot = new Map();
+      data.forEach(f => { const k = c.of(f); tot.set(k, (tot.get(k) || 0) + weightOf(f)); });
+      return new Set([...tot.entries()].sort((a, b) => b[1] - a[1]).slice(0, topN).map(e => e[0]));
+    });
+    const nodeKey = (i, f) => { const v = cols[i].of(f); return i + ':' + (kept[i].has(v) ? v : '(other)'); };
+    const links = new Map(), count = new Map(), colTotal = cols.map(() => 0);
     data.forEach(f => {
       const v = weightOf(f);
-      bump(total.P, procOf(f),  v);
-      bump(total.I, ifaceOf(f), v);
-      bump(total.S, svcOf(f),   v);
-      bump(total.H, hostOf(f),  v);
+      const keys = cols.map((_, i) => nodeKey(i, f));
+      keys.forEach((k, i) => { count.set(k, (count.get(k) || 0) + 1); colTotal[i] += v; });
+      for (let i = 0; i + 1 < keys.length; i++) {
+        const k = keys[i] + '||' + keys[i + 1];
+        const ex = links.get(k);
+        if (ex) ex.value += v; else links.set(k, { source: keys[i], target: keys[i + 1], value: v });
+      }
     });
-    const keep = col => {
-      const sorted = [...total[col].entries()].sort((a, b) => b[1] - a[1]);
-      return new Set(sorted.slice(0, topN).map(e => e[0]));
-    };
-    const keepP = keep('P'), keepI = keep('I'), keepS = keep('S'), keepH = keep('H');
-    const project = (name, kept) => kept.has(name) ? name : '(other)';
-
-    // Second pass: build links proc->iface->svc->host, rolling non-top into (other).
-    const links = new Map();
-    const addLink = (s, t, v) => {
-      const k = s + '||' + t;
-      const ex = links.get(k);
-      if (ex) ex.value += v; else links.set(k, { source: s, target: t, value: v });
-    };
-    data.forEach(f => {
-      const v = weightOf(f);
-      const p = TAG.P + project(procOf(f),  keepP);
-      const i = TAG.I + project(ifaceOf(f), keepI);
-      const s = TAG.S + project(svcOf(f),   keepS);
-      const h = TAG.H + project(hostOf(f),  keepH);
-      addLink(p, i, v);
-      addLink(i, s, v);
-      addLink(s, h, v);
-    });
-
     const names = new Set();
     links.forEach(l => { names.add(l.source); names.add(l.target); });
     const nodes = [...names].map(name => ({ name }));
     const idx = new Map(nodes.map((n, i) => [n.name, i]));
-    const linkArr = [...links.values()].map(l => ({
-      source: idx.get(l.source), target: idx.get(l.target), value: l.value,
-    }));
+    const colOf = name => +name.slice(0, name.indexOf(':'));
+    const strip = name => name.slice(name.indexOf(':') + 1);
 
-    const width  = host.clientWidth || 900;
-    const height = Math.max(420, Math.min(720, nodes.length * 18));
+    const width = host.clientWidth || 900;
+    const perCol = Math.max(...cols.map((_, i) => nodes.filter(n => colOf(n.name) === i).length));
+    const height = Math.max(260, Math.min(640, perCol * 30));
+    const graph = d3.sankey().nodeWidth(12).nodePadding(10).nodeAlign(d3.sankeyJustify)
+      .extent([[1, 6], [width - 1, height - 6]])({
+        nodes: nodes.map(d => ({ ...d })),
+        links: [...links.values()].map(l => ({ source: idx.get(l.source), target: idx.get(l.target), value: l.value })),
+      });
+    const color = name => cssVar(cols[colOf(name)].color);
 
-    const layout = d3.sankey()
-      .nodeWidth(14)
-      .nodePadding(10)
-      .nodeAlign(d3.sankeyJustify)
-      .extent([[1, 6], [width - 1, height - 6]]);
-    const graph = layout({
-      nodes: nodes.map(d => Object.assign({}, d)),
-      links: linkArr.map(d => Object.assign({}, d)),
-    });
-
-    const color = name => {
-      // Categories of the theme: the Sankey's columns are not states.
-      if (name.startsWith(TAG.P)) return cssVar('--accent-blue'); // process
-      if (name.startsWith(TAG.I)) return cssVar('--accent-orange'); // interface
-      if (name.startsWith(TAG.S)) return cssVar('--accent-pink'); // service
-      return cssVar('--fg-dim');                                   // host
-    };
-    const columnLabel = tag => {
-      if (tag === TAG.P) return 'Process';
-      if (tag === TAG.I) return 'Interface';
-      if (tag === TAG.S) return 'Service';
-      return 'Host';
-    };
-
-    // Per-node flow count (rows touching this node) - useful in the tip
-    // to tell "one big flow" apart from "many small flows".
-    const nodeFlows = { P: new Map(), I: new Map(), S: new Map(), H: new Map() };
-    const bumpFlow = (m, k) => m.set(k, (m.get(k) || 0) + 1);
-    data.forEach(f => {
-      bumpFlow(nodeFlows.P, project(procOf(f),  keepP));
-      bumpFlow(nodeFlows.I, project(ifaceOf(f), keepI));
-      bumpFlow(nodeFlows.S, project(svcOf(f),   keepS));
-      bumpFlow(nodeFlows.H, project(hostOf(f),  keepH));
-    });
-    // Grand total per column - used for percent-of-traffic in tips.
-    const colTotal = { P: 0, I: 0, S: 0, H: 0 };
-    data.forEach(f => {
-      const v = weightOf(f);
-      colTotal.P += v; colTotal.I += v; colTotal.S += v; colTotal.H += v;
-    });
-    const flowsForNode = name => {
-      const tag = name.slice(0, 2);
-      const stripped = name.slice(2);
-      if (tag === TAG.P) return nodeFlows.P.get(stripped) || 0;
-      if (tag === TAG.I) return nodeFlows.I.get(stripped) || 0;
-      if (tag === TAG.S) return nodeFlows.S.get(stripped) || 0;
-      return nodeFlows.H.get(stripped) || 0;
-    };
-    const pctForNode = (name, value) => {
-      const tag = name.slice(0, 2);
-      const tot = colTotal[tag === TAG.P ? 'P' : tag === TAG.I ? 'I' : tag === TAG.S ? 'S' : 'H'];
-      return tot > 0 ? (100 * value / tot).toFixed(1) + '%' : '–';
-    };
-
-    host.innerHTML = '';
-    const svg = d3.select(host).append('svg')
-      .attr('viewBox', '0 0 ' + width + ' ' + height)
-      .attr('preserveAspectRatio', 'xMidYMid meet');
-
-    // --- tooltip + click-to-filter wiring --------------------------------
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('preserveAspectRatio', 'xMidYMid meet')
+      .attr('role', 'img').attr('aria-label', `Traffic by ${cols.map(c => c.label.toLowerCase()).join(', ')}`);
     const tip = document.getElementById('sankey-tip');
-    const showTip = (html, evt) => {
-      if (!tip) return;
-      tip.innerHTML = html;
-      tip.style.display = 'block';
-      tip.setAttribute('aria-hidden', 'false');
-      moveTip(evt);
-    };
     const moveTip = evt => {
       if (!tip) return;
-      const pad = 14;
-      const w = tip.offsetWidth, h = tip.offsetHeight;
+      const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
       let x = evt.clientX + pad, y = evt.clientY + pad;
-      if (x + w > window.innerWidth)  x = evt.clientX - w - pad;
+      if (x + w > window.innerWidth) x = evt.clientX - w - pad;
       if (y + h > window.innerHeight) y = evt.clientY - h - pad;
       tip.style.left = Math.max(4, x) + 'px';
-      tip.style.top  = Math.max(4, y) + 'px';
+      tip.style.top = Math.max(4, y) + 'px';
     };
-    const hideTip = () => {
-      if (!tip) return;
-      tip.style.display = 'none';
-      tip.setAttribute('aria-hidden', 'true');
-    };
-    const applyFilter = (terms) => {
+    const showTip = (html, evt) => { if (!tip) return; tip.innerHTML = html; tip.style.display = 'block'; tip.setAttribute('aria-hidden', 'false'); moveTip(evt); };
+    const hideTip = () => { if (!tip) return; tip.style.display = 'none'; tip.setAttribute('aria-hidden', 'true'); };
+    const pct = (name, v) => { const t = colTotal[colOf(name)]; return t > 0 ? (100 * v / t).toFixed(1) + ' %' : '–'; };
+    const useless = n => n === '(other)' || n.startsWith('(');
+    const filter = terms => {
+      if (fromConns) return;
       const t = flowsTable();
       if (!t) return;
-      const next = terms.filter(Boolean).join(' ').trim();
-      // Toggle off on a second click of the same target.
-      t.setText(t.text().trim() === next ? '' : next);
+      const next = terms.filter(x => !useless(x)).join(' ').trim();
+      if (next) t.setText(t.text().trim() === next ? '' : next);
     };
+    const hint = fromConns ? 'from the connection table' : 'click to filter the table; again to clear';
 
-    // --- links -----------------------------------------------------------
-    svg.append('g').attr('class', 'sankey-links')
-      .selectAll('path')
-      .data(graph.links)
-      .join('path')
-        .attr('class', 'sankey-link')
-        .attr('d', d3.sankeyLinkHorizontal())
-        .attr('stroke', d => color(d.source.name))
-        .attr('stroke-opacity', 0.35)
-        .attr('stroke-width', d => Math.max(1, d.width))
-        .on('mouseover', (evt, d) => {
-          const sName = strip(d.source.name), tName = strip(d.target.name);
-          const sCol  = columnLabel(d.source.name.slice(0, 2));
-          const tCol  = columnLabel(d.target.name.slice(0, 2));
-          const html =
-            '<div class="tip-row"><span class="tip-muted">' + escape(sCol) + ' → ' + escape(tCol) + '</span></div>' +
-            '<div><b>' + escape(sName) + '</b> → <b>' + escape(tName) + '</b></div>' +
-            '<div class="tip-row"><span class="tip-muted">' + (metric === 'packets' ? 'packets' : 'bytes') + '</span>' +
-              '<span>' + escape(fmtWeight(d.value)) + '</span></div>' +
-            '<div class="tip-hint">click to filter flows table</div>';
-          showTip(html, evt);
-        })
-        .on('mousemove', moveTip)
-        .on('mouseout', hideTip)
-        .on('click', (evt, d) => {
-          applyFilter([strip(d.source.name), strip(d.target.name)]);
-          hideTip();
-        });
+    svg.append('g').attr('class', 'sankey-links').selectAll('path').data(graph.links).join('path')
+      .attr('class', 'sankey-link').attr('d', d3.sankeyLinkHorizontal())
+      .attr('stroke', d => color(d.source.name)).attr('stroke-width', d => Math.max(1, d.width))
+      .on('mouseover', (evt, d) => showTip(
+        `<div class="tip-row"><span class="tip-muted">${escape(cols[colOf(d.source.name)].label)} → ${escape(cols[colOf(d.target.name)].label)}</span></div>`
+        + `<div><b>${escape(strip(d.source.name))}</b> → <b>${escape(strip(d.target.name))}</b></div>`
+        + `<div class="tip-row"><span class="tip-muted">${metric}</span><span>${escape(fmtWeight(d.value))}</span></div>`
+        + `<div class="tip-hint">${hint}</div>`, evt))
+      .on('mousemove', moveTip).on('mouseout', hideTip)
+      .on('click', (evt, d) => { filter([strip(d.source.name), strip(d.target.name)]); hideTip(); });
 
-    // --- nodes -----------------------------------------------------------
-    const node = svg.append('g').attr('class', 'sankey-nodes')
-      .selectAll('g').data(graph.nodes).join('g').attr('class', 'sankey-node');
-
-    node.append('rect')
-      .attr('x', d => d.x0).attr('y', d => d.y0)
-      .attr('width', d => Math.max(1, d.x1 - d.x0))
-      .attr('height', d => Math.max(1, d.y1 - d.y0))
+    const node = svg.append('g').attr('class', 'sankey-nodes').selectAll('g').data(graph.nodes).join('g').attr('class', 'sankey-node');
+    node.append('rect').attr('x', d => d.x0).attr('y', d => d.y0)
+      .attr('width', d => Math.max(1, d.x1 - d.x0)).attr('height', d => Math.max(1, d.y1 - d.y0))
       .attr('fill', d => color(d.name))
-      .attr('fill-opacity', 0.85)
-      .on('mouseover', (evt, d) => {
-        const col = columnLabel(d.name.slice(0, 2));
-        const name = strip(d.name);
-        const w = d.value || 0;
-        const html =
-          '<div class="tip-row"><span class="tip-muted">' + escape(col) + '</span>' +
-            '<span>' + escape(pctForNode(d.name, w)) + '</span></div>' +
-          '<div><b>' + escape(name) + '</b></div>' +
-          '<div class="tip-row"><span class="tip-muted">' + (metric === 'packets' ? 'packets' : 'bytes') + '</span>' +
-            '<span>' + escape(fmtWeight(w)) + '</span></div>' +
-          '<div class="tip-row"><span class="tip-muted">flows</span>' +
-            '<span>' + flowsForNode(d.name) + '</span></div>' +
-          '<div class="tip-hint">click to filter - click again to clear</div>';
-        showTip(html, evt);
-      })
-      .on('mousemove', moveTip)
-      .on('mouseout', hideTip)
-      .on('click', (evt, d) => {
-        const name = strip(d.name);
-        // "(other)" and "(unknown)" buckets aren't useful filter terms.
-        if (name === '(other)' || name === '(unknown)' || name === '(no iface)') {
-          hideTip();
-          return;
-        }
-        applyFilter([name]);
-        hideTip();
-      });
-
-    node.append('text')
-      .attr('class', 'sankey-label')
-      .attr('x', d => d.x0 < width / 2 ? d.x1 + 6 : d.x0 - 6)
-      .attr('y', d => (d.y1 + d.y0) / 2)
-      .attr('dy', '0.35em')
+      .on('mouseover', (evt, d) => showTip(
+        `<div class="tip-row"><span class="tip-muted">${escape(cols[colOf(d.name)].label)}</span><span>${escape(pct(d.name, d.value || 0))}</span></div>`
+        + `<div><b>${escape(strip(d.name))}</b></div>`
+        + `<div class="tip-row"><span class="tip-muted">${metric}</span><span>${escape(fmtWeight(d.value || 0))}</span></div>`
+        + `<div class="tip-row"><span class="tip-muted">${fromConns ? 'connections' : 'flows'}</span><span>${(count.get(d.name) || 0).toLocaleString()}</span></div>`
+        + `<div class="tip-hint">${hint}</div>`, evt))
+      .on('mousemove', moveTip).on('mouseout', hideTip)
+      .on('click', (evt, d) => { filter([strip(d.name)]); hideTip(); });
+    node.append('text').attr('class', 'sankey-label')
+      .attr('x', d => d.x0 < width / 2 ? d.x1 + 6 : d.x0 - 6).attr('y', d => (d.y1 + d.y0) / 2).attr('dy', '0.35em')
       .attr('text-anchor', d => d.x0 < width / 2 ? 'start' : 'end')
-      .text(d => {
-        const label = strip(d.name);
-        // Trim very long DNS names so they don't blow past the SVG edge.
-        return label.length > 36 ? label.slice(0, 34) + '…' : label;
-      });
+      .text(d => { const l = strip(d.name); return l.length > 36 ? l.slice(0, 34) + '…' : l; });
+    // Swapped in whole: the old drawing stays until the new one is ready.
+    host.replaceChildren(svg.node());
   }
 
   // syncSankeyFilterPill mirrors the flows table's filter into the
@@ -2271,7 +2178,7 @@
     flows: s => {
       renderCapture(s.capture || { running: false, ifaces: [] });
       renderFlows(s.flows);
-      renderFlowsSankey(s.flows);
+      renderFlowsSankey(s.flows, s.conntrack);
     },
     talkers:   s => renderTalkers(s.top_hosts, s.top_processes, s.top_services),
     devices:   s => { renderDevices(s.devices); renderIdentities(s.identities); },
@@ -2408,7 +2315,7 @@
   }
   // Sankey controls re-render immediately; aggregation runs on the most-recent
   // flow snapshot, so we don't need to refetch.
-  ['sankey-metric', 'sankey-topn'].forEach(id => {
+  ['sankey-metric', 'sankey-topn', 'sankey-view'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', renderActive);
   });

@@ -255,28 +255,27 @@
         <button data-action="capture-stop" class="btn">Stop</button>
         <button data-action="capture-clear" class="btn btn-warn">Clear the flows</button>
       </div>
-      <div class="card lead">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Proto</th><th>Iface</th><th>Process</th><th>A</th><th>B</th><th>Service</th><th>DNS</th><th>Where</th><th>Packets</th><th>Bytes</th></tr></thead>
-            <tbody id="flows-body"></tbody>
-          </table>
-        </div>
-      </div>
       <div class="card">
         <div class="card-head">
-          <h2>Flow graph <span class="muted">process &rarr; iface &rarr; service &rarr; host</span></h2>
-          <span id="sankey-filter-pill" class="sankey-filter-pill" role="button" tabindex="0" aria-label="Clear Sankey filter">
+          <h2>Traffic <span class="muted" id="sankey-sub"></span></h2>
+          <span id="sankey-filter-pill" class="sankey-filter-pill" role="button" tabindex="0" aria-label="Clear the filter">
             <span id="sankey-filter-pill-text">filter</span>
             <span aria-hidden="true">×</span>
           </span>
           <div class="card-tools">
+            <label class="muted" for="sankey-view">by</label>
+            <select id="sankey-view">
+              <option value="firewall" selected>zone → service → destination</option>
+              <option value="geo">zone → service → country</option>
+              <option value="host">process → interface → service → destination</option>
+            </select>
             <label class="muted" for="sankey-metric">weight</label>
             <select id="sankey-metric">
               <option value="bytes" selected>bytes</option>
               <option value="packets">packets</option>
+              <option value="sessions">sessions</option>
             </select>
-            <label class="muted" for="sankey-topn">nodes/col</label>
+            <label class="muted" for="sankey-topn">top</label>
             <select id="sankey-topn">
               <option value="8">8</option>
               <option value="12" selected>12</option>
@@ -285,8 +284,16 @@
             </select>
           </div>
         </div>
-        <div id="flows-sankey" class="sankey-wrap" aria-label="Flow Sankey diagram"></div>
+        <div id="flows-sankey" class="sankey-wrap" aria-label="Traffic Sankey diagram"></div>
         <div id="sankey-tip" class="sankey-tip" role="tooltip" aria-hidden="true"></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Proto</th><th>Iface</th><th>Process</th><th>A</th><th>B</th><th>Service</th><th>DNS</th><th>Where</th><th>Packets</th><th>Bytes</th></tr></thead>
+            <tbody id="flows-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
