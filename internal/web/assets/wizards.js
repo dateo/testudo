@@ -6,6 +6,12 @@
 
 const WIZARDS = [
   { title: 'Port forward', text: 'Publish a port of a server inside: the NAT rule and the filter rule that lets the sources in.', run: () => portForward() },
+  { title: 'Publish a web service', text: 'A site on HTTPS through the proxy: its certificate, the servers behind it, the host name and the rule that lets clients in.', run: () => publishService() },
+  { title: 'Load balancing', text: 'Spread connections to a port over several servers, with health checks.', run: () => loadBalance() },
+  { title: 'Internet access for a zone', text: 'Let a zone out through the uplink: the address translation and the rule, all traffic or only the web and DNS.', run: () => egress() },
+  { title: 'Site-to-site VPN', text: 'An IPsec tunnel to another site: its networks, a zone for the tunnel and the rules both ways.', run: () => siteToSite() },
+  { title: 'Remote access VPN', text: 'A WireGuard tunnel for people on the road, with the zones they may reach; add their devices under Peers.', run: () => remoteAccess() },
+  { title: 'Threat protection', text: 'Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.', run: () => threatProtection() },
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
 ];
 
@@ -197,6 +203,182 @@ async function networkSegment() {
     for (const z of s.out || []) {
       await create('filter-rules', { name: `${s.name}-to-${zs.find(x => x[0] === z)?.[1] || 'zone'}`, enabled: true, sequence: 200,
         action: 'accept', direction: 'forward', protocol: 'any', source_zone: zone, destination_zone: z });
+    }
+  });
+}
+
+// ---- shared checks and pieces ----
+const isName = v => /^[A-Za-z0-9._-]+$/.test(v || '');
+const NAME_HINT = 'A name: letters, digits, dot, dash, underscore.';
+const isCIDR = v => /^(\d{1,3}\.){3}\d{1,3}\/(\d|[12]\d|3[0-2])$/.test(v) || /^[0-9a-f:]+\/\d{1,3}$/i.test(v);
+const isHost = v => /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i.test(v || '');
+const list = v => (v || '').split(/[\s,]+/).filter(Boolean);
+const zoneOpts = async () => {
+  const z = await api('GET', '/zones');
+  const zs = (z.data || []).map(x => [x.id, x.name]);
+  return { zs, wan: (z.data || []).find(x => /wan|internet|outside|uplink/i.test(x.name))?.id || zs[0]?.[0] };
+};
+const nodeOpts = async () => ((await api('GET', '/cluster-nodes')).data || []).map(n => [n.id, n.name]);
+// backends reads "10.0.0.10:8080, 10.0.0.11:8080" into the pool's backends.
+const backends = v => list(v).map(a => ({ address: a, weight: 1 }));
+const backendsOK = v => list(v).length && list(v).every(a => /^(\[[0-9a-f:]+\]|(\d{1,3}\.){3}\d{1,3}|[a-z0-9.-]+):\d{1,5}$/i.test(a));
+// A strong key made in this browser, for a pre-shared key.
+const secret = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function publishService() {
+  const { zs, wan } = await zoneOpts();
+  wizard('Publish a web service', [
+    { title: 'What', render: s => el('div', {}, field(s, 'name', 'Name', { placeholder: 'shop' }),
+      field(s, 'host', 'Host name', { placeholder: 'shop.example.com' }, 'The name clients use; it must point at this firewall.'),
+      field(s, 'servers', 'Servers behind it', { placeholder: '10.0.0.10:8080, 10.0.0.11:8080' }, 'Address and port of each; several are balanced.')),
+      check: s => !isName(s.name) ? NAME_HINT : !isHost(s.host) ? 'A host name such as shop.example.com.' : !backendsOK(s.servers) ? 'Each server as address:port.' : null },
+    { title: 'Where', render: s => el('div', {}, field(s, 'zone', 'Clients come from the zone', { options: zs, value: wan })),
+      check: s => !s.zone ? 'Pick the zone the clients come from.' : null },
+    { title: 'Certificate', render: s => el('div', {},
+      field(s, 'cert', 'Certificate', { options: [['acme', "Let's Encrypt (the name must reach this firewall on port 443)"], ['internal_ca', 'From the local authority (clients must trust it)']] }),
+      field(s, 'email', 'E-mail for Let\'s Encrypt', { placeholder: 'admin@example.com' }, 'Where expiry warnings go; only for Let\'s Encrypt.')),
+      check: s => s.cert === 'acme' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email || '') ? 'An e-mail address for Let\'s Encrypt.' : null },
+  ], async (s, create) => {
+    const cert = await create('certificates', { name: s.name + '-cert', source: s.cert, domains: [s.host],
+      // TLS-ALPN-01 answers on the HTTPS service made here; no port 80 needed.
+      ...(s.cert === 'acme' ? { challenge: 'tls-alpn-01', email: s.email } : {}) });
+    const pool = await create('lb-backend-pools', { name: s.name + '-servers', algorithm: 'weighted_round_robin', backends: backends(s.servers),
+      health_check: { type: 'http', path: '/' } });
+    const svc = await create('lb-services', { name: s.name + '-https', enabled: true, zone: s.zone, port: 443, protocol: 'https', mode: 'proxy' });
+    await create('lb-routers', { name: s.name, enabled: true, service: svc, hosts: [s.host], tls: 'terminate', certificate: cert, pool });
+    await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept', direction: 'in',
+      source_zone: s.zone, protocol: 'tcp', ports: ['443'] });
+  });
+}
+
+async function loadBalance() {
+  const { zs, wan } = await zoneOpts();
+  wizard('Load balancing', [
+    { title: 'What', render: s => el('div', {}, field(s, 'name', 'Name', { placeholder: 'dns-cluster' }),
+      field(s, 'proto', 'Protocol', { options: [['tcp', 'TCP'], ['udp', 'UDP'], ['http', 'HTTP (by the proxy)']] }),
+      field(s, 'port', 'Port', { placeholder: '53', inputmode: 'numeric' }),
+      field(s, 'servers', 'Servers', { placeholder: '10.0.0.21:53, 10.0.0.22:53' })),
+      check: s => !isName(s.name) ? NAME_HINT : !isPort(s.port) ? 'The port is 1 to 65535.' : !backendsOK(s.servers) ? 'Each server as address:port.' : null },
+    { title: 'Where', render: s => el('div', {}, field(s, 'zone', 'Clients come from the zone', { options: zs, value: wan })) },
+  ], async (s, create) => {
+    const pool = await create('lb-backend-pools', { name: s.name + '-servers', algorithm: 'weighted_round_robin', backends: backends(s.servers),
+      health_check: { type: s.proto === 'http' ? 'http' : s.proto === 'udp' ? 'none' : 'tcp', ...(s.proto === 'http' ? { path: '/' } : {}) } });
+    await create('lb-services', { name: s.name, enabled: true, zone: s.zone, port: +s.port, protocol: s.proto,
+      mode: s.proto === 'http' ? 'proxy' : 'kernel', default_pool: pool });
+    await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept', direction: 'in',
+      source_zone: s.zone, protocol: s.proto === 'udp' ? 'udp' : 'tcp', ports: [String(s.port)] });
+  });
+}
+
+async function egress() {
+  const { zs, wan } = await zoneOpts();
+  wizard('Internet access for a zone', [
+    { title: 'Who', render: s => el('div', {}, field(s, 'from', 'The zone that goes out', { options: zs }),
+      field(s, 'to', 'Through the zone of the uplink', { options: zs, value: wan })),
+      check: s => !s.from || !s.to ? 'Pick both zones.' : s.from === s.to ? 'The zones differ.' : null },
+    { title: 'What', render: s => el('div', {}, field(s, 'what', 'May reach', { options: [['all', 'Everything'], ['web', 'The web and DNS only (80, 443, 53)']] }),
+      field(s, 'nat', 'Translate the addresses', { options: [['yes', 'Yes, behind the uplink\'s address (masquerade)'], ['no', 'No, the addresses are public']] })) },
+  ], async (s, create) => {
+    const name = `${zs.find(z => z[0] === s.from)?.[1] || 'zone'}-out`;
+    if (s.nat !== 'no') await create('nat-rules', { name: name + '-nat', enabled: true, type: 'masquerade', zone: s.to, protocol: 'any' });
+    if (s.what === 'web') {
+      await create('filter-rules', { name: name + '-web', enabled: true, sequence: 200, action: 'accept', direction: 'forward',
+        source_zone: s.from, destination_zone: s.to, protocol: 'tcp', ports: ['80', '443'] });
+      await create('filter-rules', { name: name + '-dns', enabled: true, sequence: 201, action: 'accept', direction: 'forward',
+        source_zone: s.from, destination_zone: s.to, protocol: 'udp', ports: ['53'] });
+    } else {
+      await create('filter-rules', { name, enabled: true, sequence: 200, action: 'accept', direction: 'forward',
+        source_zone: s.from, destination_zone: s.to, protocol: 'any' });
+    }
+  });
+}
+
+async function siteToSite() {
+  const [{ zs }, ns] = await Promise.all([zoneOpts(), nodeOpts()]);
+  wizard('Site-to-site VPN', [
+    { title: 'The other site', render: s => el('div', {}, field(s, 'name', 'Name', { placeholder: 'branch-berlin' }),
+      field(s, 'peer', 'Its address', { placeholder: '198.51.100.7 or vpn.branch.example' }),
+      field(s, 'remote', 'Its networks', { placeholder: '10.50.0.0/16' }, 'Routed through the tunnel.')),
+      check: s => !isName(s.name) ? NAME_HINT : !(isIP(s.peer || '') || isHost(s.peer)) ? 'An address or a host name.'
+        : !list(s.remote).length || !list(s.remote).every(isCIDR) ? 'Networks such as 10.50.0.0/16.' : null },
+    { title: 'This site', render: s => el('div', {}, field(s, 'node', 'On the node', { options: ns }),
+      field(s, 'local', 'Networks here', { placeholder: '10.10.0.0/16' }, 'Empty offers everything.'),
+      field(s, 'zones', 'It may reach these zones here', { options: zs, multiple: true })),
+      check: s => !s.node ? 'Add the node to the cluster first (Cluster & HA).' : list(s.local).some(x => !isCIDR(x)) ? 'Networks such as 10.10.0.0/16.' : null },
+    { title: 'Key', render: s => { s.psk ||= secret(); return el('div', {},
+      el('p', { text: 'The pre-shared key, made in this browser. Give it to the other site now: it is not shown again.' }),
+      el('pre', { class: 'cfg-secret', text: s.psk })); } },
+  ], async (s, create) => {
+    const n = Math.floor(Math.random() * 900) + 100;
+    const zone = await create('zones', { name: s.name, default_action: 'drop' });
+    await create('ipsec-tunnels', { name: s.name, scope: 'node:' + s.node, enabled: true, device: 'ipsec' + n, interface_id: n, remote_address: s.peer, psk: s.psk,
+      remote_networks: list(s.remote), ...(list(s.local).length ? { local_networks: list(s.local) } : {}), start_action: 'start' });
+    await create('interfaces', { name: s.name, scope: 'node:' + s.node, enabled: true, device: 'ipsec' + n, zone });
+    for (const z of s.zones || []) {
+      const zn = zs.find(x => x[0] === z)?.[1] || 'zone';
+      await create('filter-rules', { name: `${s.name}-to-${zn}`, enabled: true, sequence: 300, action: 'accept', direction: 'forward', source_zone: zone, destination_zone: z, protocol: 'any' });
+      await create('filter-rules', { name: `${zn}-to-${s.name}`, enabled: true, sequence: 301, action: 'accept', direction: 'forward', source_zone: z, destination_zone: zone, protocol: 'any' });
+    }
+  });
+}
+
+async function remoteAccess() {
+  const [{ zs, wan }, ns] = await Promise.all([zoneOpts(), nodeOpts()]);
+  wizard('Remote access VPN', [
+    { title: 'Tunnel', render: s => el('div', {}, field(s, 'name', 'Name', { placeholder: 'road' }), field(s, 'node', 'On the node', { options: ns }),
+      field(s, 'endpoint', 'Where devices connect', { placeholder: 'vpn.example.com:51820' }, 'Written into every device\'s configuration.'),
+      field(s, 'net', 'Addresses for the devices', { value: '10.99.0.1/24' }, 'The tunnel\'s own address and its network.')),
+      check: s => !isName(s.name) ? NAME_HINT : !s.node ? 'Add the node to the cluster first (Cluster & HA).'
+        : !/^[^\s:]+:\d{1,5}$/.test(s.endpoint || '') ? 'Host and port, such as vpn.example.com:51820.' : !isCIDR(s.net) ? 'An address with its prefix.' : null },
+    { title: 'Who may', render: s => el('div', {}, field(s, 'zones', 'Devices may reach these zones', { options: zs, multiple: true }),
+      field(s, 'out', 'And the internet through the tunnel', { options: [['no', 'No, only these zones (split tunnel)'], ['yes', 'Yes (full tunnel)']] })) },
+  ], async (s, create) => {
+    // The tunnel's key is made on the node, once; the private key stays there.
+    if (!s.key) {
+      const k = await api('POST', '/wg/tunnel-key');
+      if (!k.ok) throw new Error(problem(k, 'The tunnel key could not be made'));
+      s.key = k.data;
+    }
+    const zone = await create('zones', { name: s.name, default_action: 'drop' });
+    const port = s.endpoint.split(':').pop();
+    await create('wg-tunnels', { name: s.name, scope: 'node:' + s.node, enabled: true, device: 'wg-' + s.name.slice(0, 12), mode: 'road_warrior', listen_port: +port,
+      addresses: [s.net], public_key: s.key.public_key, key_ref: s.key.key_ref, zone, endpoint: s.endpoint });
+    for (const z of s.zones || []) {
+      await create('filter-rules', { name: `${s.name}-to-${zs.find(x => x[0] === z)?.[1] || 'zone'}`, enabled: true, sequence: 300,
+        action: 'accept', direction: 'forward', source_zone: zone, destination_zone: z, protocol: 'any' });
+    }
+    if (s.out === 'yes' && wan) {
+      await create('filter-rules', { name: s.name + '-internet', enabled: true, sequence: 310, action: 'accept', direction: 'forward', source_zone: zone, destination_zone: wan, protocol: 'any' });
+      await create('nat-rules', { name: s.name + '-nat', enabled: true, type: 'masquerade', zone: wan, protocol: 'any', source_nets: [s.net] });
+    }
+  });
+}
+
+async function threatProtection() {
+  const [{ zs }, cat, have] = await Promise.all([zoneOpts(), api('GET', '/intel/catalog'), api('GET', '/intel-sources')]);
+  const known = new Set((have.data || []).map(x => x.url));
+  const offer = (cat.data?.sources || []).filter(e => e.category && !e.token && !known.has(e.url));
+  wizard('Threat protection', [
+    { title: 'Inspect', render: s => el('div', {}, field(s, 'zones', 'Inspect traffic from or to these zones', { options: zs, multiple: true }),
+      field(s, 'mode', 'What the IPS does', { options: [['ips', 'Drops what its rules drop (inline)'], ['ids', 'Only reports (a copy)']] })),
+      check: s => !(s.zones || []).length ? 'Pick at least one zone.' : null },
+    { title: 'Threat lists', render: s => el('div', {},
+      field(s, 'lists', 'Sources to add', { options: offer.map(e => [e.url, `${e.name} (${e.category})`]), multiple: true }, 'Free lists; refreshed at their own pace.'),
+      field(s, 'cats', 'Drop names of these categories', { options: [['c2', 'command and control'], ['malware', 'malware'], ['phishing', 'phishing'], ['botnet', 'botnets']], multiple: true })) },
+    { title: 'Early drop', render: s => el('div', {}, field(s, 'uplinks', 'Uplink devices', { placeholder: 'eth0' }, 'Listed sources are dropped there before the firewall; empty skips it.'),
+      field(s, 'syn', 'New connections a source may open per second', { placeholder: '200', inputmode: 'numeric' }, 'More is dropped; empty sets no limit.')),
+      check: s => s.syn && !(+s.syn > 0) ? 'A number of connections per second.' : null },
+  ], async (s, create) => {
+    for (const url of s.lists || []) {
+      const e = offer.find(x => x.url === url);
+      await create('intel-sources', { name: e.name, enabled: true, importer: e.importer, url: e.url, license: e.license,
+        ...(e.refresh ? { refresh: e.refresh } : {}), category: e.category, ...(e.confidence ? { confidence: e.confidence } : {}) });
+    }
+    await create('ips-policies', { name: 'threat-protection', enabled: true, mode: s.mode, zones: s.zones,
+      ...((s.cats || []).length ? { threat_categories: s.cats } : {}) });
+    if (list(s.uplinks).length) {
+      const alias = await create('aliases', { name: 'threat-sources', type: 'intel', entries: ['category:c2', 'category:botnet', 'category:attacker'] });
+      await create('xdp-filters', { name: 'early-drop', enabled: true, interfaces: list(s.uplinks), aliases: [alias], ...(s.syn ? { syn_rate: +s.syn } : {}) });
     }
   });
 }
