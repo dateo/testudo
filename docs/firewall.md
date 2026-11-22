@@ -21,7 +21,9 @@ How the ruleset is built, chain by chain, is in
 
 ```text
 table inet testudo   filter chains input / forward / output, NAT chains
-                     prerouting / postrouting, sets for aliases and grants
+                     prerouting / postrouting, sets for aliases and grants;
+                     with the SYN proxy a chain before connection tracking
+                     (untracked)
 ```
 
 The table is private to Testudo. An accept in it never bypasses a drop in
@@ -46,6 +48,15 @@ Default-deny is a field of the firewall policy object.
   are rendered from `access_grant` objects and torn down with them; rules
   moved in from the old policy file keep their old owner tag
   (`wg-peer:<pubkey>`, `user`).
+* **The SYN proxy** (`syn_proxy` on an accept rule over tcp with
+  destination addresses and ports): the firewall completes the handshake
+  itself and connects to the server only for clients that complete it, so a
+  flood of connection attempts from spoofed addresses reaches neither the
+  server nor the connection table. While a rule uses it, connection
+  tracking does not pick up TCP connections it did not see begin
+  (`nf_conntrack_tcp_loose=0`, set back when no rule uses it): connections
+  a node takes over without their state (a failover without conntrackd's
+  sync) are dropped and have to start again.
 * **Protected ports are not stored.** SSH (22) and the Web UI's port are
   always accepted on the input chain, so default-deny can never cut the
   operator's own session.
