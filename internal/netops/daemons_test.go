@@ -218,3 +218,15 @@ func TestSuricataRunsAsItsUnit(t *testing.T) {
 		t.Errorf("a path with a blank reached systemctl: %+v", r)
 	}
 }
+
+func TestSysctlList(t *testing.T) {
+	w := &Writer{AllowWrites: true}
+	for _, r := range []SysctlRequest{{"net/ipv4/ip_forward", "1"}, {"net/netfilter/nf_conntrack_tcp_loose", "2"}, {"../../etc/passwd", "0"}} {
+		if err := w.SetSysctl(r.Key, r.Value); err == nil || !strings.Contains(err.Error(), "not a setting") {
+			t.Errorf("%v: %v", r, err)
+		}
+	}
+	if err := (&Writer{}).SetSysctl("net/netfilter/nf_conntrack_tcp_loose", "0"); err == nil {
+		t.Error("set without writes allowed")
+	}
+}

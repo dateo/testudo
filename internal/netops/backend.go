@@ -81,6 +81,7 @@ type Op struct {
 	Links   *LinksSpec     `json:"links,omitempty"`
 	IPsec   *IPsecSpec     `json:"ipsec,omitempty"`
 	XDP     *XDPSpec       `json:"xdp,omitempty"`
+	Sysctl  *SysctlRequest `json:"sysctl,omitempty"`
 	Proxy   *ProxyRequest  `json:"proxy,omitempty"`
 	PAM     *PAMRequest    `json:"pam,omitempty"`
 	Daemon  *DaemonRequest `json:"daemon,omitempty"`
@@ -297,6 +298,11 @@ func (w *Writer) applyDirect(op Op) error {
 			return fmt.Errorf("xdp sync missing spec")
 		}
 		return w.syncXDPDirect(*op.XDP)
+	case OpSysctl:
+		if op.Sysctl == nil {
+			return fmt.Errorf("sysctl missing request")
+		}
+		return setSysctlDirect(*op.Sysctl)
 	case OpSyncLinks:
 		if op.Links == nil {
 			return fmt.Errorf("links sync missing spec")
