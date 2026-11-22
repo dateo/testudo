@@ -571,35 +571,33 @@
     const info = document.getElementById('privsep-info');
     if (info) info.textContent = privsep || '';
 
-    const sbody = document.getElementById('subsystems-body');
-    if (sbody) {
-      const stateClass = s => s === 'ok' ? 'ok'
-        : s === 'failed' ? 'err'
-        : 'warn';
-      sbody.innerHTML = (subsystems || []).map(s => {
-        const detail = (s.state === 'unprivileged' && s.hint) ? s.hint : (s.last_err || '-');
-        return '<tr>'
-          + '<td>' + escape(s.name) + (s.core ? ' <span class="muted">(core)</span>' : '') + '</td>'
-          + '<td class="' + stateClass(s.state) + '">' + escape(s.state) + '</td>'
-          + '<td>' + (s.restarts || 0) + '</td>'
-          + '<td>' + escape(detail) + '</td>'
-          + '</tr>';
-      }).join('') || '<tr><td colspan="4" class="muted">no subsystems registered yet</td></tr>';
-    }
-
-    const abody = document.getElementById('audit-body');
-    if (abody) {
-      abody.innerHTML = (audit || []).map(e => {
-        const ok = (e.result === 'ok' || !e.result);
-        return '<tr>'
-          + '<td>' + escape(e.ts || '-') + '</td>'
-          + '<td>' + escape(e.op) + '</td>'
-          + '<td>' + escape(e.actor || '-') + '</td>'
-          + '<td>' + (e.peer_uid || 0) + '</td>'
-          + '<td class="' + (ok ? 'ok' : 'err') + '">' + escape(ok ? 'ok' : e.result) + '</td>'
-          + '</tr>';
-      }).join('') || '<tr><td colspan="5" class="muted">no privileged mutations recorded</td></tr>';
-    }
+    // Subsystems that are not fine first; the healthy ones are quiet.
+    const rank = st => st === 'failed' ? 0 : st === 'ok' ? 2 : 1;
+    liveTable('subsystems-body', {
+      id: 'subsystems', rowKey: x => x.name, sort: [{ id: 'state', desc: false }, { id: 'name', desc: false }], facets: ['state'],
+      rowClass: x => x.state === 'failed' ? 'bad' : x.state === 'ok' ? 'dim' : '',
+      empty: { text: 'No subsystems registered yet.' },
+      columns: [
+        { key: 'name', label: 'Subsystem', type: 'exact', text: x => x.name + (x.core ? ' (core)' : '') },
+        { key: 'state', label: 'State', type: 'exact', sortValue: x => rank(x.state),
+          cell: x => stateCell(x.state, x.state === 'ok' ? 'on' : x.state === 'failed' ? 'off' : 'warn') },
+        { key: 'restarts', label: 'Restarts', type: 'number' },
+        { key: 'detail', label: 'Last error or what it needs', value: x => (x.state === 'unprivileged' && x.hint) ? x.hint : (x.last_err || ''), truncate: 120 },
+      ],
+    })?.set(subsystems || []);
+    liveTable('audit-body', {
+      id: 'host-audit', rowKey: e => [e.ts, e.op, e.actor].join(' '), sort: [{ id: 'ts', desc: true }], facets: ['op', 'actor', 'result'],
+      rowClass: e => e.result && e.result !== 'ok' ? 'bad' : '',
+      empty: { text: 'No privileged changes to the host recorded.' },
+      columns: [
+        { key: 'ts', label: 'When', type: 'time', aliases: ['time'] },
+        { key: 'op', label: 'Operation', type: 'exact', aliases: ['what'] },
+        { key: 'actor', label: 'Who', type: 'exact', aliases: ['who', 'user'] },
+        { key: 'peer_uid', label: 'Process user', type: 'number', aliases: ['uid'], hidden: true },
+        { key: 'result', label: 'Result', type: 'exact', value: e => e.result || 'ok',
+          cell: e => stateCell(e.result || 'ok', !e.result || e.result === 'ok' ? 'on' : 'off') },
+      ],
+    })?.set(audit || []);
   }
 
   // renderQualityContext renders the baseline early-warning, bufferbloat letter,
@@ -1653,28 +1651,47 @@
   }
 
   function renderLogExports(rows) {
-    setHTML(document.getElementById('logx-body'), (rows || []).map(x => '<tr>'
-      + '<td>' + escape(x.name) + '</td>'
-      + '<td class="mono">' + escape(x.address) + '</td>'
-      + '<td>' + (x.connected ? '<span class="status-pill on">connected</span>' : '<span class="status-pill warn">not connected</span>') + '</td>'
-      + '<td>' + fmtCount(x.sent) + '</td>'
-      + '<td>' + fmtCount(x.dropped) + '</td>'
-      + '<td class="muted">' + escape(x.last_error || '') + '</td>'
-      + '</tr>').join('') || '<tr><td colspan="6" class="muted">no log export</td></tr>');
+    liveTable('logx-body', {
+      id: 'log-exports', rowKey: x => x.name, sort: [{ id: 'connected', desc: true }, { id: 'name', desc: false }],
+      empty: { text: 'No log export. Set one up under Log export.' },
+      columns: [
+        { key: 'name', label: 'Export', type: 'exact' },
+        { key: 'address', label: 'Collector', type: 'address', copy: true },
+        { key: 'connected', label: 'State', type: 'exact', value: x => x.connected ? 'connected' : 'not connected',
+          cell: x => stateCell(x.connected ? 'connected' : 'not connected', x.connected ? 'on' : 'warn') },
+        { key: 'sent', label: 'Sent', type: 'number', text: x => Number(x.sent || 0).toLocaleString() },
+        { key: 'dropped', label: 'Dropped', type: 'number', text: x => Number(x.dropped || 0).toLocaleString() },
+        { key: 'last_error', label: 'Last error', truncate: 80 },
+      ],
+    })?.set(rows || []);
   }
 
+  // Logged packets, newest first; each names the rule that logged it.
   function renderFirewallLog(rows) {
-    const ep = (a, p) => a ? escape(p ? (a.includes(':') ? '[' + a + ']:' + p : a + ':' + p) : a) : '-';
-    setHTML(document.getElementById('fw-log-body'), (rows || []).map(r => '<tr>'
-      + '<td>' + escape(new Date(r.time).toLocaleTimeString()) + '</td>'
-      + '<td>' + escape(r.rule || '-') + '</td>'
-      + '<td>' + escape(r.action || '-') + '</td>'
-      + '<td>' + escape(r.in_iface || '-') + '</td>'
-      + '<td>' + escape(r.out_iface || '-') + '</td>'
-      + '<td class="mono">' + ep(r.src, r.src_port) + '</td>'
-      + '<td class="mono">' + ep(r.dst, r.dst_port) + '</td>'
-      + '<td>' + escape(r.proto || '-') + '</td>'
-      + '</tr>').join('') || '<tr><td colspan="8" class="muted">nothing logged yet: switch logging on for a rule, or the policy\'s drop logging</td></tr>');
+    const ep = (a, p) => a ? (p ? (a.includes(':') ? '[' + a + ']:' + p : a + ':' + p) : a) : '';
+    const ruleCell = r => {
+      if (!r.rule_id) return document.createTextNode(r.rule || '');
+      const a = document.createElement('a');
+      a.href = '#/filter-rules/' + r.rule_id;
+      a.textContent = r.rule || r.rule_id;
+      return a;
+    };
+    liveTable('fw-log-body', {
+      id: 'firewall-log', url: true, rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
+      sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto'],
+      empty: { text: "Nothing logged yet. Switch logging on for a rule, or the policy's drop logging." },
+      columns: [
+        { key: 'time', label: 'When', type: 'time' },
+        { key: 'rule', label: 'Rule', type: 'exact', cell: ruleCell },
+        { key: 'action', label: 'Action', type: 'exact' },
+        { key: 'src', label: 'Source', type: 'address', aliases: ['addr', 'ip'], text: r => ep(r.src, r.src_port), copy: true },
+        { key: 'dst', label: 'Destination', type: 'address', aliases: ['addr', 'ip'], text: r => ep(r.dst, r.dst_port), copy: true },
+        { key: 'dst_port', label: 'Port', type: 'port', aliases: ['port'], hidden: true },
+        { key: 'proto', label: 'Protocol', type: 'exact' },
+        { key: 'in_iface', label: 'In', type: 'exact', aliases: ['in'] },
+        { key: 'out_iface', label: 'Out', type: 'exact', aliases: ['out'] },
+      ],
+    })?.set(rows || []);
   }
 
   function renderRoutes(rows) {
