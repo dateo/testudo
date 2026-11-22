@@ -185,11 +185,16 @@ let switching = false;
 // Views load data before they render. gen identifies the newest navigation
 // so a slower, older view cannot paint over the one the user moved on to.
 let gen = 0;
-async function route() {
+async function route(ev) {
   // The pane shares the page with the rest of the console; only hashes of
   // the form #/<kind>/... belong to it.
   if (!location.hash.startsWith('#/')) return;
-  const { seg, id } = hashParts();
+  const { seg, id, query } = hashParts();
+  // Back and forward between a list with and without its detail open move
+  // the panel only; the list keeps its scroll and selection.
+  if (ev instanceof HashChangeEvent && !id && S.list?.plural === seg && S.list.el.isConnected && S.list.shows(location.hash.split('?')[1] || '')) {
+    return S.list.open(query.get('open') || '');
+  }
   const g = ++gen;
   if (seg === 'live') return liveRoute(id);
   S.editing = null;
@@ -385,20 +390,121 @@ async function listView(form) {
   const caLink = form.kind === 'certificate' ? el('p', { class: 'dim' }, el('a', { href: '/api/v1/pki/ca', download: 'testudo-ca.pem', text: 'Download the local authority\'s certificate' }),
     el('span', { text: ' for clients that should trust certificates issued here.' })) : null;
   const intelBox = form.kind === 'intel_source' ? await intelPanel(form, r.data || []) : null;
-  if (!r.ok) return fill(main, el('p', { class: 'err', text: r.data?.message || 'failed' }));
-  const rows = (r.data || []).map(o => el('tr', { onclick: () => { location.hash = `#/${form.plural}/${o.id}`; } },
-    cols.map(c => el('td', { text: show(c, o[c.name]) })),
-    showLiveCol ? el('td', { class: bad(o) ? 'err' : '', text: live(o) }) : null,
-    el('td', { text: o.scope }), el('td', { class: 'dim', text: `v${o.version} · ${o.updated_by || ''}` })));
-  fill(main, 
-    el('header', {},
-      el('h2', { text: LABEL[form.kind] || form.title }),
-      can(form, 'write') ? el('button', { class: 'primary', text: 'New', onclick: () => { location.hash = `#/${form.plural}/new`; } }) : null),
+  const title = LABEL[form.kind] || form.title;
+  const writable = can(form, 'write');
+  const create = writable ? { label: `Create ${form.title.toLowerCase()}`, run: () => { location.hash = `#/${form.plural}/new`; } } : null;
+  const t = dataTable({
+    id: form.kind, url: true, columns: listColumns(cols, showLiveCol ? { title: liveTitle, live, bad } : null, r.data || []),
+    href: o => `#/${form.plural}/${o.id}`, sort: [{ id: 'name', desc: false }],
+    facets: cols.filter(c => c.enum || c.type === 'ref' || c.type === 'boolean').map(c => c.name).concat('scope').slice(0, 3),
+    rowClass: o => bad(o) ? 'bad' : '',
+    create,
+    empty: { text: `No ${title.toLowerCase()} yet.`, action: create },
+    actions: o => [
+      { label: 'Open', run: () => openPanel(o.id) },
+      { label: 'Open full page', run: () => { location.hash = `#/${form.plural}/${o.id}`; } },
+      { label: 'Copy ID', run: () => copyText(o.id) },
+      writable ? { label: 'Delete…', danger: true, run: () => openPanel(o.id, 'delete') } : null,
+    ].filter(Boolean),
+    bulk: writable ? [{ label: 'Delete…', danger: true, run: rows => bulkDelete(form, rows) }] : null,
+    onOpen: o => openPanel(o.id),
+  });
+  // Primary–detail: the object opens beside the list, which keeps its
+  // scroll, filter and selection. The address says which (?open=<id>).
+  const panel = el('aside', { class: 'pd-panel', 'aria-label': 'Detail' });
+  const layout = el('div', { class: 'pd' }, el('div', { class: 'pd-list' }, t.el), panel);
+  async function openPanel(id, then) {
+    if (!id) {
+      layout.classList.remove('open');
+      panel.replaceChildren();
+      t.open('');
+      S.editing = null;
+      return requestAnimationFrame(t.fit);
+    }
+    const res = await api('GET', `/${form.plural}/${id}`);
+    if (!res.ok) { toast(res.data?.message || `${form.title} ${id} no longer exists.`, 'err'); return openPanel(''); }
+    if (hashParts().query.get('open') !== id) {
+      const [path, search = ''] = location.hash.split('?');
+      const q = new URLSearchParams(search);
+      q.set('open', id);
+      history.pushState(null, '', path + '?' + q.toString().replace(/\+/g, '%20'));
+    }
+    t.open(id);
+    layout.classList.add('open');
+    await editView(form, res.data, null, { host: panel, close: () => openPanel(''), reload: () => listView(form) });
+    if (then === 'delete') panel.querySelector('button.danger')?.click();
+    requestAnimationFrame(t.fit);
+  }
+  S.list = { plural: form.plural, open: openPanel, el: layout, shows: t.shows };
+  fill(main,
+    el('header', {}, el('h2', { text: title })),
     ENFORCED.has(form.kind) ? null : el('p', { class: 'cfg-planned', text: 'Stored, versioned and audited. Not applied to the running system yet; use Running state for what is in effect.' }),
-    openUp, caLink, intelBox,
-    rows.length ? el('table', { class: 'cfg-table' },
-      el('thead', {}, el('tr', {}, cols.map(c => el('th', { text: c.label })), showLiveCol ? el('th', { text: liveTitle }) : null, el('th', { text: 'Scope' }), el('th', { text: 'Version' }))),
-      el('tbody', {}, rows)) : el('p', { class: 'dim', text: 'No objects yet.' }));
+    openUp, caLink, intelBox, layout);
+  if (!r.ok) t.error(r.data?.message || `The ${title.toLowerCase()} could not be loaded (HTTP ${r.status}).`, () => listView(form));
+  else t.set(r.data || []);
+  const want = hashParts().query.get('open');
+  if (want) openPanel(want);
+}
+
+// listColumns says which columns a kind's list shows: the name, the first
+// fields that say what the object is, its state in the running system,
+// what uses it, and when it changed. Scope and version are there for whoever
+// wants them, hidden at first.
+function listColumns(fields, live, rows) {
+  const typeOf = f => {
+    const rules = (f.rules || []).map(String);
+    if (rules.some(x => /cidr|iprange|hostorip|hostport/.test(x))) return 'address';
+    if (rules.includes('portrange')) return 'port';
+    if (f.type === 'integer' || f.type === 'number') return 'number';
+    if (f.type === 'datetime') return 'time';
+    if (f.enum || f.type === 'ref' || f.type === 'boolean') return 'exact';
+    return 'text';
+  };
+  const usedKnown = rows.some(o => o.used_by !== undefined);
+  return [
+    { key: 'name', label: 'Name' },
+    ...fields.filter(f => f.name !== 'name').slice(0, 4).map(f => ({
+      key: f.name, label: f.label, type: typeOf(f), value: o => o[f.name],
+      text: o => f.type === 'boolean' ? (o[f.name] ? 'yes' : 'no') : show(f, o[f.name]),
+      mono: typeOf(f) === 'address' || typeOf(f) === 'port', truncate: 48,
+    })),
+    live ? { key: 'state', label: live.title, value: o => live.live(o), filter: false } : null,
+    usedKnown ? { key: 'used_by', label: 'Used by', type: 'number', value: o => o.used_by,
+      text: o => o.used_by ? `${o.used_by} ${o.used_by === 1 ? 'object' : 'objects'}` : 'unused', aliases: ['used'] } : null,
+    { key: 'updated_at', label: 'Changed', type: 'time', aliases: ['changed'] },
+    { key: 'updated_by', label: 'Changed by', type: 'exact', hidden: true, aliases: ['by'] },
+    { key: 'scope', label: 'Scope', type: 'exact', hidden: true },
+    { key: 'version', label: 'Version', type: 'number', hidden: true },
+    { key: 'id', label: 'ID', type: 'exact', hidden: true, mono: true, copy: true, truncate: 13 },
+  ].filter(Boolean);
+}
+
+// bulkDelete removes several objects as one change: a change set holds the
+// deletions, then it is applied, so one confirmation keeps or undoes all.
+async function bulkDelete(form, rows) {
+  const n = rows.length, what = `${n} ${n === 1 ? form.title.toLowerCase() : (LABEL[form.kind] || form.title).toLowerCase()}`;
+  const anchor = document.querySelector('.dt-bulk .danger') || document.body;
+  popup(anchor, [
+    { label: `Delete ${what}`, danger: true, run: async () => {
+      const cs = await api('POST', '/changesets', { name: `delete ${what}` });
+      if (!cs.ok) return toast(cs.data?.message || `No change set could be made (HTTP ${cs.status}).`, 'err');
+      const failed = [];
+      for (const o of rows) {
+        const d = await api('DELETE', `/${form.plural}/${o.id}?changeset=${cs.data.id}`, undefined, { 'If-Match': `"${o.version}"` });
+        if (!d.ok) failed.push(`${o.name}: ${d.data?.message || 'HTTP ' + d.status}`);
+      }
+      if (failed.length) {
+        await api('DELETE', '/changesets/' + cs.data.id);
+        return toast(`Nothing was deleted. ${failed.join('; ')}`, 'err');
+      }
+      const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: `delete ${what}` });
+      if (!ap.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(`Nothing was deleted: ${ap.data?.message || 'HTTP ' + ap.status}`, 'err'); }
+      afterWrite(ap);
+      toast(`Deleted ${what}; confirm within the countdown to keep it.`);
+      listView(form);
+    } },
+    { label: 'Cancel', run() {} },
+  ], { label: 'Delete' });
 }
 
 // intelPanel: what the records say about an address or a name, and the
@@ -592,12 +698,18 @@ function conflictBox(form, obj, body, p, ui) {
     el('button', { type: 'button', class: 'danger', text: 'Save mine over it', onclick: async () => { const saved = await save(form, obj, body, ui, p.current_version); if (saved) ui.done(saved); } }));
 }
 
-async function editView(form, obj, origins) {
+// editView shows an object's detail and form, as a page of its own or, with
+// opts.host, in the panel beside its list (opts.close closes the panel,
+// opts.reload repaints the list after a change).
+async function editView(form, obj, origins, opts = {}) {
   S.editing = obj ? { kind: form.kind, id: obj.id } : null;
   const writable = can(form, 'write');
   const f = buildForm(form, obj, { writable, origins });
   const status = el('div', { id: 'cfg-status' });
-  const ui = { form: f, status, reload: cur => editView(form, cur), done: () => { location.hash = '#/' + form.plural; } };
+  const host = opts.host || $('#cfg-main');
+  const ui = { form: f, status, reload: cur => editView(form, cur, null, opts),
+    done: () => { if (opts.reload) opts.reload(); else location.hash = '#/' + form.plural; },
+    removed: () => { if (opts.close) { opts.close(); opts.reload(); } else location.hash = '#/' + form.plural; } };
   const extra = el('div', { class: 'cfg-extra' });
   // Values a helper sets that the form has no editable field for.
   const extras = {};
@@ -605,9 +717,11 @@ async function editView(form, obj, origins) {
     : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : wgHelpers(form, obj, f, extras, ui);
   const config = el('div', { role: 'tabpanel' });
   const tabs = obj ? objectTabs(form, obj, config) : null;
-  fill($('#cfg-main'),
-    el('header', {}, el('h2', { text: obj ? `${form.title}: ${obj.name}` : `New ${form.title}` }),
-      el('a', { href: '#/' + form.plural, text: 'Back' })),
+  fill(host,
+    el('header', {}, el('h2', { text: obj ? `${form.title} ${obj.name}` : `New ${form.title.toLowerCase()}` }),
+      opts.host && obj ? el('a', { href: `#/${form.plural}/${obj.id}`, text: 'Open full page' }) : null,
+      opts.close ? el('button', { type: 'button', class: 'pd-close', 'aria-label': 'Close the detail', onclick: opts.close }, 'Close')
+        : el('a', { href: '#/' + form.plural, text: 'Back to the list' })),
     tabs?.bar, tabs?.panels, config);
   fill(config,
     el('form', { class: 'cfg-form', onsubmit: async ev => {
@@ -619,7 +733,7 @@ async function editView(form, obj, origins) {
     } }, f.node, helper, status,
       writable ? el('div', { class: 'actions' },
         el('button', { class: 'primary', text: S.draft ? 'Add to change set' : 'Save and apply' }),
-        obj ? el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => removeObject(form, obj, status) }) : null) : null),
+        obj ? el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => removeObject(form, obj, status, ui.removed) }) : null) : null),
     extra);
   if (!obj) return;
   if (form.kind === 'wg_peer' && !origins) {
@@ -636,7 +750,7 @@ async function editView(form, obj, origins) {
     const pick = el('select', { onchange: async () => {
       const [level, id] = pick.value.split(':');
       const r = await api('GET', `/${form.plural}/${obj.id}/effective?${level}=${id}`);
-      if (r.ok) editView(form, { ...r.data.object, version: obj.version }, r.data.origins);
+      if (r.ok) editView(form, { ...r.data.object, version: obj.version }, r.data.origins, opts);
     } }, el('option', { value: '', text: 'base value' }),
       obj.overrides.map(o => el('option', { value: o.scope, text: 'as seen by ' + o.scope })));
     extra.append(el('h3', { text: 'Effective value' }), pick,
@@ -709,7 +823,7 @@ async function historyPanel(form, obj) {
 
 // removeObject deletes after the user typed the name, and only when nothing
 // refers to the object any more; what does is shown first.
-async function removeObject(form, obj, status) {
+async function removeObject(form, obj, status, done) {
   const used = await api('GET', `/${form.plural}/${obj.id}/used-by`);
   if ((used.data || []).length) {
     fill(status, el('p', { class: 'err', text: `${obj.name} is still used by these; change them first:` }),
@@ -718,7 +832,7 @@ async function removeObject(form, obj, status) {
   }
   if (!status.querySelector('.confirm-delete')) {
     const typed = el('input', { 'aria-label': `Type ${obj.name} to delete`, placeholder: obj.name, autocomplete: 'off' });
-    const go = el('button', { type: 'button', class: 'danger', text: 'Delete for good', disabled: true, onclick: () => removeObject(form, obj, status) });
+    const go = el('button', { type: 'button', class: 'danger', text: 'Delete for good', disabled: true, onclick: () => removeObject(form, obj, status, done) });
     typed.addEventListener('input', () => { go.disabled = typed.value !== obj.name; });
     fill(status, el('div', { class: 'confirm-delete' }, el('p', { text: `Type ${obj.name} to delete this ${form.title.toLowerCase()}.` }), typed, ' ', go));
     typed.focus();
@@ -726,9 +840,9 @@ async function removeObject(form, obj, status) {
   }
   const q = S.draft ? '?changeset=' + S.draft : '';
   const r = await api('DELETE', `/${form.plural}/${obj.id}${q}`, undefined, { 'If-Match': `"${obj.version}"` });
-  if (r.ok) { afterWrite(r); location.hash = '#/' + form.plural; return; }
+  if (r.ok) { afterWrite(r); if (done) done(); else location.hash = '#/' + form.plural; return; }
   const p = r.data || {};
-  fill(status, el('p', { class: 'err', text: p.error === 'in_use' ? 'Still in use by:' : (p.message || 'failed') }));
+  fill(status, el('p', { class: 'err', text: p.error === 'in_use' ? `${obj.name} is still used by:` : (p.message || `${obj.name} could not be deleted (HTTP ${r.status}).`) }));
   if (p.used_by) status.append(el('ul', {}, p.used_by.map(u => el('li', {}, el('a', { href: `#/${S.byKind[u.kind]?.plural}/${u.id}`, text: `${u.kind} "${u.name}"` }), ` (${u.field})`))));
 }
 

@@ -16,7 +16,7 @@
 .pane.cfg-on > :not(.cfg-bar):not(#cfg-shell) { display: none !important; }
 .pane:not(.cfg-on) > #cfg-shell { display: none; }
 .cfg-planned { color: var(--fg-dim); border-left: 2px solid var(--border-strong); padding-left: 10px; margin: 0 0 var(--sp-3); }
-#cfg-main { max-width: 1180px; }
+#cfg-main { max-width: 1600px; }
 #cfg-main > header { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-3); min-height: var(--ctl-h); }
 #cfg-main h2 { margin: 0; font: 600 18px var(--font-cond); flex: 1; }
 .cfg-table { width: 100%; border-collapse: collapse; }
