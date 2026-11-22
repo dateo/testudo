@@ -82,7 +82,14 @@ type Fragments struct {
 	// chain's lines that put established flows on it.
 	Flowtable string   `json:"flowtable,omitempty"`
 	Offload   []string `json:"offload,omitempty"`
+	// Raw are the lines of the chain before connection tracking: the
+	// connection attempts the SYN proxy answers are not tracked.
+	Raw []string `json:"raw,omitempty"`
 }
+
+// SynProxy reports whether a rule uses the SYN proxy; connection tracking
+// must then refuse TCP connections it did not see begin.
+func (f Fragments) SynProxy() bool { return len(f.Raw) > 0 }
 
 // PolicyFragment is the model's firewall policy in rendered form.
 type PolicyFragment struct {
@@ -99,6 +106,9 @@ type PolicyFragment struct {
 
 // Chain is the model's part of one filter chain.
 type Chain struct {
+	// Proxy are the SYN proxy's lines, ahead of the stateful ones that
+	// drop what connection tracking finds invalid.
+	Proxy    []string `json:"proxy,omitempty"`
 	Guards   []string `json:"guards"`    // anti-spoofing, ahead of every rule
 	Rules    []string `json:"rules"`     // the ordered filter rules
 	Tail     []string `json:"tail"`      // always at the end (traffic inside a zone)
@@ -114,6 +124,10 @@ type renderer struct {
 	zones   map[string]*model.Zone
 	aliases map[string]*model.Alias
 	zoneIfs map[string][]string // zone id -> device names
+
+	// The SYN proxy's lines: by chain, and before connection tracking.
+	proxy map[string][]string
+	raw   []string
 }
 
 // effective returns the objects of one kind that apply to the node, with
@@ -235,6 +249,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 			}
 		}
 		c.Rules = r.takeLines()
+		c.Proxy = r.proxy[chain]
 		if chain == "forward" {
 			c.Rules = append(c.Rules, r.access()...)
 		}
@@ -286,6 +301,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	sort.SliceStable(nat, func(i, j int) bool { return nat[i].Sequence < nat[j].Sequence })
 	f.Pre, f.Post = r.nat(nat)
 	f.Pre = append(f.Pre, r.balance()...)
+	f.Raw = r.raw
 	return f, r.err()
 }
 
@@ -527,6 +543,9 @@ func assembleBody(f Fragments) string {
 		c := f.Chains[chain]
 		// Timeouts are attached before anything accepts the packet.
 		w(f.Policy.Tracking...)
+		// The SYN proxy before invalid packets are dropped: the last
+		// packet of the handshake it answered is one.
+		w(c.Proxy...)
 		if chain == "forward" {
 			// Before the established accept: a flow joins the fast path
 			// on its next packet and skips the rules from then on.
@@ -576,6 +595,13 @@ func assembleBody(f Fragments) string {
 		// gets here, what it accepted is queued.
 		b.WriteString("\tchain ips {\n\t\ttype filter hook forward priority filter + 10; policy accept;\n")
 		for _, l := range f.IPS {
+			fmt.Fprintf(&b, "\t\t%s\n", l)
+		}
+		b.WriteString("\t}\n")
+	}
+	if len(f.Raw) > 0 {
+		b.WriteString("\tchain untracked {\n\t\ttype filter hook prerouting priority raw; policy accept;\n")
+		for _, l := range f.Raw {
 			fmt.Fprintf(&b, "\t\t%s\n", l)
 		}
 		b.WriteString("\t}\n")
@@ -803,24 +829,26 @@ func protoMatch(proto string, hasPorts bool) string {
 // once per address family and per combination of source and destination
 // terms, because one nftables rule matches one family.
 func (r *renderer) rule(fr *model.FilterRule, chain string) {
-	var head []string
+	// in: what the kernel knows when a packet arrives; out: after routing.
+	var in, out []string
 	if chain != "output" {
 		if m := r.zoneMatch("iifname", fr.SourceZone); m != "" {
-			head = append(head, m)
+			in = append(in, m)
 		}
 	}
 	if chain != "input" {
 		if m := r.zoneMatch("oifname", fr.DestinationZone); m != "" {
-			head = append(head, m)
+			out = append(out, m)
 		}
 	}
 	if fr.Tunnel.ID != "" {
 		for _, t := range effective[*model.WGTunnel](r, model.KindWGTunnel) {
 			if t.ID == fr.Tunnel.ID {
-				head = append(head, "iifname "+quote(t.Device))
+				in = append(in, "iifname "+quote(t.Device))
 			}
 		}
 	}
+	head := append(append([]string(nil), in...), out...)
 	ports := append([]string(nil), fr.Ports...)
 	for _, pa := range fr.PortAliases {
 		_, _, p := r.aliasContent(r.aliases[pa.ID], map[string]bool{})
@@ -851,6 +879,9 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 
 	s4, s6, sc := r.addrTerms("saddr", fr.Source, fr.SourceNets)
 	d4, d6, dc := r.addrTerms("daddr", fr.Destination, fr.DestinationNets)
+	if fr.SynProxy {
+		r.synProxy(fr, chain, in, head, ports, [2][]string{s4, s6}, sc, [2][]string{d4, d6}, dc)
+	}
 	emit := func(addr ...string) {
 		parts := append(append(append([]string(nil), head...), addr...), tail...)
 		fmt.Fprintf(&r.b, "\t\t%s\n", strings.Join(parts, " "))
@@ -879,6 +910,51 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 					}
 				}
 				emit(addr...)
+			}
+		}
+	}
+}
+
+// The SYN proxy's TCP options toward clients: the segment size per
+// family (an Ethernet MTU), the window scale and timestamps.
+var proxyMSS = [2]int{1460, 1440}
+
+// synProxy writes a SYN proxy rule's lines: in the raw chain, the
+// connection attempts it answers are not tracked; ahead of the stateful
+// lines, those attempts and the handshakes' last packets (invalid to
+// connection tracking) go to the proxy, which connects to the server for
+// the clients that complete the handshake. The raw chain runs before
+// routing, so the rule names its destinations by address.
+func (r *renderer) synProxy(fr *model.FilterRule, chain string, in, head, ports []string, src [2][]string, sc bool, dst [2][]string, dc bool) {
+	switch {
+	case fr.Action != "accept" || fr.Protocol != "tcp" || len(ports) == 0 || chain == "output":
+		r.errs = append(r.errs, fmt.Sprintf("filter rule %q: the SYN proxy is for accept rules over tcp with destination ports, in or forward", fr.Name))
+		return
+	case !dc:
+		r.errs = append(r.errs, fmt.Sprintf("filter rule %q: the SYN proxy needs destination addresses", fr.Name))
+		return
+	}
+	if r.proxy == nil {
+		r.proxy = map[string][]string{}
+	}
+	match := "tcp dport { " + strings.Join(ports, ", ") + " }"
+	comment := "comment " + quote("synproxy:"+fr.ID)
+	for fam := range 2 {
+		srcs, dsts := src[fam], dst[fam]
+		if (sc && len(srcs) == 0) || len(dsts) == 0 {
+			continue
+		}
+		if !sc {
+			srcs = []string{""}
+		}
+		for _, s := range srcs {
+			for _, d := range dsts {
+				addr := strings.TrimSpace(s + " " + d)
+				r.raw = append(r.raw, strings.Join(append(append([]string(nil), in...), addr, match,
+					"tcp flags & (fin | syn | rst | ack) == syn", "notrack", comment), " "))
+				r.proxy[chain] = append(r.proxy[chain], strings.Join(append(append([]string(nil), head...), addr, match,
+					"ct state { invalid, untracked }", "counter",
+					fmt.Sprintf("synproxy mss %d wscale 7 timestamp sack-perm", proxyMSS[fam]), comment), " "))
 			}
 		}
 	}

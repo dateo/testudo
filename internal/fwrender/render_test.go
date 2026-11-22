@@ -501,3 +501,49 @@ func TestFlowOffload(t *testing.T) {
 		t.Errorf("hardware offload:\n%s", out)
 	}
 }
+
+// TestSynProxy: a rule with the SYN proxy leaves its connection attempts
+// untracked before routing (no outgoing zone there) and sends them and the
+// handshakes' last packets to the proxy ahead of the stateful lines; rules
+// it cannot serve are refused.
+func TestSynProxy(t *testing.T) {
+	f := base(t)
+	f.add(&model.FirewallPolicy{Meta: meta(95, "default"), AllowEstablished: true})
+	f.add(&model.FilterRule{Meta: meta(90, "web"), Enabled: true, Action: "accept", Direction: "forward", SourceZone: zone(wan),
+		DestinationZone: zone(lan), Protocol: "tcp", Ports: []string{"443"}, DestinationNets: []string{"192.0.2.10", "2001:db8::10"}, SynProxy: true})
+	frags, err := Build(f.store.Current(), opts())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !frags.SynProxy() || len(frags.Raw) != 2 || strings.Contains(frags.Raw[0], "oifname") ||
+		!strings.Contains(frags.Raw[0], "ip daddr { 192.0.2.10 } tcp dport { 443 } tcp flags & (fin | syn | rst | ack) == syn notrack") {
+		t.Errorf("raw: %q", frags.Raw)
+	}
+	proxy := frags.Chains["forward"].Proxy
+	if len(proxy) != 2 || !strings.Contains(proxy[0], "oifname @") || !strings.Contains(proxy[0], "synproxy mss 1460") ||
+		!strings.Contains(proxy[1], "ip6 daddr { 2001:db8::10 }") || !strings.Contains(proxy[1], "synproxy mss 1440") {
+		t.Errorf("proxy: %q", proxy)
+	}
+	text := Assemble(frags, nil)
+	fwd := text[strings.Index(text, "chain forward"):]
+	if p, s := strings.Index(fwd, "synproxy mss"), strings.Index(fwd, "ct state established,related accept"); p < 0 || s < 0 || p > s {
+		t.Errorf("the proxy does not come before the stateful lines:\n%s", fwd)
+	}
+	if !strings.Contains(text, "chain untracked {\n\t\ttype filter hook prerouting priority raw;") {
+		t.Errorf("no raw chain:\n%s", text)
+	}
+
+	for name, r := range map[string]*model.FilterRule{
+		"drop":            {Action: "drop", Protocol: "tcp", Ports: []string{"443"}, DestinationNets: []string{"192.0.2.10"}},
+		"udp":             {Action: "accept", Protocol: "udp", Ports: []string{"443"}, DestinationNets: []string{"192.0.2.10"}},
+		"no ports":        {Action: "accept", Protocol: "tcp", DestinationNets: []string{"192.0.2.10"}},
+		"no destinations": {Action: "accept", Protocol: "tcp", Ports: []string{"443"}},
+	} {
+		g := base(t)
+		r.Meta, r.Enabled, r.Direction, r.SynProxy = meta(91, "bad"), true, "forward", true
+		g.add(r)
+		if _, err := Build(g.store.Current(), opts()); err == nil || !strings.Contains(err.Error(), "SYN proxy") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
