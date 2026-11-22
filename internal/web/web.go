@@ -219,6 +219,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/settings", s.protect(s.handleSettings))
 	mux.HandleFunc("/api/baseline/reset", s.protect(s.handleBaselineReset))
 	mux.HandleFunc("/api/probe", s.protect(s.handleProbe))
+	mux.HandleFunc("/api/series", s.protect(s.handleSeries))
 	mux.HandleFunc("/api/sessions", s.protect(s.handleSessions))
 	mux.HandleFunc("/api/session/detail", s.protect(s.handleSessionDetail))
 	mux.HandleFunc("/api/session/snapshot", s.protect(s.handleSnapshotPayload))
@@ -291,6 +292,7 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	}
 
 	go s.gcSessionsLoop(ctx)
+	go s.recordSeries(ctx)
 	s.startPortals(ctx)
 	if s.ControlSocket != "" {
 		go s.serveControl(ctx, s.ControlSocket)

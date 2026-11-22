@@ -288,6 +288,10 @@ func Open(path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply pam schema: %w", err)
 	}
+	if _, err := db.Exec(seriesSchema); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("apply series schema: %w", err)
+	}
 	s := &Store{db: db, samples: newSampleBatcher()}
 	s.startSampleWriter()
 	return s, nil
