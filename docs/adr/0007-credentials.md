@@ -1,6 +1,6 @@
 # ADR 0007: Credentials as a kind of the model
 
-Status: proposed, 2026-11-22.
+Status: accepted, 2026-11-22.
 
 ## Context
 
@@ -29,7 +29,7 @@ holds the type and metadata; the values live in the store under
 of scope for an appliance; can be added later as a credential *type*
 that fetches from a vault.
 
-## Decision (proposed)
+## Decision
 
 B.
 

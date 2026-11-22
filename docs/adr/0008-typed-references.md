@@ -1,6 +1,6 @@
 # ADR 0008: Every pointer a typed reference, with a role
 
-Status: proposed, 2026-11-22.
+Status: accepted, 2026-11-22.
 
 ## Context
 
@@ -13,7 +13,7 @@ can show what depends on an interface. References have no role, so the
 console can only print field paths. NICs are not objects unless someone
 creates them. `UsedBy` scans every object on each call.
 
-## Decisions (proposed)
+## Decisions
 
 1. **Typed, with a role, possibly polymorphic.** Every field that
    points at an object is `Ref[T]` or a list of them, tagged

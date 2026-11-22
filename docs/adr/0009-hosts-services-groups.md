@@ -1,6 +1,6 @@
 # ADR 0009: Hosts, services, their groups and shared policy sets
 
-Status: proposed, 2026-11-22.
+Status: accepted, 2026-11-22.
 
 ## Context
 
@@ -20,7 +20,7 @@ parsing entries.
 keeps dynamic content.** Each kind validates one shape; rules reference
 them through polymorphic refs ([ADR 0008](0008-typed-references.md)).
 
-## Decision (proposed)
+## Decision
 
 B, plus shared policy sets.
 

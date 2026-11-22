@@ -1,6 +1,6 @@
 # ADR 0011: A bounded, indexed log store on the node
 
-Status: proposed, 2026-11-22.
+Status: accepted, 2026-11-22.
 
 ## Context
 
@@ -32,7 +32,7 @@ memory-hungry merges on small boxes.
 **D. bbolt** (linked through raft). Ordered by key only; secondary
 indexes ours to write.
 
-## Decision (proposed)
+## Decision
 
 A. It reuses a driver we ship, its indexes answer the field queries the
 viewer makes, FTS5 answers free text, day files make retention a file

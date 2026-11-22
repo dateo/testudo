@@ -1,6 +1,6 @@
 # Web console, third round: concept
 
-Status: proposed, 2026-11-22. Answers the audit in
+Status: accepted, 2026-11-22. Answers the audit in
 [webui-ia.md](webui-ia.md) and [intel-import-export.md](intel-import-export.md).
 Decisions that change the model or storage are ADRs:
 [0007 credentials](adr/0007-credentials.md),

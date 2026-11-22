@@ -1,6 +1,6 @@
 # ADR 0010: An intel source is transport, credential, format and mapping
 
-Status: proposed, 2026-11-22.
+Status: accepted, 2026-11-22.
 
 ## Context
 
@@ -8,7 +8,7 @@ Status: proposed, 2026-11-22.
 needs code, there is no upload, no CSV or JSON mapping, no STIX, TAXII or
 MISP, no preview and no export ([audit](../intel-import-export.md#audit)).
 
-## Decision (proposed)
+## Decision
 
 * `intel_source` gets `transport` (`https`, `upload`, `taxii`, `misp`,
   `local`), `credential` (`Ref[Credential]`, [ADR 0007](0007-credentials.md)),
