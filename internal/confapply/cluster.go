@@ -137,18 +137,18 @@ func (e *Engine) convergeLocked(ctx context.Context, st stateT) error {
 	}
 	for _, s := range e.stages {
 		if err := s.Check(ctx, arts[s.Name()]); err != nil {
-			return &StageError{Stage: s.Name(), Phase: "check", Err: err}
+			return e.stageFailed(&StageError{Stage: s.Name(), Phase: "check", Err: err})
 		}
 	}
 	for _, s := range e.stages {
 		if err := s.Apply(ctx, arts[s.Name()]); err != nil {
-			return &StageError{Stage: s.Name(), Phase: "apply", Err: err}
+			return e.stageFailed(&StageError{Stage: s.Name(), Phase: "apply", Err: err})
 		}
 		e.recordApplied(s.Name(), arts[s.Name()])
 	}
 	for _, s := range e.stages {
 		if err := s.Healthy(ctx); err != nil {
-			return &StageError{Stage: s.Name(), Phase: "health", Err: err}
+			return e.stageFailed(&StageError{Stage: s.Name(), Phase: "health", Err: err})
 		}
 	}
 	return nil

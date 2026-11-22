@@ -133,7 +133,10 @@ type Engine struct {
 	// alias contents, backend health), so this, not a fresh render of the
 	// current model, is what a change is compared with.
 	appliedArt map[string][]byte
-	timer      *time.Timer
+	// stageErr is, per stage, why what it runs is not what the model says
+	// (a failed start, convergence or rollback); cleared by its next apply.
+	stageErr map[string]StageFailure
+	timer    *time.Timer
 
 	// Cluster membership (see cluster.go). applied is the model index this
 	// member last put into effect, failed the one it last failed at.
@@ -272,7 +275,7 @@ func (e *Engine) Start(ctx context.Context) error {
 	}
 	for _, st := range e.stages {
 		if err := st.Apply(ctx, arts[st.Name()]); err != nil {
-			return &StageError{Stage: st.Name(), Phase: "apply", Err: err}
+			return e.stageFailed(&StageError{Stage: st.Name(), Phase: "apply", Err: err})
 		}
 		e.recordApplied(st.Name(), arts[st.Name()])
 	}
@@ -285,6 +288,7 @@ func (e *Engine) recordApplied(stage string, art []byte) {
 		e.appliedArt = map[string][]byte{}
 	}
 	e.appliedArt[stage] = art
+	delete(e.stageErr, stage)
 }
 
 // changes reports whether a stage has to apply art: it differs from what
@@ -553,7 +557,7 @@ func (e *Engine) rollbackLocked(ctx context.Context, actor, reason string) error
 			continue
 		}
 		if err := st.Apply(ctx, prev[st.Name()]); err != nil {
-			errs = append(errs, &StageError{Stage: st.Name(), Phase: "rollback", Err: err})
+			errs = append(errs, e.stageFailed(&StageError{Stage: st.Name(), Phase: "rollback", Err: err}))
 		} else {
 			e.recordApplied(st.Name(), prev[st.Name()])
 		}
