@@ -85,3 +85,22 @@
 .discovered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: 0 0 var(--sp-3); font-size: var(--fs-md); }
 .discovered .disc-dev { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .discovered button { height: 22px; padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+
+/* An object's references: sentences grouped by kind, and their graph. */
+.refs-tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); }
+.refs-tools .rule-views { margin: 0; }
+.refs-filter { width: 12em; height: var(--ctl-h); }
+.refs-group h3 { margin: var(--sp-4) 0 var(--sp-1); font: 600 14px var(--font-cond); }
+.refs-list { list-style: none; margin: 0; padding: 0; }
+.refs-list li { padding: 3px 0; line-height: 1.7; }
+.refs-list .ref-how { margin-left: var(--sp-2); font-size: var(--fs-xs); color: var(--fg-dim); border: 1px solid var(--border); border-radius: 2px; padding: 0 4px; }
+.refs-list .ref-derived .ref-how { border-style: dashed; }
+.refs-list .ref-generated .ref-how { color: var(--accent-blue); }
+.ref-graph-wrap { overflow: auto; }
+.ref-graph .edge { fill: none; stroke: var(--border-strong); stroke-width: 1.2; }
+.ref-graph .edge-derived { stroke-dasharray: 4 3; }
+.ref-graph .edge-generated { stroke: var(--accent-blue); }
+.ref-graph .node { fill: var(--bg); stroke: var(--border-strong); }
+.ref-graph .node-self { fill: var(--fg); }
+.ref-graph .node-self + text { fill: var(--bg); font-weight: 600; }
+.ref-graph text { fill: var(--fg); font: 12px var(--font-ui); }

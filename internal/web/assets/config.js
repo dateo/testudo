@@ -1047,13 +1047,82 @@ async function overviewPanel(form, obj) {
     row('ID', el('code', { text: obj.id }))));
 }
 
+// referencesPanel is an object's References tab: what uses it and what it
+// uses, up to three steps away, grouped by kind, each one a sentence with
+// the role of the reference ("rule ssh matches traffic from this"), and
+// whether it is a reference (direct: it blocks deleting), made with it
+// (generated) or derived from addresses (derived: it warns, never
+// blocks). A graph shows the same as columns by distance.
 async function referencesPanel(form, obj) {
-  const [uses, used] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/${form.plural}/${obj.id}/used-by`)]);
-  const list = (items, empty) => (items || []).length
-    ? el('ul', { class: 'refs-list' }, items.map(u => el('li', {}, pill(u.kind, u.id, u.name, u.field))))
-    : el('p', { class: 'dim', text: empty });
-  return el('div', {}, el('h3', { text: 'Uses' }), list(uses.data, 'This object uses no other.'),
-    el('h3', { text: 'Used by' }), list(used.data, 'Nothing uses this object.'));
+  const st = { dir: 'used_by', depth: 1, q: '', graph: false };
+  const out = el('div', { class: 'refs' });
+  const body = el('div');
+  const HOW = { direct: 'reference', generated: 'made with it', derived: 'by address' };
+  const kindTitle = k => lc(S.byKind[k]?.title || String(k).replace(/_/g, ' '));
+  async function paint() {
+    fill(body, el('p', { class: 'dim', text: 'Loading…' }));
+    const r = await api('GET', `/${form.plural}/${obj.id}/references?direction=${st.dir}&depth=${st.depth}`);
+    if (!r.ok) return fill(body, el('p', { class: 'err', text: problem(r, 'The references could not be read') }));
+    const q = st.q.toLowerCase();
+    const items = (r.data.items || []).filter(x => !q || [x.name, x.kind, x.phrase, x.how, x.via, x.field].some(v => (v || '').toLowerCase().includes(q)));
+    if (!items.length) return fill(body, el('p', { class: 'dim', text: q ? 'Nothing matches the filter.' : st.dir === 'used_by' ? `Nothing uses this ${lc(form.title)}.` : `This ${lc(form.title)} uses nothing else.` }));
+    if (st.graph) return fill(body, refGraph(obj, items));
+    const names = Object.fromEntries(items.map(x => [x.id, x.name]));
+    const sentence = x => {
+      const what = x.phrase || (x.how === 'generated' ? 'was made with' : x.how === 'derived' ? 'lies in' : 'refers to');
+      const via = x.depth > 1 ? el('span', { class: 'dim', text: ` (through ${names[x.from] || x.from.slice(0, 8)})` }) : null;
+      return st.dir === 'used_by'
+        ? [pill(x.kind, x.id, x.name), ` ${x.how === 'generated' ? 'was made with' : x.how === 'derived' ? 'has an address in' : what} `, x.depth > 1 ? 'it' : 'this', via]
+        : ['This ', x.how === 'generated' ? 'was made with' : x.how === 'derived' ? 'has an address in' : what, ' ', pill(x.kind, x.id, x.name), via];
+    };
+    const groups = {};
+    for (const x of items) (groups[x.kind] ||= []).push(x);
+    fill(body, Object.entries(groups).sort((a, b) => kindTitle(a[0]).localeCompare(kindTitle(b[0]))).map(([k, list]) =>
+      el('section', { class: 'refs-group' }, el('h3', {}, kindTitle(k), el('span', { class: 'dim', text: ` ${list.length}` })),
+        el('ul', { class: 'refs-list' }, list.map(x => el('li', { class: 'ref-' + x.how },
+          sentence(x), el('span', { class: 'ref-how', title: x.how === 'direct' ? 'A reference: it has to go before this can be deleted' : x.how === 'derived' ? 'Worked out from addresses; changing this warns, it does not block' : 'Made together with it', text: HOW[x.how] }),
+          x.via ? el('span', { class: 'dim mono', text: ' ' + x.via }) : null,
+          x.how === 'direct' && x.field ? el('span', { class: 'dim mono', text: ' ' + x.field }) : null))))));
+  }
+  const seg = (name, opts, cur, set) => el('div', { class: 'rule-views', role: 'group', 'aria-label': name },
+    opts.map(([v, label]) => el('button', { type: 'button', class: v === cur() ? 'active' : '', 'aria-pressed': String(v === cur()), text: label,
+      onclick: ev => { set(v); for (const b of ev.target.parentElement.children) { b.classList.toggle('active', b === ev.target); b.setAttribute('aria-pressed', String(b === ev.target)); } paint(); } })));
+  const filter = el('input', { type: 'search', class: 'refs-filter', placeholder: 'Filter', 'aria-label': 'Filter the references',
+    oninput: () => { st.q = filter.value; paint(); } });
+  fill(out, el('div', { class: 'refs-tools' },
+    seg('Direction', [['used_by', 'Used by'], ['uses', 'Uses']], () => st.dir, v => { st.dir = v; }),
+    seg('Steps away', [[1, '1 step'], [2, '2 steps'], [3, '3 steps']], () => st.depth, v => { st.depth = v; }),
+    seg('Show', [[false, 'List'], [true, 'Graph']], () => st.graph, v => { st.graph = v; }), filter), body);
+  await paint();
+  return out;
+}
+
+// refGraph draws the references as columns by distance, with lines from
+// each object to the one it was reached through.
+function refGraph(obj, items) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
+  const cols = [[{ id: obj.id, name: obj.name, how: 'self' }]];
+  for (const x of items) (cols[x.depth] ||= []).push(x);
+  const W = 210, H = 26, pad = 8, height = Math.max(...cols.map(c => c.length)) * (H + pad) + pad;
+  const pos = {};
+  cols.forEach((c, i) => c.forEach((x, j) => { if (!pos[x.id]) pos[x.id] = { x: pad + i * (W + 60), y: pad + j * (H + pad) }; }));
+  const root = svg('svg', { class: 'ref-graph', width: cols.length * (W + 60), height, role: 'img', 'aria-label': `${items.length} references, as a graph` });
+  for (const x of items) {
+    const a = pos[x.from], b = pos[x.id];
+    if (a && b) root.append(svg('path', { class: 'edge edge-' + x.how, d: `M${a.x + W},${a.y + H / 2} C${a.x + W + 30},${a.y + H / 2} ${b.x - 30},${b.y + H / 2} ${b.x},${b.y + H / 2}` }));
+  }
+  const drawn = new Set();
+  cols.flat().forEach(x => {
+    if (drawn.has(x.id)) return;
+    drawn.add(x.id);
+    const p = pos[x.id];
+    const g = svg('a', { href: x.how === 'self' ? '#' : `#/${S.byKind[x.kind]?.plural || ''}/${x.id}` });
+    g.append(svg('rect', { class: 'node node-' + x.how, x: p.x, y: p.y, width: W, height: H, rx: 2 }),
+      svg('text', { x: p.x + 8, y: p.y + 17 }, `${x.kind ? lc(S.byKind[x.kind]?.title || x.kind) + ' · ' : ''}${x.name || ''}`.slice(0, 30)));
+    root.append(g);
+  });
+  return el('div', { class: 'ref-graph-wrap' }, root);
 }
 
 async function historyPanel(form, obj) {
@@ -1084,6 +1153,12 @@ async function removeObject(form, obj, status, done) {
     return;
   }
   if (!status.querySelector('.confirm-delete')) {
+    // What does not block the delete but changes with it: objects made
+    // with it, and objects whose addresses lie in its networks.
+    const soft = ((await api('GET', `/${form.plural}/${obj.id}/references?direction=used_by`)).data?.items || []).filter(x => x.how !== 'direct');
+    if (soft.length) status.append(el('div', { class: 'cfg-planned' }, el('p', { text: `Deleting ${obj.name} also concerns:` }),
+      el('ul', { class: 'refs-list' }, soft.map(x => el('li', {}, pill(x.kind, x.id, x.name), ` ${x.how === 'generated' ? 'was made with it' : 'has an address in it'}`,
+        x.via ? el('span', { class: 'dim mono', text: ' ' + x.via }) : null)))));
     const typed = el('input', { 'aria-label': `Type ${obj.name} to delete`, placeholder: obj.name, autocomplete: 'off' });
     const go = el('button', { type: 'button', class: 'danger', text: 'Delete for good', disabled: true, onclick: () => removeObject(form, obj, status, done) });
     typed.addEventListener('input', () => { go.disabled = typed.value !== obj.name; });
