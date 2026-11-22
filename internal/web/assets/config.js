@@ -305,7 +305,7 @@ async function listView(form) {
   const g = gen;
   const cols = form.fields.filter(f => !f.group?.match(/^(Meta|Scope)$/) && f.name !== 'description').slice(0, 5);
   await Promise.all([...new Set(cols.filter(c => c.type === 'ref').map(c => c.ref))].map(loadNames));
-  const [r, rt, hintsRes] = await Promise.all([api('GET', '/' + form.plural), api('GET', '/runtime'),
+  const [r, rt, hintsRes] = await Promise.all([api('GET', '/' + form.plural + '?with=used_by'), api('GET', '/runtime'),
     form.kind === 'lb_service' ? api('GET', '/lb/firewall-hints') : null]);
   if (g !== gen) return;
   const lb = rt.data?.load_balancer || {}, certs = rt.data?.certificates || {};
