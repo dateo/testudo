@@ -248,15 +248,6 @@
         await post('/api/tcpdump/remove', { id: btn.dataset.id });
         showToast('capture removed');
         break;
-      case 'device-scan': {
-        showToast('scanning ' + btn.dataset.ip + '…');
-        const r = await post('/api/device/scan', { ip: btn.dataset.ip });
-        const protos = (r && r.protocols) || [];
-        showToast(protos.length
-          ? btn.dataset.ip + ' offers ' + protos.map(p => p.toUpperCase()).join(' · ')
-          : btn.dataset.ip + ' - no connection ports open');
-        break;
-      }
       case 'device-nmap-scan': {
         const target = val('nmap-target');
         if (!target) { showToast('enter an IP or CIDR to scan'); break; }
@@ -867,46 +858,38 @@
     setHTML(el, html);
   }
 
+  // Talkers: who moves the most bytes, by host, process and service.
   function renderTalkers(hosts, procs, services) {
-    document.getElementById('talkers-hosts-body').innerHTML = (hosts || []).map((h, i) => {
-      const zone = h.is_lan
-        ? '<span class="status-pill">LAN</span>'
-        : '<span class="status-pill on">WAN</span>';
-      const dns = (h.dns && h.dns !== h.host)
-        ? escape(h.dns)
-        : '<span class="muted">-</span>';
-      return '<tr>'
-        + '<td>' + (i + 1) + '</td>'
-        + '<td>' + escape(h.host) + '</td>'
-        + '<td>' + dns + '</td>'
-        + '<td>' + zone + '</td>'
-        + '<td>' + fmtBytes(h.bytes) + '</td>'
-        + '<td>' + h.packets + '</td>'
-        + '<td>' + h.flows + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="7" class="muted">no flows yet - start capture</td></tr>';
-
-    document.getElementById('talkers-procs-body').innerHTML = (procs || []).map((p, i) =>
-      '<tr>'
-      + '<td>' + (i + 1) + '</td>'
-      + '<td>' + escape(p.process) + '</td>'
-      + '<td>' + fmtBytes(p.bytes) + '</td>'
-      + '<td>' + p.packets + '</td>'
-      + '<td>' + p.flows + '</td>'
-      + '</tr>'
-    ).join('') || '<tr><td colspan="5" class="muted">no flows with process info</td></tr>';
-
-    document.getElementById('talkers-services-body').innerHTML = (services || []).map((s, i) =>
-      '<tr>'
-      + '<td>' + (i + 1) + '</td>'
-      + '<td>' + escape(s.service) + '</td>'
-      + '<td>' + escape((s.proto || '').toUpperCase()) + '</td>'
-      + '<td>' + (s.port || '-') + '</td>'
-      + '<td>' + fmtBytes(s.bytes) + '</td>'
-      + '<td>' + s.packets + '</td>'
-      + '<td>' + s.flows + '</td>'
-      + '</tr>'
-    ).join('') || '<tr><td colspan="7" class="muted">no services classified yet</td></tr>';
+    const counts = [
+      { key: 'bytes', label: 'Bytes', type: 'bytes' },
+      { key: 'packets', label: 'Packets', type: 'number', text: x => Number(x.packets || 0).toLocaleString() },
+      { key: 'flows', label: 'Flows', type: 'number' },
+    ];
+    liveTable('talkers-hosts-body', {
+      id: 'talkers-hosts', rowKey: h => h.host, sort: [{ id: 'bytes', desc: true }], facets: ['side'],
+      empty: { text: 'No traffic yet. Start the capture under Flows.' },
+      columns: [
+        { key: 'host', label: 'Host', type: 'address', aliases: ['addr', 'ip'], copy: true },
+        { key: 'dns', label: 'Name', value: h => h.dns && h.dns !== h.host ? h.dns : '', truncate: 40 },
+        { key: 'side', label: 'Side', type: 'exact', value: h => h.is_lan ? 'LAN' : 'WAN' },
+        ...counts,
+      ],
+    })?.set(hosts || []);
+    liveTable('talkers-procs-body', {
+      id: 'talkers-processes', rowKey: x => x.process, sort: [{ id: 'bytes', desc: true }],
+      empty: { text: 'No traffic with a known process yet.' },
+      columns: [{ key: 'process', label: 'Process', type: 'exact', aliases: ['proc'] }, ...counts],
+    })?.set(procs || []);
+    liveTable('talkers-services-body', {
+      id: 'talkers-services', rowKey: x => [x.service, x.proto, x.port].join(' '), sort: [{ id: 'bytes', desc: true }], facets: ['proto'],
+      empty: { text: 'No traffic matched to a service yet.' },
+      columns: [
+        { key: 'service', label: 'Service', type: 'exact', aliases: ['svc'] },
+        { key: 'proto', label: 'Protocol', type: 'exact', text: x => (x.proto || '').toUpperCase() },
+        { key: 'port', label: 'Port', type: 'port' },
+        ...counts,
+      ],
+    })?.set(services || []);
   }
 
   // Probe targets: one row per real target with its trend inline, so the
@@ -1351,39 +1334,32 @@
     pill.classList.add('is-active');
   }
 
-  function renderDevices(rows) {
-    document.getElementById('devices-body').innerHTML = (rows || []).map(d => {
-      const ports = (d.open_ports || []).length
-        ? (d.open_ports || []).map(p => '<code>' + p + '</code>').join(' ')
-        : '<span class="muted">-</span>';
-      const connectBtns = (d.protocols || []).map(p =>
-        '<a class="btn btn-small connect" target="_blank" rel="noopener"'
-        + ' href="/api/connect?host=' + encodeURIComponent(d.ip)
-        + '&proto=' + encodeURIComponent(p)
-        + '&port=' + encodeURIComponent(portForProto(p, d.open_ports))
-        + '">' + escape(p.toUpperCase()) + '</a>'
-      ).join(' ') || '<span class="muted">scan first</span>';
-      const ip = escape(d.ip);
-      return '<tr>'
-        + '<td><b>' + ip + '</b>' + ipBadge(d.ip_label) + '</td>'
-        + '<td>' + escape(d.hostname || '-') + '</td>'
-        + '<td>' + vendorCell(d) + '</td>'
-        + '<td>' + ports + '</td>'
-        + '<td>' + connectBtns + '</td>'
-        + '<td>'
-        +   '<button class="btn btn-small" data-action="device-scan" data-ip="' + ip + '">Scan</button>'
-        + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="6" class="muted">no devices yet</td></tr>';
+  // scanDevice probes a device for the ports a connection can use.
+  async function scanDevice(ip) {
+    showToast('Scanning ' + ip + '…');
+    const r = await post('/api/device/scan', { ip });
+    const protos = (r && r.protocols) || [];
+    showToast(protos.length ? ip + ' offers ' + protos.map(p => p.toUpperCase()).join(', ') : ip + ' has no connection port open');
   }
-
-  // vendorCell renders the device vendor, or - when there's no vendor and the
-  // MAC is randomized/private - a muted "randomized" tag explaining why no OUI
-  // could be resolved.
-  function vendorCell(d) {
-    if (d.vendor) return escape(d.vendor);
-    if (d.mac_type === 'randomized') return '<span class="muted">randomized</span>';
-    return '-';
+  // Devices found on the networks; Scan and Connect are row actions.
+  function renderDevices(rows) {
+    liveTable('devices-body', {
+      id: 'devices', rowKey: d => d.ip, sort: [{ id: 'ip', desc: false }], facets: ['vendor'],
+      empty: { text: 'No devices discovered yet. Scan a network above.' },
+      actions: d => [
+        { label: 'Scan open ports', run: () => scanDevice(d.ip) },
+        ...(d.protocols || []).map(p => ({ label: 'Connect with ' + p.toUpperCase(),
+          run: () => window.open('/api/connect?host=' + encodeURIComponent(d.ip) + '&proto=' + encodeURIComponent(p)
+            + '&port=' + encodeURIComponent(portForProto(p, d.open_ports)), '_blank', 'noopener') })),
+      ],
+      columns: [
+        { key: 'ip', label: 'Address', type: 'address', aliases: ['addr'], copy: true, cell: d => addrCell(d.ip, d.ip_label) },
+        { key: 'hostname', label: 'Name', aliases: ['host'], truncate: 40 },
+        { key: 'vendor', label: 'Vendor', type: 'exact', value: d => d.vendor || (d.mac_type === 'randomized' ? 'randomized MAC' : ''), truncate: 36 },
+        { key: 'open_ports', label: 'Open ports', type: 'port', aliases: ['port'], value: d => (d.open_ports || []).map(String), mono: true },
+        { key: 'protocols', label: 'Connect with', type: 'exact', value: d => (d.protocols || []).map(p => p.toUpperCase()) },
+      ],
+    })?.set(rows || []);
   }
 
   // neighStateClass maps a NUD state to a status-pill colour. FAILED /
@@ -1644,26 +1620,36 @@
     }).join('');
   }
 
+  // Who is behind which address, as RADIUS accounting and peers report.
   function renderIdentities(rows) {
-    setHTML(document.getElementById('identities-body'), (rows || []).map(x => '<tr>'
-      + '<td class="mono">' + escape(x.address) + '</td>'
-      + '<td>' + escape(x.user) + '</td>'
-      + '<td>' + escape((x.groups || []).join(', ') || '-') + '</td>'
-      + '<td>' + escape(x.source + (x.nas ? ' · ' + x.nas : '')) + '</td>'
-      + '<td>' + escape(x.updated ? new Date(x.updated).toLocaleString() : '-') + '</td>'
-      + '</tr>').join('') || '<tr><td colspan="5" class="muted">nobody reported; set up RADIUS accounting or give WireGuard peers a user</td></tr>');
+    liveTable('identities-body', {
+      id: 'identities', rowKey: x => x.address, sort: [{ id: 'user', desc: false }], facets: ['source'],
+      empty: { text: 'Nobody reported. Set up RADIUS accounting or give WireGuard peers a user.' },
+      columns: [
+        { key: 'address', label: 'Address', type: 'address', aliases: ['addr', 'ip'], copy: true },
+        { key: 'user', label: 'User', type: 'exact' },
+        { key: 'groups', label: 'Groups', type: 'exact', aliases: ['group'] },
+        { key: 'source', label: 'Reported by', type: 'exact', value: x => x.source + (x.nas ? ' ' + x.nas : '') },
+        { key: 'updated', label: 'Since', type: 'time' },
+      ],
+    })?.set(rows || []);
   }
 
   function renderIPsec(rows) {
-    setHTML(document.getElementById('ipsec-body'), (rows || []).map(x => '<tr>'
-      + '<td>' + escape(x.name) + '</td>'
-      + '<td>' + (x.state === 'ESTABLISHED' ? '<span class="status-pill on">established</span>' : '<span class="status-pill warn">' + escape(x.state ? x.state.toLowerCase() : 'down') + '</span>') + '</td>'
-      + '<td>' + (x.child_up ? 'yes' : 'no') + '</td>'
-      + '<td class="mono">' + escape(x.remote || '-') + '</td>'
-      + '<td>' + (x.established ? escape(x.established) + ' s' : '-') + '</td>'
-      + '<td>' + fmtBytes(x.bytes_in) + '</td>'
-      + '<td>' + fmtBytes(x.bytes_out) + '</td>'
-      + '</tr>').join('') || '<tr><td colspan="7" class="muted">no IPsec tunnel on this node</td></tr>');
+    liveTable('ipsec-body', {
+      id: 'ipsec', rowKey: x => x.name, sort: [{ id: 'state', desc: false }, { id: 'name', desc: false }],
+      empty: { text: 'No IPsec tunnel on this node.' },
+      columns: [
+        { key: 'name', label: 'Tunnel', type: 'exact' },
+        { key: 'state', label: 'IKE', type: 'exact', value: x => x.state === 'ESTABLISHED' ? 'established' : (x.state ? x.state.toLowerCase() : 'down'),
+          cell: x => stateCell(x.state === 'ESTABLISHED' ? 'established' : (x.state ? x.state.toLowerCase() : 'down'), x.state === 'ESTABLISHED' ? 'on' : 'warn') },
+        { key: 'child_up', label: 'Tunnel up', type: 'exact', value: x => x.child_up ? 'yes' : 'no' },
+        { key: 'remote', label: 'Peer', type: 'address', copy: true },
+        { key: 'established', label: 'Up for', type: 'duration', text: x => x.established ? x.established + ' s' : '' },
+        { key: 'bytes_in', label: 'In', type: 'bytes' },
+        { key: 'bytes_out', label: 'Out', type: 'bytes' },
+      ],
+    })?.set(rows || []);
   }
 
   function renderLogExports(rows) {
