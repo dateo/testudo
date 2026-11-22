@@ -1,6 +1,9 @@
 package confapi
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // References name the role of each reference and say how it is related.
 func TestReferencesEndpoint(t *testing.T) {
@@ -26,5 +29,19 @@ func TestReferencesEndpoint(t *testing.T) {
 	}
 	if r.do("viewer", "GET", "/api/v1/zones/"+zone["id"].(string)+"/references?direction=sideways", nil).status != 400 {
 		t.Error("a direction that does not exist")
+	}
+}
+
+// A new alias of addresses or ports is refused with where they went.
+func TestLegacyAliasTypesAreRefused(t *testing.T) {
+	r := newRig(t)
+	for typ, where := range map[string]string{"host": "Hosts", "network": "Hosts", "port": "Services"} {
+		res := r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "x-" + typ, "type": typ, "entries": []string{"1"}})
+		if res.status != 422 || !strings.Contains(string(res.body), where) {
+			t.Errorf("%s: %d %s", typ, res.status, res.body)
+		}
+	}
+	if res := r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "geo", "type": "geoip", "entries": []string{"DE"}}); res.status != 201 {
+		t.Errorf("a GeoIP alias: %d %s", res.status, res.body)
 	}
 }

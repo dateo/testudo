@@ -658,6 +658,24 @@ func (s *Server) effective(w http.ResponseWriter, r *http.Request, info model.Ki
 	})
 }
 
+// legacyAlias refuses a new alias of addresses or ports: those are hosts,
+// host groups and services now (ADR 0009; the store moves the old ones).
+func legacyAlias(e model.Entity) error {
+	a, ok := e.(*model.Alias)
+	if !ok {
+		return nil
+	}
+	switch a.Type {
+	case "host", "network":
+		return &model.ValidationError{Kind: model.KindAlias, ID: a.ID, Fields: []model.FieldError{{Field: "type", Rule: "moved",
+			Message: "addresses and networks are hosts and host groups now (Hosts); aliases are for content filled at run time"}}}
+	case "port":
+		return &model.ValidationError{Kind: model.KindAlias, ID: a.ID, Fields: []model.FieldError{{Field: "type", Rule: "moved",
+			Message: "ports are services and service groups now (Services); aliases are for content filled at run time"}}}
+	}
+	return nil
+}
+
 func (s *Server) create(w http.ResponseWriter, r *http.Request, info model.KindInfo) {
 	body, err := readBody(w, r, 1<<20)
 	if err != nil {
@@ -667,6 +685,10 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, info model.KindI
 	e, err := model.Decode(info.Kind, body)
 	if err != nil {
 		s.writeErr(w, bad("%v", err))
+		return
+	}
+	if err := legacyAlias(e); err != nil {
+		s.writeErr(w, err)
 		return
 	}
 	if e.GetMeta().ID == "" {
@@ -693,6 +715,10 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, info model.KindI
 	e, err := model.Decode(info.Kind, body)
 	if err != nil {
 		s.writeErr(w, bad("%v", err))
+		return
+	}
+	if err := legacyAlias(e); err != nil {
+		s.writeErr(w, err)
 		return
 	}
 	id := r.PathValue("id")

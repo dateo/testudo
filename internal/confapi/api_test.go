@@ -120,7 +120,7 @@ func TestCRUDWithETagAndIfMatch(t *testing.T) {
 		t.Fatalf("anonymous: %d", res.status)
 	}
 
-	res := r.do("alice", "POST", "/api/v1/aliases", map[string]any{"name": "web", "type": "host", "entries": []string{"192.0.2.1"}})
+	res := r.do("alice", "POST", "/api/v1/aliases", map[string]any{"name": "web", "type": "geoip", "entries": []string{"DE"}})
 	if res.status != 201 || res.header.Get("ETag") != `"1"` || res.header.Get("Testudo-Pending") != "1" ||
 		res.header.Get("Testudo-Confirm-By") == "" {
 		t.Fatalf("create: %d %v %s", res.status, res.header, res.body)
@@ -131,7 +131,7 @@ func TestCRUDWithETagAndIfMatch(t *testing.T) {
 		t.Errorf("created object: %v", obj)
 	}
 	// A second write is refused while the first awaits confirmation.
-	if res := r.do("alice", "POST", "/api/v1/aliases", map[string]any{"name": "db", "type": "host"}); res.status != 423 ||
+	if res := r.do("alice", "POST", "/api/v1/aliases", map[string]any{"name": "db", "type": "geoip"}); res.status != 423 ||
 		res.json(t)["error"] != "pending" {
 		t.Errorf("write during confirmation window: %d %s", res.status, res.body)
 	}
@@ -166,7 +166,7 @@ func TestCRUDWithETagAndIfMatch(t *testing.T) {
 
 func TestTwoAdminsGetACleanConflict(t *testing.T) {
 	r := newRig(t)
-	obj := r.mustCreate("alice", "aliases", map[string]any{"name": "web", "type": "host", "entries": []string{"192.0.2.1"}})
+	obj := r.mustCreate("alice", "aliases", map[string]any{"name": "web", "type": "geoip", "entries": []string{"DE"}})
 	id := obj["id"].(string)
 
 	mine, theirs := map[string]any{}, map[string]any{}
@@ -206,7 +206,7 @@ func TestTwoAdminsGetACleanConflict(t *testing.T) {
 
 func TestInUseValidationAndInlineReferences(t *testing.T) {
 	r := newRig(t)
-	alias := r.mustCreate("alice", "aliases", map[string]any{"name": "web", "type": "host"})
+	alias := r.mustCreate("alice", "aliases", map[string]any{"name": "web", "type": "geoip"})
 	rule := r.mustCreate("alice", "filter-rules", map[string]any{"name": "allow", "action": "accept", "direction": "in",
 		"protocol": "tcp", "enabled": true, "destination": []string{alias["id"].(string)}})
 
@@ -217,7 +217,7 @@ func TestInUseValidationAndInlineReferences(t *testing.T) {
 		t.Errorf("used-by: %s", res.body)
 	}
 	// A list says how much each object is used, so unused ones can be found.
-	r.mustCreate("alice", "aliases", map[string]any{"name": "spare", "type": "host"})
+	r.mustCreate("alice", "aliases", map[string]any{"name": "spare", "type": "geoip"})
 	var list []map[string]any
 	json.Unmarshal(r.do("alice", "GET", "/api/v1/aliases?with=used_by", nil).body, &list)
 	counts := map[string]any{}
@@ -235,7 +235,7 @@ func TestInUseValidationAndInlineReferences(t *testing.T) {
 	// Large lists are filtered, sorted and paged by the server with the
 	// console table's terms; Testudo-Total says how many matched.
 	list = nil
-	res = r.do("alice", "GET", "/api/v1/aliases?with=used_by&q=used_by:0%20type:host&sort=-name&limit=1", nil)
+	res = r.do("alice", "GET", "/api/v1/aliases?with=used_by&q=used_by:0%20type:geoip&sort=-name&limit=1", nil)
 	json.Unmarshal(res.body, &list)
 	if res.header.Get("Testudo-Total") != "1" || len(list) != 1 || list[0]["name"] != "spare" {
 		t.Errorf("filtered: total %q, %v", res.header.Get("Testudo-Total"), list)
@@ -273,7 +273,7 @@ func TestPermissionsAreEnforcedPerKind(t *testing.T) {
 	if res := r.do("alice", "POST", "/api/v1/sites", site); res.status != 403 {
 		t.Errorf("operator creating a site: %d", res.status)
 	}
-	if res := r.do("viewer", "POST", "/api/v1/aliases", map[string]any{"name": "x", "type": "host"}); res.status != 403 {
+	if res := r.do("viewer", "POST", "/api/v1/aliases", map[string]any{"name": "x", "type": "geoip"}); res.status != 403 {
 		t.Errorf("viewer writing: %d", res.status)
 	}
 	if res := r.do("fwonly", "GET", "/api/v1/users", nil); res.status != 403 {
@@ -295,12 +295,12 @@ func TestPermissionsAreEnforcedPerKind(t *testing.T) {
 
 func TestChangeSetsReviewAndApplyAsOneTransaction(t *testing.T) {
 	r := newRig(t)
-	base := r.mustCreate("alice", "aliases", map[string]any{"name": "web", "type": "host"})
+	base := r.mustCreate("alice", "aliases", map[string]any{"name": "web", "type": "geoip"})
 
 	csA := r.do("alice", "POST", "/api/v1/changesets", map[string]any{"name": "add db"}).json(t)["id"].(string)
 	csB := r.do("bob", "POST", "/api/v1/changesets", map[string]any{"name": "grow web"}).json(t)["id"].(string)
 
-	res := r.do("alice", "POST", "/api/v1/aliases?changeset="+csA, map[string]any{"name": "db", "type": "host"})
+	res := r.do("alice", "POST", "/api/v1/aliases?changeset="+csA, map[string]any{"name": "db", "type": "geoip"})
 	if res.status != 202 || res.header.Get("Testudo-Pending") != "" {
 		t.Fatalf("draft create: %d %s", res.status, res.body)
 	}
@@ -317,11 +317,11 @@ func TestChangeSetsReviewAndApplyAsOneTransaction(t *testing.T) {
 	if n := len(r.store.Current().List(model.KindAlias)); n != 1 {
 		t.Fatalf("draft changed the live model: %d aliases", n)
 	}
-	if res := r.do("bob", "POST", "/api/v1/aliases?changeset="+csA, map[string]any{"name": "x", "type": "host"}); res.status != 403 {
+	if res := r.do("bob", "POST", "/api/v1/aliases?changeset="+csA, map[string]any{"name": "x", "type": "geoip"}); res.status != 403 {
 		t.Errorf("writing into someone else's draft: %d", res.status)
 	}
 	// An invalid op is refused when it is added, not at apply time.
-	if res := r.do("alice", "POST", "/api/v1/aliases?changeset="+csA, map[string]any{"name": "db", "type": "host"}); res.status != 422 {
+	if res := r.do("alice", "POST", "/api/v1/aliases?changeset="+csA, map[string]any{"name": "db", "type": "geoip"}); res.status != 422 {
 		t.Errorf("duplicate name inside a draft: %d %s", res.status, res.body)
 	}
 
@@ -367,9 +367,9 @@ func TestChangeSetsReviewAndApplyAsOneTransaction(t *testing.T) {
 
 func TestRollbackRevertAndImport(t *testing.T) {
 	r := newRig(t)
-	r.mustCreate("admin", "aliases", map[string]any{"name": "keep", "type": "host"})
+	r.mustCreate("admin", "aliases", map[string]any{"name": "keep", "type": "geoip"})
 
-	res := r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "oops", "type": "host"})
+	res := r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "oops", "type": "geoip"})
 	idx := res.header.Get("Testudo-Pending")
 	if rb := r.do("admin", "POST", "/api/v1/apply/rollback", map[string]any{"reason": "typo"}); rb.status != 204 {
 		t.Fatalf("rollback: %d %s", rb.status, rb.body)
@@ -386,7 +386,7 @@ func TestRollbackRevertAndImport(t *testing.T) {
 	if backup.status != 200 {
 		t.Fatalf("export: %d", backup.status)
 	}
-	r.mustCreate("admin", "aliases", map[string]any{"name": "later", "type": "host"})
+	r.mustCreate("admin", "aliases", map[string]any{"name": "later", "type": "geoip"})
 	dry := r.do("admin", "POST", "/api/v1/import?dry_run=1", string(backup.body))
 	if dry.status != 200 || len(dry.json(t)["changes"].([]any)) != 1 {
 		t.Fatalf("import dry run: %d %s", dry.status, dry.body)
@@ -444,7 +444,7 @@ func TestSecretsNeverLeaveAndSurviveARoundTrip(t *testing.T) {
 func TestEffectiveShowsWhereAValueComesFrom(t *testing.T) {
 	r := newRig(t)
 	site := r.mustCreate("admin", "sites", map[string]any{"name": "branch"})["id"].(string)
-	a := r.mustCreate("admin", "aliases", map[string]any{"name": "dns", "type": "host", "entries": []string{"192.0.2.53"},
+	a := r.mustCreate("admin", "aliases", map[string]any{"name": "dns", "type": "geoip", "entries": []string{"FR"},
 		"overrides": []map[string]any{{"scope": "site:" + site, "values": map[string]any{"entries": []string{"198.51.100.53"}}}}})
 	res := r.do("viewer", "GET", "/api/v1/aliases/"+a["id"].(string)+"/effective?site="+site, nil).json(t)
 	if res["object"].(map[string]any)["entries"].([]any)[0] != "198.51.100.53" ||
@@ -452,7 +452,7 @@ func TestEffectiveShowsWhereAValueComesFrom(t *testing.T) {
 		t.Errorf("effective: %v", res)
 	}
 	res = r.do("viewer", "GET", "/api/v1/aliases/"+a["id"].(string)+"/effective", nil).json(t)
-	if res["object"].(map[string]any)["entries"].([]any)[0] != "192.0.2.53" || len(res["origins"].(map[string]any)) != 0 {
+	if res["object"].(map[string]any)["entries"].([]any)[0] != "FR" || len(res["origins"].(map[string]any)) != 0 {
 		t.Errorf("effective without a site: %v", res)
 	}
 }
@@ -496,7 +496,7 @@ func TestEventStream(t *testing.T) {
 	}
 	next("hello")
 
-	r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "web", "type": "host"})
+	r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "web", "type": "geoip"})
 	ev := next("change")
 	ch := ev["changes"].([]any)[0].(map[string]any)
 	if ev["actor"] != "admin" || ch["name"] != "web" || ch["type"] != "create" || ch["after"] != nil {
