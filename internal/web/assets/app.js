@@ -978,7 +978,7 @@
   // source and a destination. The Sankey filters this table by clicking.
   function flowsTable() {
     return liveTable('flows-body', {
-      id: 'flows', url: true, rowKey: f => [f.proto, f.iface, f.a, f.b].join(' '),
+      id: 'flows', url: '#/live/flows', rowKey: f => [f.proto, f.iface, f.a, f.b].join(' '),
       sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'iface', 'zone'],
       empty: { text: 'No flows yet. Start the capture above.' },
       onTerms: q => syncSankeyFilterPill(q),
@@ -1652,7 +1652,7 @@
       return a;
     };
     liveTable('fw-log-body', {
-      id: 'firewall-log', url: true, rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
+      id: 'firewall-log', url: '#/live/firewall', rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
       sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto'],
       empty: { text: "Nothing logged yet. Switch logging on for a rule, or the policy's drop logging." },
       columns: [
@@ -1671,7 +1671,7 @@
 
   function renderRoutes(rows) {
     liveTable('routes-body', {
-      id: 'routes', url: true, rowKey: r => [r.family, r.dst, r.gateway, r.iface, r.metric].join(' '),
+      id: 'routes', url: '#/live/routes', rowKey: r => [r.family, r.dst, r.gateway, r.iface, r.metric].join(' '),
       sort: [{ id: 'dst', desc: false }], facets: ['family', 'iface', 'proto'],
       empty: { text: 'No routes in the kernel.' },
       columns: [
@@ -1841,7 +1841,7 @@
     const brokerEl = document.getElementById('pam-broker');
     if (brokerEl) brokerEl.textContent = d.broker_ready ? 'Guacamole brokering on' : 'Guacamole brokering off (set the API credentials in Settings → Node settings)';
     liveTable('pam-events-body', {
-      id: 'access-log', url: true, rowKey: e => [e.ts, e.member, e.actor, e.action, e.grant_id].join(' '),
+      id: 'access-log', url: '#/live/access', rowKey: e => [e.ts, e.member, e.actor, e.action, e.grant_id].join(' '),
       sort: [{ id: 'ts', desc: true }], facets: ['action', 'actor', 'member'],
       empty: { text: 'No access events yet.' },
       columns: [
@@ -2191,7 +2191,7 @@
       return b;
     };
     liveTable('conntrack-body', {
-      id: 'connections', url: true, rowKey: f => [f.proto, f.orig_src, f.orig_sport, f.orig_dst, f.orig_dport].join(' '),
+      id: 'connections', url: '#/live/nat', rowKey: f => [f.proto, f.orig_src, f.orig_sport, f.orig_dst, f.orig_dport].join(' '),
       sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'state', 'natted'],
       empty: { text: 'No connections in the table.' },
       columns: [
@@ -2238,7 +2238,7 @@
   // Alerts: the worst first, then the newest.
   function renderAlerts(rows) {
     liveTable('alerts-body', {
-      id: 'alerts', url: true, rowKey: a => a.ts + ' ' + a.severity + ' ' + a.message,
+      id: 'alerts', url: '#/live/alerts', rowKey: a => a.ts + ' ' + a.severity + ' ' + a.message,
       sort: [{ id: 'severity', desc: true }, { id: 'ts', desc: true }], facets: ['severity'],
       empty: { text: 'No open alerts.' },
       columns: [

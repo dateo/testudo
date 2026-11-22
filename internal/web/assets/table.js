@@ -378,7 +378,12 @@ function dataTable(o) {
       default: return Array.isArray(v) ? v.join(', ') : String(v);
     }
   };
-  const fromURL = () => o.url ? TQ.readState(location.hash.split('?')[1] || '') : { q: '', sort: [], open: '' };
+  // o.url is the path of the view the table belongs to (#/aliases,
+  // #/live/flows): it reads and writes the address only while that view
+  // is shown, so two tables of one page never write over each other.
+  const urlPath = typeof o.url === 'string' ? o.url : o.url ? location.hash.split('?')[0] : '';
+  const mine = () => !!urlPath && location.hash.split('?')[0] === urlPath;
+  const fromURL = () => mine() ? TQ.readState(location.hash.split('?')[1] || '') : { q: '', sort: [], open: '' };
 
   // What the user sees: terms, sort, columns, selection, and for live
   // tables the order of rows on screen.
@@ -553,7 +558,7 @@ function dataTable(o) {
     repaintRows();
   });
   function saveURL() {
-    if (!o.url) return;
+    if (!mine()) return;
     const [path, search = ''] = location.hash.split('?');
     const q = TQ.writeState(search, { q: TQ.format(allTerms()), sort: st.sorting, open: st.open });
     history.replaceState(history.state, '', path + (q ? '?' + q : ''));
