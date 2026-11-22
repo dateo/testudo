@@ -201,6 +201,9 @@ func effective[T model.Entity](r *renderer, kind model.Kind) []T {
 			r.fail("%s %q: %v", kind, e.GetMeta().Name, err)
 			continue
 		}
+		// The renderer reads an interface reference as the device it names
+		// on this node.
+		r.st.ResolveDevices(eff, r.opt.SiteID, r.opt.NodeID)
 		out = append(out, eff.(T))
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].GetMeta().Name < out[j].GetMeta().Name })
@@ -243,14 +246,14 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		}
 		res.Files[UnboundConf] = r.unbound(&res)
 		res.Daemons = append(res.Daemons, DaemonUnbound)
-		res.Open.DNS = sortedUnique(r.resolver.Interfaces)
+		res.Open.DNS = sortedUnique(model.IDs(r.resolver.Interfaces))
 		res.Open.DNSFrom = r.resolver.AllowFrom
 	}
 	if r.ntp != nil {
 		res.Files[ChronyConf] = r.chrony()
 		res.Daemons = append(res.Daemons, DaemonChrony)
 		res.ServeOnly = r.ntp.ServeOnly
-		res.Open.NTP = sortedUnique(r.ntp.Interfaces)
+		res.Open.NTP = sortedUnique(model.IDs(r.ntp.Interfaces))
 		res.Open.NTPFrom = r.ntp.AllowFrom
 	}
 	for _, v6 := range []bool{false, true} {
@@ -288,7 +291,7 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		res.Files[RadvdConf] = r.radvd()
 		res.Daemons = append(res.Daemons, DaemonRadvd)
 		for _, a := range r.ras {
-			res.Open.RA = append(res.Open.RA, a.Interface)
+			res.Open.RA = append(res.Open.RA, a.Interface.ID)
 		}
 		res.Open.RA = sortedUnique(res.Open.RA)
 	}
@@ -328,6 +331,7 @@ func (r *renderer) gather() {
 		if !p.Enabled || !model.AppliesTo(p, r.opt.SiteID, r.opt.NodeID) || len(p.Nodes) != 2 {
 			continue
 		}
+		r.st.ResolveDevices(p, r.opt.SiteID, r.opt.NodeID)
 		idx := -1
 		for i, n := range p.Nodes {
 			if n.ID == r.opt.NodeID {
@@ -342,12 +346,12 @@ func (r *renderer) gather() {
 		if !ok1 || !ok2 {
 			continue
 		}
-		r.pair = &pair{me: me.(*model.ClusterNode), peer: peer.(*model.ClusterNode), first: idx == 0, sync: p.SyncInterface,
+		r.pair = &pair{me: me.(*model.ClusterNode), peer: peer.(*model.ClusterNode), first: idx == 0, sync: p.SyncInterface.ID,
 			partnerID: p.Nodes[1-idx].ID}
 		for _, in := range p.Instances {
 			for _, v := range in.VirtualIPs {
 				if ip, n, err := net.ParseCIDR(v); err == nil {
-					r.vips[in.Interface] = append(r.vips[in.Interface], &net.IPNet{IP: ip, Mask: n.Mask})
+					r.vips[in.Interface.ID] = append(r.vips[in.Interface.ID], &net.IPNet{IP: ip, Mask: n.Mask})
 				}
 			}
 		}
@@ -370,7 +374,7 @@ func (r *renderer) gather() {
 	for _, c := range effective[*model.DHCPv6Client](r, model.KindDHCPv6Client) {
 		if c.Enabled && c.PrefixLength > 0 {
 			for _, d := range c.Delegate {
-				r.delegated[d.Interface] = true
+				r.delegated[d.Interface.ID] = true
 			}
 		}
 	}
@@ -415,7 +419,7 @@ func (r *renderer) networksOn(iface string) []string {
 		}
 	}
 	for _, s := range r.scopes {
-		if s.Interface == iface {
+		if s.Interface.ID == iface {
 			if _, n, err := net.ParseCIDR(s.Subnet); err == nil {
 				out = append(out, n.String())
 			}

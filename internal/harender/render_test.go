@@ -37,12 +37,12 @@ func state(t *testing.T, pair *model.HAPair, extra ...model.Entity) *confstore.S
 }
 
 func pair() *model.HAPair {
-	return &model.HAPair{Meta: meta(10, "edge"), Enabled: true, SyncInterface: "sync0", AdvertMs: 500,
+	return &model.HAPair{Meta: meta(10, "edge"), Enabled: true, SyncInterface: model.Ref[model.Interface]{ID: "sync0"}, AdvertMs: 500,
 		Nodes: []model.Ref[model.ClusterNode]{{ID: id(2)}, {ID: id(3)}},
 		Instances: []model.VRRPInstance{
-			{Interface: "wan", VRID: 52, VirtualIPs: []string{"192.0.2.1/24"}},
-			{Interface: "wan", VRID: 53, VirtualIPs: []string{"2001:db8::1/64"}},
-			{Interface: "lan", VRID: 51, VirtualIPs: []string{"10.0.0.254/24"}},
+			{Interface: model.Ref[model.Interface]{ID: "wan"}, VRID: 52, VirtualIPs: []string{"192.0.2.1/24"}},
+			{Interface: model.Ref[model.Interface]{ID: "wan"}, VRID: 53, VirtualIPs: []string{"2001:db8::1/64"}},
+			{Interface: model.Ref[model.Interface]{ID: "lan"}, VRID: 51, VirtualIPs: []string{"10.0.0.254/24"}},
 		}}
 }
 

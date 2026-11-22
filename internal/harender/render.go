@@ -103,7 +103,7 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	if advert == 0 {
 		advert = 1000
 	}
-	res = Result{Enabled: true, Pair: pair.Name, Files: map[string]string{}, SyncInterface: pair.SyncInterface, Peer: peer.SyncAddress}
+	res = Result{Enabled: true, Pair: pair.Name, Files: map[string]string{}, SyncInterface: st.Device(pair.SyncInterface.ID, opt.SiteID, opt.NodeID), Peer: peer.SyncAddress}
 
 	ctl := func(flag string) string {
 		return fmt.Sprintf("/usr/sbin/conntrackd -C %s %s", filepath.Join(opt.Dir, ConntrackdConf), flag)
@@ -177,8 +177,9 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	}
 	seen := map[string]bool{}
 	for i, in := range insts {
+		dev := st.Device(in.Interface.ID, opt.SiteID, opt.NodeID)
 		fmt.Fprintf(&k, "vrrp_instance %s {\n  state BACKUP\n  interface %s\n  virtual_router_id %d\n  priority %d\n  advert_int %.2f\n",
-			names[i], in.Interface, in.VRID, priority, float64(advert)/1000)
+			names[i], dev, in.VRID, priority, float64(advert)/1000)
 		if !pair.Preempt {
 			k.WriteString("  nopreempt\n")
 		}
@@ -187,13 +188,13 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		}
 		k.WriteString("  virtual_ipaddress {\n")
 		for _, ip := range in.VirtualIPs {
-			fmt.Fprintf(&k, "    %s dev %s\n", ip, in.Interface)
+			fmt.Fprintf(&k, "    %s dev %s\n", ip, dev)
 			res.VirtualIPs = append(res.VirtualIPs, ip)
 		}
 		k.WriteString("  }\n}\n")
-		if !seen[in.Interface] {
-			seen[in.Interface] = true
-			res.Interfaces = append(res.Interfaces, in.Interface)
+		if !seen[dev] {
+			seen[dev] = true
+			res.Interfaces = append(res.Interfaces, dev)
 		}
 	}
 	res.Files[KeepalivedConf] = k.String()
@@ -205,7 +206,7 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	var c strings.Builder
 	fmt.Fprintf(&c, "# Written by testudo for HA pair %s; changes are overwritten.\n", pair.Name)
 	fmt.Fprintf(&c, "Sync {\n  Mode FTFW {\n    DisableExternalCache Off\n  }\n  UDP {\n    %s_address %s\n    %s_Destination_Address %s\n    Port %d\n    Interface %s\n    Checksum on\n  }\n}\n",
-		fam, me.SyncAddress, fam, peer.SyncAddress, SyncPort, pair.SyncInterface)
+		fam, me.SyncAddress, fam, peer.SyncAddress, SyncPort, res.SyncInterface)
 	fmt.Fprintf(&c, "General {\n  HashSize 32768\n  HashLimit 131072\n  LockFile %s\n  UNIX {\n    Path %s\n  }\n  Syslog off\n  NetlinkEventsReliable On\n",
 		filepath.Join(opt.RunDir, "conntrackd.lock"), filepath.Join(opt.RunDir, "conntrackd.ctl"))
 	// The sync link's own traffic and loopback stay out of the sync; they

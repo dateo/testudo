@@ -52,12 +52,6 @@ var byName = map[string]bool{
 	"VLAN.Device": true, "PPPoE.Device": true,
 	// Address ranges and upstream NTP pools, not objects.
 	"Fabric.Pool": true, "DHCPScope.Pools": true, "NTPService.Pools": true,
-	// Interfaces named by device; they become references with the
-	// migration of ADR 0008.
-	"Bond.Members": true, "Bond.Primary": true, "Bridge.Ports": true, "VLAN.Parent": true, "PPPoE.Parent": true,
-	"HAPair.SyncInterface": true, "VRRPInstance.Interface": true, "DHCPScope.Interface": true, "RouterAdvert.Interface": true,
-	"DNSResolver.Interfaces": true, "NTPService.Interfaces": true, "DHCPRelay.Interfaces": true, "DHCPv6Client.Interface": true,
-	"PrefixAssignment.Interface": true, "SNMPAgent.Interfaces": true, "XDPFilter.Interfaces": true,
 }
 
 func lintStruct(t *testing.T, st reflect.Type, top bool) {
@@ -179,13 +173,19 @@ func TestValidate(t *testing.T) {
 	}
 
 	// A kind restricted to node scope rejects a global object.
-	ifc := &Interface{Meta: Meta{ID: idA, Name: "wan", Scope: ScopeGlobal}, Device: "eth0"}
-	if got := fieldRules(t, Validate(ifc)); got["scope"] != "scope_level" {
-		t.Errorf("global interface: %v", got)
+	bond := &Bond{Meta: Meta{ID: idA, Name: "bond", Scope: ScopeGlobal}, Device: "bond0", Mode: "active-backup", Members: IfaceNames("eth0", "eth1")}
+	if got := fieldRules(t, Validate(bond)); got["scope"] != "scope_level" {
+		t.Errorf("global bond: %v", got)
 	}
-	ifc.Scope = NodeScope(idB)
+	bond.Scope = NodeScope(idB)
+	if err := Validate(bond); err != nil {
+		t.Errorf("node-scoped bond rejected: %v", err)
+	}
+	// An interface may be scoped to a site, its device named per node by
+	// an override.
+	ifc := &Interface{Meta: Meta{ID: idA, Name: "lan", Scope: SiteScope(idB)}, Device: "eth1"}
 	if err := Validate(ifc); err != nil {
-		t.Errorf("node-scoped interface rejected: %v", err)
+		t.Errorf("site-scoped interface rejected: %v", err)
 	}
 }
 

@@ -40,18 +40,18 @@ func (r *renderer) kea(scopes []*model.DHCPScope, v6 bool, res *Result) (string,
 			r.fail("DHCP scopes %q and %q map to the same subnet id; rename one", other, s.Name)
 		}
 		ids[id] = s.Name
-		ifaces = append(ifaces, s.Interface)
+		ifaces = append(ifaces, s.Interface.ID)
 		domain := r.scopeDomain(s)
 		reg := s.RegisterDNS && domain != ""
 		register = register || reg
-		res.Scopes = append(res.Scopes, Scope{ID: s.ID, Name: s.Name, SubnetID: id, Interface: s.Interface, Subnet: subnet.String(),
+		res.Scopes = append(res.Scopes, Scope{ID: s.ID, Name: s.Name, SubnetID: id, Interface: s.Interface.ID, Subnet: subnet.String(),
 			V6: v6, Domain: domain, Register: reg})
 
 		lease := s.LeaseSeconds
 		if lease == 0 {
 			lease = 3600
 		}
-		sub := obj{"id": id, "subnet": subnet.String(), "interface": s.Interface, "valid-lifetime": lease,
+		sub := obj{"id": id, "subnet": subnet.String(), "interface": s.Interface.ID, "valid-lifetime": lease,
 			"ddns-send-updates": reg}
 		if reg {
 			sub["ddns-qualifying-suffix"] = domain + "."
@@ -77,14 +77,14 @@ func (r *renderer) kea(scopes []*model.DHCPScope, v6 bool, res *Result) (string,
 			}
 		}
 		dns := s.DNSServers
-		if len(dns) == 0 && r.resolver != nil && r.serves(r.resolver.Interfaces, s.Interface) {
-			if a := r.addrOn(s.Interface, v6, nil); a != "" {
+		if len(dns) == 0 && r.resolver != nil && r.serves(model.IDs(r.resolver.Interfaces), s.Interface.ID) {
+			if a := r.addrOn(s.Interface.ID, v6, nil); a != "" {
 				dns = []string{a}
 			}
 		}
 		ntp := s.NTPServers
-		if len(ntp) == 0 && r.ntp != nil && r.serves(r.ntp.Interfaces, s.Interface) {
-			if a := r.addrOn(s.Interface, v6, nil); a != "" {
+		if len(ntp) == 0 && r.ntp != nil && r.serves(model.IDs(r.ntp.Interfaces), s.Interface.ID) {
+			if a := r.addrOn(s.Interface.ID, v6, nil); a != "" {
 				ntp = []string{a}
 			}
 		}
@@ -94,10 +94,10 @@ func (r *renderer) kea(scopes []*model.DHCPScope, v6 bool, res *Result) (string,
 		} else {
 			router := s.Router
 			if router == "" {
-				router = r.addrOn(s.Interface, false, subnet)
+				router = r.addrOn(s.Interface.ID, false, subnet)
 			}
 			if router == "" {
-				r.fail("DHCP scope %q: this node has no address in %s on %s; give the default gateway", s.Name, subnet, s.Interface)
+				r.fail("DHCP scope %q: this node has no address in %s on %s; give the default gateway", s.Name, subnet, s.Interface.ID)
 			}
 			opt("routers", []string{router})
 			opt("domain-name-servers", dns)

@@ -189,10 +189,16 @@ type artifact struct {
 
 // DHCPv6 is the DHCPv6 client of one upstream interface.
 type DHCPv6 struct {
-	Interface    string                   `json:"interface"`
-	Address      bool                     `json:"address,omitempty"`
-	PrefixLength int                      `json:"prefix_length,omitempty"`
-	Delegate     []model.PrefixAssignment `json:"delegate,omitempty"`
+	Interface    string       `json:"interface"`
+	Address      bool         `json:"address,omitempty"`
+	PrefixLength int          `json:"prefix_length,omitempty"`
+	Delegate     []Delegation `json:"delegate,omitempty"`
+}
+
+// Delegation hands one subnet of the delegated prefix to a device.
+type Delegation struct {
+	Interface string `json:"interface"`
+	SubnetID  int    `json:"subnet_id"`
 }
 
 // conf is the dhcpcd configuration of the client: IPv6 only, so an IPv4
@@ -312,13 +318,13 @@ func renderLinks(st *confstore.State, site, node string) ([]netops.LinkSpec, []P
 	}
 	each(model.KindBond, func(e model.Entity) {
 		if b := e.(*model.Bond); b.Enabled {
-			out = append(out, netops.LinkSpec{Name: b.Device, Kind: "bond", Members: b.Members, Mode: b.Mode,
-				LACPRate: b.LACPRate, HashPolicy: b.HashPolicy, MIIMon: b.MIIMon, Primary: b.Primary})
+			out = append(out, netops.LinkSpec{Name: b.Device, Kind: "bond", Members: st.Devices(b.Members, site, node), Mode: b.Mode,
+				LACPRate: b.LACPRate, HashPolicy: b.HashPolicy, MIIMon: b.MIIMon, Primary: st.Device(b.Primary.ID, site, node)})
 		}
 	})
 	each(model.KindBridge, func(e model.Entity) {
 		if b := e.(*model.Bridge); b.Enabled {
-			out = append(out, netops.LinkSpec{Name: b.Device, Kind: "bridge", Members: b.Ports, STP: b.STP, VLANFiltering: b.VLANFiltering})
+			out = append(out, netops.LinkSpec{Name: b.Device, Kind: "bridge", Members: st.Devices(b.Ports, site, node), STP: b.STP, VLANFiltering: b.VLANFiltering})
 		}
 	})
 	each(model.KindIPsecTunnel, func(e model.Entity) {
@@ -328,13 +334,13 @@ func renderLinks(st *confstore.State, site, node string) ([]netops.LinkSpec, []P
 	})
 	each(model.KindPPPoE, func(e model.Entity) {
 		if p := e.(*model.PPPoE); p.Enabled {
-			sessions = append(sessions, PPPoE{Device: p.Device, Parent: p.Parent, Username: p.Username, Password: p.Password,
+			sessions = append(sessions, PPPoE{Device: p.Device, Parent: st.Device(p.Parent.ID, site, node), Username: p.Username, Password: p.Password,
 				ServiceName: p.ServiceName, MTU: p.MTU, DefaultRoute: p.DefaultRoute, PeerDNS: p.PeerDNS, IPv6: p.IPv6})
 		}
 	})
 	each(model.KindVLAN, func(e model.Entity) {
 		if v := e.(*model.VLAN); v.Enabled {
-			out = append(out, netops.LinkSpec{Name: v.Device, Kind: "vlan", Parent: v.Parent, VID: v.VID, Protocol: v.Protocol})
+			out = append(out, netops.LinkSpec{Name: v.Device, Kind: "vlan", Parent: st.Device(v.Parent.ID, site, node), VID: v.VID, Protocol: v.Protocol})
 		}
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
@@ -869,9 +875,10 @@ func renderDHCPv6(st *confstore.State, site, node string) ([]DHCPv6, []error) {
 		if !c.Enabled {
 			continue
 		}
+		dev := st.Device(c.Interface.ID, site, node)
 		switch {
-		case seen[c.Interface]:
-			errs = append(errs, fmt.Errorf("two DHCPv6 clients on %s", c.Interface))
+		case seen[dev]:
+			errs = append(errs, fmt.Errorf("two DHCPv6 clients on %s", dev))
 			continue
 		case !c.Address && c.PrefixLength == 0:
 			errs = append(errs, fmt.Errorf("dhcpv6 client %q asks for neither an address nor a prefix", c.Name))
@@ -880,8 +887,9 @@ func renderDHCPv6(st *confstore.State, site, node string) ([]DHCPv6, []error) {
 			errs = append(errs, fmt.Errorf("dhcpv6 client %q gives out a prefix it does not ask for", c.Name))
 			continue
 		}
-		seen[c.Interface] = true
+		seen[dev] = true
 		sub := map[int]bool{}
+		var delegate []Delegation
 		for _, d := range c.Delegate {
 			if d.SubnetID >= 1<<(64-c.PrefixLength) {
 				errs = append(errs, fmt.Errorf("dhcpv6 client %q: a /%d has no subnet %d", c.Name, c.PrefixLength, d.SubnetID))
@@ -890,8 +898,9 @@ func renderDHCPv6(st *confstore.State, site, node string) ([]DHCPv6, []error) {
 				errs = append(errs, fmt.Errorf("dhcpv6 client %q: subnet %d twice", c.Name, d.SubnetID))
 			}
 			sub[d.SubnetID] = true
+			delegate = append(delegate, Delegation{Interface: st.Device(d.Interface.ID, site, node), SubnetID: d.SubnetID})
 		}
-		out = append(out, DHCPv6{Interface: c.Interface, Address: c.Address, PrefixLength: c.PrefixLength, Delegate: c.Delegate})
+		out = append(out, DHCPv6{Interface: dev, Address: c.Address, PrefixLength: c.PrefixLength, Delegate: delegate})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Interface < out[j].Interface })
 	return out, errs

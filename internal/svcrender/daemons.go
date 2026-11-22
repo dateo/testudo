@@ -2,6 +2,7 @@ package svcrender
 
 import (
 	"fmt"
+	"github.com/noahzmr/testudo/internal/model"
 	"net"
 	"path/filepath"
 	"sort"
@@ -56,7 +57,7 @@ func (r *renderer) unbound(res *Result) string {
 	line(`log-servfail: yes`)
 	// Virtual addresses of an HA pair are bound before the node holds them.
 	line(`ip-freebind: yes`)
-	for _, iface := range sortedUnique(d.Interfaces) {
+	for _, iface := range sortedUnique(model.IDs(d.Interfaces)) {
 		var addrs []string
 		for _, list := range [][]*net.IPNet{r.ifNets[iface], r.vips[iface]} {
 			for _, n := range list {
@@ -212,7 +213,7 @@ func (r *renderer) chrony() string {
 		fmt.Fprintf(&b, "server %s%s\n", s, opts)
 	}
 	b.WriteString("makestep 1.0 3\n")
-	if len(n.Interfaces) > 0 {
+	if len(model.IDs(n.Interfaces)) > 0 {
 		// Without a reachable upstream the node keeps serving its own clock,
 		// marked as stratum 10, so its clients stay in step with each other.
 		b.WriteString("local stratum 10 orphan\n")
@@ -221,7 +222,7 @@ func (r *renderer) chrony() string {
 		b.WriteString("rtcsync\n")
 	}
 	var allow []string
-	for _, iface := range sortedUnique(n.Interfaces) {
+	for _, iface := range sortedUnique(model.IDs(n.Interfaces)) {
 		nets := r.networksOn(iface)
 		if len(nets) == 0 {
 			r.fail("NTP service %q: the model knows no network on %s; give the interface its addresses or name the networks under Also serve", n.Name, iface)
@@ -245,7 +246,7 @@ func (r *renderer) radvd() string {
 		var v6scope bool
 		var prefixes []string
 		for _, s := range r.scopes {
-			if s.Interface == a.Interface && isV6(s.Subnet) {
+			if s.Interface.ID == a.Interface.ID && isV6(s.Subnet) {
 				v6scope = true
 				if _, n, err := net.ParseCIDR(s.Subnet); err == nil {
 					if ones, _ := n.Mask.Size(); ones == 64 {
@@ -255,12 +256,12 @@ func (r *renderer) radvd() string {
 			}
 		}
 		if a.Mode != "slaac" && !v6scope {
-			r.fail("router advertisement %q: mode %s needs a DHCPv6 scope on %s", a.Name, a.Mode, a.Interface)
+			r.fail("router advertisement %q: mode %s needs a DHCPv6 scope on %s", a.Name, a.Mode, a.Interface.ID)
 		}
 		if len(a.Prefixes) > 0 {
 			prefixes = a.Prefixes
 		} else {
-			for _, n := range r.ifNets[a.Interface] {
+			for _, n := range r.ifNets[a.Interface.ID] {
 				if n.IP.To4() == nil && !n.IP.IsLinkLocalUnicast() {
 					if ones, _ := n.Mask.Size(); ones == 64 {
 						prefixes = append(prefixes, (&net.IPNet{IP: n.IP.Mask(n.Mask), Mask: n.Mask}).String())
@@ -269,13 +270,13 @@ func (r *renderer) radvd() string {
 			}
 		}
 		prefixes = sortedUnique(prefixes)
-		if len(prefixes) == 0 && r.delegated[a.Interface] {
+		if len(prefixes) == 0 && r.delegated[a.Interface.ID] {
 			// The prefix comes from the provider and can change: radvd
 			// announces whatever /64 the interface has.
 			prefixes = []string{"::/64"}
 		}
 		if len(prefixes) == 0 && a.Mode != "managed" {
-			r.fail("router advertisement %q: no /64 prefix on %s; give the interface an IPv6 address or name the prefixes", a.Name, a.Interface)
+			r.fail("router advertisement %q: no /64 prefix on %s; give the interface an IPv6 address or name the prefixes", a.Name, a.Interface.ID)
 		}
 		onoff := func(v bool) string {
 			if v {
@@ -283,7 +284,7 @@ func (r *renderer) radvd() string {
 			}
 			return "off"
 		}
-		fmt.Fprintf(&b, "interface %s {\n", a.Interface)
+		fmt.Fprintf(&b, "interface %s {\n", a.Interface.ID)
 		fmt.Fprintf(&b, "  AdvSendAdvert on;\n  MinRtrAdvInterval 30;\n  MaxRtrAdvInterval 120;\n")
 		fmt.Fprintf(&b, "  AdvManagedFlag %s;\n  AdvOtherConfigFlag %s;\n", onoff(a.Mode == "managed"), onoff(a.Mode != "slaac"))
 		if a.MTU > 0 {
@@ -293,8 +294,8 @@ func (r *renderer) radvd() string {
 			fmt.Fprintf(&b, "  prefix %s {\n    AdvOnLink on;\n    AdvAutonomous %s;\n  };\n", p, onoff(a.Mode != "managed"))
 		}
 		dns := a.DNS
-		if len(dns) == 0 && r.resolver != nil && r.serves(r.resolver.Interfaces, a.Interface) {
-			if addr := r.addrOn(a.Interface, true, nil); addr != "" {
+		if len(dns) == 0 && r.resolver != nil && r.serves(model.IDs(r.resolver.Interfaces), a.Interface.ID) {
+			if addr := r.addrOn(a.Interface.ID, true, nil); addr != "" {
 				dns = []string{addr}
 			}
 		}
@@ -302,7 +303,7 @@ func (r *renderer) radvd() string {
 			fmt.Fprintf(&b, "  RDNSS %s {\n  };\n", strings.Join(dns, " "))
 		}
 		domains := a.Domains
-		if len(domains) == 0 && r.resolver != nil && r.serves(r.resolver.Interfaces, a.Interface) {
+		if len(domains) == 0 && r.resolver != nil && r.serves(model.IDs(r.resolver.Interfaces), a.Interface.ID) {
 			domains = []string{r.localDomain()}
 		}
 		if len(domains) > 0 {

@@ -291,10 +291,19 @@ func (s *State) prepare(index int64, actor string, now time.Time, ops []Op) (*St
 			seen[key] = true
 		}
 	}
-	next := s.with(index, kinds...)
+	// Interface names in references become interface objects (below).
+	next := s.with(index, append(kinds, model.KindInterface)...)
 	var changes []Change
 	var touched []model.Entity
 	var deleted []model.Entity
+	typed := func(e model.Entity) error {
+		made, err := next.typeInterfaceNames(e, index, actor, now)
+		for _, i := range made {
+			touched = append(touched, i)
+			changes = append(changes, Change{Type: OpCreate, Kind: model.KindInterface, ID: i.GetMeta().ID, Name: i.GetMeta().Name, After: mustJSON(i)})
+		}
+		return err
+	}
 
 	for _, op := range ops {
 		cur := s.peek(op.Kind, op.ID)
@@ -321,6 +330,9 @@ func (s *State) prepare(index int64, actor string, now time.Time, ops []Op) (*St
 			if err := model.Validate(e); err != nil {
 				return nil, nil, err
 			}
+			if err := typed(e); err != nil {
+				return nil, nil, err
+			}
 			next.objects[op.Kind][m.ID] = e
 			touched = append(touched, e)
 			changes = append(changes, Change{Type: OpCreate, Kind: op.Kind, ID: m.ID, Name: m.Name, After: mustJSON(e)})
@@ -338,6 +350,9 @@ func (s *State) prepare(index int64, actor string, now time.Time, ops []Op) (*St
 			m.ID, m.CreatedAt, m.CreatedBy = cm.ID, cm.CreatedAt, cm.CreatedBy
 			m.Version, m.UpdatedAt, m.UpdatedBy = index, now, actor
 			if err := model.Validate(e); err != nil {
+				return nil, nil, err
+			}
+			if err := typed(e); err != nil {
 				return nil, nil, err
 			}
 			next.objects[op.Kind][m.ID] = e

@@ -49,9 +49,9 @@ func TestStonith(t *testing.T) {
 	}
 	site := mk(1, "hq")
 	fw1, fw2 := mk(2, "fw1"), mk(3, "fw2")
-	pair := &model.HAPair{Meta: mk(4, "edge"), Enabled: true, Stonith: true, SyncInterface: "eth1",
+	pair := &model.HAPair{Meta: mk(4, "edge"), Enabled: true, Stonith: true, SyncInterface: model.Ref[model.Interface]{ID: "eth1"},
 		Nodes:     []model.Ref[model.ClusterNode]{{ID: fw1.ID}, {ID: fw2.ID}},
-		Instances: []model.VRRPInstance{{VRID: 10, Interface: "eth0", VirtualIPs: []string{"192.0.2.1/24"}}}}
+		Instances: []model.VRRPInstance{{VRID: 10, Interface: model.Ref[model.Interface]{ID: "eth0"}, VirtualIPs: []string{"192.0.2.1/24"}}}}
 	pair.Scope = model.SiteScope(site.ID)
 	for _, e := range []model.Entity{
 		&model.Site{Meta: site},

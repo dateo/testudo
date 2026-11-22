@@ -393,8 +393,8 @@ func (f *fixture) create(e model.Entity) {
 func TestABondWithAVLANOnTop(t *testing.T) {
 	f := newFixture(t)
 	f.k.links["eth1"].Up = true
-	f.create(&model.Bond{Meta: model.Meta{Name: "uplink"}, Enabled: true, Device: "bond0", Members: []string{"eth0", "eth1"}, Mode: "802.3ad"})
-	f.create(&model.VLAN{Meta: model.Meta{Name: "office"}, Enabled: true, Device: "bond0.20", Parent: "bond0", VID: 20})
+	f.create(&model.Bond{Meta: model.Meta{Name: "uplink"}, Enabled: true, Device: "bond0", Members: model.IfaceNames("eth0", "eth1"), Mode: "802.3ad"})
+	f.create(&model.VLAN{Meta: model.Meta{Name: "office"}, Enabled: true, Device: "bond0.20", Parent: model.Ref[model.Interface]{ID: "bond0"}, VID: 20})
 	f.set(&model.Interface{Meta: model.Meta{Name: "office"}, Device: "bond0.20", Enabled: true, Addresses: []string{"10.20.0.1/24"}})
 	if err := f.apply(); err != nil {
 		t.Fatal(err)
@@ -407,7 +407,7 @@ func TestABondWithAVLANOnTop(t *testing.T) {
 	}
 
 	// Away with all of it.
-	for _, k := range []model.Kind{model.KindInterface, model.KindVLAN, model.KindBond} {
+	for _, k := range []model.Kind{model.KindVLAN, model.KindBond, model.KindInterface} {
 		for _, o := range f.store.Current().List(k) {
 			if err := f.store.Delete(context.Background(), "t", k, o.GetMeta().ID, o.GetMeta().Version); err != nil {
 				t.Fatal(err)
@@ -432,7 +432,7 @@ func TestABondWithAVLANOnTop(t *testing.T) {
 
 func TestAMemberHasNoAddressOfItsOwn(t *testing.T) {
 	f := newFixture(t)
-	f.create(&model.Bridge{Meta: model.Meta{Name: "lan"}, Enabled: true, Device: "br0", Ports: []string{"eth1"}})
+	f.create(&model.Bridge{Meta: model.Meta{Name: "lan"}, Enabled: true, Device: "br0", Ports: model.IfaceNames("eth1")})
 	f.set(&model.Interface{Meta: model.Meta{Name: "eth1"}, Device: "eth1", Enabled: true, Addresses: []string{"10.0.0.1/24"}})
 	if _, err := f.s.Render(f.store.Current()); err == nil || !strings.Contains(err.Error(), "member of br0") {
 		t.Errorf("render: %v", err)
@@ -454,7 +454,7 @@ func TestTheFirstArtifactFormStillApplies(t *testing.T) {
 // session leaves the model. Shown artifacts carry no password.
 func TestAPPPoESession(t *testing.T) {
 	f := newFixture(t)
-	f.create(&model.PPPoE{Meta: model.Meta{Name: "isp"}, Enabled: true, Device: "ppp0", Parent: "eth0",
+	f.create(&model.PPPoE{Meta: model.Meta{Name: "isp"}, Enabled: true, Device: "ppp0", Parent: model.Ref[model.Interface]{ID: "eth0"},
 		Username: "alice@isp", Password: `s3"cret`, DefaultRoute: true})
 	if err := f.apply(); err != nil {
 		t.Fatal(err)
@@ -529,8 +529,8 @@ func TestAPPPoESession(t *testing.T) {
 // gone when it leaves the model. Contradictions are refused.
 func TestADHCPv6Client(t *testing.T) {
 	f := newFixture(t)
-	c := &model.DHCPv6Client{Meta: model.Meta{Name: "isp"}, Enabled: true, Interface: "eth0", Address: true, PrefixLength: 56,
-		Delegate: []model.PrefixAssignment{{Interface: "eth1", SubnetID: 1}}}
+	c := &model.DHCPv6Client{Meta: model.Meta{Name: "isp"}, Enabled: true, Interface: model.Ref[model.Interface]{ID: "eth0"}, Address: true, PrefixLength: 56,
+		Delegate: []model.PrefixAssignment{{Interface: model.Ref[model.Interface]{ID: "eth1"}, SubnetID: 1}}}
 	f.create(c)
 	if err := f.apply(); err != nil {
 		t.Fatal(err)
@@ -563,9 +563,9 @@ func TestADHCPv6Client(t *testing.T) {
 	}
 
 	for want, bad := range map[string]*model.DHCPv6Client{
-		"neither an address nor a prefix": {Interface: "eth0"},
-		"does not ask for":                {Interface: "eth0", Address: true, Delegate: []model.PrefixAssignment{{Interface: "eth1", SubnetID: 1}}},
-		"has no subnet 1":                 {Interface: "eth0", PrefixLength: 64, Delegate: []model.PrefixAssignment{{Interface: "eth1", SubnetID: 1}}},
+		"neither an address nor a prefix": {Interface: model.Ref[model.Interface]{ID: "eth0"}},
+		"does not ask for":                {Interface: model.Ref[model.Interface]{ID: "eth0"}, Address: true, Delegate: []model.PrefixAssignment{{Interface: model.Ref[model.Interface]{ID: "eth1"}, SubnetID: 1}}},
+		"has no subnet 1":                 {Interface: model.Ref[model.Interface]{ID: "eth0"}, PrefixLength: 64, Delegate: []model.PrefixAssignment{{Interface: model.Ref[model.Interface]{ID: "eth1"}, SubnetID: 1}}},
 	} {
 		g := newFixture(t)
 		bad.Name, bad.Enabled = "bad", true

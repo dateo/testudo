@@ -109,6 +109,26 @@ func (r Ref[T]) TargetKind() Kind { var z T; return z.Kind() }
 func (r Ref[T]) TargetID() string { return r.ID }
 func (r Ref[T]) IsZero() bool     { return r.ID == "" }
 
+// IfaceNames are interface references that hold device names, as
+// configurations written before interfaces were referenced by id hold
+// them (confstore.State.Device reads them as the device).
+func IfaceNames(names ...string) []Ref[Interface] {
+	out := make([]Ref[Interface], 0, len(names))
+	for _, n := range names {
+		out = append(out, Ref[Interface]{ID: n})
+	}
+	return out
+}
+
+// IDs lists the IDs of references.
+func IDs[T kinded](refs []Ref[T]) []string {
+	out := make([]string, 0, len(refs))
+	for _, r := range refs {
+		out = append(out, r.ID)
+	}
+	return out
+}
+
 func (r Ref[T]) MarshalJSON() ([]byte, error) { return json.Marshal(r.ID) }
 func (r *Ref[T]) UnmarshalJSON(b []byte) error {
 	if string(b) == "null" {

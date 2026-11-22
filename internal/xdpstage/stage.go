@@ -85,7 +85,8 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 		if !f.Enabled {
 			continue
 		}
-		for _, i := range f.Interfaces {
+		for _, ref := range f.Interfaces {
+			i := st.Device(ref.ID, site, node)
 			if m, ok := ifaces[i]; ok && m != f.Mode {
 				errs = append(errs, fmt.Errorf("early drop on %s in two modes", i))
 			}

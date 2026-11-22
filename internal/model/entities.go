@@ -71,7 +71,7 @@ const (
 )
 
 func init() {
-	register("interfaces", "Interface", "interfaces/assignments", nodeOnly, func() Entity { return &Interface{} })
+	register("interfaces", "Interface", "interfaces/assignments", allLevels, func() Entity { return &Interface{} })
 	register("bonds", "Bond", "interfaces/bonds", nodeOnly, func() Entity { return &Bond{} })
 	register("bridges", "Bridge", "interfaces/bridges", nodeOnly, func() Entity { return &Bridge{} })
 	register("vlans", "VLAN", "interfaces/vlans", nodeOnly, func() Entity { return &VLAN{} })
@@ -652,7 +652,7 @@ type HAPair struct {
 	Enabled       bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
 	Nodes         []Ref[ClusterNode] `json:"nodes" yaml:"nodes" validate:"required,min=2,max=2" ui:"label=Nodes,widget=ref-picker,ref=cluster_node,role=includes,order=10,help=The first one is preferred unless the nodes set their own VRRP priority"`
 	Instances     []VRRPInstance     `json:"instances" yaml:"instances" validate:"required,min=1,max=16,dive" ui:"label=Virtual addresses,widget=table,order=20"`
-	SyncInterface string             `json:"sync_interface" yaml:"sync_interface" validate:"required,ifname" ui:"label=Sync link,order=30,help=A link between the two nodes that carries nothing else"`
+	SyncInterface Ref[Interface]     `json:"sync_interface" yaml:"sync_interface" validate:"required" ui:"widget=ref-picker,ref=interface,role=syncs_over,label=Sync link,order=30,help=A link between the two nodes that carries nothing else"`
 	AdvertMs      int                `json:"advert_ms,omitempty" yaml:"advert_ms,omitempty" validate:"omitempty,min=100,max=40000" ui:"label=Advertisement interval (ms),order=40,help=Default 1000; the standby takes over after about three intervals"`
 	Preempt       bool               `json:"preempt,omitempty" yaml:"preempt,omitempty" validate:"-" ui:"label=Take back when the preferred node returns,order=50"`
 	// Fencing: a node that is cut off gives the virtual addresses up, so
@@ -667,9 +667,9 @@ func (HAPair) Kind() Kind { return KindHAPair }
 // VRRPInstance is one set of virtual addresses on one interface. All
 // instances of a pair move together.
 type VRRPInstance struct {
-	Interface  string   `json:"interface" yaml:"interface" validate:"required,ifname" ui:"label=Interface,order=10"`
-	VRID       int      `json:"vrid" yaml:"vrid" validate:"required,min=1,max=255" ui:"label=Virtual router ID,order=20,help=Unique on the network segment"`
-	VirtualIPs []string `json:"virtual_ips" yaml:"virtual_ips" validate:"required,min=1,max=16,dive,cidr" ui:"label=Virtual addresses,widget=list,order=30,help=One address family per instance"`
+	Interface  Ref[Interface] `json:"interface" yaml:"interface" validate:"required" ui:"widget=ref-picker,ref=interface,role=runs_on,label=Interface,order=10"`
+	VRID       int            `json:"vrid" yaml:"vrid" validate:"required,min=1,max=255" ui:"label=Virtual router ID,order=20,help=Unique on the network segment"`
+	VirtualIPs []string       `json:"virtual_ips" yaml:"virtual_ips" validate:"required,min=1,max=16,dive,cidr" ui:"label=Virtual addresses,widget=list,order=30,help=One address family per instance"`
 }
 
 // DHCPScope hands out addresses on one interface, for one address family:
@@ -678,7 +678,7 @@ type VRRPInstance struct {
 type DHCPScope struct {
 	Meta         `yaml:",inline"`
 	Enabled      bool              `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interface    string            `json:"interface" yaml:"interface" validate:"required,ifname" ui:"label=Interface,order=10"`
+	Interface    Ref[Interface]    `json:"interface" yaml:"interface" validate:"required" ui:"widget=ref-picker,ref=interface,role=serves,label=Interface,order=10"`
 	Subnet       string            `json:"subnet" yaml:"subnet" validate:"required,cidr" ui:"label=Subnet,order=20,help=The network on the interface such as 192.168.1.0/24 or 2001:db8:1::/64"`
 	Pools        []string          `json:"pools,omitempty" yaml:"pools,omitempty" validate:"max=16,dive,iprange" ui:"label=Pools,widget=list,order=30,help=Address ranges to lease such as 192.168.1.100-192.168.1.199; empty: reservations only"`
 	Router       string            `json:"router,omitempty" yaml:"router,omitempty" validate:"omitempty,ip" ui:"label=Default gateway,order=40,help=IPv4 only; default: the interface's virtual address or its own address in the subnet"`
@@ -705,13 +705,13 @@ type DHCPReservation struct {
 // the prefixes clients configure addresses from.
 type RouterAdvert struct {
 	Meta      `yaml:",inline"`
-	Enabled   bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interface string   `json:"interface" yaml:"interface" validate:"required,ifname" ui:"label=Interface,order=10"`
-	Mode      string   `json:"mode" yaml:"mode" validate:"required,oneof=slaac stateless managed" ui:"label=Address assignment,widget=select,order=20,help=slaac: clients form addresses; stateless: and ask DHCPv6 for options; managed: DHCPv6 assigns addresses"`
-	Prefixes  []string `json:"prefixes,omitempty" yaml:"prefixes,omitempty" validate:"max=8,dive,cidr" ui:"label=Prefixes,widget=list,order=30,help=/64 prefixes; default: the interface's IPv6 networks"`
-	DNS       []string `json:"dns,omitempty" yaml:"dns,omitempty" validate:"max=4,dive,ip" ui:"label=DNS servers (RDNSS),widget=list,order=40,help=Default: this node when its resolver answers on the interface"`
-	Domains   []string `json:"domains,omitempty" yaml:"domains,omitempty" validate:"max=4,dive,hostname_rfc1123" ui:"label=Search domains (DNSSL),widget=list,order=50"`
-	MTU       int      `json:"mtu,omitempty" yaml:"mtu,omitempty" validate:"omitempty,min=1280,max=65535" ui:"label=Announced MTU,order=60"`
+	Enabled   bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Interface Ref[Interface] `json:"interface" yaml:"interface" validate:"required" ui:"widget=ref-picker,ref=interface,role=serves,label=Interface,order=10"`
+	Mode      string         `json:"mode" yaml:"mode" validate:"required,oneof=slaac stateless managed" ui:"label=Address assignment,widget=select,order=20,help=slaac: clients form addresses; stateless: and ask DHCPv6 for options; managed: DHCPv6 assigns addresses"`
+	Prefixes  []string       `json:"prefixes,omitempty" yaml:"prefixes,omitempty" validate:"max=8,dive,cidr" ui:"label=Prefixes,widget=list,order=30,help=/64 prefixes; default: the interface's IPv6 networks"`
+	DNS       []string       `json:"dns,omitempty" yaml:"dns,omitempty" validate:"max=4,dive,ip" ui:"label=DNS servers (RDNSS),widget=list,order=40,help=Default: this node when its resolver answers on the interface"`
+	Domains   []string       `json:"domains,omitempty" yaml:"domains,omitempty" validate:"max=4,dive,hostname_rfc1123" ui:"label=Search domains (DNSSL),widget=list,order=50"`
+	MTU       int            `json:"mtu,omitempty" yaml:"mtu,omitempty" validate:"omitempty,min=1280,max=65535" ui:"label=Announced MTU,order=60"`
 }
 
 func (RouterAdvert) Kind() Kind { return KindRouterAdvert }
@@ -720,15 +720,15 @@ func (RouterAdvert) Kind() Kind { return KindRouterAdvert }
 // interfaces, and only to the networks behind them (plus AllowFrom).
 type DNSResolver struct {
 	Meta           `yaml:",inline"`
-	Enabled        bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interfaces     []string        `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=32,dive,ifname" ui:"label=Answer on interfaces,widget=list,order=10"`
-	Mode           string          `json:"mode" yaml:"mode" validate:"required,oneof=recursive forward" ui:"label=Resolution,widget=select,order=20,help=recursive: ask the root and authoritative servers; forward: ask the upstream servers"`
-	Upstreams      []string        `json:"upstreams,omitempty" yaml:"upstreams,omitempty" validate:"required_if=Mode forward,max=8,dive,dnsupstream" ui:"label=Upstream servers,widget=list,order=30,help=Address or address#name for DNS over TLS such as 9.9.9.9#dns.quad9.net"`
-	TLS            bool            `json:"tls,omitempty" yaml:"tls,omitempty" validate:"-" ui:"label=Upstream over TLS,order=40,help=Port 853; every upstream needs its #name"`
-	DNSSEC         bool            `json:"dnssec" yaml:"dnssec" validate:"-" ui:"label=Validate DNSSEC,order=50"`
-	LocalDomain    string          `json:"local_domain,omitempty" yaml:"local_domain,omitempty" validate:"omitempty,hostname_rfc1123" ui:"label=Local domain,order=60,help=Names under it are answered from records and leases only; default home.arpa"`
-	DomainForwards []DomainForward `json:"domain_forwards,omitempty" yaml:"domain_forwards,omitempty" validate:"max=32,dive" ui:"label=Domain forwards,widget=table,order=70"`
-	AllowFrom      []string        `json:"allow_from,omitempty" yaml:"allow_from,omitempty" validate:"max=32,dive,cidr" ui:"label=Also answer,widget=list,order=80,help=Networks reaching the listed interfaces through a router or tunnel"`
+	Enabled        bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Interfaces     []Ref[Interface] `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=32" ui:"widget=ref-picker,ref=interface,role=listens_on,label=Answer on interfaces,order=10"`
+	Mode           string           `json:"mode" yaml:"mode" validate:"required,oneof=recursive forward" ui:"label=Resolution,widget=select,order=20,help=recursive: ask the root and authoritative servers; forward: ask the upstream servers"`
+	Upstreams      []string         `json:"upstreams,omitempty" yaml:"upstreams,omitempty" validate:"required_if=Mode forward,max=8,dive,dnsupstream" ui:"label=Upstream servers,widget=list,order=30,help=Address or address#name for DNS over TLS such as 9.9.9.9#dns.quad9.net"`
+	TLS            bool             `json:"tls,omitempty" yaml:"tls,omitempty" validate:"-" ui:"label=Upstream over TLS,order=40,help=Port 853; every upstream needs its #name"`
+	DNSSEC         bool             `json:"dnssec" yaml:"dnssec" validate:"-" ui:"label=Validate DNSSEC,order=50"`
+	LocalDomain    string           `json:"local_domain,omitempty" yaml:"local_domain,omitempty" validate:"omitempty,hostname_rfc1123" ui:"label=Local domain,order=60,help=Names under it are answered from records and leases only; default home.arpa"`
+	DomainForwards []DomainForward  `json:"domain_forwards,omitempty" yaml:"domain_forwards,omitempty" validate:"max=32,dive" ui:"label=Domain forwards,widget=table,order=70"`
+	AllowFrom      []string         `json:"allow_from,omitempty" yaml:"allow_from,omitempty" validate:"max=32,dive,cidr" ui:"label=Also answer,widget=list,order=80,help=Networks reaching the listed interfaces through a router or tunnel"`
 	// DNS filtering: names the intelligence sources list are not resolved.
 	BlockCategories []string `json:"block_categories,omitempty" yaml:"block_categories,omitempty" validate:"max=16,dive,oneof=c2 malware phishing botnet attacker scanner spam tor anonymizer cryptomining ads tracking adult gambling other" ui:"label=Block categories,widget=multi-select,group=Filtering,order=100,help=Names the intelligence sources list in these categories are not resolved"`
 	BlockConfidence int      `json:"block_confidence,omitempty" yaml:"block_confidence,omitempty" validate:"min=0,max=100" ui:"label=Least confidence,group=Filtering,order=110,help=Only entries the lists are at least this sure of; 0 takes all"`
@@ -761,13 +761,13 @@ func (DNSRecord) Kind() Kind { return KindDNSRecord }
 // serves time on the listed interfaces.
 type NTPService struct {
 	Meta       `yaml:",inline"`
-	Enabled    bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interfaces []string `json:"interfaces,omitempty" yaml:"interfaces,omitempty" validate:"max=32,dive,ifname" ui:"label=Serve time on interfaces,widget=list,order=10,help=Empty: keep this node's clock only"`
-	Servers    []string `json:"servers,omitempty" yaml:"servers,omitempty" validate:"max=8,dive,hostorip" ui:"label=Servers,widget=list,order=20"`
-	Pools      []string `json:"pools,omitempty" yaml:"pools,omitempty" validate:"max=4,dive,hostname_rfc1123" ui:"label=Pools,widget=list,order=30,help=Such as 2.debian.pool.ntp.org"`
-	NTS        bool     `json:"nts,omitempty" yaml:"nts,omitempty" validate:"-" ui:"label=Authenticate servers with NTS,order=40"`
-	AllowFrom  []string `json:"allow_from,omitempty" yaml:"allow_from,omitempty" validate:"max=32,dive,cidr" ui:"label=Also serve,widget=list,order=50,help=Networks reaching the listed interfaces through a router or tunnel"`
-	ServeOnly  bool     `json:"serve_only,omitempty" yaml:"serve_only,omitempty" validate:"-" ui:"label=Leave the system clock alone,order=60,help=Track time and serve it without setting the clock: when something else sets it"`
+	Enabled    bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Interfaces []Ref[Interface] `json:"interfaces,omitempty" yaml:"interfaces,omitempty" validate:"max=32" ui:"widget=ref-picker,ref=interface,role=listens_on,label=Serve time on interfaces,order=10,help=Empty: keep this node's clock only"`
+	Servers    []string         `json:"servers,omitempty" yaml:"servers,omitempty" validate:"max=8,dive,hostorip" ui:"label=Servers,widget=list,order=20"`
+	Pools      []string         `json:"pools,omitempty" yaml:"pools,omitempty" validate:"max=4,dive,hostname_rfc1123" ui:"label=Pools,widget=list,order=30,help=Such as 2.debian.pool.ntp.org"`
+	NTS        bool             `json:"nts,omitempty" yaml:"nts,omitempty" validate:"-" ui:"label=Authenticate servers with NTS,order=40"`
+	AllowFrom  []string         `json:"allow_from,omitempty" yaml:"allow_from,omitempty" validate:"max=32,dive,cidr" ui:"label=Also serve,widget=list,order=50,help=Networks reaching the listed interfaces through a router or tunnel"`
+	ServeOnly  bool             `json:"serve_only,omitempty" yaml:"serve_only,omitempty" validate:"-" ui:"label=Leave the system clock alone,order=60,help=Track time and serve it without setting the clock: when something else sets it"`
 }
 
 func (NTPService) Kind() Kind { return KindNTPService }
@@ -821,14 +821,14 @@ func (NodeSettings) Kind() Kind { return KindNodeSettings }
 // enslaves the members; an interface of the model gives it addresses.
 type Bond struct {
 	Meta       `yaml:",inline"`
-	Enabled    bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Device     string   `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name of the bond such as bond0"`
-	Members    []string `json:"members" yaml:"members" validate:"required,min=1,max=16,dive,ifname" ui:"label=Members,widget=list,order=20,help=Devices joined into the bond"`
-	Mode       string   `json:"mode" yaml:"mode" validate:"required,oneof=802.3ad active-backup balance-rr balance-xor broadcast balance-tlb balance-alb" ui:"label=Mode,widget=select,order=30,help=802.3ad is LACP with a switch"`
-	LACPRate   string   `json:"lacp_rate,omitempty" yaml:"lacp_rate,omitempty" validate:"omitempty,oneof=slow fast" ui:"label=LACP rate,widget=select,order=40"`
-	HashPolicy string   `json:"hash_policy,omitempty" yaml:"hash_policy,omitempty" validate:"omitempty,oneof=layer2 layer2+3 layer3+4 encap2+3 encap3+4" ui:"label=Transmit hash,widget=select,order=50"`
-	MIIMon     int      `json:"miimon,omitempty" yaml:"miimon,omitempty" validate:"min=0,max=10000" ui:"label=Link check interval (ms),order=60,help=Empty is 100"`
-	Primary    string   `json:"primary,omitempty" yaml:"primary,omitempty" validate:"omitempty,ifname" ui:"label=Primary member,order=70,help=For active-backup and the balance-tlb and balance-alb modes"`
+	Enabled    bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Device     string           `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name of the bond such as bond0"`
+	Members    []Ref[Interface] `json:"members" yaml:"members" validate:"required,min=1,max=16" ui:"widget=ref-picker,ref=interface,role=built_on,label=Members,order=20,help=Devices joined into the bond"`
+	Mode       string           `json:"mode" yaml:"mode" validate:"required,oneof=802.3ad active-backup balance-rr balance-xor broadcast balance-tlb balance-alb" ui:"label=Mode,widget=select,order=30,help=802.3ad is LACP with a switch"`
+	LACPRate   string           `json:"lacp_rate,omitempty" yaml:"lacp_rate,omitempty" validate:"omitempty,oneof=slow fast" ui:"label=LACP rate,widget=select,order=40"`
+	HashPolicy string           `json:"hash_policy,omitempty" yaml:"hash_policy,omitempty" validate:"omitempty,oneof=layer2 layer2+3 layer3+4 encap2+3 encap3+4" ui:"label=Transmit hash,widget=select,order=50"`
+	MIIMon     int              `json:"miimon,omitempty" yaml:"miimon,omitempty" validate:"min=0,max=10000" ui:"label=Link check interval (ms),order=60,help=Empty is 100"`
+	Primary    Ref[Interface]   `json:"primary,omitzero" yaml:"primary,omitempty" validate:"-" ui:"widget=ref-picker,ref=interface,role=uses,label=Primary member,order=70,help=For active-backup and the balance-tlb and balance-alb modes"`
 }
 
 func (Bond) Kind() Kind { return KindBond }
@@ -836,11 +836,11 @@ func (Bond) Kind() Kind { return KindBond }
 // Bridge switches between network devices of a node.
 type Bridge struct {
 	Meta          `yaml:",inline"`
-	Enabled       bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Device        string   `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name of the bridge such as br0"`
-	Ports         []string `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64,dive,ifname" ui:"label=Ports,widget=list,order=20"`
-	STP           bool     `json:"stp,omitempty" yaml:"stp,omitempty" validate:"-" ui:"label=Spanning tree,order=30"`
-	VLANFiltering bool     `json:"vlan_filtering,omitempty" yaml:"vlan_filtering,omitempty" validate:"-" ui:"label=VLAN-aware,order=40"`
+	Enabled       bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Device        string           `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name of the bridge such as br0"`
+	Ports         []Ref[Interface] `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64" ui:"widget=ref-picker,ref=interface,role=built_on,label=Ports,order=20"`
+	STP           bool             `json:"stp,omitempty" yaml:"stp,omitempty" validate:"-" ui:"label=Spanning tree,order=30"`
+	VLANFiltering bool             `json:"vlan_filtering,omitempty" yaml:"vlan_filtering,omitempty" validate:"-" ui:"label=VLAN-aware,order=40"`
 }
 
 func (Bridge) Kind() Kind { return KindBridge }
@@ -848,11 +848,11 @@ func (Bridge) Kind() Kind { return KindBridge }
 // VLAN is a tagged sub-interface of a node's device.
 type VLAN struct {
 	Meta     `yaml:",inline"`
-	Enabled  bool   `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Device   string `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name such as eth0.100"`
-	Parent   string `json:"parent" yaml:"parent" validate:"required,ifname" ui:"label=Parent device,order=20"`
-	VID      int    `json:"vid" yaml:"vid" validate:"required,min=1,max=4094" ui:"label=VLAN ID,order=30"`
-	Protocol string `json:"protocol,omitempty" yaml:"protocol,omitempty" validate:"omitempty,oneof=802.1q 802.1ad" ui:"label=Protocol,widget=select,order=40,help=802.1ad for an outer tag (QinQ)"`
+	Enabled  bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Device   string         `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name such as eth0.100"`
+	Parent   Ref[Interface] `json:"parent" yaml:"parent" validate:"required" ui:"widget=ref-picker,ref=interface,role=built_on,label=Parent device,order=20"`
+	VID      int            `json:"vid" yaml:"vid" validate:"required,min=1,max=4094" ui:"label=VLAN ID,order=30"`
+	Protocol string         `json:"protocol,omitempty" yaml:"protocol,omitempty" validate:"omitempty,oneof=802.1q 802.1ad" ui:"label=Protocol,widget=select,order=40,help=802.1ad for an outer tag (QinQ)"`
 }
 
 func (VLAN) Kind() Kind { return KindVLAN }
@@ -861,16 +861,16 @@ func (VLAN) Kind() Kind { return KindVLAN }
 // as ppp0) that an interface of the model can put in a zone.
 type PPPoE struct {
 	Meta         `yaml:",inline"`
-	Enabled      bool   `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Device       string `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name of the PPP device such as ppp0"`
-	Parent       string `json:"parent" yaml:"parent" validate:"required,ifname" ui:"label=Ethernet device,order=20"`
-	Username     string `json:"username" yaml:"username" validate:"required,max=128" ui:"label=User name,order=30"`
-	Password     string `json:"password,omitempty" yaml:"password,omitempty" validate:"max=128" ui:"label=Password,widget=password,order=40" secret:"true"`
-	ServiceName  string `json:"service_name,omitempty" yaml:"service_name,omitempty" validate:"max=64" ui:"label=Service name,order=50,help=Only when the provider asks for one"`
-	MTU          int    `json:"mtu,omitempty" yaml:"mtu,omitempty" validate:"omitempty,min=576,max=1500" ui:"label=MTU,order=60,help=Empty is 1492"`
-	DefaultRoute bool   `json:"default_route,omitempty" yaml:"default_route,omitempty" validate:"-" ui:"label=Default route,order=70"`
-	PeerDNS      bool   `json:"peer_dns,omitempty" yaml:"peer_dns,omitempty" validate:"-" ui:"label=Use the provider's name servers,order=80"`
-	IPv6         bool   `json:"ipv6,omitempty" yaml:"ipv6,omitempty" validate:"-" ui:"label=IPv6,order=90,help=Negotiates a link-local address; the prefix comes by DHCPv6"`
+	Enabled      bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Device       string         `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Name of the PPP device such as ppp0"`
+	Parent       Ref[Interface] `json:"parent" yaml:"parent" validate:"required" ui:"widget=ref-picker,ref=interface,role=built_on,label=Ethernet device,order=20"`
+	Username     string         `json:"username" yaml:"username" validate:"required,max=128" ui:"label=User name,order=30"`
+	Password     string         `json:"password,omitempty" yaml:"password,omitempty" validate:"max=128" ui:"label=Password,widget=password,order=40" secret:"true"`
+	ServiceName  string         `json:"service_name,omitempty" yaml:"service_name,omitempty" validate:"max=64" ui:"label=Service name,order=50,help=Only when the provider asks for one"`
+	MTU          int            `json:"mtu,omitempty" yaml:"mtu,omitempty" validate:"omitempty,min=576,max=1500" ui:"label=MTU,order=60,help=Empty is 1492"`
+	DefaultRoute bool           `json:"default_route,omitempty" yaml:"default_route,omitempty" validate:"-" ui:"label=Default route,order=70"`
+	PeerDNS      bool           `json:"peer_dns,omitempty" yaml:"peer_dns,omitempty" validate:"-" ui:"label=Use the provider's name servers,order=80"`
+	IPv6         bool           `json:"ipv6,omitempty" yaml:"ipv6,omitempty" validate:"-" ui:"label=IPv6,order=90,help=Negotiates a link-local address; the prefix comes by DHCPv6"`
 }
 
 func (PPPoE) Kind() Kind { return KindPPPoE }
@@ -881,9 +881,9 @@ func (PPPoE) Kind() Kind { return KindPPPoE }
 // of the same family.
 type DHCPRelay struct {
 	Meta       `yaml:",inline"`
-	Enabled    bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interfaces []string `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=64,dive,ifname" ui:"label=Client interfaces,widget=list,order=10"`
-	Servers    []string `json:"servers" yaml:"servers" validate:"required,min=1,max=8,dive,ip" ui:"label=DHCP servers,widget=list,order=20,help=IPv4 or IPv6 addresses"`
+	Enabled    bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Interfaces []Ref[Interface] `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=64" ui:"widget=ref-picker,ref=interface,role=listens_on,label=Client interfaces,order=10"`
+	Servers    []string         `json:"servers" yaml:"servers" validate:"required,min=1,max=8,dive,ip" ui:"label=DHCP servers,widget=list,order=20,help=IPv4 or IPv6 addresses"`
 }
 
 func (DHCPRelay) Kind() Kind { return KindDHCPRelay }
@@ -895,7 +895,7 @@ func (DHCPRelay) Kind() Kind { return KindDHCPRelay }
 type DHCPv6Client struct {
 	Meta         `yaml:",inline"`
 	Enabled      bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interface    string             `json:"interface" yaml:"interface" validate:"required,ifname" ui:"label=Upstream interface,order=10"`
+	Interface    Ref[Interface]     `json:"interface" yaml:"interface" validate:"required" ui:"widget=ref-picker,ref=interface,role=client_on,label=Upstream interface,order=10"`
 	Address      bool               `json:"address,omitempty" yaml:"address,omitempty" validate:"-" ui:"label=Ask for an address,order=20"`
 	PrefixLength int                `json:"prefix_length,omitempty" yaml:"prefix_length,omitempty" validate:"omitempty,min=40,max=64" ui:"label=Delegated prefix length,order=30,help=Empty asks for no prefix; 56 is common"`
 	Delegate     []PrefixAssignment `json:"delegate,omitempty" yaml:"delegate,omitempty" validate:"max=64,dive" ui:"label=LAN interfaces,order=40"`
@@ -903,8 +903,8 @@ type DHCPv6Client struct {
 
 // PrefixAssignment gives one /64 of a delegated prefix to an interface.
 type PrefixAssignment struct {
-	Interface string `json:"interface" yaml:"interface" validate:"required,ifname" ui:"label=Interface,order=10"`
-	SubnetID  int    `json:"subnet_id" yaml:"subnet_id" validate:"min=0,max=65535" ui:"label=Subnet number,order=20,help=Which /64 of the prefix"`
+	Interface Ref[Interface] `json:"interface" yaml:"interface" validate:"required" ui:"widget=ref-picker,ref=interface,role=delegates_to,label=Interface,order=10"`
+	SubnetID  int            `json:"subnet_id" yaml:"subnet_id" validate:"min=0,max=65535" ui:"label=Subnet number,order=20,help=Which /64 of the prefix"`
 }
 
 func (DHCPv6Client) Kind() Kind { return KindDHCPv6Client }
@@ -942,12 +942,12 @@ func (SNMPUser) Kind() Kind { return KindSNMPUser }
 // the node (IF-MIB, IP-MIB and the like), read-only.
 type SNMPAgent struct {
 	Meta       `yaml:",inline"`
-	Enabled    bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interfaces []string        `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=16,dive,ifname" ui:"label=Interfaces,widget=list,order=10"`
-	AllowFrom  []string        `json:"allow_from" yaml:"allow_from" validate:"required,min=1,max=32,dive,cidr" ui:"label=Allowed networks,widget=list,order=20,help=The monitoring systems"`
-	Users      []Ref[SNMPUser] `json:"users" yaml:"users" validate:"required,min=1,max=16" ui:"label=Users,widget=ref-picker,ref=snmp_user,role=answers,order=30"`
-	Location   string          `json:"location,omitempty" yaml:"location,omitempty" validate:"max=255" ui:"label=Location,order=40"`
-	Contact    string          `json:"contact,omitempty" yaml:"contact,omitempty" validate:"max=255" ui:"label=Contact,order=50"`
+	Enabled    bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Interfaces []Ref[Interface] `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=16" ui:"widget=ref-picker,ref=interface,role=listens_on,label=Interfaces,order=10"`
+	AllowFrom  []string         `json:"allow_from" yaml:"allow_from" validate:"required,min=1,max=32,dive,cidr" ui:"label=Allowed networks,widget=list,order=20,help=The monitoring systems"`
+	Users      []Ref[SNMPUser]  `json:"users" yaml:"users" validate:"required,min=1,max=16" ui:"label=Users,widget=ref-picker,ref=snmp_user,role=answers,order=30"`
+	Location   string           `json:"location,omitempty" yaml:"location,omitempty" validate:"max=255" ui:"label=Location,order=40"`
+	Contact    string           `json:"contact,omitempty" yaml:"contact,omitempty" validate:"max=255" ui:"label=Contact,order=50"`
 }
 
 func (SNMPAgent) Kind() Kind { return KindSNMPAgent }
@@ -1111,12 +1111,12 @@ func (AppRule) Kind() Kind { return KindAppRule }
 // again when Testudo stops.
 type XDPFilter struct {
 	Meta       `yaml:",inline"`
-	Enabled    bool         `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interfaces []string     `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=16,dive,ifname" ui:"label=Interfaces,widget=list,order=10,help=Usually the uplinks"`
-	Mode       string       `json:"mode,omitempty" yaml:"mode,omitempty" validate:"omitempty,oneof=native generic" ui:"label=Mode,widget=select,order=20,help=native: in the driver; generic: after it on any device; empty tries native first"`
-	Aliases    []Ref[Alias] `json:"aliases" yaml:"aliases" validate:"max=32" ui:"label=Drop from,widget=ref-picker,ref=alias,role=drops,order=30,help=Aliases of addresses and networks: lists and intel selections and URL tables"`
-	TCPPorts   []string     `json:"tcp_ports,omitempty" yaml:"tcp_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=TCP ports,widget=list,order=40,help=Packets to these destination ports are dropped; only ports nothing behind the interfaces uses"`
-	UDPPorts   []string     `json:"udp_ports,omitempty" yaml:"udp_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=UDP ports,widget=list,order=50,help=Packets to these destination ports are dropped"`
+	Enabled    bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Interfaces []Ref[Interface] `json:"interfaces" yaml:"interfaces" validate:"required,min=1,max=16" ui:"widget=ref-picker,ref=interface,role=runs_on,label=Interfaces,order=10,help=Usually the uplinks"`
+	Mode       string           `json:"mode,omitempty" yaml:"mode,omitempty" validate:"omitempty,oneof=native generic" ui:"label=Mode,widget=select,order=20,help=native: in the driver; generic: after it on any device; empty tries native first"`
+	Aliases    []Ref[Alias]     `json:"aliases" yaml:"aliases" validate:"max=32" ui:"label=Drop from,widget=ref-picker,ref=alias,role=drops,order=30,help=Aliases of addresses and networks: lists and intel selections and URL tables"`
+	TCPPorts   []string         `json:"tcp_ports,omitempty" yaml:"tcp_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=TCP ports,widget=list,order=40,help=Packets to these destination ports are dropped; only ports nothing behind the interfaces uses"`
+	UDPPorts   []string         `json:"udp_ports,omitempty" yaml:"udp_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=UDP ports,widget=list,order=50,help=Packets to these destination ports are dropped"`
 	// UDPSourcePorts are the services reflection floods come from.
 	UDPSourcePorts []string `json:"udp_source_ports,omitempty" yaml:"udp_source_ports,omitempty" validate:"max=64,dive,portrange" ui:"label=UDP source ports,widget=list,order=60,help=Packets from these ports are dropped: reflection floods such as 11211 (memcached) or 19 (chargen); never 53 or 123 if the node or its clients ask DNS or NTP servers outside"`
 	SYNRate        int      `json:"syn_rate,omitempty" yaml:"syn_rate,omitempty" validate:"min=0,max=1000000" ui:"label=Connection attempts per second,order=70,help=TCP connection attempts one source (an IPv4 address or an IPv6 /64) may make a second; more are dropped until the next second; empty is no limit"`

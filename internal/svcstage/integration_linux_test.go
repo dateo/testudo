@@ -95,16 +95,16 @@ func TestServicesOnARealKernel(t *testing.T) {
 		&model.ClusterNode{Meta: meta(2, "fw1"), Site: model.Ref[model.Site]{ID: id(1)}, Hostname: "fw1", Address: "192.168.1.1"},
 		&model.Interface{Meta: atNode(meta(10, "lan")), Device: "lan", Enabled: true, Addresses: []string{"192.168.1.1/24", "2001:db8:1::1/64"}},
 		&model.Interface{Meta: atNode(meta(11, "wan")), Device: "wan", Enabled: true, Addresses: []string{"198.51.100.1/24"}},
-		&model.DNSResolver{Meta: atSite(meta(20, "resolver")), Enabled: true, Interfaces: []string{"lan"}, Mode: "recursive"},
+		&model.DNSResolver{Meta: atSite(meta(20, "resolver")), Enabled: true, Interfaces: model.IfaceNames("lan"), Mode: "recursive"},
 		// No upstream is reachable here: the node serves its own clock and
 		// leaves the system clock alone.
-		&model.NTPService{Meta: atSite(meta(21, "ntp")), Enabled: true, Interfaces: []string{"lan"}, Servers: []string{"192.0.2.123"}, ServeOnly: true},
-		&model.DHCPScope{Meta: atSite(meta(30, "lan4")), Enabled: true, Interface: "lan", Subnet: "192.168.1.0/24",
+		&model.NTPService{Meta: atSite(meta(21, "ntp")), Enabled: true, Interfaces: model.IfaceNames("lan"), Servers: []string{"192.0.2.123"}, ServeOnly: true},
+		&model.DHCPScope{Meta: atSite(meta(30, "lan4")), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan"}, Subnet: "192.168.1.0/24",
 			Pools: []string{"192.168.1.100-192.168.1.150"}, RegisterDNS: true,
 			Reservations: []model.DHCPReservation{{MAC: "52:54:00:aa:00:01", Address: "192.168.1.10", Hostname: "nas"}}},
-		&model.DHCPScope{Meta: atSite(meta(31, "lan6")), Enabled: true, Interface: "lan", Subnet: "2001:db8:1::/64",
+		&model.DHCPScope{Meta: atSite(meta(31, "lan6")), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan"}, Subnet: "2001:db8:1::/64",
 			Pools: []string{"2001:db8:1::1000-2001:db8:1::1fff"}},
-		&model.RouterAdvert{Meta: atSite(meta(32, "lan-ra")), Enabled: true, Interface: "lan", Mode: "managed"},
+		&model.RouterAdvert{Meta: atSite(meta(32, "lan-ra")), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan"}, Mode: "managed"},
 		&model.DNSRecord{Meta: meta(40, "printer"), Host: "printer.home.arpa", Type: "A", Value: "192.168.1.40"},
 	} {
 		if _, err := store.Create(context.Background(), "test", e); err != nil {

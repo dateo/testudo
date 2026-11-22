@@ -1714,15 +1714,15 @@
           "members": {
             "description": "Devices joined into the bond",
             "items": {
-              "description": "kernel interface name, at most 15 characters",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+              "format": "uuid",
               "type": "string",
-              "x-rule": "ifname"
+              "x-ref": "interface"
             },
             "maxItems": 16,
             "minItems": 1,
             "title": "Members",
-            "type": "array"
+            "type": "array",
+            "x-role": "built_on"
           },
           "miimon": {
             "description": "Empty is 100",
@@ -1786,10 +1786,11 @@
           },
           "primary": {
             "description": "For active-backup and the balance-tlb and balance-alb modes",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "format": "uuid",
             "title": "Primary member",
             "type": "string",
-            "x-rule": "ifname"
+            "x-ref": "interface",
+            "x-role": "uses"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -1942,14 +1943,14 @@
           },
           "ports": {
             "items": {
-              "description": "kernel interface name, at most 15 characters",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+              "format": "uuid",
               "type": "string",
-              "x-rule": "ifname"
+              "x-ref": "interface"
             },
             "maxItems": 64,
             "title": "Ports",
-            "type": "array"
+            "type": "array",
+            "x-role": "built_on"
           },
           "scope": {
             "description": "global or one site or one node",
@@ -2748,15 +2749,15 @@
           },
           "interfaces": {
             "items": {
-              "description": "kernel interface name, at most 15 characters",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+              "format": "uuid",
               "type": "string",
-              "x-rule": "ifname"
+              "x-ref": "interface"
             },
             "maxItems": 64,
             "minItems": 1,
             "title": "Client interfaces",
-            "type": "array"
+            "type": "array",
+            "x-role": "listens_on"
           },
           "labels": {
             "additionalProperties": {
@@ -2928,12 +2929,11 @@
             "type": "string"
           },
           "interface": {
-            "description": "kernel interface name, at most 15 characters",
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "format": "uuid",
             "title": "Interface",
             "type": "string",
-            "x-rule": "ifname"
+            "x-ref": "interface",
+            "x-role": "serves"
           },
           "labels": {
             "additionalProperties": {
@@ -3153,12 +3153,11 @@
               "additionalProperties": false,
               "properties": {
                 "interface": {
-                  "description": "kernel interface name, at most 15 characters",
-                  "minLength": 1,
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+                  "format": "uuid",
                   "title": "Interface",
                   "type": "string",
-                  "x-rule": "ifname"
+                  "x-ref": "interface",
+                  "x-role": "delegates_to"
                 },
                 "subnet_id": {
                   "description": "Which /64 of the prefix",
@@ -3194,12 +3193,11 @@
             "type": "string"
           },
           "interface": {
-            "description": "kernel interface name, at most 15 characters",
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "format": "uuid",
             "title": "Upstream interface",
             "type": "string",
-            "x-rule": "ifname"
+            "x-ref": "interface",
+            "x-role": "client_on"
           },
           "labels": {
             "additionalProperties": {
@@ -3617,15 +3615,15 @@
           },
           "interfaces": {
             "items": {
-              "description": "kernel interface name, at most 15 characters",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+              "format": "uuid",
               "type": "string",
-              "x-rule": "ifname"
+              "x-ref": "interface"
             },
             "maxItems": 32,
             "minItems": 1,
             "title": "Answer on interfaces",
-            "type": "array"
+            "type": "array",
+            "x-role": "listens_on"
           },
           "labels": {
             "additionalProperties": {
@@ -5146,12 +5144,11 @@
               "additionalProperties": false,
               "properties": {
                 "interface": {
-                  "description": "kernel interface name, at most 15 characters",
-                  "minLength": 1,
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+                  "format": "uuid",
                   "title": "Interface",
                   "type": "string",
-                  "x-rule": "ifname"
+                  "x-ref": "interface",
+                  "x-role": "runs_on"
                 },
                 "virtual_ips": {
                   "description": "One address family per instance",
@@ -5286,11 +5283,11 @@
           },
           "sync_interface": {
             "description": "A link between the two nodes that carries nothing else",
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "format": "uuid",
             "title": "Sync link",
             "type": "string",
-            "x-rule": "ifname"
+            "x-ref": "interface",
+            "x-role": "syncs_over"
           },
           "updated_at": {
             "format": "date-time",
@@ -6430,6 +6427,8 @@
         "x-kind": "interface",
         "x-menu": "interfaces/assignments",
         "x-scopes": [
+          "global",
+          "site",
           "node"
         ]
       },
@@ -7950,14 +7949,14 @@
           "interfaces": {
             "description": "Empty: keep this node's clock only",
             "items": {
-              "description": "kernel interface name, at most 15 characters",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+              "format": "uuid",
               "type": "string",
-              "x-rule": "ifname"
+              "x-ref": "interface"
             },
             "maxItems": 32,
             "title": "Serve time on interfaces",
-            "type": "array"
+            "type": "array",
+            "x-role": "listens_on"
           },
           "labels": {
             "additionalProperties": {
@@ -8915,12 +8914,11 @@
             "type": "array"
           },
           "parent": {
-            "description": "kernel interface name, at most 15 characters",
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "format": "uuid",
             "title": "Ethernet device",
             "type": "string",
-            "x-rule": "ifname"
+            "x-ref": "interface",
+            "x-role": "built_on"
           },
           "password": {
             "format": "password",
@@ -10258,12 +10256,11 @@
             "type": "string"
           },
           "interface": {
-            "description": "kernel interface name, at most 15 characters",
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "format": "uuid",
             "title": "Interface",
             "type": "string",
-            "x-rule": "ifname"
+            "x-ref": "interface",
+            "x-role": "serves"
           },
           "labels": {
             "additionalProperties": {
@@ -10645,15 +10642,15 @@
           },
           "interfaces": {
             "items": {
-              "description": "kernel interface name, at most 15 characters",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+              "format": "uuid",
               "type": "string",
-              "x-rule": "ifname"
+              "x-ref": "interface"
             },
             "maxItems": 16,
             "minItems": 1,
             "title": "Interfaces",
-            "type": "array"
+            "type": "array",
+            "x-role": "listens_on"
           },
           "labels": {
             "additionalProperties": {
@@ -11656,12 +11653,11 @@
             "type": "array"
           },
           "parent": {
-            "description": "kernel interface name, at most 15 characters",
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "format": "uuid",
             "title": "Parent device",
             "type": "string",
-            "x-rule": "ifname"
+            "x-ref": "interface",
+            "x-role": "built_on"
           },
           "protocol": {
             "description": "802.1ad for an outer tag (QinQ)",
@@ -12550,15 +12546,15 @@
           "interfaces": {
             "description": "Usually the uplinks",
             "items": {
-              "description": "kernel interface name, at most 15 characters",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+              "format": "uuid",
               "type": "string",
-              "x-rule": "ifname"
+              "x-ref": "interface"
             },
             "maxItems": 16,
             "minItems": 1,
             "title": "Interfaces",
-            "type": "array"
+            "type": "array",
+            "x-role": "runs_on"
           },
           "labels": {
             "additionalProperties": {

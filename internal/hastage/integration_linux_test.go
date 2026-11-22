@@ -93,10 +93,10 @@ func TestPairOnARealKernel(t *testing.T) {
 	testnet.Must(t, err)
 	defer store.Close()
 	site := model.Meta{ID: id(1), Name: "hq"}
-	pair := &model.HAPair{Meta: meta(10, "edge"), Enabled: true, SyncInterface: "sync0", AdvertMs: 500,
+	pair := &model.HAPair{Meta: meta(10, "edge"), Enabled: true, SyncInterface: model.Ref[model.Interface]{ID: "sync0"}, AdvertMs: 500,
 		Nodes: []model.Ref[model.ClusterNode]{{ID: id(2)}, {ID: id(3)}},
-		Instances: []model.VRRPInstance{{Interface: "lan", VRID: 51, VirtualIPs: []string{"10.0.0.1/24"}},
-			{Interface: "wan", VRID: 52, VirtualIPs: []string{"192.0.2.1/24"}}}}
+		Instances: []model.VRRPInstance{{Interface: model.Ref[model.Interface]{ID: "lan"}, VRID: 51, VirtualIPs: []string{"10.0.0.1/24"}},
+			{Interface: model.Ref[model.Interface]{ID: "wan"}, VRID: 52, VirtualIPs: []string{"192.0.2.1/24"}}}}
 	pair.Scope = model.SiteScope(id(1))
 	for _, e := range []model.Entity{
 		&model.Site{Meta: site},

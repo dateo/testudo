@@ -70,7 +70,7 @@ func TestDHCPRelayOnARealKernel(t *testing.T) {
 		&model.ClusterNode{Meta: meta(2, "fw1"), Site: model.Ref[model.Site]{ID: id(1)}, Hostname: "fw1", Address: "10.71.0.1"},
 		&model.Interface{Meta: atNode(meta(10, "lan")), Device: "lan", Enabled: true, Addresses: []string{"10.70.0.1/24"}},
 		&model.Interface{Meta: atNode(meta(11, "up")), Device: "up", Enabled: true, Addresses: []string{"10.71.0.1/24"}},
-		&model.DHCPRelay{Meta: meta(20, "to-server"), Enabled: true, Interfaces: []string{"lan"}, Servers: []string{"10.71.0.2"}},
+		&model.DHCPRelay{Meta: meta(20, "to-server"), Enabled: true, Interfaces: model.IfaceNames("lan"), Servers: []string{"10.71.0.2"}},
 	} {
 		if _, err := store.Create(context.Background(), "test", e); err != nil {
 			t.Fatalf("create %s: %v", e.GetMeta().Name, err)

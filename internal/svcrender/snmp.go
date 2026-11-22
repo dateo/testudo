@@ -23,7 +23,7 @@ func (r *renderer) snmpd(res *Result) string {
 	var b strings.Builder
 	b.WriteString(header("net-snmp agent, SNMPv3 only"))
 	var listen []string
-	for _, iface := range a.Interfaces {
+	for _, iface := range model.IDs(a.Interfaces) {
 		for _, six := range []bool{false, true} {
 			if addr := r.addrOn(iface, six, nil); addr != "" {
 				if six {
@@ -68,7 +68,7 @@ func (r *renderer) snmpd(res *Result) string {
 		r.fail("snmp agent %q has no user", a.Name)
 		return ""
 	}
-	res.Open.SNMP = sortedUnique(a.Interfaces)
+	res.Open.SNMP = sortedUnique(model.IDs(a.Interfaces))
 	res.Open.SNMPFrom = sortedUnique(a.AllowFrom)
 	return b.String()
 }

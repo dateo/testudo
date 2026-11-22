@@ -27,9 +27,9 @@ func serviceChecks(s *State, add func(model.Entity, string, string, ...any)) {
 			continue
 		}
 		v6 := subnet.IP.To4() == nil
-		k := ifKey{d.Scope, d.Interface, v6}
+		k := ifKey{d.Scope, d.Interface.ID, v6}
 		if other, dup := scopes[k]; dup {
-			add(d, "interface", "%s already has a %s scope here: %q", d.Interface, family(v6), other)
+			add(d, "interface", "%s already has a %s scope here: %q", s.ifaceName(d.Interface.ID), family(v6), other)
 		}
 		scopes[k] = d.Name
 		for _, p := range d.Pools {
@@ -86,9 +86,9 @@ func serviceChecks(s *State, add func(model.Entity, string, string, ...any)) {
 	ras := map[ifKey]string{}
 	for _, e := range sortedByName(s.objects[model.KindRouterAdvert]) {
 		r := e.(*model.RouterAdvert)
-		k := ifKey{r.Scope, r.Interface, true}
+		k := ifKey{r.Scope, r.Interface.ID, true}
 		if other, dup := ras[k]; dup {
-			add(r, "interface", "%s is announced already by %q", r.Interface, other)
+			add(r, "interface", "%s is announced already by %q", s.ifaceName(r.Interface.ID), other)
 		}
 		ras[k] = r.Name
 		for _, p := range r.Prefixes {
@@ -200,4 +200,12 @@ func poolBounds(p string) (first, last net.IP, ok bool) {
 		first, last = f4, last.To4()
 	}
 	return first, last, last != nil && bytes.Compare(first, last) <= 0
+}
+
+// ifaceName names an interface reference in a message.
+func (s *State) ifaceName(id string) string {
+	if e := s.peek(model.KindInterface, id); e != nil {
+		return e.GetMeta().Name
+	}
+	return id
 }

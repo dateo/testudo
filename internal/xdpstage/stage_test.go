@@ -28,7 +28,7 @@ func TestStage(t *testing.T) {
 	ctx := context.Background()
 	static := &model.Alias{Meta: model.Meta{ID: id(1), Name: "static"}, Type: "network", Entries: []string{"192.0.2.0/24"}}
 	feed := &model.Alias{Meta: model.Meta{ID: id(2), Name: "feed"}, Type: "intel", Entries: []string{"category:attacker"}}
-	f := &model.XDPFilter{Meta: model.Meta{ID: id(3), Name: "uplink"}, Enabled: true, Interfaces: []string{"wan0"},
+	f := &model.XDPFilter{Meta: model.Meta{ID: id(3), Name: "uplink"}, Enabled: true, Interfaces: model.IfaceNames("wan0"),
 		Aliases: []model.Ref[model.Alias]{{ID: id(1)}, {ID: id(2)}}}
 	for _, e := range []model.Entity{static, feed, f} {
 		if _, err := s.Create(ctx, "test", e); err != nil {
@@ -87,9 +87,9 @@ func TestPortsAndRate(t *testing.T) {
 	defer s.Close()
 	ctx := context.Background()
 	for _, e := range []model.Entity{
-		&model.XDPFilter{Meta: model.Meta{ID: id(1), Name: "a"}, Enabled: true, Interfaces: []string{"wan0"},
+		&model.XDPFilter{Meta: model.Meta{ID: id(1), Name: "a"}, Enabled: true, Interfaces: model.IfaceNames("wan0"),
 			TCPPorts: []string{"23", "135-139"}, UDPSourcePorts: []string{"11211"}, SYNRate: 50},
-		&model.XDPFilter{Meta: model.Meta{ID: id(2), Name: "b"}, Enabled: true, Interfaces: []string{"wan1"},
+		&model.XDPFilter{Meta: model.Meta{ID: id(2), Name: "b"}, Enabled: true, Interfaces: model.IfaceNames("wan1"),
 			TCPPorts: []string{"23"}, UDPPorts: []string{"1900"}, SYNRate: 20},
 	} {
 		if _, err := s.Create(ctx, "test", e); err != nil {
@@ -109,7 +109,7 @@ func TestPortsAndRate(t *testing.T) {
 		r.last.SYNRate != 20 || len(r.last.Interfaces) != 2 {
 		t.Errorf("spec %+v", r.last)
 	}
-	if _, err := s.Create(ctx, "test", &model.XDPFilter{Meta: model.Meta{ID: id(3), Name: "empty"}, Enabled: true, Interfaces: []string{"wan2"}}); err != nil {
+	if _, err := s.Create(ctx, "test", &model.XDPFilter{Meta: model.Meta{ID: id(3), Name: "empty"}, Enabled: true, Interfaces: model.IfaceNames("wan2")}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := st.Render(s.Current()); err == nil {

@@ -44,7 +44,7 @@ func TestSNMPv3OnARealKernel(t *testing.T) {
 		&model.ClusterNode{Meta: meta(2, "fw1"), Site: model.Ref[model.Site]{ID: id(1)}, Hostname: "fw1", Address: "10.80.0.1"},
 		&model.Interface{Meta: atNode(meta(10, "mgmt")), Device: "mgmt", Enabled: true, Addresses: []string{"10.80.0.1/24"}},
 		&model.SNMPUser{Meta: meta(20, "nms"), Username: "nms", AuthPassword: "auth-secret-1", PrivPassword: "priv-secret-1"},
-		&model.SNMPAgent{Meta: meta(21, "agent"), Enabled: true, Interfaces: []string{"mgmt"}, AllowFrom: []string{"10.80.0.0/24"},
+		&model.SNMPAgent{Meta: meta(21, "agent"), Enabled: true, Interfaces: model.IfaceNames("mgmt"), AllowFrom: []string{"10.80.0.0/24"},
 			Users: []model.Ref[model.SNMPUser]{{ID: id(20)}}, Location: "rack 4"},
 	} {
 		if _, err := store.Create(context.Background(), "test", e); err != nil {

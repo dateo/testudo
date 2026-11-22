@@ -68,9 +68,9 @@ func TestFencingOnARealKernel(t *testing.T) {
 	store, err := confstore.Open(filepath.Join(dir, "config"))
 	testnet.Must(t, err)
 	defer store.Close()
-	pair := &model.HAPair{Meta: meta(10, "edge"), Enabled: true, SyncInterface: "sync0", AdvertMs: 500,
+	pair := &model.HAPair{Meta: meta(10, "edge"), Enabled: true, SyncInterface: model.Ref[model.Interface]{ID: "sync0"}, AdvertMs: 500,
 		Nodes:     []model.Ref[model.ClusterNode]{{ID: id(2)}, {ID: id(3)}},
-		Instances: []model.VRRPInstance{{Interface: "lan", VRID: 61, VirtualIPs: []string{"10.0.0.1/24"}}},
+		Instances: []model.VRRPInstance{{Interface: model.Ref[model.Interface]{ID: "lan"}, VRID: 61, VirtualIPs: []string{"10.0.0.1/24"}}},
 		Witnesses: []string{"192.0.2.10"}}
 	pair.Scope = model.SiteScope(id(1))
 	for _, e := range []model.Entity{

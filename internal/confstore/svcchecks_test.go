@@ -12,7 +12,7 @@ func TestServiceChecks(t *testing.T) {
 	site := mustCreate(t, s, "a", &model.Site{Meta: model.Meta{Name: "hq"}})
 	at := func(m model.Meta) model.Meta { m.Scope = model.SiteScope(site.GetMeta().ID); return m }
 	scope := func(name, iface, subnet string) *model.DHCPScope {
-		return &model.DHCPScope{Meta: at(model.Meta{Name: name}), Enabled: true, Interface: iface, Subnet: subnet}
+		return &model.DHCPScope{Meta: at(model.Meta{Name: name}), Enabled: true, Interface: model.Ref[model.Interface]{ID: iface}, Subnet: subnet}
 	}
 	refuse := func(e model.Entity, want string) {
 		t.Helper()
@@ -40,14 +40,14 @@ func TestServiceChecks(t *testing.T) {
 	refuse(scope("lan4-again", "lan", "192.168.7.0/24"), "already has a IPv4 scope")
 
 	ra := func(name string, prefixes ...string) *model.RouterAdvert {
-		return &model.RouterAdvert{Meta: at(model.Meta{Name: name}), Enabled: true, Interface: "lan", Mode: "slaac", Prefixes: prefixes}
+		return &model.RouterAdvert{Meta: at(model.Meta{Name: name}), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan"}, Mode: "slaac", Prefixes: prefixes}
 	}
 	refuse(ra("wide", "2001:db8:1::/56"), "/64")
 	mustCreate(t, s, "a", ra("lan-ra", "2001:db8:1::/64"))
 	refuse(ra("lan-ra-2"), "announced already")
 
 	res := func(name string, f func(*model.DNSResolver)) *model.DNSResolver {
-		r := &model.DNSResolver{Meta: at(model.Meta{Name: name}), Enabled: true, Interfaces: []string{"lan"}, Mode: "recursive", DNSSEC: true}
+		r := &model.DNSResolver{Meta: at(model.Meta{Name: name}), Enabled: true, Interfaces: model.IfaceNames("lan"), Mode: "recursive", DNSSEC: true}
 		f(r)
 		return r
 	}
@@ -56,8 +56,8 @@ func TestServiceChecks(t *testing.T) {
 	mustCreate(t, s, "a", res("resolver", func(*model.DNSResolver) {}))
 	refuse(res("resolver-2", func(*model.DNSResolver) {}), "one DNS resolver per scope")
 
-	refuse(&model.NTPService{Meta: at(model.Meta{Name: "ntp"}), Enabled: true, Interfaces: []string{"lan"}}, "at least one server")
-	mustCreate(t, s, "a", &model.NTPService{Meta: at(model.Meta{Name: "ntp"}), Enabled: true, Interfaces: []string{"lan"}, Pools: []string{"2.debian.pool.ntp.org"}})
+	refuse(&model.NTPService{Meta: at(model.Meta{Name: "ntp"}), Enabled: true, Interfaces: model.IfaceNames("lan")}, "at least one server")
+	mustCreate(t, s, "a", &model.NTPService{Meta: at(model.Meta{Name: "ntp"}), Enabled: true, Interfaces: model.IfaceNames("lan"), Pools: []string{"2.debian.pool.ntp.org"}})
 
 	rec := func(name, typ, value string) *model.DNSRecord {
 		return &model.DNSRecord{Meta: model.Meta{Name: name}, Host: "nas.home.arpa", Type: typ, Value: value}

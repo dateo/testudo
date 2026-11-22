@@ -247,11 +247,11 @@ func TestLinksOnARealKernel(t *testing.T) {
 		return l.Master
 	}
 
-	bond, err := store.Create(ctx, "t", &model.Bond{Meta: at("uplink"), Enabled: true, Device: "bond0", Members: []string{"m1", "m2"}, Mode: "active-backup", Primary: "m1"})
+	bond, err := store.Create(ctx, "t", &model.Bond{Meta: at("uplink"), Enabled: true, Device: "bond0", Members: model.IfaceNames("m1", "m2"), Mode: "active-backup", Primary: model.Ref[model.Interface]{ID: "m1"}})
 	testnet.Must(t, err)
-	_, err = store.Create(ctx, "t", &model.VLAN{Meta: at("office"), Enabled: true, Device: "bond0.30", Parent: "bond0", VID: 30})
+	_, err = store.Create(ctx, "t", &model.VLAN{Meta: at("office"), Enabled: true, Device: "bond0.30", Parent: model.Ref[model.Interface]{ID: "bond0"}, VID: 30})
 	testnet.Must(t, err)
-	_, err = store.Create(ctx, "t", &model.Bridge{Meta: at("lan"), Enabled: true, Device: "br0", Ports: []string{"p1"}, STP: true})
+	_, err = store.Create(ctx, "t", &model.Bridge{Meta: at("lan"), Enabled: true, Device: "br0", Ports: model.IfaceNames("p1"), STP: true})
 	testnet.Must(t, err)
 	_, err = store.Create(ctx, "t", &model.Interface{Meta: at("office"), Enabled: true, Device: "bond0.30", Addresses: []string{"10.30.0.1/24"}})
 	testnet.Must(t, err)
@@ -284,7 +284,7 @@ func TestLinksOnARealKernel(t *testing.T) {
 	}
 
 	// A device the node had before is not Testudo's to take.
-	_, err = store.Create(ctx, "t", &model.Bond{Meta: at("taken"), Enabled: true, Device: "busy0", Members: []string{"m3"}, Mode: "active-backup"})
+	_, err = store.Create(ctx, "t", &model.Bond{Meta: at("taken"), Enabled: true, Device: "busy0", Members: model.IfaceNames("m3"), Mode: "active-backup"})
 	testnet.Must(t, err)
 	if err := apply(); err == nil || !strings.Contains(err.Error(), "not made by Testudo") {
 		t.Errorf("a foreign device was taken: %v", err)
@@ -294,7 +294,7 @@ func TestLinksOnARealKernel(t *testing.T) {
 	}
 
 	// All of it leaves the model.
-	for _, k := range []model.Kind{model.KindInterface, model.KindVLAN, model.KindBridge, model.KindBond} {
+	for _, k := range []model.Kind{model.KindVLAN, model.KindBridge, model.KindBond, model.KindInterface} {
 		for _, o := range store.Current().List(k) {
 			testnet.Must(t, store.Delete(ctx, "t", k, o.GetMeta().ID, o.GetMeta().Version))
 		}
@@ -349,7 +349,7 @@ func TestPPPoEOnARealKernel(t *testing.T) {
 		Site: model.Ref[model.Site]{ID: site.GetMeta().ID}, Hostname: "fw1", Address: "10.255.0.1"})
 	testnet.Must(t, err)
 	link, err := store.Create(ctx, "t", &model.PPPoE{Meta: model.Meta{Name: "isp", Scope: model.NodeScope(node.GetMeta().ID)},
-		Enabled: true, Device: "ppp0", Parent: "wan", Username: "alice", Password: "s3cret"})
+		Enabled: true, Device: "ppp0", Parent: model.Ref[model.Interface]{ID: "wan"}, Username: "alice", Password: "s3cret"})
 	testnet.Must(t, err)
 	nw := &netops.Writer{AllowWrites: true}
 	s := &Stage{Runner: nw, Dir: filepath.Join(dir, "interfaces"), RunDir: filepath.Join(dir, "run"),
@@ -461,8 +461,8 @@ func TestPrefixDelegationOnARealKernel(t *testing.T) {
 		Site: model.Ref[model.Site]{ID: site.GetMeta().ID}, Hostname: "fw1", Address: "10.255.0.1"})
 	testnet.Must(t, err)
 	client, err := store.Create(ctx, "t", &model.DHCPv6Client{Meta: model.Meta{Name: "isp", Scope: model.NodeScope(node.GetMeta().ID)},
-		Enabled: true, Interface: "wan", Address: true, PrefixLength: 56,
-		Delegate: []model.PrefixAssignment{{Interface: "lan0", SubnetID: 1}, {Interface: "lan1", SubnetID: 2}}})
+		Enabled: true, Interface: model.Ref[model.Interface]{ID: "wan"}, Address: true, PrefixLength: 56,
+		Delegate: []model.PrefixAssignment{{Interface: model.Ref[model.Interface]{ID: "lan0"}, SubnetID: 1}, {Interface: model.Ref[model.Interface]{ID: "lan1"}, SubnetID: 2}}})
 	testnet.Must(t, err)
 	nw := &netops.Writer{AllowWrites: true}
 	s := &Stage{Runner: nw, Dir: filepath.Join(dir, "interfaces"), RunDir: filepath.Join(dir, "run"),

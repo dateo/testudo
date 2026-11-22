@@ -337,9 +337,9 @@ func TestKernelModeBalancing(t *testing.T) {
 // and state sync in ahead of any policy; a node outside the pair does not.
 func TestHAPairOpensVRRPAndSync(t *testing.T) {
 	f := newFixture(t)
-	pair := &model.HAPair{Meta: meta(40, "edge"), Enabled: true, SyncInterface: "sync0",
+	pair := &model.HAPair{Meta: meta(40, "edge"), Enabled: true, SyncInterface: model.Ref[model.Interface]{ID: "sync0"},
 		Nodes:     []model.Ref[model.ClusterNode]{{ID: id(node)}, {ID: id(node2)}},
-		Instances: []model.VRRPInstance{{Interface: "lan0", VRID: 7, VirtualIPs: []string{"10.0.0.254/24"}}, {Interface: "wan0", VRID: 8, VirtualIPs: []string{"192.0.2.1/24"}}}}
+		Instances: []model.VRRPInstance{{Interface: model.Ref[model.Interface]{ID: "lan0"}, VRID: 7, VirtualIPs: []string{"10.0.0.254/24"}}, {Interface: model.Ref[model.Interface]{ID: "wan0"}, VRID: 8, VirtualIPs: []string{"192.0.2.1/24"}}}}
 	pair.Scope = model.SiteScope(id(site))
 	f.add(
 		&model.Site{Meta: meta(site, "hq")},
@@ -376,12 +376,12 @@ func TestServicesOpenTheirInterfacesOnly(t *testing.T) {
 	f := base(t)
 	f.add(
 		&model.FirewallPolicy{Meta: meta(41, "deny"), DefaultDeny: true},
-		&model.DHCPScope{Meta: siteMeta(60, "lan4"), Enabled: true, Interface: "lan0", Subnet: "192.168.1.0/24", Router: "192.168.1.1"},
-		&model.DHCPScope{Meta: siteMeta(61, "lan6"), Enabled: true, Interface: "lan1", Subnet: "2001:db8:1::/64"},
-		&model.RouterAdvert{Meta: siteMeta(62, "ra"), Enabled: true, Interface: "lan1", Mode: "stateless", Prefixes: []string{"2001:db8:1::/64"}},
-		&model.DNSResolver{Meta: meta(63, "dns"), Enabled: true, Interfaces: []string{"lan0", "lan1"}, Mode: "recursive",
+		&model.DHCPScope{Meta: siteMeta(60, "lan4"), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan0"}, Subnet: "192.168.1.0/24", Router: "192.168.1.1"},
+		&model.DHCPScope{Meta: siteMeta(61, "lan6"), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan1"}, Subnet: "2001:db8:1::/64"},
+		&model.RouterAdvert{Meta: siteMeta(62, "ra"), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan1"}, Mode: "stateless", Prefixes: []string{"2001:db8:1::/64"}},
+		&model.DNSResolver{Meta: meta(63, "dns"), Enabled: true, Interfaces: model.IfaceNames("lan0", "lan1"), Mode: "recursive",
 			AllowFrom: []string{"10.8.0.0/24", "fd00:8::/64"}},
-		&model.NTPService{Meta: meta(64, "ntp"), Enabled: true, Interfaces: []string{"lan0"}, Pools: []string{"pool.ntp.org"},
+		&model.NTPService{Meta: meta(64, "ntp"), Enabled: true, Interfaces: model.IfaceNames("lan0"), Pools: []string{"pool.ntp.org"},
 			AllowFrom: []string{"10.8.0.0/24"}},
 	)
 	out := f.render(opts())

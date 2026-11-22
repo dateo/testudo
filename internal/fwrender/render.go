@@ -146,6 +146,8 @@ func effective[T model.Entity](r *renderer, kind model.Kind) []T {
 			r.errs = append(r.errs, fmt.Sprintf("%s %q: %v", kind, e.GetMeta().Name, err))
 			continue
 		}
+		// An interface reference reads as the device it names here.
+		r.st.ResolveDevices(eff, r.opt.SiteID, r.opt.NodeID)
 		out = append(out, eff.(T))
 	}
 	return out
@@ -1403,7 +1405,7 @@ func (r *renderer) dhcpv6ClientInput() []string {
 	var devs []string
 	for _, c := range effective[*model.DHCPv6Client](r, model.KindDHCPv6Client) {
 		if c.Enabled {
-			devs = append(devs, quote(c.Interface))
+			devs = append(devs, quote(c.Interface.ID))
 		}
 	}
 	if len(devs) == 0 {

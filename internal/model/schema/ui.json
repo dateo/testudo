@@ -6,6 +6,8 @@
       "title": "Interface",
       "menu": "interfaces/assignments",
       "scopes": [
+        "global",
+        "site",
         "node"
       ],
       "fields": [
@@ -264,15 +266,14 @@
         {
           "name": "members",
           "label": "Members",
-          "type": "string",
-          "widget": "list",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "built_on",
           "order": 20,
           "help": "Devices joined into the bond",
           "required": true,
-          "list": true,
-          "rules": [
-            "ifname"
-          ]
+          "list": true
         },
         {
           "name": "mode",
@@ -327,12 +328,12 @@
         {
           "name": "primary",
           "label": "Primary member",
-          "type": "string",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "uses",
           "order": 70,
-          "help": "For active-backup and the balance-tlb and balance-alb modes",
-          "rules": [
-            "ifname"
-          ]
+          "help": "For active-backup and the balance-tlb and balance-alb modes"
         },
         {
           "name": "scope",
@@ -507,13 +508,12 @@
         {
           "name": "ports",
           "label": "Ports",
-          "type": "string",
-          "widget": "list",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "built_on",
           "order": 20,
-          "list": true,
-          "rules": [
-            "ifname"
-          ]
+          "list": true
         },
         {
           "name": "stp",
@@ -700,12 +700,12 @@
         {
           "name": "parent",
           "label": "Parent device",
-          "type": "string",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "built_on",
           "order": 20,
-          "required": true,
-          "rules": [
-            "ifname"
-          ]
+          "required": true
         },
         {
           "name": "vid",
@@ -899,12 +899,12 @@
         {
           "name": "parent",
           "label": "Ethernet device",
-          "type": "string",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "built_on",
           "order": 20,
-          "required": true,
-          "rules": [
-            "ifname"
-          ]
+          "required": true
         },
         {
           "name": "username",
@@ -1116,12 +1116,12 @@
         {
           "name": "interface",
           "label": "Upstream interface",
-          "type": "string",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "client_on",
           "order": 10,
-          "required": true,
-          "rules": [
-            "ifname"
-          ]
+          "required": true
         },
         {
           "name": "address",
@@ -1146,12 +1146,12 @@
             {
               "name": "interface",
               "label": "Interface",
-              "type": "string",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "interface",
+              "role": "delegates_to",
               "order": 10,
-              "required": true,
-              "rules": [
-                "ifname"
-              ]
+              "required": true
             },
             {
               "name": "subnet_id",
@@ -9109,15 +9109,14 @@
         {
           "name": "interfaces",
           "label": "Interfaces",
-          "type": "string",
-          "widget": "list",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "runs_on",
           "order": 10,
           "help": "Usually the uplinks",
           "required": true,
-          "list": true,
-          "rules": [
-            "ifname"
-          ]
+          "list": true
         },
         {
           "name": "mode",
@@ -10699,12 +10698,12 @@
             {
               "name": "interface",
               "label": "Interface",
-              "type": "string",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "interface",
+              "role": "runs_on",
               "order": 10,
-              "required": true,
-              "rules": [
-                "ifname"
-              ]
+              "required": true
             },
             {
               "name": "vrid",
@@ -10729,13 +10728,13 @@
         {
           "name": "sync_interface",
           "label": "Sync link",
-          "type": "string",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "syncs_over",
           "order": 30,
           "help": "A link between the two nodes that carries nothing else",
-          "required": true,
-          "rules": [
-            "ifname"
-          ]
+          "required": true
         },
         {
           "name": "advert_ms",
@@ -11684,12 +11683,12 @@
         {
           "name": "interface",
           "label": "Interface",
-          "type": "string",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "serves",
           "order": 10,
-          "required": true,
-          "rules": [
-            "ifname"
-          ]
+          "required": true
         },
         {
           "name": "subnet",
@@ -11960,12 +11959,12 @@
         {
           "name": "interface",
           "label": "Interface",
-          "type": "string",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "serves",
           "order": 10,
-          "required": true,
-          "rules": [
-            "ifname"
-          ]
+          "required": true
         },
         {
           "name": "mode",
@@ -12177,14 +12176,13 @@
         {
           "name": "interfaces",
           "label": "Answer on interfaces",
-          "type": "string",
-          "widget": "list",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "listens_on",
           "order": 10,
           "required": true,
-          "list": true,
-          "rules": [
-            "ifname"
-          ]
+          "list": true
         },
         {
           "name": "mode",
@@ -12682,14 +12680,13 @@
         {
           "name": "interfaces",
           "label": "Serve time on interfaces",
-          "type": "string",
-          "widget": "list",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "listens_on",
           "order": 10,
           "help": "Empty: keep this node's clock only",
-          "list": true,
-          "rules": [
-            "ifname"
-          ]
+          "list": true
         },
         {
           "name": "servers",
@@ -12897,14 +12894,13 @@
         {
           "name": "interfaces",
           "label": "Client interfaces",
-          "type": "string",
-          "widget": "list",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "listens_on",
           "order": 10,
           "required": true,
-          "list": true,
-          "rules": [
-            "ifname"
-          ]
+          "list": true
         },
         {
           "name": "servers",
@@ -13265,14 +13261,13 @@
         {
           "name": "interfaces",
           "label": "Interfaces",
-          "type": "string",
-          "widget": "list",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "listens_on",
           "order": 10,
           "required": true,
-          "list": true,
-          "rules": [
-            "ifname"
-          ]
+          "list": true
         },
         {
           "name": "allow_from",

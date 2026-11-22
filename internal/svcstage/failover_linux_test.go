@@ -83,10 +83,10 @@ func TestDHCPFailoverOnARealKernel(t *testing.T) {
 		&model.Site{Meta: meta(1, "hq")},
 		&model.ClusterNode{Meta: meta(2, "r1"), Site: site, Hostname: "r1", Address: "192.168.1.2", SyncAddress: "10.9.9.1"},
 		&model.ClusterNode{Meta: meta(3, "r2"), Site: site, Hostname: "r2", Address: "192.168.1.3", SyncAddress: "10.9.9.2"},
-		&model.HAPair{Meta: atSite(meta(4, "edge")), Enabled: true, SyncInterface: "sync0",
+		&model.HAPair{Meta: atSite(meta(4, "edge")), Enabled: true, SyncInterface: model.Ref[model.Interface]{ID: "sync0"},
 			Nodes:     []model.Ref[model.ClusterNode]{{ID: id(2)}, {ID: id(3)}},
-			Instances: []model.VRRPInstance{{Interface: "lan", VRID: 7, VirtualIPs: []string{"192.168.1.1/24"}}}},
-		&model.DHCPScope{Meta: atSite(meta(30, "lan4")), Enabled: true, Interface: "lan", Subnet: "192.168.1.0/24",
+			Instances: []model.VRRPInstance{{Interface: model.Ref[model.Interface]{ID: "lan"}, VRID: 7, VirtualIPs: []string{"192.168.1.1/24"}}}},
+		&model.DHCPScope{Meta: atSite(meta(30, "lan4")), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan"}, Subnet: "192.168.1.0/24",
 			Pools: []string{"192.168.1.100-192.168.1.150"}, LeaseSeconds: 600},
 	} {
 		if _, err := store.Create(context.Background(), "test", e); err != nil {

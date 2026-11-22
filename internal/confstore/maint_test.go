@@ -273,12 +273,12 @@ func TestHAPairChecks(t *testing.T) {
 	nosync := node("fw3", hq.GetMeta().ID, "")
 	away := node("br1", branch.GetMeta().ID, "10.9.9.3")
 	pair := func(name string, a, b model.Entity, in ...model.VRRPInstance) *model.HAPair {
-		p := &model.HAPair{Meta: model.Meta{Name: name}, Enabled: true, SyncInterface: "sync0",
+		p := &model.HAPair{Meta: model.Meta{Name: name}, Enabled: true, SyncInterface: model.Ref[model.Interface]{ID: "sync0"},
 			Nodes: []model.Ref[model.ClusterNode]{{ID: a.GetMeta().ID}, {ID: b.GetMeta().ID}}, Instances: in}
 		p.Scope = model.SiteScope(hq.GetMeta().ID)
 		return p
 	}
-	lan := model.VRRPInstance{Interface: "lan", VRID: 51, VirtualIPs: []string{"10.0.0.1/24"}}
+	lan := model.VRRPInstance{Interface: model.Ref[model.Interface]{ID: "lan"}, VRID: 51, VirtualIPs: []string{"10.0.0.1/24"}}
 	for _, tc := range []struct {
 		p    *model.HAPair
 		want string
@@ -286,7 +286,7 @@ func TestHAPairChecks(t *testing.T) {
 		{pair("same", fw1, fw1, lan), "two different nodes"},
 		{pair("away", fw1, away, lan), "not at the pair's site"},
 		{pair("nosync", fw1, nosync, lan), "no address on the sync link"},
-		{pair("mixed", fw1, fw2, model.VRRPInstance{Interface: "lan", VRID: 9, VirtualIPs: []string{"10.0.0.1/24", "2001:db8::1/64"}}), "mixes IPv4 and IPv6"},
+		{pair("mixed", fw1, fw2, model.VRRPInstance{Interface: model.Ref[model.Interface]{ID: "lan"}, VRID: 9, VirtualIPs: []string{"10.0.0.1/24", "2001:db8::1/64"}}), "mixes IPv4 and IPv6"},
 	} {
 		if _, err := s.Create(ctx, "a", tc.p); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v, want %q", tc.p.Name, err, tc.want)

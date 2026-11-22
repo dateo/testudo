@@ -45,7 +45,7 @@ func TestFilteringOnARealKernel(t *testing.T) {
 		&model.Site{Meta: meta(1, "hq")},
 		&model.ClusterNode{Meta: meta(2, "fw1"), Site: model.Ref[model.Site]{ID: id(1)}, Hostname: "fw1", Address: "10.53.0.1"},
 		&model.Interface{Meta: atNode(meta(10, "dns0")), Device: "dns0", Enabled: true, Addresses: []string{"10.53.0.1/24"}},
-		&model.DNSResolver{Meta: atNode(meta(20, "resolver")), Enabled: true, Interfaces: []string{"dns0"}, Mode: "recursive",
+		&model.DNSResolver{Meta: atNode(meta(20, "resolver")), Enabled: true, Interfaces: model.IfaceNames("dns0"), Mode: "recursive",
 			BlockCategories: []string{"malware"}, AllowDomains: []string{"good.evil.example"}},
 		&model.DNSRecord{Meta: meta(40, "good"), Host: "www.good.evil.example", Type: "A", Value: "10.53.0.80"},
 	} {

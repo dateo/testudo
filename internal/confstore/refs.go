@@ -1,11 +1,15 @@
 package confstore
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net/netip"
 	"reflect"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/model"
 )
@@ -293,4 +297,219 @@ func strictAddr(s string) (netip.Addr, bool) {
 		return a.Unmap(), true
 	}
 	return netip.Addr{}, false
+}
+
+// Device is the device an interface reference names on one node: the
+// device of the interface object as that node sees it (its overrides
+// applied). A reference that still holds a device name, from before
+// interfaces were referenced by id, is that name.
+func (s *State) Device(id, siteID, nodeID string) string {
+	e := s.peek(model.KindInterface, id)
+	if e == nil {
+		if isUUID(id) {
+			return ""
+		}
+		return id
+	}
+	if eff, _, err := model.Effective(e, siteID, nodeID); err == nil {
+		return eff.(*model.Interface).Device
+	}
+	return e.(*model.Interface).Device
+}
+
+// Devices resolves a list of interface references (Device).
+func (s *State) Devices(refs []model.Ref[model.Interface], siteID, nodeID string) []string {
+	out := make([]string, 0, len(refs))
+	for _, r := range refs {
+		if d := s.Device(r.ID, siteID, nodeID); d != "" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func isUUID(s string) bool {
+	return len(s) == 36 && s[8] == '-' && s[13] == '-' && s[18] == '-' && s[23] == '-'
+}
+
+var ifaceRefType = reflect.TypeOf(model.Ref[model.Interface]{})
+
+// ResolveDevices replaces, in a copy of an object a renderer works on,
+// every interface reference by the device it names on the node, so a
+// renderer reads ref.ID as a device name.
+func (s *State) ResolveDevices(e model.Entity, siteID, nodeID string) {
+	var walk func(v reflect.Value)
+	walk = func(v reflect.Value) {
+		switch {
+		case v.Type() == ifaceRefType:
+			if r := v.Addr().Interface().(*model.Ref[model.Interface]); r.ID != "" {
+				r.ID = s.Device(r.ID, siteID, nodeID)
+			}
+		case v.Kind() == reflect.Pointer:
+			if !v.IsNil() {
+				walk(v.Elem())
+			}
+		case v.Kind() == reflect.Slice:
+			for i := 0; i < v.Len(); i++ {
+				walk(v.Index(i))
+			}
+		case v.Kind() == reflect.Struct:
+			for i := 0; i < v.NumField(); i++ {
+				if v.Type().Field(i).IsExported() {
+					walk(v.Field(i))
+				}
+			}
+		}
+	}
+	walk(reflect.ValueOf(e).Elem())
+}
+
+// typeInterfaceNames turns the interface references of e that still hold a
+// device name (from a client or a configuration of before ADR 0008) into
+// references to the interface object of that device in e's scope or the
+// global one, and makes that object when there is none: one that only names
+// the device, so nothing on it changes. It returns the objects it made.
+// It is deterministic: a made object's id comes from its scope and device.
+func (s *State) typeInterfaceNames(e model.Entity, index int64, actor string, now time.Time) ([]model.Entity, error) {
+	scope := e.GetMeta().Scope
+	if scope == "" {
+		scope = model.ScopeGlobal
+	}
+	var made []model.Entity
+	var err error
+	var walk func(v reflect.Value)
+	walk = func(v reflect.Value) {
+		switch {
+		case err != nil:
+		case v.Type() == ifaceRefType:
+			r := v.Addr().Interface().(*model.Ref[model.Interface])
+			if r.ID == "" || isUUID(r.ID) || s.peek(model.KindInterface, r.ID) != nil {
+				return
+			}
+			var i *model.Interface
+			if i, err = s.interfaceFor(r.ID, scope, index, actor, now); err == nil {
+				if i.Version == index && i.CreatedBy == actor && s.objects[model.KindInterface][i.ID] == nil {
+					s.objects[model.KindInterface][i.ID] = i
+					made = append(made, i)
+				}
+				r.ID = i.ID
+			}
+		case v.Kind() == reflect.Pointer:
+			if !v.IsNil() {
+				walk(v.Elem())
+			}
+		case v.Kind() == reflect.Slice:
+			for i := 0; i < v.Len(); i++ {
+				walk(v.Index(i))
+			}
+		case v.Kind() == reflect.Struct:
+			for i := 0; i < v.NumField(); i++ {
+				if v.Type().Field(i).IsExported() {
+					walk(v.Field(i))
+				}
+			}
+		}
+	}
+	walk(reflect.ValueOf(e).Elem())
+	return made, err
+}
+
+// interfaceFor finds the interface object of a device for an object in
+// scope (the same scope first, then the global one, then the only one of
+// the device), or makes one.
+func (s *State) interfaceFor(device string, scope model.Scope, index int64, actor string, now time.Time) (*model.Interface, error) {
+	var global *model.Interface
+	var all []*model.Interface
+	for _, e := range s.objects[model.KindInterface] {
+		i := e.(*model.Interface)
+		if i.Device != device {
+			continue
+		}
+		if i.Scope == scope {
+			return i, nil
+		}
+		if i.Scope == model.ScopeGlobal || i.Scope == "" {
+			global = i
+		}
+		all = append(all, i)
+	}
+	switch {
+	case global != nil:
+		return global, nil
+	case len(all) == 1:
+		// The one object of the device, wherever it is scoped.
+		return all[0], nil
+	}
+	sum := sha256.Sum256([]byte("interface\x00" + string(scope) + "\x00" + device))
+	sum[6] = sum[6]&0x0f | 0x40 // version 4
+	sum[8] = sum[8]&0x3f | 0x80 // RFC 4122 variant
+	h := hex.EncodeToString(sum[:16])
+	id := h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
+	name := device
+	for _, e := range s.objects[model.KindInterface] {
+		if e.GetMeta().Name == name {
+			name = device + "-" + h[:6]
+			break
+		}
+	}
+	i := &model.Interface{Meta: model.Meta{ID: id, Name: name, Scope: scope, Version: index, CreatedAt: now, CreatedBy: actor, UpdatedAt: now, UpdatedBy: actor,
+		Description: "Made when references to interfaces by name became typed; it only names the device."},
+		Device: device, Enabled: true}
+	return i, model.Validate(i)
+}
+
+// hasInterfaceNames reports an interface reference that still holds a
+// device name.
+func hasInterfaceNames(e model.Entity) bool {
+	found := false
+	var walk func(v reflect.Value)
+	walk = func(v reflect.Value) {
+		switch {
+		case found:
+		case v.Type() == ifaceRefType:
+			id := v.Interface().(model.Ref[model.Interface]).ID
+			found = id != "" && !isUUID(id)
+		case v.Kind() == reflect.Pointer:
+			if !v.IsNil() {
+				walk(v.Elem())
+			}
+		case v.Kind() == reflect.Slice:
+			for i := 0; i < v.Len(); i++ {
+				walk(v.Index(i))
+			}
+		case v.Kind() == reflect.Struct:
+			for i := 0; i < v.NumField(); i++ {
+				if v.Type().Field(i).IsExported() {
+					walk(v.Field(i))
+				}
+			}
+		}
+	}
+	walk(reflect.ValueOf(e).Elem())
+	return found
+}
+
+// TypeInterfaceNames upgrades a model written before interfaces were
+// referenced by id (ADR 0008): one change, by the actor "system", that
+// touches every object still naming an interface by its device, which
+// prepare turns into a reference to the interface object of that device
+// (made when there is none). It returns how many objects it changed.
+func (s *Store) TypeInterfaceNames(ctx context.Context) (int, error) {
+	st := s.Current()
+	var ops []Op
+	for _, info := range model.Kinds() {
+		for _, e := range st.objects[info.Kind] {
+			if hasInterfaceNames(e) {
+				ops = append(ops, Op{Type: OpUpdate, Kind: info.Kind, ID: e.GetMeta().ID, Object: mustJSON(e), IfMatch: e.GetMeta().Version})
+			}
+		}
+	}
+	if len(ops) == 0 {
+		return 0, nil
+	}
+	sort.Slice(ops, func(i, j int) bool { return string(ops[i].Kind)+ops[i].ID < string(ops[j].Kind)+ops[j].ID })
+	if _, err := s.Commit(ctx, "system", "interfaces named by their device become references to interface objects (ADR 0008)", ops); err != nil {
+		return 0, err
+	}
+	return len(ops), nil
 }

@@ -2,6 +2,7 @@ package svcrender
 
 import (
 	"fmt"
+	"github.com/noahzmr/testudo/internal/model"
 	"path/filepath"
 	"strings"
 )
@@ -12,7 +13,7 @@ import (
 func (r *renderer) relay(res *Result) string {
 	served := map[string]bool{}
 	for _, s := range r.scopes {
-		served[fmt.Sprintf("%s/%v", s.Interface, isV6(s.Subnet))] = true
+		served[fmt.Sprintf("%s/%v", s.Interface.ID, isV6(s.Subnet))] = true
 	}
 	var b strings.Builder
 	b.WriteString(header("dnsmasq, as a DHCP relay"))
@@ -23,7 +24,7 @@ func (r *renderer) relay(res *Result) string {
 	var v4, v6, from []string
 	lines := 0
 	for _, rl := range r.relays {
-		for _, iface := range rl.Interfaces {
+		for _, iface := range model.IDs(rl.Interfaces) {
 			if !seen[iface] {
 				fmt.Fprintf(&b, "interface=%s\n", iface)
 				seen[iface] = true
