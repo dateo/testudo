@@ -82,6 +82,9 @@ type Fragments struct {
 	// chain's lines that put established flows on it.
 	Flowtable string   `json:"flowtable,omitempty"`
 	Offload   []string `json:"offload,omitempty"`
+	// OffloadWanted: the policy wants the fast path, which names only the
+	// devices present when the ruleset is built.
+	OffloadWanted bool `json:"offload_wanted,omitempty"`
 	// Raw are the lines of the chain before connection tracking: the
 	// connection attempts the SYN proxy answers are not tracked.
 	Raw []string `json:"raw,omitempty"`
@@ -237,6 +240,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	f.IPS = r.ips()
 	if f.HasPolicy {
 		f.Flowtable, f.Offload = r.offload()
+		f.OffloadWanted = r.policy().FlowOffload
 	}
 	rules := effective[*model.FilterRule](r, model.KindFilterRule)
 	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Sequence < rules[j].Sequence })
