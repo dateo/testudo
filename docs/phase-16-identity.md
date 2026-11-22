@@ -66,6 +66,14 @@ Who is behind an address comes from two places:
 The map is kept in `<storage>/config/lanid.json` (0600), so a restart does
 not forget who is where.
 
+The two nodes of an HA pair share it: each hands its partner what it
+learned itself, over the cluster's member API (`POST /cluster/v1/lanid`,
+mutual TLS), when that changes and once a minute. Reporters send
+accounting to one node of the pair (the virtual address is enough); the
+standby that takes over knows who is where. An entry the node learned
+itself and that is not older wins over the partner's; what the partner
+learned from a third is not taken, and nothing is handed back.
+
 ### Identity aliases
 
 An alias of type `identity` lists user names and `group:<group>` (a group of
@@ -109,8 +117,6 @@ rule  forward accept tcp from admins to servers port 22
 
 ## Open
 
-* An HA pair's standby keeps its own map: the reporters should send
-  accounting to both nodes.
 * SAML single logout, and fetching the provider's metadata by URL with its
   signature checked.
 * A captive portal for guests and devices that do not do 802.1X.

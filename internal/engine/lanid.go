@@ -2,6 +2,11 @@ package engine
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"log"
 	"net/netip"
 	"reflect"
@@ -140,8 +145,55 @@ func (e *Engine) reconcileAccounting(ctx context.Context) {
 	}
 }
 
+// partnerIdentities takes what this member's HA partner learned itself:
+// reporters need to send accounting to one node of a pair only.
+func (e *Engine) partnerIdentities(from string, body []byte) error {
+	if e.lan.m == nil {
+		return errors.New("this member keeps no identities")
+	}
+	if p := e.haPartner(e.cluster.id); p == "" || p != from {
+		return fmt.Errorf("%s is not this member's HA partner", from)
+	}
+	var entries []lanid.Entry
+	if err := json.Unmarshal(body, &entries); err != nil {
+		return err
+	}
+	e.lan.m.Merge(from, entries)
+	return nil
+}
+
+// sendIdentities hands the HA partner what this member learned itself;
+// force sends it even when it did not change (the partner may have
+// restarted).
+func (e *Engine) sendIdentities(ctx context.Context, last *string, force bool) {
+	mgr := e.cluster.mgr
+	if mgr == nil || e.lan.m == nil {
+		return
+	}
+	partner := e.haPartner(e.cluster.id)
+	if partner == "" {
+		return
+	}
+	local := e.lan.m.Local()
+	raw, _ := json.Marshal(local)
+	sum := sha256.Sum256(raw)
+	key := partner + "|" + hex.EncodeToString(sum[:])
+	if !force && key == *last {
+		return
+	}
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := mgr.SendTo(cctx, partner, "/cluster/v1/lanid", local); err != nil {
+		log.Printf("lanid: to the HA partner %s: %v", partner, err)
+		*last = ""
+		return
+	}
+	*last = key
+}
+
 // startLANIdentity follows the model's accounting listeners, expires
-// sessions and reloads the ruleset when who is behind an address changed.
+// sessions, reloads the ruleset when who is behind an address changed and
+// hands the HA partner what this member learned.
 func (e *Engine) startLANIdentity(ctx context.Context) {
 	if e.conf.store == nil || e.lan.m == nil {
 		return
@@ -154,6 +206,9 @@ func (e *Engine) startLANIdentity(ctx context.Context) {
 		defer cancel()
 		expire := time.NewTicker(30 * time.Second)
 		defer expire.Stop()
+		resend := time.NewTicker(time.Minute)
+		defer resend.Stop()
+		var sent string
 		// Reloads are held back a moment: a switch that comes back reports
 		// many sessions at once.
 		var reload <-chan time.Time
@@ -178,10 +233,13 @@ func (e *Engine) startLANIdentity(ctx context.Context) {
 				}
 			case <-expire.C:
 				e.lan.m.Expire()
+			case <-resend.C:
+				e.sendIdentities(ctx, &sent, true)
 			case <-e.lan.m.Changed():
 				if reload == nil {
 					reload = time.After(2 * time.Second)
 				}
+				e.sendIdentities(ctx, &sent, false)
 			case <-reload:
 				reload = nil
 				if e.fwNft == nil {

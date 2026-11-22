@@ -29,6 +29,7 @@ const MaxFailedMembers = 0
 // was started without cluster addresses.
 type clusterCore struct {
 	mgr  *cluster.Manager
+	id   string // this member's
 	wake chan struct{}
 	// forwarded serves console API requests another member passed on; the
 	// web layer installs it.
@@ -52,7 +53,7 @@ func (e *Engine) openCluster() {
 		return
 	}
 	cl := &e.cluster
-	cl.wake = make(chan struct{}, 1)
+	cl.wake, cl.id = make(chan struct{}, 1), name
 	mgr, err := cluster.NewManager(cluster.Config{
 		ID: name, Name: name, Dir: filepath.Join(e.cfg.StorageDir, "cluster"),
 		RaftBind: e.cfg.ClusterRaft, APIBind: api, RaftAdvertise: e.cfg.ClusterAdvertiseRaft, APIAdvertise: e.cfg.ClusterAdvertiseAPI,
@@ -81,6 +82,8 @@ func (e *Engine) openCluster() {
 			}
 			return e.intel.store.RecordsFile(id)
 		},
+		// The HA partner's view of who is behind which address.
+		LANIdentity: e.partnerIdentities,
 		IPSRules: func(id string) (string, string, bool) {
 			if e.ips.rules == nil {
 				return "", "", false
