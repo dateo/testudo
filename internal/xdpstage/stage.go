@@ -56,6 +56,11 @@ type artifact struct {
 	// Static is a hash of the aliases' own entries, so that a change of
 	// them is a change of the stage.
 	Static string `json:"static,omitempty"`
+	// Ports and SourcePorts (tcp/N, udp/N-M) and SYNRate: the node's
+	// filters work together, in one program on all their interfaces.
+	Ports       []string `json:"ports,omitempty"`
+	SourcePorts []string `json:"source_ports,omitempty"`
+	SYNRate     uint32   `json:"syn_rate,omitempty"`
 }
 
 // Render picks the node's filters.
@@ -86,8 +91,33 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 			}
 			ifaces[i] = f.Mode
 		}
+		if len(f.Aliases) == 0 && len(f.TCPPorts) == 0 && len(f.UDPPorts) == 0 && len(f.UDPSourcePorts) == 0 && f.SYNRate == 0 {
+			errs = append(errs, fmt.Errorf("early drop %s drops nothing: give it aliases or ports or a rate", f.Name))
+		}
 		for _, r := range f.Aliases {
 			a.Aliases = append(a.Aliases, r.ID)
+		}
+		for _, l := range []struct {
+			proto string
+			in    []string
+			out   *[]string
+		}{{"tcp", f.TCPPorts, &a.Ports}, {"udp", f.UDPPorts, &a.Ports}, {"udp", f.UDPSourcePorts, &a.SourcePorts}} {
+			for _, p := range l.in {
+				*l.out = append(*l.out, l.proto+"/"+p)
+			}
+		}
+		// The strictest rate of the node's filters.
+		if r := uint32(f.SYNRate); r > 0 && (a.SYNRate == 0 || r < a.SYNRate) {
+			a.SYNRate = r
+		}
+	}
+	sort.Strings(a.Ports)
+	a.Ports = slices.Compact(a.Ports)
+	sort.Strings(a.SourcePorts)
+	a.SourcePorts = slices.Compact(a.SourcePorts)
+	for _, p := range append(slices.Clone(a.Ports), a.SourcePorts...) {
+		if _, err := xdp.ParsePort(p); err != nil {
+			errs = append(errs, err)
 		}
 	}
 	for name, mode := range ifaces {
@@ -118,7 +148,7 @@ func decode(raw []byte) (artifact, error) {
 }
 
 func (s *Stage) spec(st *confstore.State, a artifact) (netops.XDPSpec, error) {
-	spec := netops.XDPSpec{Interfaces: a.Interfaces}
+	spec := netops.XDPSpec{Interfaces: a.Interfaces, Ports: a.Ports, SourcePorts: a.SourcePorts, SYNRate: a.SYNRate}
 	if len(a.Interfaces) == 0 {
 		return spec, nil
 	}

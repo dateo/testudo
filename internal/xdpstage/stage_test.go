@@ -76,3 +76,43 @@ func TestStage(t *testing.T) {
 		t.Errorf("disabled: %+v %v", r.last, err)
 	}
 }
+
+// TestPortsAndRate: the node's filters' ports go together, the strictest
+// rate wins, and a filter that drops nothing is refused.
+func TestPortsAndRate(t *testing.T) {
+	s, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	ctx := context.Background()
+	for _, e := range []model.Entity{
+		&model.XDPFilter{Meta: model.Meta{ID: id(1), Name: "a"}, Enabled: true, Interfaces: []string{"wan0"},
+			TCPPorts: []string{"23", "135-139"}, UDPSourcePorts: []string{"11211"}, SYNRate: 50},
+		&model.XDPFilter{Meta: model.Meta{ID: id(2), Name: "b"}, Enabled: true, Interfaces: []string{"wan1"},
+			TCPPorts: []string{"23"}, UDPPorts: []string{"1900"}, SYNRate: 20},
+	} {
+		if _, err := s.Create(ctx, "test", e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := &fake{}
+	st := &Stage{Runner: r, State: s.Current}
+	raw, err := st.Render(s.Current())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Apply(ctx, raw); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(r.last.Ports, []string{"tcp/135-139", "tcp/23", "udp/1900"}) || !slices.Equal(r.last.SourcePorts, []string{"udp/11211"}) ||
+		r.last.SYNRate != 20 || len(r.last.Interfaces) != 2 {
+		t.Errorf("spec %+v", r.last)
+	}
+	if _, err := s.Create(ctx, "test", &model.XDPFilter{Meta: model.Meta{ID: id(3), Name: "empty"}, Enabled: true, Interfaces: []string{"wan2"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Render(s.Current()); err == nil {
+		t.Error("a filter that drops nothing was accepted")
+	}
+}
