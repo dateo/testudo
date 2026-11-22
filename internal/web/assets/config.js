@@ -412,6 +412,55 @@ function spark(values) {
   return v.map(x => bars[Math.min(7, Math.floor((x / max) * 7))]).join('');
 }
 
+// ---- what changing a host, service or group does ----------------------
+
+const OBJECT_KINDS = new Set(['host', 'host_group', 'service', 'service_group']);
+
+// objectContent flattens a host, service or group into what rules match:
+// addresses and names, or protocols and ports.
+function objectContent(kind, o, all, seen = new Set()) {
+  if (!o || seen.has(o.id)) return [];
+  seen.add(o.id);
+  const sub = id => { for (const k of ['host', 'host_group', 'service', 'service_group']) if (all[k][id]) return objectContent(k, all[k][id], all, seen); return []; };
+  switch (kind) {
+    case 'host': return [...(o.addresses || []), ...(o.fqdns || [])];
+    case 'host_group': return (o.members || []).flatMap(sub);
+    case 'service': {
+      const protos = o.protocol === 'tcp+udp' ? ['tcp', 'udp'] : [o.protocol];
+      return protos.flatMap(p => (o.ports || []).length ? o.ports.map(x => `${p} ${x}`) : [o.icmp_type ? `${p} ${o.icmp_type}` : p]);
+    }
+    case 'service_group': return [...(o.members || []).flatMap(sub), ...(o.catalog || [])];
+  }
+  return [];
+}
+
+// objectImpact shows, before a change to an object rules use, which rules
+// use it and what they newly match or no longer match. It returns true
+// when it stopped the save to show that.
+async function objectImpact(form, obj, body, status, goOn) {
+  const [refs, ...lists] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/references?direction=used_by&depth=3`),
+    ...['hosts', 'host-groups', 'services', 'service-groups'].map(p => api('GET', '/' + p))]);
+  const users = (refs.data?.items || []).filter(x => !OBJECT_KINDS.has(x.kind) && x.how === 'direct');
+  if (!users.length) return false;
+  const all = {};
+  ['host', 'host_group', 'service', 'service_group'].forEach((k, i) => { all[k] = Object.fromEntries((lists[i].data || []).map(o => [o.id, o])); });
+  const before = new Set(objectContent(form.kind, obj, all));
+  all[form.kind] = { ...all[form.kind], [obj.id]: { ...obj, ...body, id: obj.id } };
+  const after = new Set(objectContent(form.kind, all[form.kind][obj.id], all));
+  const added = [...after].filter(x => !before.has(x)), removed = [...before].filter(x => !after.has(x));
+  if (!added.length && !removed.length) return false;
+  const seen = new Set();
+  const uniqUsers = users.filter(u => !seen.has(u.id) && seen.add(u.id));
+  fill(status, el('div', { class: 'cfg-planned impact-box' },
+    el('p', {}, `Changing ${obj.name} changes what ${uniqUsers.length} ${uniqUsers.length === 1 ? 'object matches' : 'objects match'}: `,
+      uniqUsers.map((u, i) => [i ? ', ' : '', pill(u.kind, u.id, u.name)])),
+    added.length ? el('p', {}, el('strong', { text: 'Newly matched: ' }), el('span', { class: 'mono diff-new', text: added.join(', ') })) : null,
+    removed.length ? el('p', {}, el('strong', { text: 'No longer matched: ' }), el('span', { class: 'mono diff-old', text: removed.join(', ') })) : null,
+    el('button', { type: 'button', class: 'primary', text: 'Apply anyway', onclick: goOn })));
+  status.scrollIntoView?.({ block: 'nearest' });
+  return true;
+}
+
 // serviceTemplates offers the console's service group templates
 // (templates.json); one is copied into the model as ordinary services and a
 // group, in one change, reusing services of the same name. Nothing updates
@@ -501,6 +550,10 @@ async function listView(form) {
       const st = feeds[o.id];
       return !st ? '' : st.error ? `${st.entries} entries · ${st.error}` : `${st.entries} entries · ${new Date(st.refreshed).toLocaleTimeString()}`;
     }
+    if (form.kind === 'host_group' || form.kind === 'service_group') {
+      const n = (o.members || []).length + (o.catalog || []).length;
+      return n ? `${n} member${n === 1 ? '' : 's'}${o.used_by ? '' : ' · used by nothing'}` : 'empty: it matches nothing';
+    }
     if (form.kind === 'host') {
       // A host with DNS names: what they resolve to now.
       if (!(o.fqdns || []).length) return '';
@@ -556,11 +609,12 @@ async function listView(form) {
     const c = counters?.[o.id];
     return c ? `${c.packets.toLocaleString()} pkts` : '';
   };
-  const liveTitle = { host: 'Resolves to', xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
-  const bad = o => feeds[o.id]?.error || rt.data?.host_names?.[o.id]?.error || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
+  const liveTitle = { host: 'Resolves to', host_group: 'Members', service_group: 'Members', xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry' }[form.kind] || 'Matched';
+  const bad = o => feeds[o.id]?.error || rt.data?.host_names?.[o.id]?.error
+    || ((form.kind === 'host_group' || form.kind === 'service_group') && !(o.members || []).length && !(o.catalog || []).length) || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
     || (form.kind === 'lb_backend_pool' && poolDown(o).length) || (form.kind === 'lb_service' && o.enabled && o.mode === 'proxy' && (lb.process !== 'running' || hints[o.id]?.covered === false))
     || (form.kind === 'certificate' && (certs[o.id]?.error || certs[o.id]?.days_left < 14));
-  const showLiveCol = form.kind === 'host' || form.kind === 'xdp_filter' || form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
+  const showLiveCol = form.kind === 'host' || form.kind === 'host_group' || form.kind === 'service_group' || form.kind === 'xdp_filter' || form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
     || (rt.data?.routing && (form.kind === 'gateway' || form.kind === 'bgp_neighbor'))
     || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate';
   // Services no filter rule lets clients reach. The rule is proposed; it
@@ -1014,6 +1068,12 @@ async function editView(form, obj, origins, opts = {}) {
     ev.preventDefault();
     let body;
     try { body = { ...f.collect(), ...extras }; } catch (e) { fill(status, el('p', { class: 'err', text: 'Invalid JSON in a field: ' + e.message })); return; }
+    // A host, service or group that rules use shows what they will match
+    // differently before the change is made (once; Apply again goes on).
+    if (obj && OBJECT_KINDS.has(form.kind) && !ui.impactSeen) {
+      const stop = await objectImpact(form, obj, body, status, () => { ui.impactSeen = true; formEl.requestSubmit(); });
+      if (stop) return;
+    }
     // A change set chosen for this one save; the next is applied again.
     const saved = await (opts.save ? opts.save(body, ui) : save(form, obj, body, ui)).finally(() => { S.draft = ''; });
     if (saved) ui.done(saved);
