@@ -1091,7 +1091,9 @@ func (s *Server) buildSnapshot() snapshot {
 	if rows, err := s.Engine.Store().AnomaliesBySession(context.Background(), eng.SessionID()); err == nil {
 		for _, a := range rows {
 			snap.Anomalies = append(snap.Anomalies, anomalyView{
-				TS: a.TS.Format("15:04:05"), Severity: a.Severity, Message: a.Message,
+				// The date and zone too: the console shows how long ago, and the
+				// absolute time on hover.
+				TS: a.TS.Format(time.RFC3339), Severity: a.Severity, Message: a.Message,
 			})
 		}
 	}
