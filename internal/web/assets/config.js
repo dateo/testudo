@@ -658,7 +658,7 @@ async function listView(form) {
       const h = hints[o.id];
       return `proxy ${lb.process || 'unknown'}${h && !h.covered ? ' · no filter rule lets clients in' : ''}`;
     }
-    if (form.kind === 'credential') return credState(o, credTests[o.id]).text;
+    if (form.kind === 'credential') return credState(o, credTests[o.id], rt.data?.credentials?.[o.id]?.last_used).text;
     if (form.kind === 'certificate') {
       const st = certs[o.id];
       if (o.source === 'acme') return o.staging ? "Let's Encrypt staging · renewed automatically" : "Let's Encrypt · renewed automatically";
@@ -673,7 +673,7 @@ async function listView(form) {
     || ((form.kind === 'host_group' || form.kind === 'service_group') && !(o.members || []).length && !(o.catalog || []).length) || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
     || (form.kind === 'lb_backend_pool' && poolDown(o).length) || (form.kind === 'lb_service' && o.enabled && o.mode === 'proxy' && (lb.process !== 'running' || hints[o.id]?.covered === false))
     || (form.kind === 'certificate' && (certs[o.id]?.error || certs[o.id]?.days_left < 14))
-    || (form.kind === 'credential' && credState(o, credTests[o.id]).bad);
+    || (form.kind === 'credential' && credState(o, credTests[o.id], rt.data?.credentials?.[o.id]?.last_used).bad);
   const showLiveCol = form.kind === 'host' || form.kind === 'host_group' || form.kind === 'service_group' || form.kind === 'xdp_filter' || form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
     || (rt.data?.routing && (form.kind === 'gateway' || form.kind === 'bgp_neighbor'))
     || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate' || form.kind === 'credential';
@@ -1489,8 +1489,8 @@ const CRED_FIELDS = { header: ['header'], query: ['param'], basic: ['username'],
 const CRED_ASK = { bearer: 'Token', header: 'Key', query: 'Key', basic: 'Password', oauth2_client: 'Client secret', password: 'Password', psk: 'Pre-shared key' };
 
 // credState says in a few words whether a credential can be used: its
-// value, its expiry and its last test.
-function credState(o, tests) {
+// value, its expiry, when this node last used it and its last test.
+function credState(o, tests, used) {
   const parts = [];
   let bad = false;
   if (o.type === 'mtls') parts.push(o.certificate ? 'certificate' : 'no certificate');
@@ -1502,6 +1502,7 @@ function credState(o, tests) {
     else if (days <= 14) { parts.push(`expires in ${days} day${days === 1 ? '' : 's'}`); bad = true; }
     else parts.push(`until ${o.expires}`);
   }
+  if (used) parts.push(`used ${TQ.ago(used)}`);
   const failed = (tests || []).filter(t => !t.ok);
   if (failed.length) { parts.push(`test failed for ${failed.map(t => t.name).join(', ')}`); bad = true; }
   else if ((tests || []).length) parts.push(`tested ${new Date(tests[0].at).toLocaleTimeString([], { hourCycle: 'h23' })}`);
@@ -1558,9 +1559,15 @@ function credHelpers(obj, f, extras, ui) {
       : el('p', { class: 'dim', text: 'Nothing uses it yet, so there is nothing to try it with.' }));
   } });
   const st = credState(obj, null);
+  const state = el('p', { class: st.bad ? 'err' : 'dim', text: st.text });
+  // When this node last used it comes from the node, not the object.
+  api('GET', '/runtime').then(rt => {
+    const used = rt.ok && rt.data?.credentials?.[obj.id]?.last_used;
+    if (used) state.textContent = credState(obj, null, used).text;
+  });
   return el('section', { class: 'cfg-card' },
     el('h3', { text: 'Value' }),
-    el('p', { class: st.bad ? 'err' : 'dim', text: st.text }),
+    state,
     valueRow, el('div', { class: 'actions' }, obj.type === 'mtls' ? null : replace, test), results);
 }
 
