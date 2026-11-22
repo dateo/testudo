@@ -71,6 +71,7 @@ type Server struct {
 	// the HTTP client used towards the provider (tests, private CAs).
 	oidc           oidcState
 	saml           samlState
+	portals        portalState
 	OIDCHTTPClient *http.Client
 
 	// stopping is closed when the server shuts down; long-lived responses
@@ -290,6 +291,7 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	}
 
 	go s.gcSessionsLoop(ctx)
+	s.startPortals(ctx)
 	if s.ControlSocket != "" {
 		go s.serveControl(ctx, s.ControlSocket)
 	}
