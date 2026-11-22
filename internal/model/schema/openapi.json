@@ -1012,6 +1012,221 @@
           "node"
         ]
       },
+      "AppRule": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "accept wins over drop and the connection skips the other IPS rules",
+            "enum": [
+              "accept",
+              "drop"
+            ],
+            "minLength": 1,
+            "title": "Action",
+            "type": "string"
+          },
+          "applications": {
+            "description": "Empty is any application the server names are seen in",
+            "items": {
+              "enum": [
+                "http",
+                "http2",
+                "tls",
+                "quic",
+                "ssh",
+                "dns",
+                "ftp",
+                "tftp",
+                "smtp",
+                "imap",
+                "smb",
+                "dcerpc",
+                "nfs",
+                "ntp",
+                "ike",
+                "krb5",
+                "dhcp",
+                "snmp",
+                "sip",
+                "rfb",
+                "rdp",
+                "telnet",
+                "mqtt",
+                "bittorrent-dht"
+              ],
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Applications",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "destination": {
+            "description": "Host and network aliases; empty is any",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "alias"
+            },
+            "maxItems": 64,
+            "title": "Destination",
+            "type": "array"
+          },
+          "destination_nets": {
+            "items": {
+              "description": "IP address or network in CIDR form",
+              "type": "string",
+              "x-rule": "cidr_or_ip"
+            },
+            "maxItems": 64,
+            "title": "Destination networks",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "global, site:<uuid> or node:<uuid>",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "scope": {
+            "description": "global or one site or one node",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "server_names": {
+            "description": "example.com matches it and its subdomains; *.example.com only the subdomains; looked for in TLS and QUIC server names and HTTP hosts",
+            "items": {
+              "description": "host name, optionally with a leading *. label",
+              "type": "string",
+              "x-rule": "fqdn_or_wildcard"
+            },
+            "maxItems": 256,
+            "title": "Server names",
+            "type": "array"
+          },
+          "source": {
+            "description": "Host and network aliases; empty is any",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "alias"
+            },
+            "maxItems": 64,
+            "title": "Source",
+            "type": "array"
+          },
+          "source_nets": {
+            "items": {
+              "description": "IP address or network in CIDR form",
+              "type": "string",
+              "x-rule": "cidr_or_ip"
+            },
+            "maxItems": 64,
+            "title": "Source networks",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "name",
+          "scope"
+        ],
+        "type": "object",
+        "x-kind": "app_rule",
+        "x-menu": "firewall/apps",
+        "x-scopes": [
+          "global",
+          "site",
+          "node"
+        ]
+      },
       "BGPNeighbor": {
         "additionalProperties": false,
         "properties": {
@@ -11809,6 +12024,278 @@
         "summary": "List the objects that reference this API token",
         "tags": [
           "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/app-rules": {
+      "get": {
+        "operationId": "list_app_rule",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AppRule"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Application rule objects",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "post": {
+        "operationId": "create_app_rule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppRule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppRule"
+                }
+              }
+            },
+            "description": "Application rule",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Application rule",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/app-rules/{id}": {
+      "delete": {
+        "operationId": "delete_app_rule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Application rule",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "get": {
+        "operationId": "get_app_rule",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppRule"
+                }
+              }
+            },
+            "description": "Application rule",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Application rule",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_app_rule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppRule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppRule"
+                }
+              }
+            },
+            "description": "Application rule",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Application rule",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/app-rules/{id}/effective": {
+      "get": {
+        "operationId": "effective_app_rule",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/AppRule"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Application rule as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/app-rules/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_app_rule",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Application rule",
+        "tags": [
+          "firewall"
         ]
       },
       "parameters": [

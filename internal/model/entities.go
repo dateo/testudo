@@ -62,6 +62,7 @@ const (
 	KindIntelSource    Kind = "intel_source"
 	KindIPSPolicy      Kind = "ips_policy"
 	KindIPSRuleSource  Kind = "ips_rule_source"
+	KindAppRule        Kind = "app_rule"
 	KindXDPFilter      Kind = "xdp_filter"
 	KindRolloutPolicy  Kind = "rollout_policy"
 )
@@ -105,6 +106,7 @@ func init() {
 	register("radius-accounting", "RADIUS accounting", "system/lanid", allLevels, func() Entity { return &RADIUSAccounting{} })
 	register("ips-policies", "Intrusion prevention", "firewall/ips", allLevels, func() Entity { return &IPSPolicy{} })
 	register("ips-rule-sources", "IPS rule source", "firewall/ips-rules", globalOny, func() Entity { return &IPSRuleSource{} })
+	register("app-rules", "Application rule", "firewall/apps", allLevels, func() Entity { return &AppRule{} })
 	register("rollout-policies", "Rollout policy", "cluster/rollout", globalOny, func() Entity { return &RolloutPolicy{} })
 	register("xdp-filters", "Early drop", "firewall/xdp", allLevels, func() Entity { return &XDPFilter{} })
 	register("intel-sources", "Intelligence source", "firewall/intel", globalOny, func() Entity { return &IntelSource{} })
@@ -1071,6 +1073,25 @@ type IPSRuleSource struct {
 }
 
 func (IPSRuleSource) Kind() Kind { return KindIPSRuleSource }
+
+// AppRule accepts or drops connections by what the IPS recognises on them:
+// the application and the server name the client asks for (TLS and QUIC
+// server names, HTTP hosts). It runs on the nodes whose IPS inspects the
+// traffic inline. An accept wins over a drop, and the connection it
+// accepts skips the IPS's other rules.
+type AppRule struct {
+	Meta            `yaml:",inline"`
+	Enabled         bool         `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	Action          string       `json:"action" yaml:"action" validate:"required,oneof=accept drop" ui:"label=Action,widget=select,order=10,help=accept wins over drop and the connection skips the other IPS rules"`
+	Applications    []string     `json:"applications,omitempty" yaml:"applications,omitempty" validate:"max=32,dive,oneof=http http2 tls quic ssh dns ftp tftp smtp imap smb dcerpc nfs ntp ike krb5 dhcp snmp sip rfb rdp telnet mqtt bittorrent-dht" ui:"label=Applications,widget=multi-select,order=20,help=Empty is any application the server names are seen in"`
+	ServerNames     []string     `json:"server_names,omitempty" yaml:"server_names,omitempty" validate:"max=256,dive,fqdn_or_wildcard" ui:"label=Server names,widget=list,order=30,help=example.com matches it and its subdomains; *.example.com only the subdomains; looked for in TLS and QUIC server names and HTTP hosts"`
+	Source          []Ref[Alias] `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias,group=Match,order=40,help=Host and network aliases; empty is any"`
+	SourceNets      []string     `json:"source_nets,omitempty" yaml:"source_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Source networks,widget=list,group=Match,order=41"`
+	Destination     []Ref[Alias] `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias,group=Match,order=50,help=Host and network aliases; empty is any"`
+	DestinationNets []string     `json:"destination_nets,omitempty" yaml:"destination_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Destination networks,widget=list,group=Match,order=51"`
+}
+
+func (AppRule) Kind() Kind { return KindAppRule }
 
 // XDPFilter drops packets from the networks of its aliases in the driver,
 // before the packet filter and connection tracking see them: the first
