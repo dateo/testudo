@@ -128,6 +128,20 @@ func (c LDAP) Groups(ctx context.Context, user string) ([]string, error) {
 	return c.lookup(ctx, user, nil)
 }
 
+// CheckBind connects and binds as the service account: the test of the
+// account's credential.
+func (c LDAP) CheckBind(ctx context.Context) error {
+	conn, err := c.dial(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	if err := conn.Bind(c.BindDN, c.BindPassword); err != nil {
+		return fmt.Errorf("ldap: the service account cannot bind: %w", err)
+	}
+	return nil
+}
+
 // lookup finds the user with the service account, runs prove on the
 // user's DN when it is set, and collects the groups.
 func (c LDAP) lookup(ctx context.Context, user string, prove func(*ldap.Conn, string) error) ([]string, error) {

@@ -169,7 +169,7 @@ func (e *Engine) openConfig() {
 		return local.Put(name, value)
 	}
 	// Keys that sources kept inline become credentials, once (ADR 0007).
-	if n, err := c.store.MoveSourceTokens(context.Background(), func(id string, v []byte) error { return c.secrets.Put(credName(id), v) }); err != nil {
+	if n, err := c.store.MoveSecrets(context.Background(), func(id string, v []byte) error { return c.secrets.Put(credName(id), v) }); err != nil {
 		log.Printf("config: source keys stay in their sources for now: %v", err)
 	} else if n > 0 {
 		log.Printf("config: the keys of %d sources are credentials now", n)
@@ -226,7 +226,10 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.proxy.Runner = e.netops
 	}
-	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, c.ifaces, c.wg, c.xdp, c.ips, stage, c.ipsec, c.routing, c.ha, c.services, c.proxy)
+	// The stages that render secrets get them from their credentials.
+	fill := func(st *confstore.State) *confstore.State { return st.WithSecrets(e.credentialBytes) }
+	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, withSecrets(c.ifaces, fill), c.wg, c.xdp, c.ips, stage,
+		withSecrets(c.ipsec, fill), withSecrets(c.routing, fill), withSecrets(c.ha, fill), withSecrets(c.services, fill), c.proxy)
 	if c.err != nil {
 		log.Printf("config: apply engine unavailable: %v", c.err)
 		c.store.Close()

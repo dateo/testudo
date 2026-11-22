@@ -14,6 +14,23 @@ type SettingsStore struct {
 	mu   sync.RWMutex
 	path string
 	cur  Thresholds
+	// noSecrets: the model keeps the integrations' secrets as credentials
+	// now; the file no longer does.
+	noSecrets bool
+}
+
+// DropSecrets stops the file from keeping the integrations' secrets (the
+// Sentry DSN, the Guacamole API password, the MaxMind licence key) once the
+// model holds them as credentials, and rewrites it without them.
+func (s *SettingsStore) DropSecrets() error {
+	s.mu.Lock()
+	if s.noSecrets {
+		s.mu.Unlock()
+		return nil
+	}
+	s.noSecrets = true
+	s.mu.Unlock()
+	return s.Save()
 }
 
 func NewSettingsStore(path string) *SettingsStore {
@@ -45,9 +62,14 @@ func (s *SettingsStore) Save() error {
 	s.mu.RLock()
 	snap := s.cur
 	path := s.path
+	drop := s.noSecrets
 	s.mu.RUnlock()
 
-	data, err := json.MarshalIndent(persistedFromThresholds(snap), "", "  ")
+	p := persistedFromThresholds(snap)
+	if drop {
+		p.SentryDSN, p.GuacamoleAPIPassword, p.MaxMindLicenseKey = "", "", ""
+	}
+	data, err := json.MarshalIndent(p, "", "  ")
 	if err != nil {
 		return err
 	}

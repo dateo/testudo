@@ -72,3 +72,34 @@ func TestRenderRefusesClashes(t *testing.T) {
 		t.Errorf("render: %v", err)
 	}
 }
+
+// TestKeyFromACredential: a tunnel whose key is a credential gets it in the
+// state its stage renders from, and only there.
+func TestKeyFromACredential(t *testing.T) {
+	store, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	ctx := context.Background()
+	site, _ := store.Create(ctx, "t", &model.Site{Meta: model.Meta{Name: "hq"}})
+	node, _ := store.Create(ctx, "t", &model.ClusterNode{Meta: model.Meta{Name: "fw1"},
+		Site: model.Ref[model.Site]{ID: site.GetMeta().ID}, Hostname: "fw1", Address: "198.18.0.1"})
+	cred, err := store.Create(ctx, "t", &model.Credential{Meta: model.Meta{Name: "partner-psk"}, Type: "psk", ValueSet: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Create(ctx, "t", &model.IPsecTunnel{Meta: model.Meta{Name: "partner", Scope: model.NodeScope(node.GetMeta().ID)}, Enabled: true,
+		Device: "ipsec0", InterfaceID: 1, RemoteAddress: "203.0.113.7", Credential: model.Ref[model.Credential]{ID: cred.GetMeta().ID},
+		RemoteNetworks: []string{"10.20.0.0/16"}}); err != nil {
+		t.Fatal(err)
+	}
+	s := &Stage{RunDir: "/run/x", Dir: t.TempDir(), Locate: func(*confstore.State) (string, string) { return site.GetMeta().ID, node.GetMeta().ID }}
+	raw, err := s.Render(store.Current().WithSecrets(func(id string) ([]byte, error) { return []byte(key), nil }))
+	if err != nil || !strings.Contains(string(raw), key) {
+		t.Fatalf("render: %v\n%s", err, raw)
+	}
+	if plain, _ := s.Render(store.Current()); strings.Contains(string(plain), key) {
+		t.Error("the key reached a render without the secret store")
+	}
+}

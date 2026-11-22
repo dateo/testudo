@@ -31,6 +31,8 @@ func (s *Server) directories(st *confstore.State) []directory {
 	if st == nil {
 		return nil
 	}
+	// The directories sign in with their credentials' values.
+	st = s.Engine.FillSecrets(st)
 	var out []directory
 	for _, o := range st.List(model.KindLDAPDirectory) {
 		d := o.(*model.LDAPDirectory)

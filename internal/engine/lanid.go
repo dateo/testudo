@@ -117,7 +117,7 @@ func (e *Engine) accountingConfigs(st *confstore.State) map[string]acctConfig {
 // reconcileAccounting starts, restarts and stops the listeners to match
 // the model.
 func (e *Engine) reconcileAccounting(ctx context.Context) {
-	want := e.accountingConfigs(e.conf.store.Current())
+	want := e.accountingConfigs(e.SecretState())
 	l := &e.lan
 	l.mu.Lock()
 	defer l.mu.Unlock()

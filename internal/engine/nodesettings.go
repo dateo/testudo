@@ -144,17 +144,26 @@ func (e *Engine) migrateSettings(ctx context.Context) {
 		return
 	}
 	log.Printf("settings: thresholds and integrations moved into the model as %q", ns.Name)
+	// Their secrets are credentials, like every other (ADR 0007).
+	if _, err := e.conf.store.MoveSecrets(ctx, func(id string, v []byte) error { return e.conf.secrets.Put(credName(id), v) }); err != nil {
+		log.Printf("settings: the integrations' secrets stay in the settings for now: %v", err)
+	}
 }
 
 // syncSettings carries the model's settings for this node into the running
 // settings, and follows every change of the model.
 func (e *Engine) syncSettings(ctx context.Context) {
 	apply := func() {
-		st := e.conf.store.Current()
+		st := e.SecretState()
 		site, node := e.locate(st)
 		ns := nodeSettings(st, site, node)
 		if ns == nil {
 			return
+		}
+		if !hasInlineSettingSecrets(e.conf.store.Current(), site, node) {
+			if err := e.settings.DropSecrets(); err != nil {
+				log.Printf("settings: %v", err)
+			}
 		}
 		before := e.settings.Snapshot()
 		next := before
@@ -190,4 +199,11 @@ func (e *Engine) syncSettings(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+// hasInlineSettingSecrets reports whether the node's settings in the model
+// still keep a secret inline (not moved into a credential yet).
+func hasInlineSettingSecrets(st *confstore.State, site, node string) bool {
+	ns := nodeSettings(st, site, node)
+	return ns != nil && (ns.SentryDSN != "" || ns.GuacamoleAPIPassword != "" || ns.MaxMindLicenseKey != "")
 }

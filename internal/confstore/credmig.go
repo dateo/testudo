@@ -3,19 +3,22 @@ package confstore
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// MoveSourceTokens moves the tokens intelligence and signature sources kept
-// inline into credentials (ADR 0007), in one change by the actor system:
-// each token becomes a credential (basic for id:key, bearer otherwise)
-// whose value put writes to the secret store, the source references it and
-// its token field is emptied. An enabled source whose URL takes a key it
-// never had is disabled. It returns how many sources it changed.
-func (s *Store) MoveSourceTokens(ctx context.Context, put func(credID string, value []byte) error) (int, error) {
+// MoveSecrets moves the secrets objects kept inline into credentials (ADR
+// 0007), in one change by the actor system: each value becomes a
+// credential named after its object, whose value put writes to the secret
+// store; the object references it and its inline field is emptied. A
+// value set by a site or node override becomes a credential of its own
+// that the override names. A source key of the form id:key becomes a
+// basic credential. An enabled source whose URL takes a key it never had
+// is disabled. It returns how many objects it changed.
+func (s *Store) MoveSecrets(ctx context.Context, put func(credID string, value []byte) error) (int, error) {
 	st := s.Current()
 	var ops []Op
 	names := map[string]bool{}
@@ -23,72 +26,122 @@ func (s *Store) MoveSourceTokens(ctx context.Context, put func(credID string, va
 		names[e.GetMeta().Name] = true
 	}
 	name := func(want string) string {
-		if len(want) > 63 {
-			want = want[:63]
+		want = strings.Map(func(r rune) rune {
+			if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '-' || r == '_' {
+				return r
+			}
+			return '-'
+		}, want)
+		if len(want) > 60 {
+			want = want[:60]
 		}
 		n := want
 		for i := 2; names[n]; i++ {
-			n = want[:min(len(want), 58)] + "-" + itoa(i)
+			n = want[:min(len(want), 56)] + "-" + strconv.Itoa(i)
 		}
 		names[n] = true
 		return n
 	}
 	now := time.Now().UTC()
-	moved := 0
-	for _, kind := range []model.Kind{model.KindIntelSource, model.KindIPSRuleSource} {
-		for _, e := range sortedByName(st.objects[kind]) {
-			var token *string
-			var cred *model.Ref[model.Credential]
-			switch src := model.Clone(e).(type) {
-			case *model.IntelSource:
-				token, cred = &src.Token, &src.Credential
-				e = src
-			case *model.IPSRuleSource:
-				token, cred = &src.Token, &src.Credential
-				e = src
-			}
-			if token == nil || cred.ID != "" {
-				continue
-			}
-			if *token == "" {
-				// An enabled source that never had its key failed every
-				// fetch; it is switched off rather than left failing.
-				if on := enabledField(e); on != nil && *on && strings.Contains(urlOf(e), "{token}") {
-					*on = false
-					ej, _ := json.Marshal(e)
-					ops = append(ops, Op{Type: OpUpdate, Kind: kind, ID: e.GetMeta().ID, Object: ej, IfMatch: e.GetMeta().Version})
-					moved++
-				}
-				continue
-			}
-			c := &model.Credential{Meta: model.Meta{ID: derivedID("source-token", e.GetMeta().ID), Name: name(e.GetMeta().Name + "-key"),
-				Scope: e.GetMeta().Scope, Description: "The key of " + e.GetMeta().Name + ", moved out of the source."},
-				Type: "bearer", ValueSet: true, SetAt: now, SetBy: "system"}
-			value := *token
+	changed := 0
+	// newCred makes a credential for one value and returns its id.
+	newCred := func(owner model.Entity, m model.MovedSecret, salt, value string) (string, error) {
+		c := &model.Credential{Meta: model.Meta{ID: derivedID("secret:"+m.Field+salt, owner.GetMeta().ID),
+			Name: name(string(owner.Kind()) + "-" + owner.GetMeta().Name + suffix(m, salt)), Scope: owner.GetMeta().Scope,
+			Description: "The " + strings.ReplaceAll(m.Field, "_", " ") + " of " + owner.GetMeta().Name + ", moved out of it."},
+			Type: m.Type, ValueSet: true, SetAt: now, SetBy: "system"}
+		if m.Field == "token" {
 			if user, pass, ok := strings.Cut(value, ":"); ok {
 				c.Type, c.Username, value = "basic", user, pass
 			}
-			if err := put(c.ID, []byte(value)); err != nil {
-				return 0, err
+		}
+		if err := put(c.ID, []byte(value)); err != nil {
+			return "", err
+		}
+		cj, _ := json.Marshal(c)
+		ops = append(ops, Op{Type: OpCreate, Kind: model.KindCredential, ID: c.ID, Object: cj})
+		return c.ID, nil
+	}
+	kinds := map[model.Kind]bool{}
+	for _, m := range model.MovedSecrets {
+		kinds[m.Kind] = true
+	}
+	for _, info := range model.Kinds() {
+		if !kinds[info.Kind] {
+			continue
+		}
+		for _, orig := range sortedByName(st.objects[info.Kind]) {
+			e := model.Clone(orig)
+			touched := false
+			for _, m := range model.MovedSecretsOf(info.Kind) {
+				inline, ref := m.Inline(e), m.Ref(e)
+				if inline == nil || ref == nil {
+					continue
+				}
+				if *inline != "" && ref.ID == "" {
+					id, err := newCred(e, m, "", *inline)
+					if err != nil {
+						return 0, err
+					}
+					ref.ID = id
+				}
+				if *inline != "" {
+					*inline, touched = "", true
+				}
+				// Overrides that set the secret for a site or a node.
+				for i, o := range e.GetMeta().Overrides {
+					v, ok := o.Values[m.Field].(string)
+					if !ok {
+						continue
+					}
+					delete(o.Values, m.Field)
+					touched = true
+					if v == "" || v == model.SecretMask {
+						continue
+					}
+					id, err := newCred(e, m, "@"+string(o.Scope), v)
+					if err != nil {
+						return 0, err
+					}
+					o.Values[m.Credential] = id
+					e.GetMeta().Overrides[i] = o
+				}
+				// A source that never had the key its URL takes.
+				if m.Field == "token" && ref.ID == "" && model.Enabled(e) && strings.Contains(urlOf(e), "{token}") {
+					if on := enabledField(e); on != nil {
+						*on, touched = false, true
+					}
+				}
 			}
-			cred.ID, *token = c.ID, ""
-			cj, _ := json.Marshal(c)
-			ej, _ := json.Marshal(e)
-			ops = append(ops, Op{Type: OpCreate, Kind: model.KindCredential, ID: c.ID, Object: cj},
-				Op{Type: OpUpdate, Kind: kind, ID: e.GetMeta().ID, Object: ej, IfMatch: e.GetMeta().Version})
-			moved++
+			if touched {
+				ej, _ := json.Marshal(e)
+				ops = append(ops, Op{Type: OpUpdate, Kind: info.Kind, ID: e.GetMeta().ID, Object: ej, IfMatch: orig.GetMeta().Version})
+				changed++
+			}
 		}
 	}
 	if len(ops) == 0 {
 		return 0, nil
 	}
-	if _, err := s.Commit(ctx, "system", "keys of intelligence and signature sources move into credentials (ADR 0007)", ops); err != nil {
+	if _, err := s.Commit(ctx, "system", "inline secrets move into credentials (ADR 0007)", ops); err != nil {
 		return 0, err
 	}
-	return moved, nil
+	return changed, nil
 }
 
-func itoa(i int) string { b, _ := json.Marshal(i); return string(b) }
+// suffix tells the credentials of one object apart: by field when it has
+// several, by scope for an override's.
+func suffix(m model.MovedSecret, salt string) string {
+	out := ""
+	if len(model.MovedSecretsOf(m.Kind)) > 1 {
+		out = "-" + strings.TrimSuffix(strings.TrimSuffix(m.Field, "_password"), "_key")
+	}
+	if scope, ok := strings.CutPrefix(salt, "@"); ok {
+		_, target, _ := strings.Cut(scope, ":")
+		out += "-" + target[:min(len(target), 8)]
+	}
+	return out
+}
 
 func enabledField(e model.Entity) *bool {
 	switch v := e.(type) {

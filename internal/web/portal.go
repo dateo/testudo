@@ -140,6 +140,8 @@ func (s *Server) portalOf(id string) (*model.CaptivePortal, *confstore.State) {
 	if st == nil {
 		return nil, nil
 	}
+	// The portal mails with its credential's value.
+	st = s.Engine.FillSecrets(st)
 	site, node := s.Engine.NodeLocation(st)
 	o, ok := st.Get(model.KindCaptivePortal, id)
 	if !ok {

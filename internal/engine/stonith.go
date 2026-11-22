@@ -38,7 +38,7 @@ func (e *Engine) FenceStatus(ctx context.Context, id string) (string, error) {
 	if e.conf.store == nil {
 		return "", errors.New("no configuration")
 	}
-	o, ok := e.conf.store.Current().Get(model.KindFenceDevice, id)
+	o, ok := e.SecretState().Get(model.KindFenceDevice, id)
 	if !ok {
 		return "", fmt.Errorf("no fence device %s", id)
 	}
@@ -51,7 +51,7 @@ func (e *Engine) Stonith(ctx context.Context) (string, error) {
 	if e.conf.store == nil {
 		return "", errors.New("no configuration")
 	}
-	st := e.conf.store.Current()
+	st := e.SecretState()
 	me := clusterNodeFor(st, e.cluster.id)
 	if me == nil {
 		return "this node is not in the model", nil

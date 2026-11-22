@@ -10,7 +10,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/dirauth"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/model"
 )
@@ -129,6 +131,16 @@ func (e *Engine) TestCredential(ctx context.Context, credID string, user model.E
 		url = u.URL
 	case *model.IPSRuleSource:
 		url = u.URL
+	case *model.LDAPDirectory:
+		// The service account binds with the value.
+		v, err := e.credentialValue(credID)
+		if err != nil {
+			return err
+		}
+		u.BindPassword = v
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		return dirauth.FromModel(u).CheckBind(ctx)
 	default:
 		return fmt.Errorf("a %s cannot be tested from here yet", user.Kind())
 	}
@@ -174,4 +186,41 @@ func (e *Engine) credentialLoop(ctx context.Context) {
 			seen = now
 		}
 	}
+}
+
+// SecretState is the model with every moved secret filled in from its
+// credential, for this node's renderers and integrations only (ADR 0007).
+func (e *Engine) SecretState() *confstore.State {
+	return e.conf.store.Current().WithSecrets(e.credentialBytes)
+}
+
+// FillSecrets is st with its moved secrets filled in, for an integration
+// that signs in somewhere with them (a directory, a mail server).
+func (e *Engine) FillSecrets(st *confstore.State) *confstore.State {
+	return st.WithSecrets(e.credentialBytes)
+}
+
+func (e *Engine) credentialBytes(id string) ([]byte, error) { return e.conf.secrets.Get(credName(id)) }
+
+// secretStage renders a stage from the state with its secrets filled in;
+// everything else is the stage's own.
+type secretStage struct {
+	confapply.Stage
+	fill func(*confstore.State) *confstore.State
+}
+
+func (s secretStage) Render(st *confstore.State) ([]byte, error) { return s.Stage.Render(s.fill(st)) }
+
+// secretRedactor keeps a stage's redaction of what a person is shown.
+type secretRedactor struct {
+	secretStage
+	confapply.Redactor
+}
+
+func withSecrets(st confapply.Stage, fill func(*confstore.State) *confstore.State) confapply.Stage {
+	s := secretStage{Stage: st, fill: fill}
+	if r, ok := st.(confapply.Redactor); ok {
+		return secretRedactor{secretStage: s, Redactor: r}
+	}
+	return s
 }
