@@ -41,3 +41,33 @@ test('one toast system', () => {
   const hits = all.filter(l => /cfg-toast|getElementById\('toast'\)/.test(l.text));
   assert.equal(hits.length, 0, where(hits));
 });
+
+// A button made busy by hand forgets the same width, the done mark and
+// the double-submit guard; Feedback.busy has them.
+test('busy buttons go through Feedback.busy', () => {
+  const hits = [];
+  for (const f of scripts) {
+    const ls = lines(f);
+    ls.forEach((l, i) => {
+      const m = /(\w+)\.disabled = true;/.exec(l.text);
+      if (!m) return;
+      const after = ls.slice(i + 1, i + 8);
+      const back = after.findIndex(x => x.text.includes(`${m[1]}.disabled = false`));
+      if (back >= 0 && after.slice(0, back).some(x => /\bawait\b/.test(x.text))) hits.push(l);
+    });
+  }
+  assert.equal(hits.length, 0, 'use Feedback.busy(button, fn):\n' + where(hits));
+});
+
+// Stale while refreshing: what is shown stays until the answer is there.
+test('nothing is emptied before the answer arrives', () => {
+  const hits = [];
+  for (const f of scripts) {
+    const ls = lines(f);
+    ls.forEach((l, i) => {
+      if (!/\.replaceChildren\(\)|\.innerHTML = ''|\.textContent = ''/.test(l.text) || /live\.textContent = ''/.test(l.text)) return;
+      if (ls.slice(i + 1, i + 4).some(x => /\bawait\b/.test(x.text))) hits.push(l);
+    });
+  }
+  assert.equal(hits.length, 0, 'keep the old content and mark it with Feedback.updating:\n' + where(hits));
+});
