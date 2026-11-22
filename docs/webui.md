@@ -24,6 +24,30 @@ under a strict Content-Security-Policy. Libraries and structure:
 * **Accessible**: keyboard everywhere, visible focus, colour never alone
   (severity has an icon and a word), WCAG 2.2 AA contrast in light and dark.
 
+## Look
+
+The console is the TUI's sibling and looks like it. The rules, all in
+`internal/web/assets/app.css` (tokens for both themes at the top):
+
+* **Sections are framed like the TUI's panels**: a rule with a corner
+  tick, the title set on the rule, the section's tools at its right end.
+  No boxed cards, no shadows on the page; only what floats (menus,
+  dialogs, toasts) is raised.
+* **Colour means state.** Controls, selection, focus and the brand are
+  ink. Green, amber and red are ok, warning and failure; blue draws data.
+  A healthy screen is nearly monochrome: what is coloured needs a look.
+* **States are square LEDs** before a word (port lights), not tinted
+  pills. Critical is the one state that fills.
+* **Figures are readouts**: label, figure in the condensed face, one line
+  of context, a vertical rule between them. A zero or "none" is drawn
+  quiet.
+* **Type**: IBM Plex Sans Condensed for titles, navigation, column heads
+  and figures; IBM Plex Sans for prose and forms; IBM Plex Mono only for
+  what a machine reads (addresses, ports, keys, IDs). Sentence case,
+  no tracked capitals, no middle-dot strings.
+* **One control height** (30 px, 26 px compact); radii by what a thing
+  is: 3 px controls, 6 px floating surfaces, none for sections.
+
 ## Where each object lives
 
 The navigation is by task. Every kind of the model has exactly one page;
@@ -34,23 +58,23 @@ the pages with live views come first in their group.
 | Monitor | Dashboard | grade, KPI tiles |
 | | Topology | zones, interfaces, sites, tunnels (live) |
 | | Flows · Devices · Talkers · Alerts · History · Health · Probes · TCPDump | live views |
-| Policy & Objects | Firewall | `firewall_policy`, `filter_rule` (rule table by zones), `zone` |
+| Policy & objects | Firewall | `firewall_policy`, `filter_rule` (rule table by zones), `zone` |
 | | NAT | `nat_rule` |
 | | Objects | `alias` |
 | | IPS | `ips_policy`, `ips_rule_source`, `app_rule` |
 | | Early drop | `xdp_filter` |
-| Threat Intel & Services | Intelligence | `intel_source`, catalogue and lookup |
+| Threat intel & services | Intelligence | `intel_source`, catalogue and lookup |
 | | Services | the service catalogue (built in, read-only) |
 | | DNS filtering | `dns_resolver` (its filtering) |
 | Network | Interfaces | `interface`, `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client` |
 | | Routing | `route`, `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy` |
 | | DHCP & DNS | `dhcp_scope`, `dhcp_relay`, `router_advert`, `dns_record`, `ntp_service` |
-| VPN & Fabric | WireGuard | `wg_tunnel`, `wg_peer` |
+| VPN & fabric | WireGuard | `wg_tunnel`, `wg_peer` |
 | | IPsec | `ipsec_tunnel` |
 | | Fabric | `fabric` |
-| Load Balancing & Ingress | Services | `lb_service`, `lb_backend_pool`, `lb_router`, `middleware` |
+| Load balancing & ingress | Services | `lb_service`, `lb_backend_pool`, `lb_router`, `middleware` |
 | | Certificates | `certificate` |
-| Identity & Access | Users | `user`, `group`, `role`, `api_token` |
+| Identity & access | Users | `user`, `group`, `role`, `api_token` |
 | | Sign-in | `oidc_provider`, `saml_provider`, `ldap_directory`, `radius_server`, `tacacs_server` |
 | | Access | `access_resource`, `access_policy`, `access_grant` |
 | | Guests | `captive_portal`, `voucher_batch` |
