@@ -53,8 +53,9 @@ func TestLANIdentityEndToEnd(t *testing.T) {
 	alias := write("/api/v1/aliases", map[string]any{"name": "admins", "type": "identity", "entries": []string{"alice", "carol", "group:ops"}})
 	write("/api/v1/filter-rules", map[string]any{"name": "admins-ssh", "enabled": true, "action": "accept", "direction": "forward",
 		"protocol": "tcp", "source": []string{alias["id"].(string)}, "ports": []string{"22"}})
+	acct := write("/api/v1/credentials", map[string]any{"name": "switches-secret", "type": "psk", "value": "acct-secret"})["id"]
 	write("/api/v1/radius-accounting", map[string]any{"name": "switches", "enabled": true, "listen": "127.0.0.1:11813",
-		"clients": []string{"127.0.0.0/8"}, "secret": "acct-secret", "group_attribute": "Filter-Id"})
+		"clients": []string{"127.0.0.0/8"}, "credential": acct, "group_attribute": "Filter-Id"})
 
 	report := func(status rfc2866.AcctStatusType, user, ip string, groups ...string) {
 		t.Helper()

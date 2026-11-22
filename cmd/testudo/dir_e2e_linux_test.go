@@ -179,10 +179,18 @@ func TestDirectoryLoginEndToEnd(t *testing.T) {
 		}
 	}
 	call("POST", "/api/v1/groups", map[string]any{"name": "fw-ops", "claim": "fw-ops", "roles": []string{operator}})
+	// The directories' secrets are credentials, written once and never
+	// read back; the logins below only work if they reach the directories.
+	bind := call("POST", "/api/v1/credentials", map[string]any{"name": "corp-bind", "type": "password", "value": "svc-pass"})["id"]
+	shared := call("POST", "/api/v1/credentials", map[string]any{"name": "nps-secret", "type": "psk", "value": "radius-secret"})["id"]
 	call("POST", "/api/v1/ldap-directories", map[string]any{"name": "corp", "enabled": true, "url": "ldaps://127.0.0.1:10636",
-		"ca": string(caPEM), "bind_dn": "cn=svc,dc=ex", "bind_password": "svc-pass", "user_base": "ou=people,dc=ex", "user_filter": "(uid={user})"})
+		"ca": string(caPEM), "bind_dn": "cn=svc,dc=ex", "credential": bind, "user_base": "ou=people,dc=ex", "user_filter": "(uid={user})"})
 	call("POST", "/api/v1/radius-servers", map[string]any{"name": "nps", "enabled": true, "order": 10, "servers": []string{"127.0.0.1:11812"},
-		"secret": "radius-secret"})
+		"credential": shared})
+	// The bind credential's test binds as the service account.
+	if out := call("POST", "/api/v1/credentials/"+bind.(string)+"/test", nil); !strings.Contains(fmt.Sprint(out["results"]), "ok:true") {
+		t.Errorf("the bind credential's test: %v", out)
+	}
 
 	for _, tc := range []struct {
 		user, pass string
