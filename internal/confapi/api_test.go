@@ -232,6 +232,20 @@ func TestInUseValidationAndInlineReferences(t *testing.T) {
 	if _, ok := list[0]["used_by"]; ok {
 		t.Error("used_by without asking for it")
 	}
+	// Large lists are filtered, sorted and paged by the server with the
+	// console table's terms; Testudo-Total says how many matched.
+	list = nil
+	res = r.do("alice", "GET", "/api/v1/aliases?with=used_by&q=used_by:0%20type:host&sort=-name&limit=1", nil)
+	json.Unmarshal(res.body, &list)
+	if res.header.Get("Testudo-Total") != "1" || len(list) != 1 || list[0]["name"] != "spare" {
+		t.Errorf("filtered: total %q, %v", res.header.Get("Testudo-Total"), list)
+	}
+	list = nil
+	res = r.do("alice", "GET", "/api/v1/aliases?sort=-name&offset=1&limit=5", nil)
+	json.Unmarshal(res.body, &list)
+	if res.header.Get("Testudo-Total") != "2" || len(list) != 1 || list[0]["name"] != "spare" {
+		t.Errorf("paged: total %q, %v", res.header.Get("Testudo-Total"), list)
+	}
 	res = r.do("alice", "DELETE", "/api/v1/aliases/"+alias["id"].(string), nil, `If-Match: "1"`)
 	if p := res.json(t); res.status != 409 || p["error"] != "in_use" || len(p["used_by"].([]any)) != 1 {
 		t.Errorf("delete in use: %d %s", res.status, res.body)

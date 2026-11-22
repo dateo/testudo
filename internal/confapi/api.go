@@ -28,6 +28,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/model/schema"
 	"github.com/noahzmr/testudo/internal/perm"
+	"github.com/noahzmr/testudo/internal/query"
 )
 
 // Identity is the authenticated caller. Permissions have the form
@@ -504,6 +505,32 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request, info model.KindInf
 		}
 		out = append(out, b)
 	}
+	// ?q= (the console table's terms), ?sort=, ?offset= and ?limit= answer
+	// lists too large for a browser to hold whole; Testudo-Total says how
+	// many objects matched.
+	qv := r.URL.Query()
+	if qv.Has("q") || qv.Has("sort") || qv.Has("limit") || qv.Has("offset") {
+		terms := query.Parse(qv.Get("q"))
+		objs := make([]map[string]any, 0, len(out))
+		for _, b := range out {
+			var o map[string]any
+			if json.Unmarshal(b, &o) == nil && query.Match(o, terms) {
+				objs = append(objs, o)
+			}
+		}
+		query.Sort(objs, query.ParseSort(qv.Get("sort")))
+		total := len(objs)
+		off, _ := strconv.Atoi(qv.Get("offset"))
+		lim, err := strconv.Atoi(qv.Get("limit"))
+		if err != nil || lim <= 0 || lim > 10000 {
+			lim = 10000
+		}
+		off = min(max(off, 0), total)
+		w.Header().Set("Testudo-Total", strconv.Itoa(total))
+		writeJSON(w, http.StatusOK, objs[off:min(off+lim, total)])
+		return
+	}
+	w.Header().Set("Testudo-Total", strconv.Itoa(len(out)))
 	writeJSON(w, http.StatusOK, out)
 }
 
