@@ -370,3 +370,21 @@ func fileMode(name string) os.FileMode {
 	}
 	return 0o644
 }
+
+// Kinds are the kinds of the model Render reads (ADR 0013).
+func (s *Stage) Kinds() []model.Kind {
+	return []model.Kind{
+		model.KindClusterNode,
+		model.KindDHCPRelay,
+		model.KindDHCPScope,
+		model.KindDHCPv6Client,
+		model.KindDNSRecord,
+		model.KindDNSResolver,
+		model.KindHAPair,
+		model.KindInterface,
+		model.KindNTPService,
+		model.KindRouterAdvert,
+		model.KindSNMPAgent,
+		model.KindSNMPUser,
+	}
+}

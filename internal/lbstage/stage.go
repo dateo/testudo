@@ -20,6 +20,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/lbrender"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 )
 
@@ -274,4 +275,17 @@ func (s *Stage) accepted(ctx context.Context, res lbrender.Result) error {
 		return fmt.Errorf("the proxy has not loaded: %s", strings.Join(missing, ", "))
 	}
 	return nil
+}
+
+// Kinds are the kinds of the model Render reads (ADR 0013).
+func (s *Stage) Kinds() []model.Kind {
+	return []model.Kind{
+		model.KindAlias,
+		model.KindCertificate,
+		model.KindFilterRule,
+		model.KindLBBackendPool,
+		model.KindLBRouter,
+		model.KindLBService,
+		model.KindMiddleware,
+	}
 }

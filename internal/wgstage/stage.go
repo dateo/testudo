@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/secrets"
 	"github.com/noahzmr/testudo/internal/wgrender"
@@ -162,4 +163,12 @@ func (s *Stage) Refresh(ctx context.Context, st *confstore.State) error {
 		return nil
 	}
 	return s.Apply(ctx, raw)
+}
+
+// Kinds are the kinds of the model Render reads (ADR 0013).
+func (s *Stage) Kinds() []model.Kind {
+	return []model.Kind{
+		model.KindWGPeer,
+		model.KindWGTunnel,
+	}
 }

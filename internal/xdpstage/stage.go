@@ -259,3 +259,11 @@ func (s *Stage) Status() (xdp.Status, bool) {
 	st, err := s.Runner.XDPStatus()
 	return st, err == nil
 }
+
+// Kinds are the kinds of the model Render reads (ADR 0013).
+func (s *Stage) Kinds() []model.Kind {
+	return []model.Kind{
+		model.KindAlias,
+		model.KindXDPFilter,
+	}
+}

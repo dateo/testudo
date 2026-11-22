@@ -19,6 +19,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/fwrender"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 )
 
@@ -509,4 +510,32 @@ func (s *Stage) Counters() (map[string]Counter, error) {
 		}
 	}
 	return out, nil
+}
+
+// Kinds are the kinds of the model Render reads (ADR 0013).
+func (s *Stage) Kinds() []model.Kind {
+	return []model.Kind{
+		model.KindAccessGrant,
+		model.KindAccessPolicy,
+		model.KindAccessResource,
+		model.KindAlias,
+		model.KindCaptivePortal,
+		model.KindDHCPv6Client,
+		model.KindFilterRule,
+		model.KindFirewallPolicy,
+		model.KindHost,
+		model.KindHostGroup,
+		model.KindInterface,
+		model.KindIPsecTunnel,
+		model.KindIPSPolicy,
+		model.KindLBBackendPool,
+		model.KindLBService,
+		model.KindNATRule,
+		model.KindService,
+		model.KindServiceGroup,
+		model.KindUser,
+		model.KindWGPeer,
+		model.KindWGTunnel,
+		model.KindZone,
+	}
 }

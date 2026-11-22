@@ -17,6 +17,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/harender"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 )
 
@@ -215,4 +216,12 @@ func Active(virtualIPs []string) (bool, []string) {
 		}
 	}
 	return len(held) > 0 && len(held) == len(virtualIPs), held
+}
+
+// Kinds are the kinds of the model Render reads (ADR 0013).
+func (s *Stage) Kinds() []model.Kind {
+	return []model.Kind{
+		model.KindClusterNode,
+		model.KindHAPair,
+	}
 }

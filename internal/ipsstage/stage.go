@@ -497,3 +497,13 @@ func (s *Stage) Running() bool {
 	defer s.mu.Unlock()
 	return s.applied != nil && s.applied.Enabled
 }
+
+// Kinds are the kinds of the model Render reads (ADR 0013).
+func (s *Stage) Kinds() []model.Kind {
+	return []model.Kind{
+		model.KindAlias,
+		model.KindAppRule,
+		model.KindInterface,
+		model.KindIPSPolicy,
+	}
+}

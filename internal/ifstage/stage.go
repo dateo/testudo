@@ -905,3 +905,17 @@ func renderDHCPv6(st *confstore.State, site, node string) ([]DHCPv6, []error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].Interface < out[j].Interface })
 	return out, errs
 }
+
+// Kinds are the kinds of the model Render reads (ADR 0013).
+func (s *Stage) Kinds() []model.Kind {
+	return []model.Kind{
+		model.KindBond,
+		model.KindBridge,
+		model.KindClusterNode,
+		model.KindDHCPv6Client,
+		model.KindInterface,
+		model.KindIPsecTunnel,
+		model.KindPPPoE,
+		model.KindVLAN,
+	}
+}
