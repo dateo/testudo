@@ -9,8 +9,17 @@ const WIZARDS = [
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
 ];
 
+// onEscape closes a dialog on Escape wherever the focus is; the returned
+// function stops listening.
+function onEscape(fn) {
+  const h = e => { if (e.key === 'Escape') fn(); };
+  document.addEventListener('keydown', h);
+  return () => document.removeEventListener('keydown', h);
+}
+
 function wizardMenu() {
-  const close = () => box.remove();
+  const close = () => { stop(); box.remove(); };
+  const stop = onEscape(() => close());
   const box = el('div', { class: 'palette-backdrop', onclick: e => { if (e.target === box) close(); } },
     el('div', { class: 'palette wizard', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Wizards' },
       el('h2', { text: 'Wizards' }),
@@ -18,7 +27,6 @@ function wizardMenu() {
         el('button', { type: 'button', onclick: () => { close(); w.run(); } }, el('strong', { text: w.title }), el('span', { class: 'dim', text: w.text })))))));
   document.body.append(box);
   box.querySelector('button')?.focus();
-  box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 }
 
 // wizard runs steps over one state object; build(state, create) makes the
@@ -31,10 +39,13 @@ function wizard(title, steps, build) {
   const prog = el('ol', { class: 'wizard-steps' });
   const back = el('button', { type: 'button', text: 'Back' });
   const next = el('button', { type: 'button', class: 'primary', text: 'Next' });
-  const close = () => box.remove();
+  const close = () => { stop(); box.remove(); };
+  // Leaving drops the change set the summary prepared.
+  const leave = () => { if (cs) api('DELETE', '/changesets/' + cs); close(); };
+  const stop = onEscape(leave);
   const box = el('div', { class: 'palette-backdrop' },
     el('div', { class: 'palette wizard', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      el('header', {}, el('h2', { text: title }), el('button', { type: 'button', class: 'link', text: 'Close', onclick: close })),
+      el('header', {}, el('h2', { text: title }), el('button', { type: 'button', class: 'link', text: 'Close', onclick: leave })),
       prog, body, err, el('div', { class: 'actions' }, back, next)));
   const all = [...steps, { title: 'Summary' }];
   let cs = null;
@@ -92,7 +103,6 @@ function wizard(title, steps, build) {
     afterWrite(r);
     toast(`${title}: applied; confirm the change`);
   });
-  box.addEventListener('keydown', e => { if (e.key === 'Escape') { if (cs) api('DELETE', '/changesets/' + cs); close(); } });
   document.body.append(box);
   show();
 }
