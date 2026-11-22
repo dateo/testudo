@@ -23,7 +23,7 @@
   const tile = (label, value, sub, state, go) => {
     const t = document.createElement('button');
     t.type = 'button';
-    t.className = 'kpi-tile kpi-link' + (state ? ' ' + state : '');
+    t.className = 'kpi-tile kpi-link' + (state ? ' ' + state : '') + (/^(0|0 %|none)$/.test(value) ? ' quiet' : '');
     t.innerHTML = '<div class="kpi-label"></div><div class="kpi-value"></div><div class="kpi-sub"></div>';
     t.querySelector('.kpi-label').textContent = label;
     t.querySelector('.kpi-value').textContent = value;

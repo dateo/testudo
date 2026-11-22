@@ -543,7 +543,8 @@
           + '<span class="grade-bar-value">no data</span>'
           + '</div>';
       }
-      const color = score >= 85 ? 'var(--accent)'
+      // A healthy dimension stays graphite; colour is for the ones to look at.
+      const color = score >= 85 ? 'var(--fg-dim)'
                  : score >= 70 ? 'var(--accent-yellow)'
                  : score >= 60 ? 'var(--accent-orange)'
                  :              'var(--accent-red)';
@@ -562,7 +563,7 @@
         sh.textContent = '⚠ measuring with reduced coverage';
         sh.className = 'grade-selfhealth warn';
       } else if (g.self_health_state && g.self_health_state !== 'ok') {
-        sh.textContent = '· some subsystems degraded';
+        sh.textContent = 'some subsystems degraded';
         sh.className = 'grade-selfhealth muted';
       } else {
         sh.textContent = '';
@@ -666,7 +667,8 @@
   // without reading the numbers.
   function kpiTile(label, value, opts) {
     opts = opts || {};
-    const state = opts.state ? ' ' + opts.state : '';
+    // A zero or "none" is drawn quiet, so the figures that matter stand out.
+    const state = (opts.state ? ' ' + opts.state : '') + (/^(0|0 %|0 B|none|-|n\/a)$/i.test(String(value).trim()) ? ' quiet' : '');
     const arrow = opts.arrow
       ? '<span class="kpi-arrow ' + opts.arrow + '">' + (opts.arrow === 'down' ? '&darr;' : '&uarr;') + '</span>'
       : '';
@@ -1851,11 +1853,11 @@
     } catch (_) { me = null; }
     const badge = document.getElementById('me-badge');
     if (badge) {
-      badge.textContent = me ? (me.user + ' · ' + me.role + (me.mfa_enrolled ? ' · MFA' : '')) : '';
-      badge.title = me && !me.tls ? 'plain HTTP - enable --tls-auto before exposing this UI' : 'signed-in user · role';
+      badge.textContent = me ? (me.user + ' (' + me.role + ')') : '';
+      badge.title = me && !me.tls ? 'plain HTTP - enable --tls-auto before exposing this UI' : (me && me.mfa_enrolled ? 'Signed in with MFA' : 'Signed in without MFA');
     }
     const sum = document.getElementById('me-summary');
-    if (sum && me) sum.textContent = me.user + ' (' + me.role + ')' + (me.mfa_enrolled ? ' · MFA enrolled' : ' · no MFA');
+    if (sum && me) sum.textContent = me.user + ' (' + me.role + ')' + (me.mfa_enrolled ? ', MFA enrolled' : ', no MFA');
     document.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = !(me && me.role === 'admin'); });
     document.body.dataset.role = me ? me.role : '';
   }

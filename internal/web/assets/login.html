@@ -6,8 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="preload" href="/static/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#0b0f14">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121615" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f4f2" media="(prefers-color-scheme: light)">
+  <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="/static/app.css">
   <style>
     body {
@@ -15,18 +16,14 @@
       place-items: center;
       min-height: 100vh;
       padding: var(--sp-4);
-      background:
-        radial-gradient(70% 90% at 50% -10%, rgba(60, 199, 184, 0.12), transparent 60%),
-        var(--bg);
+      background: var(--bg);
     }
+    /* The banner, then the form under a rule, the way the TUI starts. */
     .login-card {
       width: min(46rem, 100%);
-      padding: var(--sp-8) var(--sp-8) var(--sp-6);
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--r-lg);
-      box-shadow: var(--shadow-pop);
+      padding: 0;
     }
+    .login-card form { max-width: 22rem; margin: 0 auto; }
     /* The CLI boot banner as a vector wordmark. Each line carries its exact
        column count as textLength, so the 85-column ASCII grid stays aligned
        in whatever mono font is available and scales crisply with the card -
@@ -35,8 +32,8 @@
       display: block;
       width: 100%;
       height: auto;
-      margin: 0 0 var(--sp-5);
-      color: var(--brand);
+      margin: 0 0 var(--sp-4);
+      color: var(--fg);
     }
     .login-banner text {
       font: 600 20px var(--font-mono);
@@ -59,10 +56,11 @@
     .login-alt { margin: var(--sp-5) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--border); text-align: center; }
     .login-sub {
       margin: 0 0 var(--sp-6);
+      padding-bottom: var(--sp-4);
+      border-bottom: 1px solid var(--border);
       text-align: center;
       color: var(--fg-dim);
-      font-size: var(--fs-md);
-      letter-spacing: 0.01em;
+      font: 500 15px var(--font-cond);
     }
     .login-sub .mono { color: var(--fg-faint); }
     .login-card form { display: grid; gap: var(--sp-4); }
@@ -70,18 +68,11 @@
       display: grid;
       gap: var(--sp-1);
       font-size: var(--fs-xs);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font-weight: 500;
       color: var(--fg-dim);
     }
-    .login-card label .hint {
-      text-transform: none;
-      letter-spacing: 0;
-      font-weight: 400;
-      color: var(--fg-faint);
-    }
-    .login-card input { font-size: var(--fs-base); padding: 10px 12px; }
+    .login-card label .hint { color: var(--fg-faint); font-weight: 400; }
+    .login-card input { font-size: var(--fs-base); min-height: 38px; padding: 0 10px; }
     .login-card input[name="code"] {
       font-family: var(--font-mono);
       letter-spacing: 0.18em;
@@ -89,8 +80,7 @@
     }
     .login-card button {
       margin-top: var(--sp-1);
-      min-height: 44px;
-      padding: 11px;
+      height: 40px;
       font-size: var(--fs-base);
     }
     .err-line {
@@ -123,7 +113,7 @@
       <label>Password
         <input name="password" type="password" autocomplete="current-password">
       </label>
-      <label><span>One-time code <span class="hint">· only if MFA is enrolled</span></span>
+      <label><span>One-time code <span class="hint">(only with MFA)</span></span>
         <input name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" placeholder="000 000" {{if .NeedCode}}autofocus{{end}}>
       </label>
       <button type="submit" class="btn btn-go">Sign in</button>
