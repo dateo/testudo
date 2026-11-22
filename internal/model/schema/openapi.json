@@ -28503,6 +28503,62 @@
         ]
       }
     },
+    "/api/v1/voucher-batches/{id}/codes": {
+      "get": {
+        "operationId": "voucher_codes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "first_use": {
+                        "format": "date-time",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Codes"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not available; the message says why."
+          }
+        },
+        "summary": "A voucher batch's codes with their first use, for printing; needs access:write",
+        "tags": [
+          "access"
+        ]
+      }
+    },
     "/api/v1/voucher-batches/{id}/effective": {
       "get": {
         "operationId": "effective_voucher_batch",
