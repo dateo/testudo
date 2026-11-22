@@ -152,7 +152,7 @@ func TestPrivilegedPathEndToEnd(t *testing.T) {
 	}
 	write("/api/v1/firewall-policies", map[string]any{"name": "default", "default_deny": true, "allow_established": true,
 		"allow_loopback": true, "allow_icmp": true})
-	alias := write("/api/v1/aliases", map[string]any{"name": "servers", "type": "host", "entries": []string{"192.0.2.10", "2001:db8::10"}})
+	alias := write("/api/v1/hosts", map[string]any{"name": "servers", "addresses": []string{"192.0.2.10", "2001:db8::10"}})
 	rule := write("/api/v1/filter-rules", map[string]any{"name": "to-servers", "enabled": true, "action": "accept",
 		"direction": "forward", "protocol": "tcp", "destination": []string{alias["id"].(string)}, "ports": []string{"443"}})
 

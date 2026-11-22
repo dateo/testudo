@@ -270,7 +270,7 @@ func TestVPNEndToEnd(t *testing.T) {
 	if status, who := call(remote, "GET", "/api/v1/whoami", nil); status != 200 || who["name"] != "testudo" {
 		t.Fatalf("whoami over the VPN: %d %v", status, who)
 	}
-	create(remote, "/api/v1/aliases", map[string]any{"name": "made-over-vpn", "type": "host", "entries": []string{"10.50.0.2"}})
+	create(remote, "/api/v1/hosts", map[string]any{"name": "made-over-vpn", "addresses": []string{"10.50.0.2"}})
 	if status, _ := call(remote, "GET", "/api/v1/schema/ui.json", nil); status != 200 {
 		t.Errorf("UI schema over the VPN: %d", status)
 	}

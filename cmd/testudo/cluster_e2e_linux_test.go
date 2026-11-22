@@ -480,7 +480,7 @@ func TestClusterEndToEnd(t *testing.T) {
 		}
 	}
 	next := leader(rest...)
-	write(next, "POST", "/aliases", map[string]any{"name": "after-leader-loss", "type": "host", "entries": []string{"192.0.2.9"}})
+	write(next, "POST", "/hosts", map[string]any{"name": "after-leader-loss", "addresses": []string{"192.0.2.9"}})
 	l.start()
 	l.login()
 	eventually("the old leader caught up", 60*time.Second, func() bool { return count(l, "aliases") == 1 })
@@ -499,14 +499,14 @@ func TestClusterEndToEnd(t *testing.T) {
 	}
 	cut([]*clusterNode{alone}, majority)
 	eventually("the cut-off member notices", 30*time.Second, func() bool { return alone.status()["quorum"] == false })
-	if status, body, _ := alone.call("POST", "/api/v1/aliases", map[string]any{"name": "minority", "type": "host", "entries": []string{"192.0.2.1"}}); status != http.StatusServiceUnavailable {
+	if status, body, _ := alone.call("POST", "/api/v1/hosts", map[string]any{"name": "minority", "addresses": []string{"192.0.2.1"}}); status != http.StatusServiceUnavailable {
 		t.Errorf("write on the cut-off member: %d %s", status, body)
 	}
 	if count(alone, "zones") != 1 || !strings.Contains(alone.rules(), "2222") {
 		t.Error("the cut-off member lost its configuration or stopped enforcing it")
 	}
 	lead = leader(majority...)
-	write(lead, "POST", "/aliases", map[string]any{"name": "majority", "type": "host", "entries": []string{"192.0.2.2"}})
+	write(lead, "POST", "/hosts", map[string]any{"name": "majority", "addresses": []string{"192.0.2.2"}})
 	if count(alone, "aliases") != 1 {
 		t.Error("the cut-off member received a change through the partition")
 	}
@@ -557,7 +557,7 @@ func TestClusterEndToEnd(t *testing.T) {
 		return true
 	})
 	for _, n := range nodes {
-		if status, _, _ := n.call("POST", "/api/v1/aliases", map[string]any{"name": "alone-" + n.name, "type": "host", "entries": []string{"192.0.2.3"}}); status/100 == 2 {
+		if status, _, _ := n.call("POST", "/api/v1/hosts", map[string]any{"name": "alone-" + n.name, "addresses": []string{"192.0.2.3"}}); status/100 == 2 {
 			t.Errorf("%s accepted a change on its own", n.name)
 		}
 		if !strings.Contains(n.rules(), "2222") {
@@ -573,13 +573,13 @@ func TestClusterEndToEnd(t *testing.T) {
 		return strings.Contains(string(d), `"pending":null`)
 	})
 	lead = leader(nodes...)
-	write(lead, "POST", "/aliases", map[string]any{"name": "after-three-way", "type": "host", "entries": []string{"192.0.2.4"}})
+	write(lead, "POST", "/hosts", map[string]any{"name": "after-three-way", "addresses": []string{"192.0.2.4"}})
 	want := count(lead, "aliases")
 	for _, n := range nodes {
 		n := n
 		eventually(n.name+" converged", 60*time.Second, func() bool { return count(n, "aliases") == want })
 		for _, name := range []string{"alone-n1", "alone-n2", "alone-n3", "minority"} {
-			if _, d, _ := n.call("GET", "/api/v1/aliases", nil); strings.Contains(string(d), `"`+name+`"`) {
+			if _, d, _ := n.call("GET", "/api/v1/hosts", nil); strings.Contains(string(d), `"`+name+`"`) {
 				t.Errorf("%s holds %s, which was refused", n.name, name)
 			}
 		}
@@ -590,7 +590,7 @@ func TestClusterEndToEnd(t *testing.T) {
 	n2.stop(syscall.SIGKILL)
 	n3.stop(syscall.SIGKILL)
 	eventually("the survivor has no quorum", 40*time.Second, func() bool { return n1.status()["quorum"] == false })
-	if status, _, _ := n1.call("POST", "/api/v1/aliases", map[string]any{"name": "no", "type": "host", "entries": []string{"192.0.2.5"}}); status/100 == 2 {
+	if status, _, _ := n1.call("POST", "/api/v1/hosts", map[string]any{"name": "no", "addresses": []string{"192.0.2.5"}}); status/100 == 2 {
 		t.Error("the survivor accepted a change without a quorum")
 	}
 	n1.stop(syscall.SIGINT)
@@ -611,5 +611,5 @@ func TestClusterEndToEnd(t *testing.T) {
 	if count(n1, "aliases") != want {
 		t.Errorf("after the recovery the survivor has %d aliases, had %d", count(n1, "aliases"), want)
 	}
-	write(n1, "POST", "/aliases", map[string]any{"name": "after-recovery", "type": "host", "entries": []string{"192.0.2.6"}})
+	write(n1, "POST", "/hosts", map[string]any{"name": "after-recovery", "addresses": []string{"192.0.2.6"}})
 }
