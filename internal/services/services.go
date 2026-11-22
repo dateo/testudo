@@ -4,7 +4,10 @@
 // Extend at will; the lookup is O(1).
 package services
 
-import "strings"
+import (
+	"sort"
+	"strings"
+)
 
 // portKey combines proto and port for the map lookup.
 type portKey struct {
@@ -94,4 +97,31 @@ func Name(proto string, port uint16) string {
 // known to use encryption at the application layer (HTTPS, SSH, SMB, etc).
 func IsEncrypted(proto string, port uint16) bool {
 	return Lookup(proto, port).Encrypted
+}
+
+// Entry is one service of the catalogue.
+type Entry struct {
+	Proto     string `json:"proto"`
+	Port      uint16 `json:"port"`
+	Name      string `json:"name"`
+	Encrypted bool   `json:"encrypted,omitempty"`
+}
+
+// Catalog lists the built-in services, by name, then port and protocol.
+func Catalog() []Entry {
+	out := make([]Entry, 0, len(catalog))
+	for k, v := range catalog {
+		out = append(out, Entry{Proto: k.proto, Port: k.port, Name: v.Name, Encrypted: v.Encrypted})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if a.Name != b.Name {
+			return a.Name < b.Name
+		}
+		if a.Port != b.Port {
+			return a.Port < b.Port
+		}
+		return a.Proto < b.Proto
+	})
+	return out
 }
