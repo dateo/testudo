@@ -847,7 +847,7 @@
       { key: 'flows', label: 'Flows', type: 'number' },
     ];
     liveTable('talkers-hosts-body', {
-      id: 'talkers-hosts', rowKey: h => h.host, sort: [{ id: 'bytes', desc: true }], facets: ['side'],
+      id: 'talkers-hosts', rowKey: h => h.host, sort: [{ id: 'bytes', desc: true }], facets: ['side'], actions: h => addrActions(h.host),
       empty: { text: 'No traffic yet. Start the capture under Flows.' },
       columns: [
         { key: 'host', label: 'Host', type: 'address', aliases: ['addr', 'ip'], copy: true },
@@ -974,6 +974,46 @@
     return span;
   }
 
+  // ---- what to do from a live row ----
+  // Capture the connection, put an address into an alias, or block it: a
+  // drop rule drafted at the top of the rule table, to review and apply.
+  const hostOf = x => {
+    const v = String(x || '');
+    const m = v.match(/^\[([^\]]+)\](?::\d+)?$/) || v.match(/^(\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?$/);
+    return m ? m[1] : v.replace(/%.*$/, '');
+  };
+  const portOf = x => (String(x || '').match(/\]:(\d+)$|^[\d.]+:(\d+)$/) || []).slice(1).find(Boolean) || '';
+  async function captureConn(c) {
+    const f = [`host ${c.src}`, `host ${c.dst}`, c.sport ? `port ${c.sport}` : '', c.dport ? `port ${c.dport}` : ''].filter(Boolean).join(' and ');
+    await post('/api/tcpdump/start', { iface: c.iface || '', name: 'conn-' + Date.now().toString(36), max_size_mb: 50, duration_sec: 300,
+      proto: ['tcp', 'udp', 'icmp'].includes(c.proto) ? c.proto : '', raw_filter: f });
+    showToast(`Capturing ${c.src} ⇄ ${c.dst} for five minutes; the file is under TCPDump.`);
+  }
+  async function addToAlias(addr) {
+    const anchor = document.activeElement || document.body;
+    const r = await window.api('GET', '/aliases');
+    const fits = (r.data || []).filter(a => a.type === 'host' || a.type === 'network');
+    const add = async a => {
+      if ((a.entries || []).includes(addr)) return showToast(`${addr} is in ${a.name} already.`);
+      const res = await window.api('PUT', '/aliases/' + a.id, { ...a, entries: [...(a.entries || []), addr] }, { 'If-Match': `"${a.version}"` });
+      if (!res.ok) return showToast(window.problem(res, `${addr} was not added to ${a.name}`), true);
+      window.afterWrite(res);
+      showToast(`${addr} added to ${a.name}; confirm within the countdown to keep it.`);
+    };
+    popup(anchor, fits.length ? fits.map(a => ({ label: a.name, hint: `${(a.entries || []).length} entries`, run: () => add(a) }))
+      : [{ label: 'No host or network alias yet', disabled: true, run() {} }], { label: `Add ${addr} to an alias` });
+  }
+  const blockAddr = addr => window.draftRuleWith({ direction: 'forward', action: 'drop', protocol: 'any', log: true,
+    name: 'block-' + addr.replace(/[^\w]+/g, '-'), source_nets: [addr + (addr.includes(':') ? '/128' : '/32')] });
+  // connActions are the actions of a row that is a connection.
+  const connActions = c => [
+    { label: 'Capture this connection', run: () => captureConn(c) },
+    ...[c.src, c.dst].filter(Boolean).flatMap(h => [
+      { label: `Add ${h} to an alias…`, run: () => addToAlias(h) },
+      { label: `Block ${h}…`, run: () => blockAddr(h), danger: true }]),
+  ];
+  const addrActions = h => [{ label: `Add ${h} to an alias…`, run: () => addToAlias(h) }, { label: `Block ${h}…`, run: () => blockAddr(h), danger: true }];
+
   // The flows: a flow's ends are A and B as the kernel keys them, not a
   // source and a destination. The Sankey filters this table by clicking.
   function flowsTable() {
@@ -981,6 +1021,7 @@
       id: 'flows', url: '#/live/flows', rowKey: f => [f.proto, f.iface, f.a, f.b].join(' '),
       sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'iface', 'zone'],
       empty: { text: 'No flows yet. Start the capture above.' },
+      actions: f => connActions({ proto: f.proto, iface: f.iface, src: hostOf(f.a), dst: hostOf(f.b), sport: portOf(f.a), dport: portOf(f.b) }),
       onTerms: q => syncSankeyFilterPill(q),
       columns: [
         { key: 'proto', label: 'Protocol', type: 'exact', text: f => (f.proto || '').toUpperCase() },
@@ -1321,6 +1362,7 @@
       empty: { text: 'No devices discovered yet. Scan a network above.' },
       actions: d => [
         { label: 'Scan open ports', run: () => scanDevice(d.ip) },
+        ...addrActions(d.ip),
         ...(d.protocols || []).map(p => ({ label: 'Connect with ' + p.toUpperCase(),
           run: () => window.open('/api/connect?host=' + encodeURIComponent(d.ip) + '&proto=' + encodeURIComponent(p)
             + '&port=' + encodeURIComponent(portForProto(p, d.open_ports)), '_blank', 'noopener') })),
@@ -1654,6 +1696,7 @@
     liveTable('fw-log-body', {
       id: 'firewall-log', url: '#/live/firewall', rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
       sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto'],
+      actions: r => connActions({ proto: r.proto, iface: r.in_iface, src: r.src, dst: r.dst, sport: r.src_port, dport: r.dst_port }),
       empty: { text: "Nothing logged yet. Switch logging on for a rule, or the policy's drop logging." },
       columns: [
         { key: 'time', label: 'When', type: 'time' },
@@ -2194,6 +2237,7 @@
       id: 'connections', url: '#/live/nat', rowKey: f => [f.proto, f.orig_src, f.orig_sport, f.orig_dst, f.orig_dport].join(' '),
       sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'state', 'natted'],
       empty: { text: 'No connections in the table.' },
+      actions: f => connActions({ proto: f.proto, src: f.orig_src, dst: f.orig_dst, sport: f.orig_sport, dport: f.orig_dport }),
       columns: [
         { key: 'proto', label: 'Protocol', type: 'exact', text: f => (f.proto || '').toUpperCase() },
         { key: 'src', label: 'Source', type: 'address', aliases: ['addr', 'ip'], value: f => f.orig_src, text: f => f.orig_src + ':' + f.orig_sport, copy: true },

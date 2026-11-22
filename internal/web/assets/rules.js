@@ -153,13 +153,15 @@ async function ruleTable(form) {
   // the place; the form says where it lands and what it would shadow or
   // be shadowed by, while it is filled in. Applying inserts it there and
   // numbers the direction's rules ten apart, in one change.
-  function draft(pair, after, anchorRow) {
+  function draft(pair, after, anchorRow, top) {
     closePanel();
     const dirRules = list.filter(r => r.direction === pair.direction);
     const firstOfPair = dirRules.findIndex(r => (r.source_zone || '') === (pair.source_zone || '') && (r.destination_zone || '') === (pair.destination_zone || ''));
-    const at = after ? dirRules.findIndex(r => r.id === after.id) + 1 : (firstOfPair < 0 ? dirRules.length : firstOfPair);
+    const at = top ? 0 : after ? dirRules.findIndex(r => r.id === after.id) + 1 : (firstOfPair < 0 ? dirRules.length : firstOfPair);
     draftRow = el('tr', { class: 'rule-draft' }, el('td', { colspan: 11 }, 'The new rule lands here'));
-    if (anchorRow) anchorRow.after(draftRow); else body.append(draftRow);
+    if (anchorRow) anchorRow.after(draftRow);
+    else if (top) body.querySelector(`.rule-row`) ? body.querySelector('.rule-group, .rule-row').before(draftRow) : body.append(draftRow);
+    else body.append(draftRow);
     layout.classList.add('open');
     const preview = el('div', { class: 'rule-preview', role: 'status', 'aria-live': 'polite' });
     const where = rule => {
@@ -195,7 +197,7 @@ async function ruleTable(form) {
       return rule;
     };
     editView(form, null, null, {
-      host: panel, title: 'New rule', prefill: { ...pair, action: 'accept', protocol: 'any' }, save,
+      host: panel, title: 'New rule', prefill: { action: 'accept', protocol: 'any', ...pair }, save,
       close: closePanel, reload: () => ruleTable(form),
       onForm: (f, node) => {
         node.prepend(preview);
@@ -218,8 +220,22 @@ async function ruleTable(form) {
         } }) : el('span', { class: 'dim', text: 'You may read the rules, not change them.' })),
     lookup, layout);
   S.list = { plural: form.plural, open: openRule, el: layout, shows: () => true };
+  // A rule asked for from elsewhere (Block from a live row) is drafted at
+  // the top of its direction, to review before it is applied.
+  if (S.pendingDraft && writable) {
+    const p = S.pendingDraft;
+    S.pendingDraft = null;
+    return draft(p, null, null, true);
+  }
   const want = hashParts().query.get('open');
   if (want) openRule(want);
+}
+
+// draftRuleWith opens the rule table with a new rule drafted at the top
+// of its direction, filled in with prefill.
+function draftRuleWith(prefill) {
+  S.pendingDraft = prefill;
+  if (location.hash.split('?')[0] === '#/filter-rules') route(); else location.hash = '#/filter-rules';
 }
 
 // moveRule puts rule before target: one change that gives the rules of its
