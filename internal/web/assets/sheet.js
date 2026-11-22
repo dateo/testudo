@@ -68,6 +68,7 @@ const Sheet = (() => {
     if (!replaced) {
       o.onClose?.();
       if (back?.isConnected) back.focus();
+      document.dispatchEvent(new CustomEvent('testudo:sheet-closed'));
     }
   }
 

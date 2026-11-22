@@ -1878,6 +1878,9 @@ function onChange(e) {
       fill($('#cfg-status'), el('p', { class: 'err', text: `This object was just changed by ${e.actor}. Saving will show the differences.` }));
     }
   }
+  // A change while a sheet is open waits until it closes: the page under
+  // it is drawn again then, not under the operator's hands.
+  if (Sheet.isOpen()) { S.stale = true; return; }
   if (!S.editing && !document.querySelector('dialog[open]')) route();
 }
 
@@ -1893,6 +1896,9 @@ function listen() {
     if (e.event === 'rollback_failed') toast(`Rollback of #${e.index} is incomplete: ${e.error}`, 'err');
   });
 }
+
+// Changes that came while a sheet was open show once it closes.
+document.addEventListener('testudo:sheet-closed', () => { if (S.stale && !S.editing) { S.stale = false; route(); } });
 
 async function main() {
   const [ui, who] = await Promise.all([api('GET', '/schema/ui.json'), api('GET', '/whoami')]);
