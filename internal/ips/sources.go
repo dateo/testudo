@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -49,11 +50,20 @@ const (
 	minRuleRefresh     = time.Hour
 )
 
+// ErrFromSource tells the store to ask the source itself.
+var ErrFromSource = errors.New("ips: ask the source")
+
 // RuleStore keeps every rule source's rules under Dir.
 type RuleStore struct {
 	Dir    string
 	Client *http.Client
 	Now    func() time.Time
+	// Fetch, when set, is asked before the source: a cluster member copies
+	// the leader's rules (the file RulesFile names there) instead of
+	// downloading them itself. It returns the rules and their hash, a nil
+	// reader when the member's are current (st.SHA256), or ErrFromSource
+	// to send the store to the source.
+	Fetch func(ctx context.Context, src RuleSource, st SourceStatus) (rules io.ReadCloser, sha string, err error)
 
 	mu     sync.Mutex
 	status map[string]SourceStatus
@@ -84,6 +94,21 @@ func (s *RuleStore) now() time.Time {
 
 // RulesPath is where a source's rules are kept.
 func (s *RuleStore) RulesPath(id string) string { return filepath.Join(s.Dir, id, "source.rules") }
+
+// RulesFile is where a source's rules are kept, with their hash: what a
+// cluster's leader hands its members.
+func (s *RuleStore) RulesFile(id string) (path, sha string, ok bool) {
+	s.mu.Lock()
+	st, known := s.status[id]
+	s.mu.Unlock()
+	if !known || st.SHA256 == "" {
+		return "", "", false
+	}
+	if _, err := os.Stat(s.RulesPath(id)); err != nil {
+		return "", "", false
+	}
+	return s.RulesPath(id), st.SHA256, true
+}
 
 // Statuses reports every source, by name.
 func (s *RuleStore) Statuses() []SourceStatus {
@@ -167,6 +192,16 @@ func (s *RuleStore) syncOne(ctx context.Context, src RuleSource) bool {
 }
 
 func (s *RuleStore) update(ctx context.Context, src RuleSource, st *SourceStatus) (bool, error) {
+	if s.Fetch != nil {
+		rc, sha, err := s.Fetch(ctx, src, *st)
+		if !errors.Is(err, ErrFromSource) {
+			if err != nil || rc == nil {
+				return false, err
+			}
+			defer rc.Close()
+			return s.copyRules(src, st, rc, sha)
+		}
+	}
 	d := intel.Download{URL: src.URL, Token: src.Token, Dir: s.Dir, Client: s.Client, Now: s.now(), Agent: "testudo-ips"}
 	if st.SHA256 != "" {
 		d.ETag, d.LastModified = st.ETag, st.LastModified
@@ -221,6 +256,49 @@ func (s *RuleStore) update(ctx context.Context, src RuleSource, st *SourceStatus
 	}
 	sum := hex.EncodeToString(h.Sum(nil))
 	st.ETag, st.LastModified, st.URL = got.ETag, got.LastModified, got.URL
+	if sum == st.SHA256 {
+		return false, nil
+	}
+	if err := f.Close(); err != nil {
+		return false, err
+	}
+	if err := os.Rename(f.Name(), s.RulesPath(src.ID)); err != nil {
+		return false, err
+	}
+	st.Rules, st.SHA256, st.Updated = n, sum, s.now()
+	return true, nil
+}
+
+// copyRules keeps the rules another member normalised already, after
+// checking they are what it said.
+func (s *RuleStore) copyRules(src RuleSource, st *SourceStatus, body io.Reader, sha string) (bool, error) {
+	dir := filepath.Join(s.Dir, src.ID)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return false, err
+	}
+	f, err := os.CreateTemp(dir, "rules-*")
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	h := sha256.New()
+	tee := io.TeeReader(body, io.MultiWriter(f, h))
+	n := 0
+	if err := ParseRules(tee, func(Rule) error { n++; return nil }); err != nil {
+		return false, err
+	}
+	if _, err := io.Copy(io.Discard, tee); err != nil {
+		return false, err
+	}
+	sum := hex.EncodeToString(h.Sum(nil))
+	if sum != sha {
+		return false, fmt.Errorf("ips: the copy of %s is not what the leader holds", src.Name)
+	}
+	if n == 0 {
+		return false, fmt.Errorf("ips: the leader's copy of %s holds no rules", src.Name)
+	}
+	st.ETag, st.LastModified, st.URL = "", "", src.URL
 	if sum == st.SHA256 {
 		return false, nil
 	}

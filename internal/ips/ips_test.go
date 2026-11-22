@@ -7,6 +7,8 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -237,5 +239,74 @@ func TestControl(t *testing.T) {
 	err = Control{Socket: sock}.Do(context.Background(), DatasetAdd("testudo-c2", "evil.example"), DatasetRemove("testudo-c2", "gone.example"), ReloadRules())
 	if err != nil || strings.Join(seen, ",") != "dataset-add,dataset-remove,reload-rules" {
 		t.Errorf("%v %v", err, seen)
+	}
+}
+
+// TestRuleStoreCopiesTheLeader: a cluster member takes the leader's rules
+// instead of asking the source, keeps them unchanged while the leader's
+// are, refuses a copy that is not what the leader said, and asks the
+// source when it leads itself.
+func TestRuleStoreCopiesTheLeader(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.Write(rulesTarGz(sample))
+	}))
+	defer srv.Close()
+	srcs := []RuleSource{{ID: "et", Name: "et-open", URL: srv.URL + "/emerging.rules.tar.gz"}}
+	leader := NewRuleStore(t.TempDir() + "/rules")
+	leader.Sync(context.Background(), srcs)
+	if hits.Load() != 1 {
+		t.Fatalf("the leader asked the source %d times", hits.Load())
+	}
+
+	now := time.Now()
+	member := NewRuleStore(t.TempDir() + "/rules")
+	member.Now = func() time.Time { return now }
+	leads, damaged := false, false
+	member.Fetch = func(_ context.Context, src RuleSource, st SourceStatus) (io.ReadCloser, string, error) {
+		if leads {
+			return nil, "", ErrFromSource
+		}
+		path, sha, ok := leader.RulesFile(src.ID)
+		if !ok {
+			return nil, "", errors.New("the leader has nothing")
+		}
+		if st.SHA256 == sha {
+			return nil, "", nil
+		}
+		raw, _ := os.ReadFile(path)
+		if damaged {
+			raw = append(raw, "alert tcp any any -> any any (sid:9;)\n"...)
+		}
+		return io.NopCloser(bytes.NewReader(raw)), sha, nil
+	}
+	if !member.Sync(context.Background(), srcs) || hits.Load() != 1 {
+		t.Fatalf("the member did not take the leader's rules (%d requests to the source)", hits.Load())
+	}
+	m, l := member.Statuses()[0], leader.Statuses()[0]
+	if m.SHA256 != l.SHA256 || m.Rules != l.Rules || m.Error != "" {
+		t.Errorf("member %+v, leader %+v", m, l)
+	}
+	now = now.Add(25 * time.Hour)
+	if member.Sync(context.Background(), srcs) {
+		t.Error("the leader's unchanged rules changed the member's")
+	}
+
+	// The leader's rules change; the copy that arrives is damaged.
+	os.Remove(member.RulesPath("et"))
+	member.status["et"] = SourceStatus{ID: "et", Name: "et-open", Config: srcs[0].config()}
+	damaged, now = true, now.Add(25*time.Hour)
+	if member.Sync(context.Background(), srcs) || !strings.Contains(member.Statuses()[0].Error, "not what the leader holds") {
+		t.Errorf("a damaged copy: %+v", member.Statuses()[0])
+	}
+	if _, err := os.Stat(member.RulesPath("et")); err == nil {
+		t.Error("a damaged copy was kept")
+	}
+
+	// The member leads now: it asks the source.
+	leads, now = true, now.Add(25*time.Hour)
+	if !member.Sync(context.Background(), srcs) || hits.Load() != 2 {
+		t.Errorf("a leading member did not ask the source (%d requests)", hits.Load())
 	}
 }
