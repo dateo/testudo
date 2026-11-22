@@ -379,6 +379,7 @@ func (s *Server) routes() {
 	m.HandleFunc("DELETE /api/v1/{plural}/{id}", s.kind(s.remove, "write"))
 	m.HandleFunc("GET /api/v1/{plural}/{id}/used-by", s.kind(s.usedBy, "read"))
 	m.HandleFunc("GET /api/v1/{plural}/{id}/uses", s.kind(s.uses, "read"))
+	m.HandleFunc("GET /api/v1/{plural}/{id}/references", s.kind(s.references, "read"))
 	m.HandleFunc("GET /api/v1/{plural}/{id}/effective", s.kind(s.effective, "read"))
 	s.mux, s.patterns = m.ServeMux, m.patterns
 }
@@ -590,6 +591,48 @@ func (s *Server) uses(w http.ResponseWriter, r *http.Request, info model.KindInf
 		out = append(out, u)
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// references lists what an object uses (direction=uses) or what uses it
+// (direction=used_by, the default), up to depth steps (1 to 3): direct
+// references with their role and its phrase, objects made with it, and
+// relations derived from addresses. Objects the caller may not read are
+// left out.
+func (s *Server) references(w http.ResponseWriter, r *http.Request, info model.KindInfo) {
+	if _, ok := s.readable(w, r, info); !ok {
+		return
+	}
+	dir := r.URL.Query().Get("direction")
+	if dir == "" {
+		dir = "used_by"
+	}
+	if dir != "used_by" && dir != "uses" {
+		fail(w, http.StatusBadRequest, "invalid", "direction is used_by or uses")
+		return
+	}
+	depth, _ := strconv.Atoi(r.URL.Query().Get("depth"))
+	refs, err := s.Store.Current().References(info.Kind, r.PathValue("id"), dir, depth)
+	if err != nil {
+		fail(w, http.StatusNotFound, "not_found", err.Error())
+		return
+	}
+	type item struct {
+		confstore.Reference
+		Phrase string `json:"phrase,omitempty"`
+	}
+	out := []item{}
+	id := who(r)
+	for _, ref := range refs {
+		if k, ok := model.Lookup(string(ref.Kind)); ok && !id.Can(Area(k), "read") {
+			continue
+		}
+		it := item{Reference: ref}
+		if role, ok := model.RefRoles[ref.Role]; ok {
+			it.Phrase = role.Uses
+		}
+		out = append(out, it)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"direction": dir, "items": out})
 }
 
 // effective returns the object as one node sees it and where each

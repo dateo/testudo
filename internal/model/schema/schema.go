@@ -569,6 +569,12 @@ func OpenAPI() ([]byte, error) {
 				"summary":   "List the objects this " + info.Title + " references",
 				"responses": map[string]any{"200": rr("UsedBy")}},
 		}
+		paths["/api/v1/"+info.Plural+"/{id}/references"] = map[string]any{
+			"parameters": []any{pr("id"), refDirection, refDepth},
+			"get": map[string]any{"operationId": "references_" + string(info.Kind), "tags": tag,
+				"summary":   "What this " + info.Title + " uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+				"responses": map[string]any{"200": refResponse}},
+		}
 	}
 	// Operations that are not about one kind.
 	schemas["Change"] = obj(map[string]any{
@@ -805,3 +811,17 @@ func marshal(v any) ([]byte, error) {
 	}
 	return buf.Bytes(), nil
 }
+
+// The references endpoint's parameters and answer.
+var (
+	refDirection = map[string]any{"name": "direction", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"used_by", "uses"}}}
+	refDepth     = map[string]any{"name": "depth", "in": "query", "schema": map[string]any{"type": "integer", "minimum": 1, "maximum": 3}}
+	refItem      = obj(map[string]any{
+		"kind": map[string]any{"type": "string"}, "id": map[string]any{"type": "string"}, "name": map[string]any{"type": "string"},
+		"field": map[string]any{"type": "string"}, "role": map[string]any{"type": "string"}, "phrase": map[string]any{"type": "string"},
+		"how": map[string]any{"type": "string", "enum": []string{"direct", "generated", "derived"}}, "via": map[string]any{"type": "string"},
+		"depth": map[string]any{"type": "integer"}, "from": map[string]any{"type": "string"},
+	}, "kind", "id", "how", "depth")
+	refResponse = map[string]any{"description": "References", "content": map[string]any{"application/json": map[string]any{
+		"schema": obj(map[string]any{"direction": map[string]any{"type": "string"}, "items": map[string]any{"type": "array", "items": refItem}}, "direction", "items")}}}
+)
