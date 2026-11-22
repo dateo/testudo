@@ -25,6 +25,19 @@ drop tls any any -> [2001:db8::/32] any (msg:"testudo app rule only-subdomains";
 	if got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
+	// A side with run-time aliases matches its address set.
+	got, _ = AppRulesText([]AppRule{{Name: "feed", Applications: []string{"ssh"}, SourceSet: "set1", Destination: []string{"10.0.0.1"}}}, true)
+	if !strings.Contains(got, `drop ssh any any -> [10.0.0.1] any (msg:"testudo app rule feed"; iprep:src,set1,>,0; flow:to_server;`) {
+		t.Errorf("rule over a set:\n%s", got)
+	}
+	sets := []AddressSet{{Name: "set1", Static: []string{"192.0.2.1"}, Aliases: []string{"a"}}, {Name: "set2", Aliases: []string{"b"}}}
+	if c := CategoriesText(sets); c != "1,set1,testudo application rules\n2,set2,testudo application rules\n" {
+		t.Errorf("categories:\n%s", c)
+	}
+	if r := ReputationText(sets, map[string][]string{"a": {"10.0.0.0/8", "192.0.2.1"}, "b": {"2001:db8::/32"}}); r != "10.0.0.0/8,1,1\n192.0.2.1,1,1\n2001:db8::/32,2,1\n" {
+		t.Errorf("reputation:\n%s", r)
+	}
+
 	// Where Suricata only watches, a drop alerts.
 	if got, _ := AppRulesText(rules[:1], false); !strings.Contains(got, "\nalert ssh ") {
 		t.Errorf("detection only:\n%s", got)

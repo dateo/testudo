@@ -21,6 +21,54 @@ type AppRule struct {
 	// Source and Destination are addresses and networks; empty is any.
 	Source      []string `json:"source,omitempty"`
 	Destination []string `json:"destination,omitempty"`
+	// SourceSet and DestinationSet name the address set a side matches
+	// instead, where it takes aliases filled at run time.
+	SourceSet      string `json:"source_set,omitempty"`
+	DestinationSet string `json:"destination_set,omitempty"`
+}
+
+// AddressSet is one side of application rules that takes aliases filled
+// at run time (URL tables, intelligence, users): a category of Suricata's
+// IP reputation, whose list is loaded again with the rules when the
+// aliases' content changes.
+type AddressSet struct {
+	Name   string   `json:"name"`
+	Static []string `json:"static,omitempty"`
+	// Aliases are the run-time aliases, by ID.
+	Aliases []string `json:"aliases,omitempty"`
+}
+
+// The reputation files, and how many sets Suricata's categories hold.
+const (
+	CategoriesFile = "categories.txt"
+	ReputationFile = "reputation.list"
+	MaxAddressSets = 59
+)
+
+// CategoriesText numbers the sets from 1.
+func CategoriesText(sets []AddressSet) string {
+	var b strings.Builder
+	for i, set := range sets {
+		fmt.Fprintf(&b, "%d,%s,testudo application rules\n", i+1, set.Name)
+	}
+	return b.String()
+}
+
+// ReputationText lists each set's addresses and networks: its own and its
+// aliases' content now.
+func ReputationText(sets []AddressSet, content map[string][]string) string {
+	var b strings.Builder
+	for i, set := range sets {
+		addrs := append([]string(nil), set.Static...)
+		for _, id := range set.Aliases {
+			addrs = append(addrs, content[id]...)
+		}
+		sort.Strings(addrs)
+		for _, a := range slices.Compact(addrs) {
+			fmt.Fprintf(&b, "%s,%d,1\n", a, i+1)
+		}
+	}
+	return b.String()
 }
 
 // AppsFile holds the application rules.
@@ -57,12 +105,19 @@ func AppRulesText(rules []AppRule, ips bool) (string, error) {
 			action = "drop"
 		}
 		src, dst := addressList(r.Source), addressList(r.Destination)
+		var rep string
+		if r.SourceSet != "" {
+			src, rep = "any", rep+"iprep:src,"+r.SourceSet+",>,0; "
+		}
+		if r.DestinationSet != "" {
+			dst, rep = "any", rep+"iprep:dst,"+r.DestinationSet+",>,0; "
+		}
 		msg := "testudo app rule " + msgText(r.Name)
 		emit := func(proto, match string) error {
 			if sid-appSIDBase >= maxAppSignatures {
 				return fmt.Errorf("ips: the application rules need more than %d signatures", maxAppSignatures)
 			}
-			fmt.Fprintf(&b, "%s %s %s any -> %s any (msg:%q; %sflow:to_server; sid:%d; rev:1;)\n", action, proto, src, dst, msg, match, sid)
+			fmt.Fprintf(&b, "%s %s %s any -> %s any (msg:%q; %s%sflow:to_server; sid:%d; rev:1;)\n", action, proto, src, dst, msg, rep, match, sid)
 			sid++
 			return nil
 		}

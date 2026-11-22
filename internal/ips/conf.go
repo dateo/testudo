@@ -34,6 +34,8 @@ type Config struct {
 	// Categories are the threat categories whose domains Suricata looks
 	// for in DNS questions, TLS server names and HTTP hosts.
 	Categories []string
+	// Reputation loads the address sets of application rules.
+	Reputation bool
 	// RunDir holds the configuration, rules, datasets and the socket;
 	// LogDir the events.
 	RunDir, LogDir string
@@ -87,6 +89,12 @@ func (c Config) YAML() string {
 	w("classification-file: /etc/suricata/classification.config")
 	w("reference-config-file: /etc/suricata/reference.config")
 	w("pid-file: %s", filepath.Join(c.RunDir, "suricata.pid"))
+	if c.Reputation {
+		w("reputation-categories-file: %s", filepath.Join(c.RunDir, CategoriesFile))
+		w("default-reputation-path: %s", c.RunDir)
+		w("reputation-files:")
+		w("  - %s", ReputationFile)
+	}
 	cats := append([]string(nil), c.Categories...)
 	sort.Strings(cats)
 	if len(cats) > 0 {
