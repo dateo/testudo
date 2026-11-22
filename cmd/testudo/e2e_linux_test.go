@@ -165,7 +165,7 @@ func TestPrivilegedPathEndToEnd(t *testing.T) {
 	listing := string(out)
 	for _, want := range []string{
 		"hook input priority filter; policy drop;",
-		"tcp dport { 22, 18080 } accept", // SSH and the web UI's own port are protected
+		"tcp dport { 22, 18080 } counter packets", // SSH and the web UI's own port are protected
 		"ip daddr 192.0.2.10 tcp dport 443",
 		"ip6 daddr 2001:db8::10 tcp dport 443",
 		fmt.Sprint(rule["id"]),
