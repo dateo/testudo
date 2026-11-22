@@ -299,9 +299,6 @@
       case 'history-refresh':
         await loadHistory();
         break;
-      case 'history-open':
-        await openHistorySession(btn.dataset.id);
-        break;
       case 'history-snapshot':
         await inspectSnapshot(btn.dataset.id);
         break;
@@ -1783,57 +1780,71 @@
       if (cur) sel.value = cur;
     });
 
-    document.getElementById('pam-grants-body').innerHTML = (ov.grants || []).map(g => {
-      const res = resById[g.resource_id];
-      const mine = g.user === d.me;
-      const actions = [];
-      if (g.state === 'pending' && d.can_approve && !mine) {
-        actions.push('<button class="btn btn-small btn-go" data-action="pam-approve" data-id="' + escape(g.id) + '">approve</button>');
-        actions.push('<button class="btn btn-small" data-action="pam-deny" data-id="' + escape(g.id) + '">deny</button>');
-      }
+    // A button the page's click handler acts on (data-action).
+    const act = (label, action, id, cls, title) => {
+      const b = document.createElement('button');
+      b.className = 'btn btn-small' + (cls ? ' ' + cls : '');
+      b.textContent = label;
+      if (title) b.title = title;
+      Object.assign(b.dataset, { action, id });
+      return b;
+    };
+    const grantActions = g => {
+      const res = resById[g.resource_id], mine = g.user === d.me, span = document.createElement('span');
+      span.className = 'row-actions';
+      if (g.state === 'pending' && d.can_approve && !mine) span.append(act('Approve', 'pam-approve', g.id, 'btn-go'), act('Deny', 'pam-deny', g.id));
       if (g.state === 'active' && mine) {
         const url = (d.launch_urls || {})[g.id];
-        if (url) actions.push('<a class="btn btn-small btn-go" href="' + escape(url) + '" target="_blank" rel="noopener">open session</a>');
-        if (res && res.kind === 'ssh') actions.push('<button class="btn btn-small" data-action="pam-ssh-cert" data-id="' + escape(g.id) + '" title="sign your SSH public key for this grant window">ssh cert</button>');
+        if (url) { const l = document.createElement('a'); l.className = 'btn btn-small btn-go'; l.href = url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Open session'; span.append(l); }
+        if (res && res.kind === 'ssh') span.append(act('Sign SSH key', 'pam-ssh-cert', g.id, '', 'Sign your SSH public key for this grant window'));
       }
-      if ((g.state === 'active' || g.state === 'pending') && (mine || d.can_approve)) {
-        actions.push('<button class="btn btn-small btn-danger" data-action="pam-revoke" data-id="' + escape(g.id) + '">' + (g.state === 'active' ? 'revoke' : 'withdraw') + '</button>');
-      }
-      const stateCls = g.state === 'active' ? 'on' : (g.state === 'pending' ? 'warn' : 'off');
-      return '<tr' + (g.break_glass ? ' class="warn"' : '') + '>'
-        + '<td><code title="' + escape(g.justification) + '">' + escape(g.id.replace('grant-', '')) + '</code>' + (g.break_glass ? ' 🚨' : '') + (g.ticket ? ' <span class="muted">' + escape(g.ticket) + '</span>' : '') + '</td>'
-        + '<td>' + escape(g.user) + '</td>'
-        + '<td>' + escape(res ? res.name : g.resource_id) + '</td>'
-        + '<td><span class="status-pill ' + stateCls + '">' + escape(g.state) + '</span>' + (g.end_reason ? '<div class="muted">' + escape(g.end_reason) + '</div>' : '') + '</td>'
-        + '<td>' + escape(fmtWindow(g)) + '</td>'
-        + '<td>' + escape(g.approved_by || '-') + '</td>'
-        + '<td>' + (g.observed_flows ? g.observed_flows + ' flows · ' + fmtBytes(g.observed_bytes) : '-') + (g.capture_id ? '<div class="muted">pcap ' + escape(g.capture_id) + '</div>' : '') + '</td>'
-        + '<td>' + actions.join(' ') + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="8" class="muted">no grants yet</td></tr>';
+      if ((g.state === 'active' || g.state === 'pending') && (mine || d.can_approve)) span.append(act(g.state === 'active' ? 'Revoke' : 'Withdraw', 'pam-revoke', g.id, 'btn-danger'));
+      return span;
+    };
+    liveTable('pam-grants-body', {
+      id: 'grants', rowKey: g => g.id, sort: [{ id: 'state', desc: false }, { id: 'id', desc: true }], facets: ['state', 'user'],
+      rowClass: g => g.break_glass ? 'bad' : '',
+      empty: { text: 'No grants yet. Request access above.' },
+      columns: [
+        { key: 'id', label: 'Grant', type: 'exact', mono: true, text: g => g.id.replace('grant-', '') + (g.break_glass ? ' break-glass' : '') + (g.ticket ? ' ' + g.ticket : '') },
+        { key: 'user', label: 'User', type: 'exact' },
+        { key: 'resource', label: 'Resource', type: 'exact', value: g => (resById[g.resource_id] || {}).name || g.resource_id },
+        { key: 'state', label: 'State', type: 'exact', sortValue: g => ({ pending: 0, active: 1 })[g.state] ?? 2,
+          cell: g => stateCell(g.state + (g.end_reason ? ': ' + g.end_reason : ''), g.state === 'active' ? 'on' : g.state === 'pending' ? 'warn' : '') },
+        { key: 'window', label: 'Window', value: g => fmtWindow(g) },
+        { key: 'approved_by', label: 'Approved by', type: 'exact' },
+        { key: 'seen', label: 'Seen', value: g => g.observed_flows ? g.observed_flows + ' flows, ' + TQ.bytes(g.observed_bytes) : '' },
+        { key: 'justification', label: 'Why', hidden: true, truncate: 80 },
+        { key: 'do', label: '', value: () => '', filter: false, cell: grantActions },
+      ],
+    })?.set(ov.grants || []);
 
-    document.getElementById('pam-res-body').innerHTML = (ov.resources || []).map(r => {
-      const port = r.port_lo ? (r.proto + '/' + r.port_lo + (r.port_hi ? '-' + r.port_hi : '')) : (r.proto || 'any');
-      return '<tr>'
-        + '<td>' + escape(r.name) + '</td>'
-        + '<td>' + escape(r.kind) + '</td>'
-        + '<td><code>' + escape(r.cidr) + ' ' + escape(port) + '</code></td>'
-        + '<td>' + escape(r.login || '-') + '</td>'
-        + '<td>' + escape(r.broker_ref || '-') + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="5" class="muted">no resources yet: Access → Resources</td></tr>';
+    liveTable('pam-res-body', {
+      id: 'access-resources', rowKey: r => r.name, sort: [{ id: 'name', desc: false }], facets: ['kind'],
+      empty: { text: 'No resources yet. Add them under Access, Resources.' },
+      columns: [
+        { key: 'name', label: 'Resource', type: 'exact' },
+        { key: 'kind', label: 'Kind', type: 'exact' },
+        { key: 'cidr', label: 'Address', type: 'address', aliases: ['addr'], copy: true },
+        { key: 'port', label: 'Port', type: 'port', value: r => r.port_lo ? String(r.port_lo) + (r.port_hi ? '-' + r.port_hi : '') : '',
+          text: r => r.port_lo ? (r.proto + '/' + r.port_lo + (r.port_hi ? '-' + r.port_hi : '')) : (r.proto || 'any') },
+        { key: 'login', label: 'Login', type: 'exact' },
+        { key: 'broker_ref', label: 'Broker', type: 'exact' },
+      ],
+    })?.set(ov.resources || []);
 
-    document.getElementById('pam-pol-body').innerHTML = (ov.policies || []).map(p => {
-      const res = resById[p.resource_id];
-      return '<tr>'
-        + '<td>' + escape(p.name) + '</td>'
-        + '<td><code>' + escape(p.subject) + '</code></td>'
-        + '<td>' + escape(res ? res.name : p.resource_id) + '</td>'
-        + '<td>' + Math.round(p.max_ttl_sec / 60) + ' min</td>'
-        + '<td>' + (p.requires_approval ? 'yes' : 'auto') + '</td>'
-        + '<td>' + (p.requires_mfa ? 'yes' : '-') + '</td>'
-        + '</tr>';
-    }).join('') || '<tr><td colspan="6" class="muted">no policy to ask under yet: Access → Policies</td></tr>';
+    liveTable('pam-pol-body', {
+      id: 'access-policies', rowKey: p => p.name, sort: [{ id: 'name', desc: false }],
+      empty: { text: 'No policy to ask under yet. Add one under Access, Policies.' },
+      columns: [
+        { key: 'name', label: 'Policy', type: 'exact' },
+        { key: 'subject', label: 'Who may ask', type: 'exact', mono: true },
+        { key: 'resource', label: 'Resource', type: 'exact', value: p => (resById[p.resource_id] || {}).name || p.resource_id },
+        { key: 'ttl', label: 'At most', type: 'number', value: p => Math.round(p.max_ttl_sec / 60), text: p => Math.round(p.max_ttl_sec / 60) + ' min' },
+        { key: 'approval', label: 'Approval', type: 'exact', value: p => p.requires_approval ? 'required' : 'automatic' },
+        { key: 'mfa', label: 'MFA', type: 'exact', value: p => p.requires_mfa ? 'required' : 'no' },
+      ],
+    })?.set(ov.policies || []);
 
     const chain = document.getElementById('pam-chain');
     if (chain) {
@@ -1851,14 +1862,19 @@
     }
     const brokerEl = document.getElementById('pam-broker');
     if (brokerEl) brokerEl.textContent = d.broker_ready ? 'Guacamole brokering on' : 'Guacamole brokering off (set the API credentials in Settings → Node settings)';
-    document.getElementById('pam-events-body').innerHTML = (ov.events || []).map(e => '<tr>'
-      + '<td>' + escape(new Date(e.ts).toLocaleString()) + '</td>'
-      + '<td>' + escape(e.member || '-') + '</td>'
-      + '<td>' + escape(e.actor) + '</td>'
-      + '<td>' + escape(e.action) + '</td>'
-      + '<td><code>' + escape((e.grant_id || '').replace('grant-', '')) + '</code></td>'
-      + '<td class="muted">' + escape(e.detail || '') + '</td>'
-      + '</tr>').join('') || '<tr><td colspan="6" class="muted">no access events yet</td></tr>';
+    liveTable('pam-events-body', {
+      id: 'access-log', url: true, rowKey: e => [e.ts, e.member, e.actor, e.action, e.grant_id].join(' '),
+      sort: [{ id: 'ts', desc: true }], facets: ['action', 'actor', 'member'],
+      empty: { text: 'No access events yet.' },
+      columns: [
+        { key: 'ts', label: 'When', type: 'time' },
+        { key: 'member', label: 'Member', type: 'exact' },
+        { key: 'actor', label: 'Who', type: 'exact', aliases: ['who', 'user'] },
+        { key: 'action', label: 'What', type: 'exact' },
+        { key: 'grant_id', label: 'Grant', type: 'exact', mono: true, text: e => (e.grant_id || '').replace('grant-', '') },
+        { key: 'detail', label: 'Detail', truncate: 100 },
+      ],
+    })?.set(ov.events || []);
   }
 
   // ---- identity ----
@@ -2312,11 +2328,6 @@
   // The history view is opt-in (loaded when the tab is clicked or the
   // user hits Refresh). It is not part of the live stream because past
   // sessions don't change between page loads.
-  function escapeHTML(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
   function fmtDuration(ms) {
     if (!ms || ms <= 0) return 'running';
     const s = Math.round(ms / 1000);
@@ -2326,87 +2337,84 @@
     const h = Math.floor(m / 60);
     return h + 'h ' + (m % 60) + 'm';
   }
-  function shortID(s) {
-    if (!s) return '-';
-    return s.length > 12 ? s.slice(0, 8) + '…' : s;
-  }
-
+  // Past sessions: a row opens the session's timeline below.
   async function loadHistory() {
     const status = document.getElementById('history-status');
-    const body = document.getElementById('history-body');
-    status.textContent = 'loading…';
+    const t = liveTable('history-body', {
+      id: 'sessions', live: false, rowKey: x => x.id, sort: [{ id: 'started_at', desc: true }],
+      href: x => '#/live/history?open=' + encodeURIComponent(x.id), onOpen: x => openHistorySession(x.id),
+      empty: { text: 'No sessions recorded yet.' },
+      columns: [
+        { key: 'id', label: 'Session', type: 'exact', mono: true, truncate: 22 },
+        { key: 'started_at', label: 'Started', type: 'time', aliases: ['started'] },
+        { key: 'ended_at', label: 'Ended', type: 'time', aliases: ['ended'], text: x => x.ended_at ? TQ.ago(x.ended_at) : 'running' },
+        { key: 'duration_ms', label: 'Length', type: 'number', aliases: ['length'], text: x => fmtDuration(x.duration_ms) },
+        { key: 'targets', label: 'Probe targets', type: 'address', aliases: ['target'] },
+      ],
+    });
+    if (!t) return;
+    if (status) status.textContent = '';
+    t.loading();
     try {
       const list = await api('/api/sessions');
-      if (!Array.isArray(list) || list.length === 0) {
-        body.innerHTML = '<tr><td colspan="6" class="muted">no sessions persisted yet</td></tr>';
-        status.textContent = '0 sessions';
-        return;
-      }
-      body.innerHTML = list.map(s => {
-        const targets = (s.targets || []).join(', ');
-        return '<tr>'
-          + '<td><code>' + escapeHTML(shortID(s.id)) + '</code></td>'
-          + '<td>' + escapeHTML(s.started_at || '') + '</td>'
-          + '<td>' + escapeHTML(s.ended_at || '-') + '</td>'
-          + '<td>' + escapeHTML(fmtDuration(s.duration_ms)) + '</td>'
-          + '<td>' + escapeHTML(targets) + '</td>'
-          + '<td><button class="btn" data-action="history-open" data-id="'
-          + escapeHTML(s.id) + '">Open</button></td>'
-          + '</tr>';
-      }).join('');
-      status.textContent = list.length + ' session(s)';
+      t.set(Array.isArray(list) ? list : []);
     } catch (e) {
-      status.textContent = 'error: ' + (e.message || e);
+      t.error('The sessions could not be loaded: ' + (e.message || e), loadHistory);
     }
   }
 
+  // A session's timeline: its anomalies and the snapshots taken.
   async function openHistorySession(id) {
     if (!id) return;
     const card = document.getElementById('history-detail-card');
     const title = document.getElementById('history-detail-title');
     const meta = document.getElementById('history-detail-meta');
-    const aBody = document.getElementById('history-anomalies-body');
-    const sBody = document.getElementById('history-snapshots-body');
     const inspect = document.getElementById('history-inspect-card');
     inspect.hidden = true;
     card.hidden = false;
     title.textContent = 'Session ' + id;
-    meta.textContent = 'loading…';
-    aBody.innerHTML = '';
-    sBody.innerHTML = '';
+    meta.textContent = '';
+    const anomalies = liveTable('history-anomalies-body', {
+      id: 'session-anomalies', live: false, rowKey: a => [a.ts, a.severity, a.message].join(' '),
+      sort: [{ id: 'ts', desc: false }], facets: ['severity'],
+      empty: { text: 'No anomalies were recorded in this session.' },
+      columns: [
+        { key: 'ts', label: 'When', type: 'time' },
+        { key: 'severity', label: 'Severity', type: 'exact', sortValue: a => SEV_RANK[a.severity] || 0,
+          cell: a => { const x = document.createElement('span'); x.className = 'severity severity-' + (a.severity || ''); x.textContent = a.severity || ''; return x; } },
+        { key: 'message', label: 'What', truncate: 160 },
+      ],
+    });
+    const snapshots = liveTable('history-snapshots-body', {
+      id: 'session-snapshots', live: false, rowKey: e => String(e.id), sort: [{ id: 'ts', desc: false }], facets: ['kind'],
+      empty: { text: 'No snapshots were taken in this session.' },
+      columns: [
+        { key: 'id', label: 'Snapshot', type: 'number', mono: true },
+        { key: 'kind', label: 'Kind', type: 'exact' },
+        { key: 'ts', label: 'When', type: 'time' },
+        { key: 'inspect', label: '', value: () => '', filter: false, cell: e => {
+          const b = document.createElement('button');
+          b.className = 'btn btn-small';
+          b.textContent = 'Inspect';
+          Object.assign(b.dataset, { action: 'history-snapshot', id: String(e.id) });
+          return b;
+        } },
+      ],
+    });
+    anomalies?.loading();
+    snapshots?.loading();
     try {
       const d = await api('/api/session/detail?id=' + encodeURIComponent(id));
       if (!d) return;
-      meta.innerHTML =
-        '<b>started:</b> ' + escapeHTML(d.started_at) +
-        ' &nbsp; <b>ended:</b> ' + escapeHTML(d.ended_at || '(running)') +
-        ' &nbsp; <b>duration:</b> ' + escapeHTML(fmtDuration(d.duration_ms)) +
-        ' &nbsp; <b>targets:</b> ' + escapeHTML((d.targets || []).join(', ') || '-') +
-        ' &nbsp; <b>counts:</b> ' + (d.anomalies || []).length + ' anomalies · '
-        + (d.snapshots || []).length + ' snapshots';
-
-      const anomalies = d.anomalies || [];
-      aBody.innerHTML = anomalies.length === 0
-        ? '<tr><td colspan="3" class="muted">no anomalies recorded for this session</td></tr>'
-        : anomalies.map(a => '<tr>'
-            + '<td>' + escapeHTML(a.ts) + '</td>'
-            + '<td><span class="severity severity-' + escapeHTML(a.severity || '')
-            + '">' + escapeHTML(a.severity) + '</span></td>'
-            + '<td>' + escapeHTML(a.message) + '</td>'
-            + '</tr>').join('');
-
-      const snaps = d.snapshots || [];
-      sBody.innerHTML = snaps.length === 0
-        ? '<tr><td colspan="4" class="muted">no snapshots captured for this session</td></tr>'
-        : snaps.map(e => '<tr>'
-            + '<td><code>' + e.id + '</code></td>'
-            + '<td>' + escapeHTML(e.kind) + '</td>'
-            + '<td>' + escapeHTML(e.ts) + '</td>'
-            + '<td><button class="btn" data-action="history-snapshot" data-id="'
-            + e.id + '">Inspect</button></td>'
-            + '</tr>').join('');
+      meta.textContent = (d.ended_at
+        ? `Started ${TQ.absolute(d.started_at)}, ended ${TQ.absolute(d.ended_at)}, ${fmtDuration(d.duration_ms)} long. `
+        : `Started ${TQ.absolute(d.started_at)}, still running. `) + `Probe targets: ${(d.targets || []).join(', ') || 'none'}.`;
+      anomalies?.set(d.anomalies || []);
+      snapshots?.set(d.snapshots || []);
     } catch (e) {
-      meta.textContent = 'error: ' + (e.message || e);
+      const msg = 'The session could not be loaded: ' + (e.message || e);
+      anomalies?.error(msg, () => openHistorySession(id));
+      snapshots?.error(msg);
     }
   }
 
