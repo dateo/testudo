@@ -229,3 +229,22 @@ func (s *Server) fenceStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"power": state})
 }
+
+// voucherCodes lists a voucher batch's codes. They let devices onto the
+// network, so seeing them takes the right to change access.
+func (s *Server) voucherCodes(w http.ResponseWriter, r *http.Request) {
+	if !who(r).Can("access", "write") {
+		fail(w, http.StatusForbidden, "forbidden", "needs access:write")
+		return
+	}
+	if s.VoucherCodes == nil {
+		fail(w, http.StatusServiceUnavailable, "unavailable", "vouchers are not available on this node")
+		return
+	}
+	codes, err := s.VoucherCodes(r.PathValue("id"))
+	if err != nil {
+		fail(w, http.StatusConflict, "unavailable", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, codes)
+}
