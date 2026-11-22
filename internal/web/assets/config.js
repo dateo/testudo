@@ -62,6 +62,10 @@ const can = (form, verb) => (S.who?.permissions || []).some(p => {
   return (area === '*' || area === form.menu.split('/')[0]) && (v === verb || v === 'write');
 });
 
+// lc puts a kind's name into a sentence: "Filter rule" becomes "filter
+// rule", while NAT, DNS or WireGuard keep their capitals.
+const lc = t => /^[A-Z][a-z]+(\s|$)/.test(t || '') ? t[0].toLowerCase() + t.slice(1) : (t || '');
+
 // problem says what went wrong: the server's own words when it gave
 // some, else what was being done, how the server answered and, where one
 // is known, what to do.
@@ -406,14 +410,14 @@ async function listView(form) {
   const intelBox = form.kind === 'intel_source' ? await intelPanel(form, r.data || []) : null;
   const title = LABEL[form.kind] || form.title;
   const writable = can(form, 'write');
-  const create = writable ? { label: `Create ${form.title.toLowerCase()}`, run: () => { location.hash = `#/${form.plural}/new`; } } : null;
+  const create = writable ? { label: `Create ${lc(form.title)}`, run: () => { location.hash = `#/${form.plural}/new`; } } : null;
   const t = dataTable({
     id: form.kind, url: true, columns: listColumns(cols, showLiveCol ? { title: liveTitle, live, bad } : null, r.data || []),
     href: o => `#/${form.plural}/${o.id}`, sort: [{ id: 'name', desc: false }],
     facets: cols.filter(c => c.enum || c.type === 'ref' || c.type === 'boolean').map(c => c.name).concat('scope').slice(0, 3),
     rowClass: o => bad(o) ? 'bad' : '',
     create,
-    empty: { text: `No ${title.toLowerCase()} yet.`, action: create },
+    empty: { text: `No ${lc(title)} yet.`, action: create },
     actions: o => [
       { label: 'Open', run: () => openPanel(o.id) },
       { label: 'Open full page', run: () => { location.hash = `#/${form.plural}/${o.id}`; } },
@@ -454,7 +458,7 @@ async function listView(form) {
     el('header', {}, el('h2', { text: title })),
     ENFORCED.has(form.kind) ? null : el('p', { class: 'cfg-planned', text: 'Stored, versioned and audited. Not applied to the running system yet; use Running state for what is in effect.' }),
     openUp, caLink, intelBox, layout);
-  if (!r.ok) t.error(r.data?.message || `The ${title.toLowerCase()} could not be loaded (HTTP ${r.status}).`, () => listView(form));
+  if (!r.ok) t.error(r.data?.message || `The ${lc(title)} could not be loaded (HTTP ${r.status}).`, () => listView(form));
   else t.set(r.data || []);
   const want = hashParts().query.get('open');
   if (want) openPanel(want);
@@ -496,7 +500,7 @@ function listColumns(fields, live, rows) {
 // bulkDelete removes several objects as one change: a change set holds the
 // deletions, then it is applied, so one confirmation keeps or undoes all.
 async function bulkDelete(form, rows) {
-  const n = rows.length, what = `${n} ${n === 1 ? form.title.toLowerCase() : (LABEL[form.kind] || form.title).toLowerCase()}`;
+  const n = rows.length, what = `${n} ${n === 1 ? lc(form.title) : lc(LABEL[form.kind] || form.title)}`;
   const anchor = document.querySelector('.dt-bulk .danger') || document.body;
   popup(anchor, [
     { label: `Delete ${what}`, danger: true, run: async () => {
@@ -752,7 +756,7 @@ async function editView(form, obj, origins, opts = {}) {
   const config = el('div', { role: 'tabpanel' });
   const tabs = obj ? objectTabs(form, obj, config) : null;
   fill(host,
-    el('header', {}, el('h2', { text: obj ? `${form.title} ${obj.name}` : `New ${form.title.toLowerCase()}` }),
+    el('header', {}, el('h2', { text: obj ? `${form.title} ${obj.name}` : `New ${lc(form.title)}` }),
       opts.host && obj ? el('a', { href: `#/${form.plural}/${obj.id}`, text: 'Open full page' }) : null,
       opts.close ? el('button', { type: 'button', class: 'pd-close', 'aria-label': 'Close the detail', onclick: opts.close }, 'Close')
         : el('a', { href: '#/' + form.plural, text: 'Back to the list' })),
@@ -799,7 +803,7 @@ async function editView(form, obj, origins, opts = {}) {
 function pill(kind, id, name, field) {
   const f = S.byKind[kind];
   return el('a', { class: 'pill', href: f ? `#/${f.plural}/${id}` : '#', title: field ? `${kind} · ${field}` : kind },
-    el('span', { class: 'pill-kind', text: (f?.title || kind).toLowerCase() }), name || id.slice(0, 8));
+    el('span', { class: 'pill-kind', text: lc(f?.title || kind) }), name || id.slice(0, 8));
 }
 
 // objectTabs gives an object's detail its tabs: what it is, its form, what
@@ -871,7 +875,7 @@ async function removeObject(form, obj, status, done) {
     const typed = el('input', { 'aria-label': `Type ${obj.name} to delete`, placeholder: obj.name, autocomplete: 'off' });
     const go = el('button', { type: 'button', class: 'danger', text: 'Delete for good', disabled: true, onclick: () => removeObject(form, obj, status, done) });
     typed.addEventListener('input', () => { go.disabled = typed.value !== obj.name; });
-    fill(status, el('div', { class: 'confirm-delete' }, el('p', { text: `Type ${obj.name} to delete this ${form.title.toLowerCase()}.` }), typed, ' ', go));
+    fill(status, el('div', { class: 'confirm-delete' }, el('p', { text: `Type ${obj.name} to delete this ${lc(form.title)}.` }), typed, ' ', go));
     typed.focus();
     return;
   }
