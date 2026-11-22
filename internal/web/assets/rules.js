@@ -33,11 +33,28 @@ async function ruleTable(form) {
   const main = $('#cfg-main');
   const g = gen;
   const view = hashParts().query.get('view') || 'pairs';
-  const [rules, zones, aliases, nats, rt, rbRes, pols] = await Promise.all([api('GET', '/filter-rules'), api('GET', '/zones'),
-    api('GET', '/aliases'), api('GET', '/nat-rules'), api('GET', '/runtime'), api('GET', '/rulebase'), api('GET', '/firewall-policies')]);
+  const [rules, zones, aliases, nats, rt, rbRes, pols, hosts, hostGroups, svcs, svcGroups] = await Promise.all([api('GET', '/filter-rules'), api('GET', '/zones'),
+    api('GET', '/aliases'), api('GET', '/nat-rules'), api('GET', '/runtime'), api('GET', '/rulebase'), api('GET', '/firewall-policies'),
+    api('GET', '/hosts'), api('GET', '/host-groups'), api('GET', '/services'), api('GET', '/service-groups')]);
   if (g !== gen) return;
   const zoneName = Object.fromEntries((zones.data || []).map(z => [z.id, z.name]));
   const alias = Object.fromEntries((aliases.data || []).map(a => [a.id, a]));
+  // What a rule references by ID: aliases, hosts, services and their
+  // groups, each with its kind.
+  const objs = {};
+  for (const [kind, res] of [['alias', aliases], ['host', hosts], ['host_group', hostGroups], ['service', svcs], ['service_group', svcGroups]]) {
+    for (const o of res.data || []) objs[o.id] = { kind, o };
+  }
+  // The ports a service reference stands for, for the hover text.
+  const portsOf = (id, seen = new Set()) => {
+    const x = objs[id];
+    if (!x || seen.has(id)) return [];
+    seen.add(id);
+    if (x.kind === 'service') return [`${x.o.protocol} ${(x.o.ports || []).join(', ') || x.o.icmp_type || ''}`.trim()];
+    if (x.kind === 'service_group') return [...(x.o.members || []).flatMap(m => portsOf(m, seen)), ...(x.o.catalog || [])];
+    if (x.kind === 'alias') return [`${x.o.entries?.join(', ') || ''}`];
+    return [];
+  };
   const counters = rt.data?.counters || {};
   for (const r of rules.data || []) {
     const c = counters[r.id];
@@ -52,14 +69,18 @@ async function ruleTable(form) {
   // What a side of a rule names, as pills.
   const side = (refs, nets) => {
     const out = [];
-    for (const id of refs || []) out.push(pill('alias', id, alias[id]?.name));
+    for (const id of refs || []) out.push(pill(objs[id]?.kind || 'alias', id, objs[id]?.o.name));
     for (const n of nets || []) out.push(el('span', { class: 'pill mono', text: n }));
     return out.length ? out : [el('span', { class: 'dim', text: 'any' })];
   };
+  // A rule's services by name, their ports on hover; its own ports as
+  // they are.
   const service = r => {
-    const ports = [...(r.ports || []), ...(r.port_aliases || []).map(id => alias[id]?.name || id)];
-    const proto = r.protocol === 'any' ? (ports.length ? 'tcp/udp' : 'any') : r.protocol;
-    return ports.length ? `${proto} ${ports.join(', ')}` : proto;
+    const named = (r.port_aliases || []).map(id => el('span', { class: 'pill', title: portsOf(id).join('; '), text: objs[id]?.o.name || id.slice(0, 8) }));
+    const own = r.ports || [];
+    const proto = r.protocol === 'any' ? (own.length ? 'tcp/udp' : named.length ? '' : 'any') : r.protocol;
+    const text = own.length ? `${proto} ${own.join(', ')}` : proto;
+    return [named, text ? el('span', { class: 'mono', text }) : null];
   };
   // A rule behind an earlier one that matches at least what it does.
   const covers = (a, b) => a.direction === b.direction && a.enabled
@@ -71,7 +92,7 @@ async function ruleTable(form) {
   const shadowOf = r => list.find(a => a.sequence < r.sequence && a.id !== r.id && covers(a, r));
   // The destination NAT that leads to a rule's destination.
   const natTo = r => {
-    const dests = new Set([...(r.destination_nets || []), ...(r.destination || []).flatMap(id => alias[id]?.entries || [])]);
+    const dests = new Set([...(r.destination_nets || []), ...(r.destination || []).flatMap(id => alias[id]?.entries || objs[id]?.o.addresses || [])]);
     return (nats.data || []).find(n => n.enabled && n.type === 'dnat' && dests.has(n.translate_to));
   };
   const spark = id => {
@@ -122,7 +143,7 @@ async function ruleTable(form) {
       } })),
       el('td', {}, side(r.source, r.source_nets)),
       el('td', {}, side(r.destination, r.destination_nets)),
-      el('td', { class: 'mono', text: service(r) }),
+      el('td', {}, service(r)),
       el('td', {}, el('span', { class: 'act act-' + r.action, text: r.action })),
       el('td', { text: r.log ? 'log' : '' }),
       el('td', { class: 'mono num', text: hits == null ? '–' : hits.toLocaleString() }),
@@ -302,7 +323,12 @@ async function ruleTable(form) {
     for (const x of body.querySelectorAll('.rule-row')) x.classList.toggle('open', x.dataset.id === id);
     setOpen(id);
     const sh = sheet(`Rule ${res.data.name}`, id);
-    editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => ruleTable(form) });
+    await editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => ruleTable(form) });
+    // A rule's own ports can become a service others reuse.
+    if (writable && (res.data.ports || []).length) {
+      sh.foot.append(el('button', { type: 'button', text: 'Convert ports to a service', title: 'Make a service of these ports and use it in this rule',
+        onclick: () => convertPorts(res.data, () => ruleTable(form)) }));
+    }
   }
 
   // draft opens a new rule's form for a place in the order: at the top of
@@ -455,4 +481,28 @@ function lookupBox(zones) {
   };
   return el('form', { class: 'lookup', onsubmit: run, 'aria-label': 'Policy lookup' },
     el('strong', { text: 'Which rule? ' }), src, dst, port, proto, sz, dz, el('button', { type: 'submit', text: 'Find' }), out);
+}
+
+// convertPorts makes a service of a rule's own ports (its protocol, or tcp
+// and udp when it has none) and puts the service in the rule instead, in
+// one change.
+async function convertPorts(rule, done) {
+  const cs = await api('POST', '/changesets', { name: `service from ${rule.name}` });
+  if (!cs.ok) return toast(problem(cs, 'The change could not be started'), 'err');
+  const id = uuid();
+  const proto = ['tcp', 'udp', 'sctp'].includes(rule.protocol) ? rule.protocol : 'tcp+udp';
+  const name = `${rule.name}-ports`.slice(0, 63);
+  const svc = await api('POST', `/services?changeset=${cs.data.id}`, { id, name, protocol: proto, ports: rule.ports, made_with: { kind: 'filter_rule', id: rule.id } });
+  const upd = svc.ok && await api('PUT', `/filter-rules/${rule.id}?changeset=${cs.data.id}`,
+    { ...rule, ports: [], port_aliases: [...(rule.port_aliases || []), id] }, { 'If-Match': `"${rule.version}"` });
+  if (!svc.ok || !upd.ok) {
+    await api('DELETE', '/changesets/' + cs.data.id);
+    return toast(problem(svc.ok ? upd : svc, 'The ports were not converted'), 'err');
+  }
+  const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: `service ${name} from rule ${rule.name}` });
+  if (!ap.ok) return toast(problem(ap, 'The service was not applied'), 'err');
+  afterWrite(ap);
+  toast(`${rule.name} uses the service ${name} now; confirm within the countdown to keep it.`);
+  Sheet.closeNow();
+  done?.();
 }
