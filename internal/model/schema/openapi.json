@@ -4267,7 +4267,7 @@
             "items": {
               "format": "uuid",
               "type": "string",
-              "x-ref": "alias"
+              "x-ref": "alias|host|host_group"
             },
             "maxItems": 64,
             "title": "Destination",
@@ -4402,10 +4402,10 @@
             "items": {
               "format": "uuid",
               "type": "string",
-              "x-ref": "alias"
+              "x-ref": "service|service_group|alias"
             },
             "maxItems": 16,
-            "title": "Port aliases",
+            "title": "Services",
             "type": "array",
             "x-role": "matches_ports"
           },
@@ -4458,7 +4458,7 @@
             "items": {
               "format": "uuid",
               "type": "string",
-              "x-ref": "alias"
+              "x-ref": "alias|host|host_group"
             },
             "maxItems": 64,
             "title": "Source",

@@ -187,12 +187,12 @@ type FilterRule struct {
 	SourceZone      Ref[Zone]     `json:"source_zone,omitzero" yaml:"source_zone,omitempty" validate:"-" ui:"label=Source zone,widget=ref-picker,ref=zone,role=matches_from,group=Match,order=40"`
 	DestinationZone Ref[Zone]     `json:"destination_zone,omitzero" yaml:"destination_zone,omitempty" validate:"-" ui:"label=Destination zone,widget=ref-picker,ref=zone,role=matches_to,group=Match,order=50"`
 	Protocol        string        `json:"protocol" yaml:"protocol" validate:"required,oneof=any tcp udp icmp icmpv6" ui:"label=Protocol,widget=select,group=Match,order=60"`
-	Source          []Ref[Alias]  `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias,role=matches_from,group=Match,order=70"`
+	Source          []ObjRef      `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias|host|host_group,role=matches_from,group=Match,order=70"`
 	SourceNets      []string      `json:"source_nets,omitempty" yaml:"source_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Source networks,widget=list,group=Match,order=71"`
-	Destination     []Ref[Alias]  `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias,role=matches_to,group=Match,order=80"`
+	Destination     []ObjRef      `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias|host|host_group,role=matches_to,group=Match,order=80"`
 	DestinationNets []string      `json:"destination_nets,omitempty" yaml:"destination_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Destination networks,widget=list,group=Match,order=81"`
 	Ports           []string      `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64,dive,portrange" ui:"label=Destination ports,widget=list,group=Match,order=90"`
-	PortAliases     []Ref[Alias]  `json:"port_aliases,omitempty" yaml:"port_aliases,omitempty" validate:"max=16" ui:"label=Port aliases,widget=ref-picker,ref=alias,role=matches_ports,group=Match,order=91"`
+	PortAliases     []ObjRef      `json:"port_aliases,omitempty" yaml:"port_aliases,omitempty" validate:"max=16" ui:"label=Services,widget=ref-picker,ref=service|service_group|alias,role=matches_ports,group=Match,order=91"`
 	States          []string      `json:"states,omitempty" yaml:"states,omitempty" validate:"max=4,dive,oneof=new established related invalid" ui:"label=Connection states,widget=multi-select,group=Match,order=100"`
 	Tunnel          Ref[WGTunnel] `json:"tunnel,omitzero" yaml:"tunnel,omitempty" validate:"-" ui:"label=Only via tunnel,widget=ref-picker,ref=wg_tunnel,role=through,group=Match,order=110"`
 	Log             bool          `json:"log,omitempty" yaml:"log,omitempty" validate:"-" ui:"label=Log matches,group=Options,order=120"`

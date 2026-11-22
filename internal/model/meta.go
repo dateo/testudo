@@ -131,6 +131,15 @@ func (r *ObjRef) UnmarshalYAML(unmarshal func(any) error) error {
 	return unmarshal(&r.ID)
 }
 
+// AliasObjs turns alias references into references of several kinds.
+func AliasObjs(refs []Ref[Alias]) []ObjRef {
+	out := make([]ObjRef, 0, len(refs))
+	for _, r := range refs {
+		out = append(out, ObjRef{ID: r.ID})
+	}
+	return out
+}
+
 // ObjIDs lists the IDs of references.
 func ObjIDs(refs []ObjRef) []string {
 	out := make([]string, 0, len(refs))

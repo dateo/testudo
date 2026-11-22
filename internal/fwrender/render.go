@@ -126,7 +126,12 @@ type renderer struct {
 
 	zones   map[string]*model.Zone
 	aliases map[string]*model.Alias
-	zoneIfs map[string][]string // zone id -> device names
+	// Hosts, services and their groups, by ID (objects.go).
+	hosts         map[string]*model.Host
+	hostGroups    map[string]*model.HostGroup
+	services      map[string]*model.Service
+	serviceGroups map[string]*model.ServiceGroup
+	zoneIfs       map[string][]string // zone id -> device names
 
 	// The SYN proxy's lines: by chain, and before connection tracking.
 	proxy map[string][]string
@@ -207,6 +212,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	for _, a := range effective[*model.Alias](r, model.KindAlias) {
 		r.aliases[a.ID] = a
 	}
+	r.loadObjects()
 	for _, i := range effective[*model.Interface](r, model.KindInterface) {
 		if i.Enabled && i.Zone.ID != "" {
 			r.zoneIfs[i.Zone.ID] = append(r.zoneIfs[i.Zone.ID], i.Device)
@@ -777,6 +783,7 @@ func (r *renderer) sets() map[string][]string {
 		r.set(n6, "ipv6_addr", true, nil, false)
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
+	r.hostSetsDecl(dyn)
 	return dyn
 }
 
@@ -813,7 +820,7 @@ func (r *renderer) portal(p *model.CaptivePortal) (input, forward, pre []string)
 	}
 	n4, n6 := ident("pt4", &p.Meta), ident("pt6", &p.Meta)
 	tag := quote("captive_portal:" + p.ID)
-	g4, g6, _ := r.addrTerms("daddr", p.Garden, nil)
+	g4, g6, _ := r.addrTerms("daddr", model.IDs(p.Garden), nil)
 	for _, z := range p.Zones {
 		zm := r.zoneMatch("iifname", z)
 		if zm == "" {
@@ -862,7 +869,7 @@ func Elements(f Fragments, names []string, flush bool) string {
 // for one side of a rule. Static aliases and literal networks merge into one
 // anonymous set; each dynamic alias stays a reference to its named set. A
 // nil slice for a family means the rule cannot match that family.
-func (r *renderer) addrTerms(dir string, refs []model.Ref[model.Alias], nets []string) (t4, t6 []string, constrained bool) {
+func (r *renderer) addrTerms(dir string, refs []string, nets []string) (t4, t6 []string, constrained bool) {
 	var s4, s6 []string
 	for _, n := range nets {
 		if isV6(n) {
@@ -871,18 +878,15 @@ func (r *renderer) addrTerms(dir string, refs []model.Ref[model.Alias], nets []s
 			s4 = append(s4, n)
 		}
 	}
-	for _, ref := range refs {
-		a := r.aliases[ref.ID]
-		if a == nil {
-			continue // not in effect on this node
-		}
-		if dynamic(a) {
-			t4 = append(t4, fmt.Sprintf("ip %s @%s", dir, ident("a4", &a.Meta)))
-			t6 = append(t6, fmt.Sprintf("ip6 %s @%s", dir, ident("a6", &a.Meta)))
-			continue
-		}
-		a4, a6, _ := r.aliasContent(a, map[string]bool{})
+	for _, id := range refs {
+		// An alias, a host or a host group; one not in effect on this node
+		// adds nothing.
+		a4, a6, named := r.addrOf(id, map[string]bool{})
 		s4, s6 = append(s4, a4...), append(s6, a6...)
+		for _, n := range named {
+			t4 = append(t4, fmt.Sprintf("ip %s @%s", dir, n[0]))
+			t6 = append(t6, fmt.Sprintf("ip6 %s @%s", dir, n[1]))
+		}
 	}
 	constrained = len(refs) > 0 || len(nets) > 0
 	if s4 = uniq(s4); len(s4) > 0 {
@@ -940,18 +944,27 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 	head := append(append([]string(nil), in...), out...)
 	ports := append([]string(nil), fr.Ports...)
 	for _, pa := range fr.PortAliases {
-		_, _, p := r.aliasContent(r.aliases[pa.ID], map[string]bool{})
-		ports = append(ports, p...)
+		if a := r.aliases[pa.ID]; a != nil {
+			_, _, p := r.aliasContent(a, map[string]bool{})
+			ports = append(ports, p...)
+		}
 	}
 	ports = uniq(ports)
 
+	// The protocol alternatives: the rule's own protocol and ports, and
+	// one per protocol of its services (objects.go).
+	alts := r.serviceAlts(fr.PortAliases)
+	if len(alts) == 0 || len(ports) > 0 {
+		var own []string
+		if p := protoMatch(fr.Protocol, len(ports) > 0); p != "" {
+			own = append(own, p)
+		}
+		if len(ports) > 0 {
+			own = append(own, "th dport { "+strings.Join(ports, ", ")+" }")
+		}
+		alts = append([]alt{{match: strings.Join(own, " ")}}, alts...)
+	}
 	var tail []string
-	if p := protoMatch(fr.Protocol, len(ports) > 0); p != "" {
-		tail = append(tail, p)
-	}
-	if len(ports) > 0 {
-		tail = append(tail, "th dport { "+strings.Join(ports, ", ")+" }")
-	}
 	if len(fr.States) > 0 {
 		tail = append(tail, "ct state { "+strings.Join(fr.States, ", ")+" }")
 	}
@@ -966,39 +979,60 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 	}
 	tail = append(tail, "counter", fr.Action, "comment "+quote(fr.ID))
 
-	s4, s6, sc := r.addrTerms("saddr", fr.Source, fr.SourceNets)
-	d4, d6, dc := r.addrTerms("daddr", fr.Destination, fr.DestinationNets)
+	s4, s6, sc := r.addrTerms("saddr", model.ObjIDs(fr.Source), fr.SourceNets)
+	d4, d6, dc := r.addrTerms("daddr", model.ObjIDs(fr.Destination), fr.DestinationNets)
 	if fr.SynProxy {
 		r.synProxy(fr, chain, in, head, ports, [2][]string{s4, s6}, sc, [2][]string{d4, d6}, dc)
 	}
-	emit := func(addr ...string) {
-		parts := append(append(append([]string(nil), head...), addr...), tail...)
-		fmt.Fprintf(&r.b, "\t\t%s\n", strings.Join(parts, " "))
+	for _, a := range alts {
+		r.ruleLines(head, a, tail, [2][]string{s4, s6}, sc, [2][]string{d4, d6}, dc)
 	}
-	if !sc && !dc {
+}
+
+// ruleLines writes one protocol alternative of a rule: a line per family
+// and per source and destination term. A service bound to hosts adds its
+// hosts as destinations.
+func (r *renderer) ruleLines(head []string, a alt, tail []string, src [2][]string, sc bool, dst [2][]string, dc bool) {
+	emit := func(addr ...string) {
+		parts := append(append([]string(nil), head...), addr...)
+		if a.match != "" {
+			parts = append(parts, a.match)
+		}
+		fmt.Fprintf(&r.b, "\t\t%s\n", strings.Join(append(parts, tail...), " "))
+	}
+	var b4, b6 []string
+	if a.bound {
+		b4, b6 = boundTerms(a)
+	}
+	if !sc && !dc && !a.bound {
 		emit()
 		return
 	}
-	for _, fam := range []struct{ src, dst []string }{{s4, d4}, {s6, d6}} {
-		src, dst := fam.src, fam.dst
-		if (sc && len(src) == 0) || (dc && len(dst) == 0) {
-			continue // the rule has no address of this family on a constrained side
+	for fam, bound := range [2][]string{b4, b6} {
+		srcs, dsts := src[fam], dst[fam]
+		if (sc && len(srcs) == 0) || (dc && len(dsts) == 0) || (a.bound && len(bound) == 0) {
+			continue // no address of this family on a constrained side
 		}
 		if !sc {
-			src = []string{""}
+			srcs = []string{""}
 		}
 		if !dc {
-			dst = []string{""}
+			dsts = []string{""}
 		}
-		for _, s := range src {
-			for _, d := range dst {
-				var addr []string
-				for _, t := range []string{s, d} {
-					if t != "" {
-						addr = append(addr, t)
+		if !a.bound {
+			bound = []string{""}
+		}
+		for _, s := range srcs {
+			for _, d := range dsts {
+				for _, bt := range bound {
+					var addr []string
+					for _, t := range []string{s, d, bt} {
+						if t != "" {
+							addr = append(addr, t)
+						}
 					}
+					emit(addr...)
 				}
-				emit(addr...)
 			}
 		}
 	}

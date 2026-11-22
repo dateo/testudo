@@ -86,7 +86,7 @@ func runChecks(s *State) []Problem {
 				add(r, fmt.Sprintf("port_aliases[%d]", i), "alias %q is of type %s, not port", al.Name, al.Type)
 			}
 		}
-		for field, list := range map[string][]model.Ref[model.Alias]{"source": r.Source, "destination": r.Destination} {
+		for field, list := range map[string][]model.ObjRef{"source": r.Source, "destination": r.Destination} {
 			for i, a := range list {
 				if al, ok := s.peek(model.KindAlias, a.ID).(*model.Alias); ok && al.Type == "port" {
 					add(r, fmt.Sprintf("%s[%d]", field, i), "alias %q is a port alias and cannot match addresses", al.Name)

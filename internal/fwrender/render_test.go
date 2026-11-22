@@ -97,15 +97,15 @@ func full(t *testing.T) *fixture {
 			AllowLoopback: true, AllowICMP: true, AllowTCPPorts: []string{"443"}, AllowUDPPorts: []string{"51820"},
 			SynFloodGuard: true, LogDrops: true, TCPEstablished: "2h", UDPTimeout: "90s"},
 		&model.FilterRule{Meta: meta(50, "block-listed"), Sequence: 10, Enabled: true, Action: "drop", Direction: "forward",
-			Protocol: "any", Source: []model.Ref[model.Alias]{alias(33)}, Log: true},
+			Protocol: "any", Source: []model.ObjRef{model.ObjRef{ID: alias(33).ID}}, Log: true},
 		&model.FilterRule{Meta: meta(51, "lan-to-web"), Sequence: 20, Enabled: true, Action: "accept", Direction: "forward",
 			Protocol: "tcp", SourceZone: zone(lan), DestinationZone: zone(wan),
-			Destination: []model.Ref[model.Alias]{alias(30)}, PortAliases: []model.Ref[model.Alias]{alias(32)}, States: []string{"new"}},
+			Destination: []model.ObjRef{model.ObjRef{ID: alias(30).ID}}, PortAliases: []model.ObjRef{model.ObjRef{ID: alias(32).ID}}, States: []string{"new"}},
 		&model.FilterRule{Meta: meta(52, "vpn-dns"), Sequence: 30, Enabled: true, Action: "accept", Direction: "forward",
 			Protocol: "any", SourceZone: zone(vpn), SourceNets: []string{"10.8.0.0/24"}, DestinationNets: []string{"10.0.0.53"},
 			Ports: []string{"53"}, RateLimit: "100/second"},
 		&model.FilterRule{Meta: meta(53, "mixed-families"), Sequence: 40, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "tcp", Source: []model.Ref[model.Alias]{alias(34)}, Destination: []model.Ref[model.Alias]{alias(31)}, Ports: []string{"22"}},
+			Protocol: "tcp", Source: []model.ObjRef{model.ObjRef{ID: alias(34).ID}}, Destination: []model.ObjRef{model.ObjRef{ID: alias(31).ID}}, Ports: []string{"22"}},
 		&model.FilterRule{Meta: meta(54, "mgmt-from-lan"), Sequence: 50, Enabled: true, Action: "accept", Direction: "in",
 			Protocol: "tcp", SourceZone: zone(lan), Ports: []string{"9090"}, Mark: 0x10},
 		&model.FilterRule{Meta: meta(55, "no-smtp-out"), Sequence: 60, Enabled: true, Action: "reject", Direction: "out",
@@ -200,7 +200,7 @@ func TestPolicyScopeAndOverrides(t *testing.T) {
 	a.Overrides = []model.Override{{Scope: model.NodeScope(id(node2)), Values: map[string]any{"entries": []any{"198.51.100.53"}}}}
 	f.add(global, nodePol, a,
 		&model.FilterRule{Meta: meta(50, "to-dns"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "udp",
-			Destination: []model.Ref[model.Alias]{alias(35)}, Ports: []string{"53"}})
+			Destination: []model.ObjRef{model.ObjRef{ID: alias(35).ID}}, Ports: []string{"53"}})
 
 	fw1 := f.render(opts())
 	if !strings.Contains(fw1, "hook forward priority filter; policy drop;") || !strings.Contains(fw1, "ip daddr { 192.0.2.53 }") {
@@ -417,7 +417,7 @@ func TestIdentityAlias(t *testing.T) {
 		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
 		&model.Alias{Meta: meta(37, "admins"), Type: "identity", Entries: []string{"alice", "group:ops"}},
 		&model.FilterRule{Meta: meta(57, "admins-to-wan"), Sequence: 10, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "tcp", Source: []model.Ref[model.Alias]{alias(37)}, Ports: []string{"22"}},
+			Protocol: "tcp", Source: []model.ObjRef{model.ObjRef{ID: alias(37).ID}}, Ports: []string{"22"}},
 	)
 	o := opts()
 	o.Elements = map[string][]string{id(37): {"10.0.0.5", "2001:db8::5"}}
@@ -451,7 +451,7 @@ func TestIntelAlias(t *testing.T) {
 		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
 		&model.Alias{Meta: meta(38, "bad-guys"), Type: "intel", Entries: []string{"category:c2", "country:KP"}},
 		&model.FilterRule{Meta: meta(58, "drop-bad"), Sequence: 5, Enabled: true, Action: "drop", Direction: "forward",
-			Protocol: "any", Destination: []model.Ref[model.Alias]{alias(38)}},
+			Protocol: "any", Destination: []model.ObjRef{{ID: alias(38).ID}}},
 	)
 	o := opts()
 	o.Elements = map[string][]string{id(38): {"175.45.176.0/22", "192.0.2.66"}}
@@ -617,4 +617,58 @@ func TestNATRuleOnAnInterface(t *testing.T) {
 	if !strings.Contains(out, `oifname @z_wan_000000 oifname "wan0" ip saddr { 10.9.0.0/24 } counter masquerade`) {
 		t.Errorf("the masquerade does not match wan0:\n%s", out)
 	}
+}
+
+// TestHostsAndServicesInRules: a rule over hosts and services renders a
+// line per protocol of its services, a host with a DNS name is a named set
+// filled at run time, and a service bound to hosts adds them as the
+// destination.
+func TestHostsAndServicesInRules(t *testing.T) {
+	frags, err := objectsFixture(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := Assemble(frags, nil)
+	rule := id(126)
+	for _, want := range []string{
+		`ip daddr { 10.0.0.10, 10.0.0.20-10.0.0.21 } tcp dport { 445, 53 } counter accept comment "` + rule + `"`,
+		`ip daddr { 10.0.0.10, 10.0.0.20-10.0.0.21 } udp dport { 53 } counter accept comment "` + rule + `"`,
+		`ip daddr @h4_mirror_000000 tcp dport { 445, 53 }`,
+		`ip6 daddr @h6_mirror_000000 udp dport { 53 }`,
+		`ip daddr { 10.0.0.10, 10.0.0.20-10.0.0.21 } tcp dport { 8443 } counter accept comment "` + id(127) + `"`,
+		"set h4_mirror_000000",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q:\n%s", want, out)
+		}
+	}
+	if d := frags.Dynamic["h4_mirror_000000"]; len(d) != 1 || d[0] != "198.51.100.7" {
+		t.Errorf("the name's addresses: %v", frags.Dynamic)
+	}
+	// The bound service has no IPv6 address: no IPv6 line.
+	if strings.Contains(out, `ip6 daddr { } tcp dport { 8443 }`) || strings.Count(out, `"`+id(127)+`"`) != 1 {
+		t.Errorf("the bound service's lines:\n%s", out)
+	}
+}
+
+// objectsFixture is the golden site with hosts, services and their groups
+// in two rules, and the addresses its DNS-named host resolves to.
+func objectsFixture(t *testing.T) (Fragments, error) {
+	f := full(t)
+	g := func(n int, name string) model.Meta { return meta(n, name) }
+	f.add(
+		&model.Host{Meta: g(120, "nas"), Addresses: []string{"10.0.0.10", "10.0.0.20-10.0.0.21"}},
+		&model.Host{Meta: g(121, "mirror"), FQDNs: []string{"mirror.example.org"}},
+		&model.HostGroup{Meta: g(122, "servers"), Members: []model.ObjRef{{ID: id(120)}, {ID: id(121)}}},
+		&model.Service{Meta: g(123, "smb"), Protocol: "tcp", Ports: []string{"445"}},
+		&model.Service{Meta: g(124, "web-on-nas"), Protocol: "tcp", Ports: []string{"8443"}, Hosts: []model.ObjRef{{ID: id(120)}}},
+		&model.ServiceGroup{Meta: g(125, "files"), Members: []model.ObjRef{{ID: id(123)}}, Catalog: []string{"DNS"}},
+		&model.FilterRule{Meta: g(126, "to-servers"), Enabled: true, Sequence: 90, Action: "accept", Direction: "forward", Protocol: "any",
+			Destination: []model.ObjRef{{ID: id(122)}}, PortAliases: []model.ObjRef{{ID: id(125)}}},
+		&model.FilterRule{Meta: g(127, "web-on-nas"), Enabled: true, Sequence: 91, Action: "accept", Direction: "forward", Protocol: "any",
+			PortAliases: []model.ObjRef{{ID: id(124)}}},
+	)
+	opt := opts()
+	opt.Elements = map[string][]string{id(121): {"198.51.100.7", "2001:db8::7"}}
+	return Build(f.store.Current(), opt)
 }

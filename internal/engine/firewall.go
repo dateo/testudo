@@ -198,11 +198,16 @@ func (e *Engine) FirewallView() FirewallView {
 		}
 		return ""
 	}
-	alias := func(refs []model.Ref[model.Alias], nets []string) string {
+	// The names of what a rule references: aliases, hosts, services and
+	// their groups.
+	alias := func(refs []model.ObjRef, nets []string) string {
 		var out []string
 		for _, r := range refs {
-			if o, ok := st.Get(model.KindAlias, r.ID); ok {
-				out = append(out, o.GetMeta().Name)
+			for _, k := range []model.Kind{model.KindAlias, model.KindHost, model.KindHostGroup, model.KindService, model.KindServiceGroup} {
+				if o, ok := st.Get(k, r.ID); ok {
+					out = append(out, o.GetMeta().Name)
+					break
+				}
 			}
 		}
 		return strings.Join(append(out, nets...), ",")

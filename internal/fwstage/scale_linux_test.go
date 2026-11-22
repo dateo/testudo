@@ -62,7 +62,7 @@ func TestScaleOnARealKernel(t *testing.T) {
 			DestinationNets: []string{fmt.Sprintf("10.%d.%d.0/24", i/256, i%256)}, Ports: []string{fmt.Sprint(1024 + i)}})
 	}
 	objs = append(objs, &model.FilterRule{Meta: meta(199999, "drop-feed"), Sequence: 0, Enabled: true, Action: "drop", Direction: "forward",
-		Protocol: "any", Destination: []model.Ref[model.Alias]{alias(38)}})
+		Protocol: "any", Destination: []model.ObjRef{model.ObjRef{ID: alias(38).ID}}})
 	start := time.Now()
 	for _, e := range objs {
 		if _, err := store.Create(context.Background(), "test", e); err != nil {

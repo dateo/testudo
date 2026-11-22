@@ -29,7 +29,7 @@ func TestMatrixAgreesWithTheLookup(t *testing.T) {
 		&model.FilterRule{Meta: m(10, "lan-out"), Enabled: true, Sequence: 10, Action: "accept", Direction: "forward", Protocol: "any", SourceZone: zr(1), DestinationZone: zr(2)},
 		&model.FilterRule{Meta: m(11, "guest-web"), Enabled: true, Sequence: 20, Action: "accept", Direction: "forward", Protocol: "tcp", SourceZone: zr(3), DestinationZone: zr(2), Ports: []string{"443"}},
 		&model.FilterRule{Meta: m(12, "guest-nas"), Enabled: true, Sequence: 30, Action: "drop", Direction: "forward", Protocol: "any", SourceZone: zr(3), DestinationZone: zr(1),
-			Destination: []model.Ref[model.Alias]{{ID: id(5)}}},
+			Destination: []model.ObjRef{{ID: id(5)}}},
 		&model.FilterRule{Meta: m(13, "guest-lan"), Enabled: true, Sequence: 40, Action: "accept", Direction: "forward", Protocol: "any", SourceZone: zr(3), DestinationZone: zr(1)},
 		&model.FilterRule{Meta: m(14, "ssh"), Enabled: true, Sequence: 50, Action: "accept", Direction: "in", Protocol: "tcp", SourceZone: zr(1), Ports: []string{"22"}},
 	} {

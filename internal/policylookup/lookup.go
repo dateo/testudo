@@ -149,6 +149,7 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 	for _, a := range effective[*model.Alias](s, model.KindAlias) {
 		aliases[a.ID] = a
 	}
+	objs := loadObjects(s, aliases)
 	// A destination NAT the connection meets first.
 	nats := effective[*model.NATRule](s, model.KindNATRule)
 	sort.SliceStable(nats, func(i, j int) bool { return nats[i].Sequence < nats[j].Sequence })
@@ -241,6 +242,23 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		case !protoOK(r.Protocol, q.Proto):
 			match = false
 		}
+		svcs := objs.svcs(r.PortAliases)
+		if match && len(svcs) > 0 {
+			// The rule's services: the connection is one of them.
+			names := make([]string, 0, len(svcs))
+			for _, v := range svcs {
+				names = append(names, v.Name)
+			}
+			switch ok, cond := objs.svcMatch(svcs, q); {
+			case q.ZoneOnly:
+				ifs = append(ifs, "the service is "+strings.Join(names, " or "))
+			case ok:
+			case cond != "":
+				ifs = append(ifs, cond)
+			default:
+				match = false
+			}
+		}
 		if match {
 			ports := append([]string(nil), r.Ports...)
 			for _, pa := range r.PortAliases {
@@ -258,7 +276,7 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			}
 		}
 		for _, side := range []struct {
-			refs []model.Ref[model.Alias]
+			refs []model.ObjRef
 			nets []string
 			addr netip.Addr
 			name string
@@ -269,14 +287,12 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			if q.ZoneOnly {
 				names := append([]string(nil), side.nets...)
 				for _, ref := range side.refs {
-					if a := aliases[ref.ID]; a != nil {
-						names = append(names, a.Name)
-					}
+					names = append(names, objs.name(ref.ID))
 				}
 				ifs = append(ifs, fmt.Sprintf("the %s is in %s", side.name, strings.Join(names, " or ")))
 				continue
 			}
-			in, dynamic := addrIn(aliases, side.refs, side.nets, side.addr)
+			in, dynamic := objs.addrIn(model.ObjIDs(side.refs), side.nets, side.addr)
 			switch {
 			case in:
 			case len(dynamic) > 0:

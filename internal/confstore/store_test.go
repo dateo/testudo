@@ -96,7 +96,7 @@ func TestRenameKeepsReferencesAndDeleteIsBlocked(t *testing.T) {
 	s := open(t)
 	a := mustCreate(t, s, "alice", alias("web", "192.0.2.1"))
 	rule := mustCreate(t, s, "alice", &model.FilterRule{Meta: model.Meta{Name: "allow-web"}, Enabled: true,
-		Action: "accept", Direction: "forward", Protocol: "tcp", Destination: []model.Ref[model.Alias]{{ID: a.ID}}})
+		Action: "accept", Direction: "forward", Protocol: "tcp", Destination: []model.ObjRef{{ID: a.ID}}})
 
 	a.Name = "web-servers"
 	if _, err := s.Update(ctx, "alice", a, a.Version); err != nil {

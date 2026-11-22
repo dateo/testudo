@@ -247,7 +247,7 @@ func TestCustomRules(t *testing.T) {
 func TestRefWireFormatAndRoundTrip(t *testing.T) {
 	r := &FilterRule{Meta: Meta{ID: idA, Name: "allow-web", Scope: ScopeGlobal}, Action: "accept",
 		Direction: "forward", Protocol: "tcp", SourceZone: Ref[Zone]{ID: idB},
-		Source: []Ref[Alias]{{ID: idC}}, Ports: []string{"443"}}
+		Source: []ObjRef{{ID: idC}}, Ports: []string{"443"}}
 
 	js, err := json.Marshal(r)
 	if err != nil {
@@ -285,12 +285,12 @@ func TestRefWireFormatAndRoundTrip(t *testing.T) {
 
 func TestRefs(t *testing.T) {
 	r := &FilterRule{Meta: Meta{ID: idA, Name: "r", Scope: SiteScope(idB)},
-		SourceZone: Ref[Zone]{ID: idC}, Source: []Ref[Alias]{{ID: idA}, {ID: idB}}}
+		SourceZone: Ref[Zone]{ID: idC}, Source: []ObjRef{{ID: idA}, {ID: idB}}}
 	got := Refs(r)
 	want := []RefUse{
 		{Field: "source_zone", Target: KindZone, ID: idC, Role: "matches_from"},
-		{Field: "source[0]", Target: KindAlias, ID: idA, Role: "matches_from"},
-		{Field: "source[1]", Target: KindAlias, ID: idB, Role: "matches_from"},
+		{Field: "source[0]", ID: idA, Role: "matches_from", Kinds: []Kind{KindAlias, KindHost, KindHostGroup}},
+		{Field: "source[1]", ID: idB, Role: "matches_from", Kinds: []Kind{KindAlias, KindHost, KindHostGroup}},
 		{Field: "scope", Target: KindSite, ID: idB, Role: "scoped_to"},
 	}
 	if !reflect.DeepEqual(got, want) {

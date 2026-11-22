@@ -42,3 +42,29 @@ func TestGoldenRulesetLoadsIntoAKernel(t *testing.T) {
 		t.Logf("%s", out)
 	}
 }
+
+// TestObjectsLoadIntoAKernel: rules over hosts (ranges, a DNS-named host's
+// set), host groups and services load.
+func TestObjectsLoadIntoAKernel(t *testing.T) {
+	if testnet.Isolate(t) {
+		return
+	}
+	if _, err := exec.LookPath("nft"); err != nil {
+		t.Skip("nft is not installed")
+	}
+	frags, err := objectsFixture(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "objects.nft")
+	if err := os.WriteFile(path, []byte(Assemble(frags, nil)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("nft", "-f", path).CombinedOutput(); err != nil {
+		t.Fatalf("nft -f: %v\n%s", err, out)
+	}
+	out, _ := exec.Command("nft", "list", "set", "inet", "testudo", "h4_mirror_000000").CombinedOutput()
+	if !strings.Contains(string(out), "198.51.100.7") {
+		t.Errorf("the name's set:\n%s", out)
+	}
+}
