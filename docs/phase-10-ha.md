@@ -89,7 +89,11 @@ recorded as a non-voter and demoted first (so the quorum for the step is
 counted among the live voters), then the partner is recorded as a voter
 and promoted. The engine writes a `cluster_voter_failover` audit row and
 sets the site's `voter` in the model. A returning node keeps its non-voter
-record and catches up. Nothing changes without quorum.
+record and catches up. Nothing changes without quorum: a cluster that
+is one pair alone has one voter, and while that voter is down its
+partner carries the traffic but the model takes no change (found in the
+scan lab's pair, where the runbook had promised the move without that
+condition).
 
 ## Monitoring
 

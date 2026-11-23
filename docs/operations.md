@@ -121,9 +121,19 @@ addresses. Test a failover in a maintenance window: stop the active node
 (`systemctl stop testudo`) and watch the addresses move; connections
 continue.
 
-If the pair's voter is unreachable for 30 seconds, the cluster gives the
-site's vote to the partner and the audit log says
+If the pair's voter is unreachable for 30 seconds and the voters that
+are left are still a majority (the other sites' voters, or a witness),
+the cluster gives the site's vote to the partner and the audit log says
 `cluster_voter_failover`. The old voter comes back as a non-voter.
+
+A cluster that is one pair and nothing else has one voter. When that
+node fails, the partner takes the traffic over all the same: the
+virtual addresses, the connections and the leases move. What it cannot
+do alone is decide: the model takes no change (the API answers 503)
+until the voter is back, and the partner's vote cannot be granted by a
+cluster that has no majority left. For changes during a failure, add a
+third node as a witness voter; if the voter is lost for good, make the
+partner a cluster of one with `testudo cluster recover --unsafe`.
 
 ## Interfaces
 
