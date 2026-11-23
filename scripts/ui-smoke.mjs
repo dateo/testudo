@@ -51,17 +51,35 @@ const web = await api('/hosts', { name: 'smoke-web', addresses: ['10.9.0.10'] })
 await api('/filter-rules', { name: 'smoke-to-web', enabled: true, action: 'accept', direction: 'forward', protocol: 'tcp', ports: ['443'],
   destination_zone: lan.id, destination: [web.id] });
 
+// Old addresses keep working: each lands on the view that took its place,
+// with its sidebar entry marked and the query kept.
+for (const [from, to, entry] of [
+  ['#/live/nat', '#/live/sessions', 'Sessions'], ['#/live/connections', '#/live/sessions', 'Sessions'],
+  ['#/live/firewall?q=src%3A10.0.0.1', '#/live/logs?q=src%3A10.0.0.1', 'Logs'], ['#/live/routes', '#/live/kroutes', 'Routing'],
+  ['#/live/talkers', '#/live/talkers', 'Traffic'], ['#/live/alerts', '#/live/alerts', 'Logs'], ['#/live/probes', '#/live/probes', 'Diagnostics'],
+  ['#/live/wireguard', '#/wg-tunnels', 'VPN'], ['#/credentials', '#/credentials', 'Certificates & credentials'],
+  ['#/aliases', '#/aliases', 'Dynamic lists'], ['#/roles', '#/roles', 'Administrators'], ['#/oidc-providers', '#/oidc-providers', 'Authentication sources'],
+]) {
+  await page.evaluate(h => { location.hash = h; }, from);
+  await page.waitForTimeout(700);
+  const got = await page.evaluate(() => [location.hash, document.querySelector('.sidebar-nav .tab.active')?.textContent.trim()]);
+  check((to.includes('?') ? got[0] === to : got[0].split('?')[0] === to) && got[1] === entry, `old address ${from} lands on ${to} under ${entry} ${JSON.stringify(got)}`);
+}
+await page.evaluate(() => { location.hash = '#/live/dashboard'; });
+await page.waitForTimeout(500);
+
 for (const theme of ['light', 'dark']) {
   await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
   // Navigation by task.
   const groups = await page.$$eval('.nav-group-label', g => g.map(x => x.textContent));
-  check(groups.join('|') === 'Monitor|Policy|Objects|Network|Identity|System', `${theme}: six groups of navigation, Monitor first`);
+  check(groups.join('|') === 'Policy|Objects|Logs & monitoring|Network|Inventory|Users & authentication|System',
+    `${theme}: the Dashboard, then seven groups of navigation, Policy first`);
   // One place per thing: no tab mirrors its section as "Running state", and
   // no two pages or tabs carry the same name.
   // (A section's first tab may carry the section's own name.)
   const names = await page.evaluate(() => [
     ...[...document.querySelectorAll('.sidebar-nav .tab')].map(b => [b.dataset.tab, b.textContent.trim()]),
-    ...[...document.querySelectorAll('.pane .cfg-bar button')].map(b => [b.closest('.pane').dataset.pane, b.textContent.trim()])]);
+    ...[...document.querySelectorAll('.cfg-bar[data-section] button')].map(b => [b.closest('.cfg-bar').dataset.section, b.textContent.trim()])]);
   const where = {};
   for (const [section, name] of names) (where[name] ||= new Set()).add(section);
   const twice = Object.entries(where).filter(([, w]) => w.size > 1).map(([n]) => n);
