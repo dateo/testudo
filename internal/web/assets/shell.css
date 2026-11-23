@@ -431,3 +431,32 @@ button.fb-done { box-shadow: inset 0 -2px 0 var(--accent); }
   .ctx-activity.act-running::after { animation: none; border-right-color: var(--accent); }
   .act-bar-any span { animation: none; width: 100%; opacity: .5; }
 }
+
+/* Diagnose connectivity (diagnose.js): the question, then the steps in
+   the order the connection meets them; the colour of the rule says how
+   each one treats it. */
+.diag-form { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; margin: var(--sp-3) 0; }
+.diag-form label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--fg-dim); }
+.diag-form input, .diag-form select { height: var(--ctl-h); min-width: 9em; }
+.diag-form input[name="port"] { width: 7em; min-width: 0; }
+.diag-verdict { padding: var(--sp-2) var(--sp-3); border-left: 4px solid var(--accent); background: var(--bg-sunken); margin: var(--sp-3) 0; }
+.diag-verdict.diag-block { border-left-color: var(--accent-red); }
+.diag-steps { list-style: none; margin: 0; padding: 0; counter-reset: diag; max-width: 90ch; }
+.diag-step { position: relative; padding: var(--sp-2) 0 var(--sp-2) calc(var(--sp-4) + 12px); border-left: 3px solid var(--border-strong);
+  margin-left: 10px; counter-increment: diag; }
+.diag-step::before { content: counter(diag); position: absolute; left: -12px; top: var(--sp-2); width: 20px; height: 20px; border-radius: 50%;
+  background: var(--bg-elevated); border: 2px solid var(--border-strong); font: 600 11px/16px var(--font-ui); text-align: center; color: var(--fg-dim); }
+.diag-pass { border-left-color: var(--accent); }
+.diag-pass::before { border-color: var(--accent); }
+.diag-block { border-left-color: var(--accent-red); }
+.diag-block::before { border-color: var(--accent-red); color: var(--accent-red); }
+.diag-warn { border-left-color: var(--accent-yellow); }
+.diag-warn::before { border-color: var(--accent-yellow); }
+.diag-unknown { border-left-style: dashed; }
+.diag-top { display: flex; gap: var(--sp-2); align-items: baseline; }
+.diag-title { font: 600 var(--fs-md) var(--font-cond); color: var(--fg); }
+.diag-state { font-size: var(--fs-xs); color: var(--fg-dim); }
+.diag-block .diag-state { color: var(--accent-red); }
+.diag-text { margin: 2px 0; }
+.diag-items { margin: 4px 0; padding-left: 1.2em; font-size: var(--fs-sm); color: var(--fg-dim); }
+.diag-link { font-size: var(--fs-sm); color: var(--accent-blue); }

@@ -149,7 +149,9 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+// FIRST_VIEW is the live view an entry opens on when it is not its own.
+const FIRST_VIEW = { diagnostics: 'diagnose' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
 window.sectionOf = sectionOf;
 const LIVE_VIEWS = {
@@ -157,7 +159,7 @@ const LIVE_VIEWS = {
   logs: { before: [['logs', 'Logs'], ['alerts', 'Alerts']] },
   routes: { after: [['kroutes', 'Kernel table'], ['neighbours', 'Neighbours']] },
   ifaces: { after: [['wifi', 'Wireless']] },
-  diagnostics: { before: [['diagnostics', 'Kernel firewall & NAT'], ['probes', 'Probes'], ['tcpdump', 'Captures']] },
+  diagnostics: { before: [['diagnose', 'Diagnose connectivity'], ['diagnostics', 'Kernel firewall & NAT'], ['probes', 'Probes'], ['tcpdump', 'Captures']] },
   access: { before: [['access', 'Grants']] },
   settings: { after: [['settings', 'This node']] },
 };
@@ -2300,7 +2302,7 @@ async function main() {
       const at = hashParts(), here = at.seg === 'live' ? at.id : paneOf(at.seg);
       const last = window.Nav?.last(pane);
       if (last && sectionOf(here || '') !== pane) { if (location.hash === last) route(); else location.hash = last; return; }
-      if (!seg) return showLive(pane);
+      if (!seg) return showLive(FIRST_VIEW[pane] || pane);
       const cur = hashParts().seg;
       if (cur && cur !== 'live' && paneOf(cur) === pane) return route();
       if (location.hash === '#/' + seg) route(); else location.hash = '#/' + seg;

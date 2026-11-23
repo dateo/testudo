@@ -652,6 +652,23 @@
       </div>
     </section>
 
+    <!-- DIAGNOSE: one connection followed through this node ---------- -->
+    <section data-pane="diagnose" class="pane" role="tabpanel" aria-label="Diagnose connectivity">
+      <div class="card">
+        <h2>Diagnose connectivity</h2>
+        <p class="muted">Follows one connection through this node: the route, the zones, NAT, the rule that decides, inspection, threat lists, logged packets and the connections tracked now. It changes nothing.</p>
+        <form id="diag-form" class="diag-form">
+          <label><span>From</span><input name="src" required placeholder="10.1.0.20" autocomplete="off" spellcheck="false"></label>
+          <label><span>To</span><input name="dst" required placeholder="203.0.113.9" autocomplete="off" spellcheck="false"></label>
+          <label><span>Protocol</span><select name="proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">ICMP</option><option value="any">Any</option></select></label>
+          <label><span>Port</span><input name="port" type="number" min="1" max="65535" placeholder="443"></label>
+          <label><span>Arrives on (optional)</span><input name="iif" placeholder="lan0" autocomplete="off" spellcheck="false"></label>
+          <button type="submit" class="btn btn-go">Diagnose</button>
+        </form>
+        <div id="diag-out" class="diag-out" aria-live="polite"></div>
+      </div>
+    </section>
+
     <!-- DIAGNOSTICS: the raw state of the kernel, read-only ------------ -->
     <section data-pane="diagnostics" class="pane" role="tabpanel" aria-label="Diagnostics">
       <div class="card" id="fw-policy-card">
@@ -788,6 +805,7 @@
   <script src="/static/empty.js" defer></script>
   <script src="/static/activity.js" defer></script>
   <script src="/static/nav.js" defer></script>
+  <script src="/static/diagnose.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/config.js" defer></script>
   <script src="/static/rules.js" defer></script>

@@ -86,7 +86,7 @@ the kernel's raw view is under System → Diagnostics.
 | | Cluster & HA | `site`, `cluster_node`, `ha_pair`, `fence_device`, `rollout_policy` |
 | | Certificates & credentials | `certificate`, `credential` |
 | | Integrations | all integrations, `log_export` (connected, sent), `snmp_agent`, `snmp_user` |
-| | Diagnostics | Kernel firewall & NAT (every kernel rule with its counter, NAT as loaded, other programs' tables), Probes, Captures |
+| | Diagnostics | Diagnose connectivity (one connection followed through the node: route, zones, NAT, the deciding rule, inspection, threat lists, logged packets, tracked connections; `POST /api/v1/diagnose`, and "Diagnose this connection" on flow, session and log rows), Kernel firewall & NAT (every kernel rule with its counter, NAT as loaded, other programs' tables), Probes, Captures |
 | | Settings | `node_settings`, This node (the switch for kernel writes), my account |
 
 A tab of an entry has its own address (`#/<plural>` for a kind,

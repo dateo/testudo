@@ -1048,6 +1048,7 @@
     name: 'block-' + addr.replace(/[^\w]+/g, '-'), source_nets: [addr + (addr.includes(':') ? '/128' : '/32')] });
   // connActions are the actions of a row that is a connection.
   const connActions = c => [
+    { label: 'Diagnose this connection', run: () => window.diagnoseConn(c) },
     { label: 'Capture this connection', run: () => captureConn(c) },
     ...[c.src, c.dst].filter(Boolean).flatMap(h => [
       { label: `Save ${h} as a host…`, run: () => addToAlias(h) },
