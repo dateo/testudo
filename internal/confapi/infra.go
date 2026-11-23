@@ -23,6 +23,8 @@ var (
 	ErrInfraBusy     = errors.New("an infrastructure poll runs already")
 	ErrInfraNone     = errors.New("no infrastructure discovery is enabled for this node")
 	ErrNoInfraDevice = errors.New("no such device")
+	// ErrInfraNotReady wraps why a discovery cannot poll yet.
+	ErrInfraNotReady = errors.New("not ready")
 )
 
 func (s *Server) canInfra(w http.ResponseWriter, r *http.Request, verb string) bool {
@@ -89,6 +91,8 @@ func (s *Server) infraRoutes(m *recordingMux) {
 			fail(w, http.StatusConflict, "busy", err.Error())
 		case errors.Is(err, ErrInfraNone):
 			fail(w, http.StatusConflict, "nothing_enabled", err.Error())
+		case errors.Is(err, ErrInfraNotReady):
+			fail(w, http.StatusConflict, "not_ready", err.Error())
 		case err != nil:
 			fail(w, http.StatusInternalServerError, "internal", err.Error())
 		default:

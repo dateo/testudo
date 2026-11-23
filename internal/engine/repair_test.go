@@ -12,6 +12,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/events"
+	"github.com/noahzmr/testudo/internal/model"
 )
 
 // downStage reports itself unhealthy until it is applied again, as the
@@ -66,5 +67,31 @@ func TestStandaloneRepairsDrift(t *testing.T) {
 	}
 	if st.applies.Load() == 0 || st.down.Load() {
 		t.Errorf("not applied again: %d applies, down %v", st.applies.Load(), st.down.Load())
+	}
+}
+
+// A discovery whose profile's credential has no value yet does not poll:
+// it waits, not fails (seen in the scan lab: the seed creates the
+// credential and sets its value a moment later).
+func TestInfraWaitsForCredentials(t *testing.T) {
+	e := credEngine(t)
+	defer e.conf.store.Close()
+	ctx := context.Background()
+	cred := &model.Credential{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000c1", Name: "snmp-auth"}, Type: "password"}
+	prof := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000c2", Name: "lab"}, Version: "v3", Username: "opsanio",
+		SecurityLevel: "authNoPriv", AuthCredential: model.Ref[model.Credential]{ID: cred.ID}}
+	disc := &model.InfraDiscovery{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000c3", Name: "lab"}, Enabled: true,
+		Seeds: []string{"192.0.2.1"}, Profiles: []model.Ref[model.SNMPProfile]{{ID: prof.ID}}, Every: "15m"}
+	for _, o := range []model.Entity{cred, prof, disc} {
+		if _, err := e.conf.store.Create(ctx, "test", o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := e.startInfra(ctx, "test", []*model.InfraDiscovery{disc})
+	if !errors.Is(err, ErrInfraNotReady) || !strings.Contains(err.Error(), "no value") {
+		t.Fatalf("started without the value: %v", err)
+	}
+	if !e.infra.last[disc.ID].IsZero() {
+		t.Error("counted as run: the schedule would wait a whole interval")
 	}
 }

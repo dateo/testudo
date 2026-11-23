@@ -34,6 +34,10 @@ type infraState struct {
 // ErrInfraBusy is a poll asked for while one runs.
 var ErrInfraBusy = errors.New("an infrastructure poll runs already")
 
+// ErrInfraNotReady is a discovery whose SNMP profiles cannot be used yet,
+// such as a credential without its value.
+var ErrInfraNotReady = errors.New("not ready")
+
 // ErrInfraNone is a poll asked for where no discovery applies.
 var ErrInfraNone = errors.New("no infrastructure discovery is enabled for this node")
 
@@ -107,6 +111,18 @@ func (e *Engine) StartInfraPoll(ctx context.Context, actor string) (string, erro
 }
 
 func (e *Engine) startInfra(ctx context.Context, actor string, ds []*model.InfraDiscovery) (string, error) {
+	// Every profile's secrets first: a discovery imported with its
+	// credentials gets their values a moment later, and a poll started in
+	// between would only fail.
+	st := e.conf.store.Current()
+	profiles := map[string][]infra.Profile{}
+	for _, d := range ds {
+		ps, err := e.snmpProfiles(st, d.Profiles)
+		if err != nil {
+			return "", fmt.Errorf("%w: %s: %v", ErrInfraNotReady, d.Name, err)
+		}
+		profiles[d.ID] = ps
+	}
 	e.infra.mu.Lock()
 	if e.infra.running != "" {
 		e.infra.mu.Unlock()
@@ -124,12 +140,11 @@ func (e *Engine) startInfra(ctx context.Context, actor string, ds []*model.Infra
 	e.infra.running = "starting"
 	e.infra.mu.Unlock()
 	e.Audit(actor, "infra_poll", strings.Join(names, ", "), nil)
-	st := e.conf.store.Current()
 	j := e.jobs.Start(ctx, jobs.Spec{Kind: "infra", Title: "Infrastructure poll: " + strings.Join(names, ", "), Actor: actor,
 		Area: "discovery", Cancellable: true},
 		func(ctx context.Context, h *jobs.Handle) (jobs.Result, error) {
 			defer func() { e.infra.mu.Lock(); e.infra.running = ""; e.infra.mu.Unlock() }()
-			return e.runInfra(ctx, h, st, ds)
+			return e.runInfra(ctx, h, ds, profiles)
 		})
 	e.infra.mu.Lock()
 	e.infra.running = j.ID
@@ -137,16 +152,13 @@ func (e *Engine) startInfra(ctx context.Context, actor string, ds []*model.Infra
 	return j.ID, nil
 }
 
-func (e *Engine) runInfra(ctx context.Context, h *jobs.Handle, st *confstore.State, ds []*model.InfraDiscovery) (jobs.Result, error) {
+func (e *Engine) runInfra(ctx context.Context, h *jobs.Handle, ds []*model.InfraDiscovery, byID map[string][]infra.Profile) (jobs.Result, error) {
 	bg := context.WithoutCancel(ctx)
 	_ = e.store.PruneInfra(bg, time.Now().Add(-storage.InfraRetention))
 	var found []infra.Device
 	failed := 0
 	for _, d := range ds {
-		profiles, err := e.snmpProfiles(st, d.Profiles)
-		if err != nil {
-			return jobs.Result{}, fmt.Errorf("%s: %w", d.Name, err)
-		}
+		profiles := byID[d.ID]
 		var nets []netip.Prefix
 		for _, n := range d.Networks {
 			if p, err := netip.ParsePrefix(n); err == nil {
@@ -209,6 +221,7 @@ func (e *Engine) infraLoop(ctx context.Context) {
 		defer e.wg.Done()
 		tick := time.NewTicker(time.Minute)
 		defer tick.Stop()
+		notReady := ""
 		for {
 			select {
 			case <-ctx.Done():
@@ -229,9 +242,21 @@ func (e *Engine) infraLoop(ctx context.Context) {
 			}
 			e.infra.mu.Unlock()
 			if len(due) > 0 {
-				if _, err := e.startInfra(ctx, "schedule:infrastructure", due); err != nil && !errors.Is(err, ErrInfraBusy) {
+				_, err := e.startInfra(ctx, "schedule:infrastructure", due)
+				switch {
+				case err == nil, errors.Is(err, ErrInfraBusy):
+				case errors.Is(err, ErrInfraNotReady):
+					// Not run: it is tried again at the next tick, and said
+					// once per cause.
+					if msg := err.Error(); msg != notReady {
+						log.Printf("infra: waits: %v", err)
+						notReady = msg
+					}
+					continue
+				default:
 					log.Printf("infra: %v", err)
 				}
+				notReady = ""
 			}
 		}
 	}()

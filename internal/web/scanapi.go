@@ -81,6 +81,8 @@ func (a infraAPI) Poll(ctx context.Context, actor string) (string, error) {
 		return "", confapi.ErrInfraBusy
 	case errors.Is(err, engine.ErrInfraNone):
 		return "", confapi.ErrInfraNone
+	case errors.Is(err, engine.ErrInfraNotReady):
+		return "", fmt.Errorf("%w: %s", confapi.ErrInfraNotReady, strings.TrimPrefix(err.Error(), engine.ErrInfraNotReady.Error()+": "))
 	}
 	return job, err
 }
