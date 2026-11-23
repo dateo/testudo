@@ -14301,6 +14301,137 @@
           "order": 370
         },
         {
+          "name": "dns_mode",
+          "label": "DNS servers this firewall uses",
+          "type": "string",
+          "widget": "select",
+          "group": "Name resolution & time",
+          "order": 410,
+          "help": "system: the built-in resolver when it runs here and otherwise the operating system's servers (what DHCP on the uplink learned)",
+          "enum": [
+            "system",
+            "custom"
+          ]
+        },
+        {
+          "name": "dns_servers",
+          "label": "Custom DNS servers",
+          "type": "string",
+          "widget": "list",
+          "group": "Name resolution & time",
+          "order": 420,
+          "help": "Address and optionally @port; #name for DNS over TLS such as 9.9.9.9#dns.quad9.net",
+          "list": true,
+          "rules": [
+            "dnsupstream"
+          ]
+        },
+        {
+          "name": "search_domains",
+          "label": "Search domains",
+          "type": "string",
+          "widget": "list",
+          "group": "Name resolution & time",
+          "order": 430,
+          "list": true,
+          "rules": [
+            "fqdn_or_wildcard"
+          ]
+        },
+        {
+          "name": "ntp_mode",
+          "label": "Time sources",
+          "type": "string",
+          "widget": "select",
+          "group": "Name resolution & time",
+          "order": 440,
+          "help": "system: the time service's servers when it runs here and otherwise the operating system's",
+          "enum": [
+            "system",
+            "custom"
+          ]
+        },
+        {
+          "name": "ntp_servers",
+          "label": "Custom time servers",
+          "type": "string",
+          "widget": "list",
+          "group": "Name resolution & time",
+          "order": 450,
+          "help": "Host or address; nts: in front for NTS such as nts:time.cloudflare.com",
+          "list": true,
+          "rules": [
+            "ntpserver"
+          ]
+        },
+        {
+          "name": "time_zone",
+          "label": "Time zone",
+          "type": "string",
+          "group": "Name resolution & time",
+          "order": 460,
+          "help": "For the console and logs such as Europe/Berlin; empty is the operating system's",
+          "rules": [
+            "tzname"
+          ]
+        },
+        {
+          "name": "dhcp_default_dns",
+          "label": "DHCP hands out as DNS",
+          "type": "string",
+          "widget": "select",
+          "group": "Name resolution & time",
+          "order": 470,
+          "help": "this_firewall: the interface's address; global: the servers this firewall uses; custom: the list below",
+          "enum": [
+            "this_firewall",
+            "global",
+            "custom"
+          ]
+        },
+        {
+          "name": "dhcp_default_dns_servers",
+          "label": "DHCP custom DNS servers",
+          "type": "string",
+          "widget": "list",
+          "group": "Name resolution & time",
+          "order": 475,
+          "list": true
+        },
+        {
+          "name": "dhcp_default_ntp",
+          "label": "DHCP hands out as NTP",
+          "type": "string",
+          "widget": "select",
+          "group": "Name resolution & time",
+          "order": 480,
+          "enum": [
+            "this_firewall",
+            "global"
+          ]
+        },
+        {
+          "name": "dhcp_default_domain",
+          "label": "DHCP domain",
+          "type": "string",
+          "group": "Name resolution & time",
+          "order": 490,
+          "rules": [
+            "fqdn_or_wildcard"
+          ]
+        },
+        {
+          "name": "dhcp_default_lease",
+          "label": "DHCP lease",
+          "type": "string",
+          "group": "Name resolution & time",
+          "order": 495,
+          "help": "Such as 12h; empty is 12h",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",

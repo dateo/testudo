@@ -8748,10 +8748,72 @@
             "title": "Description",
             "type": "string"
           },
+          "dhcp_default_dns": {
+            "description": "this_firewall: the interface's address; global: the servers this firewall uses; custom: the list below",
+            "enum": [
+              "this_firewall",
+              "global",
+              "custom"
+            ],
+            "title": "DHCP hands out as DNS",
+            "type": "string"
+          },
+          "dhcp_default_dns_servers": {
+            "items": {
+              "format": "ip",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "DHCP custom DNS servers",
+            "type": "array",
+            "x-required-if": "DHCPDefaultDNS custom"
+          },
+          "dhcp_default_domain": {
+            "description": "host name, optionally with a leading *. label",
+            "title": "DHCP domain",
+            "type": "string",
+            "x-rule": "fqdn_or_wildcard"
+          },
+          "dhcp_default_lease": {
+            "description": "Such as 12h; empty is 12h",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "DHCP lease",
+            "type": "string",
+            "x-rule": "duration"
+          },
+          "dhcp_default_ntp": {
+            "enum": [
+              "this_firewall",
+              "global"
+            ],
+            "title": "DHCP hands out as NTP",
+            "type": "string"
+          },
           "dns_latency_ms": {
             "minimum": 0,
             "title": "DNS latency threshold (ms)",
             "type": "number"
+          },
+          "dns_mode": {
+            "description": "system: the built-in resolver when it runs here and otherwise the operating system's servers (what DHCP on the uplink learned)",
+            "enum": [
+              "system",
+              "custom"
+            ],
+            "title": "DNS servers this firewall uses",
+            "type": "string"
+          },
+          "dns_servers": {
+            "description": "Address and optionally @port; #name for DNS over TLS such as 9.9.9.9#dns.quad9.net",
+            "items": {
+              "description": "IP address, optionally @port and #TLS name",
+              "type": "string",
+              "x-rule": "dnsupstream"
+            },
+            "maxItems": 8,
+            "title": "Custom DNS servers",
+            "type": "array",
+            "x-required-if": "DNSMode custom"
           },
           "ebpf_enabled": {
             "title": "eBPF telemetry",
@@ -8955,6 +9017,27 @@
             "type": "string",
             "x-rule": "objname"
           },
+          "ntp_mode": {
+            "description": "system: the time service's servers when it runs here and otherwise the operating system's",
+            "enum": [
+              "system",
+              "custom"
+            ],
+            "title": "Time sources",
+            "type": "string"
+          },
+          "ntp_servers": {
+            "description": "Host or address; nts: in front for NTS such as nts:time.cloudflare.com",
+            "items": {
+              "description": "host name or IP address of a time server, nts: in front for NTS",
+              "type": "string",
+              "x-rule": "ntpserver"
+            },
+            "maxItems": 8,
+            "title": "Custom time servers",
+            "type": "array",
+            "x-required-if": "NTPMode custom"
+          },
           "overrides": {
             "items": {
               "additionalProperties": false,
@@ -9010,6 +9093,16 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "search_domains": {
+            "items": {
+              "description": "host name, optionally with a leading *. label",
+              "type": "string",
+              "x-rule": "fqdn_or_wildcard"
+            },
+            "maxItems": 6,
+            "title": "Search domains",
+            "type": "array"
+          },
           "sentry_credential": {
             "format": "uuid",
             "title": "Sentry DSN",
@@ -9025,6 +9118,12 @@
             "title": "Sentry DSN (moved)",
             "type": "string",
             "x-secret": true
+          },
+          "time_zone": {
+            "description": "For the console and logs such as Europe/Berlin; empty is the operating system's",
+            "title": "Time zone",
+            "type": "string",
+            "x-rule": "tzname"
           },
           "updated_at": {
             "format": "date-time",

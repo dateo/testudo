@@ -52,6 +52,8 @@ var byName = map[string]bool{
 	"VLAN.Device": true, "PPPoE.Device": true,
 	// Address ranges and upstream NTP pools, not objects.
 	"Fabric.Pool": true, "DHCPScope.Pools": true, "NTPService.Pools": true,
+	// A time zone of the IANA database, not a firewall zone.
+	"NodeSettings.TimeZone": true,
 }
 
 func lintStruct(t *testing.T, st reflect.Type, top bool) {
@@ -215,6 +217,8 @@ func TestCustomRules(t *testing.T) {
 		"iprange":          {[]string{"10.0.0.100-10.0.0.199", "10.0.0.5-10.0.0.5", "2001:db8::100-2001:db8::1ff", "10.0.1.0/26"}, []string{"10.0.0.9-10.0.0.1", "10.0.0.1-2001:db8::1", "10.0.0.1", "a-b"}},
 		"dnsupstream":      {[]string{"9.9.9.9", "9.9.9.9@853#dns.quad9.net", "2620:fe::fe#dns.quad9.net", "10.0.0.53@5353"}, []string{"", "dns.quad9.net", "9.9.9.9@0", "9.9.9.9#", "9.9.9.9@x"}},
 		"hostorip":         {[]string{"ntp.example.org", "192.0.2.1", "2001:db8::1"}, []string{"", "*.example.org", "a..b"}},
+		"ntpserver":        {[]string{"ntp.example.org", "192.0.2.1", "nts:time.cloudflare.com"}, []string{"", "nts:", "nts:*.example.org", "tls:time.example"}},
+		"tzname":           {[]string{"Europe/Berlin", "UTC", "America/Argentina/Buenos_Aires"}, []string{"", "Local", "Mars/Olympus", "../etc/passwd", "/etc/localtime"}},
 		"hostaddr":         {[]string{"10.0.0.10", "10.0.0.0/24", "10.0.0.10-10.0.0.20", "2001:db8::1", "2001:db8::/64"}, []string{"", "nas.example", "10.0.0.20-10.0.0.10", "10.0.0.300"}},
 	}
 	for name, rule := range CustomRules {

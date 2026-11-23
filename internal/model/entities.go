@@ -818,6 +818,20 @@ type NodeSettings struct {
 	MaxMindEditions     string          `json:"maxmind_editions,omitempty" yaml:"maxmind_editions,omitempty" validate:"max=256" ui:"label=Editions,group=GeoIP,order=350,help=Edition IDs separated by commas"`
 	MaxMindAutoUpdate   bool            `json:"maxmind_auto_update,omitempty" yaml:"maxmind_auto_update,omitempty" validate:"-" ui:"label=Update automatically,group=GeoIP,order=360"`
 	MaxMindRefreshHours int             `json:"maxmind_refresh_hours,omitempty" yaml:"maxmind_refresh_hours,omitempty" validate:"min=0,max=8760" ui:"label=Update every (hours),group=GeoIP,order=370"`
+
+	// How the node itself resolves names and keeps time, and what DHCP
+	// hands out when a scope does not say (ADR 0015). Empty is "system".
+	DNSMode               string   `json:"dns_mode,omitempty" yaml:"dns_mode,omitempty" validate:"omitempty,oneof=system custom" ui:"label=DNS servers this firewall uses,widget=select,group=Name resolution & time,order=410,help=system: the built-in resolver when it runs here and otherwise the operating system's servers (what DHCP on the uplink learned)"`
+	DNSServers            []string `json:"dns_servers,omitempty" yaml:"dns_servers,omitempty" validate:"required_if=DNSMode custom,max=8,dive,dnsupstream" ui:"label=Custom DNS servers,widget=list,group=Name resolution & time,order=420,help=Address and optionally @port; #name for DNS over TLS such as 9.9.9.9#dns.quad9.net"`
+	SearchDomains         []string `json:"search_domains,omitempty" yaml:"search_domains,omitempty" validate:"max=6,dive,fqdn_or_wildcard" ui:"label=Search domains,widget=list,group=Name resolution & time,order=430"`
+	NTPMode               string   `json:"ntp_mode,omitempty" yaml:"ntp_mode,omitempty" validate:"omitempty,oneof=system custom" ui:"label=Time sources,widget=select,group=Name resolution & time,order=440,help=system: the time service's servers when it runs here and otherwise the operating system's"`
+	NTPServers            []string `json:"ntp_servers,omitempty" yaml:"ntp_servers,omitempty" validate:"required_if=NTPMode custom,max=8,dive,ntpserver" ui:"label=Custom time servers,widget=list,group=Name resolution & time,order=450,help=Host or address; nts: in front for NTS such as nts:time.cloudflare.com"`
+	TimeZone              string   `json:"time_zone,omitempty" yaml:"time_zone,omitempty" validate:"omitempty,tzname" ui:"label=Time zone,group=Name resolution & time,order=460,help=For the console and logs such as Europe/Berlin; empty is the operating system's"`
+	DHCPDefaultDNS        string   `json:"dhcp_default_dns,omitempty" yaml:"dhcp_default_dns,omitempty" validate:"omitempty,oneof=this_firewall global custom" ui:"label=DHCP hands out as DNS,widget=select,group=Name resolution & time,order=470,help=this_firewall: the interface's address; global: the servers this firewall uses; custom: the list below"`
+	DHCPDefaultDNSServers []string `json:"dhcp_default_dns_servers,omitempty" yaml:"dhcp_default_dns_servers,omitempty" validate:"required_if=DHCPDefaultDNS custom,max=8,dive,ip" ui:"label=DHCP custom DNS servers,widget=list,group=Name resolution & time,order=475"`
+	DHCPDefaultNTP        string   `json:"dhcp_default_ntp,omitempty" yaml:"dhcp_default_ntp,omitempty" validate:"omitempty,oneof=this_firewall global" ui:"label=DHCP hands out as NTP,widget=select,group=Name resolution & time,order=480"`
+	DHCPDefaultDomain     string   `json:"dhcp_default_domain,omitempty" yaml:"dhcp_default_domain,omitempty" validate:"omitempty,fqdn_or_wildcard" ui:"label=DHCP domain,group=Name resolution & time,order=490"`
+	DHCPDefaultLease      string   `json:"dhcp_default_lease,omitempty" yaml:"dhcp_default_lease,omitempty" validate:"omitempty,duration" ui:"label=DHCP lease,group=Name resolution & time,order=495,help=Such as 12h; empty is 12h"`
 }
 
 func (NodeSettings) Kind() Kind { return KindNodeSettings }

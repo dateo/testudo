@@ -75,6 +75,20 @@ var CustomRules = map[string]struct {
 	"dnsupstream":      {"IP address, optionally @port and #TLS name", "", validDNSUpstream},
 	"hostorip":         {"host name or IP address", "", validHostOrIP},
 	"hostaddr":         {"IP address, network in CIDR form, or range such as 10.0.0.10-10.0.0.20", "", validHostAddr},
+	"ntpserver":        {"host name or IP address of a time server, nts: in front for NTS", "", validNTPServer},
+	"tzname":           {"IANA time zone such as Europe/Berlin", "", validTZName},
+}
+
+// validNTPServer is a host name or address, optionally nts: for NTS.
+func validNTPServer(s string) bool { return validHostOrIP(strings.TrimPrefix(s, "nts:")) }
+
+// validTZName is a zone of the IANA database this program knows.
+func validTZName(s string) bool {
+	if s == "" || s == "Local" || strings.HasPrefix(s, "/") || strings.Contains(s, "..") {
+		return false
+	}
+	_, err := time.LoadLocation(s)
+	return err == nil
 }
 
 func validHostAddr(s string) bool { return validCIDROrIP(s) || validIPRange(s) }
