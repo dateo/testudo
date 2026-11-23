@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -56,6 +57,13 @@ func TestFilesOfTheSystem(t *testing.T) {
 	srv, _ = OSTimeSources([]string{write(t, "timesyncd.conf", "[Time]\nNTP=a.example b.example\n")})
 	if len(srv) != 2 {
 		t.Fatalf("timesyncd: %v", srv)
+	}
+	srv, from = OSTimeSources([]string{write(t, "timesyncd.conf", "[Time]\n#NTP=\n#FallbackNTP=ntp.ubuntu.com\n")})
+	if len(srv) != 1 || srv[0] != "ntp.ubuntu.com" || !strings.HasSuffix(from, "its fallback") {
+		t.Fatalf("timesyncd fallback: %v %s", srv, from)
+	}
+	if _, d := ResolvConf(write(t, "resolv.conf", "nameserver 127.0.0.53\nsearch .\n")); len(d) != 0 {
+		t.Fatalf("search .: %v", d)
 	}
 }
 

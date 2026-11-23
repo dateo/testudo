@@ -109,7 +109,12 @@ func ResolvConf(path string) (servers, search []string) {
 		case "nameserver":
 			servers = append(servers, fs[1])
 		case "search", "domain":
-			search = append(search, fs[1:]...)
+			for _, d := range fs[1:] {
+				// systemd-resolved writes "search ." for no domain.
+				if d != "." {
+					search = append(search, d)
+				}
+			}
 		}
 	}
 	return servers, search
@@ -123,6 +128,7 @@ var TimeSourceFiles = []string{"/etc/chrony/chrony.conf", "/etc/chrony.conf", "/
 // service is set to, and the file that says so.
 func OSTimeSources(files []string) (servers []string, from string) {
 	for _, path := range files {
+		var fallback []string
 		f, err := os.Open(path)
 		if err != nil {
 			continue
@@ -131,6 +137,12 @@ func OSTimeSources(files []string) (servers []string, from string) {
 		for sc.Scan() {
 			line := strings.TrimSpace(sc.Text())
 			fs := strings.Fields(line)
+			if strings.HasPrefix(line, "FallbackNTP=") || strings.HasPrefix(line, "#FallbackNTP=") {
+				// timesyncd's own fallback; the commented line shows the
+				// value built in.
+				fallback = append(fallback, strings.Fields(line[strings.Index(line, "=")+1:])...)
+				continue
+			}
 			if len(fs) == 0 || strings.HasPrefix(fs[0], "#") {
 				continue
 			}
@@ -147,8 +159,28 @@ func OSTimeSources(files []string) (servers []string, from string) {
 		if len(servers) > 0 {
 			return servers, path
 		}
+		if len(fallback) > 0 {
+			return fallback, path + ", its fallback"
+		}
 	}
 	return nil, ""
+}
+
+// LocalZone is the operating system's time zone by its IANA name: the
+// link /etc/localtime points at, else /etc/timezone, else the TZ
+// variable; "" when none says.
+func LocalZone() string {
+	if l, err := os.Readlink("/etc/localtime"); err == nil {
+		if _, z, ok := strings.Cut(l, "zoneinfo/"); ok {
+			return z
+		}
+	}
+	if b, err := os.ReadFile("/etc/timezone"); err == nil {
+		if z := strings.TrimSpace(string(b)); z != "" {
+			return z
+		}
+	}
+	return os.Getenv("TZ")
 }
 
 // Clock is what one SNTP exchange tells of a server.

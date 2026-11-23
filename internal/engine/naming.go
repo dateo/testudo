@@ -130,7 +130,7 @@ func (e *Engine) EffectiveNaming() EffectiveNaming {
 	}
 	out.Time.Zone, out.Time.ZoneOrigin = ns.TimeZone, "the node settings"
 	if out.Time.Zone == "" {
-		out.Time.Zone, out.Time.ZoneOrigin = time.Local.String(), "the operating system"
+		out.Time.Zone, out.Time.ZoneOrigin = orDefault(resolv.LocalZone(), time.Local.String()), "the operating system"
 	}
 
 	// What DHCP hands out when a scope does not say.
