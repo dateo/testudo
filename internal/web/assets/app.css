@@ -302,6 +302,7 @@ button.nav-group-label::before { content: ""; width: 0; height: 0; border: 4px s
 .view-pin[aria-pressed="true"] svg { fill: currentColor; }
 
 /* Each nav item keeps class `.tab` + `data-tab` so app.js still drives it. */
+.tab[hidden], .nav-group[hidden] { display: none; }
 .tab {
   display: flex;
   align-items: center;

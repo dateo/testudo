@@ -197,6 +197,17 @@ function buildBars() {
     host.prepend(bar);
   }
 }
+// hideUnreadable hides an entry the role can read nothing on: no live
+// view of its own and no kind it may read; a group left empty goes too.
+function hideUnreadable() {
+  for (const b of document.querySelectorAll('.sidebar-nav .tab[data-tab]')) {
+    const host = paneEl(b.dataset.tab);
+    const live = host && [...host.children].some(c => !c.matches('.cfg-bar, #cfg-shell'));
+    b.hidden = !live && !bars[b.dataset.tab];
+  }
+  for (const g of document.querySelectorAll('.sidebar-nav .nav-group')) g.hidden = ![...g.querySelectorAll('.tab')].some(t => !t.hidden);
+}
+
 // placeBar puts the section's bar on top of the view that shows.
 function placeBar(pane) {
   const bar = bars[sectionOf(pane)], host = paneEl(pane);
@@ -2278,6 +2289,7 @@ async function main() {
   window.addEventListener('hashchange', route);
   listen();
   buildBars();
+  hideUnreadable();
   // A section that opens on the model does so when it is selected; the
   // others open on their live view. A deep link (#/aliases/...) switches
   // the console to the right section.
