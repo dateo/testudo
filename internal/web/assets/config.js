@@ -529,7 +529,7 @@ async function reviewChangeSet(id, title, done) {
       if (!ap.ok) return toast(problem(ap, 'The change was not applied'), 'err');
       afterWrite(ap); toast(`${title}: applied${keep()}`); Sheet.closeNow(); done?.();
     } }) : null,
-    el('button', { type: 'button', text: 'Discard', onclick: async () => { await api('DELETE', '/changesets/' + id); Sheet.closeNow(); } }));
+    el('button', { type: 'button', text: 'Discard', onclick: async () => { await api('DELETE', '/changesets/' + id); Sheet.closeNow(); refreshDrafts(); } }));
 }
 
 // diffRows lists the fields an object changes, before and after.
@@ -2104,6 +2104,8 @@ let confirmTimer = null;
 const own = new Set();  // record indexes written from this page
 function afterWrite(r) {
   if (r.status === 202) { toast('Added to the change set'); refreshDrafts(); return; }
+  // An applied change set is gone from the drafts.
+  refreshDrafts();
   lastDirect = false;
   if (r.headers.get('Testudo-Applied-Directly')) {
     // Nothing running changed (ADR 0017): no countdown; Undo reverts the
@@ -2129,8 +2131,8 @@ function keep() { return lastDirect ? ' (applied directly: nothing running chang
 window.keep = keep;
 // impactLine says, before a commit, whether it will wait for
 // confirmation and why (the server's answer to a plan, ADR 0017).
-const STAGE_WORDS = { filter: 'the firewall rules', routing: 'routing', interfaces: 'interfaces', services: 'DHCP, DNS or NTP', ips: 'the IPS',
-  ha: 'high availability', ipsec: 'IPsec', lb: 'load balancing', wireguard: 'WireGuard', xdp: 'early drop' };
+const STAGE_WORDS = { 'packet-filter': 'the firewall rules', routing: 'routing', interfaces: 'interfaces', services: 'DHCP, DNS or NTP', ips: 'the IPS',
+  ha: 'high availability', ipsec: 'IPsec', 'load-balancer': 'load balancing', wireguard: 'WireGuard', xdp: 'early drop' };
 function impactLine(im) {
   if (!im) return null;
   if (!im.confirm) return el('p', { class: 'cfg-planned', text: 'Applies directly: nothing running changes.' });
@@ -2163,7 +2165,28 @@ function showPending(deadline) {
 
 async function refreshDrafts() {
   const r = await api('GET', '/changesets');
-  return r.data || [];
+  const sets = r.data || [];
+  paintDrafts(sets);
+  return sets;
+}
+
+// paintDrafts is the header's draft chip (docs/webui-concept-4.md §3.5):
+// while the user's change sets hold edits, "Drafts · 4 changes"; its menu
+// reviews and commits each, or opens Changes.
+function paintDrafts(sets) {
+  const chip = document.getElementById('ctx-drafts');
+  if (!chip) return;
+  // The list says how many changes a set holds (ops is a count there).
+  const count = c => (Array.isArray(c.ops) ? c.ops.length : Number(c.ops) || 0);
+  const mine = sets.filter(c => c.owner === S.who?.name && count(c));
+  const n = mine.reduce((k, c) => k + count(c), 0);
+  chip.hidden = !n;
+  chip.textContent = `Drafts · ${n} ${n === 1 ? 'change' : 'changes'}`;
+  chip.onclick = () => popup(chip, [
+    ...mine.map(c => ({ label: `Review ${c.name}`, hint: `${count(c)} ${count(c) === 1 ? 'change' : 'changes'}`,
+      run: () => reviewChangeSet(c.id, c.name, () => refreshDrafts()) })),
+    { label: 'All change sets', run: () => { location.hash = '#/changesets'; } },
+  ], { label: 'Drafts' });
 }
 
 // pickChangeSet offers the change sets to add a change to, and a new one.

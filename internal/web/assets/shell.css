@@ -512,3 +512,10 @@ button.fb-done { box-shadow: inset 0 -2px 0 var(--accent); }
 .conv-svcs .lbl { width: 100%; font-size: var(--fs-sm); color: var(--fg-dim); }
 .conv-svc { font-size: var(--fs-sm); }
 .conv-row.dim { opacity: .6; }
+
+/* The header's draft chip (config.js paintDrafts). */
+.ctx-drafts { height: var(--ctl-h); padding: 0 var(--sp-3); border: 1px solid var(--accent-yellow); border-radius: var(--r-sm);
+  background: transparent; color: var(--fg); font: 500 var(--fs-md) var(--font-ui); cursor: pointer; }
+.ctx-drafts[hidden] { display: none; }
+.ctx-drafts:hover { background: var(--bg-hover, var(--bg-sunken)); }
+.ctx-drafts:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
