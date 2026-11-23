@@ -51,3 +51,34 @@ the on-disk records files do not change.
   do before it does it.
 * Testudo's lists can feed other firewalls, proxies and DNS filters.
 * Five parsers and a TAXII client to write and fuzz.
+
+## As built (2026-11-23)
+
+* Additive, without the migration: `importer` stays the field's name and
+  also takes the generic formats `lines` (each value's type told by its
+  form), `csv`, `json` and `stix21`. The mapping is flat fields of the
+  source in the Format group (`value_type`, `value_column`,
+  `category_column`, `tags_column`, `delimiter` comma/semicolon/tab/pipe,
+  `skip_header`, `json_path`) instead of one `mapping` object, because the
+  form generator lays flat fields out well. Existing sources keep working
+  as they are; their tokens moved into credentials earlier (ADR 0007).
+* `transport`: `https` (empty), `upload` (`POST
+  /api/v1/intel-sources/{id}/upload`, the last five files kept) and
+  `local` (`entries`). A kind can now check what its tags cannot
+  (`Rules()`): a fetched source needs its URL, a local one its entries.
+  Uploads and local entries are not held to the providers' size bounds.
+* STIX 2.1 as decided (bundles and TAXII envelopes; one comparison or an
+  OR on ipv4-addr, ipv6-addr, domain-name, url; observables of those
+  types; the rest rejected with the reason; revoked and expired
+  indicators left out). `file:hashes` is rejected: the store keeps no
+  hash records.
+* `POST /api/v1/intel/preview` reads an unsaved source from pasted text
+  or from where it says and answers counts by type, samples, rejects with
+  the reason, overlap with the sources here and the memory; it needs
+  write permission because it makes the node fetch.
+* Export: `GET /api/v1/intel-sources/{id}/export?format=list|csv|json|stix21`
+  with stable STIX IDs; what is exported as STIX reads back as the same
+  records.
+* Not yet: `taxii` and `misp` transports and the MISP format, the Azure
+  preset, the `edl` object serving a list to clients with a credential,
+  export of aliases and groups, and fuzzing of the parsers.
