@@ -92,6 +92,21 @@ their links labelled with the two ports; hosts on demand), and a device
 sheet with its port table (state, speed, PVID, tagged and untagged VLANs,
 neighbour, MACs and hosts on the port).
 
+## Classification (added 2026-11-23)
+
+Each device of the map has a class — router, switch, firewall, access
+point, wireless controller, load balancer, server, workstation, printer,
+phone, camera, IoT device, console server, storage, hypervisor, host,
+other — shown as an icon. `infra.Classify` derives it from the
+sysDescr (vendor and product words), the enterprise of the sysObjectID
+(Fortinet, Palo Alto, F5, MikroTik, ...) and the LLDP capabilities others
+report; a host on a switch port is a host. An operator's word wins: the
+global kind `device_class` names a device or host by MAC, chassis id,
+address or system name and gives its class and, optionally, the name the
+map shows. The map is redrawn only when it changed (a poll that ended, a
+classification), in place: nodes keep their places, and the places a
+person dragged them to are kept in that browser.
+
 ## Consequences
 
 - One new module (gosnmp, no further dependencies).

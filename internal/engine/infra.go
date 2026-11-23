@@ -328,7 +328,14 @@ func (e *Engine) InfraMap(ctx context.Context) (infra.Map, error) {
 	if err != nil {
 		return infra.Map{}, err
 	}
-	return infra.Build(all), nil
+	var set []infra.Override
+	if e.conf.store != nil {
+		for _, o := range e.conf.store.Current().List(model.KindDeviceClass) {
+			c := o.(*model.DeviceClass)
+			set = append(set, infra.Override{Match: c.Match, Class: c.Class, Name: c.DisplayName})
+		}
+	}
+	return infra.BuildWith(all, set), nil
 }
 
 // InfraDevice is one device's newest record.

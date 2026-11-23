@@ -47,6 +47,7 @@ var consumers = map[model.Kind][]string{
 	model.KindScanSchedule:      {"scan schedules"},
 	model.KindSNMPProfile:       {"infrastructure discovery"},
 	model.KindInfraDiscovery:    {"infrastructure discovery"},
+	model.KindDeviceClass:       {"infrastructure map"},
 	model.KindFenceDevice:       {"fencing"},
 	model.KindSite:              {"cluster"},
 	model.KindClusterNode:       {"cluster"},

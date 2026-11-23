@@ -83,7 +83,23 @@ func (d *InfraDiscovery) Rules() []FieldError {
 	return out
 }
 
+// DeviceClass is an operator's word on what a device or host of the
+// infrastructure map is: its class, and a name to show for it. It matches
+// by MAC, chassis id, address or system name.
+type DeviceClass struct {
+	Meta        `yaml:",inline"`
+	Match       string `json:"match" yaml:"match" validate:"required,max=128" ui:"label=Device,order=10,help=Its MAC or chassis id or address or system name"`
+	Class       string `json:"class" yaml:"class" validate:"required,oneof=router switch firewall access-point wireless-controller load-balancer server workstation printer phone camera iot console-server storage hypervisor host other" ui:"label=Class,widget=select,order=20"`
+	DisplayName string `json:"display_name,omitempty" yaml:"display_name,omitempty" validate:"max=64" ui:"label=Name on the map,order=30,help=Empty: what the device calls itself"`
+}
+
+func (DeviceClass) Kind() Kind { return KindDeviceClass }
+
+// KindDeviceClass is the device classification's kind.
+const KindDeviceClass Kind = "device_class"
+
 func init() {
+	register("device-classes", "Device class", "discovery/device-classes", globalOny, func() Entity { return &DeviceClass{} })
 	register("snmp-profiles", "SNMP profile", "discovery/snmp-profiles", globalOny, func() Entity { return &SNMPProfile{} })
 	register("infra-discoveries", "Infrastructure discovery", "discovery/infrastructure", allLevels, func() Entity { return &InfraDiscovery{} })
 }

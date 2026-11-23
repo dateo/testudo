@@ -146,7 +146,7 @@ func TestBuildTheMap(t *testing.T) {
 	}
 	// The client's MAC is on swtdo's access port; tdo1's MAC is a device,
 	// and the trunk (a port with a neighbour) places no host.
-	if len(m.Hosts) != 1 || m.Hosts[0] != (Host{MAC: "52:54:00:aa:00:64", IP: "10.66.80.100", Device: "02:00:00:00:00:ff", Port: "eth2", VLAN: 80}) {
+	if len(m.Hosts) != 1 || m.Hosts[0] != (Host{MAC: "52:54:00:aa:00:64", IP: "10.66.80.100", Device: "02:00:00:00:00:ff", Port: "eth2", VLAN: 80, Class: "host"}) {
 		t.Errorf("hosts: %+v", m.Hosts)
 	}
 	if len(m.Devices) != 2 || !m.Devices[0].Polled {
@@ -213,5 +213,55 @@ func TestAMACAsTextIsTheSameDevice(t *testing.T) {
 	}
 	if got := ident([]byte("swmgt"), 7); got != "swmgt" {
 		t.Errorf("a name: %q", got)
+	}
+}
+
+func TestClassify(t *testing.T) {
+	for _, c := range []struct {
+		descr, oid string
+		caps       []string
+		ports      int
+		want       string
+	}{
+		{"Cisco IOS Software, C2960X Software", "1.3.6.1.4.1.9.1.1208", nil, 52, "switch"},
+		{"Cisco Adaptive Security Appliance Version 9.16", "1.3.6.1.4.1.9.1.2313", nil, 8, "firewall"},
+		{"FortiGate-100E v7.2.5", "1.3.6.1.4.1.12356.101.1.1", nil, 20, "firewall"},
+		{"", "1.3.6.1.4.1.25461.2.3.40", nil, 0, "firewall"},
+		{"BIG-IP i4800", "1.3.6.1.4.1.3375.2.1.3.4.43", nil, 0, "load-balancer"},
+		{"Cisco Controller", "1.3.6.1.4.1.14179.1.1.4.3", nil, 0, "other"},
+		{"Cisco AireOS Wireless LAN Controller", "1.3.6.1.4.1.9.1.2170", nil, 0, "wireless-controller"},
+		{"RouterOS CHR", "1.3.6.1.4.1.14988.1", []string{"bridge", "router"}, 4, "router"},
+		{"Linux swmgt 6.8.0", "1.3.6.1.4.1.8072.3.2.10", []string{"bridge"}, 12, "switch"},
+		{"Linux gw 6.8.0", "1.3.6.1.4.1.8072.3.2.10", []string{"bridge", "router"}, 12, "router"},
+		{"Testudo", "", nil, 4, "firewall"},
+		{"", "", []string{"wlan-ap"}, 1, "access-point"},
+		{"", "", nil, 1, "other"},
+	} {
+		if got := Classify(c.descr, c.oid, c.caps, c.ports); got != c.want {
+			t.Errorf("%q %s %v: %s, want %s", c.descr, c.oid, c.caps, got, c.want)
+		}
+	}
+}
+
+// An operator's classification wins, by any key of the device or host.
+func TestOverrides(t *testing.T) {
+	sw, _ := Poll(context.Background(), swtdo(), "10.66.80.4", "lab")
+	m := BuildWith([]Device{sw, tdo1()}, []Override{
+		{Match: "10.66.80.4", Class: "switch", Name: "Testudo's access switch"},
+		{Match: "0C:00:70:D0:49:00", Class: "firewall"},
+		{Match: "52:54:00:aa:00:64", Class: "printer", Name: "office printer"},
+	})
+	got := map[string]Node{}
+	for _, n := range m.Devices {
+		got[n.ID] = n
+	}
+	if n := got["02:00:00:00:00:ff"]; n.Class != "switch" || !n.ClassSet || n.Name != "Testudo's access switch" {
+		t.Errorf("swtdo: %+v", n)
+	}
+	if n := got["0c:00:70:d0:49:00"]; n.Class != "firewall" || !n.ClassSet {
+		t.Errorf("tdo1: %+v", n)
+	}
+	if len(m.Hosts) != 1 || m.Hosts[0].Class != "printer" || m.Hosts[0].Name != "office printer" {
+		t.Errorf("host: %+v", m.Hosts)
 	}
 }

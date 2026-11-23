@@ -25,6 +25,12 @@ type Node struct {
 	Ports    int      `json:"ports,omitempty"`
 	PortsUp  int      `json:"ports_up,omitempty"`
 	PolledAt string   `json:"polled_at,omitempty"`
+	// Class is what the device is (Classes); ClassSet says an operator
+	// set it rather than Classify.
+	Class    string `json:"class"`
+	ClassSet bool   `json:"class_set,omitempty"`
+	objectID string
+	keys     []string // chassis id, name, addresses, MACs: what an Override may name
 }
 
 // Link is a cable between two devices, as LLDP or CDP report it. A link
@@ -40,11 +46,22 @@ type Link struct {
 
 // Host is an end device placed on a switch port by its MAC.
 type Host struct {
-	MAC    string `json:"mac"`
-	IP     string `json:"ip,omitempty"`
-	Device string `json:"device"`
-	Port   string `json:"port"`
-	VLAN   int    `json:"vlan,omitempty"`
+	MAC      string `json:"mac"`
+	IP       string `json:"ip,omitempty"`
+	Device   string `json:"device"`
+	Port     string `json:"port"`
+	VLAN     int    `json:"vlan,omitempty"`
+	Name     string `json:"name,omitempty"`
+	Class    string `json:"class"`
+	ClassSet bool   `json:"class_set,omitempty"`
+}
+
+// Override is an operator's classification of a device or host: Match is
+// a MAC, chassis id, address or system name.
+type Override struct {
+	Match string
+	Class string
+	Name  string
 }
 
 func norm(s string) string {
@@ -56,7 +73,10 @@ func norm(s string) string {
 }
 
 // Build makes the map from the newest record of every polled device.
-func Build(devices []Device) Map {
+func Build(devices []Device) Map { return BuildWith(devices, nil) }
+
+// BuildWith makes the map and applies the operator's classifications.
+func BuildWith(devices []Device, overrides []Override) Map {
 	m := Map{Devices: []Node{}, Links: []Link{}, Hosts: []Host{}}
 	byID := map[string]*Device{}
 	ids := map[string]string{} // chassis id, name, address, MAC -> device id
@@ -158,7 +178,15 @@ func Build(devices []Device) Map {
 		if n.Name == "" {
 			n.Name = d.Address
 		}
+		n.objectID = d.System.ObjectID
+		n.keys = []string{d.ID, d.ChassisID, norm(d.System.Name), d.Address}
+		for _, a := range d.Addresses {
+			n.keys = append(n.keys, strings.Split(a.Address, "/")[0])
+		}
 		for _, p := range d.Ports {
+			if p.MAC != "" {
+				n.keys = append(n.keys, p.MAC)
+			}
 			if p.Type == 24 { // softwareLoopback
 				continue
 			}
@@ -178,10 +206,39 @@ func Build(devices []Device) Map {
 		m.Devices = append(m.Devices, n)
 	}
 	for _, n := range unpolled {
+		n.keys = []string{n.ID, norm(n.Name), n.Address}
 		m.Devices = append(m.Devices, *n)
+	}
+	// What each device is: the operator's word, else Classify's.
+	set := map[string]Override{}
+	for _, o := range overrides {
+		set[strings.ToLower(NormMAC(strings.TrimSpace(o.Match)))] = o
+	}
+	for i := range m.Devices {
+		n := &m.Devices[i]
+		n.Class = Classify(n.Descr, n.objectID, n.Caps, n.Ports)
+		for _, k := range n.keys {
+			if o, ok := set[strings.ToLower(k)]; ok && k != "" {
+				n.Class, n.ClassSet = o.Class, true
+				if o.Name != "" {
+					n.Name = o.Name
+				}
+				break
+			}
+		}
 	}
 	sort.Slice(m.Devices, func(i, j int) bool { return m.Devices[i].Name < m.Devices[j].Name })
 	m.Hosts = hosts(devices, ids, uplink)
+	for i := range m.Hosts {
+		h := &m.Hosts[i]
+		h.Class = "host"
+		for _, k := range []string{h.MAC, h.IP} {
+			if o, ok := set[strings.ToLower(k)]; ok && k != "" {
+				h.Class, h.ClassSet, h.Name = o.Class, true, o.Name
+				break
+			}
+		}
+	}
 	return m
 }
 
