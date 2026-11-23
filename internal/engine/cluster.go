@@ -15,6 +15,7 @@ import (
 	"github.com/noahzmr/testudo/internal/cluster"
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/events"
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/mesh"
 	"github.com/noahzmr/testudo/internal/model"
@@ -214,6 +215,7 @@ func (e *Engine) joinApply() {
 func (e *Engine) clusterLoop(ctx context.Context) {
 	cl := &e.cluster
 	if cl.mgr == nil {
+		e.repairLoop(ctx)
 		return
 	}
 	tick := time.NewTicker(2 * time.Second)
@@ -238,7 +240,7 @@ func (e *Engine) clusterLoop(ctx context.Context) {
 		if time.Since(lastDrift) > 30*time.Second {
 			lastDrift = time.Now()
 			if what := e.conf.apply.Repair(ctx); what != "" {
-				log.Printf("cluster: this member had drifted from the model (%s)", what)
+				e.driftAlert(what)
 			}
 		}
 	}
@@ -402,4 +404,41 @@ func itoa(n int64) string {
 		b[i] = byte('0' + n%10)
 	}
 	return string(b[i:])
+}
+
+// repairEvery is how often a node outside a cluster checks for drift.
+var repairEvery = 30 * time.Second
+
+// repairLoop is the drift check of a node outside a cluster: every 30
+// seconds each stage says whether what it applied still runs (a daemon
+// that exited, an address or a route taken away), and the model is applied
+// again when one does not. A member of a cluster does this in clusterLoop.
+func (e *Engine) repairLoop(ctx context.Context) {
+	tick := time.NewTicker(repairEvery)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		if e.conf.apply == nil {
+			continue
+		}
+		if what := e.conf.apply.Repair(ctx); what != "" {
+			e.driftAlert(what)
+		}
+	}
+}
+
+// driftAlert says that the node ran something else than the model, and
+// that it was put back.
+func (e *Engine) driftAlert(what string) {
+	log.Printf("config: this node had drifted from the model (%s); applied it again", what)
+	if e.bus == nil {
+		return
+	}
+	e.bus.Publish(events.Event{Kind: events.KindAnomaly, Time: time.Now(), Source: "config",
+		Payload: events.AnomalyPayload{Severity: string(events.SevWarn),
+			Message: "the node had drifted from the model and applied it again: " + what}})
 }
