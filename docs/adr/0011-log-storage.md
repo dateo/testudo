@@ -100,3 +100,18 @@ indexes and FTS5). The gate holds; A stands and B is not needed.
   their 16-byte form, so a network is a range of an index (IPv4 and IPv6
   alike). FTS5 is contentless over message, rule and source. The cursor
   is day, time and row.
+* Fed by the engine: logged packets (traffic), alerts (alert), audit
+  rows and every change of the model (audit), the program's own log
+  lines (system, through `log.SetOutput`). Pruned hourly by age and size
+  per category (traffic 14 days or 4 GB, threat 30 days or 1 GB, alert 90
+  days or 512 MB, system 14 days or 512 MB, audit 365 days or 1 GB).
+* API: `GET /api/v1/logs` (category, q, from/to or range, limit,
+  cursor), `/histogram` (step, by), `/top` (field, n), `/stats`. Traffic
+  and threat need firewall:read, the others system:read.
+* Console: Logs → Search history; the Firewall rules Overview reads the
+  histogram and the top values.
+* Not yet: the daemons' logs (Suricata eve.json as threat, the proxy,
+  charon, Kea, Unbound, chrony and the others through the runner's
+  pipes, journald units), the live tail over SSE, the cluster fan-out,
+  `log_export` reading from the store, the free-disk floor, and retention
+  as settings (the bounds are constants for now).
