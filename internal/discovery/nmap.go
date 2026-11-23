@@ -147,6 +147,14 @@ type nmapPort struct {
 	Protocol string        `xml:"protocol,attr"`
 	PortID   string        `xml:"portid,attr"`
 	State    nmapPortState `xml:"state"`
+	Service  nmapService   `xml:"service"`
+}
+
+// nmapService is what answers on a port (-sV), as nmap names it.
+type nmapService struct {
+	Name    string `xml:"name,attr"`
+	Product string `xml:"product,attr"`
+	Version string `xml:"version,attr"`
 }
 
 type nmapPortState struct {
@@ -203,6 +211,10 @@ func parseNmapXML(data []byte) ([]Device, error) {
 			}
 			if n, err := strconv.ParseUint(p.PortID, 10, 16); err == nil {
 				d.OpenPorts = append(d.OpenPorts, uint16(n))
+				// "22/tcp ssh OpenSSH 9.6" when nmap told what answers.
+				if p.Service.Product != "" || p.Service.Version != "" {
+					d.Services = append(d.Services, strings.TrimSpace(fmt.Sprintf("%d/tcp %s %s %s", n, p.Service.Name, p.Service.Product, p.Service.Version)))
+				}
 			}
 		}
 		slices.Sort(d.OpenPorts)

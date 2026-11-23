@@ -64,3 +64,14 @@ func TestRunScanLoopback(t *testing.T) {
 		t.Fatal("a stopped scan finished")
 	}
 }
+
+// What answers on a port, when nmap found out (-sV).
+func TestParseServices(t *testing.T) {
+	x := `<nmaprun><host><status state="up"/><address addr="10.1.0.5" addrtype="ipv4"/>
+	<ports><port protocol="tcp" portid="22"><state state="open"/><service name="ssh" product="OpenSSH" version="9.6"/></port>
+	<port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port></ports></host></nmaprun>`
+	hosts, err := parseNmapXML([]byte(x))
+	if err != nil || len(hosts) != 1 || len(hosts[0].OpenPorts) != 2 || len(hosts[0].Services) != 1 || hosts[0].Services[0] != "22/tcp ssh OpenSSH 9.6" {
+		t.Fatalf("%+v %v", hosts, err)
+	}
+}
