@@ -4,6 +4,21 @@ set -e
 if [ -d /run/systemd/system ]; then
 	systemctl daemon-reload >/dev/null || true
 fi
+# The includes postinst added to the AppArmor profiles' local files go
+# with the package (its files under /etc/apparmor.d/testudo are gone by
+# now), and the profiles are reloaded without them.
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+	for f in /etc/apparmor.d/local/*; do
+		[ -f "$f" ] || continue
+		p=$(basename "$f")
+		grep -qxF "include if exists <testudo/$p>" "$f" || continue
+		sed -i "/^include if exists <testudo\/$p>\$/d" "$f"
+		if [ -f "/etc/apparmor.d/$p" ] && command -v apparmor_parser >/dev/null &&
+			[ -d /sys/kernel/security/apparmor ]; then
+			apparmor_parser -r -T -W "/etc/apparmor.d/$p" >/dev/null 2>&1 || true
+		fi
+	done
+fi
 if [ "$1" = purge ]; then
 	# The configuration, its history and the keys stay: removing them by
 	# accident cannot be undone. Delete /var/lib/testudo by hand.

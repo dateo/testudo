@@ -1,0 +1,5 @@
+# Testudo: added to the distribution profile through
+# /etc/apparmor.d/local/usr.sbin.kea-lfc (testudo's postinst writes the include).
+# The leases and the lease file cleanup (svcstage).
+/var/lib/testudo/services/ r,
+/var/lib/testudo/services/** rwk,

@@ -1,0 +1,6 @@
+# Testudo: added to the distribution profile through
+# /etc/apparmor.d/local/usr.sbin.unbound (testudo's postinst writes the include).
+# Testudo renders the configuration, pid files, control sockets and the
+# blocklist here (svcstage), and checks a new configuration in check-*.
+/run/testudo-svc/ r,
+/run/testudo-svc/** rwk,

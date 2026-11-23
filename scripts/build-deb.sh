@@ -37,6 +37,8 @@ docker run --rm --network none \
 		go build -buildvcs=false -trimpath -tags pam -ldflags "-s -w" -o $root/usr/bin/testudo ./cmd/testudo
 		install -m 0644 packaging/systemd/testudo.service packaging/systemd/testudo-dhcp@.service packaging/systemd/testudo-dhcpcd@.service packaging/systemd/testudo-pppoe@.service packaging/systemd/testudo-dhcpcd6@.service packaging/systemd/testudo-ipsec.service packaging/systemd/testudo-ips.service $root/lib/systemd/system/
 		install -m 0644 packaging/pam.d/testudo $root/etc/pam.d/testudo
+		install -d $root/etc/apparmor.d/testudo
+		install -m 0644 packaging/apparmor/* $root/etc/apparmor.d/testudo/
 		install -m 0644 packaging/default/testudo $root/etc/default/testudo
 		install -m 0644 LICENSE $root/usr/share/doc/testudo/copyright
 		for d in README.md docs/operations.md; do [ -f "$d" ] && install -m 0644 "$d" $root/usr/share/doc/testudo/; done

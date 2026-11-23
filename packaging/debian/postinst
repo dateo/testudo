@@ -1,11 +1,33 @@
 #!/bin/sh
 set -e
 
+# Ubuntu and Debian confine chronyd, Unbound, Kea and charon with AppArmor;
+# their profiles do not know where Testudo keeps the daemons' files. Each
+# profile includes /etc/apparmor.d/local/<profile> for additions like
+# these: one line there includes testudo's, and the loaded profile is
+# reloaded. postrm takes the line out again.
+apparmor_hook() {
+	[ -d /etc/apparmor.d/testudo ] || return 0
+	for f in /etc/apparmor.d/testudo/*; do
+		p=$(basename "$f")
+		line="include if exists <testudo/$p>"
+		mkdir -p /etc/apparmor.d/local
+		touch "/etc/apparmor.d/local/$p"
+		grep -qxF "$line" "/etc/apparmor.d/local/$p" || echo "$line" >> "/etc/apparmor.d/local/$p"
+		if [ -f "/etc/apparmor.d/$p" ] && command -v apparmor_parser >/dev/null &&
+			[ -d /sys/kernel/security/apparmor ]; then
+			apparmor_parser -r -T -W "/etc/apparmor.d/$p" >/dev/null 2>&1 ||
+				echo "testudo: the AppArmor profile $p could not be reloaded" >&2
+		fi
+	done
+}
+
 if [ "$1" = configure ]; then
 	# Members of this group are administrators of the console whatever the
 	# configuration says: the local way in when the identity provider is down.
 	getent group testudo-admin >/dev/null || addgroup --system testudo-admin >/dev/null
 	install -d -m 0700 /var/lib/testudo
+	apparmor_hook
 	if [ -d /run/systemd/system ]; then
 		systemctl daemon-reload >/dev/null || true
 		if [ -z "$2" ]; then

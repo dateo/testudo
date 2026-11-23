@@ -122,7 +122,16 @@ func (s *Stage) Check(ctx context.Context, raw []byte) error {
 	if s.Runner == nil {
 		return errors.New("network services are not available on this node (no privileges)")
 	}
-	tmp, err := os.MkdirTemp("", "testudo-svc-check-")
+	// The check runs in the run directory, not /tmp: AppArmor lets the
+	// distributions' confined daemons read there (packaging/apparmor).
+	base := s.RunDir
+	if base == "" {
+		base = os.TempDir()
+	}
+	if err := os.MkdirAll(base, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.MkdirTemp(base, "check-")
 	if err != nil {
 		return err
 	}

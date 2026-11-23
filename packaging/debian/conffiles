@@ -1,2 +1,9 @@
 /etc/default/testudo
 /etc/pam.d/testudo
+/etc/apparmor.d/testudo/usr.lib.ipsec.charon
+/etc/apparmor.d/testudo/usr.sbin.chronyd
+/etc/apparmor.d/testudo/usr.sbin.kea-dhcp4
+/etc/apparmor.d/testudo/usr.sbin.kea-dhcp6
+/etc/apparmor.d/testudo/usr.sbin.kea-lfc
+/etc/apparmor.d/testudo/usr.sbin.swanctl
+/etc/apparmor.d/testudo/usr.sbin.unbound

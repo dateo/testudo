@@ -1,0 +1,7 @@
+# Testudo: added to the distribution profile through
+# /etc/apparmor.d/local/usr.sbin.swanctl (testudo's postinst writes the include).
+# swanctl loads the connections the IPsec stage renders.
+/var/lib/testudo/ipsec/ r,
+/var/lib/testudo/ipsec/** r,
+/run/testudo-ipsec/ r,
+/run/testudo-ipsec/** rw,

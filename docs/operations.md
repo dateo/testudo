@@ -217,6 +217,15 @@ address. Before the first service, stop the distribution's own units:
 systemctl disable --now kea-dhcp4-server kea-dhcp6-server unbound chrony radvd systemd-timesyncd
 ```
 
+Ubuntu and Debian confine chronyd, Unbound, Kea and charon with AppArmor.
+The package adds what Testudo's files need to their profiles: its rules
+are in `/etc/apparmor.d/testudo/`, included from each profile's
+`/etc/apparmor.d/local/` file, and the profiles are reloaded on install
+and removal. A refused configuration check that names a file under
+`/run/testudo-svc` usually means a profile was not reloaded:
+`apparmor_parser -r /etc/apparmor.d/usr.sbin.chronyd` (or the daemon's
+profile) and `dmesg | grep DENIED` show it.
+
 * **DHCP**: one scope per interface and family, with pools and
   reservations. Tick "Register client names in DNS" to make clients
   resolvable under the scope's domain (default: the resolver's local
