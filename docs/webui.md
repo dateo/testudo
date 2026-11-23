@@ -67,8 +67,8 @@ the kernel's raw view is under System → Diagnostics.
 | | Services & groups | `service`, `service_group`, built-in services |
 | | Dynamic lists | `intel_source` (catalogue and lookup; on a source: Try it on a pasted sample or on the feed before saving, with records by type, samples, rejects with the reason and overlap; Send the file of an upload source; Export as list, CSV, JSON or STIX 2.1), `alias` (URL tables, geo, identity) |
 | Logs & monitoring | Logs | Logs (a category per kind: traffic, access, audit), Alerts |
-| | Sessions | the connection table, with flush |
-| | Traffic | Flows (the Sankey first), Top talkers |
+| | Sessions | Overview (the table now against its limit, concurrent sessions and table use over time, sessions by state and protocol), the connection table, with flush |
+| | Traffic | Overview (received and sent per interface over time, protocol mix, top talkers, top services, a way to the Sankey), Flows (the Sankey first), Top talkers |
 | | Replay | recorded sessions |
 | Network | Interfaces | `interface` (link, addresses now, traffic, errors; this node's devices with Adopt; a Services section: DHCP, router advertisements, DNS and NTP on it, with Enable DHCP here, which opens a scope prefilled from its network, and Serve here for the resolver or time service), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client`, Wireless |
 | | Routing | `route` (in the kernel or not), `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy`, Kernel table, Neighbours |
@@ -273,6 +273,7 @@ state of its own):
 | `traffic.history` | running | Nothing recorded in the last {range} | Lines appear as samples come in; pick a longer range to look further back. |  |
 | `objects.usedBy` | running | Nothing uses this {kind} | Rules, groups and settings that refer to it are listed here. |  |
 | `objects.uses` | running | This {kind} uses nothing else | Objects it refers to are listed here. |  |
+| `traffic.unlisted` | off | The sessions are counted, not listed | Listing the connection table needs CAP_NET_ADMIN; the count is read without it. |  |
 | `traffic.cluster` | off | No connection seen at more than one member | Flow capture has to run on the members; start it under Flows on each. |  |
 | `quality.probes` | running | Waiting for the first probe | Results come in every few seconds. |  |
 | `quality.dns` | running | Waiting for the first query | DNS timings come in every few seconds. |  |
@@ -298,6 +299,7 @@ state of its own):
 | `services.dhcp` | first | No DHCP yet | A scope hands out addresses on one interface; the firewall opens DHCP there only. | Create scope |
 | `services.dns` | first | No DNS resolver yet | A resolver answers names for the clients of the interfaces it listens on, and can filter them. | Create resolver |
 | `services.ntp` | first | No time service yet | A time service keeps this node's clock and can serve time on interfaces. | Create time service |
+| `charts.none` | running | Nothing to show yet | Values appear as they are counted. |  |
 | `activity.none` | running | Nothing running | Scans, imports and other long tasks show here while they run, and for a day after. |  |
 | `objects.list` | first | No {kind} yet | {help} | Create {one} |
 | `objects.history` | running | No recorded changes | Every change to this object is listed here. |  |

@@ -33,6 +33,7 @@
     'traffic.history': ['running', 'Nothing recorded in the last {range}', 'Lines appear as samples come in; pick a longer range to look further back.'],
     'objects.usedBy': ['running', 'Nothing uses this {kind}', 'Rules, groups and settings that refer to it are listed here.'],
     'objects.uses': ['running', 'This {kind} uses nothing else', 'Objects it refers to are listed here.'],
+    'traffic.unlisted': ['off', 'The sessions are counted, not listed', 'Listing the connection table needs CAP_NET_ADMIN; the count is read without it.'],
     'traffic.cluster': ['off', 'No connection seen at more than one member', 'Flow capture has to run on the members; start it under Flows on each.'],
     // Quality
     'quality.probes': ['running', 'Waiting for the first probe', 'Results come in every few seconds.'],
@@ -65,6 +66,8 @@
     'services.dhcp': ['first', 'No DHCP yet', 'A scope hands out addresses on one interface; the firewall opens DHCP there only.', { label: 'Create scope' }],
     'services.dns': ['first', 'No DNS resolver yet', 'A resolver answers names for the clients of the interfaces it listens on, and can filter them.', { label: 'Create resolver' }],
     'services.ntp': ['first', 'No time service yet', 'A time service keeps this node\'s clock and can serve time on interfaces.', { label: 'Create time service' }],
+    // Charts
+    'charts.none': ['running', 'Nothing to show yet', 'Values appear as they are counted.'],
     // Activity
     'activity.none': ['running', 'Nothing running', 'Scans, imports and other long tasks show here while they run, and for a day after.'],
     // Objects

@@ -152,13 +152,14 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { traffic: 'flows', 'sessions-overview': 'sessions', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
-const FIRST_VIEW = { diagnostics: 'diagnose' };
+const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
 window.sectionOf = sectionOf;
 const LIVE_VIEWS = {
-  flows: { before: [['flows', 'Flows'], ['talkers', 'Top talkers']] },
+  flows: { before: [['traffic', 'Overview'], ['flows', 'Flows'], ['talkers', 'Top talkers']] },
+  sessions: { before: [['sessions-overview', 'Overview'], ['sessions', 'Sessions']] },
   logs: { before: [['logs', 'Logs'], ['alerts', 'Alerts']] },
   routes: { after: [['kroutes', 'Kernel table'], ['neighbours', 'Neighbours']] },
   ifaces: { after: [['wifi', 'Wireless']] },
@@ -170,7 +171,7 @@ const LIVE_VIEWS = {
 const MOVED = {
   'live/nat': 'live/sessions', 'live/connections': 'live/sessions', 'live/firewall': 'live/logs', 'live/routes': 'live/kroutes',
   'live/wireguard': 'wg-tunnels', vpn: 'wg-tunnels', 'live/vpn': 'wg-tunnels', 'live/creds': 'credentials', 'live/identity': 'users',
-  'live/traffic': 'live/flows', 'live/objects': 'hosts', 'live/intel': 'intel-sources', 'services-overview': 'dhcp-overview', 'live/services': 'dhcp-overview',
+  'live/objects': 'hosts', 'live/intel': 'intel-sources', 'services-overview': 'dhcp-overview', 'live/services': 'dhcp-overview',
 };
 
 // buildBars gives every section its row of tabs: its live views and the
