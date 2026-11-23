@@ -297,3 +297,25 @@ func (e *Engine) Scans(ctx context.Context, limit int) ([]storage.Scan, error) {
 
 // RetryAfterSeconds says when the next scan may start.
 func (q QuotaError) RetryAfterSeconds() int { return int(q.RetryAfter.Seconds()) + 1 }
+
+// ScanSighting is a scan that found an address, and what it saw there.
+type ScanSighting struct {
+	Scan storage.Scan     `json:"scan"`
+	Seen storage.ScanHost `json:"seen"`
+}
+
+// ScansSeeing lists the scans that found an address, newest first.
+func (e *Engine) ScansSeeing(ctx context.Context, ip string) ([]ScanSighting, error) {
+	if e.store == nil {
+		return nil, nil
+	}
+	if _, err := netip.ParseAddr(ip); err != nil {
+		return nil, fmt.Errorf("%q is not an address", ip)
+	}
+	scans, hosts, err := e.store.ScansWithAddress(ctx, ip, 50)
+	out := make([]ScanSighting, len(scans))
+	for i := range scans {
+		out[i] = ScanSighting{Scan: scans[i], Seen: hosts[i]}
+	}
+	return out, err
+}

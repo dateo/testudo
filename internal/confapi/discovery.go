@@ -20,6 +20,7 @@ type Scanner interface {
 	StopScan(ctx context.Context, id string) error
 	ScanResult(ctx context.Context, id string) (any, error)
 	Scans(ctx context.Context, limit int) (any, error)
+	ScansSeeing(ctx context.Context, ip string) (any, error)
 }
 
 // ScanErrors lets the engine's errors map to answers.
@@ -91,6 +92,15 @@ func (s *Server) scanStart(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) scanList(w http.ResponseWriter, r *http.Request) {
 	if !s.canDiscovery(w, r, "read") {
+		return
+	}
+	if ip := r.URL.Query().Get("address"); ip != "" {
+		seen, err := s.Scanner.ScansSeeing(r.Context(), ip)
+		if err != nil {
+			fail(w, http.StatusBadRequest, "invalid", err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, seen)
 		return
 	}
 	list, err := s.Scanner.Scans(r.Context(), 200)

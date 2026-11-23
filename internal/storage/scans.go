@@ -190,3 +190,49 @@ func (s *Store) PruneScans(ctx context.Context, before time.Time) error {
 		DELETE FROM scans WHERE started < ?`, before.UnixMilli(), before.UnixMilli())
 	return err
 }
+
+// ScansWithAddress lists the scans that found an address, newest first,
+// with what they saw of it.
+func (s *Store) ScansWithAddress(ctx context.Context, ip string, limit int) ([]Scan, []ScanHost, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+prefixed("s.", scanCols)+`, h.ip, h.mac, h.hostname, h.vendor, h.ports, h.services, h.os
+		FROM scan_hosts h JOIN scans s ON s.id = h.scan_id WHERE h.ip = ? ORDER BY s.started DESC LIMIT ?`, ip, limit)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	var scans []Scan
+	var hosts []ScanHost
+	for rows.Next() {
+		var x Scan
+		var h ScanHost
+		var started int64
+		var ended, n sql.NullInt64
+		var ports, actor, errS, job, mac, hn, vendor, hp, svc, os sql.NullString
+		if err := rows.Scan(&x.ID, &started, &ended, &x.Target, &x.Profile, &ports, &actor, &x.State, &errS, &n, &job,
+			&h.IP, &mac, &hn, &vendor, &hp, &svc, &os); err != nil {
+			return nil, nil, err
+		}
+		x.Started = time.UnixMilli(started)
+		if ended.Valid {
+			x.Ended = time.UnixMilli(ended.Int64)
+		}
+		x.Ports, x.Actor, x.Error, x.Hosts, x.Job = ports.String, actor.String, errS.String, int(n.Int64), job.String
+		h.MAC, h.Hostname, h.Vendor, h.OS = mac.String, hn.String, vendor.String, os.String
+		for _, p := range strings.Split(hp.String, ",") {
+			if v, err := strconv.Atoi(p); err == nil {
+				h.Ports = append(h.Ports, uint16(v))
+			}
+		}
+		_ = json.Unmarshal([]byte(svc.String), &h.Services)
+		scans, hosts = append(scans, x), append(hosts, h)
+	}
+	return scans, hosts, rows.Err()
+}
+
+func prefixed(p, cols string) string {
+	parts := strings.Split(cols, ", ")
+	for i := range parts {
+		parts[i] = p + parts[i]
+	}
+	return strings.Join(parts, ", ")
+}

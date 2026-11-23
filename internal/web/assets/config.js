@@ -1403,7 +1403,7 @@ function objectTabs(form, obj, config, onShow) {
 
 async function overviewPanel(form, obj) {
   const [uses, used, enf, services] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/${form.plural}/${obj.id}/used-by`),
-    api('GET', `/enforcement?ids=${obj.id}`), form.kind === 'interface' ? interfaceServices(obj) : null]);
+    api('GET', `/enforcement?ids=${obj.id}`), form.kind === 'interface' ? interfaceServices(obj) : form.kind === 'host' ? hostDiscovery(obj) : null]);
   const applied = enf.ok ? enf.data?.objects?.[obj.id] : null;
   const row = (k, v) => el('tr', {}, el('th', { text: k }), el('td', {}, v));
   return el('div', {}, services, el('table', { class: 'cfg-table kv' }, el('tbody', {},
@@ -1608,6 +1608,32 @@ async function namingView() {
       row('DHCP domain and lease', `${n.dhcp_defaults.domain || 'none'} · ${n.dhcp_defaults.lease}`))),
     el('h3', { text: 'Test' }),
     el('div', { class: 'naming-form' }, name, test), out);
+}
+
+// hostDiscovery is a host's "Seen on the network" (docs/webui-concept-4.md
+// §2.4): for each of its addresses, whether the device is seen now, and
+// the scans that found it with the ports each saw, newest first; a change
+// of the open ports between the last two scans is pointed out.
+async function hostDiscovery(obj) {
+  const addrs = (obj.addresses || []).filter(a => /^[\d.]+$|^[0-9a-f:]+$/i.test(a));
+  if (!addrs.length) return null;
+  const devices = (window.liveSnap?.devices || []);
+  const parts = [];
+  for (const ip of addrs.slice(0, 8)) {
+    const dev = devices.find(d => d.ip === ip);
+    const r = await api('GET', '/scans?address=' + encodeURIComponent(ip));
+    const seen = r.ok ? r.data || [] : [];
+    const ports = s => (s.seen.ports || []).join(', ') || 'none open';
+    const drift = seen.length > 1 && ports(seen[0]) !== ports(seen[1]) ? el('p', { class: 'cfg-planned', text: `Its open ports changed: ${ports(seen[1])} → ${ports(seen[0])}.` }) : null;
+    parts.push(el('h4', { class: 'mono', text: ip }),
+      el('p', { class: dev ? '' : 'dim', text: dev ? `Seen now${dev.iface ? ' on ' + dev.iface : ''}${dev.mac ? ' as ' + dev.mac : ''}${dev.vendor ? ' (' + dev.vendor + ')' : ''}.` : 'Not seen on the network now.' }),
+      drift,
+      seen.length ? el('ul', { class: 'host-seen' }, seen.slice(0, 5).map(s => el('li', {},
+        el('a', { href: '#/live/scans?open=' + encodeURIComponent(s.scan.id), text: TQ.absolute(s.scan.started) }),
+        el('span', { class: 'dim', text: ` · ${s.scan.target} · ports ${ports(s)}${s.seen.os ? ' · ' + s.seen.os : ''}` }))))
+        : Empty.node('inventory.unscanned', { compact: true }));
+  }
+  return el('section', { class: 'cfg-card' }, el('h3', { text: 'Seen on the network' }), parts);
 }
 
 // dhcpPrefill is a scope for the interface's first IPv4 network: the pool

@@ -38,6 +38,10 @@ func TestScans(t *testing.T) {
 	if len(hosts) != 2 || len(hosts[0].Ports) != 2 || hosts[0].Services[0] != "22/tcp ssh OpenSSH 9.6" {
 		t.Fatalf("%+v", hosts)
 	}
+	seen, what, err := s.ScansWithAddress(ctx, "10.1.0.5", 10)
+	if err != nil || len(seen) != 1 || seen[0].ID != "a" || len(what[0].Ports) != 2 {
+		t.Fatalf("by address: %+v %+v %v", seen, what, err)
+	}
 	prev, err := s.PreviousScan(ctx, b)
 	if err != nil || prev.ID != "a" {
 		t.Fatalf("previous: %+v %v", prev, err)

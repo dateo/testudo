@@ -22,6 +22,9 @@ func (f fakeScans) ScanResult(context.Context, string) (any, error) {
 	return nil, ErrNoScan
 }
 func (f fakeScans) Scans(context.Context, int) (any, error) { return []any{}, nil }
+func (f fakeScans) ScansSeeing(context.Context, string) (any, error) {
+	return []any{}, nil
+}
 
 // Writers of discovery start scans; the engine's refusals become 409,
 // 429 with Retry-After and 503 naming nmap.

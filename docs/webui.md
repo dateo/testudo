@@ -281,6 +281,7 @@ state of its own):
 | `inventory.nmap` | off | nmap is not installed on this node | Install it (apt install nmap), then scan; devices seen in traffic are listed without it. |  |
 | `inventory.scans` | first | No scans yet | Scan a network with the form above; each scan is kept 30 days and compared with the one before. |  |
 | `inventory.scanempty` | running | No host answered | Nothing was up at the target, or a firewall on the way kept the probes out. |  |
+| `inventory.unscanned` | running | No scan found it | Scans of the last 30 days that find this address are listed here. |  |
 | `inventory.neighbours` | running | No neighbours learned | Reading the neighbour table needs CAP_NET_ADMIN. |  |
 | `inventory.leases` | running | No leases yet | Leases are listed as clients ask for an address. |  |
 | `users.sessions` | first | Nobody reported | Set up RADIUS accounting, or give WireGuard peers a user. |  |

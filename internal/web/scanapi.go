@@ -43,3 +43,11 @@ func (a scanAPI) Scans(ctx context.Context, limit int) (any, error) {
 	}
 	return l, err
 }
+
+func (a scanAPI) ScansSeeing(ctx context.Context, ip string) (any, error) {
+	l, err := a.e.ScansSeeing(ctx, ip)
+	if l == nil {
+		l = []engine.ScanSighting{}
+	}
+	return l, err
+}

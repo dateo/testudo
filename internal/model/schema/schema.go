@@ -663,7 +663,7 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/logs/stats"] = map[string]any{"get": op("log_stats", "What each category of the log store holds on this node: days, bytes, records written, dropped and waiting", ok("Stats", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
 	paths["/api/v1/scan-profiles"] = map[string]any{"get": op("scan_profiles", "The scan profiles (fixed nmap arguments) and whether nmap is installed on this node", ok("Profiles", map[string]any{"type": "object"}))}
 	paths["/api/v1/scans"] = map[string]any{
-		"get": op("list_scans", "The scans of the last 30 days on this node, newest first", ok("Scans", map[string]any{"type": "array", "items": map[string]any{"type": "object"}})),
+		"get": op("list_scans", "The scans of the last 30 days on this node, newest first; with ?address= the scans that found that address and what each saw there", ok("Scans", map[string]any{"type": "array", "items": map[string]any{"type": "object"}})),
 		"post": op("start_scan", "Start a scan of an address or a network (at most a /16; IPv6 a /112) with a profile; it runs as a job",
 			map[string]any{"202": resp("The scan", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden"),
 				"409": problem("A scan already runs on this node.", nil), "429": problem("Ten scans an hour per user; Retry-After says when.", nil),

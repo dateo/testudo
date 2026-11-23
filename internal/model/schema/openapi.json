@@ -42554,7 +42554,7 @@
             "description": "Scans"
           }
         },
-        "summary": "The scans of the last 30 days on this node, newest first",
+        "summary": "The scans of the last 30 days on this node, newest first; with ?address= the scans that found that address and what each saw there",
         "tags": [
           "changes"
         ]
