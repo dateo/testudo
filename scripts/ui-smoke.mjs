@@ -111,9 +111,16 @@ for (const theme of ['light', 'dark']) {
   await page.waitForSelector('.rule-row.hit');
   check((await page.textContent('.lookup-out')).includes('smoke-to-web'), `${theme}: the lookup finds the rule`);
   await page.screenshot({ path: `${shots}/rules-${theme}.png` });
-  // A wizard to its summary, then away without applying.
-  await page.click('#ctx-wizards');
-  await page.click('.wizard-list button:has-text("Port forward")');
+  // A wizard starts where its task does: on the NAT page, and from the
+  // search. To its summary, then away without applying.
+  if (theme === 'light') {
+    await page.evaluate(() => { location.hash = '#/nat-rules'; });
+    await page.click('#cfg-main header button:has-text("Port forward…")');
+  } else {
+    await page.keyboard.press('Control+k');
+    await page.fill('.palette input', 'port forward');
+    await page.click('.palette li:has-text("Port forward")');
+  }
   await page.fill('input[aria-label="Name"]', 'smoke-fwd');
   await page.fill('input[aria-label="Port outside"]', '8443');
   await page.fill('input[aria-label="Server inside"]', '10.9.0.10');
