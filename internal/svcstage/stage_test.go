@@ -57,3 +57,21 @@ func TestNoServicesNeedNoWrites(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A dry run of a VLAN and its scope in one change: the VLAN does not
+// exist yet, and Kea's check would refuse the scope on it.
+func TestKeaCheckWithoutMissingDevices(t *testing.T) {
+	conf := []byte(`{"Dhcp4": {"interfaces-config": {"interfaces": ["lan", "ens3.82"]},
+		"subnet4": [{"id": 1, "subnet": "10.66.80.0/24", "interface": "lan"}, {"id": 2, "subnet": "10.66.82.0/24", "interface": "ens3.82"}]}}`)
+	out := string(keaWithoutMissing(conf, func(n string) bool { return n == "lan" }))
+	for _, want := range []string{`"interfaces": [
+        "lan"
+      ]`, `"interface": "lan"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("lacks %s:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "ens3.82") {
+		t.Errorf("keeps the missing device:\n%s", out)
+	}
+}

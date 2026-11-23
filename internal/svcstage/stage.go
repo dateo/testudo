@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -112,6 +113,58 @@ var checkers = map[string]func(file string) *exec.Cmd{
 	svcrender.DaemonRelay:   func(f string) *exec.Cmd { return exec.Command("dnsmasq", "--test", "--conf-file="+f) },
 }
 
+// forCheck adapts a configuration for its check alone. Kea refuses a
+// subnet on an interface the system does not have, and in a dry run the
+// interfaces of the same change (a VLAN and its scope) do not exist yet:
+// the interface stage makes them before this one starts. The check copy
+// leaves those bindings out; everything else is checked as it is.
+var forCheck = map[string]func(conf []byte, exists func(string) bool) []byte{
+	svcrender.DaemonKea4: keaWithoutMissing,
+	svcrender.DaemonKea6: keaWithoutMissing,
+}
+
+func deviceExists(name string) bool {
+	_, err := net.InterfaceByName(name)
+	return err == nil
+}
+
+// keaWithoutMissing drops the subnets' and interfaces-config's references
+// to devices that do not exist.
+func keaWithoutMissing(conf []byte, exists func(string) bool) []byte {
+	var doc map[string]map[string]any
+	if json.Unmarshal(conf, &doc) != nil {
+		return conf
+	}
+	for _, root := range doc {
+		if ic, ok := root["interfaces-config"].(map[string]any); ok {
+			if list, ok := ic["interfaces"].([]any); ok {
+				kept := []any{}
+				for _, i := range list {
+					if n, _ := i.(string); n == "*" || exists(strings.SplitN(n, "/", 2)[0]) {
+						kept = append(kept, i)
+					}
+				}
+				ic["interfaces"] = kept
+			}
+		}
+		for _, key := range []string{"subnet4", "subnet6"} {
+			subnets, _ := root[key].([]any)
+			for _, sn := range subnets {
+				if m, ok := sn.(map[string]any); ok {
+					if n, _ := m["interface"].(string); n != "" && !exists(n) {
+						delete(m, "interface")
+					}
+				}
+			}
+		}
+	}
+	out, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return conf
+	}
+	return out
+}
+
 // Check makes sure every daemon is installed and accepts its configuration,
 // and that no other program sets the clock when chronyd is to.
 func (s *Stage) Check(ctx context.Context, raw []byte) error {
@@ -160,7 +213,11 @@ func (s *Stage) Check(ctx context.Context, raw []byte) error {
 			continue // snmpd has no dry run; a refused file shows when it starts
 		}
 		file := filepath.Join(tmp, svcrender.ConfOf[d])
-		if err := os.WriteFile(file, []byte(res.Files[svcrender.ConfOf[d]]), fileMode(svcrender.ConfOf[d])); err != nil {
+		content := []byte(res.Files[svcrender.ConfOf[d]])
+		if prep, ok := forCheck[d]; ok {
+			content = prep(content, deviceExists)
+		}
+		if err := os.WriteFile(file, content, fileMode(svcrender.ConfOf[d])); err != nil {
 			return err
 		}
 		cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
