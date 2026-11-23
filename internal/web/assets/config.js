@@ -153,18 +153,19 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
-const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview' };
+const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
 window.sectionOf = sectionOf;
 const LIVE_VIEWS = {
   flows: { before: [['traffic', 'Overview'], ['flows', 'Flows'], ['talkers', 'Top talkers']] },
   sessions: { before: [['sessions-overview', 'Overview'], ['sessions', 'Sessions']] },
   firewall: { before: [['firewall-overview', 'Overview']] },
-  devices: { before: [['devices', 'Devices'], ['scans', 'Scans']] },
+  devices: { before: [['devices-overview', 'Overview'], ['devices', 'Devices'], ['scans', 'Scans']] },
   logs: { before: [['logs', 'Logs'], ['alerts', 'Alerts']] },
-  routes: { after: [['kroutes', 'Kernel table'], ['neighbours', 'Neighbours']] },
+  routes: { before: [['routing-overview', 'Overview']], after: [['kroutes', 'Kernel table'], ['neighbours', 'Neighbours']] },
+  health: { before: [['health-overview', 'Overview'], ['health', 'Subsystems']] },
   ifaces: { before: [['ifaces-overview', 'Overview']], after: [['wifi', 'Wireless']] },
   wireguard: { before: [['vpn-overview', 'Overview']] },
   diagnostics: { before: [['diagnose', 'Diagnose connectivity'], ['diagnostics', 'Kernel firewall & NAT'], ['probes', 'Probes'], ['tcpdump', 'Captures']] },

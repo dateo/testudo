@@ -174,7 +174,80 @@
     };
   }
 
-  const BUILD = { traffic, 'sessions-overview': sessions, 'firewall-overview': firewall, 'vpn-overview': vpn, 'ifaces-overview': ifaces };
+  const json = async u => { try { const r = await fetch(u, { credentials: 'same-origin' }); return r.ok ? r.json() : null; } catch { return null; } };
+  const count = (rows, key) => { const m = new Map(); for (const r of rows) { const k = key(r) || '?'; m.set(k, (m.get(k) || 0) + 1); } return [...m]; };
+
+  // ---- Routing ----
+  // Gateways and BGP sessions from the node's runtime, routes in the
+  // kernel by where they come from.
+  function routing() {
+    const grid = frame('routing-overview', 'Routing');
+    const gws = Charts.panel({ id: 'rt-gateways', title: 'Gateways', href: '#/gateways' });
+    const bgp = Charts.panel({ id: 'rt-bgp', title: 'BGP sessions', href: '#/bgp-neighbors' });
+    const by = Charts.panel({ id: 'rt-protos', title: 'Routes in the kernel', unit: 'by where they come from', href: '#/live/kroutes' });
+    const fams = Charts.panel({ id: 'rt-families', title: 'Routes by family', href: '#/live/kroutes' });
+    grid.append(gws.el, bgp.el, by.el, fams.el);
+    const refresh = async () => {
+      const [rt, list] = await Promise.all([json('/api/v1/runtime'), json('/api/v1/gateways')]);
+      const status = rt?.routing?.gateways || {};
+      Charts.grid(gws, (list || []).map(g => { const st = status[g.id]; return { label: g.name, state: !g.enabled ? 'off' : !st ? 'off' : st.down ? 'bad' : 'ok',
+        text: [g.address, st ? (st.down ? 'down' : 'up') + (st.since ? ' since ' + TQ.ago(st.since).replace(' ago', '') : '') : 'not watched', st?.error].filter(Boolean).join(' · '),
+        href: '#/gateways/' + g.id }; }), { emptyKey: 'routing.nogateway' });
+      const sessions = Object.entries(rt?.routing?.bgp || {});
+      if (rt?.routing?.daemon === false || !rt?.routing) Charts.empty(bgp, 'routing.nofrr');
+      else Charts.grid(bgp, sessions.map(([addr, s]) => ({ label: addr, state: s.state === 'Established' ? 'ok' : 'bad',
+        text: `${s.state}${s.state === 'Established' ? ` · ${s.received} prefixes · ${s.uptime}` : ''}` })), { emptyKey: 'routing.nobgp' });
+    };
+    live['routing-overview'] = s => {
+      const routes = s.routes || [];
+      Charts.bars(by, count(routes, r => r.proto).map(([k, v]) => ({ label: k, value: v, href: '#/live/kroutes?q=' + encodeURIComponent('proto:' + k) })), { emptyKey: 'firewall.routes' });
+      Charts.bars(fams, count(routes, r => r.family).map(([k, v]) => ({ label: k, value: v })), { emptyKey: 'firewall.routes' });
+      if (Date.now() - (routing.at || 0) > 10e3) { routing.at = Date.now(); refresh(); }
+    };
+  }
+
+  // ---- Devices ----
+  // What is on the network: by vendor and by interface, and how much of
+  // it the model knows as hosts.
+  function devices() {
+    const grid = frame('devices-overview', 'Devices');
+    const managed = Charts.panel({ id: 'dev-managed', title: 'Known as hosts', href: '#/live/devices' });
+    const vendors = Charts.panel({ id: 'dev-vendors', title: 'By vendor', href: '#/live/devices' });
+    const where = Charts.panel({ id: 'dev-ifaces', title: 'By interface', href: '#/live/devices' });
+    const types = Charts.panel({ id: 'dev-types', title: 'By kind', href: '#/live/devices' });
+    grid.append(managed.el, vendors.el, where.el, types.el);
+    live['devices-overview'] = s => {
+      const list = s.devices || [];
+      if (!list.length) return Charts.empty(managed, 'inventory.devices');
+      const known = list.filter(d => window.hostFor?.(d.ip, d.mac)).length;
+      Charts.tile(managed, `${known} of ${list.length}`, 'devices seen are hosts of the model; make hosts of the others under Devices', '#/live/devices');
+      const devs = q => '#/live/devices?q=' + encodeURIComponent(q);
+      Charts.bars(vendors, count(list, d => d.vendor || (d.mac_type === 'randomized' ? 'randomized MAC' : 'unknown')).map(([k, v]) => ({ label: k, value: v, href: devs(`vendor:"${k}"`) })));
+      Charts.bars(where, count(list, d => d.iface).map(([k, v]) => ({ label: k, value: v })));
+      Charts.bars(types, count(list, d => d.device_type || 'not told').map(([k, v]) => ({ label: k, value: v })));
+    };
+  }
+
+  // ---- Health ----
+  function health() {
+    const grid = frame('health-overview', 'Health');
+    const subs = Charts.panel({ id: 'hl-subsystems', title: 'Subsystems', href: '#/live/health' });
+    const store = Charts.panel({ id: 'hl-logs', title: 'Log store', unit: 'on disk', href: '#/live/logs?cat=history' });
+    grid.append(subs.el, store.el);
+    const STATE = { ok: 'ok', degraded: 'warn', failed: 'bad', unprivileged: 'off' };
+    live['health-overview'] = s => {
+      Charts.grid(subs, (s.subsystems || []).map(x => ({ label: x.name, state: STATE[x.state] || 'warn',
+        text: [x.state, x.restarts ? `${x.restarts} restarts` : '', x.last_err].filter(Boolean).join(' · ') })), { emptyKey: 'status.subsystems' });
+      if (Date.now() - (health.at || 0) > 30e3) {
+        health.at = Date.now();
+        json('/api/v1/logs/stats').then(st => Charts.bars(store, (st || []).map(c => ({ label: c.category, value: c.bytes,
+          text: `${TQ.bytes(c.bytes)} · ${c.days} ${c.days === 1 ? 'day' : 'days'}${c.dropped ? ` · ${c.dropped} dropped` : ''}` })), { fmt: v => TQ.bytes(v) }));
+      }
+    };
+  }
+
+  const BUILD = { traffic, 'sessions-overview': sessions, 'firewall-overview': firewall, 'vpn-overview': vpn, 'ifaces-overview': ifaces,
+    'routing-overview': routing, 'devices-overview': devices, 'health-overview': health };
   function show(view) {
     if (!BUILD[view]) return;
     if (!built[view]) { built[view] = true; BUILD[view](); }

@@ -74,6 +74,9 @@
     // Charts
     'vpn.none': ['first', 'No WireGuard tunnel on this node', 'A tunnel lets remote users and sites in; the Remote access wizard makes one.'],
     'vpn.unreadable': ['off', 'The tunnels are not readable here', 'Reading WireGuard needs CAP_NET_ADMIN; the traffic of the tunnels is counted without it.'],
+    'routing.nogateway': ['first', 'No gateway yet', 'A gateway is a next hop that routes point to; it can be watched so a route fails over.'],
+    'routing.nofrr': ['off', 'The routing daemon does not run here', 'BGP and OSPF run in FRR; it starts when a neighbour or an area is set up.'],
+    'routing.nobgp': ['first', 'No BGP session', 'A BGP neighbour exchanges routes with this node.'],
     'interfaces.clean': ['running', 'No errors or drops', 'No interface counted a receive or send error or a dropped packet since it came up.'],
     'charts.none': ['running', 'Nothing to show yet', 'Values appear as they are counted.'],
     // Activity
