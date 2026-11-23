@@ -100,6 +100,9 @@ func TestInwardIsDropped(t *testing.T) {
 	if s := step(r, "zones"); s.Text != "From wan to lan." {
 		t.Errorf("zones: %q", s.Text)
 	}
+	if s := step(r, "rules"); s.Text != "No rule matches: the policy denies what no rule accepts, so it is dropped." {
+		t.Errorf("rules: %q", s.Text)
+	}
 	if step(r, "snat").ID != "" {
 		t.Error("a source NAT step after the rule that drops it")
 	}

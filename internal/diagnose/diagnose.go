@@ -175,7 +175,7 @@ func Run(ctx context.Context, d Deps, q Query) (Report, error) {
 				rs.Text = fmt.Sprintf("Rule %s (%d) %s it.", res.Rule.Name, res.Rule.Sequence, verb(res.Verdict))
 				rs.Link = "#/filter-rules/" + res.Rule.ID
 			default:
-				rs.Text = "No rule matches; " + orDash(res.Default, "the default") + " " + verb(res.Verdict) + " it."
+				rs.Text = "No rule matches: " + orDash(res.Default, "the default applies") + ", so it is " + done(res.Verdict) + "."
 			}
 			rs.State = Pass
 			if res.Verdict != "accept" {
@@ -276,6 +276,16 @@ func verb(action string) string {
 		return "rejects"
 	}
 	return "drops"
+}
+
+func done(action string) string {
+	switch action {
+	case "accept":
+		return "accepted"
+	case "reject":
+		return "rejected"
+	}
+	return "dropped"
 }
 
 func orDash(s, alt string) string {
