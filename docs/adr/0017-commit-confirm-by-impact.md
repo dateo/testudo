@@ -53,3 +53,25 @@ whose artifacts differ.
 * Rendering is already done for the dry run; comparing artifacts is a
   hash per stage.
 * Break-glass is unchanged.
+
+## As built (2026-11-23)
+
+* `confapply.Engine.Apply` renders every stage for the dry run as before
+  and compares each output with what runs. When no stage's output differs
+  and no access kind is touched (user, group, role, API token, OIDC,
+  SAML, LDAP, RADIUS, TACACS+, site, cluster node, HA pair, node
+  settings), the record is committed with no countdown: `Pending.Direct`,
+  the answer's header `Testudo-Applied-Directly` instead of
+  `Testudo-Pending`, and the console offers Undo (a revert of the record,
+  itself a change like any other). Every other change keeps the 60 s
+  confirmation; so does every change in a cluster for now.
+* `POST /api/v1/plan` answers the impact (`confirm`, the stages whose
+  output differs, the access kinds), and the review in the side sheet,
+  the change sets' combined diff and the wizards' summary say "Applies
+  directly" or "Applies with a 60 s confirmation: it changes …".
+* The system's own changes use `ApplyConfirmed` (apply, then confirm
+  unless direct).
+* A disabled rule renders nothing, so making one applies directly;
+  enabling it changes the ruleset and waits.
+* Drafts: change sets and "Add to a change set" exist; the header's
+  draft counter with Review and Commit is not built yet.
