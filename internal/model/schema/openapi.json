@@ -22464,6 +22464,63 @@
         }
       ]
     },
+    "/api/v1/diagnose": {
+      "post": {
+        "operationId": "diagnose",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "dst": {
+                    "type": "string"
+                  },
+                  "iif": {
+                    "type": "string"
+                  },
+                  "port": {
+                    "type": "integer"
+                  },
+                  "proto": {
+                    "type": "string"
+                  },
+                  "src": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "src",
+                  "dst"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Report"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "summary": "Follow one connection through this node: the kernel's route, zones, destination NAT, the deciding rule, source NAT, IPS inspection, intelligence on both ends, logged packets and tracked connections; changes nothing",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/dns-records": {
       "get": {
         "operationId": "list_dns_record",

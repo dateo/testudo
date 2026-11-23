@@ -630,6 +630,11 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/events"] = map[string]any{"get": op("events", "Server-sent events: 'change' per committed record, 'apply' per apply outcome",
 		map[string]any{"200": map[string]any{"description": "Event stream", "content": map[string]any{"text/event-stream": map[string]any{"schema": map[string]any{"type": "string"}}}}})}
 	paths["/api/v1/enforcement"] = map[string]any{"get": op("enforcement", "Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node", ok("Enforcement", map[string]any{"type": "object"}))}
+	paths["/api/v1/diagnose"] = map[string]any{"post": op("diagnose", "Follow one connection through this node: the kernel's route, zones, destination NAT, the deciding rule, source NAT, IPS inspection, intelligence on both ends, logged packets and tracked connections; changes nothing",
+		map[string]any{"200": resp("Report", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
+		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "required": []any{"src", "dst"}, "properties": map[string]any{
+			"src": map[string]any{"type": "string"}, "dst": map[string]any{"type": "string"}, "proto": map[string]any{"type": "string"},
+			"port": map[string]any{"type": "integer"}, "iif": map[string]any{"type": "string"}}})})}
 	paths["/api/v1/jobs"] = map[string]any{"get": op("list_jobs", "The node's long tasks the caller may see (their own, and those of areas they read), newest first; ?kind=, ?state=, ?mine=1, ?since=24h",
 		ok("Jobs", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
 	paths["/api/v1/jobs/{id}"] = map[string]any{"parameters": []any{pr("id")},

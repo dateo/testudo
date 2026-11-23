@@ -23,6 +23,7 @@ import (
 	"github.com/noahzmr/testudo/internal/cluster"
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/diagnose"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/localauth"
@@ -161,6 +162,8 @@ type Server struct {
 	DHCPLeases func(ctx context.Context) (any, error)
 	// Jobs runs the node's long tasks; nil lists none.
 	Jobs *jobs.Runner
+	// Diagnose follows one connection through this node; nil disables it.
+	Diagnose func(context.Context, diagnose.Query) (diagnose.Report, error)
 	// Intel is the node's view of its intelligence records; nil disables
 	// the lookup.
 	Intel func() *intel.Index
@@ -324,6 +327,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/events", s.events)
 	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
 	m.HandleFunc("GET /api/v1/enforcement", s.enforcement)
+	m.HandleFunc("POST /api/v1/diagnose", s.diagnoseConn)
 	m.HandleFunc("GET /api/v1/jobs", s.jobsList)
 	m.HandleFunc("GET /api/v1/jobs/{id}", s.jobGet)
 	m.HandleFunc("DELETE /api/v1/jobs/{id}", s.jobCancel)

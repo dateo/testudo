@@ -39,6 +39,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Runtime:           s.Engine.ConfigRuntime,
 		Enforcement:       func(kind model.Kind, ids []string) any { return s.Engine.Enforcement(kind, ids) },
 		Jobs:              s.Engine.Jobs(),
+		Diagnose:          s.Engine.Diagnose,
 		Keys:              s.Engine,
 		Certs:             s.Engine,
 		Secrets:           s.Engine,
