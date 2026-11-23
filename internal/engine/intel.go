@@ -57,6 +57,8 @@ func intelSources(st *confstore.State) []intel.Source {
 
 func (e *Engine) openIntel(dir string) {
 	s := intel.NewStore(dir)
+	// Downloads resolve through the node's own setting (ADR 0015).
+	s.Client.Transport = e.outboundTransport()
 	s.Fetch = func(ctx context.Context, src intel.Source, st intel.Status) (io.ReadCloser, string, error) {
 		rc, sha, fromSource, err := e.leaderCopy(ctx, "/cluster/v1/intel/"+src.ID, st.SHA256)
 		if fromSource {

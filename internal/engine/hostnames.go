@@ -1,14 +1,12 @@
 package engine
 
 import (
-	"bufio"
 	"context"
 	"crypto/rand"
 	"encoding/binary"
 	"errors"
 	"net"
 	"net/netip"
-	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -19,6 +17,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/resolv"
 )
 
 // The DNS names of hosts (ADR 0009) are resolved here and their addresses
@@ -72,7 +71,7 @@ func (e *Engine) resolveHostNames(ctx context.Context) bool {
 		h.status, h.next, h.answer = map[string]HostNameStatus{}, map[string]time.Time{}, map[string][]string{}
 	}
 	h.mu.Unlock()
-	server := e.hostNameServer(st, site, node)
+	server, r := e.hostNameServer(st, site, node), e.Resolver()
 	changed := false
 	seen := map[string]bool{}
 	for _, o := range st.List(model.KindHost) {
@@ -89,7 +88,7 @@ func (e *Engine) resolveHostNames(ctx context.Context) bool {
 			due, known := h.next[name]
 			h.mu.Unlock()
 			if !known || time.Now().After(due) {
-				a, ttl, err := lookupWithTTL(ctx, server, name)
+				a, ttl, err := lookupWithTTL(ctx, server, name, r)
 				h.mu.Lock()
 				if err != nil {
 					errs = append(errs, name+": "+err.Error())
@@ -157,22 +156,25 @@ func (e *Engine) HostNames() map[string]HostNameStatus {
 // hostNameServer is the resolver names are asked of: the node's own when
 // it runs one, else the first of the system's.
 func (e *Engine) hostNameServer(st *confstore.State, site, node string) string {
+	// Custom servers of the node settings: the first one asked in the
+	// clear (DNS over TLS goes through the node's resolver, without TTLs).
+	if ups := e.customUpstreams(); len(ups) > 0 {
+		for _, u := range ups {
+			if u.TLSName == "" {
+				return netip.AddrPortFrom(u.Addr, uint16(u.Port)).String()
+			}
+		}
+		return ""
+	}
 	for _, o := range st.List(model.KindDNSResolver) {
 		if r := o.(*model.DNSResolver); r.Enabled && model.AppliesTo(r, site, node) {
 			return "127.0.0.1:53"
 		}
 	}
-	f, err := os.Open("/etc/resolv.conf")
-	if err != nil {
-		return ""
-	}
-	defer f.Close()
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		if fields := strings.Fields(sc.Text()); len(fields) >= 2 && fields[0] == "nameserver" {
-			if a, err := netip.ParseAddr(fields[1]); err == nil {
-				return netip.AddrPortFrom(a, 53).String()
-			}
+	servers, _ := resolv.ResolvConf(resolvConf)
+	for _, s := range servers {
+		if a, err := netip.ParseAddr(s); err == nil {
+			return netip.AddrPortFrom(a, 53).String()
 		}
 	}
 	return ""
@@ -180,10 +182,13 @@ func (e *Engine) hostNameServer(st *confstore.State, site, node string) string {
 
 // lookupWithTTL asks a server for the A and AAAA records of a name and
 // returns the addresses and the shortest TTL, clamped. Without a server it
-// asks the system's resolver, which gives no TTL (the shortest is used).
-func lookupWithTTL(ctx context.Context, server, name string) ([]string, time.Duration, error) {
+// asks r (the node's resolver), which gives no TTL (the shortest is used).
+func lookupWithTTL(ctx context.Context, server, name string, r *net.Resolver) ([]string, time.Duration, error) {
 	if server == "" {
-		ips, err := net.DefaultResolver.LookupIP(ctx, "ip", name)
+		if r == nil {
+			r = net.DefaultResolver
+		}
+		ips, err := r.LookupIP(ctx, "ip", name)
 		if err != nil {
 			return nil, hostNameMinTTL, err
 		}

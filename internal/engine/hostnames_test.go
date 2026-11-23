@@ -52,16 +52,16 @@ func fakeDNS(t *testing.T, name string, ttl uint32) string {
 func TestLookupWithTTL(t *testing.T) {
 	ctx := context.Background()
 	srv := fakeDNS(t, "mirror.example.org.", 120)
-	addrs, ttl, err := lookupWithTTL(ctx, srv, "mirror.example.org")
+	addrs, ttl, err := lookupWithTTL(ctx, srv, "mirror.example.org", nil)
 	if err != nil || len(addrs) != 2 || addrs[0] != "198.51.100.7" || addrs[1] != "2001:db8::7" || ttl != 120*time.Second {
 		t.Fatalf("answer: %v %v %v", addrs, ttl, err)
 	}
 	// A TTL below the floor is raised to it.
 	short := fakeDNS(t, "short.example.org.", 2)
-	if _, ttl, _ := lookupWithTTL(ctx, short, "short.example.org"); ttl != hostNameMinTTL {
+	if _, ttl, _ := lookupWithTTL(ctx, short, "short.example.org", nil); ttl != hostNameMinTTL {
 		t.Errorf("short TTL: %v", ttl)
 	}
-	if _, _, err := lookupWithTTL(ctx, srv, "nowhere.example.org"); err == nil {
+	if _, _, err := lookupWithTTL(ctx, srv, "nowhere.example.org", nil); err == nil {
 		t.Error("a name that does not exist resolved")
 	}
 }
