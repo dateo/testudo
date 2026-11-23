@@ -104,7 +104,7 @@ const PANE = {
   node_settings: 'settings', log_export: 'integrations', snmp_agent: 'integrations', snmp_user: 'integrations', certificate: 'certs', credential: 'certs',
   lb_service: 'lb', lb_router: 'lb', lb_backend_pool: 'lb', middleware: 'lb',
   site: 'cluster', cluster_node: 'cluster', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
-  dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services',
+  dhcp_scope: 'dhcp', router_advert: 'dhcp', dhcp_relay: 'dhcp', dns_resolver: 'dns', dns_record: 'dns', ntp_service: 'ntp',
 };
 const LABEL = {
   filter_rule: 'Filter rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
@@ -113,7 +113,7 @@ const LABEL = {
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
   lb_service: 'Load balancer services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
-  dhcp_scope: 'DHCP', router_advert: 'Router advertisements', dns_resolver: 'DNS resolver', dns_record: 'DNS records', ntp_service: 'NTP', dhcp_relay: 'DHCP relay', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
+  dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', ntp_service: 'Service', dhcp_relay: 'Relays', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
 };
 // Friendlier names for some select values.
 const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 'Imported',
@@ -135,10 +135,13 @@ function enforcedNote(e, what = 'these objects') {
   return text ? el('p', { class: 'cfg-planned' + (e.state === 'failed' ? ' err' : ''), text }) : null;
 }
 // Sections that open on the model instead of their live view.
-const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', ifaces: 'interfaces', wireguard: 'wg-tunnels', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
+const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', ifaces: 'interfaces', wireguard: 'wg-tunnels', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', dhcp: 'dhcp-overview', dns: 'dns-overview', ntp: 'ntp-overview',
   objects: 'hosts', ips: 'ips-policies', intel: 'intel-sources', svccat: 'services', certs: 'certificates', identity: 'users',
   authsrc: 'oidc-providers', accounting: 'radius-accounting', admins: 'roles', guests: 'captive-portals', integrations: 'integrations-overview' };
-const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
+// Views that are not a kind, and the entry each belongs to.
+const VIEW_PANE = { 'integrations-overview': 'integrations', 'service-catalog': 'svccat', 'dhcp-overview': 'dhcp', 'dhcp-leases': 'dhcp',
+  'dns-overview': 'dns', 'ntp-overview': 'ntp', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes' };
+const paneOf = seg => VIEW_PANE[seg] || PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
 // NO_TAB are kinds shown elsewhere in their section: grants on the Grants
@@ -167,7 +170,7 @@ const LIVE_VIEWS = {
 const MOVED = {
   'live/nat': 'live/sessions', 'live/connections': 'live/sessions', 'live/firewall': 'live/logs', 'live/routes': 'live/kroutes',
   'live/wireguard': 'wg-tunnels', vpn: 'wg-tunnels', 'live/vpn': 'wg-tunnels', 'live/creds': 'credentials', 'live/identity': 'users',
-  'live/traffic': 'live/flows', 'live/objects': 'hosts', 'live/intel': 'intel-sources',
+  'live/traffic': 'live/flows', 'live/objects': 'hosts', 'live/intel': 'intel-sources', 'services-overview': 'dhcp-overview', 'live/services': 'dhcp-overview',
 };
 
 // buildBars gives every section its row of tabs: its live views and the
@@ -182,7 +185,10 @@ function buildBars() {
   byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }, { plural: 'audit', label: 'Audit log' }];
   (byPane.svccat ||= []).push({ plural: 'service-catalog', label: 'Built-in services' });
   (byPane.integrations ||= []).unshift({ plural: 'integrations-overview', label: 'All integrations' });
-  (byPane.services ||= []).unshift({ plural: 'services-overview', label: 'Service status' }, { plural: 'dhcp-leases', label: 'Leases' });
+  (byPane.dhcp ||= []).unshift({ plural: 'dhcp-overview', label: 'Overview' });
+  byPane.dhcp.push({ plural: 'dhcp-leases', label: 'Leases' });
+  (byPane.dns ||= []).unshift({ plural: 'dns-overview', label: 'Overview' });
+  (byPane.ntp ||= []).unshift({ plural: 'ntp-overview', label: 'Overview' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
   const sections = new Set([...Object.keys(byPane), ...Object.keys(LIVE_VIEWS)]);
   for (const sec of sections) {
@@ -312,7 +318,7 @@ async function route(ev) {
   if (seg === 'audit') { S.form = null; return auditView(); }
   if (seg === 'cluster-overview') { S.form = null; return clusterView(); }
   if (seg === 'site-flows') { S.form = null; return siteFlowsView(); }
-  if (seg === 'services-overview') { S.form = null; return servicesView(); }
+  if (/^(dhcp|dns|ntp)-overview$/.test(seg)) { S.form = null; return serviceOverview(seg.split('-')[0]); }
   if (seg === 'dhcp-leases') { S.form = null; return leasesView(); }
   if (seg === 'service-catalog') { S.form = null; return serviceCatalogView(); }
   if (seg === 'integrations-overview') { S.form = null; return integrationsView(); }
@@ -2085,31 +2091,60 @@ async function credentialsCard(host, obj, writable) {
     out);
 }
 
-// servicesView shows which network services run on this node, on which
-// interfaces, and how full the DHCP scopes are.
-async function servicesView() {
-  const g = gen;
-  const rt = await api('GET', '/runtime');
+// serviceOverview is the first tab of DHCP, DNS and NTP: whether the
+// daemon runs, and one row per interface with what serves it there
+// (docs/webui-concept-4.md §5.1).
+const SVC = {
+  dhcp: { title: 'DHCP', daemons: { 'kea-dhcp4': 'DHCPv4 (Kea)', 'kea-dhcp6': 'DHCPv6 (Kea)', radvd: 'Router advertisements (radvd)' },
+    kinds: ['dhcp_scope', 'router_advert', 'dhcp_relay'], open: ['dhcp4', 'dhcp6', 'ra'], empty: 'services.dhcp' },
+  dns: { title: 'DNS', daemons: { unbound: 'Resolver (Unbound)' }, kinds: ['dns_resolver'], open: ['dns'], empty: 'services.dns' },
+  ntp: { title: 'NTP', daemons: { chronyd: 'Time service (chrony)' }, kinds: ['ntp_service'], open: ['ntp'], empty: 'services.ntp' },
+};
+async function serviceOverview(svc) {
+  const g = gen, def = SVC[svc], main = $('#cfg-main');
+  const stop = Feedback.later(main, 8);
+  const [rt, ifs, ...objs] = await Promise.all([api('GET', '/runtime'), api('GET', '/interfaces'),
+    ...def.kinds.map(k => S.byKind[k] && can(S.byKind[k], 'read') ? api('GET', '/' + S.byKind[k].plural) : null)]);
+  stop();
   if (g !== gen) return;
-  const main = $('#cfg-main'), sv = rt.data?.services;
-  const head = el('header', {}, el('h2', { text: 'Network services' }), el('button', { type: 'button', text: 'Refresh', onclick: () => servicesView() }));
-  if (!rt.ok) return fill(main, head, el('p', { class: 'err', text: problem(rt, 'The state of the services could not be read') }));
-  if (!sv) return fill(main, head, el('p', { class: 'dim', text: 'This node offers no DHCP, DNS or NTP yet. Add a DHCP scope, a DNS resolver or an NTP service in the tabs above; each one names the interfaces it serves, and the firewall opens its port on those interfaces only.' }));
-  const NAMES = { 'kea-dhcp4': 'DHCPv4 (Kea)', 'kea-dhcp6': 'DHCPv6 (Kea)', unbound: 'DNS (Unbound)', chronyd: 'NTP (chrony)', radvd: 'Router advertisements (radvd)' };
-  const o = sv.open || {};
-  const on = { 'kea-dhcp4': o.dhcp4, 'kea-dhcp6': o.dhcp6, unbound: o.dns, chronyd: o.ntp, radvd: o.ra };
+  const sv = rt.data?.services || {};
+  const head = el('header', {}, el('h2', { text: def.title }), el('button', { type: 'button', text: 'Refresh', onclick: () => serviceOverview(svc) }));
+  const byKind = Object.fromEntries(def.kinds.map((k, i) => [k, objs[i]?.data || []]));
+  const count = Object.values(byKind).reduce((n, l) => n + l.length, 0);
+  if (!count) {
+    const first = S.byKind[def.kinds[0]];
+    return fill(main, head, Empty.node(def.empty, { run: first && can(first, 'write') ? () => { location.hash = `#/${first.plural}/new`; } : undefined }));
+  }
+  const ref = (o, kind) => el('a', { href: `#/${S.byKind[kind].plural}/${o.id}`, text: o.name });
+  // What serves an interface, per kind.
+  // A reference is the bare ID in JSON.
+  const rid = r => (typeof r === 'string' ? r : r?.id);
+  const serves = (i, kind) => byKind[kind].filter(o => rid(o.interface) === i.id || (o.interfaces || []).some(r => rid(r) === i.id));
+  const scopeLeases = Object.fromEntries((sv.scopes || []).map(s => [s.name, s.leases]));
+  const cell = (i, kind, what) => { const l = serves(i, kind); return l.length ? l.flatMap((o, n) => [n ? ', ' : null, ref(o, kind), what ? ` ${what(o)}` : null]).filter(Boolean) : ['—']; };
+  const cols = {
+    dhcp: [['Scope', i => cell(i, 'dhcp_scope', o => `${o.subnet}${o.pools?.length ? ' · ' + o.pools.join(', ') : ''}${scopeLeases[o.name] != null ? ' · ' + scopeLeases[o.name] + ' leases' : ''}`)],
+      ['Router advertisements', i => cell(i, 'router_advert')], ['Relay', i => cell(i, 'dhcp_relay', o => '→ ' + (o.servers || []).join(', '))]],
+    dns: [['Resolver', i => cell(i, 'dns_resolver', o => o.mode ? `(${o.mode})` : '')]],
+    ntp: [['Time service', i => cell(i, 'ntp_service')]],
+  }[svc];
+  const rows = (ifs.data || []).filter(i => cols.some(([, f]) => f(i)[0] !== '—'));
+  const daemons = Object.entries(def.daemons).filter(([d]) => sv.daemons?.[d]);
   fill(main, head,
-    el('table', { class: 'cfg-table' },
-      el('thead', {}, el('tr', {}, ['Service', 'State', 'Interfaces'].map(h => el('th', { text: h })))),
-      el('tbody', {}, Object.entries(sv.daemons || {}).map(([d, st]) => el('tr', {},
-        el('td', { text: NAMES[d] || d }), el('td', { class: st === 'running' ? '' : 'err', text: st }),
-        el('td', { text: (on[d] || []).join(', ') || (d === 'chronyd' ? 'this node only' : '') }))))),
-    o.ha ? el('p', { class: 'dim', text: `DHCP runs hot-standby with the HA partner ${o.ha.peer} over ${o.ha.interface}.` }) : null,
-    sv.leases_error ? el('p', { class: 'err', text: 'Leases: ' + sv.leases_error }) : null,
-    (sv.scopes || []).length ? el('table', { class: 'cfg-table' },
-      el('thead', {}, el('tr', {}, ['DHCP scope', 'Interface', 'Subnet', 'Active leases'].map(h => el('th', { text: h })))),
-      el('tbody', {}, sv.scopes.map(s => el('tr', {}, el('td', { text: s.name }), el('td', { text: s.interface }),
-        el('td', { text: s.subnet }), el('td', { text: String(s.leases) }))))) : null);
+    daemons.length ? el('table', { class: 'cfg-table' },
+      el('thead', {}, el('tr', {}, ['Service', 'State', 'Open on'].map(h => el('th', { text: h })))),
+      el('tbody', {}, daemons.map(([d, name], n) => el('tr', {}, el('td', { text: name }),
+        el('td', { class: sv.daemons[d] === 'running' ? '' : 'err', text: sv.daemons[d] }),
+        el('td', { text: (sv.open?.[def.open[n]] || []).join(', ') || (d === 'chronyd' ? 'this node only' : '—') })))))
+      : el('p', { class: 'cfg-planned', text: `This node runs no ${def.title} daemon: the objects are for another node, or not applied yet.` }),
+    svc === 'dhcp' && sv.open?.ha ? el('p', { class: 'dim', text: `DHCP runs hot-standby with the HA partner ${sv.open.ha.peer} over ${sv.open.ha.interface}.` }) : null,
+    sv.leases_error && svc === 'dhcp' ? el('p', { class: 'err', text: 'Leases: ' + sv.leases_error }) : null,
+    el('h3', { text: 'By interface' }),
+    rows.length ? el('table', { class: 'cfg-table' },
+      el('thead', {}, el('tr', {}, ['Interface', ...cols.map(c => c[0])].map(h => el('th', { text: h })))),
+      el('tbody', {}, rows.map(i => el('tr', {}, el('td', {}, el('a', { href: `#/interfaces/${i.id}`, text: i.name })),
+        cols.map(([, f]) => el('td', {}, f(i)))))))
+      : el('p', { class: 'dim', text: `${def.title} serves no interface yet.` }));
 }
 
 // leasesView lists the addresses this node's DHCP servers handed out.

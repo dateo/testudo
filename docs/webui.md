@@ -73,7 +73,9 @@ the kernel's raw view is under System → Diagnostics.
 | Network | Interfaces | `interface` (link, addresses now, traffic, errors; this node's devices with Adopt), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client`, Wireless |
 | | Routing | `route` (in the kernel or not), `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy`, Kernel table, Neighbours |
 | | VPN | `wg_tunnel`, `wg_peer` (handshake, endpoint, traffic), `ipsec_tunnel` (IKE and tunnel state), `fabric` |
-| | DHCP, DNS & NTP | service status, leases, `dhcp_scope`, `router_advert`, `dns_resolver`, `dns_record`, `ntp_service`, `dhcp_relay` |
+| | DHCP | Overview (the daemons, and per interface its scope with subnet, pool and leases, router advertisements, relay), `dhcp_scope` (Scopes), `router_advert`, `dhcp_relay` (Relays), Leases |
+| | DNS | Overview (the resolver and the interfaces it answers on), `dns_resolver` (Resolver), `dns_record` (Records) |
+| | NTP | Overview (chrony and the interfaces it serves), `ntp_service` (Service) |
 | | Load balancing | `lb_service`, `lb_router`, `lb_backend_pool`, `middleware` |
 | Inventory | Devices | devices found, users on the network |
 | | Topology | the map |
@@ -93,7 +95,8 @@ A tab of an entry has its own address (`#/<plural>` for a kind,
 `#/live/<view>` for a live view); an old address leads to the view that
 took its place, with its query (`#/live/nat` and `#/live/connections` →
 `#/live/sessions`, `#/live/firewall` → `#/live/logs`, `#/live/routes` →
-`#/live/kroutes`, `#/live/wireguard` → `#/wg-tunnels`). The search
+`#/live/kroutes`, `#/live/wireguard` → `#/wg-tunnels`, `#/services-overview` →
+`#/dhcp-overview`). The search
 (Ctrl K) finds every entry and every tab.
 
 The sidebar remembers, per user and on the server (`nav.js`): groups
@@ -292,6 +295,9 @@ state of its own):
 | `replay.sessions` | running | No sessions recorded yet | A session is recorded while Testudo runs. |  |
 | `replay.anomalies` | running | No anomalies in this session | Nothing crossed a threshold while it was recorded. |  |
 | `replay.snapshots` | running | No snapshots in this session | Snapshots are taken when an incident starts. |  |
+| `services.dhcp` | first | No DHCP yet | A scope hands out addresses on one interface; the firewall opens DHCP there only. | Create scope |
+| `services.dns` | first | No DNS resolver yet | A resolver answers names for the clients of the interfaces it listens on, and can filter them. | Create resolver |
+| `services.ntp` | first | No time service yet | A time service keeps this node's clock and can serve time on interfaces. | Create time service |
 | `activity.none` | running | Nothing running | Scans, imports and other long tasks show here while they run, and for a day after. |  |
 | `objects.list` | first | No {kind} yet | {help} | Create {one} |
 | `objects.history` | running | No recorded changes | Every change to this object is listed here. |  |

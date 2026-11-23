@@ -61,6 +61,10 @@
     'replay.sessions': ['running', 'No sessions recorded yet', 'A session is recorded while Testudo runs.'],
     'replay.anomalies': ['running', 'No anomalies in this session', 'Nothing crossed a threshold while it was recorded.'],
     'replay.snapshots': ['running', 'No snapshots in this session', 'Snapshots are taken when an incident starts.'],
+    // Network services
+    'services.dhcp': ['first', 'No DHCP yet', 'A scope hands out addresses on one interface; the firewall opens DHCP there only.', { label: 'Create scope' }],
+    'services.dns': ['first', 'No DNS resolver yet', 'A resolver answers names for the clients of the interfaces it listens on, and can filter them.', { label: 'Create resolver' }],
+    'services.ntp': ['first', 'No time service yet', 'A time service keeps this node\'s clock and can serve time on interfaces.', { label: 'Create time service' }],
     // Activity
     'activity.none': ['running', 'Nothing running', 'Scans, imports and other long tasks show here while they run, and for a day after.'],
     // Objects
