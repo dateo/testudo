@@ -131,7 +131,13 @@ IANA. Built-ins stay clonable.
   refresh and licence, a switch each, Add for offered or deleted ones
   (in one change with the ledger) and the mode. The Dashboard says once
   what is fetched, until the list has been opened.
-* Not yet: the IANA service registry and the IEEE OUI registry as
-  sources (they are not intelligence formats; step 6 of the concept), ET
-  Open rules as a default signature source, the offline bundle and its
-  signing, `testudo data import`, and attribution on the About page.
+* Service names: the IANA registry is embedded (`internal/services`,
+  rebuilt by `go generate` from IANA's CSV, with source, date and terms)
+  under the curated overlay; the overlay stays the only catalogue rules
+  may name, so service groups render as before. Built-in services lists
+  both with where each comes from, and any entry can be made into a
+  service of the model (it then names the port first).
+* Not yet: the IEEE OUI registry as a fetched source (vendors come from
+  the table compiled into the program), ET Open rules as a default
+  signature source, the offline bundle and its signing, `testudo data
+  import`, and attribution on the About page.
