@@ -175,6 +175,10 @@
 .topo-graph { height: min(70vh, 720px); background: var(--bg); }
 .infra-graph { height: min(60vh, 560px); background: var(--bg); border: 1px solid var(--line, #ddd); border-radius: 4px; }
 .infra-toggle { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
+.infra-tools { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
+.infra-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 8px; font-size: 12px; }
+.infra-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.infra-legend-item img { width: 18px; height: 18px; }
 .topo-info { padding: var(--sp-3) 0 var(--sp-3) var(--sp-4); border-left: 1px solid var(--border); }
 .topo-info h3 { margin: 0 0 var(--sp-1); }
 @media (max-width: 900px) { .topo-wrap { grid-template-columns: 1fr; } .topo-info { border-left: 0; border-top: 1px solid var(--border); padding-left: 0; } }
