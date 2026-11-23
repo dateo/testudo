@@ -58,7 +58,7 @@ for (const [from, to, entry] of [
   ['#/live/firewall?q=src%3A10.0.0.1', '#/live/logs?q=src%3A10.0.0.1', 'Logs'], ['#/live/routes', '#/live/kroutes', 'Routing'],
   ['#/live/talkers', '#/live/talkers', 'Traffic'], ['#/live/alerts', '#/live/alerts', 'Logs'], ['#/live/probes', '#/live/probes', 'Diagnostics'],
   ['#/live/wireguard', '#/wg-tunnels', 'VPN'], ['#/credentials', '#/credentials', 'Certificates & credentials'],
-  ['#/aliases', '#/aliases', 'Dynamic lists'], ['#/roles', '#/roles', 'Administrators'], ['#/oidc-providers', '#/oidc-providers', 'Authentication sources'],
+  ['#/aliases', '#/aliases', 'Dynamic lists'], ['#/services-overview', '#/dhcp-overview', 'DHCP'], ['#/dns-resolvers', '#/dns-resolvers', 'DNS'], ['#/roles', '#/roles', 'Administrators'], ['#/oidc-providers', '#/oidc-providers', 'Authentication sources'],
 ]) {
   await page.evaluate(h => { location.hash = h; }, from);
   await page.waitForTimeout(700);
@@ -87,7 +87,8 @@ for (const theme of ['light', 'dark']) {
     ...[...document.querySelectorAll('.cfg-bar[data-section] button')].map(b => [b.closest('.cfg-bar').dataset.section, b.textContent.trim()])]);
   const where = {};
   for (const [section, name] of names) (where[name] ||= new Set()).add(section);
-  const twice = Object.entries(where).filter(([, w]) => w.size > 1).map(([n]) => n);
+  // Every entry may open on its own Overview (docs/webui-concept-4.md §4).
+  const twice = Object.entries(where).filter(([n, w]) => w.size > 1 && n !== 'Overview').map(([n]) => n);
   check(!where['Running state'] && !twice.length, `${theme}: every page and tab has a name of its own ${JSON.stringify(twice)}`);
   await page.screenshot({ path: `${shots}/dashboard-${theme}.png` });
   // Search.
