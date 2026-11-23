@@ -521,13 +521,13 @@ async function reviewChangeSet(id, title, done) {
   const sh = Sheet.open({ label: title, onClose: () => {} });
   fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: title }), el('button', { type: 'button', class: 'sheet-close', text: 'Close', onclick: () => Sheet.close() })));
   fill(sh.body, !plan.ok ? el('p', { class: 'err', text: problem(plan, 'The model refuses the change') })
-    : (plan.data.changes || []).map(ch => el('section', { class: 'diff-one' }, el('h3', {}, `${ch.type} ${lc(S.byKind[ch.kind]?.title || ch.kind)} `, el('strong', { text: ch.name })),
-      el('table', { class: 'cfg-table' }, el('tbody', {}, diffRows(ch.before, ch.after))))));
+    : [impactLine(plan.data.impact), ...(plan.data.changes || []).map(ch => el('section', { class: 'diff-one' }, el('h3', {}, `${ch.type} ${lc(S.byKind[ch.kind]?.title || ch.kind)} `, el('strong', { text: ch.name })),
+      el('table', { class: 'cfg-table' }, el('tbody', {}, diffRows(ch.before, ch.after)))))]);
   fill(sh.foot,
     plan.ok ? el('button', { type: 'button', class: 'primary', text: 'Apply', onclick: async () => {
       const ap = await api('POST', '/apply', { changesets: [id], note: title });
       if (!ap.ok) return toast(problem(ap, 'The change was not applied'), 'err');
-      afterWrite(ap); toast(`${title}: applied; confirm within the countdown to keep it.`); Sheet.closeNow(); done?.();
+      afterWrite(ap); toast(`${title}: applied${keep()}`); Sheet.closeNow(); done?.();
     } }) : null,
     el('button', { type: 'button', text: 'Discard', onclick: async () => { await api('DELETE', '/changesets/' + id); Sheet.closeNow(); } }));
 }
@@ -649,7 +649,7 @@ async function applyTemplate(t, done) {
   const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: 'template: ' + t.title });
   if (!ap.ok) return toast(problem(ap, `${t.title} was not applied`), 'err');
   afterWrite(ap);
-  toast(`${t.title}: ${members.length} services in one group; confirm within the countdown to keep it.`);
+  toast(`${t.title}: ${members.length} services in one group${keep()}`);
   done?.();
 }
 
@@ -947,7 +947,7 @@ async function bulkDelete(form, rows) {
       const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: `delete ${what}` });
       if (!ap.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(`Nothing was deleted: ${ap.data?.message || 'HTTP ' + ap.status}`, 'err'); }
       afterWrite(ap);
-      toast(`Deleted ${what}; confirm within the countdown to keep it.`);
+      toast(`Deleted ${what}${keep()}`);
       listView(form);
     } },
     { label: 'Cancel', run() {} },
@@ -1016,7 +1016,7 @@ async function intelPanel(form, have) {
     const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: 'source: ' + e.name });
     if (!ap.ok) return drop(ap, 'The source was not added');
     afterWrite(ap);
-    toast(key ? `${e.name} added with its ${lc(e.key.value)}; confirm within the countdown to keep it` : `${e.name} added`);
+    toast(key ? `${e.name} added with its ${lc(e.key.value)}${keep()}` : `${e.name} added`);
     listView(form);
   };
   // The key a source asks for: an existing credential of its type, or a
@@ -1465,7 +1465,7 @@ async function dataView() {
     const ap = await api('POST', '/apply', { changesets: [cs.data.id], note });
     if (!ap.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(problem(ap, `${note}: not applied`), 'err'); }
     afterWrite(ap);
-    toast(`${note}; confirm within the countdown to keep it.`);
+    toast(`${note}${keep()}`);
     dataView();
   };
   const sourceBody = e => ({ id: uuid(), name: e.name, enabled: true, importer: e.importer, url: e.url, license: e.license,
@@ -1695,7 +1695,7 @@ async function interfaceServices(obj) {
       const r = await api('PUT', `/${S.byKind[k].plural}/${svc.id}`, { ...svc, interfaces: [...(svc.interfaces || []).map(rid), obj.id] }, { 'If-Match': `"${svc.version}"` });
       if (!r.ok) return toast(problem(r, `${obj.name} could not be added to ${svc.name}`), 'err');
       afterWrite(r);
-      toast(`${svc.name} now serves ${obj.name}; confirm within the countdown to keep it.`);
+      toast(`${svc.name} now serves ${obj.name}${keep()}`);
     }) });
   };
   if (!kinds.length) return null;
@@ -2104,10 +2104,38 @@ let confirmTimer = null;
 const own = new Set();  // record indexes written from this page
 function afterWrite(r) {
   if (r.status === 202) { toast('Added to the change set'); refreshDrafts(); return; }
+  lastDirect = false;
+  if (r.headers.get('Testudo-Applied-Directly')) {
+    // Nothing running changed (ADR 0017): no countdown; Undo reverts the
+    // record.
+    lastDirect = true;
+    const index = r.headers.get('Testudo-Applied-Directly');
+    Feedback.ok(`Change ${index} applied directly: nothing running changes.`, { undo: async () => {
+      const u = await api('POST', `/history/${index}/revert`, {});
+      if (!u.ok) toast(problem(u, `Change ${index} could not be undone`), 'err');
+      else { afterWrite(u); toast(`Change ${index} undone${keep()}`); }
+    } });
+    return;
+  }
   if (r.headers.get('Testudo-Pending')) {
     own.add(Number(r.headers.get('Testudo-Pending')));
     showPending(r.headers.get('Testudo-Confirm-By'));
   }
+}
+// keep ends a sentence about a write: whether it waits for confirmation
+// or applied directly (the last write decides).
+let lastDirect = false;
+function keep() { return lastDirect ? ' (applied directly: nothing running changes).' : '; confirm within the countdown to keep it.'; }
+window.keep = keep;
+// impactLine says, before a commit, whether it will wait for
+// confirmation and why (the server's answer to a plan, ADR 0017).
+const STAGE_WORDS = { filter: 'the firewall rules', routing: 'routing', interfaces: 'interfaces', services: 'DHCP, DNS or NTP', ips: 'the IPS',
+  ha: 'high availability', ipsec: 'IPsec', lb: 'load balancing', wireguard: 'WireGuard', xdp: 'early drop' };
+function impactLine(im) {
+  if (!im) return null;
+  if (!im.confirm) return el('p', { class: 'cfg-planned', text: 'Applies directly: nothing running changes.' });
+  const why = [...(im.stages || []).map(s => STAGE_WORDS[s] || s), ...(im.access || []).length ? ['who may sign in or what they may do'] : [], ...(im.cluster ? ['every change in a cluster'] : [])];
+  return el('p', { class: 'cfg-planned', text: `Applies with a 60 s confirmation: it changes ${[...new Set(why)].join(', ')}.` });
 }
 // The change is live. That this page still reaches the server is the proof
 // that management access survived, so it confirms after a short pause in
@@ -2180,7 +2208,7 @@ async function changeSetsView() {
     if (path === '/impact') {
       fill(out, impactView(r.data));
     } else if (path === '/plan') {
-      fill(out, el('h3', { text: 'Combined diff' }), changeRows(r.data.changes),
+      fill(out, el('h3', { text: 'Combined diff' }), impactLine(r.data.impact), changeRows(r.data.changes),
         ...Object.entries(r.data.rendered || {}).map(([stage, text]) => el('details', {}, el('summary', { text: 'Rendered: ' + stage }), el('pre', { text }))));
     } else { afterWrite(r); changeSetsView(); }
   };

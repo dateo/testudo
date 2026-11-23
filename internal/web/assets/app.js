@@ -1029,7 +1029,7 @@
     };
     const saveHost = async () => {
       const h = await hostFor();
-      if (h) { showToast(`${addr} is the host ${h.name}; confirm within the countdown to keep it.`); location.hash = '#/hosts/' + h.id; }
+      if (h) { showToast(`${addr} is the host ${h.name}${window.keep()}`); location.hash = '#/hosts/' + h.id; }
     };
     const add = async g => {
       const h = await hostFor();
@@ -1038,7 +1038,7 @@
       const res = await window.api('PUT', '/host-groups/' + g.id, { ...g, members: [...(g.members || []), h.id] }, { 'If-Match': `"${g.version}"` });
       if (!res.ok) return showToast(window.problem(res, `${addr} was not added to ${g.name}`), true);
       window.afterWrite(res);
-      showToast(`${addr} added to ${g.name}; confirm within the countdown to keep it.`);
+      showToast(`${addr} added to ${g.name}${window.keep()}`);
     };
     popup(anchor, [{ label: 'Save as host', hint: slug, run: saveHost },
       ...(groups.data || []).map(g => ({ label: `Add to ${g.name}`, hint: `${(g.members || []).length} members`, run: () => add(g) }))],

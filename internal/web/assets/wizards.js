@@ -98,7 +98,7 @@ function wizard(title, steps, build) {
     try { await build(state, create); } catch (e) { err.textContent = e.message; return; }
     const plan = await api('POST', '/plan', { changesets: [cs] });
     if (!plan.ok) { err.textContent = plan.data?.message || 'The model refuses the change'; return; }
-    fill(body, el('p', { text: `${made.length} objects, applied together. The change rolls back unless confirmed.` }),
+    fill(body, el('p', { text: `${made.length} objects, applied together.` }), impactLine(plan.data.impact),
       el('table', { class: 'cfg-table' }, el('thead', {}, el('tr', {}, ['', 'Kind', 'Name'].map(t => el('th', { text: t })))),
         el('tbody', {}, (plan.data.changes || []).map(ch => el('tr', {}, el('td', { text: ch.type }), el('td', { text: ch.kind }), el('td', { text: ch.name }))))),
       el('details', {}, el('summary', { text: 'The objects as they will be' }),

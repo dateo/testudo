@@ -478,7 +478,7 @@ async function ruleTable(form) {
       const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: `add rule ${rule.name || ''} at place ${at + 1}` });
       if (!ap.ok) return undo(problem(ap, 'The rule was not applied'));
       afterWrite(ap);
-      toast(`Rule ${rule.name} added at place ${at + 1}; confirm within the countdown to keep it.`);
+      toast(`Rule ${rule.name} added at place ${at + 1}${keep()}`);
       return rule;
     };
     const sh = sheet('New rule');
@@ -606,7 +606,7 @@ async function convertPorts(rule, done) {
   const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: `service ${name} from rule ${rule.name}` });
   if (!ap.ok) return toast(problem(ap, 'The service was not applied'), 'err');
   afterWrite(ap);
-  toast(`${rule.name} uses the service ${name} now; confirm within the countdown to keep it.`);
+  toast(`${rule.name} uses the service ${name} now${keep()}`);
   Sheet.closeNow();
   done?.();
 }

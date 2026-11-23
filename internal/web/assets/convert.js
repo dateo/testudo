@@ -145,12 +145,12 @@
       afterWrite(ap);
       // The end says what came of it, and where to go next.
       fill(sh.body, el('section', { class: 'cfg-card' }, el('h3', { text: summary.textContent }),
-        el('p', { class: 'dim', text: 'Confirm the change within the countdown to keep it.' }),
+        el('p', { class: 'dim', text: keep().startsWith(';') ? 'Confirm the change within the countdown to keep it.' : 'Applied directly: nothing running changes.' }),
         el('ul', {}, made.map(h => el('li', {}, el('a', { href: `#/hosts/${h.id}`, text: h.name })))),
         el('p', {}, el('a', { href: '#/filter-rules', text: 'Make a rule for them' }), ' · ',
           el('a', { href: '#/live/logs?q=' + encodeURIComponent('addr:' + devices.map(d => d.ip).join(',')), text: 'Their logged packets' }))));
       fill(sh.foot, el('button', { type: 'button', text: 'Close', onclick: () => Sheet.closeNow() }));
-      toast(summary.textContent + '; confirm within the countdown to keep it.');
+      toast(summary.textContent + keep());
     });
   };
 })();
