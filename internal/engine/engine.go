@@ -91,6 +91,7 @@ type Engine struct {
 	store     *storage.Store
 	jobs      *jobs.Runner
 	logs      *logstore.Store
+	scans     scanState
 	maxmind   *maxmind.Enricher
 	wifi      *collectors.WiFiCollector
 	neigh     *collectors.NeighConntrackCollector

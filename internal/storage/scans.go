@@ -65,8 +65,14 @@ func msOrNull(t time.Time) any {
 func (s *Store) SaveScan(ctx context.Context, sc Scan) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO scans (id, started, ended, target, profile, ports, actor, state, error, hosts, job)
 		VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ended=excluded.ended, state=excluded.state,
-		error=excluded.error, hosts=excluded.hosts, job=excluded.job`,
+		error=excluded.error, hosts=excluded.hosts, job=COALESCE(NULLIF(excluded.job, ''), scans.job)`,
 		sc.ID, sc.Started.UnixMilli(), msOrNull(sc.Ended), sc.Target, sc.Profile, sc.Ports, sc.Actor, sc.State, sc.Error, sc.Hosts, sc.Job)
+	return err
+}
+
+// SetScanJob names the job a scan runs as.
+func (s *Store) SetScanJob(ctx context.Context, id, job string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE scans SET job = ? WHERE id = ?`, job, id)
 	return err
 }
 
