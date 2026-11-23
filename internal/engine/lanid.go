@@ -137,7 +137,14 @@ func (e *Engine) reconcileAccounting(ctx context.Context) {
 		a := &lanid.Accounting{Addr: c.Listen, Secret: []byte(c.Secret), Clients: c.Clients, GroupAttribute: c.GroupAttribute,
 			TTL: c.TTL, Map: l.m}
 		if c.Directory != nil {
-			a.Groups = c.Directory.Groups
+			// The resolver is taken per lookup, so the setting applies as it
+			// is now; it stays out of the config, which is compared.
+			dir := *c.Directory
+			a.Groups = func(ctx context.Context, user string) ([]string, error) {
+				d := dir
+				d.Resolver = e.Resolver()
+				return d.Groups(ctx, user)
+			}
 		}
 		if err := a.Listen(); err != nil {
 			log.Printf("lanid: %v", err)

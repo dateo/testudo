@@ -43,6 +43,8 @@ type LDAP struct {
 	Nested    bool
 	GroupBase string
 	Timeout   time.Duration
+	// Resolver looks up the server's name; nil is the system's.
+	Resolver *net.Resolver
 }
 
 // FromModel is the client for a directory of the model.
@@ -85,7 +87,7 @@ func (c LDAP) dial(ctx context.Context) (*ldap.Conn, error) {
 	if strings.HasPrefix(c.URL, "ldap://") && !c.StartTLS {
 		return nil, errors.New("ldap: plain ldap:// without StartTLS would send passwords in the clear")
 	}
-	conn, err := ldap.DialURL(c.URL, ldap.DialWithTLSConfig(tc), ldap.DialWithDialer(&net.Dialer{Timeout: timeout}))
+	conn, err := ldap.DialURL(c.URL, ldap.DialWithTLSConfig(tc), ldap.DialWithDialer(&net.Dialer{Timeout: timeout, Resolver: c.Resolver}))
 	if err != nil {
 		return nil, fmt.Errorf("ldap: %w", err)
 	}

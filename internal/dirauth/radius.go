@@ -6,6 +6,7 @@ import (
 	"crypto/md5"
 	"errors"
 	"fmt"
+	"net"
 	"time"
 
 	"layeh.com/radius"
@@ -23,6 +24,8 @@ type RADIUS struct {
 	// Filter-Id (default) or Class.
 	GroupAttribute string
 	Timeout        time.Duration
+	// Resolver looks up the servers' names; nil is the system's.
+	Resolver *net.Resolver
 }
 
 const attrMessageAuthenticator = 80
@@ -69,7 +72,13 @@ func (c RADIUS) Authenticate(ctx context.Context, user, password string) ([]stri
 			return nil, err
 		}
 		cctx, cancel := context.WithTimeout(ctx, timeout)
-		resp, err := radius.Exchange(cctx, p, server)
+		addr, err := resolveHostPort(cctx, c.Resolver, server)
+		if err != nil {
+			cancel()
+			lastErr = fmt.Errorf("radius %s: %w", server, err)
+			continue
+		}
+		resp, err := radius.Exchange(cctx, p, addr)
 		cancel()
 		if err != nil {
 			lastErr = fmt.Errorf("radius %s: %w", server, err)

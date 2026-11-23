@@ -40,6 +40,7 @@ func (s *Server) directories(st *confstore.State) []directory {
 			continue
 		}
 		c := dirauth.FromModel(d)
+		c.Resolver = s.Engine.Resolver()
 		out = append(out, directory{name: d.Name, source: identity.SourceLDAP, order: d.Order, auth: c.Authenticate})
 	}
 	for _, o := range st.List(model.KindRADIUSServer) {
@@ -47,7 +48,7 @@ func (s *Server) directories(st *confstore.State) []directory {
 		if !d.Enabled {
 			continue
 		}
-		c := dirauth.RADIUS{Servers: d.Servers, Secret: d.Secret, NASIdentifier: d.NASIdentifier, GroupAttribute: d.GroupAttribute}
+		c := dirauth.RADIUS{Servers: d.Servers, Secret: d.Secret, NASIdentifier: d.NASIdentifier, GroupAttribute: d.GroupAttribute, Resolver: s.Engine.Resolver()}
 		out = append(out, directory{name: d.Name, source: identity.SourceRADIUS, order: d.Order, auth: c.Authenticate})
 	}
 	for _, o := range st.List(model.KindTACACSServer) {
@@ -55,7 +56,7 @@ func (s *Server) directories(st *confstore.State) []directory {
 		if !d.Enabled {
 			continue
 		}
-		c := dirauth.TACACS{Servers: d.Servers, Secret: d.Secret, Service: d.Service, GroupAttribute: d.GroupAttribute}
+		c := dirauth.TACACS{Servers: d.Servers, Secret: d.Secret, Service: d.Service, GroupAttribute: d.GroupAttribute, Resolver: s.Engine.Resolver()}
 		if d.TLS {
 			cfg, err := s.tacacsTLS(st, d)
 			if err != nil {

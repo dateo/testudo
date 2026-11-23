@@ -85,10 +85,12 @@ offset.
   says so rather than naming the interface. System time reads chrony's,
   ntpd's or timesyncd's files, timesyncd's built-in fallback included.
   The time zone is the link of `/etc/localtime`.
-* Host-name objects and intelligence downloads resolve through the
-  node's resolver (DNS over TLS goes over TCP 853 with the named
-  certificate). Not yet through it: ACME, LDAP, log export and update
-  checks. Custom time servers are what a time service asks when it
+* Host-name objects, intelligence downloads and the directories (LDAP,
+  RADIUS, TACACS+: sign-in, the accounting listener's group lookups and
+  the credential checks) resolve through the node's resolver (DNS over
+  TLS goes over TCP 853 with the named certificate). ACME does not: it
+  runs inside the proxy daemon, which asks the operating system. Not yet
+  through it: log export and update checks. Custom time servers are what a time service asks when it
   names no server or pool of its own (a service without interfaces
   keeps the clock only); a node without a time service does not start
   chrony for them, because the stage refuses to run it beside another

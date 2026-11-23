@@ -34,6 +34,8 @@ type TACACS struct {
 	// empty is "group".
 	GroupAttribute string
 	Timeout        time.Duration
+	// Resolver looks up the servers' names; nil is the system's.
+	Resolver *net.Resolver
 }
 
 // Authenticate proves user and password and returns the user's groups.
@@ -64,13 +66,16 @@ func (c TACACS) Authenticate(ctx context.Context, user, password string) ([]stri
 			}
 			cl.ConnConfig.Secret = nil
 			cl.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-				d := tls.Dialer{Config: cfg}
+				d := tls.Dialer{NetDialer: &net.Dialer{Resolver: c.Resolver}, Config: cfg}
 				conn, err := d.DialContext(ctx, network, addr)
 				if err != nil {
 					return nil, err
 				}
 				return newClearConn(conn), nil
 			}
+		}
+		if c.TLS == nil && c.Resolver != nil {
+			cl.DialContext = (&net.Dialer{Resolver: c.Resolver}).DialContext
 		}
 		cctx, cancel := context.WithTimeout(ctx, timeout)
 		groups, err := c.ask(cctx, cl, service, user, password)

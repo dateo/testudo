@@ -164,14 +164,16 @@ func (e *Engine) TestCredential(ctx context.Context, credID string, user model.E
 	switch u := user.(type) {
 	case *model.LDAPDirectory:
 		// The service account binds with the value.
-		return dirauth.FromModel(u).CheckBind(ctx)
+		l := dirauth.FromModel(u)
+		l.Resolver = e.Resolver()
+		return l.CheckBind(ctx)
 	case *model.RADIUSServer:
-		return dirauth.RADIUS{Servers: u.Servers, Secret: u.Secret, NASIdentifier: u.NASIdentifier}.CheckSecret(ctx)
+		return dirauth.RADIUS{Servers: u.Servers, Secret: u.Secret, NASIdentifier: u.NASIdentifier, Resolver: e.Resolver()}.CheckSecret(ctx)
 	case *model.TACACSServer:
 		if u.TLS {
 			return errors.New("over TLS the shared secret is not used; the certificates are checked at login")
 		}
-		return dirauth.TACACS{Servers: u.Servers, Secret: u.Secret, Service: u.Service}.CheckSecret(ctx)
+		return dirauth.TACACS{Servers: u.Servers, Secret: u.Secret, Service: u.Service, Resolver: e.Resolver()}.CheckSecret(ctx)
 	case *model.FenceDevice:
 		_, err := fenceDevice(u).Status(ctx)
 		return err
