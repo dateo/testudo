@@ -294,3 +294,6 @@ func (e *Engine) Scans(ctx context.Context, limit int) ([]storage.Scan, error) {
 	}
 	return e.store.ListScans(ctx, limit)
 }
+
+// RetryAfterSeconds says when the next scan may start.
+func (q QuotaError) RetryAfterSeconds() int { return int(q.RetryAfter.Seconds()) + 1 }

@@ -661,6 +661,22 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/logs/top"] = map[string]any{"get": op("log_top", "The most frequent values of ?field= (src, dst, dport, sport, rule, action, proto, source, severity, in, out) among the records, ?n= of them (10)",
 		map[string]any{"200": resp("Counts", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}), "400": rr("Invalid"), "403": rr("Forbidden")}, map[string]any{"parameters": logParams})}
 	paths["/api/v1/logs/stats"] = map[string]any{"get": op("log_stats", "What each category of the log store holds on this node: days, bytes, records written, dropped and waiting", ok("Stats", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
+	paths["/api/v1/scan-profiles"] = map[string]any{"get": op("scan_profiles", "The scan profiles (fixed nmap arguments) and whether nmap is installed on this node", ok("Profiles", map[string]any{"type": "object"}))}
+	paths["/api/v1/scans"] = map[string]any{
+		"get": op("list_scans", "The scans of the last 30 days on this node, newest first", ok("Scans", map[string]any{"type": "array", "items": map[string]any{"type": "object"}})),
+		"post": op("start_scan", "Start a scan of an address or a network (at most a /16; IPv6 a /112) with a profile; it runs as a job",
+			map[string]any{"202": resp("The scan", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden"),
+				"409": problem("A scan already runs on this node.", nil), "429": problem("Ten scans an hour per user; Retry-After says when.", nil),
+				"503": problem("nmap is not installed on this node (missing: nmap).", nil)},
+			map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "required": []any{"target"}, "properties": map[string]any{
+				"target": map[string]any{"type": "string"}, "profile": map[string]any{"type": "string", "enum": []any{"ping", "quick", "services", "os", "ports"}},
+				"ports": map[string]any{"type": "string"}}})}),
+	}
+	paths["/api/v1/scans/{id}"] = map[string]any{"parameters": []any{pr("id")},
+		"get": op("get_scan", "A scan and its hosts: new, changed or the same against the scan before of the same target, the hosts gone, and the model's host of each address",
+			map[string]any{"200": resp("Result", map[string]any{"type": "object"}), "404": rr("NotFound")}),
+		"delete": op("stop_scan", "Stop a running scan", map[string]any{"204": resp("Stopped", nil), "404": rr("NotFound"), "409": problem("The scan is not running.", nil)}),
+	}
 	paths["/api/v1/diagnose"] = map[string]any{"post": op("diagnose", "Follow one connection through this node: the kernel's route, zones, destination NAT, the deciding rule, source NAT, IPS inspection, intelligence on both ends, logged packets and tracked connections; changes nothing",
 		map[string]any{"200": resp("Report", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
 		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "required": []any{"src", "dst"}, "properties": map[string]any{

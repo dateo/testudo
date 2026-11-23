@@ -47,7 +47,7 @@ const (
 var BuiltinRoles = map[string][]string{
 	RoleAdmin: {"*:write"},
 	RoleOperator: {"*:read", "firewall:write", "routing:write", "vpn:write", "loadbalancer:write",
-		"interfaces:write", "access:write", "services:write"},
+		"interfaces:write", "access:write", "services:write", "discovery:write"},
 	RoleReadOnly: {"*:read"},
 	// An approver decides on access requests and reads the rest.
 	RoleApprover: {"*:read", "access:write"},

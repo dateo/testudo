@@ -3,12 +3,14 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/noahzmr/testudo/internal/engine"
 	"github.com/noahzmr/testudo/internal/jobs"
 )
 
@@ -74,33 +76,22 @@ func (s *Server) handleDeviceNmapScan(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "target required", http.StatusBadRequest)
 		return
 	}
-	// The scan is a job: it goes on when the page is left, shows in the
-	// activity centre and can be stopped there. This request waits for it.
-	scanner := &discovery.Scanner{Inventory: s.Engine.Inventory()}
-	var res discovery.NmapResult
-	target := strings.TrimSpace(b.Target)
-	j := s.Engine.Jobs().Start(r.Context(), jobs.Spec{Kind: "scan", Title: "Scan " + target, Actor: actorFrom(r), Area: "discovery", Cancellable: true},
-		func(ctx context.Context, h *jobs.Handle) (jobs.Result, error) {
-			// nmap over a network can take a while; bounded so a hung
-			// scan cannot run forever.
-			ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-			defer cancel()
-			h.Progress(0, 0, "", "nmap")
-			out, err := scanner.NmapScan(ctx, target)
-			if err != nil {
-				return jobs.Result{}, err
-			}
-			res = out
-			n := len(out.Hosts)
-			word := "devices"
-			if n == 1 {
-				word = "device"
-			}
-			return jobs.Result{Summary: fmt.Sprintf("%d %s found", n, word), Link: "#/live/devices"}, nil
-		})
-	done, err := s.Engine.Jobs().Wait(r.Context(), j.ID)
+	// The old address of a scan (ADR 0012: kept as an alias for one
+	// release): a "common ports" scan through the engine, recorded and
+	// compared like any other; this request waits for it, the scan goes on
+	// if the client leaves.
+	sc, err := s.Engine.StartScan(r.Context(), actorFrom(r), engine.ScanRequest{Target: b.Target, Profile: "quick"})
 	if err != nil {
-		return // the client left; the job goes on
+		code := http.StatusBadRequest
+		if errors.Is(err, engine.ErrScanBusy) {
+			code = http.StatusConflict
+		}
+		http.Error(w, err.Error(), code)
+		return
+	}
+	done, err := s.Engine.Jobs().Wait(r.Context(), sc.Job)
+	if err != nil {
+		return // the client left; the scan goes on
 	}
 	if done.State != jobs.Done {
 		msg := done.Error
@@ -110,20 +101,14 @@ func (s *Server) handleDeviceNmapScan(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msg, http.StatusBadRequest)
 		return
 	}
-	out := nmapScanResponse{
-		Job:        j.ID,
-		Target:     res.Target,
-		Discovered: len(res.Hosts),
-		Devices:    make([]nmapScanDevice, 0, len(res.Hosts)),
+	res, err := s.Engine.ScanResult(r.Context(), sc.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
+	out := nmapScanResponse{Job: sc.Job, Target: sc.Target, Discovered: len(res.Hosts), Devices: make([]nmapScanDevice, 0, len(res.Hosts))}
 	for _, d := range res.Hosts {
-		out.Devices = append(out.Devices, nmapScanDevice{
-			IP:        d.IP,
-			MAC:       d.MAC,
-			Hostname:  d.Hostname,
-			Vendor:    d.Vendor,
-			OpenPorts: d.OpenPorts,
-		})
+		out.Devices = append(out.Devices, nmapScanDevice{IP: d.IP, MAC: d.MAC, Hostname: d.Hostname, Vendor: d.Vendor, OpenPorts: d.Ports})
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(out)

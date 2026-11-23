@@ -42515,6 +42515,190 @@
         }
       ]
     },
+    "/api/v1/scan-profiles": {
+      "get": {
+        "operationId": "scan_profiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Profiles"
+          }
+        },
+        "summary": "The scan profiles (fixed nmap arguments) and whether nmap is installed on this node",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/scans": {
+      "get": {
+        "operationId": "list_scans",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Scans"
+          }
+        },
+        "summary": "The scans of the last 30 days on this node, newest first",
+        "tags": [
+          "changes"
+        ]
+      },
+      "post": {
+        "operationId": "start_scan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "ports": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "enum": [
+                      "ping",
+                      "quick",
+                      "services",
+                      "os",
+                      "ports"
+                    ],
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "target"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The scan"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A scan already runs on this node."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Ten scans an hour per user; Retry-After says when."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "nmap is not installed on this node (missing: nmap)."
+          }
+        },
+        "summary": "Start a scan of an address or a network (at most a /16; IPv6 a /112) with a profile; it runs as a job",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/scans/{id}": {
+      "delete": {
+        "operationId": "stop_scan",
+        "responses": {
+          "204": {
+            "description": "Stopped"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The scan is not running."
+          }
+        },
+        "summary": "Stop a running scan",
+        "tags": [
+          "changes"
+        ]
+      },
+      "get": {
+        "operationId": "get_scan",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Result"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "A scan and its hosts: new, changed or the same against the scan before of the same target, the hosts gone, and the model's host of each address",
+        "tags": [
+          "changes"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/schema/openapi.json": {
       "get": {
         "operationId": "schema_openapi",
