@@ -64,3 +64,25 @@ module asks once per range change.
 * Each area's *new* data (DHCP, DNS, NTP, LB, system) needs a collector;
   the catalogue does not wait for them, their charts show *not enabled*
   until then.
+
+## As built (2026-11-23)
+
+* `chart.js` (window.Charts): `range(key)` is one store per page, kept in
+  the user's preferences (`<key>:range`) and the address (`?range=`);
+  `picker`, `panel` (title, unit, link, and the tools Table and CSV for
+  what is drawn), `timeseries` (uPlot, change marks from the history, a
+  shared cursor per page, stacked areas, "collecting since" when the
+  history is shorter than the range, the empty and failed states),
+  `bars` (top-N, our own markup, each bar a link carrying its filter) and
+  `gauge` (share of a limit, warning from 80 %, critical from 95 %).
+* Overviews so far: Traffic (per-interface throughput, protocol mix, top
+  talkers and services from the live stream, the way to the Sankey) and
+  Sessions (the table now, concurrent sessions and table use over time,
+  by state and protocol). The Sankey stays first on Flows, where it
+  filters the flow table.
+* Series still come from `/api/series`; the move to
+  `/api/v1/metrics/series` and the dashboard's own charts onto the
+  module come later. Not yet: heatmaps, status grids and bands, small
+  multiples, sparklines in cells, pins of single charts, PNG export,
+  zone colours, and the Overviews of the other areas (most need the log
+  store, ADR 0011, or new collectors).
