@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -52,16 +53,26 @@ func isPermissionError(msg string) bool {
 // mistake that cannot be fixed remotely.
 func firewallProtectedPorts(cfg config.Config) []int {
 	ports := []int{22}
-	if _, p, err := net.SplitHostPort(strings.TrimSpace(cfg.WebListen)); err == nil {
-		if n, err := strconv.Atoi(p); err == nil && n > 0 && n < 65536 && n != 22 {
-			ports = append(ports, n)
+	// The console, and a cluster member's consensus transport and member
+	// API: a default-deny policy must not cut the members apart (both
+	// speak mutual TLS only, and listen on the site mesh).
+	listen := []string{cfg.WebListen}
+	if cfg.ClusterRaft != "" {
+		listen = append(listen, cfg.ClusterRaft, cfg.ClusterAPI)
+	}
+	for _, l := range listen {
+		if _, p, err := net.SplitHostPort(strings.TrimSpace(l)); err == nil {
+			if n, err := strconv.Atoi(p); err == nil && n > 0 && n < 65536 && !slices.Contains(ports, n) {
+				ports = append(ports, n)
+			}
 		}
 	}
 	return ports
 }
 
 // ProtectedTCPPorts are the ports this node keeps open to itself whatever
-// its firewall defaults say: SSH and the console.
+// its firewall defaults say: SSH, the console and, on a cluster member,
+// the cluster's own two ports.
 func (e *Engine) ProtectedTCPPorts() []int { return firewallProtectedPorts(e.cfg) }
 
 // unavailableRunner stands in for the privileged side when there is none:

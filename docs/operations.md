@@ -75,7 +75,8 @@ local authority).
    change, applies at once and **rolls back after 60 seconds unless you
    confirm** (the banner, or `POST /api/v1/apply/confirm`). If the change
    cut you off, wait: it undoes itself. SSH, the console port, loopback,
-   ICMP and established connections stay open under any policy.
+   ICMP and established connections stay open under any policy, and on a
+   cluster member the ports of `--cluster-raft` and `--cluster-api`.
 4. **Rules, NAT, routes, tunnels, services** in their sections. Several
    changes can be collected in a change set and applied together.
 

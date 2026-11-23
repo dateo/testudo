@@ -115,7 +115,7 @@ access policies and grants come after them.
 | Source | Where | Kernel comment | Owner traceable |
 | --- | --- | --- | --- |
 | Firewall policy: established/related, invalid | stateful, input and forward (457-462) | none | no |
-| Firewall policy: loopback, ICMP, always-open TCP/UDP (plus 22 and the console port, `engine/firewall.go:53-61`) | input baseline (463-474) | none | no |
+| Firewall policy: loopback, ICMP, always-open TCP/UDP (plus 22, the console port and a member's cluster ports, `engine/firewall.go:53-70`) | input baseline (463-474) | none | no |
 | Firewall policy: SYN-flood guard, timeouts, offload | input; `ct timeout` objects; flowtable | none or object name | no |
 | Firewall policy: default deny, log drops | chain policy; `t:drop:<chain>` | prefix | chain only |
 | Zone: anti-spoof, intra-zone, default action | guards and tail (298-311) | set `z_<name>_<id6>` | by set name |
