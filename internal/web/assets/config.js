@@ -140,7 +140,7 @@ const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes',
   authsrc: 'oidc-providers', accounting: 'radius-accounting', admins: 'roles', guests: 'captive-portals', integrations: 'integrations-overview' };
 // Views that are not a kind, and the entry each belongs to.
 const VIEW_PANE = { 'integrations-overview': 'integrations', 'service-catalog': 'svccat', 'dhcp-overview': 'dhcp', 'dhcp-leases': 'dhcp',
-  'dns-overview': 'dns', 'ntp-overview': 'ntp', naming: 'settings', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes' };
+  'dns-overview': 'dns', 'ntp-overview': 'ntp', naming: 'settings', 'default-data': 'settings', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes' };
 const paneOf = seg => VIEW_PANE[seg] || PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
@@ -189,7 +189,7 @@ function buildBars() {
   byPane.dhcp.push({ plural: 'dhcp-leases', label: 'Leases' });
   (byPane.dns ||= []).unshift({ plural: 'dns-overview', label: 'Overview' });
   (byPane.ntp ||= []).unshift({ plural: 'ntp-overview', label: 'Overview' });
-  (byPane.settings ||= []).push({ plural: 'naming', label: 'Name resolution & time' });
+  (byPane.settings ||= []).push({ plural: 'naming', label: 'Name resolution & time' }, { plural: 'default-data', label: 'Data & first run' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
   const sections = new Set([...Object.keys(byPane), ...Object.keys(LIVE_VIEWS)]);
   for (const sec of sections) {
@@ -321,6 +321,7 @@ async function route(ev) {
   if (seg === 'site-flows') { S.form = null; return siteFlowsView(); }
   if (/^(dhcp|dns|ntp)-overview$/.test(seg)) { S.form = null; return serviceOverview(seg.split('-')[0]); }
   if (seg === 'naming') { S.form = null; return namingView(); }
+  if (seg === 'default-data') { S.form = null; return dataView(); }
   if (seg === 'dhcp-leases') { S.form = null; return leasesView(); }
   if (seg === 'service-catalog') { S.form = null; return serviceCatalogView(); }
   if (seg === 'integrations-overview') { S.form = null; return integrationsView(); }
@@ -1393,6 +1394,111 @@ async function overviewPanel(form, obj) {
     applied ? row('Applied', ENF_TEXT[applied.state] + (applied.detail ? ` · ${applied.detail}` : '')) : null,
     row('Uses', `${(uses.data || []).length} objects`), row('Used by', `${(used.data || []).length} objects`),
     row('ID', el('code', { text: obj.id })))));
+}
+
+// dataView is Settings → Data & first run (ADR 0016): the default data
+// sources, what each is, about how big, how often and under which
+// licence, and whether it is on, off, offered or deleted, with a switch
+// each. The mode says which defaults a new installation makes; changing
+// it here makes or deletes nothing.
+// firstRunNote is the Dashboard's note about the default data, until the
+// list has been looked at once (the user's preference data.firstrun).
+async function firstRunNote() {
+  await Prefs.load();
+  if (Prefs.get('data.firstrun')) return;
+  const led = await api('GET', '/data-defaults');
+  const l = led.ok ? (led.data || [])[0] : null;
+  const host = paneEl('dashboard');
+  if (!l || !host || !l.offered?.length) return;
+  const made = l.offered.filter(o => o.made).length, more = l.offered.length - made;
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  const text = made
+    ? `${n(made, 'default data source is', 'default data sources are')} fetched: countries, networks, services and threat lists${more ? `, and ${n(more, 'more is', 'more are')} offered` : ''}. Data only; no rule uses them until you make one.`
+    : `${n(more, 'default data source is', 'default data sources are')} offered: countries, networks, services and threat lists. Nothing is fetched until you add them.`;
+  Feedback.banner(host, 'first-run', { level: 'info', text, action: { label: 'Review the data sources', run: () => { location.hash = '#/default-data'; } } });
+}
+
+async function dataView() {
+  Prefs.set('data.firstrun', true);
+  Feedback.unbanner('first-run');
+  const g = gen, main = $('#cfg-main');
+  const stop = Feedback.later(main, 10);
+  const [cat, led, srcs, rt] = await Promise.all([api('GET', '/intel/catalog'), api('GET', '/data-defaults'), api('GET', '/intel-sources'), api('GET', '/runtime')]);
+  stop();
+  if (g !== gen) return;
+  const head = el('header', {}, el('h2', { text: 'Data & first run' }));
+  if (!cat.ok || !srcs.ok) return fill(main, head, Empty.failed(problem(cat.ok ? srcs : cat, 'The default data could not be read'), dataView));
+  const ledger = (led.data || [])[0];
+  const form = S.byKind.intel_source, writable = form && can(form, 'write');
+  const defaults = (cat.data?.sources || []).filter(e => e.default);
+  const byName = Object.fromEntries((srcs.data || []).map(s => [s.name, s]));
+  const offered = Object.fromEntries((ledger?.offered || []).map(o => [o.name, o]));
+  const status = rt.data?.intel || {};
+  // One change set for the sources and the ledger, applied as one.
+  const change = async (note, steps) => {
+    const cs = await api('POST', '/changesets', { name: note });
+    if (!cs.ok) return toast(problem(cs, 'The change could not be started'), 'err');
+    const q = `?changeset=${cs.data.id}`;
+    for (const [method, path, body, version] of steps) {
+      const r = await api(method, path + q, body, version != null ? { 'If-Match': `"${version}"` } : {});
+      if (!r.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(problem(r, `${note}: not done`), 'err'); }
+    }
+    const ap = await api('POST', '/apply', { changesets: [cs.data.id], note });
+    if (!ap.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(problem(ap, `${note}: not applied`), 'err'); }
+    afterWrite(ap);
+    toast(`${note}; confirm within the countdown to keep it.`);
+    dataView();
+  };
+  const sourceBody = e => ({ id: uuid(), name: e.name, enabled: true, importer: e.importer, url: e.url, license: e.license,
+    ...(e.refresh ? { refresh: e.refresh } : {}), ...(e.category ? { category: e.category } : {}), ...(e.service ? { service: e.service } : {}),
+    ...(e.confidence ? { confidence: e.confidence } : {}), labels: { default: e.name } });
+  const ledgerWith = names => ledger && ['PUT', `/data-defaults/${ledger.id}`,
+    { ...ledger, offered: [...ledger.offered.filter(o => !names.includes(o.name)), ...names.map(n => ({ name: n, release: offered[n]?.release || '', made: true }))] }, ledger.version];
+  const addAll = list => change(list.length === 1 ? `Add ${list[0].name}` : `Add ${list.length} default sources`,
+    [...list.map(e => ['POST', '/intel-sources', sourceBody(e)]), ledgerWith(list.map(e => e.name))].filter(Boolean));
+  const toggle = s => change(`${s.enabled ? 'Switch off' : 'Switch on'} ${s.name}`, [['PUT', `/intel-sources/${s.id}`, { ...s, enabled: !s.enabled }, s.version]]);
+  const ago = t => t && !String(t).startsWith('0001') ? TQ.ago(t) : '';
+  const state = e => {
+    const s = byName[e.name];
+    if (s) {
+      const st = status[s.id] || {};
+      if (!s.enabled) return ['off', 'Off'];
+      if (st.error) return ['err', `On · ${st.error}`];
+      return ['', st.records ? `On · ${st.records.toLocaleString()} records${ago(st.updated) ? ', updated ' + ago(st.updated) : ''}` : 'On · not fetched yet'];
+    }
+    if (offered[e.name]?.made) return ['dim', 'Deleted'];
+    if (offered[e.name]) return ['dim', 'Offered'];
+    return ['dim', ledger && ledger.mode === 'all' || e.default === 'reference' && ledger?.mode === 'reference' ? 'Not offered yet' : 'Not in this mode'];
+  };
+  const action = e => {
+    if (!writable) return null;
+    const s = byName[e.name];
+    if (s) return el('button', { type: 'button', text: s.enabled ? 'Switch off' : 'Switch on', onclick: () => toggle(s) });
+    return el('button', { type: 'button', text: offered[e.name]?.made ? 'Add again' : 'Add', onclick: () => addAll([e]) });
+  };
+  const missing = defaults.filter(e => !byName[e.name] && (ledger?.mode === 'all' || ledger?.mode === 'reference' && e.default === 'reference'));
+  const on = defaults.filter(e => byName[e.name]?.enabled);
+  const modeSel = ledger && writable ? el('select', { 'aria-label': 'Default data mode', onchange: ev => change(`Default data: ${ev.target.value}`,
+    [['PUT', `/data-defaults/${ledger.id}`, { ...ledger, mode: ev.target.value }, ledger.version]]) },
+    [['all', 'All: reference data and threat lists'], ['reference', 'Reference: countries, networks, services'], ['none', 'None: air-gapped, metered or private']]
+      .map(([v, t]) => el('option', { value: v, text: t, selected: v === ledger.mode }))) : el('span', { text: ledger?.mode || 'not chosen yet' });
+  const table = rows => el('table', { class: 'cfg-table' },
+    el('thead', {}, el('tr', {}, ['Source', 'About', 'Refresh', 'Licence', 'State', ''].map(h => el('th', { text: h })))),
+    el('tbody', {}, rows.map(e => { const [cls, text] = state(e); return el('tr', {},
+      el('td', {}, byName[e.name] ? el('a', { href: `#/intel-sources/${byName[e.name].id}`, text: e.name }) : el('span', { text: e.name }),
+        e.homepage ? [' ', el('a', { href: e.homepage, target: '_blank', rel: 'noopener', class: 'dim', text: '↗', 'aria-label': `${e.name} home page` })] : null),
+      el('td', { text: e.size || '' }), el('td', { text: e.refresh || 'default' }), el('td', { class: 'dim', text: e.license }),
+      el('td', { class: cls, text }), el('td', {}, action(e))); })));
+  fill(main, head,
+    el('p', { class: 'cfg-planned', text: 'Data, not enforcement: these sources name countries, networks, services and known threats in flows, logs, devices and charts. No rule, block list or IPS policy uses them until you make one. Each is fetched once per refresh, by the cluster\'s leader, and kept here.' }),
+    el('table', { class: 'cfg-table kv' }, el('tbody', {},
+      el('tr', {}, el('th', { text: 'Mode' }), el('td', {}, modeSel)),
+      el('tr', {}, el('th', { text: 'On now' }), el('td', { text: `${on.length} of ${defaults.length} default sources` })))),
+    writable && missing.length ? el('p', {}, el('button', { type: 'button', class: 'primary', text: `Add the ${missing.length} not here`, onclick: () => addAll(missing) }),
+      ' ', el('span', { class: 'dim', text: 'Sources of the mode that are offered or were deleted.' })) : null,
+    el('h3', { text: 'Reference data' }), table(defaults.filter(e => e.default === 'reference')),
+    el('h3', { text: 'Threat and category lists' }), table(defaults.filter(e => e.default === 'threat')),
+    el('p', { class: 'dim', text: 'Sources that need a key (GeoLite2, IPinfo, URLhaus) are added under Dynamic lists with their key. Unattended installations choose with --default-data all, reference or none.' }));
 }
 
 // namingView is Settings → Name resolution & time: the DNS servers, search
@@ -2468,6 +2574,7 @@ async function main() {
       if (location.hash === '#/' + seg) route(); else location.hash = '#/' + seg;
     });
   }
+  firstRunNote();
   // Every view has an address; the console opens on the dashboard's.
   if (!location.hash.startsWith('#/')) history.replaceState(null, '', '#/live/dashboard');
   route();
