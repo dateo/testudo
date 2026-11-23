@@ -25,6 +25,8 @@ import (
 
 type intelState struct {
 	store *intel.Store
+	// poke wakes the loop after records changed outside it (an upload).
+	poke chan struct{}
 
 	mu   sync.Mutex
 	seen map[string]time.Time // threat alerts raised, by address and list
@@ -52,6 +54,9 @@ func intelSources(st *confstore.State) []intel.Source {
 			License: s.License, Defaults: intel.Attrs{Category: intel.Category(s.Category), Service: s.Service,
 				Confidence: uint8(s.Confidence)}}
 		src.Refresh, _ = time.ParseDuration(s.Refresh)
+		src.Transport, src.Entries = s.Transport, s.Entries
+		src.Options = intel.Options{ValueType: intel.Type(s.ValueType), Column: s.ValueColumn, CategoryColumn: s.CategoryColumn,
+			TagsColumn: s.TagsColumn, Delimiter: s.Delimiter, Header: s.SkipHeader, Path: s.JSONPath}
 		out = append(out, src)
 	}
 	return out
@@ -91,6 +96,32 @@ func (e *Engine) openIntel(dir string) {
 		return rc, sha, nil
 	}
 	e.intel.store = s
+	e.intel.poke = make(chan struct{}, 1)
+}
+
+// UploadIntel takes a file sent to an upload source: its records replace
+// the source's, and what reads them is told.
+func (e *Engine) UploadIntel(id string, r io.Reader) (intel.Status, error) {
+	if e.intel.store == nil || e.conf.store == nil {
+		return intel.Status{}, errors.New("intel: this node keeps no intelligence")
+	}
+	for _, src := range e.sourcesWithCredentials(e.conf.store.Current()) {
+		if src.ID != id {
+			continue
+		}
+		if src.Transport != "upload" {
+			return intel.Status{}, errors.New("intel: this source is fetched, not uploaded to; set From to upload")
+		}
+		st, err := e.intel.store.Upload(src, r)
+		if err == nil {
+			select {
+			case e.intel.poke <- struct{}{}:
+			default:
+			}
+		}
+		return st, err
+	}
+	return intel.Status{}, errors.New("intel: no enabled source with that ID")
 }
 
 // leaderCopy asks the cluster's leader for its copy of a source, by
@@ -233,6 +264,8 @@ func (e *Engine) startIntel(ctx context.Context) {
 					continue
 				}
 			case <-retry:
+			case <-e.intel.poke:
+				dirty = true
 			case <-tick.C:
 			}
 		}

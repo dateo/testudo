@@ -9880,8 +9880,13 @@
           "type": "string",
           "widget": "select",
           "order": 10,
+          "help": "lines csv json and stix21 read any feed as the fields under Format say; the others are one provider's format",
           "required": true,
           "enum": [
+            "lines",
+            "csv",
+            "json",
+            "stix21",
             "addresses",
             "domains",
             "urls",
@@ -9901,12 +9906,33 @@
           ]
         },
         {
+          "name": "transport",
+          "label": "From",
+          "type": "string",
+          "widget": "select",
+          "order": 15,
+          "help": "https (empty): fetched from the URL; upload: a file sent to the source; local: the entries below",
+          "enum": [
+            "https",
+            "upload",
+            "local"
+          ]
+        },
+        {
           "name": "url",
           "label": "URL",
           "type": "string",
           "order": 20,
-          "help": "{token} stands for the token and {yyyy} and {mm} for the month",
-          "required": true
+          "help": "{token} stands for the token and {yyyy} and {mm} for the month; needed when it is fetched"
+        },
+        {
+          "name": "entries",
+          "label": "Entries",
+          "type": "string",
+          "widget": "list",
+          "order": 25,
+          "help": "For local: one address or network or domain or URL each",
+          "list": true
         },
         {
           "name": "credential",
@@ -9989,6 +10015,72 @@
           "type": "string",
           "order": 90,
           "help": "The terms the data comes under"
+        },
+        {
+          "name": "value_type",
+          "label": "Entries are",
+          "type": "string",
+          "widget": "select",
+          "group": "Format",
+          "order": 110,
+          "help": "net domain or url; empty: each told by its form",
+          "enum": [
+            "net",
+            "domain",
+            "url"
+          ]
+        },
+        {
+          "name": "value_column",
+          "label": "Value column",
+          "type": "integer",
+          "group": "Format",
+          "order": 120,
+          "help": "csv: the column of the value counting from 1; empty is the first"
+        },
+        {
+          "name": "category_column",
+          "label": "Category column",
+          "type": "integer",
+          "group": "Format",
+          "order": 130
+        },
+        {
+          "name": "tags_column",
+          "label": "Tags column",
+          "type": "integer",
+          "group": "Format",
+          "order": 140
+        },
+        {
+          "name": "delimiter",
+          "label": "Separator",
+          "type": "string",
+          "widget": "select",
+          "group": "Format",
+          "order": 150,
+          "help": "csv: empty is a comma",
+          "enum": [
+            "comma",
+            "semicolon",
+            "tab",
+            "pipe"
+          ]
+        },
+        {
+          "name": "skip_header",
+          "label": "First row is a header",
+          "type": "boolean",
+          "group": "Format",
+          "order": 160
+        },
+        {
+          "name": "json_path",
+          "label": "JSON path",
+          "type": "string",
+          "group": "Format",
+          "order": 170,
+          "help": "json: dotted names to the values such as data.ip; empty: the document is a list of values"
         },
         {
           "name": "scope",

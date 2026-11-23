@@ -260,6 +260,10 @@ func Validate(e Entity) error {
 			out.Fields = append(out.Fields, FieldError{Field: path, Rule: fe.Tag(), Message: msg})
 		}
 	}
+	// Rules a kind checks itself, beyond its tags.
+	if r, ok := e.(interface{ Rules() []FieldError }); ok {
+		out.Fields = append(out.Fields, r.Rules()...)
+	}
 	if info, ok := Lookup(string(e.Kind())); ok {
 		m := e.GetMeta()
 		if m.Scope != "" && validScope(string(m.Scope)) && !slices.Contains(info.Scopes, m.Scope.Level()) {

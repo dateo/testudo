@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -37,10 +38,16 @@ type Source struct {
 	Defaults Attrs
 	Priority int
 	License  string
+	// Options describe a generic format (csv, json, lines, stix21).
+	Options Options
+	// Transport is https (empty), upload or local; Entries are a local
+	// source's records.
+	Transport string
+	Entries   []string
 }
 
 func (s Source) config() string {
-	raw, _ := json.Marshal([]any{s.Importer, s.URL, s.Defaults, s.Priority, s.Auth})
+	raw, _ := json.Marshal([]any{s.Importer, s.URL, s.Defaults, s.Priority, s.Auth, s.Options, s.Transport, s.Entries})
 	h := sha256.Sum256(append(raw, s.Token...))
 	return hex.EncodeToString(h[:8])
 }
@@ -293,6 +300,20 @@ func (s *Store) load(src Source, imp Importer) (*table, error) {
 // update asks the source and imports a new version. A nil table with a
 // nil error means nothing changed.
 func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status) (*table, error) {
+	switch src.Transport {
+	case "local":
+		// The entries are the list; nobody is asked.
+		body := strings.Join(src.Entries, "\n")
+		return s.storeTrusted(src, imp, st, func(emit func(Record) error) error {
+			return imp.Read(strings.NewReader(body), src.Options, emit)
+		})
+	case "upload":
+		// The records come with each upload (Upload).
+		if st.SHA256 == "" {
+			return nil, errors.New("intel: no file has been uploaded yet")
+		}
+		return nil, nil
+	}
 	if s.Fetch != nil {
 		rc, etag, err := s.Fetch(ctx, src, *st)
 		if errors.Is(err, ErrFromSource) {
@@ -361,7 +382,7 @@ func (s *Store) downloadNow(ctx context.Context, src Source, imp Importer, st *S
 	if err != nil {
 		return nil, err
 	}
-	t, err := s.store(src, imp, st, func(emit func(Record) error) error { return imp.Parse(body, emit) }, "")
+	t, err := s.store(src, imp, st, func(emit func(Record) error) error { return imp.Read(body, src.Options, emit) }, "")
 	if err != nil {
 		return nil, err
 	}
@@ -454,4 +475,73 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 	}
 	st.Updated = s.now()
 	return t, nil
+}
+
+// keepUploads is how many uploaded files a source keeps.
+const keepUploads = 5
+
+// Upload reads a file sent to an upload source: it becomes the source's
+// records as its format says, and the file is kept with the last few.
+func (s *Store) Upload(src Source, r io.Reader) (Status, error) {
+	imp, ok := ImporterNamed(src.Importer)
+	if !ok {
+		return Status{}, fmt.Errorf("intel: unknown format %s", src.Importer)
+	}
+	dir := filepath.Join(s.Dir, src.ID, "uploads")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return Status{}, err
+	}
+	f, err := os.CreateTemp(dir, s.now().UTC().Format("20060102T150405")+"-*")
+	if err != nil {
+		return Status{}, err
+	}
+	keep := false
+	defer func() {
+		f.Close()
+		if !keep {
+			os.Remove(f.Name())
+		}
+	}()
+	s.mu.Lock()
+	st := s.status[src.ID]
+	s.mu.Unlock()
+	st.ID, st.Name, st.Importer, st.Kind, st.License = src.ID, src.Name, src.Importer, imp.Kind, src.License
+	body := io.TeeReader(io.LimitReader(r, maxDownload), f)
+	t, err := s.storeTrusted(src, imp, &st, func(emit func(Record) error) error { return imp.Read(body, src.Options, emit) })
+	now := s.now()
+	st.Checked, st.Config = now, src.config()
+	if err != nil {
+		st.Error = err.Error()
+	} else {
+		st.Error, st.Updated = "", now
+		keep = true
+		_ = os.Chmod(f.Name(), 0o600)
+	}
+	s.mu.Lock()
+	if t != nil {
+		s.tables[src.ID] = t
+		s.rebuildLocked()
+	}
+	s.status[src.ID] = st
+	s.mu.Unlock()
+	s.saveStatus(st)
+	// The last few files stay, the oldest go.
+	if ents, _ := os.ReadDir(dir); len(ents) > keepUploads {
+		for _, e := range ents[:len(ents)-keepUploads] {
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
+	return st, err
+}
+
+// storeTrusted stores what an operator gave (an upload, local entries):
+// the size bounds meant for providers do not apply.
+func (s *Store) storeTrusted(src Source, imp Importer, st *Status, parse func(func(Record) error) error) (*table, error) {
+	prev := st.Records
+	st.Records = 0
+	t, err := s.store(src, imp, st, parse, "")
+	if err != nil {
+		st.Records = prev
+	}
+	return t, err
 }

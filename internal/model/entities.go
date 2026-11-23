@@ -1066,8 +1066,10 @@ func (TACACSServer) Kind() Kind { return KindTACACSServer }
 type IntelSource struct {
 	Meta       `yaml:",inline"`
 	Enabled    bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Importer   string          `json:"importer" yaml:"importer" validate:"required,oneof=addresses domains urls urlhaus-csv urlhaus-csv-hosts spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly" ui:"label=Format,widget=select,order=10"`
-	URL        string          `json:"url" yaml:"url" validate:"required,url,max=1024" ui:"label=URL,order=20,help={token} stands for the token and {yyyy} and {mm} for the month"`
+	Importer   string          `json:"importer" yaml:"importer" validate:"required,oneof=lines csv json stix21 addresses domains urls urlhaus-csv urlhaus-csv-hosts spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly" ui:"label=Format,widget=select,order=10,help=lines csv json and stix21 read any feed as the fields under Format say; the others are one provider's format"`
+	Transport  string          `json:"transport,omitempty" yaml:"transport,omitempty" validate:"omitempty,oneof=https upload local" ui:"label=From,widget=select,order=15,help=https (empty): fetched from the URL; upload: a file sent to the source; local: the entries below"`
+	URL        string          `json:"url,omitempty" yaml:"url,omitempty" validate:"omitempty,url,max=1024" ui:"label=URL,order=20,help={token} stands for the token and {yyyy} and {mm} for the month; needed when it is fetched"`
+	Entries    []string        `json:"entries,omitempty" yaml:"entries,omitempty" validate:"max=4096,dive,min=1,max=2048" ui:"label=Entries,widget=list,order=25,help=For local: one address or network or domain or URL each"`
 	Token      string          `json:"token,omitempty" yaml:"token,omitempty" validate:"max=512" ui:"label=Token (moved),widget=readonly,order=31,help=Kept in a credential now; see Credential" secret:"true"`
 	Credential Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Credential,widget=ref-picker,ref=credential,role=authenticates_with,order=30,help=The key or token the source asks for; it goes into {token} in the URL or as the credential's type says"`
 	Refresh    string          `json:"refresh,omitempty" yaml:"refresh,omitempty" validate:"omitempty,duration" ui:"label=Refresh,order=40,help=Empty is the format's own pace; sources are never asked more often than the format allows"`
@@ -1076,6 +1078,32 @@ type IntelSource struct {
 	Confidence int             `json:"confidence,omitempty" yaml:"confidence,omitempty" validate:"min=0,max=100" ui:"label=Confidence,order=70,help=1 to 100: how sure the list is of its entries"`
 	Priority   int             `json:"priority,omitempty" yaml:"priority,omitempty" validate:"min=0,max=1000" ui:"label=Priority,order=80,help=Where sources disagree on a country or an AS the lower wins"`
 	License    string          `json:"license,omitempty" yaml:"license,omitempty" validate:"max=256" ui:"label=License,order=90,help=The terms the data comes under"`
+
+	// How a generic format (lines, csv, json, stix21) reads the feed.
+	ValueType      string `json:"value_type,omitempty" yaml:"value_type,omitempty" validate:"omitempty,oneof=net domain url" ui:"label=Entries are,widget=select,group=Format,order=110,help=net domain or url; empty: each told by its form"`
+	ValueColumn    int    `json:"value_column,omitempty" yaml:"value_column,omitempty" validate:"min=0,max=64" ui:"label=Value column,group=Format,order=120,help=csv: the column of the value counting from 1; empty is the first"`
+	CategoryColumn int    `json:"category_column,omitempty" yaml:"category_column,omitempty" validate:"min=0,max=64" ui:"label=Category column,group=Format,order=130"`
+	TagsColumn     int    `json:"tags_column,omitempty" yaml:"tags_column,omitempty" validate:"min=0,max=64" ui:"label=Tags column,group=Format,order=140"`
+	Delimiter      string `json:"delimiter,omitempty" yaml:"delimiter,omitempty" validate:"omitempty,oneof=comma semicolon tab pipe" ui:"label=Separator,widget=select,group=Format,order=150,help=csv: empty is a comma"`
+	SkipHeader     bool   `json:"skip_header,omitempty" yaml:"skip_header,omitempty" validate:"-" ui:"label=First row is a header,group=Format,order=160"`
+	JSONPath       string `json:"json_path,omitempty" yaml:"json_path,omitempty" validate:"max=256" ui:"label=JSON path,group=Format,order=170,help=json: dotted names to the values such as data.ip; empty: the document is a list of values"`
+}
+
+// Rules are what the tags cannot say: a fetched source needs its URL, a
+// local one its entries, a generic format no provider's preset.
+func (s *IntelSource) Rules() []FieldError {
+	var out []FieldError
+	switch s.Transport {
+	case "", "https":
+		if s.URL == "" {
+			out = append(out, FieldError{Field: "url", Rule: "required", Message: "a fetched source needs its URL"})
+		}
+	case "local":
+		if len(s.Entries) == 0 {
+			out = append(out, FieldError{Field: "entries", Rule: "required", Message: "a local source needs at least one entry"})
+		}
+	}
+	return out
 }
 
 func (IntelSource) Kind() Kind { return KindIntelSource }

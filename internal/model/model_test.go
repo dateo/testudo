@@ -401,3 +401,30 @@ func TestMovedSecretsPointAtRealFields(t *testing.T) {
 		}
 	}
 }
+
+// A fetched source needs its URL, a local one its entries; an uploaded one
+// neither.
+func TestIntelSourceRules(t *testing.T) {
+	m := Meta{ID: idA, Name: "feed", Scope: ScopeGlobal}
+	for _, c := range []struct {
+		s    IntelSource
+		want string
+	}{
+		{IntelSource{Meta: m, Importer: "lines"}, "url"},
+		{IntelSource{Meta: m, Importer: "lines", Transport: "local"}, "entries"},
+		{IntelSource{Meta: m, Importer: "lines", Transport: "local", Entries: []string{"198.51.100.7"}}, ""},
+		{IntelSource{Meta: m, Importer: "csv", Transport: "upload"}, ""},
+		{IntelSource{Meta: m, Importer: "csv", URL: "https://feed.example/x.csv"}, ""},
+	} {
+		err := Validate(&c.s)
+		if c.want == "" {
+			if err != nil {
+				t.Errorf("%s %q: %v", c.s.Transport, c.s.URL, err)
+			}
+			continue
+		}
+		if got := fieldRules(t, err); got[c.want] != "required" {
+			t.Errorf("%s %q: %v", c.s.Transport, c.s.URL, got)
+		}
+	}
+}

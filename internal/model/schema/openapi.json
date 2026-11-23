@@ -6829,6 +6829,12 @@
             "title": "Threat category",
             "type": "string"
           },
+          "category_column": {
+            "maximum": 64,
+            "minimum": 0,
+            "title": "Category column",
+            "type": "integer"
+          },
           "confidence": {
             "description": "1 to 100: how sure the list is of its entries",
             "maximum": 100,
@@ -6855,6 +6861,17 @@
             "x-ref": "credential",
             "x-role": "authenticates_with"
           },
+          "delimiter": {
+            "description": "csv: empty is a comma",
+            "enum": [
+              "comma",
+              "semicolon",
+              "tab",
+              "pipe"
+            ],
+            "title": "Separator",
+            "type": "string"
+          },
           "description": {
             "maxLength": 512,
             "title": "Description",
@@ -6864,6 +6881,17 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "entries": {
+            "description": "For local: one address or network or domain or URL each",
+            "items": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4096,
+            "title": "Entries",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "minLength": 1,
@@ -6872,7 +6900,12 @@
             "type": "string"
           },
           "importer": {
+            "description": "lines csv json and stix21 read any feed as the fields under Format say; the others are one provider's format",
             "enum": [
+              "lines",
+              "csv",
+              "json",
+              "stix21",
               "addresses",
               "domains",
               "urls",
@@ -6892,6 +6925,12 @@
             ],
             "minLength": 1,
             "title": "Format",
+            "type": "string"
+          },
+          "json_path": {
+            "description": "json: dotted names to the values such as data.ip; empty: the document is a list of values",
+            "maxLength": 256,
+            "title": "JSON path",
             "type": "string"
           },
           "labels": {
@@ -6998,6 +7037,16 @@
             "title": "Service",
             "type": "string"
           },
+          "skip_header": {
+            "title": "First row is a header",
+            "type": "boolean"
+          },
+          "tags_column": {
+            "maximum": 64,
+            "minimum": 0,
+            "title": "Tags column",
+            "type": "integer"
+          },
           "token": {
             "description": "Kept in a credential now; see Credential",
             "format": "password",
@@ -7006,6 +7055,16 @@
             "title": "Token (moved)",
             "type": "string",
             "x-secret": true
+          },
+          "transport": {
+            "description": "https (empty): fetched from the URL; upload: a file sent to the source; local: the entries below",
+            "enum": [
+              "https",
+              "upload",
+              "local"
+            ],
+            "title": "From",
+            "type": "string"
           },
           "updated_at": {
             "format": "date-time",
@@ -7019,11 +7078,27 @@
             "type": "string"
           },
           "url": {
-            "description": "{token} stands for the token and {yyyy} and {mm} for the month",
+            "description": "{token} stands for the token and {yyyy} and {mm} for the month; needed when it is fetched",
             "format": "uri",
             "maxLength": 1024,
-            "minLength": 1,
             "title": "URL",
+            "type": "string"
+          },
+          "value_column": {
+            "description": "csv: the column of the value counting from 1; empty is the first",
+            "maximum": 64,
+            "minimum": 0,
+            "title": "Value column",
+            "type": "integer"
+          },
+          "value_type": {
+            "description": "net domain or url; empty: each told by its form",
+            "enum": [
+              "net",
+              "domain",
+              "url"
+            ],
+            "title": "Entries are",
             "type": "string"
           },
           "version": {
@@ -7037,8 +7112,7 @@
           "id",
           "importer",
           "name",
-          "scope",
-          "url"
+          "scope"
         ],
         "type": "object",
         "x-kind": "intel_source",
@@ -28986,6 +29060,56 @@
           }
         }
       ]
+    },
+    "/api/v1/intel-sources/{id}/upload": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "post": {
+        "operationId": "upload_intel_source",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Status"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The file is not of the source's format, or the source is not an upload source."
+          }
+        },
+        "summary": "Send the file of an upload source: its records replace the source's as its format says; the last five files are kept",
+        "tags": [
+          "changes"
+        ]
+      }
     },
     "/api/v1/intel-sources/{id}/used-by": {
       "get": {

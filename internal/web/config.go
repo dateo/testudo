@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -40,6 +41,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Enforcement:       func(kind model.Kind, ids []string) any { return s.Engine.Enforcement(kind, ids) },
 		Jobs:              s.Engine.Jobs(),
 		Diagnose:          s.Engine.Diagnose,
+		IntelUpload:       func(id string, r io.Reader) (any, error) { return s.Engine.UploadIntel(id, r) },
 		Naming:            func() any { return s.Engine.EffectiveNaming() },
 		NamingTest:        func(r *http.Request, name string) any { return s.Engine.TestNaming(r.Context(), name) },
 		Keys:              s.Engine,

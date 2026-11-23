@@ -630,6 +630,10 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/events"] = map[string]any{"get": op("events", "Server-sent events: 'change' per committed record, 'apply' per apply outcome",
 		map[string]any{"200": map[string]any{"description": "Event stream", "content": map[string]any{"text/event-stream": map[string]any{"schema": map[string]any{"type": "string"}}}}})}
 	paths["/api/v1/enforcement"] = map[string]any{"get": op("enforcement", "Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node", ok("Enforcement", map[string]any{"type": "object"}))}
+	paths["/api/v1/intel-sources/{id}/upload"] = map[string]any{"parameters": []any{pr("id")},
+		"post": op("upload_intel_source", "Send the file of an upload source: its records replace the source's as its format says; the last five files are kept",
+			map[string]any{"200": resp("Status", map[string]any{"type": "object"}), "403": rr("Forbidden"), "422": problem("The file is not of the source's format, or the source is not an upload source.", nil)},
+			map[string]any{"requestBody": map[string]any{"required": true, "content": map[string]any{"application/octet-stream": map[string]any{"schema": map[string]any{"type": "string", "format": "binary"}}}}})}
 	paths["/api/v1/settings/effective"] = map[string]any{"get": op("settings_effective", "The DNS servers, search domains, time sources, time zone and DHCP defaults in effect on this node, each with where it comes from",
 		map[string]any{"200": resp("Effective", map[string]any{"type": "object"}), "403": rr("Forbidden")})}
 	paths["/api/v1/settings/effective/test"] = map[string]any{"post": op("settings_effective_test", "Resolve a name through this node's resolver and read its clock's offset against the first time source",

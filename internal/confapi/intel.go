@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/noahzmr/testudo/internal/model"
 )
 
 type importerView struct {
@@ -51,3 +52,26 @@ func (s *Server) intelLookup(w http.ResponseWriter, r *http.Request) {
 	}
 	fail(w, http.StatusBadRequest, "invalid", "q is an address or a DNS name")
 }
+
+// intelUpload takes a file for an upload source (ADR 0010): its records
+// replace the source's. Writers of the sources may send one.
+func (s *Server) intelUpload(w http.ResponseWriter, r *http.Request) {
+	info, _ := model.Lookup(string(model.KindIntelSource))
+	if !who(r).Can(Area(info), "write") {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+Area(info)+":write")
+		return
+	}
+	if s.IntelUpload == nil {
+		fail(w, http.StatusServiceUnavailable, "unavailable", "this node keeps no intelligence")
+		return
+	}
+	st, err := s.IntelUpload(r.PathValue("id"), http.MaxBytesReader(w, r.Body, maxIntelUpload))
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+// maxIntelUpload is the largest file a source takes.
+const maxIntelUpload = 256 << 20
