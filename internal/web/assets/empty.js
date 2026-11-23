@@ -110,6 +110,7 @@
     lb_service: 'A load-balanced service spreads clients over backends.',
     log_export: 'An export sends logs to a syslog server or a collector.',
     api_token: 'A token lets a script use the API in a user\'s name.',
+    scan_schedule: 'A schedule scans a network from one node at an interval, such as every night; each run is compared with the one before.',
   };
   const purpose = kind => PURPOSE[kind] || 'Create the first one.';
   const ICON = {

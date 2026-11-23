@@ -318,6 +318,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.startLANIdentity(ctx)
 	e.startIntel(ctx)
 	e.startIPS(ctx)
+	e.scheduleLoop(ctx)
 	go e.grantLoop(ctx)
 	go e.credentialLoop(ctx)
 	if e.fwNft != nil {

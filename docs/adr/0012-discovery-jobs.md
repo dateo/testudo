@@ -95,9 +95,15 @@ long task after:
 * The routes are `/api/v1/scans` and `/api/v1/scan-profiles`, not
   `/api/v1/discovery/...`: `/api/v1/discovery/scans/{id}` has the shape of
   the generic `/api/v1/{plural}/{id}/used-by`, which Go's router refuses
-  as ambiguous. The device endpoints, `/compare/{b}` and `scan_schedule`
-  are not built yet; the result is compared with the scan before of the
-  same target.
+  as ambiguous. The device endpoints and `/compare/{b}` are not built
+  yet; the result is compared with the scan before of the same target.
+* `scan_schedule` (node scope: the node runs it): target, profile, ports,
+  every (at least 1h). The engine looks once a minute, runs one due
+  schedule as the actor `schedule:<name>` and waits while another scan
+  runs. Under Devices → Schedules.
+* After each scan a host of the model that opened a port since the scan
+  before, or whose hardware address answers at another address, raises
+  a warning. "Not seen for N days" and `adoption_rule` are not built.
 * Results are in SQLite (`scans`, `scan_hosts`) for 30 days; each scan is
   in the audit; the built-in operator role got `discovery:write` (an
   existing model keeps its stored operator role as it is).
