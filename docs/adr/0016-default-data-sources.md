@@ -101,3 +101,37 @@ IANA. Built-ins stay clonable.
 * Redistribution in the offline bundle stays limited to data whose terms
   allow it; the OUI registry joins once that is confirmed.
 * A release step builds and signs the bundle.
+
+## As built (2026-11-23)
+
+* The ledger is the kind `data_defaults` (one object, `default-data`).
+  `made_with` cannot hold `defaults/<name>@<release>` (it names an object
+  by kind and ID), so a seeded source is made with the ledger and carries
+  the labels `default=<name>` and `release=<release>`; the release is the
+  build's module version or revision.
+* A new installation is one whose store holds only what the system wrote
+  (`OnlyBy("system")`): it gets the sources of its mode (`--default-data`,
+  all by default). An installation in use before the ledger existed is
+  upgraded: every default is offered, none made. A default deleted or
+  switched off stays so.
+* The catalogue marks each entry `default: reference|threat` with about
+  how big it is. Reference: DB-IP country and ASN lite, iptoasn, AWS,
+  Google, Google Cloud, Microsoft 365, GitHub, Fastly, Cloudflare, Tor
+  exits, Spamhaus DROP, Feodo Tracker. Threat (mode all): ET compromised,
+  FireHOL level 1, CINS, blocklist.de, StevenBlack.
+* URLhaus takes an abuse.ch Auth-Key through the credential flow and
+  reads the CSV export with the key in its path (file name as documented
+  by abuse.ch in 2026; to be re-checked before release).
+* Sanity: a version under half or over four times the last good one
+  (lists of 1000 records or more) is not taken; the source says which
+  bound. Each download from a provider is a job in the activity centre.
+  Downloads go one after another, which spreads them; there is no
+  further staggering.
+* Settings → Data & first run lists the defaults with state, size,
+  refresh and licence, a switch each, Add for offered or deleted ones
+  (in one change with the ledger) and the mode. The Dashboard says once
+  what is fetched, until the list has been opened.
+* Not yet: the IANA service registry and the IEEE OUI registry as
+  sources (they are not intelligence formats; step 6 of the concept), ET
+  Open rules as a default signature source, the offline bundle and its
+  signing, `testudo data import`, and attribution on the About page.
