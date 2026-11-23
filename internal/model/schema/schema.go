@@ -634,6 +634,10 @@ func OpenAPI() ([]byte, error) {
 		"post": op("upload_intel_source", "Send the file of an upload source: its records replace the source's as its format says; the last five files are kept",
 			map[string]any{"200": resp("Status", map[string]any{"type": "object"}), "403": rr("Forbidden"), "422": problem("The file is not of the source's format, or the source is not an upload source.", nil)},
 			map[string]any{"requestBody": map[string]any{"required": true, "content": map[string]any{"application/octet-stream": map[string]any{"schema": map[string]any{"type": "string", "format": "binary"}}}}})}
+	paths["/api/v1/intel-sources/{id}/export"] = map[string]any{"parameters": []any{pr("id")},
+		"get": op("export_intel_source", "A source's records for other systems: ?format=list (one value per line), csv, json or stix21 (a bundle of indicators with stable IDs)",
+			map[string]any{"200": map[string]any{"description": "The records", "content": map[string]any{"text/plain": map[string]any{"schema": map[string]any{"type": "string"}}}},
+				"400": rr("Invalid"), "403": rr("Forbidden"), "404": rr("NotFound"), "409": problem("The source has no records on this node yet.", nil)})}
 	paths["/api/v1/intel/preview"] = map[string]any{"post": op("preview_intel_source", "Read an unsaved intelligence source once, from the content sent or from where it says: records by type, samples, rejects with the reason, overlap with the sources here; nothing is kept",
 		map[string]any{"200": resp("Preview", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
 		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "required": []any{"source"}, "properties": map[string]any{

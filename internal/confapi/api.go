@@ -164,6 +164,8 @@ type Server struct {
 	// an unsaved one once; nil refuses.
 	IntelUpload  func(id string, r io.Reader) (any, error)
 	IntelPreview func(ctx context.Context, src *model.IntelSource, content io.Reader) (any, error)
+	// IntelExport writes a source's records in a format; nil refuses.
+	IntelExport func(w io.Writer, id, name, format string) error
 	// Jobs runs the node's long tasks; nil lists none.
 	Jobs *jobs.Runner
 	// Naming is the node's own name resolution and time in effect, and
@@ -361,6 +363,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
 	m.HandleFunc("POST /api/v1/intel-sources/{id}/upload", s.intelUpload)
 	m.HandleFunc("POST /api/v1/intel/preview", s.intelPreview)
+	m.HandleFunc("GET /api/v1/intel-sources/{id}/export", s.intelExport)
 	m.HandleFunc("GET /api/v1/policy-lookup", s.policyLookup)
 	m.HandleFunc("GET /api/v1/zone-matrix", s.zoneMatrix)
 	m.HandleFunc("GET /api/v1/services/catalog", s.serviceCatalog)

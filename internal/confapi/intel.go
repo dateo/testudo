@@ -1,7 +1,9 @@
 package confapi
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/netip"
@@ -109,4 +111,39 @@ func (s *Server) intelPreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, p)
+}
+
+// intelExport writes a source's records for other systems: list, csv,
+// json or stix21 (ADR 0010). Readers of the sources may take it.
+func (s *Server) intelExport(w http.ResponseWriter, r *http.Request) {
+	info, _ := model.Lookup(string(model.KindIntelSource))
+	if !who(r).Can(Area(info), "read") {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+Area(info)+":read")
+		return
+	}
+	o, ok := s.Store.Current().Get(model.KindIntelSource, r.PathValue("id"))
+	if !ok {
+		fail(w, http.StatusNotFound, "not_found", "no such source")
+		return
+	}
+	format := r.URL.Query().Get("format")
+	if format == "" {
+		format = "list"
+	}
+	ct, ok := intel.ExportFormats[format]
+	if !ok || s.IntelExport == nil {
+		fail(w, http.StatusBadRequest, "invalid", "format is list, csv, json or stix21")
+		return
+	}
+	name := o.GetMeta().Name
+	ext := map[string]string{"list": "txt", "csv": "csv", "json": "json", "stix21": "stix.json"}[format]
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.%s"`, name, ext))
+	var buf bytes.Buffer
+	if err := s.IntelExport(&buf, o.GetMeta().ID, name, format); err != nil {
+		w.Header().Del("Content-Disposition")
+		fail(w, http.StatusConflict, "no_records", err.Error())
+		return
+	}
+	_, _ = w.Write(buf.Bytes())
 }

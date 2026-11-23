@@ -11,6 +11,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/identity"
+	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -42,6 +43,12 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Jobs:        s.Engine.Jobs(),
 		Diagnose:    s.Engine.Diagnose,
 		IntelUpload: func(id string, r io.Reader) (any, error) { return s.Engine.UploadIntel(id, r) },
+		IntelExport: func(w io.Writer, id, name, format string) error {
+			if st := s.Engine.Intel(); st != nil {
+				return st.Export(w, id, name, format)
+			}
+			return intel.ErrNoRecords
+		},
 		IntelPreview: func(ctx context.Context, src *model.IntelSource, content io.Reader) (any, error) {
 			return s.Engine.PreviewIntel(ctx, src, content)
 		},

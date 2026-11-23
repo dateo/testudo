@@ -28957,6 +28957,51 @@
         }
       ]
     },
+    "/api/v1/intel-sources/{id}/export": {
+      "get": {
+        "operationId": "export_intel_source",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The records"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The source has no records on this node yet."
+          }
+        },
+        "summary": "A source's records for other systems: ?format=list (one value per line), csv, json or stix21 (a bundle of indicators with stable IDs)",
+        "tags": [
+          "changes"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/intel-sources/{id}/references": {
       "get": {
         "operationId": "references_intel_source",
