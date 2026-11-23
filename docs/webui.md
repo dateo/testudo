@@ -77,7 +77,7 @@ the kernel's raw view is under System → Diagnostics.
 | | DNS | Overview (the resolver and the interfaces it answers on), `dns_resolver` (Resolver), `dns_record` (Records) |
 | | NTP | Overview (chrony and the interfaces it serves), `ntp_service` (Service) |
 | | Load balancing | `lb_service`, `lb_router`, `lb_backend_pool`, `middleware` |
-| Inventory | Devices | devices found, users on the network; Scans (a scan by profile, the scans of 30 days, a result with new, changed and gone hosts and the model's host of each address) |
+| Inventory | Devices | devices found (Managed as: the host of each, Make a host… on a row or a selection), users on the network; Scans (a scan by profile, the scans of 30 days, a result with new, changed and gone hosts and the model's host of each address) |
 | | Topology | the map |
 | Users & authentication | Users & groups | `user`, `group` |
 | | Authentication sources | `oidc_provider`, `saml_provider`, `ldap_directory`, `radius_server`, `tacacs_server` |

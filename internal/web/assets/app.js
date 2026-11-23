@@ -1305,12 +1305,16 @@
     const protos = (r && r.protocols) || [];
     showToast(protos.length ? ip + ' offers ' + protos.map(p => p.toUpperCase()).join(', ') : ip + ' has no connection port open');
   }
+  // deviceForHost is a device in the form convertToHosts takes.
+  const deviceForHost = d => ({ ip: d.ip, mac: d.mac_type === 'randomized' ? '' : d.mac, hostname: d.hostname || d.sys_name, vendor: d.vendor, ports: d.open_ports, os: d.device_type });
   // Devices found on the networks; Scan and Connect are row actions.
   function renderDevices(rows) {
     liveTable('devices-body', {
       id: 'devices', rowKey: d => d.ip, sort: [{ id: 'ip', desc: false }], facets: ['vendor'],
       empty: { key: 'inventory.devices' },
+      bulk: [{ label: 'Make hosts…', run: rows => window.convertToHosts(rows.map(deviceForHost)) }],
       actions: d => [
+        { label: window.hostFor?.(d.ip, d.mac) ? 'Add to its host…' : 'Make a host…', run: () => window.convertToHosts([deviceForHost(d)]) },
         { label: 'Scan open ports', run: () => scanDevice(d.ip) },
         ...addrActions(d.ip),
         ...(d.protocols || []).map(p => ({ label: 'Connect with ' + p.toUpperCase(),
@@ -1320,6 +1324,10 @@
       columns: [
         { key: 'ip', label: 'Address', type: 'address', aliases: ['addr'], copy: true, cell: d => addrCell(d.ip, d.ip_label) },
         { key: 'hostname', label: 'Name', aliases: ['host'], truncate: 40 },
+        // The device ↔ host link (docs/webui-concept-4.md §2.4).
+        { key: 'managed', label: 'Managed as', type: 'exact', value: d => window.hostFor?.(d.ip, d.mac)?.name || '',
+          cell: d => { const h = window.hostFor?.(d.ip, d.mac); if (!h) { const s = document.createElement('span'); s.className = 'dim'; s.textContent = 'not a host'; return s; }
+            const l = document.createElement('a'); l.href = '#/hosts/' + h.id; l.textContent = h.name; return l; } },
         { key: 'vendor', label: 'Vendor', type: 'exact', value: d => d.vendor || (d.mac_type === 'randomized' ? 'randomized MAC' : ''), truncate: 36 },
         { key: 'open_ports', label: 'Open ports', type: 'port', aliases: ['port'], value: d => (d.open_ports || []).map(String), mono: true },
         { key: 'protocols', label: 'Connect with', type: 'exact', value: d => (d.protocols || []).map(p => p.toUpperCase()) },

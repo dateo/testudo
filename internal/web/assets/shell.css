@@ -504,3 +504,11 @@ button.fb-done { box-shadow: inset 0 -2px 0 var(--accent); }
 .scan-field { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--fg-dim); }
 .scan-form input, .scan-form select { height: var(--ctl-h); min-width: 12em; }
 .scan-form input[hidden] { display: none; }
+
+/* Convert to host (convert.js). */
+.conv-row h3 { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.conv-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--sp-2) var(--sp-3); }
+.conv-svcs { display: flex; flex-wrap: wrap; gap: 4px var(--sp-3); margin-top: var(--sp-2); align-items: baseline; }
+.conv-svcs .lbl { width: 100%; font-size: var(--fs-sm); color: var(--fg-dim); }
+.conv-svc { font-size: var(--fs-sm); }
+.conv-row.dim { opacity: .6; }

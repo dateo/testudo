@@ -122,8 +122,11 @@
     if (res.unknown) sum.push(`${res.unknown} not a host of the model yet`);
     card.append(mk('p', sc.state === 'failed' ? 'err' : 'dim', sc.state === 'failed' ? `It failed: ${sc.error}` : sc.state === 'running' ? 'It runs; the result comes when it ends.' : sum.join(' · ') + '.'));
     const STATUS = { new: 'new', changed: 'changed', same: '' };
+    const asDevice = h => ({ ip: h.ip, mac: h.mac, hostname: h.hostname, vendor: h.vendor, ports: h.ports, services: h.services, os: h.os });
     const t = dataTable({ id: 'scan-hosts', rowKey: h => h.ip, sort: [{ id: 'ip', desc: false }], facets: ['status', 'vendor'],
       empty: { key: 'inventory.scanempty' },
+      bulk: [{ label: 'Make hosts…', run: rows => window.convertToHosts(rows.map(asDevice)) }],
+      actions: h => [{ label: h.host ? `Add to ${h.host_name}…` : 'Make a host…', run: () => window.convertToHosts([asDevice(h)]) }],
       columns: [
         { key: 'ip', label: 'Address', type: 'address', copy: true },
         { key: 'status', label: 'Since before', text: h => [STATUS[h.status] ?? '', ...(h.changes || [])].filter(Boolean).join(': ') },
