@@ -392,6 +392,14 @@ async function serviceCatalogView() {
   const t = dataTable({
     id: 'service-catalog', url: '#/service-catalog', rowKey: s => `${s.source} ${s.proto} ${s.port} ${s.name}`,
     sort: [{ id: 'port', desc: false }], facets: ['source', 'proto'],
+    // A built-in name is cloned into a service of the model, which then
+    // names the port first and may be used and changed like any other.
+    actions: S.byKind.service && can(S.byKind.service, 'write') ? s => [{ label: 'Make a service of it…', run: () => {
+      const port = s.to && s.to !== s.port ? `${s.port}-${s.to}` : String(s.port);
+      S.prefill = { kind: 'service', values: { name: s.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || `port-${port}`,
+        protocol: s.proto, ports: [port], description: s.description || '' } };
+      location.hash = '#/services/new';
+    } }] : null,
     columns: [
       { key: 'name', label: 'Service' },
       { key: 'proto', label: 'Protocol', mono: true },
