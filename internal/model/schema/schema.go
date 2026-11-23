@@ -673,8 +673,11 @@ func OpenAPI() ([]byte, error) {
 				"ports": map[string]any{"type": "string"}}})}),
 	}
 	paths["/api/v1/scans/{id}"] = map[string]any{"parameters": []any{pr("id")},
-		"get": op("get_scan", "A scan and its hosts: new, changed or the same against the scan before of the same target, the hosts gone, and the model's host of each address",
-			map[string]any{"200": resp("Result", map[string]any{"type": "object"}), "404": rr("NotFound")}),
+		"get": op("get_scan", "A scan and its hosts: new, changed or the same against the scan before of the same target (or the scan ?against= names), the hosts gone, and the model's host of each address",
+			map[string]any{"200": resp("Result", map[string]any{"type": "object"}), "404": rr("NotFound"),
+				"422": problem("The scan named by against is this scan or has not finished.", nil)},
+			map[string]any{"parameters": []any{map[string]any{"name": "against", "in": "query", "required": false, "schema": map[string]any{"type": "string"},
+				"description": "A finished scan to compare with instead of the scan before"}}}),
 		"delete": op("stop_scan", "Stop a running scan", map[string]any{"204": resp("Stopped", nil), "404": rr("NotFound"), "409": problem("The scan is not running.", nil)}),
 	}
 	paths["/api/v1/diagnose"] = map[string]any{"post": op("diagnose", "Follow one connection through this node: the kernel's route, zones, destination NAT, the deciding rule, source NAT, IPS inspection, intelligence on both ends, logged packets and tracked connections; changes nothing",

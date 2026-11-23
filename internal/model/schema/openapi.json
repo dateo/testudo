@@ -43295,6 +43295,17 @@
       },
       "get": {
         "operationId": "get_scan",
+        "parameters": [
+          {
+            "description": "A finished scan to compare with instead of the scan before",
+            "in": "query",
+            "name": "against",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -43308,9 +43319,19 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The scan named by against is this scan or has not finished."
           }
         },
-        "summary": "A scan and its hosts: new, changed or the same against the scan before of the same target, the hosts gone, and the model's host of each address",
+        "summary": "A scan and its hosts: new, changed or the same against the scan before of the same target (or the scan ?against= names), the hosts gone, and the model's host of each address",
         "tags": [
           "changes"
         ]
