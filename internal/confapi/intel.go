@@ -1,6 +1,8 @@
 package confapi
 
 import (
+	"encoding/json"
+	"io"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -75,3 +77,36 @@ func (s *Server) intelUpload(w http.ResponseWriter, r *http.Request) {
 
 // maxIntelUpload is the largest file a source takes.
 const maxIntelUpload = 256 << 20
+
+// intelPreview reads an unsaved source once (ADR 0010): from the content
+// sent with it, else from where it says. It makes the node fetch a URL,
+// so it needs write permission on the sources; nothing is kept.
+func (s *Server) intelPreview(w http.ResponseWriter, r *http.Request) {
+	info, _ := model.Lookup(string(model.KindIntelSource))
+	if !who(r).Can(Area(info), "write") {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+Area(info)+":write")
+		return
+	}
+	if s.IntelPreview == nil {
+		fail(w, http.StatusServiceUnavailable, "unavailable", "this node keeps no intelligence")
+		return
+	}
+	var b struct {
+		Source  model.IntelSource `json:"source"`
+		Content *string           `json:"content"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxIntelUpload)).Decode(&b); err != nil {
+		fail(w, http.StatusBadRequest, "invalid", `a JSON object {"source": {...}, "content": "optional text"}`)
+		return
+	}
+	var content io.Reader
+	if b.Content != nil {
+		content = strings.NewReader(*b.Content)
+	}
+	p, err := s.IntelPreview(r.Context(), &b.Source, content)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}

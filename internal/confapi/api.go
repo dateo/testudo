@@ -160,8 +160,10 @@ type Server struct {
 	AuditWrite func(actor, op, args string, err error)
 	// DHCPLeases lists the node's DHCP leases; nil disables it.
 	DHCPLeases func(ctx context.Context) (any, error)
-	// IntelUpload takes a file for an upload source; nil refuses.
-	IntelUpload func(id string, r io.Reader) (any, error)
+	// IntelUpload takes a file for an upload source, IntelPreview reads
+	// an unsaved one once; nil refuses.
+	IntelUpload  func(id string, r io.Reader) (any, error)
+	IntelPreview func(ctx context.Context, src *model.IntelSource, content io.Reader) (any, error)
 	// Jobs runs the node's long tasks; nil lists none.
 	Jobs *jobs.Runner
 	// Naming is the node's own name resolution and time in effect, and
@@ -358,6 +360,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/intel/catalog", s.intelCatalog)
 	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
 	m.HandleFunc("POST /api/v1/intel-sources/{id}/upload", s.intelUpload)
+	m.HandleFunc("POST /api/v1/intel/preview", s.intelPreview)
 	m.HandleFunc("GET /api/v1/policy-lookup", s.policyLookup)
 	m.HandleFunc("GET /api/v1/zone-matrix", s.zoneMatrix)
 	m.HandleFunc("GET /api/v1/services/catalog", s.serviceCatalog)

@@ -634,6 +634,10 @@ func OpenAPI() ([]byte, error) {
 		"post": op("upload_intel_source", "Send the file of an upload source: its records replace the source's as its format says; the last five files are kept",
 			map[string]any{"200": resp("Status", map[string]any{"type": "object"}), "403": rr("Forbidden"), "422": problem("The file is not of the source's format, or the source is not an upload source.", nil)},
 			map[string]any{"requestBody": map[string]any{"required": true, "content": map[string]any{"application/octet-stream": map[string]any{"schema": map[string]any{"type": "string", "format": "binary"}}}}})}
+	paths["/api/v1/intel/preview"] = map[string]any{"post": op("preview_intel_source", "Read an unsaved intelligence source once, from the content sent or from where it says: records by type, samples, rejects with the reason, overlap with the sources here; nothing is kept",
+		map[string]any{"200": resp("Preview", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
+		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "required": []any{"source"}, "properties": map[string]any{
+			"source": map[string]any{"type": "object"}, "content": map[string]any{"type": "string"}}})})}
 	paths["/api/v1/settings/effective"] = map[string]any{"get": op("settings_effective", "The DNS servers, search domains, time sources, time zone and DHCP defaults in effect on this node, each with where it comes from",
 		map[string]any{"200": resp("Effective", map[string]any{"type": "object"}), "403": rr("Forbidden")})}
 	paths["/api/v1/settings/effective/test"] = map[string]any{"post": op("settings_effective_test", "Resolve a name through this node's resolver and read its clock's offset against the first time source",

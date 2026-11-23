@@ -43,6 +43,41 @@ func (e *Engine) IntelIndex() *intel.Index {
 	return e.intel.store.Index()
 }
 
+// toIntelSource is the store's view of a model source.
+func toIntelSource(s *model.IntelSource) intel.Source {
+	src := intel.Source{ID: s.ID, Name: s.Name, Importer: s.Importer, URL: s.URL, Token: s.Token, Priority: s.Priority,
+		License: s.License, Defaults: intel.Attrs{Category: intel.Category(s.Category), Service: s.Service,
+			Confidence: uint8(s.Confidence)}}
+	src.Refresh, _ = time.ParseDuration(s.Refresh)
+	src.Transport, src.Entries = s.Transport, s.Entries
+	src.Options = intel.Options{ValueType: intel.Type(s.ValueType), Column: s.ValueColumn, CategoryColumn: s.CategoryColumn,
+		TagsColumn: s.TagsColumn, Delimiter: s.Delimiter, Header: s.SkipHeader, Path: s.JSONPath}
+	return src
+}
+
+// PreviewIntel reads an unsaved source once, from content when given:
+// what it would bring, what it could not read and why, what it shares
+// with the sources here. Nothing is kept.
+func (e *Engine) PreviewIntel(ctx context.Context, m *model.IntelSource, content io.Reader) (intel.Preview, error) {
+	if e.intel.store == nil || e.conf.store == nil {
+		return intel.Preview{}, errors.New("intel: this node keeps no intelligence")
+	}
+	src := toIntelSource(m)
+	if src.ID == "" {
+		src.ID = "preview"
+	}
+	if m.Credential.ID != "" {
+		tok, auth, err := e.credentialAuth(e.conf.store.Current(), m.Credential)
+		if err != nil {
+			return intel.Preview{}, err
+		}
+		src.Token, src.Auth = tok, auth
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	return e.intel.store.Preview(ctx, src, content), nil
+}
+
 func intelSources(st *confstore.State) []intel.Source {
 	var out []intel.Source
 	for _, o := range st.List(model.KindIntelSource) {
@@ -50,14 +85,7 @@ func intelSources(st *confstore.State) []intel.Source {
 		if !s.Enabled {
 			continue
 		}
-		src := intel.Source{ID: s.ID, Name: s.Name, Importer: s.Importer, URL: s.URL, Token: s.Token, Priority: s.Priority,
-			License: s.License, Defaults: intel.Attrs{Category: intel.Category(s.Category), Service: s.Service,
-				Confidence: uint8(s.Confidence)}}
-		src.Refresh, _ = time.ParseDuration(s.Refresh)
-		src.Transport, src.Entries = s.Transport, s.Entries
-		src.Options = intel.Options{ValueType: intel.Type(s.ValueType), Column: s.ValueColumn, CategoryColumn: s.CategoryColumn,
-			TagsColumn: s.TagsColumn, Delimiter: s.Delimiter, Header: s.SkipHeader, Path: s.JSONPath}
-		out = append(out, src)
+		out = append(out, toIntelSource(s))
 	}
 	return out
 }
