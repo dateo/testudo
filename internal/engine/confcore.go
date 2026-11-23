@@ -468,12 +468,8 @@ func (e *Engine) seedRoles(ctx context.Context) {
 	if len(ops) == 0 {
 		return
 	}
-	if _, err := e.conf.apply.Apply(ctx, "system", "built-in roles", ops); err != nil {
+	if _, err := e.conf.apply.ApplyConfirmed(ctx, "system", "built-in roles", ops); err != nil {
 		log.Printf("config: create the built-in roles: %v", err)
-		return
-	}
-	if err := e.conf.apply.Confirm("system"); err != nil {
-		log.Printf("config: confirm the built-in roles: %v", err)
 	}
 }
 

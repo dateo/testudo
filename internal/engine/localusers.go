@@ -173,10 +173,8 @@ func (e *Engine) systemCreate(ctx context.Context, reason string, objs ...model.
 	if e.conf.apply == nil {
 		return errors.New("the configuration model is unavailable")
 	}
-	if _, err := e.conf.apply.Apply(ctx, "system", reason, ops); err != nil {
-		return err
-	}
-	return e.conf.apply.Confirm("system")
+	_, err := e.conf.apply.ApplyConfirmed(ctx, "system", reason, ops)
+	return err
 }
 
 // forgetDeletedUsers removes the password hashes and second factors of

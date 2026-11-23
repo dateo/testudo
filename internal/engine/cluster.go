@@ -194,12 +194,8 @@ func (e *Engine) recordVoterFailover(dead, partner string) {
 		return
 	}
 	ops := []confstore.Op{{Type: confstore.OpUpdate, Kind: model.KindSite, ID: site.ID, Object: raw, IfMatch: site.Version}}
-	if _, err := e.conf.apply.Apply(ctx, "system", "voter failover", ops); err != nil {
+	if _, err := e.conf.apply.ApplyConfirmed(ctx, "system", "voter failover", ops); err != nil {
 		log.Printf("cluster: recording the new voter of site %s: %v", site.Name, err)
-		return
-	}
-	if err := e.conf.apply.Confirm("system"); err != nil {
-		log.Printf("cluster: confirming the new voter of site %s: %v", site.Name, err)
 	}
 }
 

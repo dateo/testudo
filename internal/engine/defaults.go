@@ -134,12 +134,8 @@ func (e *Engine) seedDefaults(ctx context.Context) {
 		}
 		return
 	}
-	if _, err := e.conf.apply.Apply(ctx, "system", "system defaults", ops); err != nil {
+	if _, err := e.conf.apply.ApplyConfirmed(ctx, "system", "system defaults", ops); err != nil {
 		log.Printf("default data: %v (tried again at the next start)", err)
-		return
-	}
-	if err := e.conf.apply.Confirm("system"); err != nil {
-		log.Printf("default data: confirm: %v", err)
 		return
 	}
 	log.Printf("default data: %d sources made, the rest offered under Settings → Data", len(ops)-1)

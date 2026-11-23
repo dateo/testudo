@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/model"
 )
 
 // Stage renders one part of the system (packet filter, routing daemon, VPN,
@@ -103,6 +104,76 @@ type Pending struct {
 	Actor    string    `json:"actor"`
 	Note     string    `json:"note,omitempty"`
 	Deadline time.Time `json:"deadline"`
+	// Direct is a change that alters nothing running (ADR 0017): it was
+	// committed with no countdown, and nothing waits for confirmation.
+	Direct bool `json:"direct,omitempty"`
+}
+
+// AccessKinds are the kinds a change to which always waits for
+// confirmation, whatever it renders (ADR 0017): who may sign in and what
+// they may do, the cluster, HA and the node settings.
+var AccessKinds = map[model.Kind]bool{
+	model.KindUser: true, model.KindGroup: true, model.KindRole: true, model.KindAPIToken: true,
+	model.KindOIDCProvider: true, model.KindSAMLProvider: true, model.KindLDAPDirectory: true,
+	model.KindRADIUSServer: true, model.KindTACACSServer: true,
+	model.KindSite: true, model.KindClusterNode: true, model.KindHAPair: true, model.KindNodeSettings: true,
+}
+
+// Impact is what a change would do to the running system, before it is
+// made: whether it waits for confirmation, and why.
+type Impact struct {
+	Confirm bool `json:"confirm"`
+	// Stages whose rendered output differs from what runs.
+	Stages []string `json:"stages,omitempty"`
+	// Access lists the access kinds it touches.
+	Access []string `json:"access,omitempty"`
+	// Cluster says a cluster always confirms (for now).
+	Cluster bool `json:"cluster,omitempty"`
+}
+
+// impactOf compares the rendered output with what runs.
+func (e *Engine) impactOf(ops []confstore.Op, prev, arts map[string][]byte) Impact {
+	var im Impact
+	seen := map[model.Kind]bool{}
+	for _, op := range ops {
+		if AccessKinds[op.Kind] && !seen[op.Kind] {
+			seen[op.Kind] = true
+			im.Access = append(im.Access, string(op.Kind))
+		}
+	}
+	for _, st := range e.stages {
+		if e.changes(st.Name(), prev[st.Name()], arts[st.Name()]) {
+			im.Stages = append(im.Stages, st.Name())
+		}
+	}
+	im.Cluster = e.cluster != nil
+	im.Confirm = im.Cluster || len(im.Access) > 0 || len(im.Stages) > 0
+	return im
+}
+
+// Impact says whether ops would wait for confirmation, and why.
+func (e *Engine) Impact(ctx context.Context, actor string, ops []confstore.Op) (Impact, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	prev, err := e.render(e.store.Current())
+	if err != nil {
+		return Impact{}, err
+	}
+	arts, _, err := e.Plan(ctx, actor, ops)
+	if err != nil {
+		return Impact{}, err
+	}
+	return e.impactOf(ops, prev, arts), nil
+}
+
+// ApplyConfirmed applies ops and confirms them at once, for the system's
+// own changes; a direct change needs no confirmation.
+func (e *Engine) ApplyConfirmed(ctx context.Context, actor, note string, ops []confstore.Op) (Pending, error) {
+	p, err := e.Apply(ctx, actor, note, ops)
+	if err != nil || p.Direct {
+		return p, err
+	}
+	return p, e.Confirm(actor)
 }
 
 // Notice is emitted for every outcome so the caller can audit and display it.
@@ -360,6 +431,17 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 	arts, _, err := e.Plan(ctx, actor, ops)
 	if err != nil {
 		return Pending{}, err
+	}
+	// A change that alters nothing running and touches no access kind
+	// is committed without a countdown (ADR 0017, option A). Anything
+	// that reaches the kernel or a daemon keeps it.
+	if im := e.impactOf(ops, prev, arts); !im.Confirm {
+		rec, err := e.store.Commit(ctx, actor, note, ops, changeSets...)
+		if err != nil {
+			return Pending{}, err
+		}
+		e.notify(Notice{Event: "applied_direct", Index: rec.Index, Actor: actor})
+		return Pending{Index: rec.Index, Actor: actor, Note: note, Direct: true}, nil
 	}
 
 	deadline := time.Now().Add(e.window).UTC()

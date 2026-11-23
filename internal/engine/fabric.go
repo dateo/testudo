@@ -165,11 +165,8 @@ func (e *Engine) publishMeshKeys(ctx context.Context, st *confstore.State, own s
 	if _, pending := e.conf.apply.Pending(); pending {
 		return
 	}
-	if _, err := e.conf.apply.Apply(ctx, "system", "fabric keys", ops); err != nil {
-		e.fabric.report(err)
-		return
-	}
-	e.fabric.report(e.conf.apply.Confirm("system"))
+	_, err := e.conf.apply.ApplyConfirmed(ctx, "system", "fabric keys", ops)
+	e.fabric.report(err)
 }
 
 // fabricRuntime describes this node's tunnels and their measurements.

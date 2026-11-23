@@ -275,10 +275,8 @@ func (e *Engine) systemChangeOnce(ctx context.Context, reason string, ops []conf
 		return errors.New("the configuration model is unavailable")
 	}
 	if _, forward := e.ClusterWritable(); !forward {
-		if _, err := e.conf.apply.Apply(ctx, "system", reason, ops); err != nil {
-			return err
-		}
-		return e.conf.apply.Confirm("system")
+		_, err := e.conf.apply.ApplyConfirmed(ctx, "system", reason, ops)
+		return err
 	}
 	// Through the leader, as the system.
 	id, _ := json.Marshal(map[string]any{"name": "system", "permissions": []string{"access:write"}})
