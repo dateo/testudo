@@ -327,3 +327,25 @@ func TestAddressesForDHCP(t *testing.T) {
 		t.Errorf("v6: %s", got)
 	}
 }
+
+func TestTimeServiceTakesTheCustomServers(t *testing.T) {
+	ns := &model.NodeSettings{Meta: atSite(meta(50, "hq-settings")), NTPMode: "custom", NTPServers: []string{"nts:time.cloudflare.com", "192.0.2.123"}}
+	// The site's service names a pool: the settings change nothing.
+	contains(t, "chrony.conf", render(t, lan(t, ns), fw1).Files[ChronyConf], "pool 2.debian.pool.ntp.org iburst")
+	// A node's own service without upstreams takes them.
+	own := &model.NTPService{Meta: atNode(meta(23, "fw1-ntp"), fw1), Enabled: true, Interfaces: model.IfaceNames("lan")}
+	c := render(t, lan(t, ns, own), fw1).Files[ChronyConf]
+	contains(t, "chrony.conf", c, "server time.cloudflare.com iburst nts", "server 192.0.2.123 iburst\n")
+	if strings.Contains(c, "pool ") {
+		t.Errorf("the node's service keeps the site's pool:\n%s", c)
+	}
+}
+
+func TestTimeServiceWithoutAnyUpstream(t *testing.T) {
+	// Custom servers at fw2 only: fw1's service has nothing to ask.
+	ns := &model.NodeSettings{Meta: atNode(meta(50, "fw2-settings"), fw2), NTPMode: "custom", NTPServers: []string{"192.0.2.123"}}
+	own := &model.NTPService{Meta: atNode(meta(23, "fw1-ntp"), fw1), Enabled: true, Interfaces: model.IfaceNames("lan")}
+	if _, err := Render(lan(t, ns, own), Options{SiteID: id(site), NodeID: id(fw1)}); err == nil || !strings.Contains(err.Error(), "no custom time servers") {
+		t.Errorf("fw1: %v", err)
+	}
+}

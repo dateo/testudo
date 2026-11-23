@@ -8941,6 +8941,7 @@
             "type": "boolean"
           },
           "servers": {
+            "description": "Without servers and pools: the custom time servers of the node settings",
             "items": {
               "description": "host name or IP address",
               "type": "string",

@@ -1604,7 +1604,7 @@ async function namingView() {
       row('DNS servers', [el('strong', { text: n.dns.mode + ': ' }), sources(n.dns.servers)]),
       n.dns.upstreams?.length ? row('It asks in turn', n.dns.upstreams.join(', ')) : null,
       row('Search domains', (n.dns.search || []).join(', ') || '—'),
-      row('Time sources', [el('strong', { text: n.time.mode + ': ' }), sources(n.time.servers)]),
+      row('Time sources', [el('strong', { text: n.time.mode + ': ' }), sources(n.time.servers), n.time.note ? el('p', { class: 'cfg-planned', text: n.time.note }) : null]),
       row('Time zone', `${n.time.zone} · ${n.time.zone_origin}`),
       row('DHCP hands out as DNS', DHCP_DNS[n.dhcp_defaults.dns] + (n.dhcp_defaults.dns_servers?.length ? ': ' + n.dhcp_defaults.dns_servers.join(', ') : '')),
       row('DHCP hands out as NTP', n.dhcp_defaults.ntp === 'global' ? 'the time sources this firewall uses' : 'the interface\'s address (this firewall)'),

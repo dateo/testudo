@@ -59,8 +59,19 @@ func TestNamingCustom(t *testing.T) {
 	if n.DNS.Mode != "custom" || n.DNS.Servers[0].Address != "9.9.9.9#dns.quad9.net" || !strings.Contains(n.DNS.Servers[0].Origin, "TLS") {
 		t.Fatalf("dns: %+v", n.DNS)
 	}
-	if n.Time.Servers[0].Address != "nts:time.cloudflare.com" || !strings.Contains(n.Time.Servers[0].Origin, "NTS") || n.Time.Zone != "Europe/Berlin" {
+	// Without a time service the operating system keeps the clock, and
+	// the custom servers are said to be unused.
+	if n.Time.Servers[0].Address != "2.debian.pool.ntp.org" || !strings.Contains(n.Time.Note, "not in use") || n.Time.Zone != "Europe/Berlin" {
 		t.Fatalf("time: %+v", n.Time)
+	}
+	// A time service without upstreams asks them.
+	svc := &model.NTPService{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000e2", Name: "clock", Scope: model.ScopeGlobal}, Enabled: true}
+	if _, err := e.conf.store.Create(context.Background(), "test", svc); err != nil {
+		t.Fatal(err)
+	}
+	n = e.EffectiveNaming()
+	if n.Time.Servers[0].Address != "nts:time.cloudflare.com" || !strings.Contains(n.Time.Servers[0].Origin, "NTS") || n.Time.Note != "" {
+		t.Fatalf("time with a service: %+v", n.Time)
 	}
 	if !strings.HasPrefix(n.Settings, "defaults") || n.DHCP.DNS != "global" {
 		t.Fatalf("settings: %q %+v", n.Settings, n.DHCP)

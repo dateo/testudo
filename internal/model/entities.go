@@ -766,7 +766,7 @@ type NTPService struct {
 	Meta       `yaml:",inline"`
 	Enabled    bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
 	Interfaces []Ref[Interface] `json:"interfaces,omitempty" yaml:"interfaces,omitempty" validate:"max=32" ui:"widget=ref-picker,ref=interface,role=listens_on,label=Serve time on interfaces,order=10,help=Empty: keep this node's clock only"`
-	Servers    []string         `json:"servers,omitempty" yaml:"servers,omitempty" validate:"max=8,dive,hostorip" ui:"label=Servers,widget=list,order=20"`
+	Servers    []string         `json:"servers,omitempty" yaml:"servers,omitempty" validate:"max=8,dive,hostorip" ui:"label=Servers,widget=list,order=20,help=Without servers and pools: the custom time servers of the node settings"`
 	Pools      []string         `json:"pools,omitempty" yaml:"pools,omitempty" validate:"max=4,dive,hostname_rfc1123" ui:"label=Pools,widget=list,order=30,help=Such as 2.debian.pool.ntp.org"`
 	NTS        bool             `json:"nts,omitempty" yaml:"nts,omitempty" validate:"-" ui:"label=Authenticate servers with NTS,order=40"`
 	AllowFrom  []string         `json:"allow_from,omitempty" yaml:"allow_from,omitempty" validate:"max=32,dive,cidr" ui:"label=Also serve,widget=list,order=50,help=Networks reaching the listed interfaces through a router or tunnel"`

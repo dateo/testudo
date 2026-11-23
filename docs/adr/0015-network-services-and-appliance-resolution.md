@@ -88,8 +88,13 @@ offset.
 * Host-name objects and intelligence downloads resolve through the
   node's resolver (DNS over TLS goes over TCP 853 with the named
   certificate). Not yet through it: ACME, LDAP, log export and update
-  checks; and custom NTP does not yet rewrite chrony's upstreams when the
-  time service serves nobody. The DHCP defaults fill the prefill of new
+  checks. Custom time servers are what a time service asks when it
+  names no server or pool of its own (a service without interfaces
+  keeps the clock only); a node without a time service does not start
+  chrony for them, because the stage refuses to run it beside another
+  daemon that sets the clock, and that would stop DHCP and DNS from
+  applying too. Name resolution & time says when custom servers are not
+  in use and why. The DHCP defaults fill the prefill of new
   scopes, and a scope that leaves a value empty is rendered with them:
   `global` DNS is the settings' custom servers, else this node's
   resolver on the interface, else the operating system's (behind

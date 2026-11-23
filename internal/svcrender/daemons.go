@@ -212,6 +212,25 @@ func (r *renderer) chrony() string {
 	for _, s := range n.Servers {
 		fmt.Fprintf(&b, "server %s%s\n", s, opts)
 	}
+	// A service that names no upstream takes the node settings' custom
+	// time servers; "nts:" in front asks that one with NTS.
+	if len(n.Pools)+len(n.Servers) == 0 {
+		if r.settings == nil || r.settings.NTPMode != "custom" || len(r.settings.NTPServers) == 0 {
+			r.fail("NTP service %q names no server or pool, and the node settings in effect here name no custom time servers", n.Name)
+		}
+	}
+	if len(n.Pools)+len(n.Servers) == 0 && r.settings != nil && r.settings.NTPMode == "custom" {
+		for _, s := range r.settings.NTPServers {
+			o := opts
+			if h, ok := strings.CutPrefix(s, "nts:"); ok {
+				s = h
+				if !n.NTS {
+					o += " nts"
+				}
+			}
+			fmt.Fprintf(&b, "server %s%s\n", s, o)
+		}
+	}
 	b.WriteString("makestep 1.0 3\n")
 	if len(model.IDs(n.Interfaces)) > 0 {
 		// Without a reachable upstream the node keeps serving its own clock,

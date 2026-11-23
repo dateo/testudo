@@ -135,10 +135,18 @@ func serviceChecks(s *State, add func(model.Entity, string, string, ...any)) {
 			domains[d] = true
 		}
 	}
+	// A time service without upstreams takes the custom time servers of
+	// the node settings; the renderer refuses a node where none apply.
+	customTime := false
+	for _, e := range s.objects[model.KindNodeSettings] {
+		if ns := e.(*model.NodeSettings); ns.NTPMode == "custom" && len(ns.NTPServers) > 0 {
+			customTime = true
+		}
+	}
 	for _, e := range s.objects[model.KindNTPService] {
 		n := e.(*model.NTPService)
-		if n.Enabled && len(n.Servers) == 0 && len(n.Pools) == 0 {
-			add(n, "servers", "name at least one server or pool to take the time from")
+		if n.Enabled && len(n.Servers) == 0 && len(n.Pools) == 0 && !customTime {
+			add(n, "servers", "name at least one server or pool to take the time from, or custom time servers in the node settings")
 		}
 	}
 	records := map[string]string{}

@@ -13359,6 +13359,7 @@
           "type": "string",
           "widget": "list",
           "order": 20,
+          "help": "Without servers and pools: the custom time servers of the node settings",
           "list": true,
           "rules": [
             "hostorip"

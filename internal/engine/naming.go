@@ -41,6 +41,8 @@ type EffectiveNaming struct {
 		Servers    []NamingSource `json:"servers"`
 		Zone       string         `json:"zone"`
 		ZoneOrigin string         `json:"zone_origin"`
+		// Note says why custom servers are not in use.
+		Note string `json:"note,omitempty"`
 	} `json:"time"`
 	DHCP struct {
 		DNS        string   `json:"dns"`
@@ -110,24 +112,36 @@ func (e *Engine) EffectiveNaming() EffectiveNaming {
 
 	// Time.
 	out.Time.Mode = orDefault(ns.NTPMode, "system")
+	// The time service's own upstreams win; one without takes the custom
+	// servers. Without a time service the operating system sets the clock.
+	var svc *model.NTPService
+	if st != nil {
+		svc = builtinTime(st, site, node)
+	}
+	custom := out.Time.Mode == "custom" && len(ns.NTPServers) > 0
 	switch {
-	case out.Time.Mode == "custom" && len(ns.NTPServers) > 0:
+	case svc != nil && len(svc.Servers)+len(svc.Pools) > 0:
+		for _, s := range append(append([]string{}, svc.Servers...), svc.Pools...) {
+			out.Time.Servers = append(out.Time.Servers, NamingSource{Address: s, Origin: "the built-in time service " + svc.Name})
+		}
+		if custom {
+			out.Time.Note = "The custom time servers are not in use: the time service " + svc.Name + " names its own."
+		}
+	case svc != nil && custom:
 		for _, s := range ns.NTPServers {
-			origin := "custom, in the node settings"
+			origin := "custom, in the node settings, asked by the time service " + svc.Name
 			if strings.HasPrefix(s, "nts:") {
 				origin += "; NTS"
 			}
 			out.Time.Servers = append(out.Time.Servers, NamingSource{Address: s, Origin: origin})
 		}
-	case st != nil && builtinTime(st, site, node) != nil:
-		t := builtinTime(st, site, node)
-		for _, s := range append(append([]string{}, t.Servers...), t.Pools...) {
-			out.Time.Servers = append(out.Time.Servers, NamingSource{Address: s, Origin: "the built-in time service " + t.Name})
-		}
 	default:
 		srv, from := resolv.OSTimeSources(timeFiles)
 		for _, s := range srv {
 			out.Time.Servers = append(out.Time.Servers, NamingSource{Address: s, Origin: "the operating system (" + from + ")"})
+		}
+		if custom {
+			out.Time.Note = "The custom time servers are not in use: no time service runs on this node, so the operating system sets the clock. Add a time service; one without interfaces keeps the clock only."
 		}
 	}
 	out.Time.Zone, out.Time.ZoneOrigin = ns.TimeZone, "the node settings"
