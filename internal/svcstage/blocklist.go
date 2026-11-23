@@ -65,7 +65,7 @@ func (s *Stage) writeBlocklist(b *svcrender.Block) (bool, error) {
 		return false, err
 	}
 	zone := BlocklistZone(domains, b, uint32(time.Now().Unix()))
-	if err := os.WriteFile(path+".tmp", zone, 0o644); err != nil {
+	if err := writeFile(path+".tmp", zone, 0o644); err != nil {
 		return false, err
 	}
 	return true, os.Rename(path+".tmp", path)

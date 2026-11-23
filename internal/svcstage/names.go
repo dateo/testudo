@@ -244,7 +244,7 @@ func (n *Names) writeFile(want map[string][]string) error {
 	if old, err := os.ReadFile(p); err == nil && string(old) == b.String() {
 		return nil
 	}
-	if err := os.WriteFile(p+".tmp", []byte(b.String()), 0o644); err != nil {
+	if err := writeFile(p+".tmp", []byte(b.String()), 0o644); err != nil {
 		return err
 	}
 	return os.Rename(p+".tmp", p)

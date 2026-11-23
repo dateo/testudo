@@ -3,7 +3,10 @@ package svcstage
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/noahzmr/testudo/internal/confstore"
@@ -73,5 +76,20 @@ func TestKeaCheckWithoutMissingDevices(t *testing.T) {
 	}
 	if strings.Contains(out, "ens3.82") {
 		t.Errorf("keeps the missing device:\n%s", out)
+	}
+}
+
+// A file is written with its mode whatever the umask: the unit's
+// UMask=0077 made unbound.conf 0600, and Unbound, running as its own user,
+// could not read it again on SIGHUP.
+func TestWriteFileIgnoresUmask(t *testing.T) {
+	old := syscall.Umask(0o077)
+	defer syscall.Umask(old)
+	p := filepath.Join(t.TempDir(), "unbound.conf")
+	if err := writeFile(p, []byte("server:\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(p); err != nil || fi.Mode().Perm() != 0o644 {
+		t.Fatalf("mode %v %v", fi.Mode().Perm(), err)
 	}
 }

@@ -217,7 +217,7 @@ func (s *Stage) Check(ctx context.Context, raw []byte) error {
 		if prep, ok := forCheck[d]; ok {
 			content = prep(content, deviceExists)
 		}
-		if err := os.WriteFile(file, content, fileMode(svcrender.ConfOf[d])); err != nil {
+		if err := writeFile(file, content, fileMode(svcrender.ConfOf[d])); err != nil {
 			return err
 		}
 		cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -291,7 +291,7 @@ func (s *Stage) ensureLeaseNames() error {
 	}
 	p := filepath.Join(s.RunDir, svcrender.LeaseNames)
 	if _, err := os.Stat(p); errors.Is(err, os.ErrNotExist) {
-		return os.WriteFile(p, nil, 0o644)
+		return writeFile(p, nil, 0o644)
 	}
 	return nil
 }
@@ -354,7 +354,7 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 			continue
 		}
 		changed[name] = true
-		if err := os.WriteFile(path+".tmp", []byte(body), fileMode(name)); err != nil {
+		if err := writeFile(path+".tmp", []byte(body), fileMode(name)); err != nil {
 			return err
 		}
 		if err := os.Rename(path+".tmp", path); err != nil {
@@ -436,6 +436,17 @@ func (s *Stage) Applied() *svcrender.Result {
 
 // fileMode is the mode of a rendered file: readable by the daemons that
 // drop privileges, except a file with secrets, which only root reads.
+// writeFile writes data with exactly mode. The unit runs with UMask=0077,
+// which would make every file 0600: Unbound drops to its own user and reads
+// its configuration, the lease names and the blocklist again on SIGHUP, and
+// exited when it could not.
+func writeFile(path string, data []byte, mode os.FileMode) error {
+	if err := os.WriteFile(path, data, mode); err != nil {
+		return err
+	}
+	return os.Chmod(path, mode)
+}
+
 func fileMode(name string) os.FileMode {
 	if svcrender.Private[name] {
 		return 0o600

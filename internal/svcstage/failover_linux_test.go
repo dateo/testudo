@@ -125,7 +125,7 @@ func TestDHCPFailoverOnARealKernel(t *testing.T) {
 	// The partners find each other.
 	time.Sleep(5 * time.Second)
 
-	testnet.Must(t, writeFile("/etc/dhcp/dhclient.conf", "send host-name \"laptop\";\n"))
+	testnet.Must(t, writeShell("/etc/dhcp/dhclient.conf", "send host-name \"laptop\";\n"))
 	lease := func(what string) (addr, server string) {
 		t.Helper()
 		out, err := in(client, "timeout 40 dhclient -4 -1 -v -cf /etc/dhcp/dhclient.conf -lf /var/lib/dhcp/dhclient-fo.leases -pf /run/dhclient-fo.pid eth0 2>&1; dhclient -x -pf /run/dhclient-fo.pid >/dev/null 2>&1")
@@ -168,6 +168,6 @@ func TestDHCPFailoverOnARealKernel(t *testing.T) {
 	}
 }
 
-func writeFile(path, body string) error {
+func writeShell(path, body string) error {
 	return exec.Command("sh", "-c", "mkdir -p /etc/dhcp && cat > "+path+" <<'EOF'\n"+body+"EOF").Run()
 }
