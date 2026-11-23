@@ -68,3 +68,31 @@ offset.
 * Netns test: system mode with a DHCP server on the uplink reports
   "learned by DHCP on wan0"; custom mode answers through the custom
   server only.
+
+## As built (2026-11-23)
+
+* Pages: DHCP, DNS and NTP are sidebar entries of their own, each opening
+  on an Overview (daemon state and one row per interface with what serves
+  it). The interface's overview has a Services section; Enable DHCP here
+  opens a new scope prefilled from the interface's network and the DHCP
+  defaults, checked before it is saved.
+* Fields as decided, with two changes of form: custom DNS servers use the
+  model's existing upstream format (`9.9.9.9#dns.quad9.net` for DNS over
+  TLS, `@port` for a port) instead of `tls://host@addr`; the DHCP custom
+  servers are `dhcp_default_dns_servers` beside `dhcp_default_dns`.
+* System DNS without a built-in resolver is what `/etc/resolv.conf`
+  names: the uplink's DHCP or PPPoE client writes there, so the origin
+  says so rather than naming the interface. System time reads chrony's,
+  ntpd's or timesyncd's files, timesyncd's built-in fallback included.
+  The time zone is the link of `/etc/localtime`.
+* Host-name objects and intelligence downloads resolve through the
+  node's resolver (DNS over TLS goes over TCP 853 with the named
+  certificate). Not yet through it: ACME, LDAP, log export and update
+  checks; and custom NTP does not yet rewrite chrony's upstreams when the
+  time service serves nobody. The DHCP defaults fill the prefill of new
+  scopes; scopes that leave a value empty are not yet rendered with them.
+* The test (`POST /api/v1/settings/effective/test`) resolves a name and
+  reads the offset by one SNTP exchange with the first time source (NTS
+  sources are asked in plain SNTP).
+* Not yet: the netns test of system mode with a DHCP server on the
+  uplink.
