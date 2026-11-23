@@ -1,0 +1,248 @@
+package infra
+
+import (
+	"sort"
+	"strings"
+)
+
+// Map is the infrastructure as the polled devices report it (ADR 0018).
+type Map struct {
+	Devices []Node `json:"devices"`
+	Links   []Link `json:"links"`
+	Hosts   []Host `json:"hosts"`
+}
+
+// Node is a device of the map: one that was polled, or a neighbour that
+// was only named by others (Polled false).
+type Node struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Address  string   `json:"address,omitempty"`
+	Polled   bool     `json:"polled"`
+	Caps     []string `json:"caps,omitempty"`
+	Descr    string   `json:"descr,omitempty"`
+	Model    string   `json:"model,omitempty"`
+	Ports    int      `json:"ports,omitempty"`
+	PortsUp  int      `json:"ports_up,omitempty"`
+	PolledAt string   `json:"polled_at,omitempty"`
+}
+
+// Link is a cable between two devices, as LLDP or CDP report it. A link
+// seen from both ends is one link.
+type Link struct {
+	A      string `json:"a"`
+	APort  string `json:"a_port"`
+	B      string `json:"b"`
+	BPort  string `json:"b_port"`
+	Source string `json:"source"` // lldp, cdp
+	Both   bool   `json:"both,omitempty"`
+}
+
+// Host is an end device placed on a switch port by its MAC.
+type Host struct {
+	MAC    string `json:"mac"`
+	IP     string `json:"ip,omitempty"`
+	Device string `json:"device"`
+	Port   string `json:"port"`
+	VLAN   int    `json:"vlan,omitempty"`
+}
+
+func norm(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	if i := strings.IndexByte(s, '.'); i > 0 && !strings.ContainsAny(s[:i], ":") && strings.Count(s, ".") != 3 {
+		s = s[:i] // a host name without its domain
+	}
+	return s
+}
+
+// Build makes the map from the newest record of every polled device.
+func Build(devices []Device) Map {
+	var m Map
+	byID := map[string]*Device{}
+	ids := map[string]string{} // chassis id, name, address, MAC -> device id
+	for i := range devices {
+		d := &devices[i]
+		byID[d.ID] = d
+		for _, k := range []string{d.ID, d.ChassisID, norm(d.System.Name), d.Address} {
+			if k != "" {
+				ids[k] = d.ID
+			}
+		}
+		for _, a := range d.Addresses {
+			ids[strings.Split(a.Address, "/")[0]] = d.ID
+		}
+		for _, p := range d.Ports {
+			if p.MAC != "" {
+				ids[p.MAC] = d.ID
+			}
+		}
+	}
+	// A neighbour as a device of the map: a polled one, or one named only.
+	unpolled := map[string]*Node{}
+	resolve := func(nb Neighbor) string {
+		for _, k := range append([]string{nb.ChassisID, norm(nb.SysName)}, nb.Management...) {
+			if id, ok := ids[k]; ok && k != "" {
+				return id
+			}
+		}
+		id := nb.ChassisID
+		if id == "" {
+			id = norm(nb.SysName)
+		}
+		if id == "" {
+			return ""
+		}
+		if unpolled[id] == nil {
+			n := &Node{ID: id, Name: nb.SysName, Caps: nb.Caps, Descr: firstLine(nb.SysDescr)}
+			if n.Name == "" {
+				n.Name = id
+			}
+			if len(nb.Management) > 0 {
+				n.Address = nb.Management[0]
+			}
+			unpolled[id] = n
+		}
+		return id
+	}
+	// The other end's port: by name, description, alias or MAC on a polled
+	// device; else as LLDP says it.
+	remotePort := func(id string, nb Neighbor) string {
+		if d := byID[id]; d != nil {
+			for _, p := range d.Ports {
+				for _, want := range []string{nb.PortID, nb.PortDescr} {
+					if want != "" && (p.Name == want || p.Descr == want || p.Alias == want || p.MAC == strings.ToLower(want)) {
+						return p.Name
+					}
+				}
+			}
+		}
+		if nb.PortID != "" {
+			return nb.PortID
+		}
+		return nb.PortDescr
+	}
+	links := map[string]*Link{}
+	uplink := map[string]map[int]bool{} // device -> ifIndex with a neighbour
+	var keys []string
+	for _, d := range devices {
+		for _, nb := range d.Neighbors {
+			other := resolve(nb)
+			if other == "" || other == d.ID {
+				continue
+			}
+			if uplink[d.ID] == nil {
+				uplink[d.ID] = map[int]bool{}
+			}
+			uplink[d.ID][nb.IfIndex] = true
+			l := Link{A: d.ID, APort: nb.LocalPort, B: other, BPort: remotePort(other, nb), Source: nb.Protocol}
+			ka, kb := l.A+"|"+l.APort, l.B+"|"+l.BPort
+			key := ka + "~" + kb
+			if kb < ka {
+				key = kb + "~" + ka
+			}
+			if old, ok := links[key]; ok {
+				old.Both = true
+				continue
+			}
+			links[key] = &l
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		m.Links = append(m.Links, *links[k])
+	}
+	for _, d := range devices {
+		n := Node{ID: d.ID, Name: d.System.Name, Address: d.Address, Polled: true, Descr: firstLine(d.System.Descr),
+			Model: d.Chassis.Model, PolledAt: d.PolledAt.Format("2006-01-02T15:04:05Z")}
+		if n.Name == "" {
+			n.Name = d.Address
+		}
+		for _, p := range d.Ports {
+			if p.Type == 24 { // softwareLoopback
+				continue
+			}
+			n.Ports++
+			if p.Oper == "up" {
+				n.PortsUp++
+			}
+		}
+		// What others say it is.
+		for _, o := range devices {
+			for _, nb := range o.Neighbors {
+				if resolve(nb) == d.ID && len(nb.Caps) > 0 && len(n.Caps) == 0 {
+					n.Caps = nb.Caps
+				}
+			}
+		}
+		m.Devices = append(m.Devices, n)
+	}
+	for _, n := range unpolled {
+		m.Devices = append(m.Devices, *n)
+	}
+	sort.Slice(m.Devices, func(i, j int) bool { return m.Devices[i].Name < m.Devices[j].Name })
+	m.Hosts = hosts(devices, ids, uplink)
+	return m
+}
+
+// hosts places every learned MAC that is no device of the map on an edge
+// port (one without a neighbour); of several, the one where the fewest
+// MACs are learned is the nearest. ARP entries of any device give the IP.
+func hosts(devices []Device, ids map[string]string, uplink map[string]map[int]bool) []Host {
+	ipOf := map[string]string{}
+	for _, d := range devices {
+		for _, a := range d.ARP {
+			if ipOf[a.MAC] == "" {
+				ipOf[a.MAC] = a.IP
+			}
+		}
+	}
+	type spot struct {
+		dev   *Device
+		port  int
+		vlan  int
+		count int
+	}
+	best := map[string]spot{}
+	for i := range devices {
+		d := &devices[i]
+		count := map[int]int{}
+		for _, e := range d.FDB {
+			count[e.IfIndex]++
+		}
+		for _, e := range d.FDB {
+			if e.Status == "self" || e.Status == "mgmt" || e.IfIndex == 0 || uplink[d.ID][e.IfIndex] {
+				continue
+			}
+			if _, isDevice := ids[e.MAC]; isDevice {
+				continue
+			}
+			if b, ok := best[e.MAC]; !ok || count[e.IfIndex] < b.count {
+				best[e.MAC] = spot{dev: d, port: e.IfIndex, vlan: e.VLAN, count: count[e.IfIndex]}
+			}
+		}
+	}
+	out := make([]Host, 0, len(best))
+	for m, s := range best {
+		name := ""
+		if p := s.dev.Port(s.port); p != nil {
+			name = p.Name
+		}
+		out = append(out, Host{MAC: m, IP: ipOf[m], Device: s.dev.ID, Port: name, VLAN: s.vlan})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Device != out[j].Device {
+			return out[i].Device < out[j].Device
+		}
+		return out[i].MAC < out[j].MAC
+	})
+	return out
+}
+
+func firstLine(s string) string {
+	s, _, _ = strings.Cut(s, "\n")
+	if len(s) > 120 {
+		s = s[:120]
+	}
+	return strings.TrimSpace(s)
+}
