@@ -375,9 +375,18 @@ func (e *Engine) ClusterWritable() (writable, forward bool) {
 	return false, true
 }
 
-// buildID names this build for the other members: the revision it was
-// built from, where the toolchain recorded one.
+// Version is the package version, stamped by the package build
+// (scripts/build-deb.sh: -ldflags -X), which turns the toolchain's own
+// revision stamp off.
+var Version string
+
+// buildID names this build for the other members: the package version
+// when the build stamped one, else the revision it was built from where
+// the toolchain recorded one.
 func buildID() string {
+	if Version != "" {
+		return Version
+	}
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
 		return "unknown"
