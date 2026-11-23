@@ -147,8 +147,13 @@ func (s *Server) plan(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, err)
 		return
 	}
-	// Stages hide what must not be shown (session passwords).
-	writeJSON(w, http.StatusOK, map[string]any{"changes": masked(changes), "rendered": s.Engine.Display(arts)})
+	// Stages hide what must not be shown (session passwords). The impact
+	// says whether the commit will wait for confirmation, and why.
+	out := map[string]any{"changes": masked(changes), "rendered": s.Engine.Display(arts)}
+	if im, err := s.Engine.Impact(r.Context(), who(r).Name, ops); err == nil {
+		out["impact"] = im
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // apply commits and applies the change sets as one transaction.

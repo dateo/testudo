@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -45,7 +46,7 @@ func newRig(t *testing.T) *rig {
 	}
 	api := &Server{Store: store, Heartbeat: 50 * time.Millisecond,
 		Identify: func(r *http.Request) (Identity, bool) { id, ok := users[r.Header.Get("X-User")]; return id, ok }}
-	eng, err := confapply.New(store, confapply.Options{Dir: dir, Window: time.Hour, Notify: api.Notice})
+	eng, err := confapply.New(store, confapply.Options{Dir: dir, Window: time.Hour, Notify: api.Notice}, modelStage{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -768,3 +769,16 @@ func TestTokensCarryNoMoreThanTheirCreator(t *testing.T) {
 		t.Error("a disabled token was accepted")
 	}
 }
+
+// modelStage renders the model's record number, so every change reaches
+// it and waits for confirmation, as these tests expect (ADR 0017: a
+// change that alters nothing running would apply directly).
+type modelStage struct{}
+
+func (modelStage) Name() string { return "model" }
+func (modelStage) Render(s *confstore.State) ([]byte, error) {
+	return []byte(strconv.FormatInt(s.Index(), 10)), nil
+}
+func (modelStage) Check(context.Context, []byte) error { return nil }
+func (modelStage) Apply(context.Context, []byte) error { return nil }
+func (modelStage) Healthy(context.Context) error       { return nil }

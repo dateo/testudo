@@ -24,7 +24,7 @@ func TestImpactNamesTheConnectionsAChangeStops(t *testing.T) {
 	}
 	api := &Server{Store: store, Heartbeat: 50 * time.Millisecond, Connections: func() []Conn { return conns },
 		Identify: func(r *http.Request) (Identity, bool) { id, ok := users[r.Header.Get("X-User")]; return id, ok }}
-	eng, err := confapply.New(store, confapply.Options{Dir: dir, Window: time.Hour, Notify: api.Notice})
+	eng, err := confapply.New(store, confapply.Options{Dir: dir, Window: time.Hour, Notify: api.Notice}, modelStage{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -888,6 +888,11 @@ func (s *Server) write(w http.ResponseWriter, r *http.Request, op confstore.Op, 
 
 // setPending tells the client that the change is live but unconfirmed.
 func setPending(w http.ResponseWriter, p confapply.Pending) {
+	if p.Direct {
+		// Nothing running changed: no countdown (ADR 0017).
+		w.Header().Set("Testudo-Applied-Directly", strconv.FormatInt(p.Index, 10))
+		return
+	}
 	w.Header().Set("Testudo-Pending", strconv.FormatInt(p.Index, 10))
 	w.Header().Set("Testudo-Confirm-By", p.Deadline.Format(time.RFC3339))
 }

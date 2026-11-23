@@ -37,7 +37,7 @@ func TestRuleBaseShowsEveryRuleWithItsOwner(t *testing.T) {
 		}
 		return RuleBaseInput{Listing: l, Kernel: k, Current: current}, nil
 	}
-	eng, err := confapply.New(store, confapply.Options{Dir: dir, Window: time.Hour, Notify: api.Notice})
+	eng, err := confapply.New(store, confapply.Options{Dir: dir, Window: time.Hour, Notify: api.Notice}, modelStage{})
 	if err != nil {
 		t.Fatal(err)
 	}
