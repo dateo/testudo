@@ -70,9 +70,9 @@ the kernel's raw view is under System → Diagnostics.
 | | Sessions | Overview (the table now against its limit, concurrent sessions and table use over time, sessions by state and protocol), the connection table, with flush |
 | | Traffic | Overview (received and sent per interface over time, protocol mix, top talkers, top services, a way to the Sankey), Flows (the Sankey first), Top talkers |
 | | Replay | recorded sessions |
-| Network | Interfaces | `interface` (link, addresses now, traffic, errors; this node's devices with Adopt; a Services section: DHCP, router advertisements, DNS and NTP on it, with Enable DHCP here, which opens a scope prefilled from its network, and Serve here for the resolver or time service), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client`, Wireless |
+| Network | Interfaces | Overview (a port panel, in and out per interface over time, errors and drops), `interface` (link, addresses now, traffic, errors; this node's devices with Adopt; a Services section: DHCP, router advertisements, DNS and NTP on it, with Enable DHCP here, which opens a scope prefilled from its network, and Serve here for the resolver or time service), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client`, Wireless |
 | | Routing | `route` (in the kernel or not), `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy`, Kernel table, Neighbours |
-| | VPN | `wg_tunnel`, `wg_peer` (handshake, endpoint, traffic), `ipsec_tunnel` (IKE and tunnel state), `fabric` |
+| | VPN | Overview (tunnels and peers as a status grid, peers online, traffic per tunnel over time, the last handshake of each peer), `wg_tunnel`, `wg_peer` (handshake, endpoint, traffic), `ipsec_tunnel` (IKE and tunnel state), `fabric` |
 | | DHCP | Overview (the daemons, and per interface its scope with subnet, pool and leases, router advertisements, relay), `dhcp_scope` (Scopes), `router_advert`, `dhcp_relay` (Relays), Leases |
 | | DNS | Overview (the resolver and the interfaces it answers on), `dns_resolver` (Resolver), `dns_record` (Records) |
 | | NTP | Overview (chrony and the interfaces it serves), `ntp_service` (Service) |
@@ -304,6 +304,9 @@ state of its own):
 | `services.dhcp` | first | No DHCP yet | A scope hands out addresses on one interface; the firewall opens DHCP there only. | Create scope |
 | `services.dns` | first | No DNS resolver yet | A resolver answers names for the clients of the interfaces it listens on, and can filter them. | Create resolver |
 | `services.ntp` | first | No time service yet | A time service keeps this node's clock and can serve time on interfaces. | Create time service |
+| `vpn.none` | first | No WireGuard tunnel on this node | A tunnel lets remote users and sites in; the Remote access wizard makes one. |  |
+| `vpn.unreadable` | off | The tunnels are not readable here | Reading WireGuard needs CAP_NET_ADMIN; the traffic of the tunnels is counted without it. |  |
+| `interfaces.clean` | running | No errors or drops | No interface counted a receive or send error or a dropped packet since it came up. |  |
 | `charts.none` | running | Nothing to show yet | Values appear as they are counted. |  |
 | `activity.none` | running | Nothing running | Scans, imports and other long tasks show here while they run, and for a day after. |  |
 | `objects.list` | first | No {kind} yet | {help} | Create {one} |

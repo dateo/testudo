@@ -72,6 +72,9 @@
     'services.dns': ['first', 'No DNS resolver yet', 'A resolver answers names for the clients of the interfaces it listens on, and can filter them.', { label: 'Create resolver' }],
     'services.ntp': ['first', 'No time service yet', 'A time service keeps this node\'s clock and can serve time on interfaces.', { label: 'Create time service' }],
     // Charts
+    'vpn.none': ['first', 'No WireGuard tunnel on this node', 'A tunnel lets remote users and sites in; the Remote access wizard makes one.'],
+    'vpn.unreadable': ['off', 'The tunnels are not readable here', 'Reading WireGuard needs CAP_NET_ADMIN; the traffic of the tunnels is counted without it.'],
+    'interfaces.clean': ['running', 'No errors or drops', 'No interface counted a receive or send error or a dropped packet since it came up.'],
     'charts.none': ['running', 'Nothing to show yet', 'Values appear as they are counted.'],
     // Activity
     'activity.none': ['running', 'Nothing running', 'Scans, imports and other long tasks show here while they run, and for a day after.'],

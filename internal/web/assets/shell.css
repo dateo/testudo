@@ -295,6 +295,15 @@
 .chart-bars .bar-fill { display: block; height: 100%; background: var(--accent-blue); }
 .chart-bars .bar-value { font-variant-numeric: tabular-nums; color: var(--fg-dim); min-width: 5em; text-align: right; }
 .chart-table { max-height: 260px; overflow: auto; }
+.chart-grid-tiles { list-style: none; margin: var(--sp-1) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.chart-grid-tiles li { display: grid; gap: 2px; padding: 6px var(--sp-2); border: 1px solid var(--border); border-left: 4px solid var(--fg-faint);
+  border-radius: var(--r-sm); background: var(--bg-elevated); min-width: 0; }
+.chart-grid-tiles .tile-name { font: 600 var(--fs-md) var(--font-cond); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.chart-grid-tiles a.tile-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.chart-grid-tiles .tile-line { font-size: var(--fs-xs); color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-grid-tiles .tile-ok { border-left-color: var(--accent); }
+.chart-grid-tiles .tile-warn { border-left-color: var(--accent-yellow); }
+.chart-grid-tiles .tile-bad { border-left-color: var(--accent-red); }
 .chart-gauge { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--sp-3); align-items: center; margin-top: var(--sp-2); }
 .chart-gauge .gauge-share { font: 600 22px var(--font-cond); font-variant-numeric: tabular-nums; }
 .chart-gauge .bar-track { height: 12px; background: var(--bg-sunken); border-radius: 2px; overflow: hidden; }

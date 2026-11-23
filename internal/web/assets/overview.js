@@ -115,7 +115,66 @@
     })();
   }
 
-  const BUILD = { traffic, 'sessions-overview': sessions, 'firewall-overview': firewall };
+  const age = s => s == null || s < 0 ? 'never' : s < 90 ? `${Math.round(s)} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
+
+  // ---- VPN ----
+  function vpn() {
+    const range = Charts.range('vpn');
+    const grid = frame('vpn-overview', 'VPN', range);
+    const tunnels = Charts.panel({ id: 'vpn-tunnels', title: 'Tunnels', href: '#/wg-tunnels' });
+    const online = Charts.panel({ id: 'vpn-online', title: 'Peers online', href: '#/wg-peers' });
+    const peers = Charts.panel({ id: 'vpn-peers', title: 'Peers', href: '#/wg-peers' });
+    const rx = Charts.panel({ id: 'vpn-rx', title: 'Received per tunnel', unit: 'bit/s' });
+    const tx = Charts.panel({ id: 'vpn-tx', title: 'Sent per tunnel', unit: 'bit/s' });
+    const hs = Charts.panel({ id: 'vpn-handshakes', title: 'Last handshake', unit: 'seconds ago, the stalest first', href: '#/wg-peers' });
+    grid.append(tunnels.el, online.el, peers.el, rx.el, tx.el, hs.el);
+    const wgNames = () => new Set((window.liveSnap?.wireguard || []).map(d => d.name));
+    const perTunnel = name => ({ name, perLabel: true, pick: ls => { const n = wgNames(); return ls.filter(l => n.has(l.label) || /^(wg|tun)/.test(l.label)); } });
+    Charts.timeseries(rx, { range, series: [perTunnel('throughput_rx')], fmt: v => TQ.bits(v), stacked: true });
+    Charts.timeseries(tx, { range, series: [perTunnel('throughput_tx')], fmt: v => TQ.bits(v), stacked: true });
+    const SEV = { OK: 'ok', WARN: 'warn', ERROR: 'bad', CRITICAL: 'bad' };
+    live['vpn-overview'] = s => {
+      const devs = s.wireguard || [];
+      // A wg device the node may not read is not "no tunnel".
+      const none = !devs.length && (s.ifaces || []).some(i => /^wg/.test(i.name)) ? 'vpn.unreadable' : 'vpn.none';
+      const allPeers = devs.flatMap(d => (d.peers || []).map(p => ({ ...p, dev: d.name })));
+      Charts.grid(tunnels, devs.map(d => ({ label: d.label || d.name, state: !d.up ? 'off' : (d.peers || []).some(p => SEV[p.severity] === 'bad') ? 'warn' : 'ok',
+        text: `${d.up ? 'up' : 'down'}${d.listen_port ? ' · port ' + d.listen_port : ''} · ${(d.peers || []).length} peers`, href: '#/wg-tunnels?q=' + encodeURIComponent('device:' + d.name) })), { emptyKey: none });
+      Charts.grid(peers, allPeers.map(p => ({ label: p.name || p.short, state: p.configured_only ? 'off' : SEV[p.severity] || 'ok',
+        text: `${p.dev} · ${p.handshake_age_s > 0 ? 'handshake ' + age(p.handshake_age_s) : 'no handshake'}${p.endpoint ? ' · ' + p.endpoint : ''}` })), { emptyKey: none });
+      const up = allPeers.filter(p => p.handshake_age_s > 0 && p.handshake_age_s < 180).length;
+      if (allPeers.length) Charts.tile(online, up, `of ${allPeers.length} peers shook hands in the last three minutes`, '#/wg-peers');
+      else Charts.empty(online, none);
+      Charts.bars(hs, allPeers.filter(p => p.handshake_age_s > 0).map(p => ({ label: p.name || p.short, value: p.handshake_age_s, text: age(p.handshake_age_s) })),
+        { emptyKey: none, fmt: v => age(v) });
+    };
+  }
+
+  // ---- Interfaces ----
+  const shown = n => !/^(lo|veth|docker|br-|virbr|cni|flannel|cilium|kube)/.test(n);
+  function ifaces() {
+    const range = Charts.range('ifaces');
+    const grid = frame('ifaces-overview', 'Interfaces', range);
+    const ports = Charts.panel({ id: 'if-ports', title: 'Ports', href: '#/interfaces' });
+    const rx = Charts.panel({ id: 'if-rx', title: 'In per interface', unit: 'bit/s' });
+    const tx = Charts.panel({ id: 'if-tx', title: 'Out per interface', unit: 'bit/s' });
+    const errs = Charts.panel({ id: 'if-errors', title: 'Errors and drops', unit: 'since each came up' });
+    grid.append(ports.el, rx.el, tx.el, errs.el);
+    const per = name => ({ name, perLabel: true, pick: ls => ls.filter(l => shown(l.label)) });
+    Charts.timeseries(rx, { range, series: [per('throughput_rx')], fmt: v => TQ.bits(v), stacked: true });
+    Charts.timeseries(tx, { range, series: [per('throughput_tx')], fmt: v => TQ.bits(v), stacked: true });
+    live['ifaces-overview'] = s => {
+      const list = (s.ifaces || []).filter(i => shown(i.name));
+      Charts.grid(ports, list.map(i => ({ label: i.name, state: !i.up ? 'off' : !i.running ? 'bad' : (i.rx_errors + i.tx_errors) > 0 ? 'warn' : 'ok',
+        text: [!i.up ? 'down' : !i.running ? 'no link' : i.speed_mbps > 0 ? `${i.speed_mbps >= 1000 ? i.speed_mbps / 1000 + ' Gbit/s' : i.speed_mbps + ' Mbit/s'}` : 'up',
+          (i.addrs || []).filter(a => !a.startsWith('fe80')).slice(0, 2).join(', ')].filter(Boolean).join(' · '),
+        href: '#/interfaces?q=' + encodeURIComponent('device:' + i.name) })));
+      Charts.bars(errs, list.map(i => ({ label: i.name, value: (i.rx_errors || 0) + (i.tx_errors || 0) + (i.rx_dropped || 0) + (i.tx_dropped || 0),
+        title: `${i.name}: ${i.rx_errors || 0}/${i.tx_errors || 0} errors in/out, ${i.rx_dropped || 0}/${i.tx_dropped || 0} dropped in/out` })), { emptyKey: 'interfaces.clean' });
+    };
+  }
+
+  const BUILD = { traffic, 'sessions-overview': sessions, 'firewall-overview': firewall, 'vpn-overview': vpn, 'ifaces-overview': ifaces };
   function show(view) {
     if (!BUILD[view]) return;
     if (!built[view]) { built[view] = true; BUILD[view](); }

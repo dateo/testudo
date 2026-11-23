@@ -361,5 +361,25 @@
     p.data(['value'], [[value]]);
   }
 
-  window.Charts = { RANGES, LABEL, range, picker, panel, timeseries, bars, gauge, empty, logLines, top, tile };
+  // ---- status grid ----
+  // grid shows one tile per thing with its state (ok, warn, bad, off),
+  // a name, a line of text and where it leads (ports, tunnels, peers).
+  function grid(p, items, { emptyKey = 'charts.none' } = {}) {
+    if (!items.length) return empty(p, emptyKey);
+    const ul = mk('ul', 'chart-grid-tiles');
+    for (const it of items) {
+      const li = mk('li', 'tile-' + (it.state || 'off'));
+      const name = it.href ? mk('a', 'tile-name', it.label) : mk('span', 'tile-name', it.label);
+      if (it.href) name.href = it.href;
+      li.append(name, mk('span', 'tile-line', it.text || ''));
+      li.title = `${it.label}: ${{ ok: 'fine', warn: 'look at it', bad: 'down or failing', off: 'off' }[it.state || 'off']}${it.text ? ' · ' + it.text : ''}`;
+      ul.append(li);
+    }
+    p.body.replaceChildren(ul);
+    const by = s => items.filter(i => (i.state || 'off') === s).length;
+    p.note.textContent = [by('ok') && `${by('ok')} fine`, by('warn') && `${by('warn')} to look at`, by('bad') && `${by('bad')} down`, by('off') && `${by('off')} off`].filter(Boolean).join(' · ');
+    p.data(['name', 'state', 'detail'], items.map(i => [i.label, i.state || 'off', i.text || '']));
+  }
+
+  window.Charts = { RANGES, LABEL, range, picker, panel, timeseries, bars, gauge, empty, logLines, top, tile, grid };
 })();
