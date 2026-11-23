@@ -109,6 +109,8 @@ func TestEveryServiceOnTheLAN(t *testing.T) {
 
 	u := res.Files[UnboundConf]
 	contains(t, "unbound.conf", u, `interface: 192.168.1.2`, `interface-action: 2001:db8:1::2 allow`,
+		// The node's own lookups go to 127.0.0.1 (engine.Resolver).
+		`interface: 127.0.0.1`, `interface-action: 127.0.0.1 allow`,
 		`module-config: "validator iterator"`, `local-zone: "home.arpa." static`,
 		`local-data: 'nas.home.arpa. 3600 IN A 192.168.1.10'`, `local-data: '10.1.168.192.in-addr.arpa. 3600 IN PTR nas.home.arpa.'`,
 		`local-data: 'printer.home.arpa. 3600 IN A 192.168.1.40'`,

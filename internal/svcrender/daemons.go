@@ -75,6 +75,10 @@ func (r *renderer) unbound(res *Result) string {
 			line(`interface-action: %s allow`, a)
 		}
 	}
+	// The node itself asks here too (engine.Resolver: host-name objects,
+	// intelligence downloads, the directories), at 127.0.0.1.
+	line(`interface: 127.0.0.1`)
+	line(`interface-action: 127.0.0.1 allow`)
 	for _, n := range d.AllowFrom {
 		line(`access-control: %s allow`, n)
 	}
