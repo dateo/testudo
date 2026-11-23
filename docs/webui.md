@@ -66,7 +66,7 @@ the kernel's raw view is under System → Diagnostics.
 | Objects | Hosts & groups | `host`, `host_group` |
 | | Services & groups | `service`, `service_group`, built-in services |
 | | Dynamic lists | `intel_source` (catalogue and lookup; on a source: Try it on a pasted sample or on the feed before saving, with records by type, samples, rejects with the reason and overlap; Send the file of an upload source; Export as list, CSV, JSON or STIX 2.1), `alias` (URL tables, geo, identity) |
-| Logs & monitoring | Logs | Logs (a category per kind: traffic, access, audit), Alerts |
+| Logs & monitoring | Logs | Logs (a category per kind: traffic, access, audit; Search history: the log store by category over a range, its records over time, the table's terms asked of the server), Alerts |
 | | Sessions | Overview (the table now against its limit, concurrent sessions and table use over time, sessions by state and protocol), the connection table, with flush |
 | | Traffic | Overview (received and sent per interface over time, protocol mix, top talkers, top services, a way to the Sankey), Flows (the Sankey first), Top talkers |
 | | Replay | recorded sessions |
@@ -281,6 +281,7 @@ state of its own):
 | `inventory.neighbours` | running | No neighbours learned | Reading the neighbour table needs CAP_NET_ADMIN. |  |
 | `inventory.leases` | running | No leases yet | Leases are listed as clients ask for an address. |  |
 | `users.sessions` | first | Nobody reported | Set up RADIUS accounting, or give WireGuard peers a user. |  |
+| `logs.stored` | running | No stored records in this range | Records are kept as they come: traffic from rules that log, alerts, system lines and changes. |  |
 | `firewall.log` | off | Nothing logged yet | Switch logging on for a rule, or for the policy's drops. |  |
 | `firewall.rules` | first | No rules on this node | Filter rules are made under Policy. | Open filter rules |
 | `firewall.tables` | running | No nftables tables loaded | Tables appear once rules are loaded into the kernel. |  |

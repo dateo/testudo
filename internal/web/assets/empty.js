@@ -45,6 +45,7 @@
     // Users
     'users.sessions': ['first', 'Nobody reported', 'Set up RADIUS accounting, or give WireGuard peers a user.'],
     // Firewall
+    'logs.stored': ['running', 'No stored records in this range', 'Records are kept as they come: traffic from rules that log, alerts, system lines and changes.'],
     'firewall.log': ['off', 'Nothing logged yet', "Switch logging on for a rule, or for the policy's drops."],
     'firewall.rules': ['first', 'No rules on this node', 'Filter rules are made under Policy.', { label: 'Open filter rules', href: '#/filter-rules' }],
     'firewall.tables': ['running', 'No nftables tables loaded', 'Tables appear once rules are loaded into the kernel.'],
