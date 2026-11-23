@@ -1,12 +1,23 @@
-// Package services maps well-known L4 ports to service names. The table is
-// intentionally small and curated - IANA has ~6000 entries, but a TUI
-// operator cares about the ~50 protocols that drive 95% of typical traffic.
-// Extend at will; the lookup is O(1).
+// Package services names L4 ports (ADR 0016): a small curated overlay of
+// the protocols that carry most traffic, with friendly names and whether
+// they are encrypted, over the IANA Service Name and Port Number Registry
+// (embedded, rebuilt by go generate). The overlay is also the
+// catalogue rules may name (service groups render its entries into
+// ports); the registry only names what is seen. Precedence where a port
+// is named: the model's services, then the overlay, then IANA.
 package services
 
+//go:generate go run ./ianagen -out iana.tsv.gz
+
 import (
+	"bufio"
+	"bytes"
+	"compress/gzip"
+	_ "embed"
 	"sort"
+	"strconv"
 	"strings"
+	"sync"
 )
 
 // portKey combines proto and port for the map lookup.
@@ -79,13 +90,87 @@ type Service struct {
 	Encrypted bool   // hint for the TUI to colour traffic
 }
 
-// Lookup returns service metadata for a port, or zero-value when unknown.
-// proto is case-insensitive; only tcp/udp are recognised.
+// Lookup returns service metadata for a port, or zero-value when unknown:
+// the overlay's, else the IANA registry's. proto is case-insensitive;
+// only tcp/udp are recognised.
 func Lookup(proto string, port uint16) Service {
-	if svc, ok := catalog[portKey{strings.ToLower(proto), port}]; ok {
+	k := portKey{strings.ToLower(proto), port}
+	if svc, ok := catalog[k]; ok {
 		return svc
 	}
+	reg := registry()
+	if e, ok := reg.single[k]; ok {
+		return Service{Name: e.Name}
+	}
+	for _, e := range reg.ranges {
+		if e.Proto == k.proto && port >= e.Port && port <= e.To {
+			return Service{Name: e.Name}
+		}
+	}
 	return Service{}
+}
+
+//go:embed iana.tsv.gz
+var ianaTable []byte
+
+type ianaIndex struct {
+	single map[portKey]Entry
+	ranges []Entry
+	all    []Entry
+	header string
+}
+
+var (
+	ianaOnce sync.Once
+	iana     ianaIndex
+)
+
+// registry reads the embedded IANA table once.
+func registry() *ianaIndex {
+	ianaOnce.Do(func() {
+		iana.single = map[portKey]Entry{}
+		zr, err := gzip.NewReader(bytes.NewReader(ianaTable))
+		if err != nil {
+			return
+		}
+		sc := bufio.NewScanner(zr)
+		var head []string
+		for sc.Scan() {
+			line := sc.Text()
+			if strings.HasPrefix(line, "# ") {
+				head = append(head, strings.TrimPrefix(line, "# "))
+				continue
+			}
+			f := strings.Split(line, "\t")
+			if len(f) < 4 {
+				continue
+			}
+			a, err1 := strconv.Atoi(f[1])
+			b, err2 := strconv.Atoi(f[2])
+			if err1 != nil || err2 != nil {
+				continue
+			}
+			e := Entry{Proto: f[0], Port: uint16(a), To: uint16(b), Name: f[3], Source: "iana"}
+			if len(f) > 4 {
+				e.Description = f[4]
+			}
+			iana.all = append(iana.all, e)
+			if a == b {
+				iana.single[portKey{e.Proto, e.Port}] = e
+			} else {
+				iana.ranges = append(iana.ranges, e)
+			}
+		}
+		iana.header = strings.Join(head, "; ")
+	})
+	return &iana
+}
+
+// Registry lists the IANA assignments, by port, and says where they come
+// from and when they were read.
+func Registry() (entries []Entry, about string) {
+	r := registry()
+	return r.all, r.header
 }
 
 // Name is a convenience that returns the service name or an empty string.
@@ -101,17 +186,22 @@ func IsEncrypted(proto string, port uint16) bool {
 
 // Entry is one service of the catalogue.
 type Entry struct {
-	Proto     string `json:"proto"`
-	Port      uint16 `json:"port"`
-	Name      string `json:"name"`
-	Encrypted bool   `json:"encrypted,omitempty"`
+	Proto string `json:"proto"`
+	Port  uint16 `json:"port"`
+	// To is the last port of a range; equal to Port or empty for one.
+	To          uint16 `json:"to,omitempty"`
+	Name        string `json:"name"`
+	Encrypted   bool   `json:"encrypted,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Source is "built-in" (the overlay) or "iana".
+	Source string `json:"source"`
 }
 
 // Catalog lists the built-in services, by name, then port and protocol.
 func Catalog() []Entry {
 	out := make([]Entry, 0, len(catalog))
 	for k, v := range catalog {
-		out = append(out, Entry{Proto: k.proto, Port: k.port, Name: v.Name, Encrypted: v.Encrypted})
+		out = append(out, Entry{Proto: k.proto, Port: k.port, Name: v.Name, Encrypted: v.Encrypted, Source: "built-in"})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]
