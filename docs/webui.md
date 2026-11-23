@@ -70,7 +70,7 @@ the kernel's raw view is under System → Diagnostics.
 | | Sessions | the connection table, with flush |
 | | Traffic | Flows (the Sankey first), Top talkers |
 | | Replay | recorded sessions |
-| Network | Interfaces | `interface` (link, addresses now, traffic, errors; this node's devices with Adopt), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client`, Wireless |
+| Network | Interfaces | `interface` (link, addresses now, traffic, errors; this node's devices with Adopt; a Services section: DHCP, router advertisements, DNS and NTP on it, with Enable DHCP here, which opens a scope prefilled from its network, and Serve here for the resolver or time service), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client`, Wireless |
 | | Routing | `route` (in the kernel or not), `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy`, Kernel table, Neighbours |
 | | VPN | `wg_tunnel`, `wg_peer` (handshake, endpoint, traffic), `ipsec_tunnel` (IKE and tunnel state), `fabric` |
 | | DHCP | Overview (the daemons, and per interface its scope with subnet, pool and leases, router advertisements, relay), `dhcp_scope` (Scopes), `router_advert`, `dhcp_relay` (Relays), Leases |

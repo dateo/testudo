@@ -324,7 +324,13 @@ async function route(ev) {
   if (seg === 'integrations-overview') { S.form = null; return integrationsView(); }
   S.form = S.forms.find(f => f.plural === seg);
   if (!S.form || !can(S.form, 'read')) return fill($('#cfg-main'), Empty.node('objects.denied'));
-  if (id === 'new') return S.form.kind === 'api_token' ? tokenView() : editView(S.form, null);
+  // A page that sends here to make something hands its first values over
+  // in S.prefill (Enable DHCP here).
+  if (id === 'new') {
+    const prefill = S.prefill?.kind === S.form.kind ? S.prefill.values : undefined;
+    S.prefill = null;
+    return S.form.kind === 'api_token' ? tokenView() : editView(S.form, null, null, { prefill });
+  }
   if (id) {
     const r = await api('GET', `/${S.form.plural}/${id}`);
     if (g !== gen) return;
@@ -1374,17 +1380,80 @@ function objectTabs(form, obj, config, onShow) {
 }
 
 async function overviewPanel(form, obj) {
-  const [uses, used, enf] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/${form.plural}/${obj.id}/used-by`),
-    api('GET', `/enforcement?ids=${obj.id}`)]);
+  const [uses, used, enf, services] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/${form.plural}/${obj.id}/used-by`),
+    api('GET', `/enforcement?ids=${obj.id}`), form.kind === 'interface' ? interfaceServices(obj) : null]);
   const applied = enf.ok ? enf.data?.objects?.[obj.id] : null;
   const row = (k, v) => el('tr', {}, el('th', { text: k }), el('td', {}, v));
-  return el('table', { class: 'cfg-table kv' }, el('tbody', {},
+  return el('div', {}, services, el('table', { class: 'cfg-table kv' }, el('tbody', {},
     row('Kind', form.title), row('Name', obj.name), obj.description ? row('Description', obj.description) : null,
     row('Scope', obj.scope || 'global'), row('Version', String(obj.version)),
     'enabled' in obj ? row('State', obj.enabled ? 'enabled' : 'disabled') : null,
     applied ? row('Applied', ENF_TEXT[applied.state] + (applied.detail ? ` · ${applied.detail}` : '')) : null,
     row('Uses', `${(uses.data || []).length} objects`), row('Used by', `${(used.data || []).length} objects`),
-    row('ID', el('code', { text: obj.id }))));
+    row('ID', el('code', { text: obj.id })))));
+}
+
+// dhcpPrefill is a scope for the interface's first IPv4 network: the pool
+// is its upper half less the last ten addresses, the router and the DNS
+// and NTP server are the interface (docs/webui-concept-4.md §5.2).
+function dhcpPrefill(obj) {
+  const cidr = (obj.addresses || []).find(a => /^\d+\.\d+\.\d+\.\d+\/\d+$/.test(a));
+  if (!cidr) return null;
+  const [ip, bits] = cidr.split('/'), n = Number(bits);
+  if (n < 8 || n > 29) return null;
+  const num = ip.split('.').reduce((a, o) => a * 256 + Number(o), 0);
+  const size = 2 ** (32 - n), net = num - (num % size), last = net + size - 1;
+  const str = x => [24, 16, 8, 0].map(s => Math.floor(x / 2 ** s) % 256).join('.');
+  const from = net + size / 2, to = last - 10;
+  return {
+    name: `${obj.name}-dhcp`, enabled: true, interface: obj.id, scope: obj.scope, subnet: `${str(net)}/${n}`,
+    pools: to > from ? [`${str(from)}-${str(to)}`] : [], router: ip, dns_servers: [ip], ntp_servers: [ip],
+  };
+}
+
+// interfaceServices is the Services section of an interface: DHCP, router
+// advertisements, DNS and NTP on it, each on or off with a way to it.
+async function interfaceServices(obj) {
+  const kinds = ['dhcp_scope', 'router_advert', 'dhcp_relay', 'dns_resolver', 'ntp_service'].filter(k => S.byKind[k] && can(S.byKind[k], 'read'));
+  const lists = Object.fromEntries(await Promise.all(kinds.map(async k => [k, (await api('GET', '/' + S.byKind[k].plural)).data || []])));
+  const rid = r => (typeof r === 'string' ? r : r?.id);
+  const here = k => (lists[k] || []).filter(o => rid(o.interface) === obj.id || (o.interfaces || []).some(r => rid(r) === obj.id));
+  const link = (k, o) => el('a', { href: `#/${S.byKind[k].plural}/${o.id}`, text: o.name });
+  const writable = k => S.byKind[k] && can(S.byKind[k], 'write');
+  const row = (what, k, detail, off) => {
+    const on = here(k);
+    return el('tr', {}, el('th', { text: what }),
+      el('td', {}, on.length ? on.flatMap((o, i) => [i ? ', ' : null, link(k, o), detail ? ` ${detail(o)}` : null]).filter(Boolean) : off()));
+  };
+  const dhcpOff = () => {
+    const pre = dhcpPrefill(obj);
+    if (!writable('dhcp_scope')) return 'off';
+    if (!pre) return 'off: the interface has no IPv4 network to hand out';
+    return el('button', { type: 'button', text: 'Enable DHCP here', title: `A scope for ${pre.subnet}, pool ${pre.pools[0] || 'none'}; you check it before it is saved`,
+      onclick: () => { S.prefill = { kind: 'dhcp_scope', values: pre }; location.hash = '#/dhcp-scopes/new'; } });
+  };
+  // DNS and NTP: one service usually answers on several interfaces; this
+  // one is added to it.
+  const join = k => () => {
+    const all = lists[k] || [];
+    if (!writable(k)) return 'off';
+    if (all.length !== 1) return el('a', { href: `#/${S.byKind[k].plural}${all.length ? '' : '/new'}`, text: all.length ? 'off: add it to one of them' : 'off: create one' });
+    const svc = all[0];
+    return el('button', { type: 'button', text: `Serve here (${svc.name})`, onclick: ev => Feedback.busy(ev.currentTarget, async () => {
+      const r = await api('PUT', `/${S.byKind[k].plural}/${svc.id}`, { ...svc, interfaces: [...(svc.interfaces || []).map(rid), obj.id] }, { 'If-Match': `"${svc.version}"` });
+      if (!r.ok) return toast(problem(r, `${obj.name} could not be added to ${svc.name}`), 'err');
+      afterWrite(r);
+      toast(`${svc.name} now serves ${obj.name}; confirm within the countdown to keep it.`);
+    }) });
+  };
+  if (!kinds.length) return null;
+  return el('section', { class: 'cfg-card' }, el('h3', { text: 'Services' }),
+    el('table', { class: 'cfg-table kv' }, el('tbody', {},
+      kinds.includes('dhcp_scope') ? row('DHCP', 'dhcp_scope', o => `${o.subnet}${o.pools?.length ? ' · ' + o.pools.join(', ') : ''}`, dhcpOff) : null,
+      kinds.includes('dhcp_relay') && here('dhcp_relay').length ? row('DHCP relay', 'dhcp_relay', o => '→ ' + (o.servers || []).join(', '), () => 'off') : null,
+      kinds.includes('router_advert') ? row('Router advertisements', 'router_advert', null, () => 'off') : null,
+      kinds.includes('dns_resolver') ? row('DNS', 'dns_resolver', null, join('dns_resolver')) : null,
+      kinds.includes('ntp_service') ? row('NTP', 'ntp_service', null, join('ntp_service')) : null)));
 }
 
 // referencesPanel is an object's References tab: what uses it and what it
