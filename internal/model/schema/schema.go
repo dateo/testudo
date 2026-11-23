@@ -680,6 +680,16 @@ func OpenAPI() ([]byte, error) {
 				"description": "A finished scan to compare with instead of the scan before"}}}),
 		"delete": op("stop_scan", "Stop a running scan", map[string]any{"204": resp("Stopped", nil), "404": rr("NotFound"), "409": problem("The scan is not running.", nil)}),
 	}
+	paths["/api/v1/infra"] = map[string]any{"get": op("infra_map", "The infrastructure map (ADR 0018): the devices polled over SNMP and their neighbours, the links LLDP and CDP report, and the hosts on their switch ports; running names the poll in progress",
+		ok("Map", map[string]any{"type": "object"}))}
+	paths["/api/v1/infra-devices/{id}"] = map[string]any{"parameters": []any{pr("id")},
+		"get": op("infra_device", "One device's newest record: identity, chassis, ports with state and VLANs, neighbours, MAC and ARP tables",
+			map[string]any{"200": resp("Device", map[string]any{"type": "object"}), "404": rr("NotFound")})}
+	paths["/api/v1/infra-changes"] = map[string]any{"get": op("infra_changes", "What changed between polls (ports, VLANs, neighbours, MACs), newest first; ?days= (7, at most 30) and ?device=",
+		ok("Changes", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
+	paths["/api/v1/infra-poll"] = map[string]any{"post": op("infra_poll", "Poll every infrastructure discovery that applies to this node now, as a job",
+		map[string]any{"202": resp("The job", map[string]any{"type": "object"}), "403": rr("Forbidden"),
+			"409": problem("A poll runs already, or no discovery is enabled.", nil)})}
 	paths["/api/v1/diagnose"] = map[string]any{"post": op("diagnose", "Follow one connection through this node: the kernel's route, zones, destination NAT, the deciding rule, source NAT, IPS inspection, intelligence on both ends, logged packets and tracked connections; changes nothing",
 		map[string]any{"200": resp("Report", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
 		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "required": []any{"src", "dst"}, "properties": map[string]any{

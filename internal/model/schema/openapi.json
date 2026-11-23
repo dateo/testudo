@@ -29250,6 +29250,80 @@
         ]
       }
     },
+    "/api/v1/infra": {
+      "get": {
+        "operationId": "infra_map",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Map"
+          }
+        },
+        "summary": "The infrastructure map (ADR 0018): the devices polled over SNMP and their neighbours, the links LLDP and CDP report, and the hosts on their switch ports; running names the poll in progress",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/infra-changes": {
+      "get": {
+        "operationId": "infra_changes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Changes"
+          }
+        },
+        "summary": "What changed between polls (ports, VLANs, neighbours, MACs), newest first; ?days= (7, at most 30) and ?device=",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/infra-devices/{id}": {
+      "get": {
+        "operationId": "infra_device",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Device"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "One device's newest record: identity, chassis, ports with state and VLANs, neighbours, MAC and ARP tables",
+        "tags": [
+          "changes"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/infra-discoveries": {
       "get": {
         "operationId": "list_infra_discovery",
@@ -29695,6 +29769,40 @@
           "$ref": "#/components/parameters/id"
         }
       ]
+    },
+    "/api/v1/infra-poll": {
+      "post": {
+        "operationId": "infra_poll",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The job"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A poll runs already, or no discovery is enabled."
+          }
+        },
+        "summary": "Poll every infrastructure discovery that applies to this node now, as a job",
+        "tags": [
+          "changes"
+        ]
+      }
     },
     "/api/v1/intel-sources": {
       "get": {

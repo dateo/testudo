@@ -1,0 +1,98 @@
+package confapi
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+// Infra is what the API needs of the engine's infrastructure discovery
+// (ADR 0018).
+type Infra interface {
+	Map(ctx context.Context) (any, error)
+	Device(ctx context.Context, id string) (any, error)
+	Changes(ctx context.Context, since time.Time, device string) (any, error)
+	Poll(ctx context.Context, actor string) (string, error)
+	Running() string
+}
+
+// The errors an Infra maps its own to.
+var (
+	ErrInfraBusy     = errors.New("an infrastructure poll runs already")
+	ErrInfraNone     = errors.New("no infrastructure discovery is enabled for this node")
+	ErrNoInfraDevice = errors.New("no such device")
+)
+
+func (s *Server) canInfra(w http.ResponseWriter, r *http.Request, verb string) bool {
+	if !who(r).Can(discoveryArea, verb) {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+discoveryArea+":"+verb)
+		return false
+	}
+	if s.Infra == nil {
+		fail(w, http.StatusServiceUnavailable, "unavailable", "this node keeps no infrastructure map")
+		return false
+	}
+	return true
+}
+
+func (s *Server) infraRoutes(m *recordingMux) {
+	m.HandleFunc("GET /api/v1/infra", func(w http.ResponseWriter, r *http.Request) {
+		if !s.canInfra(w, r, "read") {
+			return
+		}
+		res, err := s.Infra.Map(r.Context())
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "internal", err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"map": res, "running": s.Infra.Running()})
+	})
+	m.HandleFunc("GET /api/v1/infra-devices/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if !s.canInfra(w, r, "read") {
+			return
+		}
+		res, err := s.Infra.Device(r.Context(), r.PathValue("id"))
+		if errors.Is(err, ErrNoInfraDevice) {
+			fail(w, http.StatusNotFound, "not_found", "no such device")
+			return
+		}
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "internal", err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	})
+	m.HandleFunc("GET /api/v1/infra-changes", func(w http.ResponseWriter, r *http.Request) {
+		if !s.canInfra(w, r, "read") {
+			return
+		}
+		days, _ := strconv.Atoi(r.URL.Query().Get("days"))
+		if days <= 0 || days > 30 {
+			days = 7
+		}
+		res, err := s.Infra.Changes(r.Context(), time.Now().Add(-time.Duration(days)*24*time.Hour), r.URL.Query().Get("device"))
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "internal", err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	})
+	m.HandleFunc("POST /api/v1/infra-poll", func(w http.ResponseWriter, r *http.Request) {
+		if !s.canInfra(w, r, "write") {
+			return
+		}
+		job, err := s.Infra.Poll(r.Context(), who(r).Name)
+		switch {
+		case errors.Is(err, ErrInfraBusy):
+			fail(w, http.StatusConflict, "busy", err.Error())
+		case errors.Is(err, ErrInfraNone):
+			fail(w, http.StatusConflict, "nothing_enabled", err.Error())
+		case err != nil:
+			fail(w, http.StatusInternalServerError, "internal", err.Error())
+		default:
+			writeJSON(w, http.StatusAccepted, map[string]string{"job": job})
+		}
+	})
+}

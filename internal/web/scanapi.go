@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/engine"
@@ -55,3 +56,33 @@ func (a scanAPI) ScansSeeing(ctx context.Context, ip string) (any, error) {
 	}
 	return l, err
 }
+
+// infraAPI gives the API the engine's infrastructure discovery.
+type infraAPI struct{ e *engine.Engine }
+
+func (a infraAPI) Map(ctx context.Context) (any, error) { return a.e.InfraMap(ctx) }
+
+func (a infraAPI) Device(ctx context.Context, id string) (any, error) {
+	d, err := a.e.InfraDevice(ctx, id)
+	if errors.Is(err, storage.ErrNoInfraDevice) {
+		return nil, confapi.ErrNoInfraDevice
+	}
+	return d, err
+}
+
+func (a infraAPI) Changes(ctx context.Context, since time.Time, device string) (any, error) {
+	return a.e.InfraChanges(ctx, since, device)
+}
+
+func (a infraAPI) Poll(ctx context.Context, actor string) (string, error) {
+	job, err := a.e.StartInfraPoll(context.WithoutCancel(ctx), actor)
+	switch {
+	case errors.Is(err, engine.ErrInfraBusy):
+		return "", confapi.ErrInfraBusy
+	case errors.Is(err, engine.ErrInfraNone):
+		return "", confapi.ErrInfraNone
+	}
+	return job, err
+}
+
+func (a infraAPI) Running() string { return a.e.InfraRunning() }

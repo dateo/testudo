@@ -169,6 +169,8 @@ type Server struct {
 	IntelExport func(w io.Writer, id, name, format string) error
 	// Scanner runs discovery scans (ADR 0012); nil answers 503.
 	Scanner Scanner
+	// Infra is the infrastructure discovery (ADR 0018), or nil.
+	Infra Infra
 	// Logs is the node's log store (ADR 0011); nil answers 503.
 	Logs *logstore.Store
 	// Jobs runs the node's long tasks; nil lists none.
@@ -343,6 +345,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
 	m.HandleFunc("GET /api/v1/enforcement", s.enforcement)
 	m.HandleFunc("POST /api/v1/diagnose", s.diagnoseConn)
+	s.infraRoutes(m)
 	m.HandleFunc("GET /api/v1/scan-profiles", s.scanProfiles)
 	m.HandleFunc("POST /api/v1/scans", s.scanStart)
 	m.HandleFunc("GET /api/v1/scans", s.scanList)
