@@ -58,7 +58,7 @@ the kernel's raw view is under System → Diagnostics.
 | Group | Page | Tabs: kinds and views |
 | --- | --- | --- |
 | — | Dashboard | attention, status tiles, charts |
-| Policy | Firewall rules | `filter_rule` (the rule table, with how the firewall runs in its header), `zone`, `policy_set`, `policy_set_instance`, `firewall_policy` (Defaults) |
+| Policy | Firewall rules | Overview (logged packets by verdict and drops over time, top blocked sources and ports from the log store, rules by hits, rules that never matched), `filter_rule` (the rule table, with how the firewall runs in its header), `zone`, `policy_set`, `policy_set_instance`, `firewall_policy` (Defaults) |
 | | NAT | `nat_rule` |
 | | Threat prevention | `ips_policy`, `ips_rule_source` (signature sources), `app_rule`, `xdp_filter` |
 | | Zero-trust access | Grants (requested, approved, used here), `access_resource`, `access_policy` |

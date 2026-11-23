@@ -79,7 +79,43 @@
     };
   }
 
-  const BUILD = { traffic, 'sessions-overview': sessions };
+  // ---- Firewall rules ----
+  // What the rule base does: packets the rules and the default drop log,
+  // by verdict over time; who knocks and where; which rules carry the
+  // traffic and which never match.
+  function firewall() {
+    const range = Charts.range('firewall');
+    const grid = frame('firewall-overview', 'Firewall rules', range);
+    const verdicts = Charts.panel({ id: 'fw-verdicts', title: 'Logged packets by verdict', unit: 'packets/s', href: '#/live/logs' });
+    const drops = Charts.panel({ id: 'fw-drops', title: 'Dropped by the firewall', unit: 'packets/s, all rules' });
+    const sources = Charts.panel({ id: 'fw-sources', title: 'Top blocked sources', unit: 'logged packets', href: '#/live/logs' });
+    const ports = Charts.panel({ id: 'fw-ports', title: 'Top blocked ports', unit: 'logged packets', href: '#/live/logs' });
+    const hits = Charts.panel({ id: 'fw-rules', title: 'Rules by hits', unit: 'packets since the rules were loaded', href: '#/filter-rules' });
+    const never = Charts.panel({ id: 'fw-never', title: 'Never matched', href: '#/filter-rules?q=' + encodeURIComponent('hits:0') });
+    grid.append(verdicts.el, drops.el, sources.el, ports.el, hits.el, never.el);
+    const VERDICT = { accept: 'allowed', drop: 'dropped', reject: 'rejected' };
+    Charts.timeseries(verdicts, { range, fetch: Charts.logLines('traffic', '', 'action', v => VERDICT[v] || v), fmt: v => (v >= 10 ? Math.round(v) : v.toFixed(2)) + ' /s',
+      stacked: true, colors: ['--accent', '--accent-red', '--accent-orange'],
+      note: 'Only rules that log, and the default drop when its logging is on.' });
+    Charts.timeseries(drops, { range, series: [{ name: 'drops', label: 'dropped' }], fmt: v => (v >= 100 ? Math.round(v) : v.toFixed(1)) + ' /s' });
+    const blocked = 'action:drop,reject';
+    const logs = q => '#/live/logs?q=' + encodeURIComponent(q);
+    Charts.top(sources, { range, category: 'traffic', q: blocked, field: 'src', href: v => logs(`src:${v}`), emptyKey: 'firewall.dropped' });
+    Charts.top(ports, { range, category: 'traffic', q: blocked, field: 'dport', label: v => 'port ' + v, href: v => logs(`dport:${v}`), emptyKey: 'firewall.dropped' });
+    // Hits come from the kernel's counters, by rule.
+    (async () => {
+      const [rt, rules] = await Promise.all([fetch('/api/v1/runtime').then(r => r.ok ? r.json() : {}), fetch('/api/v1/filter-rules').then(r => r.ok ? r.json() : [])]);
+      const counters = rt.counters || {};
+      const on = (rules || []).filter(r => r.enabled);
+      Charts.bars(hits, on.map(r => ({ label: r.name, value: counters[r.id]?.packets || 0, href: '#/filter-rules/' + r.id })), { emptyKey: 'firewall.hits' });
+      const idle = on.filter(r => !(counters[r.id]?.packets));
+      if (rt.counters_error || !rt.counters) Charts.empty(never, 'firewall.kernel');
+      else Charts.tile(never, idle.length, idle.length === 1 ? 'enabled rule has not matched since the rules were loaded' : 'enabled rules have not matched since the rules were loaded',
+        '#/filter-rules?q=' + encodeURIComponent('hits:0'));
+    })();
+  }
+
+  const BUILD = { traffic, 'sessions-overview': sessions, 'firewall-overview': firewall };
   function show(view) {
     if (!BUILD[view]) return;
     if (!built[view]) { built[view] = true; BUILD[view](); }

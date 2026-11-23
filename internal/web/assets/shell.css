@@ -304,6 +304,10 @@
 .chart-gauge .gauge-numbers { grid-column: 2; font-size: var(--fs-sm); color: var(--fg-dim); }
 .chart-table[hidden] { display: none; }
 .chart-link p { margin: var(--sp-1) 0 var(--sp-2); }
+.chart-tile { display: flex; align-items: baseline; gap: var(--sp-3); margin-top: var(--sp-2); }
+.chart-tile .tile-num { font: 600 34px var(--font-cond); font-variant-numeric: tabular-nums; color: var(--fg); text-decoration: none; }
+.chart-tile a.tile-num:hover { text-decoration: underline; text-underline-offset: 4px; }
+.chart-tile .tile-text { color: var(--fg-dim); max-width: 28ch; }
 .overview .chart-panel { padding-bottom: var(--sp-2); }
 .chart-tip { position: fixed; z-index: 150; max-width: 340px; padding: 6px var(--sp-3); background: var(--fg); color: var(--bg);
   border-radius: var(--r-sm); font-size: var(--fs-xs); pointer-events: none; box-shadow: var(--shadow-pop); }

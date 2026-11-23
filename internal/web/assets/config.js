@@ -152,14 +152,15 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { traffic: 'flows', 'sessions-overview': 'sessions', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
-const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview' };
+const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
 window.sectionOf = sectionOf;
 const LIVE_VIEWS = {
   flows: { before: [['traffic', 'Overview'], ['flows', 'Flows'], ['talkers', 'Top talkers']] },
   sessions: { before: [['sessions-overview', 'Overview'], ['sessions', 'Sessions']] },
+  firewall: { before: [['firewall-overview', 'Overview']] },
   logs: { before: [['logs', 'Logs'], ['alerts', 'Alerts']] },
   routes: { after: [['kroutes', 'Kernel table'], ['neighbours', 'Neighbours']] },
   ifaces: { after: [['wifi', 'Wireless']] },
@@ -2625,7 +2626,7 @@ async function main() {
   // the console to the right section.
   for (const tab of document.querySelectorAll('.tab[data-tab]')) {
     tab.addEventListener('click', () => {
-      const pane = tab.dataset.tab, seg = OPENS_ON[pane];
+      const pane = tab.dataset.tab, seg = FIRST_VIEW[pane] ? null : OPENS_ON[pane];
       // An entry reopens on the tab it was left on.
       const at = hashParts(), here = at.seg === 'live' ? at.id : paneOf(at.seg);
       const last = window.Nav?.last(pane);

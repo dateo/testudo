@@ -170,14 +170,17 @@
       const stop = p.chart ? Feedback.updating(p.el) : Feedback.later(p.body, 4);
       await loadLib().catch(() => {});
       const to = Date.now(), from = to - st.span;
-      const res = await Promise.all(spec.series.map(s => json(`/api/series?name=${encodeURIComponent(s.name)}&from=${from}&to=${to}&step=${st.step}`)));
+      // A chart may bring its own lines (fetch), such as counts from the
+      // log store; otherwise its series come from /api/series.
+      const series = spec.fetch ? [{ name: 'own' }] : spec.series;
+      const res = spec.fetch ? [await spec.fetch(from, to, st.step)] : await Promise.all(series.map(s => json(`/api/series?name=${encodeURIComponent(s.name)}&from=${from}&to=${to}&step=${st.step}`)));
       const marks = await markers(from, to);
       stop();
       const failed = res.every(r => r === null);
       if (failed && p.chart) { p.note.textContent = 'The history could not be updated; this is the last answer.'; return; }
       if (failed) { p.body.replaceChildren(Empty.failed('The history could not be read.', load)); return; }
       const lines = [];
-      spec.series.forEach((s, i) => {
+      series.forEach((s, i) => {
         const r = res[i];
         if (!r) return;
         const scale = s.scale || 1;
@@ -313,5 +316,50 @@
     p.data(['value', 'max'], [[value, max]]);
   }
 
-  window.Charts = { RANGES, LABEL, range, picker, panel, timeseries, bars, gauge, empty };
+  // ---- from the log store (ADR 0011) ----
+  // logLines turns a histogram of the log store into lines, one per
+  // value of the grouping field, as counts per second.
+  function logLines(category, q, by, rename = v => v) {
+    return async (from, to, step) => {
+      const u = `/api/v1/logs/histogram?category=${category}&from=${from}&to=${to}&step=${step}&by=${by}&q=${encodeURIComponent(q || '')}`;
+      const h = await json(u);
+      if (!Array.isArray(h)) return null;
+      const secs = (parseInt(step, 10) || 30) * (step.endsWith('h') ? 3600 : step.endsWith('m') ? 60 : 1);
+      const byKey = new Map();
+      for (const b of h) for (const [k, n] of Object.entries(b.counts)) {
+        if (!byKey.has(k)) byKey.set(k, []);
+        byKey.get(k).push([Date.parse(b.start), n / secs]);
+      }
+      return { lines: [...byKey].map(([k, points]) => ({ label: rename(k || 'other'), points })) };
+    };
+  }
+
+  // top draws the most frequent values of a field of the log store.
+  async function top(p, { range: st, category, q = '', field, n = 10, label = v => v, href, fmt, emptyKey = 'charts.none' }) {
+    const load = async () => {
+      if (!p.el.isConnected) return;
+      const stop = p.body.childElementCount ? Feedback.updating(p.el) : Feedback.later(p.body, 4);
+      const to = Date.now(), from = to - st.span;
+      const rows = await json(`/api/v1/logs/top?category=${category}&field=${field}&n=${n}&from=${from}&to=${to}&q=${encodeURIComponent(q)}`);
+      stop();
+      if (!Array.isArray(rows)) return p.body.replaceChildren(Empty.failed('The log store could not be read.', load));
+      bars(p, rows.map(r => ({ label: label(r.value), value: r.count, href: href?.(r.value) })), { fmt, emptyKey, top: n });
+    };
+    st.on(load);
+    p.reload = load;
+    return load();
+  }
+
+  // tile is one number that says something, with what it means.
+  function tile(p, value, text, href) {
+    const box = mk('div', 'chart-tile');
+    const num = href ? mk('a', 'tile-num', String(value)) : mk('strong', 'tile-num', String(value));
+    if (href) num.href = href;
+    box.append(num, mk('span', 'tile-text', text));
+    p.body.replaceChildren(box);
+    p.note.textContent = '';
+    p.data(['value'], [[value]]);
+  }
+
+  window.Charts = { RANGES, LABEL, range, picker, panel, timeseries, bars, gauge, empty, logLines, top, tile };
 })();
