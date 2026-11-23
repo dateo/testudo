@@ -59,9 +59,17 @@ func (s *Server) zoneMatrix(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"cells": cells})
 }
 
-// serviceCatalog lists the built-in service names.
-func (s *Server) serviceCatalog(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, services.Catalog())
+// serviceCatalog lists the built-in service names: the catalogue rules
+// may name; with ?registry=1 also the IANA registry that names the rest,
+// and where it comes from (Testudo-Source).
+func (s *Server) serviceCatalog(w http.ResponseWriter, r *http.Request) {
+	out := services.Catalog()
+	if r.URL.Query().Get("registry") == "1" {
+		reg, about := services.Registry()
+		out = append(out, reg...)
+		w.Header().Set("Testudo-Source", about)
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // protected are the ports the firewall keeps open to itself.

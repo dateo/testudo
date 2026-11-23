@@ -383,19 +383,27 @@ async function integrationsView() {
 
 // serviceCatalogView lists the built-in service names, read-only.
 async function serviceCatalogView() {
-  const r = await api('GET', '/services/catalog');
-  const q = el('input', { type: 'search', placeholder: 'Filter by name or port', 'aria-label': 'Filter services' });
-  const body = el('tbody');
-  const paint = () => {
-    const f = q.value.trim().toLowerCase();
-    fill(body, (r.data || []).filter(s => !f || s.name.toLowerCase().includes(f) || String(s.port).startsWith(f)).map(s =>
-      el('tr', {}, el('td', { text: s.name }), el('td', { class: 'mono', text: s.proto }), el('td', { class: 'mono', text: String(s.port) }),
-        el('td', { text: s.encrypted ? 'encrypted' : '' }))));
-  };
-  q.addEventListener('input', paint);
-  fill($('#cfg-main'), el('p', { class: 'muted', text: 'The names the console gives ports in flows, talkers and rules. Built in, read-only.' }), q,
-    el('table', { class: 'cfg-table' }, el('thead', {}, el('tr', {}, ['Service', 'Protocol', 'Port', ''].map(t => el('th', { text: t })))), body));
-  paint();
+  const g = gen, main = $('#cfg-main');
+  const stop = Feedback.later(main, 8);
+  const r = await api('GET', '/services/catalog?registry=1');
+  stop();
+  if (g !== gen) return;
+  if (!r.ok) return fill(main, Empty.failed(problem(r, 'The service names could not be read'), serviceCatalogView));
+  const t = dataTable({
+    id: 'service-catalog', url: '#/service-catalog', rowKey: s => `${s.source} ${s.proto} ${s.port} ${s.name}`,
+    sort: [{ id: 'port', desc: false }], facets: ['source', 'proto'],
+    columns: [
+      { key: 'name', label: 'Service' },
+      { key: 'proto', label: 'Protocol', mono: true },
+      { key: 'port', label: 'Port', type: 'port', text: s => s.to && s.to !== s.port ? `${s.port}-${s.to}` : String(s.port) },
+      { key: 'source', label: 'From', text: s => s.source === 'iana' ? 'IANA' : 'Built in' },
+      { key: 'description', label: 'Description', text: s => s.description || (s.encrypted ? 'encrypted' : '') },
+    ],
+  });
+  fill(main, el('header', {}, el('h2', { text: 'Built-in services' })),
+    el('p', { class: 'dim', text: 'The names the console gives ports in flows, talkers and logs. Built in: the protocols that carry most traffic, which service groups may name. IANA: the registry of service names and ports, which names the rest. A service you define comes first.' }),
+    t.el, el('p', { class: 'dim', text: 'Source: ' + (r.headers?.get('Testudo-Source') || 'IANA') }));
+  t.set(r.data || []);
 }
 
 // ---- list ----------------------------------------------------------------
