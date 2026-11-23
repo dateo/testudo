@@ -19,6 +19,14 @@ if [ "$1" = remove ] || [ "$1" = purge ]; then
 		fi
 	done
 fi
+# The ping range postinst widened goes back to the system's own at the
+# next boot (or sysctl --system, if a file of the system sets it).
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+	if [ -f /etc/sysctl.d/60-testudo-ping.conf ]; then
+		rm -f /etc/sysctl.d/60-testudo-ping.conf
+		sysctl -q --system >/dev/null 2>&1 || true
+	fi
+fi
 if [ "$1" = purge ]; then
 	# The configuration, its history and the keys stay: removing them by
 	# accident cannot be undone. Delete /var/lib/testudo by hand.

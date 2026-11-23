@@ -83,10 +83,13 @@ Rollback is the same reload with the previous configuration.
   check names any that are missing.
 * The runner must be allowed to talk to FRR: root, or membership in the
   `frrvty` group plus write access to `/etc/frr`.
-* Gateway and path monitoring ping with the unprivileged ICMP socket
-  where `net.ipv4.ping_group_range` allows it (the Debian default), and
-  with a raw socket otherwise, which the service's CAP_NET_RAW allows
-  (Ubuntu 24.04 ships `1 0`, which allows no group).
+* Gateway and path monitoring run in the unprivileged engine and ping
+  through the kernel's ping socket, which needs root's group (0) inside
+  `net.ipv4.ping_group_range`. Debian's default includes it; Ubuntu 24.04
+  ships `1 0`, which allows no group, and the package then widens the
+  range to take in group 0 (`/etc/sysctl.d/60-testudo-ping.conf`, removed
+  with the package). A raw socket is the fallback where the process holds
+  CAP_NET_RAW (privilege separation off).
 
 ## Tests
 

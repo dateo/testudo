@@ -22,12 +22,29 @@ apparmor_hook() {
 	done
 }
 
+# The gateway and path monitors run in the unprivileged engine and ping
+# through the kernel's ping socket, which root's group (0) may use only
+# when net.ipv4.ping_group_range includes it. Debian's default does;
+# Ubuntu 24.04 ships "1 0", which allows no group. Then the range is
+# widened to take in group 0 - no further - in a sysctl file of our own,
+# which postrm removes.
+ping_hook() {
+	r=$(sysctl -n net.ipv4.ping_group_range 2>/dev/null) || return 0
+	lo=$(echo "$r" | awk '{print $1}'); hi=$(echo "$r" | awk '{print $2}')
+	[ -n "$lo" ] && [ -n "$hi" ] || return 0
+	[ "$lo" -le 0 ] && [ "$hi" -ge 0 ] && return 0
+	[ "$lo" -le "$hi" ] || hi=0
+	printf '# Set by the testudo package: root'"'"'s group may use ping sockets (the\n# gateway monitor). Removed with the package.\nnet.ipv4.ping_group_range = 0 %s\n' "$hi" > /etc/sysctl.d/60-testudo-ping.conf
+	sysctl -q -w "net.ipv4.ping_group_range=0 $hi" >/dev/null 2>&1 || true
+}
+
 if [ "$1" = configure ]; then
 	# Members of this group are administrators of the console whatever the
 	# configuration says: the local way in when the identity provider is down.
 	getent group testudo-admin >/dev/null || addgroup --system testudo-admin >/dev/null
 	install -d -m 0700 /var/lib/testudo
 	apparmor_hook
+	ping_hook
 	if [ -d /run/systemd/system ]; then
 		systemctl daemon-reload >/dev/null || true
 		if [ -z "$2" ]; then
