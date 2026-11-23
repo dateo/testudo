@@ -16,6 +16,11 @@ apt install frr frr-pythontools keepalived conntrackd conntrack wireguard-tools 
 apt install -t bookworm-backports suricata   # for the IPS (Debian 12 has it in backports only)
 ```
 
+For BGP, OSPF and BFD, FRR runs only the daemons enabled in
+`/etc/frr/daemons`: set `bgpd`, `ospfd`, `ospf6d` and `bfdd` to `yes` as
+needed and `systemctl restart frr`. A change that needs a daemon that does
+not run is refused and rolled back, and the message names the daemon.
+
 The package enables and starts `testudo.service`. Its command line is in
 the unit; extra arguments (listen address, cluster addresses, node name,
 `--log-json`) go into `/etc/default/testudo`. State lives in
