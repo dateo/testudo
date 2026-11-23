@@ -167,3 +167,30 @@ func TestAnUnpolledNeighbour(t *testing.T) {
 		}
 	}
 }
+
+func TestDiffTwoPolls(t *testing.T) {
+	prev, _ := Poll(context.Background(), swtdo(), "10.66.80.4", "lab")
+	cur, _ := Poll(context.Background(), swtdo(), "10.66.80.4", "lab")
+	if c := Diff(prev, cur); len(c) != 0 {
+		t.Fatalf("no change, yet: %+v", c)
+	}
+	// The trunk goes down and loses its neighbour; the access port joins
+	// VLAN 81 tagged; the client's MAC moves to the trunk.
+	cur.Port(2).Oper = "down"
+	cur.Neighbors = nil
+	cur.Port(3).Tagged = []int{81}
+	cur.FDB[1].IfIndex = 2
+	got := map[string]string{}
+	for _, c := range Diff(prev, cur) {
+		got[c.Detail] = c.Severity
+	}
+	want := map[string]string{
+		"eth1 went down (was up)":                   "warning",
+		"eth1: neighbour tdo1 ens3 gone":            "warning",
+		"eth2: VLAN 81 tagged added":                "info",
+		"52:54:00:aa:00:64 moved from eth2 to eth1": "info",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("changes:\n got %v\nwant %v", got, want)
+	}
+}

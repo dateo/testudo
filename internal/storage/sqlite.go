@@ -300,6 +300,10 @@ func Open(path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply scans schema: %w", err)
 	}
+	if _, err := db.Exec(infraSchema); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("apply infra schema: %w", err)
+	}
 	s := &Store{db: db, samples: newSampleBatcher()}
 	s.startSampleWriter()
 	return s, nil
