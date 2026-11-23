@@ -95,8 +95,11 @@ long task after:
 * The routes are `/api/v1/scans` and `/api/v1/scan-profiles`, not
   `/api/v1/discovery/...`: `/api/v1/discovery/scans/{id}` has the shape of
   the generic `/api/v1/{plural}/{id}/used-by`, which Go's router refuses
-  as ambiguous. The device endpoints and `/compare/{b}` are not built
-  yet; the result is compared with the scan before of the same target.
+  as ambiguous. A result is compared with the scan before of the same
+  target, or with any finished scan as `GET /api/v1/scans/{id}?against=
+  {other}` (422 for the scan itself or one not finished); the console
+  offers Compare with on a result and Compare on two selected scans. The
+  device endpoints are not built yet.
 * `scan_schedule` (node scope: the node runs it): target, profile, ports,
   every (at least 1h). The engine looks once a minute, runs one due
   schedule as the actor `schedule:<name>` and waits while another scan

@@ -29,6 +29,9 @@ const scansPerHour = 10
 // ErrScanBusy is a scan asked for while another runs on this node.
 var ErrScanBusy = errors.New("a scan already runs on this node; stop it or wait for it")
 
+// ErrScanCompare is a comparison that cannot be made.
+var ErrScanCompare = errors.New("these scans cannot be compared")
+
 // QuotaError is a user over the hourly number of scans.
 type QuotaError struct{ RetryAfter time.Duration }
 
@@ -197,6 +200,12 @@ type ScanResultView struct {
 // ScanResult answers a scan with its hosts compared with the scan before
 // and with the model's hosts.
 func (e *Engine) ScanResult(ctx context.Context, id string) (ScanResultView, error) {
+	return e.CompareScans(ctx, id, "")
+}
+
+// CompareScans is a scan's result against another scan; an empty against
+// is the scan before of the same target.
+func (e *Engine) CompareScans(ctx context.Context, id, against string) (ScanResultView, error) {
 	sc, err := e.store.GetScan(ctx, id)
 	if err != nil {
 		return ScanResultView{}, err
@@ -207,7 +216,21 @@ func (e *Engine) ScanResult(ctx context.Context, id string) (ScanResultView, err
 	}
 	out := ScanResultView{Scan: sc}
 	var prev map[string]storage.ScanHost
-	if p, err := e.store.PreviousScan(ctx, sc); err == nil {
+	var p storage.Scan
+	if against != "" {
+		if p, err = e.store.GetScan(ctx, against); err != nil {
+			return ScanResultView{}, err
+		}
+		if p.ID == sc.ID {
+			return ScanResultView{}, fmt.Errorf("%w: a scan compared with itself", ErrScanCompare)
+		}
+		if p.State != "done" {
+			return ScanResultView{}, fmt.Errorf("%w: scan %s has not finished", ErrScanCompare, p.ID)
+		}
+	} else {
+		p, err = e.store.PreviousScan(ctx, sc)
+	}
+	if err == nil {
 		out.Previous = p.ID
 		ph, _ := e.store.ScanHosts(ctx, p.ID)
 		prev = map[string]storage.ScanHost{}

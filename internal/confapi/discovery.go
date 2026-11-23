@@ -18,7 +18,9 @@ import (
 type Scanner interface {
 	StartScan(ctx context.Context, actor, target, profile, ports string) (any, error)
 	StopScan(ctx context.Context, id string) error
-	ScanResult(ctx context.Context, id string) (any, error)
+	// ScanResult compares with against, or with the scan before when it
+	// is empty.
+	ScanResult(ctx context.Context, id, against string) (any, error)
 	Scans(ctx context.Context, limit int) (any, error)
 	ScansSeeing(ctx context.Context, ip string) (any, error)
 }
@@ -27,6 +29,9 @@ type Scanner interface {
 var (
 	ErrScanBusy = errors.New("busy")
 	ErrNoScan   = errors.New("no such scan")
+	// ErrScanCompare is a comparison that cannot be made; the message
+	// says why.
+	ErrScanCompare = errors.New("these scans cannot be compared")
 )
 
 // ScanQuota is a user over the hourly number of scans.
@@ -115,9 +120,13 @@ func (s *Server) scanGet(w http.ResponseWriter, r *http.Request) {
 	if !s.canDiscovery(w, r, "read") {
 		return
 	}
-	res, err := s.Scanner.ScanResult(r.Context(), r.PathValue("id"))
+	res, err := s.Scanner.ScanResult(r.Context(), r.PathValue("id"), r.URL.Query().Get("against"))
 	if errors.Is(err, ErrNoScan) {
 		fail(w, http.StatusNotFound, "not_found", "no such scan")
+		return
+	}
+	if errors.Is(err, ErrScanCompare) {
+		fail(w, http.StatusUnprocessableEntity, "invalid", err.Error())
 		return
 	}
 	if err != nil {

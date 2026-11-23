@@ -3,6 +3,8 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/engine"
@@ -18,6 +20,8 @@ func scanErr(err error) error {
 		return confapi.ErrScanBusy
 	case errors.Is(err, storage.ErrNoScan):
 		return confapi.ErrNoScan
+	case errors.Is(err, engine.ErrScanCompare):
+		return fmt.Errorf("%w: %s", confapi.ErrScanCompare, strings.TrimPrefix(err.Error(), engine.ErrScanCompare.Error()+": "))
 	}
 	return err
 }
@@ -31,8 +35,8 @@ func (a scanAPI) StopScan(ctx context.Context, id string) error {
 	return scanErr(a.e.StopScan(ctx, id))
 }
 
-func (a scanAPI) ScanResult(ctx context.Context, id string) (any, error) {
-	r, err := a.e.ScanResult(ctx, id)
+func (a scanAPI) ScanResult(ctx context.Context, id, against string) (any, error) {
+	r, err := a.e.CompareScans(ctx, id, against)
 	return r, scanErr(err)
 }
 

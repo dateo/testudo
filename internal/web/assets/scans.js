@@ -2,14 +2,16 @@
 // the last 30 days, and a scan's result: every host with how it stands
 // against the scan before of the same target (new, changed, same), the
 // hosts gone, and whether the model already names the address as a host.
-// The address says which scan is open (#/live/scans?open=<id>).
+// Any two scans compare: Compare with on a result, or Compare on two
+// selected scans. The address says which scan is open and against which
+// (#/live/scans?open=<id>&against=<id>).
 (function () {
   'use strict';
   const pane = document.querySelector('.pane[data-pane="scans"]');
   if (!pane) return;
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); const b = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, data: b }; };
-  let built = false, list = null, result = null, profiles = [];
+  let built = false, list = null, result = null, profiles = [], scans = [];
 
   async function build() {
     built = true;
@@ -81,6 +83,11 @@
         empty: { key: 'inventory.scans' },
         href: s => '#/live/scans?open=' + encodeURIComponent(s.id),
         onOpen: s => open(s.id),
+        bulk: [{ label: 'Compare', run: rows => {
+          if (rows.length !== 2) return Feedback.error('Select two scans to compare.');
+          const [older, newer] = [...rows].sort((a, b) => Date.parse(a.started) - Date.parse(b.started));
+          open(newer.id, older.id);
+        } }],
         columns: [
           { key: 'started', label: 'Started', type: 'time' },
           { key: 'target', label: 'Target', type: 'address' },
@@ -91,17 +98,18 @@
         ] });
       list.replaceChildren(table.el);
     }
-    table.set(r.data || []);
+    scans = r.data || [];
+    table.set(scans);
   }
 
-  async function open(id) {
+  async function open(id, against = '') {
     if (!id) { result.replaceChildren(); return; }
-    const want = '#/live/scans?open=' + encodeURIComponent(id);
+    const want = '#/live/scans?open=' + encodeURIComponent(id) + (against ? '&against=' + encodeURIComponent(against) : '');
     if (location.hash !== want) history.replaceState(null, '', want);
     const stop = result.childElementCount ? Feedback.updating(result) : Feedback.later(result, 6);
-    const r = await get('/api/v1/scans/' + encodeURIComponent(id));
+    const r = await get('/api/v1/scans/' + encodeURIComponent(id) + (against ? '?against=' + encodeURIComponent(against) : ''));
     stop();
-    if (!r.ok) return result.replaceChildren(Empty.failed('The scan could not be read: ' + (r.data.message || 'HTTP ' + r.status), () => open(id)));
+    if (!r.ok) return result.replaceChildren(Empty.failed('The scan could not be read: ' + (r.data.message || 'HTTP ' + r.status), () => open(id, against)));
     const res = r.data, sc = res.scan;
     const card = mk('section', 'card');
     const head = mk('div', 'card-head');
@@ -116,9 +124,26 @@
       });
       head.append(stopBtn);
     }
+    // Compare with: the scan before by default, or any finished scan;
+    // those of the same target first.
+    const others = scans.filter(x => x.id !== sc.id && x.state === 'done')
+      .sort((a, b) => (b.target === sc.target) - (a.target === sc.target) || Date.parse(b.started) - Date.parse(a.started));
+    if (sc.state === 'done' && others.length) {
+      const pick = mk('select');
+      pick.setAttribute('aria-label', 'Compare with');
+      const first = mk('option', '', 'the scan before');
+      first.value = '';
+      pick.append(first, ...others.map(x => { const o = mk('option', '', `${x.target} · ${TQ.absolute(x.started)}`); o.value = x.id; return o; }));
+      pick.value = against;
+      pick.onchange = () => open(id, pick.value);
+      const l = mk('label', 'scan-field');
+      l.append(mk('span', '', 'Compare with'), pick);
+      head.append(l);
+    }
     card.append(head);
     const sum = [`${sc.hosts} ${sc.hosts === 1 ? 'host' : 'hosts'} up`];
-    if (res.previous) sum.push(`${res.new} new`, `${(res.gone || []).length} gone since the scan before`);
+    const than = against ? 'since the scan compared' : 'since the scan before';
+    if (res.previous) sum.push(`${res.new} new`, `${(res.gone || []).length} gone ${than}`);
     if (res.unknown) sum.push(`${res.unknown} not a host of the model yet`);
     card.append(mk('p', sc.state === 'failed' ? 'err' : 'dim', sc.state === 'failed' ? `It failed: ${sc.error}` : sc.state === 'running' ? 'It runs; the result comes when it ends.' : sum.join(' · ') + '.'));
     const STATUS = { new: 'new', changed: 'changed', same: '' };
@@ -129,7 +154,7 @@
       actions: h => [{ label: h.host ? `Add to ${h.host_name}…` : 'Make a host…', run: () => window.convertToHosts([asDevice(h)]) }],
       columns: [
         { key: 'ip', label: 'Address', type: 'address', copy: true },
-        { key: 'status', label: 'Since before', text: h => [STATUS[h.status] ?? '', ...(h.changes || [])].filter(Boolean).join(': ') },
+        { key: 'status', label: against ? 'Since the scan compared' : 'Since before', text: h => [STATUS[h.status] ?? '', ...(h.changes || [])].filter(Boolean).join(': ') },
         { key: 'host', label: 'Host', text: h => h.host_name || '', cell: h => h.host ? Object.assign(mk('a', '', h.host_name), { href: '#/hosts/' + h.host.id }) : mk('span', 'dim', 'not a host yet') },
         { key: 'hostname', label: 'Name' },
         { key: 'mac', label: 'Hardware', mono: true },
@@ -141,7 +166,7 @@
     t.set(res.hosts || []);
     card.append(t.el);
     if ((res.gone || []).length) {
-      card.append(mk('h3', '', 'Gone since the scan before'),
+      card.append(mk('h3', '', against ? 'Gone since the scan compared' : 'Gone since the scan before'),
         mk('p', 'dim', res.gone.map(h => h.ip + (h.hostname ? ` (${h.hostname})` : '')).join(', ')));
     }
     result.replaceChildren(card);
@@ -149,8 +174,8 @@
 
   const fromHash = () => {
     if (!location.hash.startsWith('#/live/scans')) return;
-    const id = new URLSearchParams(location.hash.split('?')[1] || '').get('open');
-    if (id && built) open(id);
+    const q = new URLSearchParams(location.hash.split('?')[1] || '');
+    if (q.get('open') && built) open(q.get('open'), q.get('against') || '');
   };
   document.addEventListener('testudo:pane', async e => {
     if (e.detail !== 'scans') return;

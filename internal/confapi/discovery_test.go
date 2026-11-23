@@ -18,7 +18,7 @@ func (f fakeScans) StartScan(_ context.Context, actor, target, profile, ports st
 	return map[string]string{"actor": actor, "target": target}, f.err
 }
 func (f fakeScans) StopScan(context.Context, string) error { return ErrNoScan }
-func (f fakeScans) ScanResult(context.Context, string) (any, error) {
+func (f fakeScans) ScanResult(context.Context, string, string) (any, error) {
 	return nil, ErrNoScan
 }
 func (f fakeScans) Scans(context.Context, int) (any, error) { return []any{}, nil }

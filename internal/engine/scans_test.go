@@ -159,3 +159,44 @@ func TestDriftAlerts(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+// Any two scans compare: the earlier of three against the last, and not
+// a scan that has not finished.
+func TestCompareAnyTwoScans(t *testing.T) {
+	e := credEngine(t)
+	defer e.conf.store.Close()
+	st, err := storage.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	e.store = st
+	ctx := context.Background()
+	t0 := time.Now().Add(-time.Hour)
+	for i, hosts := range [][]storage.ScanHost{{{IP: "10.1.0.1"}}, {{IP: "10.1.0.1"}, {IP: "10.1.0.2"}}, {{IP: "10.1.0.2"}, {IP: "10.1.0.3"}}} {
+		id := string(rune('a' + i))
+		_ = st.SaveScan(ctx, storage.Scan{ID: id, Started: t0.Add(time.Duration(i) * time.Minute), Target: "10.1.0.0/24", Profile: "ping", State: "done"})
+		_ = st.SaveScanHosts(ctx, id, hosts)
+	}
+	_ = st.SaveScan(ctx, storage.Scan{ID: "r", Started: t0.Add(time.Hour), Target: "10.1.0.0/24", Profile: "ping", State: "running"})
+
+	before, _ := e.ScanResult(ctx, "c")
+	if before.Previous != "b" || before.New != 1 || len(before.Gone) != 1 {
+		t.Fatalf("against the scan before: %+v", before)
+	}
+	res, err := e.CompareScans(ctx, "c", "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Previous != "a" || res.New != 2 || len(res.Gone) != 1 || res.Gone[0].IP != "10.1.0.1" {
+		t.Fatalf("against a: %+v", res)
+	}
+	for _, against := range []string{"c", "r"} {
+		if _, err := e.CompareScans(ctx, "c", against); !errors.Is(err, ErrScanCompare) {
+			t.Errorf("against %s: %v", against, err)
+		}
+	}
+	if _, err := e.CompareScans(ctx, "c", "nope"); !errors.Is(err, storage.ErrNoScan) {
+		t.Errorf("against a scan that is not: %v", err)
+	}
+}
