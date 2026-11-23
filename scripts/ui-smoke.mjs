@@ -65,6 +65,11 @@ for (const [from, to, entry] of [
   const got = await page.evaluate(() => [location.hash, document.querySelector('.sidebar-nav .tab.active')?.textContent.trim()]);
   check((to.includes('?') ? got[0] === to : got[0].split('?')[0] === to) && got[1] === entry, `old address ${from} lands on ${to} under ${entry} ${JSON.stringify(got)}`);
 }
+// Diagnose: an address with the question asks it, and the answer names
+// the rule that lets the smoke host's web port in.
+await page.evaluate(() => { location.hash = '#/live/diagnose?src=10.9.0.5&dst=10.9.0.10&proto=tcp&port=443'; });
+await page.waitForSelector('.diag-verdict', { timeout: 15000 }).catch(() => {});
+check((await page.locator('#diag-out').innerText().catch(() => '')).includes('Rule base'), 'diagnose: an address with the question shows the steps');
 await page.evaluate(() => { location.hash = '#/live/dashboard'; });
 await page.waitForTimeout(500);
 
