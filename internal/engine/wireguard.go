@@ -136,6 +136,7 @@ func (e *Engine) auditOp(ctx context.Context, actor, op, args string, opErr erro
 		result = opErr.Error()
 	}
 	_ = e.store.InsertAudit(ctx, storage.AuditEntry{Op: op, Actor: actor, Args: args, Result: result})
+	e.logAudit(actor, op, args, result)
 }
 
 func firstNonEmpty(vals ...string) string {

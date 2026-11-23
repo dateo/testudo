@@ -27,6 +27,7 @@ import (
 	"github.com/noahzmr/testudo/internal/integrations/maxmind"
 	"github.com/noahzmr/testudo/internal/ipfix"
 	"github.com/noahzmr/testudo/internal/jobs"
+	"github.com/noahzmr/testudo/internal/logstore"
 	"github.com/noahzmr/testudo/internal/metrics"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/pam"
@@ -89,6 +90,7 @@ type Engine struct {
 	inventory *discovery.Inventory
 	store     *storage.Store
 	jobs      *jobs.Runner
+	logs      *logstore.Store
 	maxmind   *maxmind.Enricher
 	wifi      *collectors.WiFiCollector
 	neigh     *collectors.NeighConntrackCollector
@@ -168,6 +170,7 @@ func New(cfg config.Config, store *storage.Store, settings *config.SettingsStore
 		js = store
 	}
 	e.jobs = jobs.New(js, func() { bus.Publish(events.Event{Kind: events.KindJob, Time: time.Now(), Source: "jobs"}) })
+	e.openLogs()
 	e.openConfig()
 	e.openCluster()
 	return e
@@ -291,6 +294,7 @@ func (e *Engine) Start(parent context.Context) error {
 
 	e.incidents = incidents.New(e.store, e.flowAgg, e.cfg.StorageDir, e.cfg.Thresholds.IncidentCooldown)
 	e.startConfig(ctx)
+	e.startLogs(ctx)
 	go e.clusterLoop(ctx)
 	go e.fabricLoop(ctx)
 	go e.attrLoop(ctx)
@@ -588,6 +592,9 @@ func (e *Engine) Stop(ctx context.Context) error {
 		e.cancel = nil
 	}
 	e.wg.Wait()
+	if e.logs != nil {
+		e.logs.Close()
+	}
 	if e.sessionID != "" {
 		// Final flow flush so on-disk counts match the last in-memory state.
 		e.flushFlows(ctx)

@@ -4,6 +4,8 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
+	"log"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -114,6 +116,8 @@ func cmdWeb(args []string) error {
 	defer sentryx.Flush()
 
 	eng := engine.New(cfg, store, settings, nw)
+	// The program's log lines also go to the log store (System).
+	log.SetOutput(io.MultiWriter(log.Writer(), eng.LogWriter()))
 	if helperClient != nil {
 		eng.SetCaptureSpawner(helperCaptureSpawner{client: helperClient})
 	}
