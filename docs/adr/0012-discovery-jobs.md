@@ -82,3 +82,22 @@ long task after:
   when the page is left and can be stopped from the activity centre.
   Progress from `--stats-every` and the `/api/v1/discovery` endpoints come
   with the discovery step.
+
+## As built (scans, 2026-11-23)
+
+* Profiles: ping (`-sn`), quick (`--top-ports 100`), services (`-sV
+  --version-light`), os (`-O`, needs raw sockets: it fails with that
+  reason when the scanner has none; the privileged runner is not used
+  yet), ports (`-p` with a checked list). Progress from `--stats-every
+  2s`; a stop kills nmap's process group.
+* Targets: an address or a network up to /16 (IPv6 /112). Interfaces and
+  zones as targets are not offered yet.
+* The routes are `/api/v1/scans` and `/api/v1/scan-profiles`, not
+  `/api/v1/discovery/...`: `/api/v1/discovery/scans/{id}` has the shape of
+  the generic `/api/v1/{plural}/{id}/used-by`, which Go's router refuses
+  as ambiguous. The device endpoints, `/compare/{b}` and `scan_schedule`
+  are not built yet; the result is compared with the scan before of the
+  same target.
+* Results are in SQLite (`scans`, `scan_hosts`) for 30 days; each scan is
+  in the audit; the built-in operator role got `discovery:write` (an
+  existing model keeps its stored operator role as it is).
