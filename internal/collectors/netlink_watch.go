@@ -496,20 +496,7 @@ func routeKey(r netops.RouteInfo) string {
 
 func routeUpdateToInfo(u netlink.RouteUpdate) netops.RouteInfo {
 	info := netops.RouteInfo{Metric: u.Priority}
-	if u.Dst == nil {
-		info.Dst = "default"
-		info.Family = "ipv4"
-		if u.Family == unix.AF_INET6 {
-			info.Family = "ipv6"
-		}
-	} else {
-		info.Dst = u.Dst.String()
-		if u.Dst.IP.To4() != nil {
-			info.Family = "ipv4"
-		} else {
-			info.Family = "ipv6"
-		}
-	}
+	info.Dst, info.Family = netops.RouteDst(u.Dst, u.Family)
 	if u.Gw != nil {
 		info.Gateway = u.Gw.String()
 	}

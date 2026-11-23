@@ -2,9 +2,11 @@ package netops
 
 import (
 	"fmt"
+	"net"
 	"sort"
 
 	"github.com/vishvananda/netlink"
+	"golang.org/x/sys/unix"
 )
 
 // RouteInfo is a denormalised view of one kernel route.
@@ -39,6 +41,24 @@ func (w *Writer) ListRoutes() ([]RouteInfo, error) {
 	return out, nil
 }
 
+// RouteDst names a route's destination as RouteInfo does: "default" for
+// a default route, else the prefix; and its family. The netlink library
+// reports a default route as 0.0.0.0/0 or ::/0 (older releases as no
+// destination), so both mean "default".
+func RouteDst(dst *net.IPNet, family int) (string, string) {
+	fam := "ipv4"
+	if family == unix.AF_INET6 || (dst != nil && dst.IP.To4() == nil) {
+		fam = "ipv6"
+	}
+	if dst == nil {
+		return "default", fam
+	}
+	if ones, _ := dst.Mask.Size(); ones == 0 {
+		return "default", fam
+	}
+	return dst.String(), fam
+}
+
 func routeToInfo(r netlink.Route) RouteInfo {
 	info := RouteInfo{
 		Protocol: netlink.RouteProtocol(r.Protocol).String(),
@@ -46,17 +66,7 @@ func routeToInfo(r netlink.Route) RouteInfo {
 		Metric:   r.Priority,
 		Table:    r.Table,
 	}
-	if r.Dst == nil {
-		info.Dst = "default"
-		info.Family = "ipv4"
-	} else {
-		info.Dst = r.Dst.String()
-		if r.Dst.IP.To4() != nil {
-			info.Family = "ipv4"
-		} else {
-			info.Family = "ipv6"
-		}
-	}
+	info.Dst, info.Family = RouteDst(r.Dst, r.Family)
 	if r.Gw != nil {
 		info.Gateway = r.Gw.String()
 	}
