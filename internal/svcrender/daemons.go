@@ -120,6 +120,17 @@ func (r *renderer) unbound(res *Result) string {
 		}
 	}
 	line(`local-zone: "%s." static`, local)
+	// Unbound answers the special-use names (test., home.arpa., invalid.,
+	// onion., local. and more) itself as nonexistent, and a forward-zone
+	// does not change that: a forwarded domain below one, as a lab's
+	// lab.example.test or a home.arpa domain, got NXDOMAIN. A transparent
+	// zone of its own is more specific and hands the query on to the
+	// forward.
+	for _, f := range d.DomainForwards {
+		if dom := strings.TrimSuffix(strings.ToLower(f.Domain), "."); dom != local {
+			line(`local-zone: "%s." transparent`, dom)
+		}
+	}
 
 	var data []string
 	for _, rec := range r.records {

@@ -114,7 +114,7 @@ func TestEveryServiceOnTheLAN(t *testing.T) {
 		`module-config: "validator iterator"`, `local-zone: "home.arpa." static`,
 		`local-data: 'nas.home.arpa. 3600 IN A 192.168.1.10'`, `local-data: '10.1.168.192.in-addr.arpa. 3600 IN PTR nas.home.arpa.'`,
 		`local-data: 'printer.home.arpa. 3600 IN A 192.168.1.40'`,
-		`private-domain: "corp.example."`, `domain-insecure: "corp.example."`, "forward-zone:\n  name: \"corp.example.\"\n  forward-addr: 10.20.0.53",
+		`private-domain: "corp.example."`, `domain-insecure: "corp.example."`, `local-zone: "corp.example." transparent`, "forward-zone:\n  name: \"corp.example.\"\n  forward-addr: 10.20.0.53",
 		`include: "/run/testudo-svc/dns-leases.conf"`, `control-interface: "/run/testudo-svc/unbound.ctl"`)
 	if strings.Contains(u, `name: "."`) {
 		t.Error("a recursive resolver forwards everything")
