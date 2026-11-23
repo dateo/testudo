@@ -3,6 +3,7 @@ package infra
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/netip"
 	"sort"
 	"strconv"
@@ -186,15 +187,26 @@ func mac(b []byte) string {
 }
 
 // ident turns an LLDP/CDP id into text: a MAC when it is six bytes that are
-// not printable (or the subtype says MAC), the text otherwise.
+// not printable (or the subtype says MAC), the text otherwise. A MAC given
+// as text (RouterOS: "0C:00:37:31:35:00") is written as the bytes would
+// be, so both forms name the same device.
 func ident(b []byte, subtype uint64) string {
 	if subtype == 4 && len(b) == 6 || (len(b) == 6 && !printable(b)) {
 		return mac(b)
 	}
 	if printable(b) {
-		return strings.TrimSpace(string(b))
+		return NormMAC(strings.TrimSpace(string(b)))
 	}
 	return fmt.Sprintf("%x", b)
+}
+
+// NormMAC writes a MAC in text (aa:bb:cc:dd:ee:ff, aa-bb-..., aabb.ccdd.eeff,
+// either case) as aa:bb:cc:dd:ee:ff; anything else is returned as it is.
+func NormMAC(s string) string {
+	if hw, err := net.ParseMAC(s); err == nil && len(hw) == 6 {
+		return hw.String()
+	}
+	return s
 }
 
 // index parses a dotted index into numbers.

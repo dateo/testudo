@@ -202,3 +202,16 @@ func TestDiffTwoPolls(t *testing.T) {
 		t.Errorf("changes:\n got %v\nwant %v", got, want)
 	}
 }
+
+// RouterOS names its chassis by text; others by the MAC's bytes: one device.
+func TestAMACAsTextIsTheSameDevice(t *testing.T) {
+	if got := ident([]byte("0C:00:37:31:35:00"), 7); got != "0c:00:37:31:35:00" {
+		t.Errorf("text MAC: %q", got)
+	}
+	if got := ident([]byte{0x0c, 0, 0x37, 0x31, 0x35, 0}, 4); got != "0c:00:37:31:35:00" {
+		t.Errorf("byte MAC: %q", got)
+	}
+	if got := ident([]byte("swmgt"), 7); got != "swmgt" {
+		t.Errorf("a name: %q", got)
+	}
+}

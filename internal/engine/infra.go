@@ -286,7 +286,7 @@ func (e *Engine) selfDevice() (infra.Device, error) {
 				continue
 			}
 			d.Neighbors = append(d.Neighbors, infra.Neighbor{Protocol: "lldp", IfIndex: byName[dev.LLDPLocalIface],
-				LocalPort: dev.LLDPLocalIface, ChassisID: strings.ToLower(dev.LLDPChassisID), PortID: dev.LLDPPortID,
+				LocalPort: dev.LLDPLocalIface, ChassisID: infra.NormMAC(dev.LLDPChassisID), PortID: dev.LLDPPortID,
 				PortDescr: dev.LLDPPortDesc, SysName: dev.SysName, SysDescr: dev.SysDescr, Caps: dev.LLDPCapabilities,
 				Management: dev.LLDPMgmtAddrs})
 		}
