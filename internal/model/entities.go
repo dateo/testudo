@@ -1066,7 +1066,7 @@ func (TACACSServer) Kind() Kind { return KindTACACSServer }
 type IntelSource struct {
 	Meta       `yaml:",inline"`
 	Enabled    bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Importer   string          `json:"importer" yaml:"importer" validate:"required,oneof=addresses domains urls spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly" ui:"label=Format,widget=select,order=10"`
+	Importer   string          `json:"importer" yaml:"importer" validate:"required,oneof=addresses domains urls urlhaus-csv urlhaus-csv-hosts spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly" ui:"label=Format,widget=select,order=10"`
 	URL        string          `json:"url" yaml:"url" validate:"required,url,max=1024" ui:"label=URL,order=20,help={token} stands for the token and {yyyy} and {mm} for the month"`
 	Token      string          `json:"token,omitempty" yaml:"token,omitempty" validate:"max=512" ui:"label=Token (moved),widget=readonly,order=31,help=Kept in a credential now; see Credential" secret:"true"`
 	Credential Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Credential,widget=ref-picker,ref=credential,role=authenticates_with,order=30,help=The key or token the source asks for; it goes into {token} in the URL or as the credential's type says"`

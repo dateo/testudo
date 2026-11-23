@@ -79,10 +79,14 @@ var Catalog = []Entry{
 		License: "Spamhaus DROP terms (free)", Homepage: "https://www.spamhaus.org/blocklists/do-not-route-or-peer/"},
 	{Name: "feodo-tracker", Importer: "addresses", URL: "https://feodotracker.abuse.ch/downloads/ipblocklist.txt", Category: "c2", Confidence: 90,
 		License: "CC0", Homepage: "https://feodotracker.abuse.ch/blocklist/"},
-	{Name: "urlhaus-domains", Importer: "domains", URL: "https://urlhaus.abuse.ch/downloads/hostfile/", Category: "malware", Confidence: 80,
-		License: "CC0", Homepage: "https://urlhaus.abuse.ch/api/"},
-	{Name: "urlhaus-urls", Importer: "urls", URL: "https://urlhaus.abuse.ch/downloads/text_online/", Category: "malware", Confidence: 80,
-		License: "CC0", Homepage: "https://urlhaus.abuse.ch/api/"},
+	// URLhaus asks for an abuse.ch Auth-Key since June 2025; its exports
+	// carry the key in the path. The keyless downloads answer 410.
+	{Name: "urlhaus-hosts", Importer: "urlhaus-csv-hosts", URL: "https://urlhaus-api.abuse.ch/v2/files/exports/{token}/recent.csv", Category: "malware", Confidence: 80,
+		License: "CC0; abuse.ch terms of use (export volume limits)", Homepage: "https://urlhaus.abuse.ch/api/", Token: "an abuse.ch Auth-Key",
+		Key: &KeyShape{Type: "bearer", Value: "Auth-Key", Where: "https://auth.abuse.ch/"}},
+	{Name: "urlhaus-urls", Importer: "urlhaus-csv", URL: "https://urlhaus-api.abuse.ch/v2/files/exports/{token}/recent.csv", Category: "malware", Confidence: 80,
+		License: "CC0; abuse.ch terms of use (export volume limits)", Homepage: "https://urlhaus.abuse.ch/api/", Token: "an abuse.ch Auth-Key",
+		Key: &KeyShape{Type: "bearer", Value: "Auth-Key", Where: "https://auth.abuse.ch/"}},
 	{Name: "tor-exits", Importer: "addresses", URL: "https://check.torproject.org/torbulkexitlist", Category: "tor", Confidence: 100,
 		License: "published by the Tor Project", Homepage: "https://check.torproject.org/"},
 	{Name: "et-compromised", Importer: "addresses", URL: "https://rules.emergingthreats.net/blockrules/compromised-ips.txt", Category: "attacker", Confidence: 70,

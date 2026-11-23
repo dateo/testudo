@@ -9688,6 +9688,8 @@
             "addresses",
             "domains",
             "urls",
+            "urlhaus-csv",
+            "urlhaus-csv-hosts",
             "spamhaus-drop",
             "dbip-country-csv",
             "dbip-asn-csv",
