@@ -43,6 +43,7 @@ var consumers = map[model.Kind][]string{
 	model.KindVoucherBatch:      {"guest portal"},
 	model.KindLogExport:         {"log export"},
 	model.KindNodeSettings:      {"node settings"},
+	model.KindDataDefaults:      {"default data"},
 	model.KindFenceDevice:       {"fencing"},
 	model.KindSite:              {"cluster"},
 	model.KindClusterNode:       {"cluster"},
