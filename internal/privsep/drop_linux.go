@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"unsafe"
 
 	"golang.org/x/sys/unix"
+	"kernel.org/pub/linux/libs/security/libcap/psx"
 )
 
 // maxCapValue is an upper bound for the capability index when clearing the
@@ -18,7 +20,10 @@ import (
 const maxCapValue = 64
 
 // DropPrivileges makes the current process unprivileged and unable to regain
-// privilege:
+// privilege, on every one of its threads: capabilities and NO_NEW_PRIVS
+// belong to a thread, and the Go runtime runs code on any of them, so each
+// call goes through psx, which makes it on all threads at once (also in a
+// cgo build, where syscall.AllThreadsSyscall is not available):
 //
 //   - PR_SET_NO_NEW_PRIVS prevents any future execve from gaining privilege
 //     (and is the precondition for installing seccomp unprivileged).
@@ -31,20 +36,20 @@ const maxCapValue = 64
 // result is simply a hardened, no-caps process. Call this in the engine after
 // Spawn has handed the caps to the helper.
 func DropPrivileges() error {
-	if err := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0); err != nil {
-		return fmt.Errorf("privsep: PR_SET_NO_NEW_PRIVS: %w", err)
+	if _, _, e := psx.Syscall6(unix.SYS_PRCTL, unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0, 0); e != 0 {
+		return fmt.Errorf("privsep: PR_SET_NO_NEW_PRIVS: %w", e)
 	}
 	// Clear the bounding set. Ignore EPERM/EINVAL so a process that lacks
 	// CAP_SETPCAP (the common unprivileged case) still proceeds - NO_NEW_PRIVS
 	// already blocks privilege escalation via exec.
 	for c := 0; c <= maxCapValue; c++ {
-		_ = unix.Prctl(unix.PR_CAPBSET_DROP, uintptr(c), 0, 0, 0)
+		_, _, _ = psx.Syscall6(unix.SYS_PRCTL, unix.PR_CAPBSET_DROP, uintptr(c), 0, 0, 0, 0)
 	}
 	// Drop every capability set to empty.
 	hdr := unix.CapUserHeader{Version: unix.LINUX_CAPABILITY_VERSION_3, Pid: 0}
 	var data [2]unix.CapUserData // 64-bit cap set spans two 32-bit words
-	if err := unix.Capset(&hdr, &data[0]); err != nil {
-		return fmt.Errorf("privsep: capset(empty): %w", err)
+	if _, _, e := psx.Syscall3(unix.SYS_CAPSET, uintptr(unsafe.Pointer(&hdr)), uintptr(unsafe.Pointer(&data[0])), 0); e != 0 {
+		return fmt.Errorf("privsep: capset(empty): %w", e)
 	}
 	return nil
 }

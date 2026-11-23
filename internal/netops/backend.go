@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/noahzmr/testudo/internal/flows"
 	"github.com/noahzmr/testudo/internal/nflog"
 	"github.com/noahzmr/testudo/internal/privsep"
 )
@@ -55,6 +56,9 @@ const (
 	OpQueryFirewallRules   OpKind = "fw_rules"   // -> []RuleInfo
 	OpQueryWGDevices       OpKind = "wg_devices" // -> []WGDeviceInfo
 	OpQueryConntrack       OpKind = "ct_list"    // CtQuery -> ConntrackResult
+	// OpQuerySocketOwners maps socket inodes to process names: reading
+	// another process's descriptors needs at least its capabilities.
+	OpQuerySocketOwners OpKind = "socket_owners" // -> map[inode]name
 )
 
 // Op is a serializable description of one privileged mutation. It is the unit
@@ -185,6 +189,8 @@ func (w *Writer) QueryOp(op Op) ([]byte, error) { return w.queryDirect(op) }
 // and returns its JSON encoding.
 func (w *Writer) queryDirect(op Op) ([]byte, error) {
 	switch op.Kind {
+	case OpQuerySocketOwners:
+		return json.Marshal(flows.SocketOwners())
 	case OpListNetplan:
 		return w.listNetplanDirect()
 	case OpQueryNftAvailable, OpQueryNftCheck, OpQueryNftList:
@@ -319,6 +325,43 @@ func (w *Writer) applyDirect(op Op) error {
 	default:
 		return fmt.Errorf("unknown op kind %q", op.Kind)
 	}
+}
+
+// OpenPacketSocket returns an AF_PACKET socket bound to iface for the
+// ethertype proto (0 is every frame): opened by the privileged helper when
+// there is one, in this process otherwise. The engine holds no CAP_NET_RAW,
+// so flow capture and LLDP/ARP discovery get their sockets this way.
+func (w *Writer) OpenPacketSocket(iface string, proto uint16) (int, error) {
+	if h, ok := w.be().(*helperBackend); ok {
+		body, _ := json.Marshal(map[string]any{"type": "afpacket", "iface": iface, "proto": proto})
+		_, fd, err := h.client.Call(privsep.OpOpenSocket, body)
+		if err == nil && fd < 0 {
+			err = fmt.Errorf("the helper returned no socket")
+		}
+		return fd, err
+	}
+	return OpenPacket(iface, proto)
+}
+
+// OpenICMP returns a raw IPv4 ICMP socket (traceroute): opened by the
+// privileged helper when there is one, in this process otherwise.
+func (w *Writer) OpenICMP() (int, error) {
+	if h, ok := w.be().(*helperBackend); ok {
+		_, fd, err := h.client.Call(privsep.OpOpenSocket, []byte(`{"type":"icmp"}`))
+		if err == nil && fd < 0 {
+			err = fmt.Errorf("the helper returned no socket")
+		}
+		return fd, err
+	}
+	return OpenRawICMP()
+}
+
+// SocketOwners maps socket inodes to the names of the processes holding
+// them, read by the privileged helper when there is one (flows.ProcMatcher).
+func (w *Writer) SocketOwners() (map[uint64]string, error) {
+	out := map[uint64]string{}
+	err := w.queryInto(Op{Kind: OpQuerySocketOwners}, &out)
+	return out, err
 }
 
 // OpenNFLOG returns a socket bound to the firewall's log group: opened by

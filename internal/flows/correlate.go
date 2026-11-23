@@ -152,6 +152,11 @@ func (c *DNSCache) resolveReverse(ip string) {
 type ProcMatcher struct {
 	mu    sync.RWMutex
 	table map[string]string // key = "proto|ip:port"
+	// Owners, when set, returns the socket owners (see SocketOwners) from
+	// somewhere that may read every process's descriptors: the engine holds
+	// no capabilities and cannot read those of processes that hold more,
+	// so the privileged helper scans for it. Nil scans in this process.
+	Owners func() (map[uint64]string, error)
 }
 
 func NewProcMatcher() *ProcMatcher { return &ProcMatcher{table: make(map[string]string)} }
@@ -160,7 +165,13 @@ func NewProcMatcher() *ProcMatcher { return &ProcMatcher{table: make(map[string]
 // silently absorbed because /proc visibility depends on the caller's uid
 // and may legitimately partially fail.
 func (p *ProcMatcher) Refresh() {
-	inodeToPid := buildInodeIndex()
+	var owners map[uint64]string
+	if p.Owners != nil {
+		owners, _ = p.Owners()
+	}
+	if owners == nil {
+		owners = SocketOwners()
+	}
 	table := make(map[string]string, 64)
 	for _, src := range []struct{ path, proto string }{
 		{"/proc/net/tcp", "tcp"},
@@ -170,11 +181,7 @@ func (p *ProcMatcher) Refresh() {
 	} {
 		rows := parseProcNet(src.path)
 		for _, r := range rows {
-			pid, ok := inodeToPid[r.inode]
-			if !ok {
-				continue
-			}
-			name := procName(pid)
+			name := owners[r.inode]
 			if name == "" {
 				continue
 			}
@@ -377,6 +384,25 @@ func parseHexEndpoint(s string) (string, uint16, bool) {
 		return net.IP(b).String(), port, true
 	}
 	return "", 0, false
+}
+
+// SocketOwners maps each socket's inode to the name of a process that holds
+// it, from /proc/*/fd and /proc/<pid>/comm. Only what the caller may read is
+// there.
+func SocketOwners() map[uint64]string {
+	out := map[uint64]string{}
+	names := map[int]string{}
+	for inode, pid := range buildInodeIndex() {
+		name, ok := names[pid]
+		if !ok {
+			name = procName(pid)
+			names[pid] = name
+		}
+		if name != "" {
+			out[inode] = name
+		}
+	}
+	return out
 }
 
 // buildInodeIndex scans /proc/*/fd/* and returns a map from socket inode to

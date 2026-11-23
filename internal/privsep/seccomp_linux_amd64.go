@@ -89,10 +89,12 @@ func InstallSeccomp() error {
 		Len:    uint16(len(filter)),
 		Filter: &filter[0],
 	}
-	if err := unix.Prctl(unix.PR_SET_SECCOMP,
-		uintptr(unix.SECCOMP_MODE_FILTER),
-		uintptr(unsafe.Pointer(&prog)), 0, 0); err != nil {
-		return fmt.Errorf("privsep: PR_SET_SECCOMP: %w", err)
+	// seccomp(2) with TSYNC filters every thread of the process (and sets
+	// NO_NEW_PRIVS on them); prctl(PR_SET_SECCOMP) filtered only the one
+	// it ran on, and the Go runtime runs code on any of its threads.
+	if _, _, e := unix.Syscall(unix.SYS_SECCOMP, unix.SECCOMP_SET_MODE_FILTER,
+		unix.SECCOMP_FILTER_FLAG_TSYNC, uintptr(unsafe.Pointer(&prog))); e != 0 {
+		return fmt.Errorf("privsep: seccomp(SET_MODE_FILTER, TSYNC): %w", e)
 	}
 	return nil
 }

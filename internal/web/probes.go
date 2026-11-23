@@ -47,6 +47,7 @@ func (s *Server) handleProbe(w http.ResponseWriter, r *http.Request) {
 		Bytes:   body.Bytes,
 		Hops:    body.Hops,
 		Timeout: 5 * time.Second,
+		RawICMP: s.Engine.OpenRawICMP,
 	})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

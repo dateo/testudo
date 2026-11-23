@@ -1696,7 +1696,7 @@ func (t *devicesTab) scanSelected() tea.Cmd {
 		// Reuse the engine's inventory so the result is visible in the
 		// table on the next slow-tick redraw. The scan is bounded to 6s
 		// internally by ScanHost's per-port timeout × concurrency.
-		scanner := &discovery.Scanner{Inventory: t.eng.Inventory()}
+		scanner := &discovery.Scanner{Inventory: t.eng.Inventory(), Open: t.eng.OpenPacket}
 		_ = scanner.ScanHost(context.Background(), ip)
 	}()
 	return statusCmd("scanning " + ip + " - refresh in ~5s")
@@ -1718,7 +1718,7 @@ func (t *devicesTab) openNmapScanModal() tea.Cmd {
 		func(values map[string]string) error {
 			target := strings.TrimSpace(values["target"])
 			go func() {
-				scanner := &discovery.Scanner{Inventory: t.eng.Inventory()}
+				scanner := &discovery.Scanner{Inventory: t.eng.Inventory(), Open: t.eng.OpenPacket}
 				// Bound the scan so a hung host can't leak a goroutine forever.
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 				defer cancel()
@@ -2136,7 +2136,7 @@ func (t *probesTab) Update(msg tea.Msg) tea.Cmd {
 			}
 			t.running = true
 			kind := probeKinds[t.cursor]
-			return runProbeCmd(kind, t.target, t.port)
+			return runProbeCmd(kind, t.target, t.port, t.eng.OpenRawICMP)
 		}
 	}
 	return nil
@@ -2183,11 +2183,11 @@ func (t *probesTab) View(w, h int) string {
 type probeFinishedMsg struct{ result probeResult }
 type openProbeTargetModalMsg struct{}
 
-func runProbeCmd(kind, target, port string) tea.Cmd {
+func runProbeCmd(kind, target, port string, rawICMP func() (int, error)) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 		defer cancel()
-		req := probes.Request{Kind: probes.Kind(kind), Target: target, Timeout: 4 * time.Second}
+		req := probes.Request{Kind: probes.Kind(kind), Target: target, Timeout: 4 * time.Second, RawICMP: rawICMP}
 		if port != "" {
 			if p, err := parseUint16(port); err == nil {
 				req.Port = p

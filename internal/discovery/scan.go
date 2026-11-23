@@ -18,8 +18,10 @@ import (
 // Scanner runs periodic active + passive discovery against the local subnets.
 type Scanner struct {
 	Inventory *Inventory
-	Interval  time.Duration // sweep cadence
-	Active    bool          // when true, also runs ICMP/ARP/mDNS/SNMP probes
+	// Open, when set, opens the ARP sweep's packet sockets (see OpenFunc).
+	Open     OpenFunc
+	Interval time.Duration // sweep cadence
+	Active   bool          // when true, also runs ICMP/ARP/mDNS/SNMP probes
 
 	// MaxSubnetBits caps the prefix expansion for active sweeps. Default
 	// 10 = /22 (1024 hosts). Set to 8 to keep behaviour pinned to /24,

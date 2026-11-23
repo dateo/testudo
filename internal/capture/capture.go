@@ -75,6 +75,11 @@ type Multi struct {
 	// Ring is the Layer-1 live-storage buffer that receives a copy of every
 	// raw frame seen. Optional - if nil, frames are not retained.
 	Ring *RingBuffer
+	// Open, when set, returns an AF_PACKET socket bound to the interface:
+	// the engine runs without CAP_NET_RAW and gets it from the privileged
+	// helper. Nil opens it in this process (which then needs the
+	// capability).
+	Open func(iface string) (int, error)
 }
 
 func (m *Multi) Name() string { return "capture" }
@@ -122,7 +127,7 @@ func (m *Multi) Run(ctx context.Context, bus *events.Bus) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := captureOne(ictx, iface, m.Flows, m.Ring, bus); err != nil && ictx.Err() == nil {
+			if err := captureOne(ictx, iface, m.Open, m.Flows, m.Ring, bus); err != nil && ictx.Err() == nil {
 				bus.Publish(events.Event{
 					Kind: events.KindAnomaly, Source: m.Name(),
 					Payload: events.AnomalyPayload{
@@ -187,10 +192,27 @@ func (m *Multi) Run(ctx context.Context, bus *events.Bus) error {
 	return nil
 }
 
-func captureOne(ctx context.Context, iface string, agg *flows.Aggregator, ring *RingBuffer, bus *events.Bus) error {
-	handle, err := pcapgo.NewEthernetHandle(iface)
-	if err != nil {
-		return err
+func captureOne(ctx context.Context, iface string, open func(string) (int, error), agg *flows.Aggregator, ring *RingBuffer, bus *events.Bus) error {
+	var handle interface {
+		gopacket.PacketDataSource
+		Close()
+	}
+	if open != nil {
+		fd, err := open(iface)
+		if err != nil {
+			return err
+		}
+		src, err := newFDSource(fd)
+		if err != nil {
+			return err
+		}
+		handle = src
+	} else {
+		h, err := pcapgo.NewEthernetHandle(iface)
+		if err != nil {
+			return err
+		}
+		handle = h
 	}
 	defer handle.Close()
 

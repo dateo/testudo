@@ -19,6 +19,7 @@ been copied from any of them.**
 | wireguard-tools | GPL-2.0 | reference only; Testudo does not call `wg` or `wg-quick` | no |
 | wireguard-go, wgctrl-go | MIT | `wgctrl` is an existing dependency | yes, with attribution |
 | GoSNMP (`gosnmp/gosnmp`) | BSD-2-Clause | dependency: SNMP v2c and v3 (USM) client of the infrastructure discovery (ADR 0018) | yes, with attribution |
+| libcap psx (`kernel.org/pub/linux/libs/security/libcap/psx`) | BSD-3-Clause (or GPL-2.0-only; used under BSD-3-Clause) | dependency: makes the engine's privilege drop a call on every thread, also in the cgo build | yes, with attribution |
 | Traefik | MIT | runtime dependency: separate daemon, started by the runner and configured through files ([ADR 0001](adr/0001-managed-traefik-vs-native-proxy.md)); tested with v3.3.4 | yes, with attribution; nothing reused |
 | hashicorp/raft, raft-boltdb | MPL-2.0 | Go dependency: consensus and its log store ([ADR 0002](adr/0002-raft-library.md)) | as a module |
 | etcd-io/raft | Apache-2.0 | evaluated alternative | as a module |
@@ -73,6 +74,7 @@ or copied, so their terms do not extend to Testudo's source.
 | `golang.org/x/sys` | v0.47.0 | BSD-3-Clause |
 | `golang.zx2c4.com/wireguard/wgctrl` | v0.0.0-20241231184526-a9ab2273dd10 | MIT |
 | `gopkg.in/yaml.v3` | v3.0.1 | MIT |
+| `kernel.org/pub/linux/libs/security/libcap/psx` | v1.2.78 | BSD-3-Clause or GPL-2.0-only |
 | `layeh.com/radius` | v0.0.0-20231213012653-1006025d24f8 | MPL-2.0 |
 | `modernc.org/sqlite` | v1.50.1 | BSD-3-Clause |
 

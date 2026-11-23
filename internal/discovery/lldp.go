@@ -27,6 +27,35 @@ import (
 // unaffected.
 type LLDPListener struct {
 	Inventory *Inventory
+	// Open, when set, opens the packet sockets (see OpenFunc).
+	Open OpenFunc
+}
+
+// OpenFunc opens an AF_PACKET socket bound to an interface for one
+// ethertype. The engine holds no CAP_NET_RAW: it gets the socket from the
+// privileged helper. Nil opens it in this process.
+type OpenFunc func(iface string, proto uint16) (int, error)
+
+// openPacket opens a packet socket for ethertype on ifi, through open when
+// it is set. The socket wakes from a read after timeout.
+func openPacket(open OpenFunc, ifi net.Interface, ethertype uint16, timeout unix.Timeval) (int, error) {
+	var fd int
+	var err error
+	if open != nil {
+		fd, err = open(ifi.Name, ethertype)
+	} else {
+		proto := ethertype<<8&0xff00 | ethertype>>8 // network byte order
+		if fd, err = unix.Socket(unix.AF_PACKET, unix.SOCK_RAW|unix.SOCK_CLOEXEC, int(proto)); err == nil {
+			if err = unix.Bind(fd, &unix.SockaddrLinklayer{Protocol: proto, Ifindex: ifi.Index}); err != nil {
+				unix.Close(fd)
+			}
+		}
+	}
+	if err != nil {
+		return -1, err
+	}
+	_ = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_RCVTIMEO, &timeout)
+	return fd, nil
 }
 
 // ethPLLDP is the IEEE-assigned ethertype for LLDP, in network byte order
@@ -68,24 +97,13 @@ func (l *LLDPListener) Run(ctx context.Context) error {
 // 0x88cc and dispatches every received frame to decodeLLDPDU. It returns
 // when ctx is done or when the socket errors fatally.
 func (l *LLDPListener) listenOn(ctx context.Context, ifi net.Interface) {
-	// htons(ethPLLDP) - the kernel expects network byte order on this arg.
-	proto := uint16((ethPLLDP&0xff)<<8) | uint16(ethPLLDP>>8)
-	fd, err := unix.Socket(unix.AF_PACKET, unix.SOCK_RAW|unix.SOCK_CLOEXEC, int(proto))
+	// Wake from Recvfrom every 2s so we can honour ctx cancellation.
+	fd, err := openPacket(l.Open, ifi, ethPLLDP, unix.Timeval{Sec: 2})
 	if err != nil {
-		// Most common reason: no CAP_NET_RAW. Soft-fail per interface.
+		// Most common reason: no CAP_NET_RAW and no helper. Soft-fail per interface.
 		return
 	}
 	defer unix.Close(fd)
-	sll := &unix.SockaddrLinklayer{
-		Protocol: proto,
-		Ifindex:  ifi.Index,
-	}
-	if err := unix.Bind(fd, sll); err != nil {
-		return
-	}
-	// Wake from Recvfrom every 2s so we can honour ctx cancellation.
-	tv := unix.Timeval{Sec: 2, Usec: 0}
-	_ = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_RCVTIMEO, &tv)
 
 	buf := make([]byte, 1600)
 	for {

@@ -6,14 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"os/exec"
 	"strings"
 	"sync"
 	"syscall"
-
-	"golang.org/x/sys/unix"
 
 	"github.com/noahzmr/testudo/internal/capture"
 	"github.com/noahzmr/testudo/internal/config"
@@ -189,14 +186,15 @@ func runHelper() error {
 
 // socketReq is the body of an OpOpenSocket request.
 type socketReq struct {
-	Type  string `json:"type"`  // "icmp" | "afpacket" | "nflog"
-	Iface string `json:"iface"` // for afpacket bind
+	Type  string `json:"type"`            // "icmp" | "afpacket" | "nflog"
+	Iface string `json:"iface"`           // for afpacket bind
+	Proto uint16 `json:"proto,omitempty"` // afpacket ethertype; 0 is every frame
 }
 
 // openPrivilegedSocket opens a capability-requiring socket and returns its fd
-// for SCM_RIGHTS transfer to the engine. This is the seam capture/probing can
-// adopt to run fully unprivileged; the mechanism is exercised end-to-end here
-// even though the live capture pipeline does not yet consume it.
+// for SCM_RIGHTS transfer to the engine, which holds no capabilities: flow
+// capture and LLDP/ARP discovery (AF_PACKET), probes (ICMP), the firewall's
+// log (NFLOG).
 func openPrivilegedSocket(body []byte) ([]byte, int, error) {
 	var req socketReq
 	if err := json.Unmarshal(body, &req); err != nil {
@@ -204,22 +202,14 @@ func openPrivilegedSocket(body []byte) ([]byte, int, error) {
 	}
 	switch req.Type {
 	case "icmp":
-		fd, err := unix.Socket(unix.AF_INET, unix.SOCK_RAW|unix.SOCK_CLOEXEC, unix.IPPROTO_ICMP)
-		if err != nil {
-			return nil, -1, fmt.Errorf("open icmp socket: %w", err)
-		}
-		return nil, fd, nil
+		fd, err := netops.OpenRawICMP()
+		return nil, fd, err
 	case "afpacket":
-		fd, err := unix.Socket(unix.AF_PACKET, unix.SOCK_RAW|unix.SOCK_CLOEXEC, int(htons(unix.ETH_P_ALL)))
-		if err != nil {
-			return nil, -1, fmt.Errorf("open af_packet socket: %w", err)
+		if req.Iface == "" {
+			return nil, -1, fmt.Errorf("helper: an af_packet socket needs an interface")
 		}
-		if req.Iface != "" {
-			if ifi, err := net.InterfaceByName(req.Iface); err == nil {
-				_ = unix.Bind(fd, &unix.SockaddrLinklayer{Protocol: htons(unix.ETH_P_ALL), Ifindex: ifi.Index})
-			}
-		}
-		return nil, fd, nil
+		fd, err := netops.OpenPacket(req.Iface, req.Proto)
+		return nil, fd, err
 	case "nflog":
 		// The firewall's log group, bound here; the engine only reads.
 		fd, err := nflog.Open(nflog.Group)
@@ -231,8 +221,6 @@ func openPrivilegedSocket(body []byte) ([]byte, int, error) {
 		return nil, -1, fmt.Errorf("helper: unknown socket type %q", req.Type)
 	}
 }
-
-func htons(v uint16) uint16 { return (v<<8)&0xff00 | v>>8 }
 
 // --- Capture process management (privileged side) ---------------------------
 //

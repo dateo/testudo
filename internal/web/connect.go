@@ -34,7 +34,7 @@ func (s *Server) handleDeviceScan(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "ip required", http.StatusBadRequest)
 		return
 	}
-	scanner := &discovery.Scanner{Inventory: s.Engine.Inventory()}
+	scanner := &discovery.Scanner{Inventory: s.Engine.Inventory(), Open: s.Engine.OpenPacket}
 	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
 	defer cancel()
 	res := scanner.ScanHost(ctx, b.IP)

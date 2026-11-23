@@ -73,18 +73,12 @@ func (s *Scanner) arpSweepAll(ctx context.Context, maxSubnetBits int) {
 // for up to 3 seconds. Sender and receiver share the same AF_PACKET
 // socket so we don't miss replies that race the last few requests.
 func (s *Scanner) arpSweepOne(ctx context.Context, ifi net.Interface, srcIP net.IP, sub *net.IPNet) {
-	// htons(0x0806). The kernel expects network byte order on this arg.
-	proto := uint16((ethPARP&0xff)<<8) | uint16(ethPARP>>8)
-	fd, err := unix.Socket(unix.AF_PACKET, unix.SOCK_RAW|unix.SOCK_CLOEXEC, int(proto))
+	proto := uint16((ethPARP&0xff)<<8) | uint16(ethPARP>>8) // network byte order, for sending
+	fd, err := openPacket(s.Open, ifi, ethPARP, unix.Timeval{Sec: 1})
 	if err != nil {
 		return
 	}
 	defer unix.Close(fd)
-	if err := unix.Bind(fd, &unix.SockaddrLinklayer{Protocol: proto, Ifindex: ifi.Index}); err != nil {
-		return
-	}
-	tv := unix.Timeval{Sec: 1, Usec: 0}
-	_ = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_RCVTIMEO, &tv)
 
 	// Reply reader. Lives until deadline; logs every (sender-IP, sender-MAC)
 	// it sees on this iface. Buffer is large enough for VLAN-tagged ARP.

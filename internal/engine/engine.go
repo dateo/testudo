@@ -172,6 +172,11 @@ func New(cfg config.Config, store *storage.Store, settings *config.SettingsStore
 		js = store
 	}
 	e.jobs = jobs.New(js, func() { bus.Publish(events.Event{Kind: events.KindJob, Time: time.Now(), Source: "jobs"}) })
+	// The engine holds no capabilities: which process holds a socket the
+	// privileged helper finds out (flows' process column).
+	if nw != nil {
+		e.procMatch.Owners = nw.SocketOwners
+	}
 	e.openLogs()
 	e.openConfig()
 	e.openCluster()
@@ -449,6 +454,7 @@ func (e *Engine) StartCapture(ifaces []string) error {
 		Ifaces: ifaces,
 		Flows:  e.flowAgg,
 		Ring:   e.ring,
+		Open:   func(iface string) (int, error) { return e.OpenPacket(iface, 0) },
 	}
 	e.captureWG.Add(1)
 	go func() {
@@ -985,6 +991,7 @@ func (e *Engine) flushFlows(ctx context.Context) {
 func (e *Engine) startDiscovery(ctx context.Context) {
 	scanner := &discovery.Scanner{
 		Inventory:     e.inventory,
+		Open:          e.OpenPacket,
 		Interval:      e.cfg.DiscoveryInterval,
 		Active:        e.cfg.DiscoveryActive,
 		MaxSubnetBits: e.cfg.DiscoveryMaxSubnetBits,
@@ -998,7 +1005,7 @@ func (e *Engine) startDiscovery(ctx context.Context) {
 		_ = scanner.Run(ctx, e.bus)
 	}()
 	if e.cfg.LLDPEnabled {
-		lldp := &discovery.LLDPListener{Inventory: e.inventory}
+		lldp := &discovery.LLDPListener{Inventory: e.inventory, Open: e.OpenPacket}
 		e.wg.Add(1)
 		go func() {
 			defer e.wg.Done()
@@ -1282,4 +1289,23 @@ func attrsJSON(a flows.Attrs) string {
 		return ""
 	}
 	return string(b)
+}
+
+// OpenPacket opens an AF_PACKET socket bound to iface for the ethertype
+// proto (0 is every frame). The engine holds no capabilities after the
+// privileged helper started: the helper opens it and hands it over.
+func (e *Engine) OpenPacket(iface string, proto uint16) (int, error) {
+	if e.netops == nil {
+		return netops.OpenPacket(iface, proto)
+	}
+	return e.netops.OpenPacketSocket(iface, proto)
+}
+
+// OpenRawICMP opens a raw IPv4 ICMP socket (traceroute), through the
+// privileged helper like OpenPacket.
+func (e *Engine) OpenRawICMP() (int, error) {
+	if e.netops == nil {
+		return netops.OpenRawICMP()
+	}
+	return e.netops.OpenICMP()
 }

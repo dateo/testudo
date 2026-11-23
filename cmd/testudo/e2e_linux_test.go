@@ -77,6 +77,25 @@ func TestPrivilegedPathEndToEnd(t *testing.T) {
 	if pw == "" {
 		t.Fatal("the daemon did not come up")
 	}
+	// Privilege separation: the engine handed its capabilities to the helper
+	// and holds none, on any of its threads (capabilities belong to a
+	// thread; the scan lab found 11 of 15 still privileged).
+	tasks, _ := filepath.Glob(fmt.Sprintf("/proc/%d/task/*/status", cmd.Process.Pid))
+	if len(tasks) < 2 {
+		t.Fatalf("threads of the daemon: %v", tasks)
+	}
+	for _, p := range tasks {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			continue // the thread ended
+		}
+		for _, line := range strings.Split(string(raw), "\n") {
+			k, v, _ := strings.Cut(line, ":")
+			if (k == "CapEff" || k == "CapPrm") && strings.Trim(strings.TrimSpace(v), "0") != "" {
+				t.Errorf("%s: %s %s: the engine kept capabilities", p, k, strings.TrimSpace(v))
+			}
+		}
+	}
 	// Monitoring: liveness and readiness without a login, metrics only with one.
 	get := func(c *http.Client, path string) (int, string) {
 		t.Helper()

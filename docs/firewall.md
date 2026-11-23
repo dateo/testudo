@@ -115,9 +115,18 @@ refused there.
 ## Privilege separation
 
 In the default mode the engine drops every capability after spawning the
-privileged helper. nf_tables, conntrack and WireGuard **reads** need
-CAP_NET_ADMIN just like writes, so all of them travel the helper's query
-seam (`netops.Writer` → `Backend.Query` → helper → JSON back). The privsep
+privileged helper, on every one of its threads (capabilities belong to a
+thread, and the Go runtime runs code on any of them: `privsep` makes each
+call on all threads through libcap's psx; the helper's seccomp filter uses
+TSYNC for the same reason). nf_tables, conntrack and WireGuard **reads**
+need CAP_NET_ADMIN just like writes, so all of them travel the helper's
+query seam (`netops.Writer` → `Backend.Query` → helper → JSON back), and
+so does the map of which process holds a socket (the flows' process; a
+process's descriptors are readable only with at least its capabilities).
+Sockets that need CAP_NET_RAW are opened by the helper and handed over
+(SCM_RIGHTS): AF_PACKET for flow capture, LLDP and ARP discovery, raw
+ICMP for traceroute, NFLOG for logged packets. The gateway and path
+monitors use the ping socket (see `docs/phase-3-routing.md`). The privsep
 transport chunks messages across 64 KiB datagrams (64 MiB cap), so a full
 rule dump or a conntrack table is fine. Without the helper
 (`--privsep=false`) the same reads run in-process and need the binary to

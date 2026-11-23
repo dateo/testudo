@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -36,6 +37,9 @@ type Request struct {
 	Bytes   int           // for throughput (target bytes to transfer)
 	Hops    int           // for traceroute (max hops)
 	Timeout time.Duration // per-attempt deadline; 0 = sensible default
+	// RawICMP, when set, opens the raw ICMP socket traceroute needs: the
+	// engine holds no CAP_NET_RAW and gets it from the privileged helper.
+	RawICMP func() (int, error)
 }
 
 // Result is the structured outcome of a probe. Latency is the operationally
@@ -332,17 +336,36 @@ func runTraceroute(ctx context.Context, r Request) *Result {
 		res.Err = "resolve: " + err.Error()
 		return res
 	}
-	conn, err := icmp.ListenPacket("ip4:icmp", "0.0.0.0")
-	if err != nil {
-		res.Err = "icmp listen (need CAP_NET_RAW): " + err.Error()
-		return res
+	var conn net.PacketConn
+	var pconn *ipv4.PacketConn
+	if r.RawICMP != nil {
+		fd, err := r.RawICMP()
+		if err != nil {
+			res.Err = "icmp socket: " + err.Error()
+			return res
+		}
+		f := os.NewFile(uintptr(fd), "icmp")
+		pc, err := net.FilePacketConn(f)
+		f.Close()
+		if err != nil {
+			res.Err = "icmp socket: " + err.Error()
+			return res
+		}
+		conn, pconn = pc, ipv4.NewPacketConn(pc)
+	} else {
+		c, err := icmp.ListenPacket("ip4:icmp", "0.0.0.0")
+		if err != nil {
+			res.Err = "icmp listen (need CAP_NET_RAW): " + err.Error()
+			return res
+		}
+		conn, pconn = c, c.IPv4PacketConn()
+		if pconn == nil {
+			c.Close()
+			res.Err = "icmp: IPv4PacketConn unavailable"
+			return res
+		}
 	}
 	defer conn.Close()
-	pconn := conn.IPv4PacketConn()
-	if pconn == nil {
-		res.Err = "icmp: IPv4PacketConn unavailable"
-		return res
-	}
 
 	perHop := 800 * time.Millisecond
 	if r.Timeout > 0 && r.Timeout < perHop {
