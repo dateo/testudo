@@ -178,9 +178,6 @@
 @media (max-width: 900px) { .topo-wrap { grid-template-columns: 1fr; } .topo-info { border-left: 0; border-top: 1px solid var(--border); padding-left: 0; } }
 
 /* ---- wizards ---- */
-.ctx-wizards { height: var(--ctl-h); padding: 0 var(--sp-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
-  background: transparent; color: var(--fg); font: 500 var(--fs-md) var(--font-ui); cursor: pointer; }
-.ctx-wizards:hover { background: var(--bg-hover); }
 .palette.wizard { padding: var(--sp-5); gap: var(--sp-4); max-height: 86vh; overflow-y: auto; }
 .palette.wizard header { display: flex; align-items: baseline; justify-content: space-between; }
 .palette.wizard h2 { margin: 0; font: 600 20px var(--font-cond); }

@@ -171,6 +171,14 @@ rules both ways, a key made in the browser); remote access VPN
 early drop on the uplinks); a new network segment. The server's plan
 checks every object before the summary.
 
+A wizard starts where its task starts: a button in the header of the
+pages of the kinds it makes (Port forward… on NAT and Firewall rules, New
+network segment… on Interfaces and VLANs, Publish a web service… and Load
+balancing… on Load balancing, the VPN wizards on their tunnels, Threat
+protection… on Dynamic lists and Threat prevention), and from the search
+(Ctrl K) as a "Guided" result. A role that cannot write the kind does
+not see it.
+
 ## Rules, drafted where they land
 
 A rule's form asks From and To first ("This firewall" as either end);

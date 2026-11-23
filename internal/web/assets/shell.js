@@ -80,8 +80,10 @@
         const name = `${b.textContent.trim()} · ${entry(b.closest('.cfg-bar').dataset.section)}`;
         return { kind: 'Page', name, button: b, text: name.toLowerCase() };
       });
+      // The wizards are actions: "Port forward", "New network segment".
+      const guided = (window.Wizards?.list || []).map(w => ({ kind: 'Guided', name: w.title, run: w.run, text: (w.title + ' ' + w.text).toLowerCase() }));
       return [...document.querySelectorAll('.tab[data-tab]')].map(b => ({
-        kind: 'Page', name: b.textContent.trim(), tab: b.dataset.tab, text: b.textContent.trim().toLowerCase() })).concat(tabs);
+        kind: 'Page', name: b.textContent.trim(), tab: b.dataset.tab, text: b.textContent.trim().toLowerCase() })).concat(tabs, guided);
     };
 
     let palette = null;
@@ -102,7 +104,8 @@
       let results = [], sel = 0;
       const open = item => {
         closePalette();
-        if (item.button) item.button.click(); // the tab sets the address
+        if (item.run) item.run();
+        else if (item.button) item.button.click(); // the tab sets the address
         else if (item.tab) document.querySelector(`.tab[data-tab="${item.tab}"]`)?.click();
         else location.hash = `#/${item.plural}/${item.id}`;
       };

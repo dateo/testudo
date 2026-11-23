@@ -498,6 +498,7 @@ async function ruleTable(form) {
   fill(main,
     el('header', {}, el('h2', { text: 'Filter rules' }), views,
       el('button', { type: 'button', text: 'Settings', title: 'The firewall defaults: default action, established and invalid, ICMP, management ports, timeouts, fast path, hardening', onclick: openDefaults }),
+      wizardButtons('filter_rule', writable),
       writable ? el('button', { type: 'button', class: 'primary', text: 'Create rule',
         // A rule made from here lands last of its direction; the table's
         // own buttons place one elsewhere.

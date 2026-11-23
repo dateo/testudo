@@ -23,17 +23,22 @@ function onEscape(fn) {
   return () => document.removeEventListener('keydown', h);
 }
 
-function wizardMenu() {
-  const close = () => { stop(); box.remove(); };
-  const stop = onEscape(() => close());
-  const box = el('div', { class: 'palette-backdrop', onclick: e => { if (e.target === box) close(); } },
-    el('div', { class: 'palette wizard', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Wizards' },
-      el('h2', { text: 'Wizards' }),
-      el('ul', { class: 'wizard-list' }, WIZARDS.map(w => el('li', {},
-        el('button', { type: 'button', onclick: () => { close(); w.run(); } }, el('strong', { text: w.title }), el('span', { class: 'dim', text: w.text })))))));
-  document.body.append(box);
-  box.querySelector('button')?.focus();
+// Each wizard starts where its task starts (docs/webui-concept-3.md §7):
+// on the pages of the kinds it makes, and from the search (Ctrl K).
+const WIZARD_AT = {
+  filter_rule: ['Internet access for a zone'], nat_rule: ['Port forward', 'Internet access for a zone'],
+  interface: ['New network segment'], vlan: ['New network segment'],
+  lb_service: ['Publish a web service', 'Load balancing'], wg_tunnel: ['Remote access VPN'], wg_peer: ['Remote access VPN'],
+  ipsec_tunnel: ['Site-to-site VPN'], intel_source: ['Threat protection'], ips_policy: ['Threat protection'], xdp_filter: ['Threat protection'],
+};
+// wizardButtons are the guided ways to make a kind, for its page's header;
+// none for a role that cannot write it.
+function wizardButtons(kind, writable = true) {
+  if (!writable) return [];
+  return (WIZARD_AT[kind] || []).map(t => WIZARDS.find(w => w.title === t)).filter(Boolean)
+    .map(w => el('button', { type: 'button', text: w.title + '…', title: w.text, onclick: () => w.run() }));
 }
+window.Wizards = { list: WIZARDS };
 
 // wizard runs steps over one state object; build(state, create) makes the
 // objects through create(plural, body), which returns the new ID.
@@ -391,4 +396,3 @@ async function threatProtection() {
   });
 }
 
-document.getElementById('ctx-wizards')?.addEventListener('click', wizardMenu);

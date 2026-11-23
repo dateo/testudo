@@ -843,7 +843,7 @@ async function listView(form) {
   const disc = form.kind === 'interface' ? discovered(form, r.data || [], rt.data?.node_id, id => { if (id) S.reopen = id; listView(form); })
     : form.kind === 'wg_tunnel' ? unmanagedTunnels(r.data || []) : null;
   fill(main,
-    el('header', {}, el('h2', { text: title }), fromTemplate),
+    el('header', {}, el('h2', { text: title }), fromTemplate, wizardButtons(form.kind, writable)),
     enforcedNote(enf?.kinds?.[form.kind]),
     openUp, caLink, intelBox, disc, layout);
   if (!r.ok) t.error(r.data?.message || `The ${lc(title)} could not be loaded (HTTP ${r.status}).`, () => listView(form), r.status);
