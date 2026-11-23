@@ -798,7 +798,7 @@ function dataTable(o) {
     if (n) {
       const rows = () => [...st.selected].map(k => st.byKey.get(k) || st.data.find(r => String(key(r)) === k)).filter(Boolean);
       bulkBar.replaceChildren(mk('span', { class: 'dt-count', text: `${n.toLocaleString()} selected` }),
-        (o.bulk || []).map(b => mk('button', { type: 'button', class: 'dt-tool' + (b.danger ? ' danger' : ''), onclick: () => b.run(rows()) }, b.label)),
+        ...(o.bulk || []).map(b => mk('button', { type: 'button', class: 'dt-tool' + (b.danger ? ' danger' : ''), onclick: () => b.run(rows()) }, b.label)),
         mk('span', { class: 'dt-spacer' }),
         mk('button', { type: 'button', class: 'dt-tool', onclick: () => { st.selected.clear(); selectionChanged(); if (o.live) recompute(true); } }, 'Clear selection'));
     }

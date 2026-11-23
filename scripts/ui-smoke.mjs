@@ -164,7 +164,8 @@ const stable = await page.evaluate(async () => {
   host.style.cssText = 'position:fixed;inset:80px 40px 40px 300px;z-index:500;background:var(--bg);padding:8px';
   document.body.append(host);
   const rows = n => Array.from({ length: 2000 }, (_, i) => ({ id: 'f' + i, addr: `10.0.${i >> 8}.${i & 255}`, bytes: (i * 7919 + n * 104729) % 1e9 }));
-  const t = dataTable({ id: 'smoke-live', live: true, bulk: [{ label: 'Nothing', run() {} }], sort: [{ id: 'bytes', desc: true }],
+  let ran = null;
+  const t = dataTable({ id: 'smoke-live', live: true, bulk: [{ label: 'Nothing', run(rows) { ran = rows.length; } }], sort: [{ id: 'bytes', desc: true }],
     columns: [{ key: 'addr', label: 'Address', type: 'address' }, { key: 'bytes', label: 'Bytes', type: 'bytes' }] });
   host.append(t.el);
   t.set(rows(0));
@@ -186,10 +187,13 @@ const stable = await page.evaluate(async () => {
   const after = { top: scroll.scrollTop, selected: getSelection().toString(), still: first.isConnected && first.classList.contains('dt-selected'),
     rendered: host.querySelectorAll('tbody tr[data-key]').length };
   getSelection().removeAllRanges();
+  // The bulk bar's action is a button that runs on the selected rows.
+  [...host.querySelectorAll('.dt-bulk button')].find(b => b.textContent === 'Nothing')?.click();
+  after.bulk = ran;
   host.remove();
-  return { ok: after.top === before.top && after.selected === text && text !== '' && after.still && after.rendered < 400, before, after, text };
+  return { ok: after.top === before.top && after.selected === text && text !== '' && after.still && after.rendered < 400 && ran === 1, before, after, text };
 });
-check(stable.ok, 'live table: 100 updates at 50/s keep scroll, selected text and the selected row' + (stable.ok ? '' : ' ' + JSON.stringify(stable)));
+check(stable.ok, 'live table: 100 updates at 50/s keep scroll, selected text and the selected row; the bulk action runs on it' + (stable.ok ? '' : ' ' + JSON.stringify(stable)));
 // A list too large for the browser asks the server for each filter and
 // sort, by the column's key, and says how many matched.
 const remote = await page.evaluate(async () => {
