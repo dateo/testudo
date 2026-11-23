@@ -14,12 +14,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -728,6 +730,17 @@ func (m *Manager) PutSecret(name string, value []byte, remove bool) error {
 	return m.propose(ctx, c)
 }
 
+// IndexHeader carries, on a forwarded request's answer, the leader's log
+// index when it answered: the member that passed the request on answers
+// only once it has applied that much itself. Whoever changed something on
+// a member that does not lead then reads the change there right after
+// (the console reloading its list, a script confirming the change).
+const IndexHeader = "X-Testudo-Index"
+
+// forwardWait bounds how long a member waits for a forwarded change to
+// reach it before it answers anyway.
+const forwardWait = 5 * time.Second
+
 // Forward passes a console API request on to the leader and writes the
 // leader's answer. identity travels with it; the leader trusts it because
 // only a member can reach the endpoint.
@@ -748,11 +761,48 @@ func (m *Manager) Forward(w http.ResponseWriter, r *http.Request, identity strin
 			pr.Out.Header.Set("X-Testudo-Identity", identity)
 			pr.Out.Header.Set("X-Testudo-Via", m.cfg.ID)
 		},
+		ModifyResponse: func(res *http.Response) error {
+			index, err := strconv.ParseUint(res.Header.Get(IndexHeader), 10, 64)
+			res.Header.Del(IndexHeader)
+			if node := m.Node(); err == nil && node != nil && !node.WaitApplied(index, forwardWait) {
+				log.Printf("cluster: a change made through the leader had not reached this member after %s", forwardWait)
+			}
+			return nil
+		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			http.Error(w, "the leader cannot be reached: "+err.Error(), http.StatusBadGateway)
 		},
 	}
 	proxy.ServeHTTP(w, r)
+}
+
+// indexWriter stamps the leader's log index on a forwarded answer as its
+// header goes out (IndexHeader).
+type indexWriter struct {
+	http.ResponseWriter
+	node *Node
+	done bool
+}
+
+func (w *indexWriter) WriteHeader(code int) {
+	if !w.done {
+		w.done = true
+		w.Header().Set(IndexHeader, strconv.FormatUint(w.node.LastIndex(), 10))
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *indexWriter) Write(b []byte) (int, error) {
+	if !w.done {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+func (w *indexWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
 }
 
 // ---- the member API -----------------------------------------------------
@@ -852,7 +902,8 @@ func (m *Manager) routes() http.Handler {
 		}
 	}))
 	mux.HandleFunc("/cluster/v1/forward/", member(func(w http.ResponseWriter, r *http.Request, _ string) {
-		if _, ok := m.leaderOnly(w); !ok {
+		node, ok := m.leaderOnly(w)
+		if !ok {
 			return
 		}
 		if m.cfg.Forwarded == nil {
@@ -863,7 +914,7 @@ func (m *Manager) routes() http.Handler {
 		r2 := r.Clone(r.Context())
 		r2.URL.Path = strings.TrimPrefix(r.URL.Path, "/cluster/v1/forward")
 		r2.Header.Del("X-Testudo-Identity")
-		m.cfg.Forwarded(w, r2, identity)
+		m.cfg.Forwarded(&indexWriter{ResponseWriter: w, node: node}, r2, identity)
 	}))
 	return mux
 }

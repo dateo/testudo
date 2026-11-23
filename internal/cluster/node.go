@@ -597,6 +597,22 @@ func (n *Node) Barrier(timeout time.Duration) error {
 	return translate(n.raft.Barrier(timeout).Error())
 }
 
+// LastIndex is the index of the newest entry in this member's log.
+func (n *Node) LastIndex() uint64 { return n.raft.LastIndex() }
+
+// WaitApplied returns once this member has applied the log up to index,
+// or after timeout; it reports whether it got there.
+func (n *Node) WaitApplied(index uint64, timeout time.Duration) bool {
+	for deadline := time.Now().Add(timeout); ; time.Sleep(5 * time.Millisecond) {
+		if n.raft.AppliedIndex() >= index {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+	}
+}
+
 // Stats describes the member for monitoring.
 type Stats struct {
 	ID          string        `json:"id"`

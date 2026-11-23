@@ -27,6 +27,8 @@ type box struct {
 	cfg   Config
 	// forwarded records what reached this node as the leader.
 	forwarded []string
+	// onForward, when set, runs as the leader serves a forwarded request.
+	onForward func()
 }
 
 func newBox(t *testing.T, id string, tune ...func(*Config)) *box {
@@ -53,6 +55,9 @@ func (b *box) up(t *testing.T) {
 	cfg.Store, cfg.Secrets = store, b.sec
 	cfg.Forwarded = func(w http.ResponseWriter, r *http.Request, identity string) {
 		b.forwarded = append(b.forwarded, r.Method+" "+r.URL.RequestURI()+" as "+identity)
+		if b.onForward != nil {
+			b.onForward()
+		}
 		fmt.Fprintf(w, "served by %s", b.id)
 	}
 	mgr, err := NewManager(cfg)
@@ -511,5 +516,43 @@ func TestPartnerTakesTheVoteOfADeadVoter(t *testing.T) {
 	time.Sleep(time.Second)
 	if isVoter(leaderOf(t, a, b, c, d), "c") {
 		t.Errorf("the returning voter took its vote back")
+	}
+}
+
+// A change made through a member that does not lead is there on that
+// member when the answer comes back: the lab's seed set a credential on
+// the follower, asked the same follower right after whether a change
+// waited for confirmation, was told no, and the change rolled back.
+func TestAForwardedChangeIsReadableOnTheMemberRightAfter(t *testing.T) {
+	a, b, c := trio(t)
+	l := leaderOf(t, a, b, c)
+	for _, follower := range []*box{a, b, c} {
+		if follower == l {
+			continue
+		}
+		for i := 0; i < 5; i++ {
+			name := fmt.Sprintf("rw-%s-%d", follower.id, i)
+			var want uint64
+			l.onForward = func() {
+				if err := l.mgr.PutSecret(name, []byte("v"), false); err != nil {
+					t.Error(err)
+				}
+				want = l.mgr.Node().LastIndex()
+			}
+			rec := httptest.NewRecorder()
+			follower.mgr.Forward(rec, httptest.NewRequest("PUT", "/api/v1/credentials/x/value", strings.NewReader("{}")), "{}")
+			if rec.Code != 200 {
+				t.Fatalf("forward: %d %s", rec.Code, rec.Body)
+			}
+			if rec.Header().Get(IndexHeader) != "" {
+				t.Error("the leader's index leaked into the member's answer")
+			}
+			if got := follower.mgr.Node().Stats().Applied; got < want {
+				t.Fatalf("%s answered at applied index %d, before the change at %d reached it", follower.id, got, want)
+			}
+			if v, _ := follower.sec.Get(name); string(v) != "v" {
+				t.Fatalf("%s answered before it had the secret %s", follower.id, name)
+			}
+		}
 	}
 }
