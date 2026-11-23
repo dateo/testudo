@@ -344,6 +344,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/logs", s.logsFind)
 	m.HandleFunc("GET /api/v1/logs/histogram", s.logsHistogram)
 	m.HandleFunc("GET /api/v1/logs/stats", s.logsStats)
+	m.HandleFunc("GET /api/v1/logs/top", s.logsTop)
 	m.HandleFunc("GET /api/v1/settings/effective", s.namingEffective)
 	m.HandleFunc("POST /api/v1/settings/effective/test", s.namingTest)
 	m.HandleFunc("GET /api/v1/jobs", s.jobsList)

@@ -694,3 +694,82 @@ func (s *Store) Prune(category string, maxAge time.Duration, maxBytes int64, now
 	}
 	return removed, nil
 }
+
+// Count is how often a value occurs.
+type Count struct {
+	Value string `json:"value"`
+	Count int    `json:"count"`
+}
+
+// topCols are the fields Top counts by.
+var topCols = map[string]string{"src": "src", "dst": "dst", "dport": "dport", "sport": "sport", "rule": "rule", "action": "action",
+	"proto": "proto", "source": "source", "severity": "sev", "in": "iin", "out": "iout"}
+
+// Top counts q's records by a field and answers the n most frequent
+// values.
+func (s *Store) Top(ctx context.Context, q Query, field string, n int) ([]Count, error) {
+	c := s.cats[q.Category]
+	if c == nil {
+		return nil, ErrCategory
+	}
+	col, ok := topCols[field]
+	if !ok {
+		return nil, fmt.Errorf("logstore: cannot count by %q", field)
+	}
+	if n <= 0 || n > 100 {
+		n = 10
+	}
+	if q.To.IsZero() {
+		q.To = time.Now()
+	}
+	if q.From.IsZero() {
+		q.From = q.To.Add(-24 * time.Hour)
+	}
+	w, args, err := where(query.Parse(q.Q))
+	if err != nil {
+		return nil, err
+	}
+	sum := map[string]int{}
+	for _, day := range c.daysBetween(q.From, q.To) {
+		db, err := c.db(day)
+		if err != nil {
+			return nil, err
+		}
+		// Per day more than n, so the merge across days is right for the
+		// values that matter.
+		rows, err := db.QueryContext(ctx, `SELECT CAST(`+col+` AS TEXT), count(*) FROM r WHERE ts BETWEEN ? AND ? AND `+w+
+			` AND `+col+` IS NOT NULL AND `+col+` != '' AND `+col+` != 0 GROUP BY 1 ORDER BY 2 DESC LIMIT ?`,
+			append(append([]any{q.From.UnixMilli(), q.To.UnixMilli()}, args...), n*5)...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var v string
+			var k int
+			if err := rows.Scan(&v, &k); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			sum[v] += k
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	out := make([]Count, 0, len(sum))
+	for v, k := range sum {
+		out = append(out, Count{Value: v, Count: k})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Count != out[j].Count {
+			return out[i].Count > out[j].Count
+		}
+		return out[i].Value < out[j].Value
+	})
+	if len(out) > n {
+		out = out[:n]
+	}
+	return out, nil
+}

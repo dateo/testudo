@@ -122,3 +122,20 @@ func (s *Server) logsStats(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, s.Logs.Stats())
 }
+
+// logsTop counts the records by ?field= (src, dst, dport, sport, rule,
+// action, proto, source, severity, in, out) and answers the ?n= (10)
+// most frequent values.
+func (s *Server) logsTop(w http.ResponseWriter, r *http.Request) {
+	q, ok := s.logQuery(w, r)
+	if !ok {
+		return
+	}
+	n, _ := strconv.Atoi(r.URL.Query().Get("n"))
+	top, err := s.Logs.Top(r.Context(), q, r.URL.Query().Get("field"), n)
+	if err != nil {
+		fail(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, top)
+}

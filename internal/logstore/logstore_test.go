@@ -211,3 +211,21 @@ func TestBenchmarkGate(t *testing.T) {
 		t.Fatalf("the gate is not met")
 	}
 }
+
+func TestTop(t *testing.T) {
+	s := open(t)
+	now := time.Now()
+	for i, src := range []string{"203.0.113.9", "203.0.113.9", "203.0.113.9", "198.51.100.1", "198.51.100.1", "192.0.2.5"} {
+		s.Add(Record{Time: now.Add(-time.Duration(i) * time.Minute), Category: "traffic", Action: "drop", Src: src, DPort: 22 + i%2})
+	}
+	s.Add(Record{Time: now, Category: "traffic", Action: "accept", Src: "10.0.0.1", DPort: 443})
+	s = settle(t, s)
+	top, err := s.Top(context.Background(), Query{Category: "traffic", Q: "action:drop", From: now.Add(-time.Hour), To: now.Add(time.Minute)}, "src", 2)
+	if err != nil || len(top) != 2 || top[0].Value != "203.0.113.9" || top[0].Count != 3 || top[1].Count != 2 {
+		t.Fatalf("%+v %v", top, err)
+	}
+	ports, _ := s.Top(context.Background(), Query{Category: "traffic", Q: "action:drop", From: now.Add(-time.Hour), To: now.Add(time.Minute)}, "dport", 5)
+	if len(ports) != 2 || ports[0].Value != "22" {
+		t.Fatalf("%+v", ports)
+	}
+}

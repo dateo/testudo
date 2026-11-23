@@ -33643,6 +33643,84 @@
         ]
       }
     },
+    "/api/v1/logs/top": {
+      "get": {
+        "operationId": "log_top",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "enum": [
+                "traffic",
+                "threat",
+                "alert",
+                "system",
+                "audit"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The table's terms: field:value, -field:value, a,b, networks, port ranges, free text",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A duration back from now, such as 24h",
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Counts"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "summary": "The most frequent values of ?field= (src, dst, dport, sport, rule, action, proto, source, severity, in, out) among the records, ?n= of them (10)",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/middlewares": {
       "get": {
         "operationId": "list_middleware",

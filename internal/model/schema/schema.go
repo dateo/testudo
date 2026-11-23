@@ -658,6 +658,8 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"200": resp("Records", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")}, map[string]any{"parameters": logParams})}
 	paths["/api/v1/logs/histogram"] = map[string]any{"get": op("log_histogram", "Counts of the records per ?step= (such as 10m), grouped ?by= action, proto, severity or source",
 		map[string]any{"200": resp("Buckets", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}), "400": rr("Invalid"), "403": rr("Forbidden")}, map[string]any{"parameters": logParams})}
+	paths["/api/v1/logs/top"] = map[string]any{"get": op("log_top", "The most frequent values of ?field= (src, dst, dport, sport, rule, action, proto, source, severity, in, out) among the records, ?n= of them (10)",
+		map[string]any{"200": resp("Counts", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}), "400": rr("Invalid"), "403": rr("Forbidden")}, map[string]any{"parameters": logParams})}
 	paths["/api/v1/logs/stats"] = map[string]any{"get": op("log_stats", "What each category of the log store holds on this node: days, bytes, records written, dropped and waiting", ok("Stats", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
 	paths["/api/v1/diagnose"] = map[string]any{"post": op("diagnose", "Follow one connection through this node: the kernel's route, zones, destination NAT, the deciding rule, source NAT, IPS inspection, intelligence on both ends, logged packets and tracked connections; changes nothing",
 		map[string]any{"200": resp("Report", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
