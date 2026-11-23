@@ -278,6 +278,28 @@ code, kbd, samp, pre { font-family: var(--font-mono); }
   padding: var(--sp-2) var(--sp-4) 6px;
 }
 .nav-group-label::after { content: ""; flex: 1; height: 1px; background: var(--border-soft); }
+/* A group's name folds it (nav.js); a folded group still shows the entry
+   that is open. */
+button.nav-group-label { width: 100%; background: transparent; border: 0; cursor: pointer; text-align: left; }
+button.nav-group-label:hover { color: var(--fg-dim); }
+button.nav-group-label:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+button.nav-group-label::before { content: ""; width: 0; height: 0; border: 4px solid transparent; border-top-color: currentColor;
+  border-bottom: 0; transition: transform 120ms var(--ease); }
+.nav-group.collapsed button.nav-group-label::before { transform: rotate(-90deg); }
+.nav-group.collapsed .tab:not(.active) { display: none; }
+/* Pinned and recent pages under the Dashboard. */
+.nav-shortcuts { display: grid; }
+.nav-short-label { font: 500 11px/1 var(--font-cond); color: var(--fg-faint); padding: var(--sp-2) var(--sp-4) 4px calc(var(--sp-4) + 26px); }
+.nav-short { background: transparent; border: 0; color: var(--fg-dim); font: 400 13px/1 var(--font-cond); height: 24px; text-align: left;
+  padding: 0 var(--sp-4) 0 calc(var(--sp-4) + 26px); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-short:hover { color: var(--fg); background: var(--bg-hover, var(--bg-sunken)); }
+.nav-short:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+/* Badges say something: a count where the number is the message, else a dot. */
+.nav-badge { margin-left: auto; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent-red);
+  color: #fff; font: 600 11px/16px var(--font-ui); text-align: center; }
+.nav-badge.nav-dot { min-width: 8px; width: 8px; height: 8px; padding: 0; border-radius: 50%; }
+.view-pin[aria-pressed="true"] { color: var(--accent); }
+.view-pin[aria-pressed="true"] svg { fill: currentColor; }
 
 /* Each nav item keeps class `.tab` + `data-tab` so app.js still drives it. */
 .tab {

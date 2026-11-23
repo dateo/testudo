@@ -96,6 +96,13 @@ took its place, with its query (`#/live/nat` and `#/live/connections` →
 `#/live/kroutes`, `#/live/wireguard` → `#/wg-tunnels`). The search
 (Ctrl K) finds every entry and every tab.
 
+The sidebar remembers, per user and on the server (`nav.js`): groups
+folded by their name (the open entry stays visible), up to five pinned
+pages (the pin beside the page title) and the last five visited under the
+Dashboard, and the tab each entry was left on, where it reopens. Badges
+only where they say something: Logs counts open CRITICAL alerts, Health
+has a dot while a subsystem has failed.
+
 ## The context bar
 
 ```text

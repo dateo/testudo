@@ -241,6 +241,18 @@ function liveRoute(pane) {
   if (!host.classList.contains('active')) window.showPane(pane);
   host.classList.remove('cfg-on');
   markBar(pane, 'live:' + pane);
+  visited(pane);
+}
+
+// visited tells the sidebar which entry is open and on which tab (nav.js
+// keeps it as the entry's last tab and among the recent pages). An open
+// object is not part of it: the entry reopens on the tab, not the object.
+function visited(pane) {
+  const { seg, query } = hashParts();
+  query.delete('open');
+  const q = query.toString();
+  const hash = (seg === 'live' ? `#/live/${pane}` : `#/${seg}`) + (q ? '?' + q : '');
+  document.dispatchEvent(new CustomEvent('testudo:visit', { detail: { entry: sectionOf(pane), hash } }));
 }
 
 // mount moves the shared editor into a section and hides its live view.
@@ -281,6 +293,7 @@ async function route(ev) {
   S.editing = null;
   const pane = paneOf(seg);
   if (!pane || !mount(pane, seg)) return;
+  visited(pane);
   if (seg === 'changesets') { S.form = null; return changeSetsView(); }
   if (seg === 'history') { S.form = null; return historyView(); }
   if (seg === 'audit') { S.form = null; return auditView(); }
@@ -2271,6 +2284,10 @@ async function main() {
   for (const tab of document.querySelectorAll('.tab[data-tab]')) {
     tab.addEventListener('click', () => {
       const pane = tab.dataset.tab, seg = OPENS_ON[pane];
+      // An entry reopens on the tab it was left on.
+      const at = hashParts(), here = at.seg === 'live' ? at.id : paneOf(at.seg);
+      const last = window.Nav?.last(pane);
+      if (last && sectionOf(here || '') !== pane) { if (location.hash === last) route(); else location.hash = last; return; }
       if (!seg) return showLive(pane);
       const cur = hashParts().seg;
       if (cur && cur !== 'live' && paneOf(cur) === pane) return route();
