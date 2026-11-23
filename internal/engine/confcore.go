@@ -129,19 +129,6 @@ func (e *Engine) openConfig() {
 		log.Printf("config: model store unavailable: %v", c.err)
 		return
 	}
-	// A model written before interfaces were referenced by id names them
-	// by device; that becomes references to interface objects, once. A
-	// cluster member that does not lead leaves it to the leader.
-	if n, err := c.store.TypeInterfaceNames(context.Background()); err != nil {
-		log.Printf("config: interface names stay as they are for now: %v", err)
-	} else if n > 0 {
-		log.Printf("config: %d objects now reference interfaces by id", n)
-	}
-	if n, err := c.store.MigrateAddressAliases(context.Background()); err != nil {
-		log.Printf("config: aliases of addresses and ports stay aliases for now: %v", err)
-	} else if n > 0 {
-		log.Printf("config: %d aliases of addresses and ports are hosts and services now", n)
-	}
 	// The packet filter is the first subsystem the model drives: through
 	// the nftables stage where nft can be run with privileges, through the
 	// bridge into the netlink path otherwise.
@@ -170,12 +157,6 @@ func (e *Engine) openConfig() {
 			return local.Delete(name)
 		}
 		return local.Put(name, value)
-	}
-	// Keys that sources kept inline become credentials, once (ADR 0007).
-	if n, err := c.store.MoveSecrets(context.Background(), func(id string, v []byte) error { return c.secrets.Put(credName(id), v) }); err != nil {
-		log.Printf("config: source keys stay in their sources for now: %v", err)
-	} else if n > 0 {
-		log.Printf("config: the keys of %d sources are credentials now", n)
 	}
 	// The devices come first: everything after them uses their addresses.
 	c.ifaces = &ifstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "interfaces"), RunDir: ifRunDir}
@@ -838,5 +819,33 @@ func (e *Engine) refreshRuntime(st *confstore.State, why string) {
 		if err := e.conf.ips.Refresh(context.Background()); err != nil {
 			log.Printf("config: application rules after %s: %v", why, err)
 		}
+	}
+}
+
+// migrateModel brings what an older build wrote, or an imported snapshot
+// brought, into the model's current form. Each step finds nothing to do
+// once it has run. Outside a cluster it runs at start; in a cluster only
+// the leader runs it (clusterLoop), so the records go through the
+// cluster's log to every member.
+func (e *Engine) migrateModel(ctx context.Context) {
+	c := &e.conf
+	// Interfaces named by device become references to interface objects
+	// (ADR 0008).
+	if n, err := c.store.TypeInterfaceNames(ctx); err != nil {
+		log.Printf("config: interface names stay as they are for now: %v", err)
+	} else if n > 0 {
+		log.Printf("config: %d objects now reference interfaces by id", n)
+	}
+	// Aliases of addresses and ports become hosts and services (ADR 0009).
+	if n, err := c.store.MigrateAddressAliases(ctx); err != nil {
+		log.Printf("config: aliases of addresses and ports stay aliases for now: %v", err)
+	} else if n > 0 {
+		log.Printf("config: %d aliases of addresses and ports are hosts and services now", n)
+	}
+	// Keys that sources kept inline become credentials (ADR 0007).
+	if n, err := c.store.MoveSecrets(ctx, func(id string, v []byte) error { return c.secrets.Put(credName(id), v) }); err != nil {
+		log.Printf("config: source keys stay in their sources for now: %v", err)
+	} else if n > 0 {
+		log.Printf("config: the keys of %d sources are credentials now", n)
 	}
 }

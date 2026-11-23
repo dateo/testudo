@@ -485,6 +485,51 @@ func TestClusterEndToEnd(t *testing.T) {
 	l.login()
 	eventually("the old leader caught up", 60*time.Second, func() bool { return count(l, "hosts") == 1 })
 
+	// 3b. A snapshot of an older build, with a directory's password inline,
+	//     is imported on a member that does not lead. The leader moves the
+	//     password into a credential through the cluster's log, and a
+	//     member that restarts afterwards commits nothing of its own: no
+	//     member halts on a record it never got, and all agree.
+	lead3 := leader(nodes...)
+	var other *clusterNode
+	for _, n := range nodes {
+		if n != lead3 {
+			other = n
+			break
+		}
+	}
+	_, data, _ = other.call("GET", "/api/v1/export", nil)
+	var snap map[string]any
+	if err := json.Unmarshal(data, &snap); err != nil {
+		t.Fatalf("export: %v %.300s", err, data)
+	}
+	snap["objects"].(map[string]any)["ldap_directory"] = []any{map[string]any{"id": "5f0c8a52-6a2e-4f0e-9a64-3e1f1b0c2d11",
+		"name": "old-ad", "scope": "global", "enabled": false, "url": "ldaps://dc.example.test", "bind_dn": "CN=svc,DC=example,DC=test",
+		"bind_password": "inline-secret", "user_base": "DC=example,DC=test"}}
+	write(other, "POST", "/import", snap)
+	moved := func(n *clusterNode) bool {
+		_, d, _ := n.call("GET", "/api/v1/ldap-directories", nil)
+		return strings.Contains(string(d), `"credential":"`)
+	}
+	eventually("the leader moved the inline password into a credential", 30*time.Second, func() bool { return moved(lead3) })
+	agreed := func() bool {
+		var idx []any
+		for _, n := range nodes {
+			st := n.status()
+			stats, _ := st["stats"].(map[string]any)
+			if stats == nil || stats["halted"] != nil {
+				return false
+			}
+			idx = append(idx, st["model_index"])
+		}
+		return idx[0] != nil && idx[0] == idx[1] && idx[1] == idx[2]
+	}
+	eventually("every member has the move", 30*time.Second, agreed)
+	other.stop(syscall.SIGINT)
+	other.start()
+	other.login()
+	eventually("a restarted member goes on with the others (no halt, the same model)", 60*time.Second, func() bool { return moved(other) && agreed() })
+
 	// 4. Partition 2:1. The minority keeps forwarding with what it has and
 	//    turns read-only; the majority goes on.
 	lead := leader(nodes...)

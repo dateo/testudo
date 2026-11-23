@@ -58,6 +58,14 @@ that is changed in the model now. Interfaces of the model that carry
 addresses are now applied: check that they match what the device should
 have before upgrading.
 
+Within the model, older forms move to the current ones by themselves:
+interfaces named by their device become references to interface
+objects, aliases of addresses and ports become hosts and services,
+secrets kept inline (a directory's bind password, a source's key)
+become credentials. A single node does that when it starts; in a
+cluster the leader does it, through the cluster's log, also after an
+import of an older snapshot.
+
 The console is at `https://<host>:8443` with a self-signed certificate
 until you configure one (Settings → Certificates: Let's Encrypt or the
 local authority).

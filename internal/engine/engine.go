@@ -175,6 +175,12 @@ func New(cfg config.Config, store *storage.Store, settings *config.SettingsStore
 	e.openLogs()
 	e.openConfig()
 	e.openCluster()
+	// A cluster member leaves the model's migrations to the leader
+	// (clusterLoop): committed here, before the member is wired to the
+	// cluster, they would be records the others never get.
+	if e.conf.store != nil && (e.cluster.mgr == nil || !e.cluster.mgr.Member()) {
+		e.migrateModel(context.Background())
+	}
 	return e
 }
 

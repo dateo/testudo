@@ -221,6 +221,7 @@ func (e *Engine) clusterLoop(ctx context.Context) {
 	tick := time.NewTicker(2 * time.Second)
 	defer tick.Stop()
 	lastDrift := time.Now()
+	migrated := int64(-1) // the model index the leader last migrated at
 	for {
 		select {
 		case <-ctx.Done():
@@ -236,6 +237,15 @@ func (e *Engine) clusterLoop(ctx context.Context) {
 		e.conf.apply.Sync(ctx)
 		if node.IsLeader() && len(identity.MissingBuiltinRoles(e.conf.store.Current())) > 0 {
 			e.seedRoles(ctx)
+		}
+		// The leader migrates what an older build or an imported snapshot
+		// left in an old form, through the cluster's log; again after each
+		// change, since an import can bring old forms back.
+		if !node.IsLeader() {
+			migrated = -1
+		} else if idx := e.conf.store.Current().Index(); idx != migrated {
+			e.migrateModel(ctx)
+			migrated = e.conf.store.Current().Index()
 		}
 		if time.Since(lastDrift) > 30*time.Second {
 			lastDrift = time.Now()
