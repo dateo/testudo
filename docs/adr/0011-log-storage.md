@@ -81,3 +81,22 @@ same API.
 * Daemon output moves from files to pipes; their log files stop growing.
 * `journalctl` is a read-only shell-out in the runner, outside the
   packet path.
+
+## Benchmark (2026-11-23)
+
+`TESTUDO_LOGBENCH=1 GOMAXPROCS=2 taskset -c 0,1 go test ./internal/logstore -run BenchmarkGate`
+on two cores of a laptop (the appliance class has two; memory was not
+limited): 1,000,000 traffic records over one day were written at 38,367
+records/s with nothing dropped; `action:drop dst:10.1.0.0/16` over 24 h
+with a limit of 200 took 2 ms, its histogram by action in 10-minute
+steps 71 ms; the files took 322 MB (about 320 bytes a record with
+indexes and FTS5). The gate holds; A stands and B is not needed.
+
+## As built
+
+* `internal/logstore`: categories traffic, threat, alert, system,
+  audit; `<storage>/logs/<category>/<YYYY-MM-DD>.db`, WAL, the newest three
+  days of each kept open. Addresses are also kept as 32 hex digits of
+  their 16-byte form, so a network is a range of an index (IPv4 and IPv6
+  alike). FTS5 is contentless over message, rule and source. The cursor
+  is day, time and row.
