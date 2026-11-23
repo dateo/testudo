@@ -162,6 +162,10 @@ type Server struct {
 	DHCPLeases func(ctx context.Context) (any, error)
 	// Jobs runs the node's long tasks; nil lists none.
 	Jobs *jobs.Runner
+	// Naming is the node's own name resolution and time in effect, and
+	// NamingTest resolves a name and reads the clock (ADR 0015).
+	Naming     func() any
+	NamingTest func(r *http.Request, name string) any
 	// Diagnose follows one connection through this node; nil disables it.
 	Diagnose func(context.Context, diagnose.Query) (diagnose.Report, error)
 	// Intel is the node's view of its intelligence records; nil disables
@@ -328,6 +332,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
 	m.HandleFunc("GET /api/v1/enforcement", s.enforcement)
 	m.HandleFunc("POST /api/v1/diagnose", s.diagnoseConn)
+	m.HandleFunc("GET /api/v1/settings/effective", s.namingEffective)
+	m.HandleFunc("POST /api/v1/settings/effective/test", s.namingTest)
 	m.HandleFunc("GET /api/v1/jobs", s.jobsList)
 	m.HandleFunc("GET /api/v1/jobs/{id}", s.jobGet)
 	m.HandleFunc("DELETE /api/v1/jobs/{id}", s.jobCancel)

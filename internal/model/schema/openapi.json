@@ -42396,6 +42396,71 @@
         }
       ]
     },
+    "/api/v1/settings/effective": {
+      "get": {
+        "operationId": "settings_effective",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "summary": "The DNS servers, search domains, time sources, time zone and DHCP defaults in effect on this node, each with where it comes from",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/settings/effective/test": {
+      "post": {
+        "operationId": "settings_effective_test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Test"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "summary": "Resolve a name through this node's resolver and read its clock's offset against the first time source",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/sites": {
       "get": {
         "operationId": "list_site",

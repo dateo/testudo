@@ -630,6 +630,11 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/events"] = map[string]any{"get": op("events", "Server-sent events: 'change' per committed record, 'apply' per apply outcome",
 		map[string]any{"200": map[string]any{"description": "Event stream", "content": map[string]any{"text/event-stream": map[string]any{"schema": map[string]any{"type": "string"}}}}})}
 	paths["/api/v1/enforcement"] = map[string]any{"get": op("enforcement", "Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node", ok("Enforcement", map[string]any{"type": "object"}))}
+	paths["/api/v1/settings/effective"] = map[string]any{"get": op("settings_effective", "The DNS servers, search domains, time sources, time zone and DHCP defaults in effect on this node, each with where it comes from",
+		map[string]any{"200": resp("Effective", map[string]any{"type": "object"}), "403": rr("Forbidden")})}
+	paths["/api/v1/settings/effective/test"] = map[string]any{"post": op("settings_effective_test", "Resolve a name through this node's resolver and read its clock's offset against the first time source",
+		map[string]any{"200": resp("Test", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
+		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "properties": map[string]any{"name": map[string]any{"type": "string"}}})})}
 	paths["/api/v1/diagnose"] = map[string]any{"post": op("diagnose", "Follow one connection through this node: the kernel's route, zones, destination NAT, the deciding rule, source NAT, IPS inspection, intelligence on both ends, logged packets and tracked connections; changes nothing",
 		map[string]any{"200": resp("Report", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
 		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "required": []any{"src", "dst"}, "properties": map[string]any{

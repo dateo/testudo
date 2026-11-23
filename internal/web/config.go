@@ -40,6 +40,8 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Enforcement:       func(kind model.Kind, ids []string) any { return s.Engine.Enforcement(kind, ids) },
 		Jobs:              s.Engine.Jobs(),
 		Diagnose:          s.Engine.Diagnose,
+		Naming:            func() any { return s.Engine.EffectiveNaming() },
+		NamingTest:        func(r *http.Request, name string) any { return s.Engine.TestNaming(r.Context(), name) },
 		Keys:              s.Engine,
 		Certs:             s.Engine,
 		Secrets:           s.Engine,
