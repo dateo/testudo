@@ -12578,11 +12578,11 @@
             "x-rule": "scope"
           },
           "target": {
-            "description": "An address or a network of at most a /16 (IPv6 a /112)",
+            "description": "An address or a network of at most a /16 (IPv6 a /112); an interface such as eth0; or zone:lan for the networks of a zone's interfaces",
             "minLength": 1,
             "title": "Target",
             "type": "string",
-            "x-rule": "cidr_or_ip"
+            "x-rule": "scantarget"
           },
           "updated_at": {
             "format": "date-time",

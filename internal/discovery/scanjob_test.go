@@ -37,6 +37,10 @@ func TestScanArgs(t *testing.T) {
 	if a, _ := ScanArgs("ping", "", "2001:db8::1"); !strings.Contains(strings.Join(a, " "), "-6") {
 		t.Errorf("IPv6 without -6: %v", a)
 	}
+	// The networks of an interface or a zone go as targets of their own.
+	if a, _ := ScanArgs("ping", "", "192.168.1.0/24 192.168.2.0/24"); a[len(a)-2] != "192.168.1.0/24" || a[len(a)-1] != "192.168.2.0/24" {
+		t.Errorf("two networks: %q", a)
+	}
 }
 
 func TestProgressLine(t *testing.T) {

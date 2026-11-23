@@ -95,7 +95,8 @@ func ScanArgs(profile, ports, target string) ([]string, error) {
 	if strings.Contains(target, ":") {
 		args = append(args, "-6")
 	}
-	return append(args, target), nil
+	// Several networks (of an interface or a zone) go as several targets.
+	return append(args, strings.Fields(target)...), nil
 }
 
 // Progress is how far a scan is, as nmap says.

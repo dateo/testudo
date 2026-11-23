@@ -218,6 +218,7 @@ func TestCustomRules(t *testing.T) {
 		"dnsupstream":      {[]string{"9.9.9.9", "9.9.9.9@853#dns.quad9.net", "2620:fe::fe#dns.quad9.net", "10.0.0.53@5353"}, []string{"", "dns.quad9.net", "9.9.9.9@0", "9.9.9.9#", "9.9.9.9@x"}},
 		"hostorip":         {[]string{"ntp.example.org", "192.0.2.1", "2001:db8::1"}, []string{"", "*.example.org", "a..b"}},
 		"ntpserver":        {[]string{"ntp.example.org", "192.0.2.1", "nts:time.cloudflare.com"}, []string{"", "nts:", "nts:*.example.org", "tls:time.example"}},
+		"scantarget":       {[]string{"192.168.1.0/24", "10.0.0.7", "2001:db8::/112", "eth0", "br-lan.10", "zone:lan"}, []string{"", "zone:", "zone:no space", "a very long interface name", "10.0.0.0/33"}},
 		"tzname":           {[]string{"Europe/Berlin", "UTC", "America/Argentina/Buenos_Aires"}, []string{"", "Local", "Mars/Olympus", "../etc/passwd", "/etc/localtime"}},
 		"hostaddr":         {[]string{"10.0.0.10", "10.0.0.0/24", "10.0.0.10-10.0.0.20", "2001:db8::1", "2001:db8::/64"}, []string{"", "nas.example", "10.0.0.20-10.0.0.10", "10.0.0.300"}},
 	}

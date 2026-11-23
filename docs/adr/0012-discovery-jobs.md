@@ -90,8 +90,12 @@ long task after:
   reason when the scanner has none; the privileged runner is not used
   yet), ports (`-p` with a checked list). Progress from `--stats-every
   2s`; a stop kills nmap's process group.
-* Targets: an address or a network up to /16 (IPv6 /112). Interfaces and
-  zones as targets are not offered yet.
+* Targets: an address or a network up to /16 (IPv6 /112); an interface
+  by its device name, scanned as its IPv4 networks on the node (its IPv6
+  networks are a /64, too large to sweep); `zone:<name>`, the IPv4
+  networks of the zone's interfaces on the node. At most a /16 in all; a
+  schedule resolves its target at each run, and the scan records the
+  networks it covered.
 * The routes are `/api/v1/scans` and `/api/v1/scan-profiles`, not
   `/api/v1/discovery/...`: `/api/v1/discovery/scans/{id}` has the shape of
   the generic `/api/v1/{plural}/{id}/used-by`, which Go's router refuses

@@ -60,6 +60,7 @@ var CustomRules = map[string]struct {
 	"ifname":           {"kernel interface name, at most 15 characters", ifNameRe.String(), ifNameRe.MatchString},
 	"scope":            {"global, site:<uuid> or node:<uuid>", `^(global|(site|node):[0-9a-f-]{36})$`, validScope},
 	"cidr_or_ip":       {"IP address or network in CIDR form", "", validCIDROrIP},
+	"scantarget":       {"address, network, interface name, or zone: and a zone's name", "", validScanTarget},
 	"portrange":        {"port or port range, 1-65535", `^[0-9]{1,5}(-[0-9]{1,5})?$`, validPortRange},
 	"duration":         {"duration such as 30s, 5m or 1h", `^([0-9]+(\.[0-9]+)?(ms|s|m|h))+$`, validDuration},
 	"ratelimit":        {"rate such as 10/second", rateRe.String(), rateRe.MatchString},
@@ -291,3 +292,13 @@ var hostnameRe = regexp.MustCompile(`^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9]
 // ValidHostname reports whether s is a host name in RFC 1123 form, with an
 // optional trailing dot.
 func ValidHostname(s string) bool { return len(s) <= 253 && hostnameRe.MatchString(s) }
+
+// validScanTarget is what a scan takes: an address or a network, an
+// interface (its networks on the node) or zone:<name> (the networks of
+// its interfaces there).
+func validScanTarget(s string) bool {
+	if z, ok := strings.CutPrefix(s, "zone:"); ok {
+		return objNameRe.MatchString(z)
+	}
+	return validCIDROrIP(s) || ifNameRe.MatchString(s)
+}

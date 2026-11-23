@@ -16438,10 +16438,10 @@
           "label": "Target",
           "type": "string",
           "order": 10,
-          "help": "An address or a network of at most a /16 (IPv6 a /112)",
+          "help": "An address or a network of at most a /16 (IPv6 a /112); an interface such as eth0; or zone:lan for the networks of a zone's interfaces",
           "required": true,
           "rules": [
-            "cidr_or_ip"
+            "scantarget"
           ]
         },
         {

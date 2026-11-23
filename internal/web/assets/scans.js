@@ -27,8 +27,8 @@
       const target = mk('input');
       target.name = 'target';
       target.required = true;
-      target.placeholder = '192.168.1.0/24';
-      target.setAttribute('aria-label', 'Address or network');
+      target.placeholder = '192.168.1.0/24, eth0 or zone:lan';
+      target.setAttribute('aria-label', 'Address, network, interface or zone');
       target.autocomplete = 'off';
       target.spellcheck = false;
       const prof = mk('select');
@@ -46,7 +46,7 @@
       const go = mk('button', 'primary', 'Scan');
       go.type = 'submit';
       const label = (text, ctl) => { const l = mk('label', 'scan-field'); l.append(mk('span', '', text), ctl); return l; };
-      form.append(label('Address or network', target), label('Profile', prof), ports, go);
+      form.append(label('Address, network, interface or zone', target), label('Profile', prof), ports, go);
       form.onsubmit = ev => {
         ev.preventDefault();
         Feedback.busy(go, async () => {

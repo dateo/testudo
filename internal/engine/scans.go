@@ -58,7 +58,7 @@ func (e *Engine) StartScan(ctx context.Context, actor string, req ScanRequest) (
 	if e.store == nil {
 		return storage.Scan{}, errors.New("this node keeps no scans")
 	}
-	target, err := discovery.ScanTarget(req.Target)
+	target, err := e.scanTarget(req.Target)
 	if err != nil {
 		return storage.Scan{}, err
 	}
