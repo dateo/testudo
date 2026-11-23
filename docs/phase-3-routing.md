@@ -83,8 +83,10 @@ Rollback is the same reload with the previous configuration.
   check names any that are missing.
 * The runner must be allowed to talk to FRR: root, or membership in the
   `frrvty` group plus write access to `/etc/frr`.
-* For gateway monitoring: `net.ipv4.ping_group_range` must include the
-  daemon's group (the Debian default does).
+* Gateway and path monitoring ping with the unprivileged ICMP socket
+  where `net.ipv4.ping_group_range` allows it (the Debian default), and
+  with a raw socket otherwise, which the service's CAP_NET_RAW allows
+  (Ubuntu 24.04 ships `1 0`, which allows no group).
 
 ## Tests
 

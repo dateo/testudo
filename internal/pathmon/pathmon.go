@@ -13,8 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/net/icmp"
-	"golang.org/x/net/ipv4"
+	"github.com/noahzmr/testudo/internal/icmpecho"
 )
 
 // Target is one tunnel to measure: its device and the peer's address on it.
@@ -297,36 +296,11 @@ func (m *Monitor) Status() []Stats {
 	return out
 }
 
-// Ping measures one ICMP echo round trip to an IPv4 address, with the
-// unprivileged ICMP socket.
+// Ping measures one ICMP echo round trip to an IPv4 address
+// (internal/icmpecho).
 func Ping(ctx context.Context, addr string) (time.Duration, error) {
-	ip := net.ParseIP(addr).To4()
-	if ip == nil {
+	if ip := net.ParseIP(addr); ip == nil || ip.To4() == nil {
 		return 0, &net.ParseError{Type: "IPv4 address", Text: addr}
 	}
-	conn, err := icmp.ListenPacket("udp4", "0.0.0.0")
-	if err != nil {
-		return 0, err
-	}
-	defer conn.Close()
-	msg, _ := (&icmp.Message{Type: ipv4.ICMPTypeEcho, Body: &icmp.Echo{ID: 1, Seq: 1, Data: []byte("testudo-path")}}).Marshal(nil)
-	deadline := time.Now().Add(time.Second)
-	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
-		deadline = d
-	}
-	_ = conn.SetDeadline(deadline)
-	start := time.Now()
-	if _, err := conn.WriteTo(msg, &net.UDPAddr{IP: ip}); err != nil {
-		return 0, err
-	}
-	buf := make([]byte, 1500)
-	for {
-		n, _, err := conn.ReadFrom(buf)
-		if err != nil {
-			return 0, err
-		}
-		if reply, err := icmp.ParseMessage(1, buf[:n]); err == nil && reply.Type == ipv4.ICMPTypeEchoReply {
-			return time.Since(start), nil
-		}
-	}
+	return icmpecho.Echo(ctx, addr, []byte("testudo-path"))
 }

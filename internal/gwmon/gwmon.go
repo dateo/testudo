@@ -6,15 +6,13 @@ package gwmon
 
 import (
 	"context"
+	"errors"
 	"net"
-	"os"
 	"sync"
+	"syscall"
 	"time"
 
-	"golang.org/x/net/icmp"
-	"golang.org/x/net/ipv4"
-	"golang.org/x/net/ipv6"
-
+	"github.com/noahzmr/testudo/internal/icmpecho"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -137,46 +135,18 @@ func (m *Monitor) Check(ctx context.Context, gateways []*model.Gateway, now time
 	return changed
 }
 
-// Ping sends one ICMP echo request and waits up to a second for the reply.
-// It uses the unprivileged ICMP socket, which needs the process's group to
-// be inside net.ipv4.ping_group_range; when that is not allowed it returns
-// an error rather than a verdict.
+// Ping sends one ICMP echo request and waits up to a second for the reply
+// (internal/icmpecho: the ping socket, or a raw one where the system does
+// not allow that). An error says the probe could not be made at all,
+// rather than a verdict.
 func Ping(ctx context.Context, addr string) (bool, error) {
-	ip := net.ParseIP(addr)
-	if ip == nil {
-		return false, &net.ParseError{Type: "IP address", Text: addr}
+	_, err := icmpecho.Echo(ctx, addr, []byte("testudo-gw"))
+	if err == nil {
+		return true, nil
 	}
-	network, listen, proto := "udp4", "0.0.0.0", 1
-	var typ icmp.Type = ipv4.ICMPTypeEcho
-	if ip.To4() == nil {
-		network, listen, proto, typ = "udp6", "::", 58, ipv6.ICMPTypeEchoRequest
-	}
-	conn, err := icmp.ListenPacket(network, listen)
-	if err != nil {
+	var perr *net.ParseError
+	if errors.As(err, &perr) || errors.Is(err, syscall.EACCES) || errors.Is(err, syscall.EPERM) {
 		return false, err
 	}
-	defer conn.Close()
-	msg, err := (&icmp.Message{Type: typ, Body: &icmp.Echo{ID: os.Getpid() & 0xffff, Seq: 1, Data: []byte("testudo-gw")}}).Marshal(nil)
-	if err != nil {
-		return false, err
-	}
-	deadline := time.Now().Add(time.Second)
-	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
-		deadline = d
-	}
-	_ = conn.SetDeadline(deadline)
-	if _, err := conn.WriteTo(msg, &net.UDPAddr{IP: ip}); err != nil {
-		return false, nil // unreachable right now: that is a failed probe
-	}
-	buf := make([]byte, 1500)
-	for {
-		n, _, err := conn.ReadFrom(buf)
-		if err != nil {
-			return false, nil // timeout
-		}
-		if reply, err := icmp.ParseMessage(proto, buf[:n]); err == nil &&
-			(reply.Type == ipv4.ICMPTypeEchoReply || reply.Type == ipv6.ICMPTypeEchoReply) {
-			return true, nil
-		}
-	}
+	return false, nil // no reply: a failed probe
 }
