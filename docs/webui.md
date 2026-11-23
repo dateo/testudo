@@ -77,7 +77,7 @@ the kernel's raw view is under System → Diagnostics.
 | | DNS | Overview (the resolver and the interfaces it answers on), `dns_resolver` (Resolver), `dns_record` (Records) |
 | | NTP | Overview (chrony and the interfaces it serves), `ntp_service` (Service) |
 | | Load balancing | `lb_service`, `lb_router`, `lb_backend_pool`, `middleware` |
-| Inventory | Devices | Overview (how many devices are hosts of the model, devices by vendor, interface and kind), devices found (Managed as: the host of each, Make a host… on a row or a selection), users on the network; Scans (a scan by profile of an address, a network, an interface or a zone, the scans of 30 days, a result with new, changed and gone hosts against the scan before or any other, and the model's host of each address); Schedules (`scan_schedule`: a scan that runs on its own every few hours, and warns when a host changed) |
+| Inventory | Devices | Overview (how many devices are hosts of the model, devices by vendor, interface and kind), devices found (Managed as: the host of each, Make a host… on a row or a selection), users on the network; Scans (a scan by profile of an address, a network, an interface or a zone, the scans of 30 days, a result with new, changed and gone hosts against the scan before or any other, and the model's host of each address); Schedules (`scan_schedule`: a scan that runs on its own every few hours, and warns when a host changed); Infrastructure (ADR 0018: the map of the switches and firewalls polled over SNMP with the links LLDP and CDP report and, on request, the hosts on their ports; the devices, each a sheet with its port table: state, speed, native, untagged and tagged VLANs, neighbour, MACs and hosts; the changes between polls; Poll now), `snmp_profile` (SNMP profiles), `infra_discovery` (Infrastructure discovery) |
 | | Topology | the map |
 | Users & authentication | Users & groups | `user`, `group` |
 | | Authentication sources | `oidc_provider`, `saml_provider`, `ldap_directory`, `radius_server`, `tacacs_server` |
@@ -309,6 +309,12 @@ state of its own):
 | `routing.nogateway` | first | No gateway yet | A gateway is a next hop that routes point to; it can be watched so a route fails over. |  |
 | `routing.nofrr` | off | The routing daemon does not run here | BGP and OSPF run in FRR; it starts when a neighbour or an area is set up. |  |
 | `routing.nobgp` | first | No BGP session | A BGP neighbour exchanges routes with this node. |  |
+| `infra.none` | first | No infrastructure discovery yet | Name the switches and firewalls to ask, and an SNMP profile to ask them with: Devices, Infrastructure discovery. |  |
+| `infra.notyet` | running | Not polled yet | The first poll runs within a minute of the discovery being enabled, or now with Poll now. |  |
+| `infra.devices` | first | No devices yet | Devices appear here once a poll has found them. |  |
+| `infra.changes` | running | Nothing changed | No port, VLAN, neighbour or MAC changed between polls in the last 7 days. |  |
+| `infra.ports` | running | No ports reported | The device reported no interface table. |  |
+| `infra.unpolled` | off | Not polled | Only its neighbours name this device: it is outside the networks a poll may go to, or it did not answer any profile. |  |
 | `interfaces.clean` | running | No errors or drops | No interface counted a receive or send error or a dropped packet since it came up. |  |
 | `charts.none` | running | Nothing to show yet | Values appear as they are counted. |  |
 | `activity.none` | running | Nothing running | Scans, imports and other long tasks show here while they run, and for a day after. |  |

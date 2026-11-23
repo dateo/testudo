@@ -1,0 +1,245 @@
+// Devices → Infrastructure (ADR 0018): what the switches and firewalls
+// report over SNMP. The map (devices, the links LLDP and CDP report with
+// both ports, hosts on their switch ports on request), the devices, and
+// what changed between polls. A device opens as a sheet with its port
+// table: state, speed, native, untagged and tagged VLANs, the neighbour and
+// the hosts on each port.
+(function () {
+  'use strict';
+  const pane = document.querySelector('.pane[data-pane="infrastructure"]');
+  if (!pane) return;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); const b = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, data: b }; };
+  const load = () => new Promise((resolve, reject) => {
+    if (window.cytoscape) return resolve();
+    const meta = document.querySelector('meta[name="lazy-script"][data-lib="cytoscape"]');
+    const s = document.createElement('script');
+    s.src = meta.content;
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.append(s);
+  });
+  const color = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const vlans = l => (l || []).join(', ');
+  let built = false, cy = null, devTable = null, chTable = null, map = null, showHosts = false;
+  let head, status, graph, devs, changes, poll;
+
+  function build() {
+    built = true;
+    const card = mk('section', 'card');
+    head = mk('div', 'card-head');
+    head.append(mk('h2', '', 'Infrastructure'), mk('span', 'muted', 'what the switches and firewalls report over SNMP'));
+    poll = mk('button', 'primary', 'Poll now');
+    poll.type = 'button';
+    poll.onclick = () => Feedback.busy(poll, async () => {
+      const r = await fetch('/api/v1/infra-poll', { method: 'POST', credentials: 'same-origin' });
+      const b = await r.json().catch(() => ({}));
+      if (!r.ok) return Feedback.error('The poll did not start: ' + (b.message || 'HTTP ' + r.status));
+      Feedback.ok('Polling; it shows under Activity while it runs.');
+      refresh();
+    });
+    const hosts = mk('label', 'infra-toggle');
+    const box = mk('input');
+    box.type = 'checkbox';
+    box.onchange = () => { showHosts = box.checked; draw(); };
+    hosts.append(box, ' Hosts on their ports');
+    const fit = mk('button', '', 'Fit');
+    fit.type = 'button';
+    fit.onclick = () => cy?.fit(undefined, 30);
+    head.append(hosts, fit, poll);
+    status = mk('p', 'dim');
+    graph = mk('div', 'infra-graph');
+    graph.setAttribute('role', 'img');
+    graph.setAttribute('aria-label', 'Infrastructure map');
+    card.append(head, status, graph);
+    devs = mk('section', 'card');
+    const dh = mk('div', 'card-head');
+    dh.append(mk('h2', '', 'Devices'), mk('span', 'muted', 'the newest poll of each'));
+    devs.append(dh);
+    changes = mk('section', 'card');
+    const ch = mk('div', 'card-head');
+    ch.append(mk('h2', '', 'Changes'), mk('span', 'muted', 'between polls, the last 7 days'));
+    changes.append(ch);
+    pane.append(card, devs, changes);
+  }
+
+  async function refresh() {
+    const r = await get('/api/v1/infra');
+    if (!r.ok) {
+      status.replaceChildren(Empty.failed('The map could not be read: ' + (r.data.message || 'HTTP ' + r.status), refresh));
+      return;
+    }
+    const m = r.data.map || {};
+    map = { devices: m.devices || [], links: m.links || [], hosts: m.hosts || [] };
+    const polled = map.devices.filter(d => d.polled);
+    const newest = polled.map(d => d.polled_at).sort().pop();
+    status.textContent = r.data.running ? 'A poll runs; the map follows when it ends.'
+      : polled.length ? `${polled.length} ${polled.length === 1 ? 'device' : 'devices'} polled, ${map.devices.length - polled.length} only named by neighbours · ${map.links.length} ${map.links.length === 1 ? 'link' : 'links'} · ${map.hosts.length} hosts · polled ${TQ.ago(newest)}`
+        : '';
+    if (!polled.length) {
+      const cfg = await get('/api/v1/infra-discoveries');
+      graph.hidden = true;
+      status.replaceChildren(Empty.node(cfg.ok && (cfg.data || []).some(d => d.enabled) ? 'infra.notyet' : 'infra.none'));
+    } else {
+      graph.hidden = false;
+      await draw();
+    }
+    devices();
+    await recent();
+  }
+
+  async function draw() {
+    if (!map || graph.hidden) return;
+    try { await load(); } catch { graph.replaceChildren(Empty.failed('The map library could not be loaded.')); return; }
+    const els = [];
+    for (const d of map.devices) {
+      const kind = (d.caps || []).includes('router') ? 'router' : (d.caps || []).includes('bridge') ? 'switch' : d.polled ? 'device' : 'other';
+      els.push({ data: { id: 'd:' + d.id, label: d.name || d.id, polled: d.polled ? 1 : 0, kind, dev: d.id } });
+    }
+    for (const l of map.links) {
+      els.push({ data: { id: 'l:' + l.a + l.a_port + l.b + l.b_port, source: 'd:' + l.a, target: 'd:' + l.b,
+        label: `${l.a_port || '?'} – ${l.b_port || '?'}`, both: l.both ? 1 : 0 } });
+    }
+    if (showHosts) {
+      for (const h of map.hosts) {
+        els.push({ data: { id: 'h:' + h.mac, label: h.ip || h.mac, host: 1 } });
+        els.push({ data: { id: 'hl:' + h.mac, source: 'd:' + h.device, target: 'h:' + h.mac, label: h.port + (h.vlan ? ' · ' + h.vlan : ''), hostlink: 1 } });
+      }
+    }
+    const fg = color('--fg') || '#222', dim = color('--dim') || '#888', accent = color('--accent') || '#2a6';
+    if (cy) cy.destroy();
+    cy = window.cytoscape({ container: graph, elements: els, wheelSensitivity: 0.2, minZoom: 0.2, maxZoom: 1.6,
+      layout: { name: 'cose', animate: false, padding: 30, nodeRepulsion: 9000, idealEdgeLength: 120 },
+      style: [
+        { selector: 'node', style: { label: 'data(label)', color: fg, 'font-size': 11, 'text-valign': 'bottom', 'text-margin-y': 4,
+          'background-color': accent, width: 26, height: 26, shape: 'round-rectangle' } },
+        { selector: 'node[kind = "router"]', style: { shape: 'ellipse' } },
+        { selector: 'node[polled = 0]', style: { 'background-opacity': 0.15, 'border-width': 1, 'border-style': 'dashed', 'border-color': dim } },
+        { selector: 'node[host = 1]', style: { width: 10, height: 10, shape: 'ellipse', 'background-color': dim, 'font-size': 9 } },
+        { selector: 'edge', style: { label: 'data(label)', 'font-size': 9, color: dim, width: 2, 'line-color': dim, 'curve-style': 'bezier',
+          'text-background-color': color('--bg') || '#fff', 'text-background-opacity': 0.8, 'text-background-padding': 2 } },
+        { selector: 'edge[both = 0]', style: { 'line-style': 'dashed' } },
+        { selector: 'edge[hostlink = 1]', style: { width: 1, 'font-size': 8 } },
+      ] });
+    cy.on('tap', 'node', ev => { const id = ev.target.data('dev'); if (id) openDevice(id); });
+    // Not closer than the nodes' own size: two devices filled the canvas.
+    if (cy.zoom() > 1.2) { cy.zoom(1.2); cy.center(); }
+  }
+
+  function devices() {
+    const rows = map.devices.map(d => ({ ...d, ports_text: d.ports ? `${d.ports_up}/${d.ports}` : '' }));
+    if (!devTable) {
+      devTable = dataTable({ id: 'infra-devices', rowKey: d => d.id, sort: [{ id: 'name', desc: false }], facets: ['model'],
+        empty: { key: 'infra.devices' },
+        href: d => '#/live/infrastructure?open=' + encodeURIComponent(d.id),
+        onOpen: d => openDevice(d.id),
+        columns: [
+          { key: 'name', label: 'Name' },
+          { key: 'address', label: 'Address', type: 'address', copy: true },
+          { key: 'polled', label: 'Polled', text: d => d.polled ? 'yes' : 'named by a neighbour' },
+          { key: 'model', label: 'Model' },
+          { key: 'ports_text', label: 'Ports up' },
+          { key: 'descr', label: 'System' },
+          { key: 'polled_at', label: 'Last poll', type: 'time' },
+        ] });
+      devs.append(devTable.el);
+    }
+    devTable.set(rows);
+  }
+
+  async function recent() {
+    const r = await get('/api/v1/infra-changes?days=7');
+    if (!chTable) {
+      chTable = dataTable({ id: 'infra-changes', rowKey: c => c.time + c.device + c.detail, sort: [{ id: 'time', desc: true }], facets: ['kind', 'severity', 'name'],
+        empty: { key: 'infra.changes' },
+        columns: [
+          { key: 'time', label: 'When', type: 'time' },
+          { key: 'name', label: 'Device' },
+          { key: 'kind', label: 'What' },
+          { key: 'detail', label: 'Change' },
+          { key: 'severity', label: 'Severity' },
+        ] });
+      changes.append(chTable.el);
+    }
+    chTable.set(r.ok ? r.data || [] : []);
+  }
+
+  // The device sheet: identity, then the port table with VLANs, the
+  // neighbour and the hosts of each port, then neighbours, VLANs and ARP.
+  async function openDevice(id) {
+    const r = await get('/api/v1/infra-devices/' + encodeURIComponent(id));
+    const node = map?.devices.find(d => d.id === id);
+    const title = node?.name || id;
+    const sh = Sheet.open({ label: title });
+    sh.head.append(el('h2', { text: title }));
+    if (!r.ok) {
+      sh.body.append(r.status === 404 ? Empty.node('infra.unpolled') : Empty.failed('The device could not be read: ' + (r.data.message || 'HTTP ' + r.status)));
+      return;
+    }
+    const d = r.data;
+    const kv = (k, v) => v ? el('tr', {}, el('th', { text: k }), el('td', { text: v })) : null;
+    sh.body.append(el('table', { class: 'cfg-table kv' }, el('tbody', {},
+      kv('Address', d.address), kv('System', d.system?.descr), kv('Object id', d.system?.object_id), kv('Location', d.system?.location),
+      kv('Contact', d.system?.contact), kv('Up for', d.system?.uptime), kv('Chassis id', d.chassis_id),
+      kv('Model', [d.chassis?.vendor, d.chassis?.model].filter(Boolean).join(' ')), kv('Serial', d.chassis?.serial),
+      kv('Firmware', d.chassis?.firmware || d.chassis?.software), kv('Polled', `${TQ.absolute(d.polled_at)} with ${d.profile} in ${d.took || '?'}`),
+      kv('Not reported', (d.missing || []).join(', ')))));
+    const nbOf = {}, hostsOf = {};
+    for (const n of d.neighbors || []) (nbOf[n.if_index] ||= []).push(`${n.sys_name || n.chassis_id} ${n.port_id || ''}`.trim());
+    for (const h of (map?.hosts || []).filter(h => h.device === id)) (hostsOf[h.port] ||= []).push(h.ip || h.mac);
+    const macs = {};
+    for (const e of d.fdb || []) if (e.status !== 'self') macs[e.if_index] = (macs[e.if_index] || 0) + 1;
+    const ports = (d.ports || []).filter(p => p.type !== 24).map(p => ({ ...p, state: `${p.admin || '?'}/${p.oper || '?'}`,
+      neighbour: (nbOf[p.if_index] || []).join('; '), hosts: (hostsOf[p.name] || []).join(', '), macs: macs[p.if_index] || 0 }));
+    const pt = dataTable({ id: 'infra-ports', rowKey: p => p.if_index, sort: [{ id: 'if_index', desc: false }], facets: ['oper'],
+      empty: { key: 'infra.ports' },
+      columns: [
+        { key: 'name', label: 'Port' },
+        { key: 'alias', label: 'Description' },
+        { key: 'state', label: 'Admin/oper' },
+        { key: 'speed_mbps', label: 'Mb/s', type: 'number' },
+        { key: 'pvid', label: 'Native VLAN', type: 'number' },
+        { key: 'untagged', label: 'Untagged', text: p => vlans(p.untagged) },
+        { key: 'tagged', label: 'Tagged', text: p => vlans(p.tagged) },
+        { key: 'neighbour', label: 'Neighbour' },
+        { key: 'macs', label: 'MACs', type: 'number' },
+        { key: 'hosts', label: 'Hosts' },
+        { key: 'mac', label: 'Hardware', mono: true },
+        { key: 'if_index', label: 'ifIndex', type: 'number' },
+      ] });
+    pt.set(ports);
+    sh.body.append(el('h3', { text: 'Ports' }), pt.el);
+    if ((d.neighbors || []).length) {
+      sh.body.append(el('h3', { text: 'Neighbours' }), el('table', { class: 'cfg-table' }, el('tbody', {},
+        ...d.neighbors.map(n => el('tr', {}, el('td', { text: n.local_port || '' }), el('td', { text: n.protocol }),
+          el('td', { text: n.sys_name || n.chassis_id }), el('td', { text: n.port_id || n.port_descr || '' }),
+          el('td', { class: 'mono', text: (n.management || []).join(', ') }))))));
+    }
+    if ((d.vlans || []).length) {
+      sh.body.append(el('h3', { text: 'VLANs' }), el('p', { text: d.vlans.map(v => v.name ? `${v.id} ${v.name}` : String(v.id)).join(' · ') }));
+    }
+    if ((d.arp || []).length) {
+      sh.body.append(el('h3', { text: `ARP and neighbour table (${d.arp.length})` }), el('p', { class: 'mono dim',
+        text: d.arp.slice(0, 300).map(a => `${a.ip} ${a.mac}`).join(' · ') }));
+    }
+  }
+
+  // #/live/infrastructure?open=<device id> opens that device.
+  const fromHash = () => {
+    if (!location.hash.startsWith('#/live/infrastructure')) return;
+    const id = new URLSearchParams(location.hash.split('?')[1] || '').get('open');
+    if (id && built) openDevice(id);
+  };
+  window.addEventListener('hashchange', fromHash);
+  document.addEventListener('testudo:pane', async e => {
+    if (e.detail !== 'infrastructure') return;
+    if (!built) build();
+    await refresh();
+    fromHash();
+  });
+  // A poll that ends redraws the map while it shows.
+  document.addEventListener('testudo:snapshot', e => {
+    const rev = e.detail?.jobs?.rev;
+    if (built && pane.classList.contains('active') && rev !== pane.dataset.rev) { pane.dataset.rev = rev; refresh(); }
+  });
+})();

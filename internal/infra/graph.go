@@ -57,7 +57,7 @@ func norm(s string) string {
 
 // Build makes the map from the newest record of every polled device.
 func Build(devices []Device) Map {
-	var m Map
+	m := Map{Devices: []Node{}, Links: []Link{}, Hosts: []Host{}}
 	byID := map[string]*Device{}
 	ids := map[string]string{} // chassis id, name, address, MAC -> device id
 	for i := range devices {

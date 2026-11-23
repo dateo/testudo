@@ -155,6 +155,14 @@ func TestBuildTheMap(t *testing.T) {
 }
 
 // A neighbour nobody polled is still a device of the map, not asked.
+// An empty map is empty lists, not nulls, for the console.
+func TestAnEmptyMap(t *testing.T) {
+	m := Build(nil)
+	if m.Devices == nil || m.Links == nil || m.Hosts == nil {
+		t.Errorf("%+v", m)
+	}
+}
+
 func TestAnUnpolledNeighbour(t *testing.T) {
 	d := tdo1()
 	m := Build([]Device{d})

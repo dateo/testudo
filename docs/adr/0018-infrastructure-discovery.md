@@ -81,8 +81,10 @@ request (`POST /api/v1/infra/poll`). Polling is parallel (8 devices at a
 time) and gentle: max-repetitions 25, 2 s timeout, 1 retry.
 
 **API.** `GET /api/v1/infra` (devices with their links, for the map),
-`GET /api/v1/infra/devices/{id}` (one device: ports, VLANs, neighbours,
-MACs and hosts), `GET /api/v1/infra/changes`, `POST /api/v1/infra/poll`.
+`GET /api/v1/infra-devices/{id}` (one device: ports, VLANs, neighbours,
+MACs and hosts), `GET /api/v1/infra-changes`, `POST /api/v1/infra-poll`
+(not `/infra/devices/{id}`: that shape collides with the generic
+`/api/v1/{plural}/{id}/used-by` in Go's router, as for the scans).
 Read needs `discovery:read`, a poll `discovery:write`.
 
 **Console.** Devices → Infrastructure: the map (switches and firewalls,
