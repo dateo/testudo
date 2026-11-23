@@ -142,8 +142,12 @@ func TestVPNEndToEnd(t *testing.T) {
 		if status != 201 {
 			t.Fatalf("POST %s: %d %v", path, status, out)
 		}
-		if status, out := call(s, "POST", "/api/v1/apply/confirm", nil); status != 204 {
-			t.Fatalf("confirm after %s: %d %v", path, status, out)
+		// A change that alters nothing running applied directly (ADR
+		// 0017); one that waits is confirmed.
+		if _, st := call(s, "GET", "/api/v1/apply", nil); st["pending"] != nil {
+			if status, out := call(s, "POST", "/api/v1/apply/confirm", nil); status != 204 {
+				t.Fatalf("confirm after %s: %d %v", path, status, out)
+			}
 		}
 		return out
 	}
