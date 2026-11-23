@@ -13,6 +13,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/noahzmr/testudo/internal/events"
 	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/storage"
@@ -135,6 +136,7 @@ func (e *Engine) StartScan(ctx context.Context, actor string, req ScanRequest) (
 				return jobs.Result{}, err
 			}
 			res, _ := e.ScanResult(bg, run.ID)
+			e.driftAlerts(res)
 			sum := fmt.Sprintf("%d %s up", len(hosts), plural(len(hosts), "host", "hosts"))
 			if res.Previous != "" {
 				sum += fmt.Sprintf(" · %d new · %d gone", res.New, len(res.Gone))
@@ -318,4 +320,58 @@ func (e *Engine) ScansSeeing(ctx context.Context, ip string) ([]ScanSighting, er
 		out[i] = ScanSighting{Scan: scans[i], Seen: hosts[i]}
 	}
 	return out, err
+}
+
+// driftAlerts raises a warning when a scan finds a host of the model
+// changed (docs/webui-concept-4.md §2.4): a port open that was closed in
+// the scan before, or the host's hardware address answering at an address
+// the host does not have.
+func (e *Engine) driftAlerts(res ScanResultView) {
+	if e.bus == nil {
+		return
+	}
+	raise := func(msg string) {
+		e.bus.Publish(events.Event{Kind: events.KindAnomaly, Time: time.Now(), Source: "discovery",
+			Payload: events.AnomalyPayload{Severity: "WARN", Message: msg}})
+	}
+	var prev map[string]storage.ScanHost
+	if res.Previous != "" {
+		if ph, err := e.store.ScanHosts(context.Background(), res.Previous); err == nil {
+			prev = map[string]storage.ScanHost{}
+			for _, h := range ph {
+				prev[h.IP] = h
+			}
+		}
+	}
+	var hosts []*model.Host
+	if e.conf.store != nil {
+		for _, o := range e.conf.store.Current().List(model.KindHost) {
+			hosts = append(hosts, o.(*model.Host))
+		}
+	}
+	for _, h := range res.Hosts {
+		if h.Host != nil && prev != nil {
+			if p, ok := prev[h.IP]; ok {
+				var opened []string
+				for _, port := range h.Ports {
+					if !slices.Contains(p.Ports, port) {
+						opened = append(opened, fmt.Sprint(port))
+					}
+				}
+				if len(opened) > 0 {
+					raise(fmt.Sprintf("host %s (%s) has %s open now, closed in the scan before", h.HostName, h.IP,
+						plural(len(opened), "port "+strings.Join(opened, ", "), "ports "+strings.Join(opened, ", "))))
+				}
+			}
+		}
+		if h.MAC == "" {
+			continue
+		}
+		for _, m := range hosts {
+			if m.MAC == "" || !strings.EqualFold(m.MAC, h.MAC) || slices.Contains(m.Addresses, h.IP) {
+				continue
+			}
+			raise(fmt.Sprintf("host %s's hardware address %s answers at %s, which is not one of its addresses", m.Name, h.MAC, h.IP))
+		}
+	}
 }

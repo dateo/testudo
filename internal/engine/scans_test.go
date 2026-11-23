@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/noahzmr/testudo/internal/events"
 	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/storage"
@@ -112,5 +113,49 @@ func TestScanLimitsAndStop(t *testing.T) {
 	}
 	if _, err := e.StartScan(ctx, "dave", ScanRequest{Target: "10.0.0.0/8"}); err == nil {
 		t.Fatal("a /8 passed")
+	}
+}
+
+// A host that opened a port since the scan before, or whose hardware
+// address answers elsewhere, raises a warning.
+func TestDriftAlerts(t *testing.T) {
+	e := credEngine(t)
+	defer e.conf.store.Close()
+	st, err := storage.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	e.store = st
+	e.bus = events.NewBus(16)
+	sub := e.bus.SubscribeKinds(events.KindAnomaly)
+	defer sub.Close()
+	ctx := context.Background()
+	web := &model.Host{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000b2", Name: "web"}, Addresses: []string{"10.1.0.20"}, MAC: "52:54:00:00:00:01"}
+	if _, err := e.conf.store.Create(ctx, "test", web); err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now().Add(-time.Hour)
+	_ = st.SaveScan(ctx, storage.Scan{ID: "a", Started: t0, Target: "10.1.0.0/24", Profile: "quick", State: "done"})
+	_ = st.SaveScanHosts(ctx, "a", []storage.ScanHost{{IP: "10.1.0.20", Ports: []uint16{443}}})
+	_ = st.SaveScan(ctx, storage.Scan{ID: "b", Started: t0.Add(time.Minute), Target: "10.1.0.0/24", Profile: "quick", State: "done"})
+	_ = st.SaveScanHosts(ctx, "b", []storage.ScanHost{{IP: "10.1.0.20", Ports: []uint16{443, 8443}}, {IP: "10.1.0.77", MAC: "52:54:00:00:00:01"}})
+	res, err := e.ScanResult(ctx, "b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.driftAlerts(res)
+	var got []string
+	for len(got) < 2 {
+		select {
+		case ev := <-sub.C():
+			got = append(got, ev.Payload.(events.AnomalyPayload).Message)
+		case <-time.After(time.Second):
+			t.Fatalf("alerts: %q", got)
+		}
+	}
+	if got[0] != "host web (10.1.0.20) has port 8443 open now, closed in the scan before" ||
+		got[1] != "host web's hardware address 52:54:00:00:00:01 answers at 10.1.0.77, which is not one of its addresses" {
+		t.Fatalf("%q", got)
 	}
 }
