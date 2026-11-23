@@ -498,3 +498,9 @@ button.fb-done { box-shadow: inset 0 -2px 0 var(--accent); }
 .naming-form { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
 .naming-form input { height: var(--ctl-h); min-width: 18em; }
 .naming-test p { margin: var(--sp-2) 0 0; }
+
+/* Devices → Scans (scans.js). */
+.scan-form { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; margin: var(--sp-2) 0; }
+.scan-field { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--fg-dim); }
+.scan-form input, .scan-form select { height: var(--ctl-h); min-width: 12em; }
+.scan-form input[hidden] { display: none; }

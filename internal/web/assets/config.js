@@ -152,7 +152,7 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
 const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
@@ -161,6 +161,7 @@ const LIVE_VIEWS = {
   flows: { before: [['traffic', 'Overview'], ['flows', 'Flows'], ['talkers', 'Top talkers']] },
   sessions: { before: [['sessions-overview', 'Overview'], ['sessions', 'Sessions']] },
   firewall: { before: [['firewall-overview', 'Overview']] },
+  devices: { before: [['devices', 'Devices'], ['scans', 'Scans']] },
   logs: { before: [['logs', 'Logs'], ['alerts', 'Alerts']] },
   routes: { after: [['kroutes', 'Kernel table'], ['neighbours', 'Neighbours']] },
   ifaces: { after: [['wifi', 'Wireless']] },

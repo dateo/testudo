@@ -77,7 +77,7 @@ the kernel's raw view is under System → Diagnostics.
 | | DNS | Overview (the resolver and the interfaces it answers on), `dns_resolver` (Resolver), `dns_record` (Records) |
 | | NTP | Overview (chrony and the interfaces it serves), `ntp_service` (Service) |
 | | Load balancing | `lb_service`, `lb_router`, `lb_backend_pool`, `middleware` |
-| Inventory | Devices | devices found, users on the network |
+| Inventory | Devices | devices found, users on the network; Scans (a scan by profile, the scans of 30 days, a result with new, changed and gone hosts and the model's host of each address) |
 | | Topology | the map |
 | Users & authentication | Users & groups | `user`, `group` |
 | | Authentication sources | `oidc_provider`, `saml_provider`, `ldap_directory`, `radius_server`, `tacacs_server` |
@@ -278,6 +278,9 @@ state of its own):
 | `quality.probes` | running | Waiting for the first probe | Results come in every few seconds. |  |
 | `quality.dns` | running | Waiting for the first query | DNS timings come in every few seconds. |  |
 | `inventory.devices` | first | No devices yet | Scan a network with the form above to find the devices on it. |  |
+| `inventory.nmap` | off | nmap is not installed on this node | Install it (apt install nmap), then scan; devices seen in traffic are listed without it. |  |
+| `inventory.scans` | first | No scans yet | Scan a network with the form above; each scan is kept 30 days and compared with the one before. |  |
+| `inventory.scanempty` | running | No host answered | Nothing was up at the target, or a firewall on the way kept the probes out. |  |
 | `inventory.neighbours` | running | No neighbours learned | Reading the neighbour table needs CAP_NET_ADMIN. |  |
 | `inventory.leases` | running | No leases yet | Leases are listed as clients ask for an address. |  |
 | `users.sessions` | first | Nobody reported | Set up RADIUS accounting, or give WireGuard peers a user. |  |

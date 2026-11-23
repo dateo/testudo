@@ -40,6 +40,9 @@
     'quality.dns': ['running', 'Waiting for the first query', 'DNS timings come in every few seconds.'],
     // Inventory
     'inventory.devices': ['first', 'No devices yet', 'Scan a network with the form above to find the devices on it.'],
+    'inventory.nmap': ['off', 'nmap is not installed on this node', 'Install it (apt install nmap), then scan; devices seen in traffic are listed without it.'],
+    'inventory.scans': ['first', 'No scans yet', 'Scan a network with the form above; each scan is kept 30 days and compared with the one before.'],
+    'inventory.scanempty': ['running', 'No host answered', 'Nothing was up at the target, or a firewall on the way kept the probes out.'],
     'inventory.neighbours': ['running', 'No neighbours learned', 'Reading the neighbour table needs CAP_NET_ADMIN.'],
     'inventory.leases': ['running', 'No leases yet', 'Leases are listed as clients ask for an address.'],
     // Users
