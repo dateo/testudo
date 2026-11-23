@@ -32,6 +32,17 @@ type Importer struct {
 	Refresh, MinRefresh time.Duration
 	// Parse reads the download (decompressed) and emits its records.
 	Parse func(r io.Reader, emit func(Record) error) error
+	// ParseOpts, for a generic format, reads it as the source's Options
+	// say; such an importer has no Parse.
+	ParseOpts func(r io.Reader, o Options, emit func(Record) error) error
+}
+
+// Read parses r as the importer reads it, with o for a generic format.
+func (i Importer) Read(r io.Reader, o Options, emit func(Record) error) error {
+	if i.ParseOpts != nil {
+		return i.ParseOpts(r, o, emit)
+	}
+	return i.Parse(r, emit)
 }
 
 var importers = map[string]Importer{}
