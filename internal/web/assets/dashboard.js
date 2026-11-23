@@ -72,18 +72,18 @@
     const peers = (snap?.wireguard || []).flatMap(d => (d.peers || []).map(x => ({ ...x, dev: d.label || d.name })));
     if (peers.length) {
       checks++;
-      for (const x of peers) if (SEV[x.severity] >= 3) add(SEV[x.severity], `Peer ${x.name || x.short} on ${x.dev}: handshake ${x.handshake}`, '#/live/wireguard');
+      for (const x of peers) if (SEV[x.severity] >= 3) add(SEV[x.severity], `Peer ${x.name || x.short} on ${x.dev}: handshake ${x.handshake}`, '#/wg-tunnels');
     }
     if ((snap?.ipsec || []).length) {
       checks++;
-      for (const x of snap.ipsec) if (x.state !== 'ESTABLISHED') add(3, `IPsec tunnel ${x.name} is ${(x.state || 'down').toLowerCase()}`, '#/live/wireguard');
+      for (const x of snap.ipsec) if (x.state !== 'ESTABLISHED') add(3, `IPsec tunnel ${x.name} is ${(x.state || 'down').toLowerCase()}`, '#/wg-tunnels');
     }
     // The connection table.
     const ct = snap?.conntrack;
     if (ct?.max) {
       checks++;
       const pct = Math.round(100 * (ct.count || 0) / ct.max);
-      if (pct >= 80) add(pct >= 95 ? 4 : 3, `The connection table is ${pct} % full (${(ct.count || 0).toLocaleString()} of ${ct.max.toLocaleString()})`, '#/live/nat');
+      if (pct >= 80) add(pct >= 95 ? 4 : 3, `The connection table is ${pct} % full (${(ct.count || 0).toLocaleString()} of ${ct.max.toLocaleString()})`, '#/live/sessions');
     }
     // Certificates, gateways, intelligence sources: the model's side.
     const certs = Object.entries(rt?.certificates || {});
@@ -267,7 +267,7 @@
   };
   const lists = {
     talkers: topList('talkers', 'Talkers', 'bytes', '#/live/talkers'),
-    blocked: topList('blocked', 'Blocked sources', 'logged drops', '#/live/firewall'),
+    blocked: topList('blocked', 'Blocked sources', 'logged drops', '#/live/logs'),
     rules: topList('rules', 'Rules by hits', 'packets', '#/filter-rules'),
   };
   const fill = (ol, rows, empty) => {
@@ -286,7 +286,7 @@
     const blocked = new Map();
     for (const r of snap?.firewall_log || []) if (/drop|reject/i.test(r.action || '')) blocked.set(r.src, (blocked.get(r.src) || 0) + 1);
     fill(lists.blocked, [...blocked].sort((a, b) => b[1] - a[1]).map(([ip, n]) => ({ name: ip,
-      href: '#/live/firewall?q=' + encodeURIComponent('src:' + ip), value: n.toLocaleString() })), 'firewall.dropped');
+      href: '#/live/logs?q=' + encodeURIComponent('src:' + ip), value: n.toLocaleString() })), 'firewall.dropped');
     fill(lists.rules, (snap?.model_rules || []).filter(r => r.packets > 0).sort((a, b) => b.packets - a.packets)
       .map(r => ({ name: r.name, href: '#/filter-rules/' + r.id, value: Number(r.packets).toLocaleString() })), 'firewall.hits');
   }

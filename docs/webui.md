@@ -55,33 +55,46 @@ place shows what the thing is set to do and what it does now. There are
 no Running state tabs: an object's row and detail carry its live state;
 the kernel's raw view is under System → Diagnostics.
 
-| Group | Page | Kinds and views |
+| Group | Page | Tabs: kinds and views |
 | --- | --- | --- |
-| Monitor | Dashboard | attention, status tiles, charts |
-| | Logs | a tab per category: traffic (logged packets), authentication and access, configuration and audit |
-| | Connections | the connection table, with flush |
-| | Devices · Flows · Talkers · Alerts · Topology | live views |
-| | Routes · Neighbours | the kernel's routing and neighbour tables |
-| | Probes · Captures · Replay | probe targets, packet captures, recorded sessions |
-| Policy | Firewall | `filter_rule` (the rule table, with how the firewall runs in its header), `zone`, `firewall_policy` (Defaults) |
+| — | Dashboard | attention, status tiles, charts |
+| Policy | Firewall rules | `filter_rule` (the rule table, with how the firewall runs in its header), `zone`, `policy_set`, `policy_set_instance`, `firewall_policy` (Defaults) |
 | | NAT | `nat_rule` |
-| | Access | Grants (requested, approved, used here), `access_resource`, `access_policy` |
-| | Threat protection | `ips_policy`, `ips_rule_source` (signature sources), `app_rule`, `xdp_filter` |
+| | Threat prevention | `ips_policy`, `ips_rule_source` (signature sources), `app_rule`, `xdp_filter` |
+| | Zero-trust access | Grants (requested, approved, used here), `access_resource`, `access_policy` |
 | | Guest access | `captive_portal`, `voucher_batch` |
-| Objects | Aliases · Service catalogue · Intelligence | `alias`; built-in services; `intel_source`, catalogue and lookup |
-| Network | Interfaces | `interface` (link, addresses now, traffic, errors; this node's devices with Adopt), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client` |
-| | Routing | `route` (in the kernel or not), `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy` |
-| | Network services | service status, leases, `dhcp_scope`, `router_advert`, `dns_resolver`, `dns_record`, `ntp_service`, `dhcp_relay` |
-| | Wireless | radios and link quality |
+| Objects | Hosts & groups | `host`, `host_group` |
+| | Services & groups | `service`, `service_group`, built-in services |
+| | Dynamic lists | `intel_source` (catalogue and lookup), `alias` (URL tables, geo, identity) |
+| Logs & monitoring | Logs | Logs (a category per kind: traffic, access, audit), Alerts |
+| | Sessions | the connection table, with flush |
+| | Traffic | Flows (the Sankey first), Top talkers |
+| | Replay | recorded sessions |
+| Network | Interfaces | `interface` (link, addresses now, traffic, errors; this node's devices with Adopt), `bond`, `bridge`, `vlan`, `pppoe`, `dhcpv6_client`, Wireless |
+| | Routing | `route` (in the kernel or not), `gateway`, `policy_route`, `bgp_neighbor`, `ospf_area`, `vrf`, `path_policy`, Kernel table, Neighbours |
 | | VPN | `wg_tunnel`, `wg_peer` (handshake, endpoint, traffic), `ipsec_tunnel` (IKE and tunnel state), `fabric` |
-| | Load balancer · Certificates | `lb_service`, `lb_router`, `lb_backend_pool`, `middleware`; `certificate` |
-| Identity | Users & sign-in | `user`, `group` (user groups), `role`, `api_token`, sign-in providers, `radius_accounting` |
+| | DHCP, DNS & NTP | service status, leases, `dhcp_scope`, `router_advert`, `dns_resolver`, `dns_record`, `ntp_service`, `dhcp_relay` |
+| | Load balancing | `lb_service`, `lb_router`, `lb_backend_pool`, `middleware` |
+| Inventory | Devices | devices found, users on the network |
+| | Topology | the map |
+| Users & authentication | Users & groups | `user`, `group` |
+| | Authentication sources | `oidc_provider`, `saml_provider`, `ldap_directory`, `radius_server`, `tacacs_server` |
+| | Accounting | `radius_accounting` |
+| | Administrators | `role`, `api_token` |
 | System | Health | subsystems |
-| | Changes | change sets, change history |
+| | Changes | change sets, change history, audit log |
 | | Cluster & HA | `site`, `cluster_node`, `ha_pair`, `fence_device`, `rollout_policy` |
+| | Certificates & credentials | `certificate`, `credential` |
 | | Integrations | all integrations, `log_export` (connected, sent), `snmp_agent`, `snmp_user` |
-| | Diagnostics | the packet filter as loaded: every kernel rule with its counter, NAT as loaded, other programs' tables |
+| | Diagnostics | Kernel firewall & NAT (every kernel rule with its counter, NAT as loaded, other programs' tables), Probes, Captures |
 | | Settings | `node_settings`, This node (the switch for kernel writes), my account |
+
+A tab of an entry has its own address (`#/<plural>` for a kind,
+`#/live/<view>` for a live view); an old address leads to the view that
+took its place, with its query (`#/live/nat` and `#/live/connections` →
+`#/live/sessions`, `#/live/firewall` → `#/live/logs`, `#/live/routes` →
+`#/live/kroutes`, `#/live/wireguard` → `#/wg-tunnels`). The search
+(Ctrl K) finds every entry and every tab.
 
 ## The context bar
 

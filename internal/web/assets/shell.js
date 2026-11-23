@@ -73,8 +73,16 @@
       loadedAt = Date.now();
       return objects;
     }
-    const pages = () => [...document.querySelectorAll('.tab[data-tab]')].map(b => ({
-      kind: 'Page', name: b.textContent.trim(), tab: b.dataset.tab, text: b.textContent.trim().toLowerCase() }));
+    // Every sidebar entry, and every tab of one ("Top talkers · Traffic").
+    const pages = () => {
+      const entry = sec => document.querySelector(`.tab[data-tab="${sec}"]`)?.textContent.trim() || '';
+      const tabs = [...document.querySelectorAll('.cfg-bar[data-section] button')].map(b => {
+        const name = `${b.textContent.trim()} · ${entry(b.closest('.cfg-bar').dataset.section)}`;
+        return { kind: 'Page', name, button: b, text: name.toLowerCase() };
+      });
+      return [...document.querySelectorAll('.tab[data-tab]')].map(b => ({
+        kind: 'Page', name: b.textContent.trim(), tab: b.dataset.tab, text: b.textContent.trim().toLowerCase() })).concat(tabs);
+    };
 
     let palette = null;
     function closePalette() {
@@ -94,7 +102,8 @@
       let results = [], sel = 0;
       const open = item => {
         closePalette();
-        if (item.tab) document.querySelector(`.tab[data-tab="${item.tab}"]`)?.click(); // the tab sets the address
+        if (item.button) item.button.click(); // the tab sets the address
+        else if (item.tab) document.querySelector(`.tab[data-tab="${item.tab}"]`)?.click();
         else location.hash = `#/${item.plural}/${item.id}`;
       };
       const paint = () => {

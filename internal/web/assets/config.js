@@ -92,22 +92,22 @@ function toast(msg, kind = '', opts) {
 // LABEL is the name of its tab there. A section that also has a live view
 // keeps it as its "Running state" tab.
 const PANE = {
-  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', policy_set: 'firewall', policy_set_instance: 'firewall', host: 'objects', host_group: 'objects', alias: 'objects',
+  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', policy_set: 'firewall', policy_set_instance: 'firewall', host: 'objects', host_group: 'objects', alias: 'intel',
   service: 'svccat', service_group: 'svccat',
-  ips_policy: 'ips', ips_rule_source: 'ips', app_rule: 'ips', xdp_filter: 'ips', intel_source: 'intel', credential: 'creds',
+  ips_policy: 'ips', ips_rule_source: 'ips', app_rule: 'ips', xdp_filter: 'ips', intel_source: 'intel',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes', path_policy: 'routes',
   wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard', fabric: 'wireguard',
   access_resource: 'access', access_policy: 'access', access_grant: 'access', captive_portal: 'guests', voucher_batch: 'guests',
-  user: 'identity', group: 'identity', role: 'identity', api_token: 'identity', oidc_provider: 'identity', ldap_directory: 'identity',
-  radius_server: 'identity', tacacs_server: 'identity', saml_provider: 'identity', radius_accounting: 'identity',
-  node_settings: 'settings', log_export: 'integrations', snmp_agent: 'integrations', snmp_user: 'integrations', certificate: 'certs',
+  user: 'identity', group: 'identity', role: 'admins', api_token: 'admins', oidc_provider: 'authsrc', ldap_directory: 'authsrc',
+  radius_server: 'authsrc', tacacs_server: 'authsrc', saml_provider: 'authsrc', radius_accounting: 'accounting',
+  node_settings: 'settings', log_export: 'integrations', snmp_agent: 'integrations', snmp_user: 'integrations', certificate: 'certs', credential: 'certs',
   lb_service: 'lb', lb_router: 'lb', lb_backend_pool: 'lb', middleware: 'lb',
   site: 'cluster', cluster_node: 'cluster', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
   dhcp_scope: 'services', router_advert: 'services', dns_resolver: 'services', dns_record: 'services', ntp_service: 'services', dhcp_relay: 'services',
 };
 const LABEL = {
-  filter_rule: 'Filter rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
+  filter_rule: 'Filter rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
@@ -136,19 +136,41 @@ function enforcedNote(e, what = 'these objects') {
 }
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', ifaces: 'interfaces', wireguard: 'wg-tunnels', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', services: 'services-overview',
-  objects: 'hosts', ips: 'ips-policies', intel: 'intel-sources', creds: 'credentials', svccat: 'services', certs: 'certificates', identity: 'users',
-  guests: 'captive-portals', integrations: 'integrations-overview' };
+  objects: 'hosts', ips: 'ips-policies', intel: 'intel-sources', svccat: 'services', certs: 'certificates', identity: 'users',
+  authsrc: 'oidc-providers', accounting: 'radius-accounting', admins: 'roles', guests: 'captive-portals', integrations: 'integrations-overview' };
 const paneOf = seg => seg === 'integrations-overview' ? 'integrations' : seg === 'service-catalog' ? 'svccat' : seg === 'services-overview' || seg === 'dhcp-leases' ? 'services' : seg === 'cluster-overview' || seg === 'site-flows' ? 'cluster' : seg === 'changesets' || seg === 'history' || seg === 'audit' ? 'changes' : PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
-// LIVE_TAB names the live view a section keeps as a tab; NO_TAB are kinds
-// shown elsewhere in their section: grants on the Grants view (they are made
-// by requests and acted on there), the firewall defaults as rows of the rule
-// table and its Settings.
-const LIVE_TAB = { access: 'Grants', settings: 'This node' };
+// NO_TAB are kinds shown elsewhere in their section: grants on the Grants
+// view (they are made by requests and acted on there), the firewall
+// defaults as rows of the rule table and its Settings.
 const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 
-// buildBars gives every section its row of tabs.
+// Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
+// live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
+// live tabs of an entry, before or after its object tabs.
+const SECTION_OF = { talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const sectionOf = pane => SECTION_OF[pane] || pane;
+window.sectionOf = sectionOf;
+const LIVE_VIEWS = {
+  flows: { before: [['flows', 'Flows'], ['talkers', 'Top talkers']] },
+  logs: { before: [['logs', 'Logs'], ['alerts', 'Alerts']] },
+  routes: { after: [['kroutes', 'Kernel table'], ['neighbours', 'Neighbours']] },
+  ifaces: { after: [['wifi', 'Wireless']] },
+  diagnostics: { before: [['diagnostics', 'Kernel firewall & NAT'], ['probes', 'Probes'], ['tcpdump', 'Captures']] },
+  access: { before: [['access', 'Grants']] },
+  settings: { after: [['settings', 'This node']] },
+};
+// Old addresses and where they lead now; the query goes along.
+const MOVED = {
+  'live/nat': 'live/sessions', 'live/connections': 'live/sessions', 'live/firewall': 'live/logs', 'live/routes': 'live/kroutes',
+  'live/wireguard': 'wg-tunnels', vpn: 'wg-tunnels', 'live/vpn': 'wg-tunnels', 'live/creds': 'credentials', 'live/identity': 'users',
+  'live/traffic': 'live/flows', 'live/objects': 'hosts', 'live/intel': 'intel-sources',
+};
+
+// buildBars gives every section its row of tabs: its live views and the
+// kinds it holds. A bar moves to whichever of its section's views shows.
+const bars = {};
 function buildBars() {
   const byPane = {};
   for (const [kind, pane] of Object.entries(PANE)) {
@@ -160,31 +182,41 @@ function buildBars() {
   (byPane.integrations ||= []).unshift({ plural: 'integrations-overview', label: 'All integrations' });
   (byPane.services ||= []).unshift({ plural: 'services-overview', label: 'Service status' }, { plural: 'dhcp-leases', label: 'Leases' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
-  for (const [pane, forms] of Object.entries(byPane)) {
-    const host = paneEl(pane);
-    if (!host || host.querySelector('.cfg-bar')) continue;
-    // A section's own live view is a tab only where it holds something no
-    // object page shows: the grants with their actions, this node's switch.
-    const live = host.children.length > 0 && LIVE_TAB[pane];
-    const liveBtn = live ? el('button', { type: 'button', 'data-seg': '', text: LIVE_TAB[pane], onclick: () => showLive(pane) }) : null;
-    const bar = el('div', { class: 'cfg-bar', role: 'tablist' }, pane === 'access' ? liveBtn : null,
-      forms.filter(f => !NO_TAB.has(f.kind)).map(f => el('button', { type: 'button', 'data-seg': f.plural, text: f.label || LABEL[f.kind] || f.title,
-        onclick: () => { location.hash = '#/' + f.plural; } })),
-      pane === 'access' ? null : liveBtn);
+  const sections = new Set([...Object.keys(byPane), ...Object.keys(LIVE_VIEWS)]);
+  for (const sec of sections) {
+    const host = paneEl(sec);
+    if (!host || bars[sec]) continue;
+    const forms = (byPane[sec] || []).filter(f => !NO_TAB.has(f.kind));
+    const live = ([pane, label]) => paneEl(pane) ? el('button', { type: 'button', 'data-seg': 'live:' + pane, text: label,
+      onclick: () => showLive(pane) }) : null;
+    const tabs = [...(LIVE_VIEWS[sec]?.before || []).map(live), ...forms.map(f => el('button', { type: 'button', 'data-seg': f.plural,
+      text: f.label || LABEL[f.kind] || f.title, onclick: () => { location.hash = '#/' + f.plural; } })), ...(LIVE_VIEWS[sec]?.after || []).map(live)].filter(Boolean);
+    if (tabs.length < 2 && !forms.length) continue;
+    const bar = el('div', { class: 'cfg-bar', role: 'tablist', 'aria-label': 'Views', 'data-section': sec }, tabs);
+    bars[sec] = bar;
     host.prepend(bar);
-    markBar(pane, live && !OPENS_ON[pane] ? '' : null);
   }
 }
+// placeBar puts the section's bar on top of the view that shows.
+function placeBar(pane) {
+  const bar = bars[sectionOf(pane)], host = paneEl(pane);
+  if (bar && host && bar.parentElement !== host) host.prepend(bar);
+}
+document.addEventListener('testudo:pane', e => placeBar(e.detail));
 
 function markBar(pane, seg) {
-  for (const b of paneEl(pane)?.querySelectorAll('.cfg-bar button') || []) b.classList.toggle('active', b.dataset.seg === seg);
+  for (const b of bars[sectionOf(pane)]?.querySelectorAll('button') || []) {
+    const on = b.dataset.seg === seg;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-selected', 'true'); else b.removeAttribute('aria-selected');
+  }
 }
 
 // showLive puts a section back on its live view; the view has an address
 // of its own (#/live/<section>), so back, reload and a link return to it.
 function showLive(pane) {
   paneEl(pane)?.classList.remove('cfg-on');
-  markBar(pane, '');
+  markBar(pane, 'live:' + pane);
   const want = '#/live/' + pane;
   if (location.hash.split('?')[0] !== want) location.hash = want;
 }
@@ -198,34 +230,33 @@ function hashParts(hash = location.hash) {
 
 // liveRoute shows a section's live view for #/live/<section>.
 function liveRoute(pane) {
-  const tab = document.querySelector(`.tab[data-tab="${pane}"]`);
-  if (!tab) return;
+  const host = paneEl(pane);
+  if (!host) return;
   // A section without a live view of its own (an old link) opens on its
   // objects.
-  const host = paneEl(pane);
-  if (OPENS_ON[pane] && host && ![...host.children].some(c => !c.matches('.cfg-bar, #cfg-shell'))) {
+  if (OPENS_ON[pane] && ![...host.children].some(c => !c.matches('.cfg-bar, #cfg-shell'))) {
     history.replaceState(null, '', '#/' + OPENS_ON[pane]);
     return route();
   }
-  if (!tab.classList.contains('active')) { switching = true; tab.click(); switching = false; }
-  paneEl(pane)?.classList.remove('cfg-on');
-  markBar(pane, '');
+  if (!host.classList.contains('active')) window.showPane(pane);
+  host.classList.remove('cfg-on');
+  markBar(pane, 'live:' + pane);
 }
 
 // mount moves the shared editor into a section and hides its live view.
 function mount(pane, seg) {
   const host = paneEl(pane);
   if (!host) return false;
+  if (!host.classList.contains('active')) window.showPane(pane);
+  placeBar(pane);
   const shell = $('#cfg-shell');
-  if (shell.parentElement !== host) host.querySelector('.cfg-bar').after(shell);
+  const bar = host.querySelector(':scope > .cfg-bar');
+  if (shell.parentElement !== host || (bar && bar.nextElementSibling !== shell)) (bar ? bar.after(shell) : host.prepend(shell));
   shell.hidden = false;
   host.classList.add('cfg-on');
   markBar(pane, seg);
-  const tab = document.querySelector(`.tab[data-tab="${pane}"]`);
-  if (tab && !tab.classList.contains('active')) { switching = true; tab.click(); switching = false; }
   return true;
 }
-let switching = false;
 
 // Views load data before they render. gen identifies the newest navigation
 // so a slower, older view cannot paint over the one the user moved on to.
@@ -234,6 +265,9 @@ async function route(ev) {
   // The pane shares the page with the rest of the console; only hashes of
   // the form #/<kind>/... belong to it.
   if (!location.hash.startsWith('#/')) return;
+  // An old address leads to where its view is now.
+  const [path, q] = location.hash.slice(2).split('?');
+  if (MOVED[path]) { history.replaceState(null, '', '#/' + MOVED[path] + (q ? '?' + q : '')); return route(ev); }
   const { seg, id, query } = hashParts();
   // Back and forward between a list with and without its detail open move
   // the panel only; the list keeps its scroll and selection.
@@ -878,7 +912,7 @@ async function intelPanel(form, have) {
     const row = (k, v) => v ? [el('dt', { text: k }), el('dd', {}, v)] : [];
     const isAddr = /^[0-9a-f.:]+$/i.test(term);
     const where = isAddr ? el('dd', {}, el('a', { href: '#/live/flows?q=' + encodeURIComponent('addr:' + term), text: 'Flows with this address' }), ', ',
-      el('a', { href: '#/live/firewall?q=' + encodeURIComponent('addr:' + term), text: 'logged packets' })) : null;
+      el('a', { href: '#/live/logs?q=' + encodeURIComponent('addr:' + term), text: 'logged packets' })) : null;
     const known = x.country || x.asn || (x.services || []).length || (x.threats || []).length;
     fill(out, el('h3', { text: term }),
       known ? null : el('p', { class: 'dim', text: 'The sources on this node know nothing about it.' }),
@@ -2236,7 +2270,6 @@ async function main() {
   // the console to the right section.
   for (const tab of document.querySelectorAll('.tab[data-tab]')) {
     tab.addEventListener('click', () => {
-      if (switching) return;
       const pane = tab.dataset.tab, seg = OPENS_ON[pane];
       if (!seg) return showLive(pane);
       const cur = hashParts().seg;

@@ -77,54 +77,55 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Primary">
-        <div class="nav-group">
-          <div class="nav-group-label">Monitor</div>
+        <div class="nav-group nav-top">
           <button data-tab="dashboard" class="tab active" aria-current="page"><svg class="nav-ico"><use href="#i-dash"/></svg> Dashboard</button>
-          <button data-tab="logs" class="tab"><svg class="nav-ico"><use href="#i-logs"/></svg> Logs</button>
-          <button data-tab="connections" class="tab"><svg class="nav-ico"><use href="#i-conn"/></svg> Connections</button>
-          <button data-tab="devices" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Devices</button>
-          <button data-tab="flows" class="tab"><svg class="nav-ico"><use href="#i-flows"/></svg> Flows</button>
-          <button data-tab="talkers" class="tab"><svg class="nav-ico"><use href="#i-talkers"/></svg> Talkers</button>
-          <button data-tab="alerts" class="tab"><svg class="nav-ico"><use href="#i-alerts"/></svg> Alerts</button>
-          <button data-tab="topology" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Topology</button>
-          <button data-tab="kroutes" class="tab"><svg class="nav-ico"><use href="#i-routes"/></svg> Routes</button>
-          <button data-tab="neighbours" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Neighbours</button>
-          <button data-tab="probes" class="tab"><svg class="nav-ico"><use href="#i-probes"/></svg> Probes</button>
-          <button data-tab="tcpdump" class="tab"><svg class="nav-ico"><use href="#i-tcpdump"/></svg> Captures</button>
-          <button data-tab="history" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> Replay</button>
         </div>
 
         <div class="nav-group">
           <div class="nav-group-label">Policy</div>
-          <button data-tab="firewall" class="tab"><svg class="nav-ico"><use href="#i-firewall"/></svg> Firewall</button>
+          <button data-tab="firewall" class="tab"><svg class="nav-ico"><use href="#i-firewall"/></svg> Firewall rules</button>
           <button data-tab="nat" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> NAT</button>
-          <button data-tab="access" class="tab"><svg class="nav-ico"><use href="#i-access"/></svg> Access</button>
-          <button data-tab="ips" class="tab"><svg class="nav-ico"><use href="#i-ips"/></svg> Threat protection</button>
+          <button data-tab="ips" class="tab"><svg class="nav-ico"><use href="#i-ips"/></svg> Threat prevention</button>
+          <button data-tab="access" class="tab"><svg class="nav-ico"><use href="#i-access"/></svg> Zero-trust access</button>
           <button data-tab="guests" class="tab"><svg class="nav-ico"><use href="#i-guest"/></svg> Guest access</button>
         </div>
 
         <div class="nav-group">
           <div class="nav-group-label">Objects</div>
-          <button data-tab="objects" class="tab"><svg class="nav-ico"><use href="#i-objects"/></svg> Hosts</button>
-          <button data-tab="svccat" class="tab"><svg class="nav-ico"><use href="#i-catalog"/></svg> Services</button>
-          <button data-tab="intel" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Intelligence</button>
-          <button data-tab="creds" class="tab"><svg class="nav-ico"><use href="#i-key"/></svg> Credentials</button>
+          <button data-tab="objects" class="tab"><svg class="nav-ico"><use href="#i-objects"/></svg> Hosts &amp; groups</button>
+          <button data-tab="svccat" class="tab"><svg class="nav-ico"><use href="#i-catalog"/></svg> Services &amp; groups</button>
+          <button data-tab="intel" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Dynamic lists</button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Logs &amp; monitoring</div>
+          <button data-tab="logs" class="tab"><svg class="nav-ico"><use href="#i-logs"/></svg> Logs</button>
+          <button data-tab="sessions" class="tab"><svg class="nav-ico"><use href="#i-conn"/></svg> Sessions</button>
+          <button data-tab="flows" class="tab"><svg class="nav-ico"><use href="#i-flows"/></svg> Traffic</button>
+          <button data-tab="history" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> Replay</button>
         </div>
 
         <div class="nav-group">
           <div class="nav-group-label">Network</div>
           <button data-tab="ifaces" class="tab"><svg class="nav-ico"><use href="#i-ifaces"/></svg> Interfaces</button>
           <button data-tab="routes" class="tab"><svg class="nav-ico"><use href="#i-routes"/></svg> Routing</button>
-          <button data-tab="services" class="tab"><svg class="nav-ico"><use href="#i-ifaces"/></svg> Network services</button>
-          <button data-tab="wifi" class="tab"><svg class="nav-ico"><use href="#i-wifi"/></svg> Wireless</button>
           <button data-tab="wireguard" class="tab"><svg class="nav-ico"><use href="#i-wireguard"/></svg> VPN</button>
-          <button data-tab="lb" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> Load balancer</button>
-          <button data-tab="certs" class="tab"><svg class="nav-ico"><use href="#i-cert"/></svg> Certificates</button>
+          <button data-tab="services" class="tab"><svg class="nav-ico"><use href="#i-ifaces"/></svg> DHCP, DNS &amp; NTP</button>
+          <button data-tab="lb" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> Load balancing</button>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Identity</div>
-          <button data-tab="identity" class="tab"><svg class="nav-ico"><use href="#i-identity"/></svg> Users &amp; sign-in</button>
+          <div class="nav-group-label">Inventory</div>
+          <button data-tab="devices" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Devices</button>
+          <button data-tab="topology" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Topology</button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Users &amp; authentication</div>
+          <button data-tab="identity" class="tab"><svg class="nav-ico"><use href="#i-identity"/></svg> Users &amp; groups</button>
+          <button data-tab="authsrc" class="tab"><svg class="nav-ico"><use href="#i-key"/></svg> Authentication sources</button>
+          <button data-tab="accounting" class="tab"><svg class="nav-ico"><use href="#i-talkers"/></svg> Accounting</button>
+          <button data-tab="admins" class="tab"><svg class="nav-ico"><use href="#i-identity"/></svg> Administrators</button>
         </div>
 
         <div class="nav-group">
@@ -132,6 +133,7 @@
           <button data-tab="health" class="tab"><svg class="nav-ico"><use href="#i-health"/></svg> Health</button>
           <button data-tab="changes" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> Changes</button>
           <button data-tab="cluster" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Cluster &amp; HA</button>
+          <button data-tab="certs" class="tab"><svg class="nav-ico"><use href="#i-cert"/></svg> Certificates &amp; credentials</button>
           <button data-tab="integrations" class="tab"><svg class="nav-ico"><use href="#i-plug"/></svg> Integrations</button>
           <button data-tab="diagnostics" class="tab"><svg class="nav-ico"><use href="#i-diag"/></svg> Diagnostics</button>
           <button data-tab="settings" class="tab"><svg class="nav-ico"><use href="#i-settings"/></svg> Settings</button>
@@ -600,7 +602,7 @@
     </section>
 
     <!-- CONNECTIONS --------------------------------------------------- -->
-    <section data-pane="connections" class="pane" role="tabpanel" aria-label="Connections">
+    <section data-pane="sessions" class="pane" role="tabpanel" aria-label="Sessions">
       <div class="card">
         <h2>Connection table</h2>
         <p class="muted">
@@ -713,9 +715,11 @@
     <section data-pane="ips" class="pane" role="tabpanel" aria-label="IPS and early drop"></section>
     <section data-pane="intel" class="pane" role="tabpanel" aria-label="Intelligence"></section>
     <section data-pane="svccat" class="pane" role="tabpanel" aria-label="Services"></section>
-    <section data-pane="creds" class="pane" role="tabpanel" aria-label="Credentials"></section>
     <section data-pane="certs" class="pane" role="tabpanel" aria-label="Certificates"></section>
-    <section data-pane="identity" class="pane" role="tabpanel" aria-label="Users and sign-in"></section>
+    <section data-pane="identity" class="pane" role="tabpanel" aria-label="Users and groups"></section>
+    <section data-pane="authsrc" class="pane" role="tabpanel" aria-label="Authentication sources"></section>
+    <section data-pane="accounting" class="pane" role="tabpanel" aria-label="Accounting"></section>
+    <section data-pane="admins" class="pane" role="tabpanel" aria-label="Administrators"></section>
     <section data-pane="guests" class="pane" role="tabpanel" aria-label="Guests"></section>
     <section data-pane="integrations" class="pane" role="tabpanel" aria-label="Integrations"></section>
 

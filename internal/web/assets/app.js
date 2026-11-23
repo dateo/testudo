@@ -8,18 +8,23 @@
   const tabs = document.querySelectorAll('.tab');
   const panes = document.querySelectorAll('.pane');
   const viewTitle = document.getElementById('view-title');
-  tabs.forEach(btn => btn.addEventListener('click', () => {
+  // showPane shows one view. Its sidebar entry is the section it belongs
+  // to: some views are tabs of another entry (Top talkers of Traffic);
+  // config.js says which (window.sectionOf).
+  function showPane(target) {
+    const entry = window.sectionOf ? window.sectionOf(target) : target;
+    let btn = null;
     tabs.forEach(b => {
-      const on = b === btn;
+      const on = b.dataset.tab === entry;
+      if (on) btn = b;
       b.classList.toggle('active', on);
       // aria-current marks the active nav item for assistive tech.
       if (on) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    const target = btn.dataset.tab;
     panes.forEach(p => p.classList.toggle('active', p.dataset.pane === target));
     // Reflect the active view in the content topbar (label = nav text).
-    if (viewTitle) viewTitle.textContent = btn.textContent.trim();
+    if (viewTitle && btn) viewTitle.textContent = btn.textContent.trim();
     // On the mobile drawer, picking a destination closes the nav.
     closeNav();
     // History is opt-in: its query is not part of the live stream.
@@ -30,7 +35,10 @@
     // Hidden panes are not rendered on a push; paint this one now from
     // the last snapshot instead of waiting for the next one.
     renderActive();
-  }));
+    document.dispatchEvent(new CustomEvent('testudo:pane', { detail: target }));
+  }
+  window.showPane = showPane;
+  tabs.forEach(btn => btn.addEventListener('click', () => showPane(btn.dataset.tab)));
 
   // ---- Mobile nav drawer (sidebar collapses below 1080px) ----
   const navToggle = document.getElementById('nav-toggle');
@@ -1567,7 +1575,7 @@
       return a;
     };
     liveTable('fw-log-body', {
-      id: 'firewall-log', url: '#/live/firewall', rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
+      id: 'firewall-log', url: '#/live/logs', rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
       sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto'],
       actions: r => connActions({ proto: r.proto, iface: r.in_iface, src: r.src, dst: r.dst, sport: r.src_port, dport: r.dst_port }),
       empty: { key: 'firewall.log' },
@@ -1587,7 +1595,7 @@
 
   function renderRoutes(rows) {
     liveTable('routes-body', {
-      id: 'routes', url: '#/live/routes', rowKey: r => [r.family, r.dst, r.gateway, r.iface, r.metric].join(' '),
+      id: 'routes', url: '#/live/kroutes', rowKey: r => [r.family, r.dst, r.gateway, r.iface, r.metric].join(' '),
       sort: [{ id: 'dst', desc: false }], facets: ['family', 'iface', 'proto'],
       empty: { key: 'firewall.routes' },
       columns: [
@@ -1968,7 +1976,7 @@
       return b;
     };
     liveTable('conntrack-body', {
-      id: 'connections', url: '#/live/nat', rowKey: f => [f.proto, f.orig_src, f.orig_sport, f.orig_dst, f.orig_dport].join(' '),
+      id: 'connections', url: '#/live/sessions', rowKey: f => [f.proto, f.orig_src, f.orig_sport, f.orig_dst, f.orig_dport].join(' '),
       sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'state', 'natted'],
       empty: { key: 'traffic.connections' },
       actions: f => connActions({ proto: f.proto, src: f.orig_src, dst: f.orig_dst, sport: f.orig_sport, dport: f.orig_dport }),
@@ -2199,7 +2207,7 @@
     // The raw state of the kernel, read-only; the object pages show what
     // each object does.
     diagnostics: s => { renderFirewall(s.model_rules, s.firewall, s.firewall_rules); renderNAT(s.model_nat); },
-    connections: s => renderConntrack(s.conntrack, s.thresholds && s.thresholds.allow_netops_write),
+    sessions:  s => renderConntrack(s.conntrack, s.thresholds && s.thresholds.allow_netops_write),
     logs:      s => { renderFirewallLog(s.firewall_log); renderHostAudit(s.audit); },
     tcpdump:   s => renderTCPDump(s.tcpdump),
     alerts:    s => renderAlerts(s.anomalies),
