@@ -140,7 +140,7 @@ const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes',
   authsrc: 'oidc-providers', accounting: 'radius-accounting', admins: 'roles', guests: 'captive-portals', integrations: 'integrations-overview' };
 // Views that are not a kind, and the entry each belongs to.
 const VIEW_PANE = { 'integrations-overview': 'integrations', 'service-catalog': 'svccat', 'dhcp-overview': 'dhcp', 'dhcp-leases': 'dhcp',
-  'dns-overview': 'dns', 'ntp-overview': 'ntp', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes' };
+  'dns-overview': 'dns', 'ntp-overview': 'ntp', naming: 'settings', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes' };
 const paneOf = seg => VIEW_PANE[seg] || PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
@@ -189,6 +189,7 @@ function buildBars() {
   byPane.dhcp.push({ plural: 'dhcp-leases', label: 'Leases' });
   (byPane.dns ||= []).unshift({ plural: 'dns-overview', label: 'Overview' });
   (byPane.ntp ||= []).unshift({ plural: 'ntp-overview', label: 'Overview' });
+  (byPane.settings ||= []).push({ plural: 'naming', label: 'Name resolution & time' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
   const sections = new Set([...Object.keys(byPane), ...Object.keys(LIVE_VIEWS)]);
   for (const sec of sections) {
@@ -319,6 +320,7 @@ async function route(ev) {
   if (seg === 'cluster-overview') { S.form = null; return clusterView(); }
   if (seg === 'site-flows') { S.form = null; return siteFlowsView(); }
   if (/^(dhcp|dns|ntp)-overview$/.test(seg)) { S.form = null; return serviceOverview(seg.split('-')[0]); }
+  if (seg === 'naming') { S.form = null; return namingView(); }
   if (seg === 'dhcp-leases') { S.form = null; return leasesView(); }
   if (seg === 'service-catalog') { S.form = null; return serviceCatalogView(); }
   if (seg === 'integrations-overview') { S.form = null; return integrationsView(); }
@@ -1393,10 +1395,56 @@ async function overviewPanel(form, obj) {
     row('ID', el('code', { text: obj.id })))));
 }
 
+// namingView is Settings → Name resolution & time: the DNS servers, search
+// domains, time sources and zone in effect on this node, each with where
+// it comes from, the DHCP defaults, and tests (ADR 0015). The values are
+// set in the node settings.
+async function namingView() {
+  const g = gen, main = $('#cfg-main');
+  const stop = Feedback.later(main, 8);
+  const r = await api('GET', '/settings/effective');
+  stop();
+  if (g !== gen) return;
+  const ns = S.byKind.node_settings;
+  const head = el('header', {}, el('h2', { text: 'Name resolution & time' }),
+    ns && can(ns, 'write') ? el('a', { class: 'btn', href: `#/${ns.plural}`, text: 'Change in the node settings' }) : null);
+  if (!r.ok) return fill(main, head, Empty.failed(problem(r, 'What is in effect could not be read'), namingView));
+  const n = r.data;
+  const sources = list => list?.length ? el('ul', { class: 'naming-list' }, list.map(s => el('li', {}, el('code', { text: s.address }), el('span', { class: 'dim', text: ' · ' + s.origin }))))
+    : el('span', { class: 'err', text: 'none known' });
+  const row = (k, v) => el('tr', {}, el('th', { text: k }), el('td', {}, v));
+  const name = el('input', { type: 'text', value: 'example.org', 'aria-label': 'Name to resolve', spellcheck: 'false', autocomplete: 'off' });
+  const out = el('div', { class: 'naming-test', 'aria-live': 'polite' });
+  const test = el('button', { type: 'button', class: 'primary', text: 'Resolve and read the clock', onclick: () => Feedback.busy(test, async () => {
+    const t = await api('POST', '/settings/effective/test', { name: name.value.trim() });
+    if (!t.ok) return fill(out, el('p', { class: 'err', text: problem(t, 'The test did not run') }));
+    const d = t.data, ms = ns => (ns / 1e6).toFixed(ns < 1e7 ? 1 : 0) + ' ms';
+    fill(out,
+      d.name ? el('p', { class: d.dns_error ? 'err' : '' , text: d.dns_error ? `${d.name}: ${d.dns_error}` : `${d.name} → ${d.addresses.join(', ')} in ${ms(d.dns_took_ns)}` }) : null,
+      d.clock ? el('p', { text: `Clock: ${d.clock.offset_ns >= 0 ? '+' : ''}${ms(d.clock.offset_ns)} against ${d.clock.server} (stratum ${d.clock.stratum}, round trip ${ms(d.clock.rtt_ns)})` })
+        : el('p', { class: 'err', text: 'Clock: ' + (d.time_error || 'not read') }));
+  }) });
+  const DHCP_DNS = { this_firewall: 'the interface\'s address (this firewall)', global: 'the servers this firewall uses', custom: 'the custom list' };
+  fill(main, head,
+    el('p', { class: 'cfg-planned', text: n.settings ? `From the node settings object ${n.settings}.` : 'No node settings object applies here: the system values are in effect.' }),
+    el('table', { class: 'cfg-table kv' }, el('tbody', {},
+      row('DNS servers', [el('strong', { text: n.dns.mode + ': ' }), sources(n.dns.servers)]),
+      n.dns.upstreams?.length ? row('It asks in turn', n.dns.upstreams.join(', ')) : null,
+      row('Search domains', (n.dns.search || []).join(', ') || '—'),
+      row('Time sources', [el('strong', { text: n.time.mode + ': ' }), sources(n.time.servers)]),
+      row('Time zone', `${n.time.zone} · ${n.time.zone_origin}`),
+      row('DHCP hands out as DNS', DHCP_DNS[n.dhcp_defaults.dns] + (n.dhcp_defaults.dns_servers?.length ? ': ' + n.dhcp_defaults.dns_servers.join(', ') : '')),
+      row('DHCP hands out as NTP', n.dhcp_defaults.ntp === 'global' ? 'the time sources this firewall uses' : 'the interface\'s address (this firewall)'),
+      row('DHCP domain and lease', `${n.dhcp_defaults.domain || 'none'} · ${n.dhcp_defaults.lease}`))),
+    el('h3', { text: 'Test' }),
+    el('div', { class: 'naming-form' }, name, test), out);
+}
+
 // dhcpPrefill is a scope for the interface's first IPv4 network: the pool
-// is its upper half less the last ten addresses, the router and the DNS
-// and NTP server are the interface (docs/webui-concept-4.md §5.2).
-function dhcpPrefill(obj) {
+// is its upper half less the last ten addresses, the router is the
+// interface, DNS and NTP follow the DHCP defaults of the node settings
+// (docs/webui-concept-4.md §5.2, ADR 0015).
+function dhcpPrefill(obj, naming) {
   const cidr = (obj.addresses || []).find(a => /^\d+\.\d+\.\d+\.\d+\/\d+$/.test(a));
   if (!cidr) return null;
   const [ip, bits] = cidr.split('/'), n = Number(bits);
@@ -1405,9 +1453,16 @@ function dhcpPrefill(obj) {
   const size = 2 ** (32 - n), net = num - (num % size), last = net + size - 1;
   const str = x => [24, 16, 8, 0].map(s => Math.floor(x / 2 ** s) % 256).join('.');
   const from = net + size / 2, to = last - 10;
+  const d = naming?.dhcp_defaults || {};
+  const plain = l => (l || []).map(s => s.address.split(/[@#]/)[0]).filter(a => /^[\d.]+$/.test(a));
+  const dns = d.dns === 'custom' ? d.dns_servers || [] : d.dns === 'global' ? plain(naming?.dns?.servers) : [ip];
+  const ntp = d.ntp === 'global' ? (naming?.time?.servers || []).map(s => s.address).filter(a => /^[\d.]+$/.test(a)) : [ip];
+  const lease = /^(\d+)(h|m|s)$/.exec(d.lease || '');
   return {
     name: `${obj.name}-dhcp`, enabled: true, interface: obj.id, scope: obj.scope, subnet: `${str(net)}/${n}`,
-    pools: to > from ? [`${str(from)}-${str(to)}`] : [], router: ip, dns_servers: [ip], ntp_servers: [ip],
+    pools: to > from ? [`${str(from)}-${str(to)}`] : [], router: ip, dns_servers: dns.length ? dns : [ip], ntp_servers: ntp.length ? ntp : [ip],
+    ...(d.domain ? { domain: d.domain } : {}),
+    ...(lease ? { lease_seconds: Number(lease[1]) * { h: 3600, m: 60, s: 1 }[lease[2]] } : {}),
   };
 }
 
@@ -1415,7 +1470,8 @@ function dhcpPrefill(obj) {
 // advertisements, DNS and NTP on it, each on or off with a way to it.
 async function interfaceServices(obj) {
   const kinds = ['dhcp_scope', 'router_advert', 'dhcp_relay', 'dns_resolver', 'ntp_service'].filter(k => S.byKind[k] && can(S.byKind[k], 'read'));
-  const lists = Object.fromEntries(await Promise.all(kinds.map(async k => [k, (await api('GET', '/' + S.byKind[k].plural)).data || []])));
+  const [lists, naming] = await Promise.all([Promise.all(kinds.map(async k => [k, (await api('GET', '/' + S.byKind[k].plural)).data || []])).then(Object.fromEntries),
+    api('GET', '/settings/effective').then(r => (r.ok ? r.data : null))]);
   const rid = r => (typeof r === 'string' ? r : r?.id);
   const here = k => (lists[k] || []).filter(o => rid(o.interface) === obj.id || (o.interfaces || []).some(r => rid(r) === obj.id));
   const link = (k, o) => el('a', { href: `#/${S.byKind[k].plural}/${o.id}`, text: o.name });
@@ -1426,7 +1482,7 @@ async function interfaceServices(obj) {
       el('td', {}, on.length ? on.flatMap((o, i) => [i ? ', ' : null, link(k, o), detail ? ` ${detail(o)}` : null]).filter(Boolean) : off()));
   };
   const dhcpOff = () => {
-    const pre = dhcpPrefill(obj);
+    const pre = dhcpPrefill(obj, naming);
     if (!writable('dhcp_scope')) return 'off';
     if (!pre) return 'off: the interface has no IPv4 network to hand out';
     return el('button', { type: 'button', text: 'Enable DHCP here', title: `A scope for ${pre.subnet}, pool ${pre.pools[0] || 'none'}; you check it before it is saved`,
