@@ -84,6 +84,10 @@ type Store struct {
 	// with their hash). Nil records and a nil error mean nothing changed;
 	// ErrFromSource sends the store to the source itself.
 	Fetch func(ctx context.Context, src Source, st Status) (records io.ReadCloser, sha string, err error)
+	// Around, when set, runs each download from a provider: the engine
+	// makes it a job (ADR 0012), shown while it runs and stoppable. It
+	// returns what the download returned.
+	Around func(ctx context.Context, src Source, fn func(ctx context.Context) (string, error)) error
 
 	mu     sync.Mutex
 	tables map[string]*table
@@ -320,8 +324,27 @@ func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status
 	return s.download(ctx, src, imp, st)
 }
 
-// download asks the source itself.
+// download asks the source itself, through Around when it is set.
 func (s *Store) download(ctx context.Context, src Source, imp Importer, st *Status) (*table, error) {
+	if s.Around == nil {
+		return s.downloadNow(ctx, src, imp, st)
+	}
+	var t *table
+	err := s.Around(ctx, src, func(ctx context.Context) (string, error) {
+		var err error
+		t, err = s.downloadNow(ctx, src, imp, st)
+		switch {
+		case err != nil:
+			return "", err
+		case t == nil:
+			return "unchanged", nil
+		}
+		return fmt.Sprintf("%d records", t.count), nil
+	})
+	return t, err
+}
+
+func (s *Store) downloadNow(ctx context.Context, src Source, imp Importer, st *Status) (*table, error) {
 	d := Download{URL: src.URL, Token: src.Token, Auth: src.Auth, Dir: s.Dir, Client: s.Client, Now: s.now()}
 	if st.SHA256 != "" {
 		d.ETag, d.LastModified = st.ETag, st.LastModified

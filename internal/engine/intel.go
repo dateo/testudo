@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -14,6 +15,7 @@ import (
 	"github.com/noahzmr/testudo/internal/events"
 	"github.com/noahzmr/testudo/internal/flows"
 	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -57,8 +59,27 @@ func intelSources(st *confstore.State) []intel.Source {
 
 func (e *Engine) openIntel(dir string) {
 	s := intel.NewStore(dir)
-	// Downloads resolve through the node's own setting (ADR 0015).
+	// Downloads resolve through the node's own setting (ADR 0015) and
+	// each one is a job in the activity centre (ADR 0012).
 	s.Client.Transport = e.outboundTransport()
+	s.Around = func(ctx context.Context, src intel.Source, fn func(context.Context) (string, error)) error {
+		j := e.jobs.Start(ctx, jobs.Spec{Kind: "intel-fetch", Title: "Fetch " + src.Name, Actor: "system", Area: "firewall", Cancellable: true},
+			func(ctx context.Context, h *jobs.Handle) (jobs.Result, error) {
+				h.Progress(0, 0, "", "downloading")
+				sum, err := fn(ctx)
+				return jobs.Result{Summary: sum, Link: "#/intel-sources?open=" + src.ID}, err
+			})
+		done, err := e.jobs.Wait(ctx, j.ID)
+		switch {
+		case err != nil:
+			return err
+		case done.State == jobs.Cancelled:
+			return errors.New("intel: the download was stopped")
+		case done.State == jobs.Failed:
+			return errors.New(done.Error)
+		}
+		return nil
+	}
 	s.Fetch = func(ctx context.Context, src intel.Source, st intel.Status) (io.ReadCloser, string, error) {
 		rc, sha, fromSource, err := e.leaderCopy(ctx, "/cluster/v1/intel/"+src.ID, st.SHA256)
 		if fromSource {

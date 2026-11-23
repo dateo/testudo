@@ -52,3 +52,21 @@ func TestSanityBounds(t *testing.T) {
 		}
 	}
 }
+
+// Each download from a provider goes through Around, which hears what it
+// brought; an error inside stays the download's error.
+func TestAroundWrapsDownloads(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("192.0.2.1\n192.0.2.2\n")) }))
+	defer srv.Close()
+	s := NewStore(t.TempDir())
+	var seen []string
+	s.Around = func(ctx context.Context, src Source, fn func(context.Context) (string, error)) error {
+		sum, err := fn(ctx)
+		seen = append(seen, src.Name+": "+sum)
+		return err
+	}
+	s.Sync(context.Background(), []Source{{ID: "a", Name: "two", Importer: "addresses", URL: srv.URL}})
+	if len(seen) != 1 || seen[0] != "two: 2 records" || s.Statuses()[0].Records != 2 {
+		t.Fatalf("%v %+v", seen, s.Statuses())
+	}
+}
