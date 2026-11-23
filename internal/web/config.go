@@ -42,6 +42,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Enforcement: func(kind model.Kind, ids []string) any { return s.Engine.Enforcement(kind, ids) },
 		Jobs:        s.Engine.Jobs(),
 		Diagnose:    s.Engine.Diagnose,
+		Logs:        s.Engine.Logs(),
 		IntelUpload: func(id string, r io.Reader) (any, error) { return s.Engine.UploadIntel(id, r) },
 		IntelExport: func(w io.Writer, id, name, format string) error {
 			if st := s.Engine.Intel(); st != nil {
