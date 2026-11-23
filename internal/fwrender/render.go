@@ -292,6 +292,9 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		if chain == "input" && ha.Enabled {
 			c.Rules = append(haInput(ha), c.Rules...)
 		}
+		if chain == "input" {
+			c.Rules = append(r.routingInput(), c.Rules...)
+		}
 		switch chain {
 		case "input":
 			c.Rules = append(append([]string(nil), portalIn...), c.Rules...)
@@ -328,6 +331,49 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	f.Pre = append(f.Pre, r.balance()...)
 	f.Raw = r.raw
 	return f, r.err()
+}
+
+// routingInput is what the model's own routing needs ahead of the
+// operator's rules, so that a default-deny policy cannot cut the node off
+// from the neighbors and areas the model configures: BGP from each
+// neighbor's address, and BFD where the neighbor asks for it; OSPF on each
+// area's interfaces. Each rule carries the id of its object.
+func (r *renderer) routingInput() []string {
+	var out []string
+	for _, n := range effective[*model.BGPNeighbor](r, model.KindBGPNeighbor) {
+		if !n.Enabled || n.Address == "" {
+			continue
+		}
+		fam := "ip"
+		if isV6(n.Address) {
+			fam = "ip6"
+		}
+		out = append(out, fmt.Sprintf("%s saddr %s tcp dport 179 counter accept comment \"bgp_neighbor:%s:session\"", fam, n.Address, n.ID))
+		if n.BFD {
+			out = append(out, fmt.Sprintf("%s saddr %s udp dport { 3784, 3785, 4784 } counter accept comment \"bgp_neighbor:%s:bfd\"", fam, n.Address, n.ID))
+		}
+	}
+	for _, a := range effective[*model.OSPFArea](r, model.KindOSPFArea) {
+		if !a.Enabled {
+			continue
+		}
+		var devs []string
+		for _, i := range a.Interfaces {
+			if i.ID != "" {
+				devs = append(devs, quote(i.ID))
+			}
+		}
+		if len(devs) == 0 {
+			continue
+		}
+		fam := "ipv4"
+		if a.IPv6 {
+			fam = "ipv6"
+		}
+		out = append(out, fmt.Sprintf("iifname { %s } meta nfproto %s meta l4proto 89 counter accept comment \"ospf_area:%s:protocol\"",
+			strings.Join(devs, ", "), fam, a.ID))
+	}
+	return out
 }
 
 // haInput is what an HA pair member accepts ahead of the operator's rules,

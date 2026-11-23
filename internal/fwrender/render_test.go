@@ -363,6 +363,47 @@ func TestHAPairOpensVRRPAndSync(t *testing.T) {
 	}
 }
 
+// TestRoutingOpensItsNeighborsAndAreas: under default-deny the node still
+// hears the BGP neighbors (and their BFD) and the OSPF areas the model
+// configures for it, and nothing for neighbors that are off or elsewhere.
+// Found in the scan lab: an OSPF neighbor stuck in Init, BGP and BFD down.
+func TestRoutingOpensItsNeighborsAndAreas(t *testing.T) {
+	f := newFixture(t)
+	bgp := &model.BGPNeighbor{Meta: siteMeta(50, "rtr"), Enabled: true, LocalAS: 65080, RemoteAS: 65021, Address: "10.66.1.21", BFD: true}
+	bgp6 := &model.BGPNeighbor{Meta: siteMeta(51, "rtr6"), Enabled: true, LocalAS: 65080, RemoteAS: 65021, Address: "2001:db8::21"}
+	off := &model.BGPNeighbor{Meta: siteMeta(52, "old"), LocalAS: 65080, RemoteAS: 65022, Address: "10.66.1.22"}
+	elsewhere := &model.BGPNeighbor{Meta: meta(53, "far"), Enabled: true, LocalAS: 65080, RemoteAS: 65023, Address: "10.66.1.23"}
+	elsewhere.Scope = model.NodeScope(id(4))
+	area := &model.OSPFArea{Meta: siteMeta(54, "backbone"), Enabled: true, Area: "0.0.0.0",
+		Interfaces: []model.Ref[model.Interface]{{ID: "wan0"}, {ID: "lan0"}}}
+	area6 := &model.OSPFArea{Meta: siteMeta(55, "backbone6"), Enabled: true, Area: "0", IPv6: true,
+		Interfaces: []model.Ref[model.Interface]{{ID: "wan0"}}}
+	f.add(
+		&model.Site{Meta: meta(site, "hq")},
+		&model.ClusterNode{Meta: meta(node, "fw1"), Site: model.Ref[model.Site]{ID: id(site)}, Hostname: "fw1", Address: "10.0.0.1"},
+		&model.ClusterNode{Meta: meta(4, "fw3"), Site: model.Ref[model.Site]{ID: id(site)}, Hostname: "fw3", Address: "10.0.0.3"},
+		&model.FirewallPolicy{Meta: meta(41, "deny"), DefaultDeny: true},
+		bgp, bgp6, off, elsewhere, area, area6,
+	)
+	out := f.render(Options{SiteID: id(site), NodeID: id(node)})
+	for _, want := range []string{
+		`ip saddr 10.66.1.21 tcp dport 179 counter accept comment "bgp_neighbor:` + id(50) + `:session"`,
+		`ip saddr 10.66.1.21 udp dport { 3784, 3785, 4784 } counter accept comment "bgp_neighbor:` + id(50) + `:bfd"`,
+		`ip6 saddr 2001:db8::21 tcp dport 179 counter accept comment "bgp_neighbor:` + id(51) + `:session"`,
+		`iifname { "wan0", "lan0" } meta nfproto ipv4 meta l4proto 89 counter accept comment "ospf_area:` + id(54) + `:protocol"`,
+		`iifname { "wan0" } meta nfproto ipv6 meta l4proto 89 counter accept comment "ospf_area:` + id(55) + `:protocol"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+	for _, not := range []string{"2001:db8::21 udp", "10.66.1.22", "10.66.1.23"} {
+		if strings.Contains(out, not) {
+			t.Errorf("opened for %s, which is off, without BFD or on another node:\n%s", not, out)
+		}
+	}
+}
+
 func siteMeta(n int, name string) model.Meta {
 	m := meta(n, name)
 	m.Scope = model.SiteScope(id(site))

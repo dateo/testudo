@@ -59,7 +59,14 @@ Default-deny is a field of the firewall policy object.
   sync) are dropped and have to start again.
 * **Protected ports are not stored.** SSH (22) and the Web UI's port are
   always accepted on the input chain, so default-deny can never cut the
-  operator's own session.
+  operator's own session; on a cluster member also the ports of
+  `--cluster-raft` and `--cluster-api`.
+* **What the model itself configures is let in ahead of the policy**, so
+  default-deny cannot break it: an HA pair's VRRP on its interfaces and
+  the partner's state sync; the services (DHCP, DNS, NTP, ...) on the
+  interfaces they serve; the fabric's tunnels and their BGP and BFD; each
+  BGP neighbor's session from its address, and its BFD when it asks for
+  it; OSPF on each area's interfaces. Each such rule names its object.
 
 Nothing else writes the table. The Web UI's *Running state*, the TUI's
 Firewall and NAT tabs and `testudo firewall` show what the kernel holds and
