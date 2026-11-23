@@ -14717,7 +14717,7 @@
           "type": "string",
           "group": "Name resolution & time",
           "order": 495,
-          "help": "Such as 12h; empty is 12h",
+          "help": "Such as 12h; empty is 1h",
           "rules": [
             "duration"
           ]

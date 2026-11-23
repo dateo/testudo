@@ -54,7 +54,9 @@ type EffectiveNaming struct {
 // resolvConf and timeFiles are where the operating system keeps its own.
 var (
 	resolvConf = "/etc/resolv.conf"
-	timeFiles  = resolv.TimeSourceFiles
+	// resolvedUpstreams is where systemd-resolved lists its upstreams.
+	resolvedUpstreams = "/run/systemd/resolve/resolv.conf"
+	timeFiles         = resolv.TimeSourceFiles
 )
 
 // EffectiveNaming works out what is in effect on this node.
@@ -138,8 +140,31 @@ func (e *Engine) EffectiveNaming() EffectiveNaming {
 	out.DHCP.DNSServers = ns.DHCPDefaultDNSServers
 	out.DHCP.NTP = orDefault(ns.DHCPDefaultNTP, "this_firewall")
 	out.DHCP.Domain = ns.DHCPDefaultDomain
-	out.DHCP.Lease = orDefault(ns.DHCPDefaultLease, "12h")
+	out.DHCP.Lease = orDefault(ns.DHCPDefaultLease, "1h")
 	return out
+}
+
+// systemServers are the name and time servers the operating system
+// uses. Where /etc/resolv.conf names only a local stub (systemd-resolved
+// at 127.0.0.53), the stub's own upstreams are read.
+func systemServers() (dns, ntp []string) {
+	dns, _ = resolv.ResolvConf(resolvConf)
+	if onlyLoopback(dns) {
+		if up, _ := resolv.ResolvConf(resolvedUpstreams); len(up) > 0 {
+			dns = up
+		}
+	}
+	ntp, _ = resolv.OSTimeSources(timeFiles)
+	return dns, ntp
+}
+
+func onlyLoopback(list []string) bool {
+	for _, s := range list {
+		if ip := net.ParseIP(s); ip == nil || !ip.IsLoopback() {
+			return false
+		}
+	}
+	return true
 }
 
 func orDefault(s, d string) string {

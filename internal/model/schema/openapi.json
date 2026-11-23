@@ -9028,7 +9028,7 @@
             "x-rule": "fqdn_or_wildcard"
           },
           "dhcp_default_lease": {
-            "description": "Such as 12h; empty is 12h",
+            "description": "Such as 12h; empty is 1h",
             "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
             "title": "DHCP lease",
             "type": "string",

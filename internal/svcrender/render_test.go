@@ -290,3 +290,40 @@ func TestFiltering(t *testing.T) {
 		t.Error("filtering without categories")
 	}
 }
+
+func TestDHCPDefaultsFromNodeSettings(t *testing.T) {
+	ns := &model.NodeSettings{Meta: atSite(meta(50, "hq-settings")),
+		DNSMode: "custom", DNSServers: []string{"9.9.9.9", "2620:fe::fe"},
+		NTPMode: "custom", NTPServers: []string{"nts:time.cloudflare.com", "192.0.2.123"},
+		DHCPDefaultDNS: "global", DHCPDefaultNTP: "global", DHCPDefaultDomain: "LAN.example", DHCPDefaultLease: "8h"}
+	res := render(t, lan(t, ns), fw1)
+	k4, k6 := res.Files[Kea4Conf], res.Files[Kea6Conf]
+	contains(t, "kea-dhcp4.conf", k4, `"data": "9.9.9.9", "name": "domain-name-servers"`, `"data": "192.0.2.123", "name": "ntp-servers"`,
+		`"data": "lan.example", "name": "domain-name"`, `"valid-lifetime": 28800`, `"hostname": "nas.lan.example"`)
+	contains(t, "kea-dhcp6.conf", k6, `"data": "2620:fe::fe", "name": "dns-servers"`, `"valid-lifetime": 28800`)
+	if strings.Contains(k6, "sntp-servers") {
+		t.Error("a time server without an IPv6 address is handed out over DHCPv6")
+	}
+
+	// custom: the list of its own; a scope's own servers still win.
+	ns.DHCPDefaultDNS, ns.DHCPDefaultDNSServers, ns.DHCPDefaultLease = "custom", []string{"192.0.2.53"}, ""
+	st := lan(t, ns)
+	res = render(t, st, fw1)
+	contains(t, "kea-dhcp4.conf", res.Files[Kea4Conf], `"data": "192.0.2.53", "name": "domain-name-servers"`, `"valid-lifetime": 3600`)
+
+	// A lease that is no duration fails the render.
+	ns.DHCPDefaultLease = "30s"
+	if _, err := Render(lan(t, ns), Options{SiteID: id(site), NodeID: id(fw1)}); err == nil || !strings.Contains(err.Error(), "DHCP lease") {
+		t.Errorf("a lease of 30s: %v", err)
+	}
+}
+
+func TestAddressesForDHCP(t *testing.T) {
+	in := []string{"127.0.0.53", "192.0.2.1", "192.0.2.1:853", "1.1.1.1#cloudflare-dns.com", "192.0.2.7@5353", "nts:192.0.2.9", "fe80::1", "2001:db8::53", "time.example", "[2001:db8::54]:53"}
+	if got := fmt.Sprint(addrsOf(in, false)); got != "[1.1.1.1 192.0.2.1 192.0.2.7 192.0.2.9]" {
+		t.Errorf("v4: %s", got)
+	}
+	if got := fmt.Sprint(addrsOf(in, true)); got != "[2001:db8::53 2001:db8::54]" {
+		t.Errorf("v6: %s", got)
+	}
+}

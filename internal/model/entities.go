@@ -831,7 +831,7 @@ type NodeSettings struct {
 	DHCPDefaultDNSServers []string `json:"dhcp_default_dns_servers,omitempty" yaml:"dhcp_default_dns_servers,omitempty" validate:"required_if=DHCPDefaultDNS custom,max=8,dive,ip" ui:"label=DHCP custom DNS servers,widget=list,group=Name resolution & time,order=475"`
 	DHCPDefaultNTP        string   `json:"dhcp_default_ntp,omitempty" yaml:"dhcp_default_ntp,omitempty" validate:"omitempty,oneof=this_firewall global" ui:"label=DHCP hands out as NTP,widget=select,group=Name resolution & time,order=480"`
 	DHCPDefaultDomain     string   `json:"dhcp_default_domain,omitempty" yaml:"dhcp_default_domain,omitempty" validate:"omitempty,fqdn_or_wildcard" ui:"label=DHCP domain,group=Name resolution & time,order=490"`
-	DHCPDefaultLease      string   `json:"dhcp_default_lease,omitempty" yaml:"dhcp_default_lease,omitempty" validate:"omitempty,duration" ui:"label=DHCP lease,group=Name resolution & time,order=495,help=Such as 12h; empty is 12h"`
+	DHCPDefaultLease      string   `json:"dhcp_default_lease,omitempty" yaml:"dhcp_default_lease,omitempty" validate:"omitempty,duration" ui:"label=DHCP lease,group=Name resolution & time,order=495,help=Such as 12h; empty is 1h"`
 }
 
 func (NodeSettings) Kind() Kind { return KindNodeSettings }

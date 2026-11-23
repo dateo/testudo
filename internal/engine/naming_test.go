@@ -35,7 +35,7 @@ func TestNamingFromTheSystem(t *testing.T) {
 	if len(n.DNS.Search) != 1 || len(n.Time.Servers) != 1 || n.Time.Servers[0].Address != "2.debian.pool.ntp.org" {
 		t.Fatalf("search or time: %+v %+v", n.DNS.Search, n.Time)
 	}
-	if n.DHCP.DNS != "this_firewall" || n.DHCP.Lease != "12h" {
+	if n.DHCP.DNS != "this_firewall" || n.DHCP.Lease != "1h" {
 		t.Fatalf("dhcp defaults: %+v", n.DHCP)
 	}
 	if e.Resolver() != net.DefaultResolver || e.hostNameServer(e.conf.store.Current(), "", "") != "192.0.2.53:53" {
@@ -70,5 +70,22 @@ func TestNamingCustom(t *testing.T) {
 	}
 	if s := e.hostNameServer(e.conf.store.Current(), "", ""); s != "" {
 		t.Fatalf("a TLS-only list asked in the clear: %q", s)
+	}
+}
+
+// Behind systemd-resolved's stub the servers DHCP hands out as "global"
+// are the stub's upstreams.
+func TestSystemServersBehindTheStub(t *testing.T) {
+	osFiles(t)
+	dir := t.TempDir()
+	stub, up := filepath.Join(dir, "stub.conf"), filepath.Join(dir, "upstream.conf")
+	_ = os.WriteFile(stub, []byte("nameserver 127.0.0.53\nsearch .\n"), 0o600)
+	_ = os.WriteFile(up, []byte("nameserver 192.0.2.1\nnameserver 2001:db8::1\n"), 0o600)
+	oldRC, oldUp := resolvConf, resolvedUpstreams
+	resolvConf, resolvedUpstreams = stub, up
+	t.Cleanup(func() { resolvConf, resolvedUpstreams = oldRC, oldUp })
+	dns, ntp := systemServers()
+	if strings.Join(dns, " ") != "192.0.2.1 2001:db8::1" || strings.Join(ntp, " ") != "2.debian.pool.ntp.org" {
+		t.Fatalf("dns %v, ntp %v", dns, ntp)
 	}
 }

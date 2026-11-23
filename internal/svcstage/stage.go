@@ -42,6 +42,9 @@ type Stage struct {
 	// Blocked returns the domains the intelligence records list in the
 	// categories, for the resolver's filtering; nil blocks nothing.
 	Blocked func(categories []string, minConfidence int) []string
+	// System returns the name and time servers the operating system uses,
+	// which DHCP hands out where the node settings say "global".
+	System func() (dns, ntp []string)
 
 	mu      sync.Mutex
 	applied *svcrender.Result
@@ -53,6 +56,9 @@ func (s *Stage) options(st *confstore.State) svcrender.Options {
 	o := svcrender.Options{Dir: s.Dir, RunDir: s.RunDir, HooksDir: s.HooksDir}
 	if s.Locate != nil {
 		o.SiteID, o.NodeID = s.Locate(st)
+	}
+	if s.System != nil {
+		o.SystemDNS, o.SystemNTP = s.System()
 	}
 	return o
 }

@@ -35,7 +35,7 @@ the same objects; "Enable DHCP here" prefills a scope from the interface.
 | `time_zone` | IANA zone, for display and logs | the OS zone |
 | `dhcp_default_dns` | `this_firewall`, `global`, `custom` + list | `this_firewall` |
 | `dhcp_default_ntp` | `this_firewall`, `global` | `this_firewall` |
-| `dhcp_default_domain`, `dhcp_default_lease` | name, duration | — , `12h` |
+| `dhcp_default_domain`, `dhcp_default_lease` | name, duration | — , `12h` (as built: `1h`, see below) |
 
 **What "system" means**, resolved on each node and reported with its
 origin:
@@ -90,7 +90,15 @@ offset.
   certificate). Not yet through it: ACME, LDAP, log export and update
   checks; and custom NTP does not yet rewrite chrony's upstreams when the
   time service serves nobody. The DHCP defaults fill the prefill of new
-  scopes; scopes that leave a value empty are not yet rendered with them.
+  scopes, and a scope that leaves a value empty is rendered with them:
+  `global` DNS is the settings' custom servers, else this node's
+  resolver on the interface, else the operating system's (behind
+  systemd-resolved's stub, the stub's upstreams); `global` NTP the
+  settings' custom servers, else the time service's, else the operating
+  system's. DHCP names servers by address, so names, loopback and
+  link-local addresses are left out, and `#name` and `@port` dropped.
+  An empty lease stays an hour, what scopes got before, so an upgrade
+  changes no running lease.
 * The test (`POST /api/v1/settings/effective/test`) resolves a name and
   reads the offset by one SNTP exchange with the first time source (NTS
   sources are asked in plain SNTP).

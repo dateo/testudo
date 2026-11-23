@@ -84,6 +84,10 @@ type Options struct {
 	Dir, RunDir string
 	// HooksDir holds Kea's hook libraries.
 	HooksDir string
+	// SystemDNS and SystemNTP are the servers the operating system uses.
+	// DHCP hands them out where the node settings say "global" and name
+	// none of their own.
+	SystemDNS, SystemNTP []string
 }
 
 // Openings are the ports the packet filter opens for the services.
@@ -172,6 +176,9 @@ type renderer struct {
 	ras      []*model.RouterAdvert
 	relays   []*model.DHCPRelay
 	snmp     *model.SNMPAgent
+	// settings are the node settings in effect, or nil: what DHCP hands
+	// out where a scope does not say.
+	settings *model.NodeSettings
 	// delegated are the interfaces that get a /64 of a delegated prefix.
 	delegated map[string]bool
 	records   []*model.DNSRecord
@@ -316,6 +323,11 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 
 // gather collects what applies to the node.
 func (r *renderer) gather() {
+	for _, ns := range effective[*model.NodeSettings](r, model.KindNodeSettings) {
+		if r.settings == nil || rank[ns.Scope.Level()] > rank[r.settings.Scope.Level()] {
+			r.settings = ns
+		}
+	}
 	for _, i := range effective[*model.Interface](r, model.KindInterface) {
 		if !i.Enabled {
 			continue
@@ -472,6 +484,9 @@ func (r *renderer) staticNames() []string {
 func (r *renderer) scopeDomain(s *model.DHCPScope) string {
 	if s.Domain != "" {
 		return strings.TrimSuffix(strings.ToLower(s.Domain), ".")
+	}
+	if r.settings != nil && r.settings.DHCPDefaultDomain != "" {
+		return strings.TrimSuffix(strings.ToLower(r.settings.DHCPDefaultDomain), ".")
 	}
 	if r.resolver != nil {
 		return r.localDomain()

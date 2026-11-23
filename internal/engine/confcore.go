@@ -217,7 +217,7 @@ func (e *Engine) openConfig() {
 	}
 	// The services come after the pair: they bind its virtual addresses.
 	c.services = &svcstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "services"), RunDir: svcRunDir,
-		HooksDir: keaHooksDir(), Blocked: e.blockedDomains}
+		HooksDir: keaHooksDir(), Blocked: e.blockedDomains, System: systemServers}
 	c.names = &svcstage.Names{RunDir: svcRunDir}
 	if e.netops != nil {
 		c.services.Runner = e.netops

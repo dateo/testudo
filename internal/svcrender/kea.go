@@ -49,7 +49,7 @@ func (r *renderer) kea(scopes []*model.DHCPScope, v6 bool, res *Result) (string,
 
 		lease := s.LeaseSeconds
 		if lease == 0 {
-			lease = 3600
+			lease = r.defaultLease()
 		}
 		sub := obj{"id": id, "subnet": subnet.String(), "interface": s.Interface.ID, "valid-lifetime": lease,
 			"ddns-send-updates": reg}
@@ -77,16 +77,12 @@ func (r *renderer) kea(scopes []*model.DHCPScope, v6 bool, res *Result) (string,
 			}
 		}
 		dns := s.DNSServers
-		if len(dns) == 0 && r.resolver != nil && r.serves(model.IDs(r.resolver.Interfaces), s.Interface.ID) {
-			if a := r.addrOn(s.Interface.ID, v6, nil); a != "" {
-				dns = []string{a}
-			}
+		if len(dns) == 0 {
+			dns = r.defaultDNS(s.Interface.ID, v6)
 		}
 		ntp := s.NTPServers
-		if len(ntp) == 0 && r.ntp != nil && r.serves(model.IDs(r.ntp.Interfaces), s.Interface.ID) {
-			if a := r.addrOn(s.Interface.ID, v6, nil); a != "" {
-				ntp = []string{a}
-			}
+		if len(ntp) == 0 {
+			ntp = r.defaultNTP(s.Interface.ID, v6)
 		}
 		if v6 {
 			opt("dns-servers", dns)
