@@ -27,6 +27,7 @@ import (
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/localauth"
+	"github.com/noahzmr/testudo/internal/logstore"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/model/schema"
 	"github.com/noahzmr/testudo/internal/perm"
@@ -166,6 +167,8 @@ type Server struct {
 	IntelPreview func(ctx context.Context, src *model.IntelSource, content io.Reader) (any, error)
 	// IntelExport writes a source's records in a format; nil refuses.
 	IntelExport func(w io.Writer, id, name, format string) error
+	// Logs is the node's log store (ADR 0011); nil answers 503.
+	Logs *logstore.Store
 	// Jobs runs the node's long tasks; nil lists none.
 	Jobs *jobs.Runner
 	// Naming is the node's own name resolution and time in effect, and
@@ -338,6 +341,9 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
 	m.HandleFunc("GET /api/v1/enforcement", s.enforcement)
 	m.HandleFunc("POST /api/v1/diagnose", s.diagnoseConn)
+	m.HandleFunc("GET /api/v1/logs", s.logsFind)
+	m.HandleFunc("GET /api/v1/logs/histogram", s.logsHistogram)
+	m.HandleFunc("GET /api/v1/logs/stats", s.logsStats)
 	m.HandleFunc("GET /api/v1/settings/effective", s.namingEffective)
 	m.HandleFunc("POST /api/v1/settings/effective/test", s.namingTest)
 	m.HandleFunc("GET /api/v1/jobs", s.jobsList)

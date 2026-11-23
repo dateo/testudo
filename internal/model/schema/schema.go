@@ -647,6 +647,18 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/settings/effective/test"] = map[string]any{"post": op("settings_effective_test", "Resolve a name through this node's resolver and read its clock's offset against the first time source",
 		map[string]any{"200": resp("Test", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
 		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "properties": map[string]any{"name": map[string]any{"type": "string"}}})})}
+	logParams := []any{
+		map[string]any{"name": "category", "in": "query", "schema": map[string]any{"type": "string", "enum": []any{"traffic", "threat", "alert", "system", "audit"}}},
+		map[string]any{"name": "q", "in": "query", "description": "The table's terms: field:value, -field:value, a,b, networks, port ranges, free text", "schema": map[string]any{"type": "string"}},
+		map[string]any{"name": "from", "in": "query", "description": "Unix milliseconds", "schema": map[string]any{"type": "integer"}},
+		map[string]any{"name": "to", "in": "query", "description": "Unix milliseconds", "schema": map[string]any{"type": "integer"}},
+		map[string]any{"name": "range", "in": "query", "description": "A duration back from now, such as 24h", "schema": map[string]any{"type": "string"}},
+	}
+	paths["/api/v1/logs"] = map[string]any{"get": op("find_logs", "Log records of one category, newest first: ?limit= (200) and ?cursor= from the answer's next for the page after",
+		map[string]any{"200": resp("Records", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")}, map[string]any{"parameters": logParams})}
+	paths["/api/v1/logs/histogram"] = map[string]any{"get": op("log_histogram", "Counts of the records per ?step= (such as 10m), grouped ?by= action, proto, severity or source",
+		map[string]any{"200": resp("Buckets", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}), "400": rr("Invalid"), "403": rr("Forbidden")}, map[string]any{"parameters": logParams})}
+	paths["/api/v1/logs/stats"] = map[string]any{"get": op("log_stats", "What each category of the log store holds on this node: days, bytes, records written, dropped and waiting", ok("Stats", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
 	paths["/api/v1/diagnose"] = map[string]any{"post": op("diagnose", "Follow one connection through this node: the kernel's route, zones, destination NAT, the deciding rule, source NAT, IPS inspection, intelligence on both ends, logged packets and tracked connections; changes nothing",
 		map[string]any{"200": resp("Report", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
 		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "required": []any{"src", "dst"}, "properties": map[string]any{

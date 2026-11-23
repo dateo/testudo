@@ -33466,6 +33466,183 @@
         }
       ]
     },
+    "/api/v1/logs": {
+      "get": {
+        "operationId": "find_logs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "enum": [
+                "traffic",
+                "threat",
+                "alert",
+                "system",
+                "audit"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The table's terms: field:value, -field:value, a,b, networks, port ranges, free text",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A duration back from now, such as 24h",
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Records"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "summary": "Log records of one category, newest first: ?limit= (200) and ?cursor= from the answer's next for the page after",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/logs/histogram": {
+      "get": {
+        "operationId": "log_histogram",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "enum": [
+                "traffic",
+                "threat",
+                "alert",
+                "system",
+                "audit"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The table's terms: field:value, -field:value, a,b, networks, port ranges, free text",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A duration back from now, such as 24h",
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Buckets"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "summary": "Counts of the records per ?step= (such as 10m), grouped ?by= action, proto, severity or source",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/logs/stats": {
+      "get": {
+        "operationId": "log_stats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Stats"
+          }
+        },
+        "summary": "What each category of the log store holds on this node: days, bytes, records written, dropped and waiting",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/middlewares": {
       "get": {
         "operationId": "list_middleware",
