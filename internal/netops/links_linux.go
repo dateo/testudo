@@ -5,6 +5,7 @@ package netops
 import (
 	"errors"
 	"fmt"
+	"net"
 
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netlink/nl"
@@ -45,6 +46,18 @@ func (w *Writer) syncLinksDirect(spec LinksSpec) error {
 		}
 		if l.Kind == "bond" || l.Kind == "bridge" {
 			errs = append(errs, syncMembers(l, link)...)
+		}
+		// A VLAN does not come up on a parent that is down (ENETDOWN), and
+		// a parent with nothing set in the model is as the host left it,
+		// often down. Wanting the VLAN means wanting its parent up; a
+		// parent the model wants down is taken down again by the
+		// interface stage.
+		if l.Kind == "vlan" && l.Parent != "" {
+			if p, err := netlink.LinkByName(l.Parent); err == nil && p.Attrs().Flags&net.FlagUp == 0 {
+				if err := netlink.LinkSetUp(p); err != nil {
+					errs = append(errs, fmt.Errorf("vlan %s: parent %s up: %w", l.Name, l.Parent, err))
+				}
+			}
 		}
 		if err := netlink.LinkSetUp(link); err != nil {
 			errs = append(errs, fmt.Errorf("%s %s up: %w", l.Kind, l.Name, err))
