@@ -514,6 +514,15 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 	}
 	// The links first: the devices below may be among them.
 	if len(a.Links) > 0 || s.owned {
+		// A sync that fails halfway may have made devices already: from
+		// here on they are the stage's, so the rollback's apply of the
+		// previous artifact removes them.
+		if len(a.Links) > 0 && !s.owned {
+			s.owned = true
+			if err := s.saveLocked(); err != nil {
+				return err
+			}
+		}
 		if err := s.Runner.SyncLinks(netops.LinksSpec{Links: a.Links}); err != nil {
 			return err
 		}

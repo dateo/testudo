@@ -2,6 +2,7 @@ package ifstage
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -140,9 +141,14 @@ func (k *fakeKernel) DaemonStateOf(r netops.DaemonRequest) (string, error) {
 
 // SyncLinks makes the fake's links match spec: missing ones appear,
 // members get their master, links the stage made and no longer wants go.
-func (k *fakeKernel) SyncLinks(spec netops.LinksSpec) error {
+func (k *fakeKernel) SyncLinks(spec netops.LinksSpec) (err error) {
 	if err := k.do(fmt.Sprintf("links %d", len(spec.Links))); err != nil {
 		return err
+	}
+	// "links-up": the devices are made, then bringing them up fails, as a
+	// VLAN on a parent that is down does.
+	if k.fail == "links-up" && len(spec.Links) > 0 {
+		defer func() { err = errors.New("vlan up: network is down") }()
 	}
 	if k.made == nil {
 		k.made = map[string]bool{}
@@ -573,5 +579,31 @@ func TestADHCPv6Client(t *testing.T) {
 		if _, err := g.s.Render(g.store.Current()); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", want, err)
 		}
+	}
+}
+
+// A sync that makes the devices and then fails (a VLAN on a parent that
+// is down) leaves no devices behind: the rollback's apply of the previous,
+// empty artifact removes what the failed one made.
+func TestAFailedLinkSyncLeavesNothing(t *testing.T) {
+	f := newFixture(t)
+	prev, err := f.s.Render(f.store.Current())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.k.fail = "links-up"
+	f.create(&model.VLAN{Meta: model.Meta{Name: "lan"}, Enabled: true, Device: "eth1.80", Parent: model.Ref[model.Interface]{ID: "eth1"}, VID: 80})
+	if err := f.apply(); err == nil {
+		t.Fatal("the sync did not fail")
+	}
+	if _, ok := f.k.links["eth1.80"]; !ok {
+		t.Fatal("the fake made no device")
+	}
+	f.k.fail = ""
+	if err := f.s.Apply(context.Background(), prev); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := f.k.links["eth1.80"]; ok {
+		t.Error("the rollback left eth1.80")
 	}
 }
