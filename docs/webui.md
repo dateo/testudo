@@ -65,7 +65,7 @@ the kernel's raw view is under System → Diagnostics.
 | | Guest access | `captive_portal`, `voucher_batch` |
 | Objects | Hosts & groups | `host`, `host_group` |
 | | Services & groups | `service`, `service_group`, built-in services |
-| | Dynamic lists | `intel_source` (catalogue and lookup), `alias` (URL tables, geo, identity) |
+| | Dynamic lists | `intel_source` (catalogue and lookup; on a source: Try it on a pasted sample or on the feed before saving, with records by type, samples, rejects with the reason and overlap; Send the file of an upload source; Export as list, CSV, JSON or STIX 2.1), `alias` (URL tables, geo, identity) |
 | Logs & monitoring | Logs | Logs (a category per kind: traffic, access, audit), Alerts |
 | | Sessions | the connection table, with flush |
 | | Traffic | Flows (the Sankey first), Top talkers |

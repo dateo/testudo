@@ -1281,7 +1281,7 @@ async function editView(form, obj, origins, opts = {}) {
   // Values a helper sets that the form has no editable field for.
   const extras = {};
   const helper = !writable || origins ? null : form.kind === 'credential' ? credHelpers(obj, f, extras, ui) : form.kind === 'certificate' ? certHelpers(obj, f, extras)
-    : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : wgHelpers(form, obj, f, extras, ui);
+    : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : form.kind === 'intel_source' ? intelHelpers(obj, f) : wgHelpers(form, obj, f, extras, ui);
   const config = el('div', { role: 'tabpanel' });
   // The form's actions belong to its tab; the other tabs have none.
   const tabs = obj ? objectTabs(form, obj, config, name => { if (sh) sh.foot.hidden = name !== 'Configuration'; }) : null;
@@ -1499,6 +1499,51 @@ async function dataView() {
     el('h3', { text: 'Reference data' }), table(defaults.filter(e => e.default === 'reference')),
     el('h3', { text: 'Threat and category lists' }), table(defaults.filter(e => e.default === 'threat')),
     el('p', { class: 'dim', text: 'Sources that need a key (GeoLite2, IPinfo, URLhaus) are added under Dynamic lists with their key. Unattended installations choose with --default-data all, reference or none.' }));
+}
+
+// intelHelpers are an intelligence source's tools (ADR 0010): try the
+// source as the form stands, from a pasted sample or from where it says,
+// before it is saved; send the file of an upload source; take its records
+// as a list, CSV, JSON or STIX for other systems.
+function intelHelpers(obj, f) {
+  const sample = el('textarea', { rows: 4, 'aria-label': 'Sample to try', placeholder: 'Paste a few lines of the feed to try the format on them; empty: the source is asked as the form says', spellcheck: 'false' });
+  const out = el('div', { class: 'intel-preview', 'aria-live': 'polite' });
+  const preview = el('button', { type: 'button', text: 'Try it', onclick: () => Feedback.busy(preview, async () => {
+    let src;
+    try { src = { ...(obj || {}), ...f.collect() }; } catch (e) { return fill(out, el('p', { class: 'err', text: 'A field is not valid: ' + e.message })); }
+    const r = await api('POST', '/intel/preview', { source: src, ...(sample.value.trim() ? { content: sample.value } : {}) });
+    if (!r.ok) return fill(out, el('p', { class: 'err', text: problem(r, 'The source could not be tried') }));
+    const p = r.data;
+    const n = (k, one, many) => `${k.toLocaleString()} ${k === 1 ? one : many}`;
+    const NAMES = { net: ['network', 'networks'], domain: ['domain', 'domains'], url: ['URL', 'URLs'] };
+    const kinds = Object.entries(p.by_type || {}).map(([t, k]) => n(k, ...(NAMES[t] || [t, t]))).join(', ');
+    fill(out,
+      p.error ? el('p', { class: 'err', text: p.error }) : null,
+      el('p', { text: p.records ? `${n(p.records, 'record', 'records')}: ${kinds}; about ${TQ.bytes(p.bytes)} in memory.` : 'No records.' }),
+      p.samples?.length ? el('table', { class: 'cfg-table' }, el('thead', {}, el('tr', {}, ['Type', 'Value', 'Category', 'Tags'].map(h => el('th', { text: h })))),
+        el('tbody', {}, p.samples.map(s => el('tr', {}, el('td', { text: s.t }), el('td', { class: 'mono', text: s.v }), el('td', { text: s.cat || '' }), el('td', { text: (s.tags || []).join(', ') }))))) : null,
+      p.rejected ? [el('p', { class: 'err', text: `${n(p.rejected, 'value', 'values')} could not be read${p.rejected > (p.rejects || []).length ? '; the first ones:' : ':'}` }),
+        el('ul', { class: 'intel-rejects' }, (p.rejects || []).map(x => el('li', {}, el('code', { text: x.raw }), el('span', { class: 'dim', text: ' · ' + x.why }))))] : null,
+      p.overlap?.length ? el('p', { class: 'dim', text: 'Already named here: ' + p.overlap.map(o => `${o.count.toLocaleString()} by ${o.source}`).join(', ') + '.' }) : null);
+  }) });
+  const parts = [el('h3', { text: 'Try it' }), sample, el('div', { class: 'actions' }, preview), out];
+  if (obj?.transport === 'upload') {
+    const file = el('input', { type: 'file', 'aria-label': 'File to send' });
+    const send = el('button', { type: 'button', text: 'Send the file', onclick: () => Feedback.busy(send, async () => {
+      const fl = file.files?.[0];
+      if (!fl) return toast('Choose the file first.', 'err');
+      const r = await fetch(`/api/v1/intel-sources/${obj.id}/upload`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: fl });
+      const b = await r.json().catch(() => ({}));
+      if (!r.ok) return toast(`${fl.name} was not taken: ${b.message || 'HTTP ' + r.status}`, 'err');
+      toast(`${fl.name}: ${Number(b.records || 0).toLocaleString()} records`);
+    }) });
+    parts.push(el('h3', { text: 'Upload' }), el('p', { class: 'dim', text: 'The file replaces the records as the format says; the last five files are kept.' }), file, el('div', { class: 'actions' }, send));
+  }
+  if (obj) {
+    parts.push(el('h3', { text: 'Export' }), el('p', {}, ['list', 'csv', 'json', 'stix21'].flatMap((fmt, i) => [i ? ' · ' : null,
+      el('a', { href: `/api/v1/intel-sources/${obj.id}/export?format=${fmt}`, download: '', text: { list: 'List', csv: 'CSV', json: 'JSON', stix21: 'STIX 2.1' }[fmt] })]).filter(Boolean)));
+  }
+  return el('section', { class: 'cfg-card intel-tools' }, parts);
 }
 
 // namingView is Settings → Name resolution & time: the DNS servers, search
