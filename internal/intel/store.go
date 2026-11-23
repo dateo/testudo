@@ -68,8 +68,9 @@ type Status struct {
 
 const (
 	maxDownload = 1 << 30
-	// A list that shrinks to less than a tenth is more likely a broken
-	// download than the truth.
+	// A list of at least shrinkGuard records is held to the sanity
+	// bounds: a new version may not be less than half or more than four
+	// times as long (smaller lists move too much to judge).
 	shrinkGuard = 1000
 )
 
@@ -399,8 +400,16 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 	if t.count == 0 && st.Records > 0 {
 		return nil, fmt.Errorf("intel: the new version has no records; the last one is kept")
 	}
-	if st.Records >= shrinkGuard && t.count*10 < st.Records {
-		return nil, fmt.Errorf("intel: the new version has %d records, the last one %d; the last one is kept", t.count, st.Records)
+	// Sanity (ADR 0016): a version less than half or more than four times
+	// the last good one is more likely a provider's error page, a cut
+	// download or a changed format than the list; the last one is kept
+	// and the source says why.
+	if st.Records >= shrinkGuard && (t.count*2 < st.Records || t.count > st.Records*4) {
+		what := "less than half"
+		if t.count > st.Records {
+			what = "more than four times"
+		}
+		return nil, fmt.Errorf("intel: the new version has %d records, %s the last good one (%d); the last one is kept", t.count, what, st.Records)
 	}
 	sum := hex.EncodeToString(h.Sum(nil))
 	if sha != "" && sha != sum {
