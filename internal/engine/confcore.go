@@ -312,6 +312,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.prepareLocalUsers(ctx)
 	e.migrateFirewallFile(ctx)
 	e.migrateSettings(ctx)
+	e.seedDefaults(ctx)
 	e.syncSettings(ctx)
 	e.startLogExport(ctx)
 	e.startLANIdentity(ctx)

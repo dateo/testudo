@@ -51,6 +51,7 @@ func cmdWeb(args []string) error {
 	clusterAdvRaft := fs.String("cluster-advertise-raft", "", "address other members reach the consensus transport at (default: --cluster-raft)")
 	clusterAdvAPI := fs.String("cluster-advertise-api", "", "address other members reach the member API at (default: --cluster-api)")
 	nodeName := fs.String("node-name", "", "this member's name in the cluster (default: the host name)")
+	defaultData := fs.String("default-data", "all", "data sources made at the first start: all (reference data and threat lists), reference (countries, networks, services) or none")
 	publicURL := fs.String("public-url", "", "address people reach this console at (https://fw.example.com); used to send visitors of published services here to log in")
 	tlsAuto := fs.Bool("tls-auto", false, "serve HTTPS with a self-signed certificate generated into <storage>/tls on first use")
 	logJSON := fs.Bool("log-json", false, "write the log as JSON lines on stderr, for journald or a log shipper")
@@ -69,6 +70,12 @@ func cmdWeb(args []string) error {
 		return fmt.Errorf("--cluster-raft and --cluster-api must be given together")
 	}
 	cfg.ClusterRaft, cfg.ClusterAPI, cfg.NodeName = *clusterRaft, *clusterAPI, *nodeName
+	switch *defaultData {
+	case "all", "reference", "none":
+		cfg.DefaultData = *defaultData
+	default:
+		return fmt.Errorf("--default-data is all, reference or none, not %q", *defaultData)
+	}
 	cfg.ClusterAdvertiseRaft, cfg.ClusterAdvertiseAPI = *clusterAdvRaft, *clusterAdvAPI
 	cfg.SQLitePath = *dbPath
 	cfg.StorageDir = *storageDir

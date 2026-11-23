@@ -342,6 +342,10 @@ type Config struct {
 	ClusterAdvertiseRaft, ClusterAdvertiseAPI string
 	NodeName                                  string
 
+	// DefaultData is the mode of the default data sources at the first
+	// start (ADR 0016): all, reference or none; empty is all.
+	DefaultData string
+
 	// SnapshotInterval is the cadence for per-session firewall/route/NAT/topology
 	// snapshots. Lower = finer replay resolution, higher = less storage churn.
 	SnapshotInterval time.Duration
