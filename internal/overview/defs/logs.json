@@ -1,0 +1,75 @@
+{
+  "area": "logs",
+  "title": "Logs",
+  "group": "Logs & monitoring",
+  "question": "Is logging complete and is anything unusual in it?",
+  "href": "#/live/logs",
+  "attention": [
+    "logs.dropped",
+    "logs.exports_failing"
+  ],
+  "normal": "Every record is kept and exported",
+  "kpis": [
+    {
+      "id": "rate",
+      "label": "Records",
+      "icon": "logs",
+      "source": "logs.rate",
+      "href": "#/live/logs"
+    },
+    {
+      "id": "storage",
+      "label": "Storage",
+      "icon": "hard-drive",
+      "source": "logs.storage",
+      "href": "#/live/logs"
+    },
+    {
+      "id": "retention",
+      "label": "Retention",
+      "icon": "clock",
+      "source": "logs.retention",
+      "href": "#/node-settings"
+    },
+    {
+      "id": "exports",
+      "label": "SIEM export",
+      "icon": "send",
+      "source": "logs.exports",
+      "href": "#/log-exports"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-volume",
+        "kind": "timeseries",
+        "title": "Alerts by severity",
+        "source": "loghist:alert:severity",
+        "span": 8,
+        "unit": "per second",
+        "href": "#/live/alerts"
+      },
+      {
+        "id": "p-errors",
+        "kind": "bars",
+        "title": "Top error sources",
+        "source": "logtop:system:source",
+        "span": 4,
+        "unit": "records",
+        "href": "#/live/logs"
+      }
+    ],
+    [
+      {
+        "id": "p-exports",
+        "kind": "table",
+        "title": "Export status",
+        "source": "logs.export_table",
+        "span": 12,
+        "href": "#/log-exports"
+      }
+    ]
+  ],
+  "order": 70
+}

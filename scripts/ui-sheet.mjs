@@ -1,7 +1,9 @@
 // The side sheet in a real browser at 1440, 1100 and 800 px: it sits
 // below the top bar and reaches the bottom at any scroll position, the
-// list under it keeps its width, focus goes in and comes back, Escape
-// closes, j opens the next row, and unsaved edits are asked about. Run it
+// list under it keeps its width, focus goes in and comes back, it opens in
+// view mode (no form, no footer), Edit switches the same panel, Escape
+// over unsaved edits asks in the footer and goes back to the view, Escape
+// closes, and j opens the next row. Run it
 // like ui-smoke.mjs (TESTUDO_URL, TESTUDO_PASSWORD, TESTUDO_CHROMIUM);
 // screenshots go to $TESTUDO_SHOTS (default ./ui-sheet/). It changes the
 // description of a zone it does not keep: the edit is discarded.
@@ -28,7 +30,9 @@ for (const w of [1440, 1100, 800]) {
   await page.waitForSelector('#cfg-main .dt-table tbody tr:not(.dt-spacer) a.dt-link');
   const listW = await page.evaluate(() => Math.round(document.querySelector('#cfg-main .dt').getBoundingClientRect().width));
   await page.locator('#cfg-main .dt-table tbody tr:not(.dt-spacer) a.dt-link').first().click();
-  await page.waitForSelector('.sheet .sheet-foot button.primary');
+  await page.waitForSelector('.sheet .sheet-actions');
+  check(await page.locator('.sheet .sheet-body input, .sheet .sheet-body textarea, .sheet .sheet-body select').count() === 0
+    && await page.locator('.sheet .sheet-foot:visible').count() === 0, `${w}: the sheet opens in view mode: no form, no footer`);
   await page.waitForTimeout(400);
   const m = await page.evaluate(() => {
     const s = document.querySelector('.sheet').getBoundingClientRect();
@@ -55,12 +59,19 @@ for (const w of [1440, 1100, 800]) {
   await page.waitForTimeout(600);
   const h2 = await page.evaluate(() => location.hash);
   check(h2 !== first && /open=/.test(h2), `${w}: j opens the next row`);
-  // an edit, then Escape asks
-  await page.locator('.sheet input[name="description"], .sheet textarea').first().fill('changed');
+  // Edit switches the same panel; an edit, then Escape asks in the footer
+  await page.locator('.sheet .sheet-actions .btn-primary').click();
+  await page.waitForSelector('.sheet .sheet-foot .btn-split');
+  check(await page.locator('.sheet .sheet-badges').innerText() === 'Editing', `${w}: edit mode says Editing`);
+  await page.locator('.sheet textarea, .sheet input:not([type])').first().fill('changed');
   await page.evaluate(() => document.querySelector('.sheet').focus());
   await page.keyboard.press('Escape');
   check(await page.locator('.sheet .sheet-ask').count() === 1, `${w}: Escape over an edit asks first`);
-  await page.locator('.sheet .sheet-ask button.danger').click();
+  await page.locator('.sheet .sheet-ask .btn-danger').click();
+  await page.waitForTimeout(300);
+  check(await page.locator('.sheet .sheet-actions').count() === 1, `${w}: discarding goes back to the view`);
+  await page.evaluate(() => document.querySelector('.sheet').focus());
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   const after = await page.evaluate(() => ({ open: !!document.querySelector('.sheet'), hash: location.hash,
     focus: document.activeElement?.closest?.('tr')?.className || document.activeElement?.tagName }));

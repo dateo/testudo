@@ -46,14 +46,14 @@ func FirewallHints(st *confstore.State) []Hint {
 		}
 		// A rule narrowed by address, tunnel or scope may leave clients
 		// out; only an unrestricted one counts.
-		if len(r.Source)+len(r.SourceNets)+len(r.Destination)+len(r.DestinationNets) > 0 || r.Tunnel.ID != "" || r.RateLimit != "" {
+		if len(r.Source)+len(r.Destination) > 0 || r.Tunnel.ID != "" || r.RateLimit != "" {
 			return false
 		}
 		if r.Scope != "" && r.Scope != model.ScopeGlobal && r.Scope != s.Scope {
 			return false
 		}
-		ports := append([]string(nil), r.Ports...)
-		for _, ref := range r.PortAliases {
+		ports := r.PortList()
+		for _, ref := range r.ServiceRefs() {
 			if a := portAliases[ref.ID]; a != nil {
 				ports = append(ports, a.Entries...)
 			}
@@ -99,9 +99,9 @@ func FirewallHints(st *confstore.State) []Hint {
 			rule := &model.FilterRule{Meta: model.Meta{Name: name, Scope: s.Scope,
 				Description: "Lets clients reach the load-balancer service " + s.Name},
 				Sequence: 500, Enabled: true, Action: "accept", Direction: "in", SourceZone: s.Zone,
-				Protocol: l4, Ports: []string{strconv.Itoa(s.Port)}}
+				Protocol: l4, Services: model.LiteralMatches(strconv.Itoa(s.Port))}
 			if s.Address != "" {
-				rule.DestinationNets = []string{s.Address}
+				rule.Destination = model.LiteralMatches(s.Address)
 			}
 			h.Rule = rule
 		}

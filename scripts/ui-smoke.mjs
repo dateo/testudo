@@ -58,11 +58,11 @@ for (const [from, to, entry] of [
   ['#/live/firewall?q=src%3A10.0.0.1', '#/live/logs?q=src%3A10.0.0.1', 'Logs'], ['#/live/routes', '#/live/kroutes', 'Routing'],
   ['#/live/talkers', '#/live/talkers', 'Traffic'], ['#/live/alerts', '#/live/alerts', 'Logs'], ['#/live/probes', '#/live/probes', 'Diagnostics'],
   ['#/live/wireguard', '#/wg-tunnels', 'VPN'], ['#/credentials', '#/credentials', 'Certificates & credentials'],
-  ['#/aliases', '#/aliases', 'Dynamic lists'], ['#/services-overview', '#/dhcp-overview', 'DHCP'], ['#/dns-resolvers', '#/dns-resolvers', 'DNS'], ['#/roles', '#/roles', 'Administrators'], ['#/oidc-providers', '#/oidc-providers', 'Authentication sources'],
+  ['#/aliases', '#/aliases', 'Dynamic lists'], ['#/services-overview', '#/dhcp-overview', 'DHCP'], ['#/dns-resolvers', '#/dns-resolvers', 'DNS'], ['#/roles', '#/roles', 'Users & authentication'], ['#/oidc-providers', '#/oidc-providers', 'Users & authentication'],
 ]) {
   await page.evaluate(h => { location.hash = h; }, from);
   await page.waitForTimeout(700);
-  const got = await page.evaluate(() => [location.hash, document.querySelector('.sidebar-nav .tab.active')?.textContent.trim()]);
+  const got = await page.evaluate(() => [location.hash, document.querySelector('.sidebar-nav .nav-item.active')?.textContent.trim()]);
   check((to.includes('?') ? got[0] === to : got[0].split('?')[0] === to) && got[1] === entry, `old address ${from} lands on ${to} under ${entry} ${JSON.stringify(got)}`);
 }
 // Diagnose: an address with the question asks it, and the answer names
@@ -77,13 +77,13 @@ for (const theme of ['light', 'dark']) {
   await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
   // Navigation by task.
   const groups = await page.$$eval('.nav-group-label', g => g.map(x => x.textContent));
-  check(groups.join('|') === 'Policy|Objects|Logs & monitoring|Network|Inventory|Users & authentication|System',
-    `${theme}: the Dashboard, then seven groups of navigation, Policy first`);
+  check(groups.join('|') === 'Policy|Objects|Logs & monitoring|Network|Inventory|System',
+    `${theme}: the Dashboard, then six groups of navigation, Policy first (AppShell)`);
   // One place per thing: no tab mirrors its section as "Running state", and
   // no two pages or tabs carry the same name.
   // (A section's first tab may carry the section's own name.)
   const names = await page.evaluate(() => [
-    ...[...document.querySelectorAll('.sidebar-nav .tab')].map(b => [b.dataset.tab, b.textContent.trim()]),
+    ...[...document.querySelectorAll('.sidebar-nav .nav-item')].map(b => [b.dataset.tab, b.textContent.trim()]),
     ...[...document.querySelectorAll('.cfg-bar[data-section] button')].map(b => [b.closest('.cfg-bar').dataset.section, b.textContent.trim()])]);
   const where = {};
   for (const [section, name] of names) (where[name] ||= new Set()).add(section);
@@ -100,14 +100,19 @@ for (const theme of ['light', 'dark']) {
     .then(() => true, () => false);
   check(found, `${theme}: search finds an object` + (found ? '' : ` (the palette shows: ${await page.textContent('.palette ul').catch(() => 'no palette')})`));
   await page.keyboard.press('Enter');
-  // The object's detail and its references.
-  await page.waitForSelector('.obj-tabs');
-  await page.click('.obj-tabs button[data-tab="References"]');
+  // The object opens in the side sheet, in view mode; its references.
+  await page.waitForSelector('.sheet .sheet-tabs');
+  await page.click('.sheet .sheet-tabs button[data-tab="References"]');
   await page.waitForSelector('.refs-list .pill');
   check((await page.textContent('.refs-list')).includes('smoke-to-web'), `${theme}: the alias shows the rule that uses it`);
   await page.screenshot({ path: `${shots}/detail-${theme}.png` });
+  await page.keyboard.press('Escape');
   // The rule table and the lookup.
-  await page.click('.tab[data-tab="firewall"]');
+  // The entry opens on its overview (ADR O5); the rules are the next tab.
+  await page.click('.nav-item[data-tab="firewall"]');
+  await page.waitForFunction(() => location.hash.startsWith('#/live/firewall-overview') || location.hash.startsWith('#/filter-rules'))
+    .catch(async () => { throw new Error('the Firewall entry opened ' + await page.evaluate(() => location.hash)); });
+  await page.evaluate(() => { location.hash = '#/filter-rules'; });
   await page.waitForSelector('.rule-table');
   await page.fill('.lookup input[aria-label="Source address"]', '192.0.2.1');
   await page.fill('.lookup input[aria-label="Destination address"]', '10.9.0.10');
@@ -130,11 +135,15 @@ for (const theme of ['light', 'dark']) {
   await page.fill('input[aria-label="Name"]', 'smoke-fwd');
   await page.fill('input[aria-label="Port outside"]', '8443');
   await page.fill('input[aria-label="Server inside"]', '10.9.0.10');
-  for (let i = 0; i < 3; i++) await page.click('.wizard .actions button.primary');
-  await page.waitForSelector('.wizard-body table');
-  check((await page.textContent('.wizard-body')).includes('smoke-fwd'), `${theme}: the wizard's summary lists the objects`);
+  // The wizard runs in the side sheet: Next in its footer, then the review.
+  for (let i = 0; i < 3; i++) await page.click('.wizard-sheet .sheet-foot .btn-primary');
+  await page.waitForSelector('.wizard-body .wizard-review');
+  check((await page.textContent('.wizard-body')).includes('smoke-fwd'), `${theme}: the wizard's review lists the objects`);
+  check((await page.textContent('.wizard-sheet .sheet-foot .btn-primary')) === 'Create and apply', `${theme}: the review's action says what happens`);
   await page.screenshot({ path: `${shots}/wizard-${theme}.png` });
+  // Leaving asks in the footer, then the change set is dropped.
   await page.keyboard.press('Escape');
+  await page.click('.sheet .sheet-ask .btn-danger');
 }
 // An object list: a term becomes a chip and goes into the address; the
 // keyboard alone reaches a row and opens it beside the list; back closes

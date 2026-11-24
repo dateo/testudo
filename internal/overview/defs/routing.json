@@ -1,0 +1,74 @@
+{
+  "area": "routing",
+  "title": "Routing",
+  "group": "Network",
+  "question": "Are gateways and neighbours healthy?",
+  "href": "#/live/routing-overview",
+  "attention": [
+    "routing.gateways_down",
+    "anomalies:health"
+  ],
+  "normal": "Every gateway answers",
+  "kpis": [
+    {
+      "id": "gateways",
+      "label": "Gateways ok",
+      "icon": "route",
+      "source": "routing.gateways",
+      "href": "#/gateways"
+    },
+    {
+      "id": "latency",
+      "label": "Latency",
+      "icon": "timer",
+      "source": "metric:probe_latency_ms:ms",
+      "href": "#/live/probes"
+    },
+    {
+      "id": "neighbours",
+      "label": "Neighbours up",
+      "icon": "router",
+      "source": "routing.neighbours",
+      "href": "#/live/neighbours"
+    },
+    {
+      "id": "routes",
+      "label": "Routes",
+      "icon": "git-branch",
+      "source": "routing.routes",
+      "href": "#/live/kroutes"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-quality",
+        "kind": "timeseries",
+        "title": "Gateway and target latency",
+        "source": "metric:probe_latency_ms:ms:per",
+        "span": 8,
+        "unit": "ms",
+        "href": "#/live/probes"
+      },
+      {
+        "id": "p-neighbours",
+        "kind": "list",
+        "title": "Routers nearby",
+        "source": "routing.neighbour_list",
+        "span": 4,
+        "href": "#/live/neighbours"
+      }
+    ],
+    [
+      {
+        "id": "p-routes",
+        "kind": "table",
+        "title": "Static routes",
+        "source": "objects:route",
+        "span": 12,
+        "href": "#/routes"
+      }
+    ]
+  ],
+  "order": 80
+}

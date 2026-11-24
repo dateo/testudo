@@ -153,7 +153,7 @@ func TestOIDCLoginEndToEnd(t *testing.T) {
 	}
 	netops := write(admin, "POST", "/groups", map[string]any{"name": "netops", "claim": "/network/operators", "roles": []string{roleID["operator"]}})
 	write(admin, "POST", "/groups", map[string]any{"name": "staff", "claim": "/staff", "roles": []string{roleID["vpn-user"]}})
-	if _, page, _ := do(admin, "GET", base+"/login", nil); !strings.Contains(string(page), "Sign in with Keycloak") {
+	if _, page, _ := do(admin, "GET", base+"/login", nil); !strings.Contains(string(page), "Continue with Keycloak") {
 		t.Error("the login page does not offer the provider")
 	}
 

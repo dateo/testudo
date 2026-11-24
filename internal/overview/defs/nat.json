@@ -1,0 +1,76 @@
+{
+  "area": "nat",
+  "title": "NAT & port forwarding",
+  "group": "Policy",
+  "question": "Are published services reachable and used?",
+  "href": "#/nat-rules",
+  "attention": [],
+  "normal": "Every published service is in use",
+  "kpis": [
+    {
+      "id": "forwards",
+      "label": "Port forwards",
+      "icon": "arrow-left-right",
+      "source": "count:nat_rule:enabled",
+      "href": "#/nat-rules"
+    },
+    {
+      "id": "reachable",
+      "label": "Reachable",
+      "icon": "plug",
+      "source": "notyet:nat_reach",
+      "href": "#/nat-rules"
+    },
+    {
+      "id": "hits",
+      "label": "Hits",
+      "icon": "activity",
+      "source": "nat.hits",
+      "href": "#/nat-rules"
+    },
+    {
+      "id": "snat",
+      "label": "Session table use",
+      "icon": "gauge",
+      "source": "metric:conntrack_pct:pct",
+      "href": "#/live/sessions"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-published",
+        "kind": "table",
+        "title": "Published services",
+        "source": "nat.forwards",
+        "span": 8,
+        "href": "#/nat-rules"
+      },
+      {
+        "id": "p-snat",
+        "kind": "timeseries",
+        "title": "Session table use",
+        "source": "metric:conntrack_pct:pct",
+        "span": 4,
+        "unit": "%",
+        "href": "#/live/sessions"
+      }
+    ],
+    [
+      {
+        "id": "p-hits",
+        "kind": "bars",
+        "title": "Hits per rule",
+        "source": "nat.hits_bars",
+        "span": 12,
+        "unit": "packets",
+        "href": "#/nat-rules"
+      }
+    ]
+  ],
+  "order": 110,
+  "action": {
+    "label": "Port forward",
+    "href": "#/nat-rules?new=1"
+  }
+}

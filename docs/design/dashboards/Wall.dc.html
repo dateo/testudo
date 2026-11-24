@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview: NOC wall mode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#0d121c;color:#e8ecf2;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased}
+a{color:#5c95f2;text-decoration:none} a:hover{text-decoration:underline}
+.card{background:#141a26;border:1px solid #283143;border-radius:10px;box-shadow:0 1px 2px rgba(16,24,40,.06);min-width:0}
+.hd{display:flex;align-items:center;gap:8px;padding:12px 16px;min-height:48px;box-sizing:border-box;flex-wrap:wrap}
+.hd h2{margin:0;font-size:14px;line-height:20px;font-weight:600}
+.meta{font-size:12px;color:#8d98aa}
+.mono{font-family:'IBM Plex Mono',Consolas,monospace;font-size:12.5px}
+.num{font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;border:1px solid #3e4a60;background:#141a26;color:#e8ecf2;font:500 12.5px/18px 'IBM Plex Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.btn.p{background:#5c95f2;border-color:#5c95f2;color:#0a1222}
+.btn.g{background:transparent;border-color:transparent;color:#b3bdcb}
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:500;background:#1a2130;color:#b3bdcb;white-space:nowrap}
+.b-ok{background:#123222;color:#4cc27f} .b-warn{background:#3a2a10;color:#e5a740} .b-bad{background:#3d1816;color:#f2726a} .b-info{background:#18294a;color:#5c95f2}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px 0 6px;border:1px solid #283143;border-radius:4px;background:#141a26;font-size:12.5px;white-space:nowrap;color:#e8ecf2}
+.lab{font:600 11px/16px 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8d98aa}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.s3{grid-column:span 3} .s4{grid-column:span 4} .s5{grid-column:span 5} .s6{grid-column:span 6} .s7{grid-column:span 7} .s8{grid-column:span 8} .s12{grid-column:span 12}
+@media (max-width:900px){.s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+.kpi{padding:16px;display:flex;flex-direction:column;gap:6px;min-height:118px;box-sizing:border-box;color:#e8ecf2}
+.kpi:hover{text-decoration:none;border-color:#3e4a60}
+.kl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#b3bdcb}
+.kv{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kv small{font-size:13px;font-weight:400;color:#8d98aa;margin-left:4px;letter-spacing:0}
+.kf{margin-top:auto;font-size:12px;color:#8d98aa;display:flex;gap:6px;align-items:center}
+.list > *{border-top:1px solid #283143}
+
+</style>
+</helmet>
+<div style="width:1920px;height:1080px;overflow:hidden;background:#0d121c">
+<div style="height:1080px;box-sizing:border-box;padding:32px 40px;display:flex;flex-direction:column;gap:24px;color:#e8ecf2">
+<header class="row" style="gap:16px"><img src="/_blob/08e4bb8893a30d155d2a34c86ac0bb98" alt="" width="52" height="52" style="width:52px;height:52px"><span style="font-size:26px;font-weight:600">Testudo</span><span style="font-size:20px;color:#8d98aa">Site Frankfurt · HA pair fra</span><span class="sp"></span><span class="badge" style="height:30px;font-size:15px;padding:0 12px">Wall mode · read-only</span><span style="font-size:20px;color:#8d98aa">Updated 14:06:12</span><span class="num" style="font-size:40px;font-weight:600">14:06</span></header>
+<div class="grid" style="gap:24px">
+<section class="card s3" style="padding:24px;display:flex;flex-direction:column;gap:10px"><span style="font-size:18px;color:#b3bdcb;font-weight:500">Network health</span><span style="font-size:72px;line-height:76px;font-weight:600;letter-spacing:-.03em;color:#e5a740" class="num">B+</span><span style="font-size:18px;color:#8d98aa">down from A at 13:40</span></section>
+<section class="card s3" style="padding:24px;display:flex;flex-direction:column;gap:10px"><span style="font-size:18px;color:#b3bdcb;font-weight:500">Open anomalies</span><span style="font-size:72px;line-height:76px;font-weight:600;letter-spacing:-.03em;color:#f2726a" class="num">1</span><span style="font-size:18px;color:#8d98aa">high · since 14:02</span></section>
+<section class="card s3" style="padding:24px;display:flex;flex-direction:column;gap:10px"><span style="font-size:18px;color:#b3bdcb;font-weight:500">Throughput</span><span style="font-size:72px;line-height:76px;font-weight:600;letter-spacing:-.03em;color:#e8ecf2" class="num">1.24</span><span style="font-size:18px;color:#8d98aa">Gbit/s · usual for Monday</span></section>
+<section class="card s3" style="padding:24px;display:flex;flex-direction:column;gap:10px"><span style="font-size:18px;color:#b3bdcb;font-weight:500">Blocked per hour</span><span style="font-size:72px;line-height:76px;font-weight:600;letter-spacing:-.03em;color:#f2726a" class="num">8,412</span><span style="font-size:18px;color:#8d98aa">usual 150–260</span></section>
+<section class="card s8" style="padding:24px;display:flex;flex-direction:column;gap:12px">
+<div class="row"><span style="font-size:22px;font-weight:600">Last 24 hours</span><span class="sp"></span><span class="row" style="gap:16px;font-size:17px;color:#b3bdcb"><span class="row" style="gap:8px"><span style="width:18px;height:4px;background:#5c95f2;display:inline-block"></span>Throughput</span><span class="row" style="gap:8px"><span style="width:18px;height:4px;background:#f2726a;display:inline-block"></span>Blocked</span><span class="row" style="gap:8px"><span style="width:0;height:16px;border-left:2px dashed #3e4a60;display:inline-block"></span>Change</span></span></div>
+<div style="position:relative;height:300px"><svg width="100%" height="300" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true" style="display:block"><path d="M0.0,222.9 L10.5,218.0 L21.1,214.6 L31.6,208.4 L42.1,211.4 L52.6,203.7 L63.2,224.8 L73.7,209.9 L84.2,193.8 L94.7,198.2 L105.3,187.7 L115.8,205.0 L126.3,191.5 L136.8,193.4 L147.4,181.2 L157.9,176.2 L168.4,186.9 L178.9,177.1 L189.5,171.0 L200.0,149.5 L210.5,149.2 L221.1,161.1 L231.6,139.7 L242.1,153.1 L252.6,136.1 L263.2,145.3 L273.7,144.7 L284.2,117.5 L294.7,131.7 L305.3,128.1 L315.8,104.2 L326.3,104.1 L336.8,116.9 L347.4,96.2 L357.9,105.1 L368.4,99.2 L378.9,110.1 L389.5,88.6 L400.0,94.0 L410.5,85.5 L421.1,86.6 L431.6,102.1 L442.1,100.2 L452.6,105.5 L463.2,106.3 L473.7,109.1 L484.2,103.7 L494.7,96.8 L505.3,114.3 L515.8,97.9 L526.3,109.1 L536.8,112.1 L547.4,100.9 L557.9,112.7 L568.4,120.0 L578.9,6.7 L589.5,4.1 L600.0,25.0 L610.5,4.0 L621.1,33.4 L631.6,17.9 L642.1,19.4 L652.6,45.8 L663.2,29.3 L673.7,45.0 L684.2,43.7 L694.7,63.4 L705.3,66.7 L715.8,67.5 L726.3,51.1 L736.8,75.8 L747.4,65.0 L757.9,64.4 L768.4,68.1 L778.9,88.1 L789.5,91.6 L800.0,90.7 L810.5,87.4 L821.1,108.6 L831.6,94.5 L842.1,96.0 L852.6,97.0 L863.2,121.5 L873.7,99.2 L884.2,124.1 L894.7,119.0 L905.3,113.2 L915.8,106.0 L926.3,122.3 L936.8,107.2 L947.4,117.6 L957.9,123.8 L968.4,123.3 L978.9,126.5 L989.5,128.2 L1000.0,125.2 L1000,300 L0,300 Z" fill="#5c95f2" fill-opacity=".14"/><path d="M0.0,222.9 L10.5,218.0 L21.1,214.6 L31.6,208.4 L42.1,211.4 L52.6,203.7 L63.2,224.8 L73.7,209.9 L84.2,193.8 L94.7,198.2 L105.3,187.7 L115.8,205.0 L126.3,191.5 L136.8,193.4 L147.4,181.2 L157.9,176.2 L168.4,186.9 L178.9,177.1 L189.5,171.0 L200.0,149.5 L210.5,149.2 L221.1,161.1 L231.6,139.7 L242.1,153.1 L252.6,136.1 L263.2,145.3 L273.7,144.7 L284.2,117.5 L294.7,131.7 L305.3,128.1 L315.8,104.2 L326.3,104.1 L336.8,116.9 L347.4,96.2 L357.9,105.1 L368.4,99.2 L378.9,110.1 L389.5,88.6 L400.0,94.0 L410.5,85.5 L421.1,86.6 L431.6,102.1 L442.1,100.2 L452.6,105.5 L463.2,106.3 L473.7,109.1 L484.2,103.7 L494.7,96.8 L505.3,114.3 L515.8,97.9 L526.3,109.1 L536.8,112.1 L547.4,100.9 L557.9,112.7 L568.4,120.0 L578.9,6.7 L589.5,4.1 L600.0,25.0 L610.5,4.0 L621.1,33.4 L631.6,17.9 L642.1,19.4 L652.6,45.8 L663.2,29.3 L673.7,45.0 L684.2,43.7 L694.7,63.4 L705.3,66.7 L715.8,67.5 L726.3,51.1 L736.8,75.8 L747.4,65.0 L757.9,64.4 L768.4,68.1 L778.9,88.1 L789.5,91.6 L800.0,90.7 L810.5,87.4 L821.1,108.6 L831.6,94.5 L842.1,96.0 L852.6,97.0 L863.2,121.5 L873.7,99.2 L884.2,124.1 L894.7,119.0 L905.3,113.2 L915.8,106.0 L926.3,122.3 L936.8,107.2 L947.4,117.6 L957.9,123.8 L968.4,123.3 L978.9,126.5 L989.5,128.2 L1000.0,125.2" fill="none" stroke="#5c95f2" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><div style="position:absolute;inset:0"><svg width="100%" height="300" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true" style="display:block"><path d="M0.0,273.6 L10.5,271.3 L21.1,277.7 L31.6,278.5 L42.1,271.3 L52.6,274.8 L63.2,275.8 L73.7,277.1 L84.2,274.3 L94.7,272.6 L105.3,275.4 L115.8,275.7 L126.3,278.5 L136.8,271.9 L147.4,278.6 L157.9,275.1 L168.4,272.5 L178.9,277.9 L189.5,273.3 L200.0,271.6 L210.5,274.1 L221.1,272.9 L231.6,278.1 L242.1,275.6 L252.6,277.7 L263.2,272.4 L273.7,276.6 L284.2,275.4 L294.7,271.2 L305.3,272.4 L315.8,271.4 L326.3,275.4 L336.8,275.2 L347.4,273.3 L357.9,275.2 L368.4,276.7 L378.9,275.8 L389.5,277.8 L400.0,276.0 L410.5,271.3 L421.1,271.5 L431.6,274.1 L442.1,275.1 L452.6,276.3 L463.2,278.2 L473.7,276.8 L484.2,272.9 L494.7,272.3 L505.3,276.1 L515.8,272.9 L526.3,273.0 L536.8,273.6 L547.4,273.8 L557.9,273.1 L568.4,276.1 L578.9,273.5 L589.5,276.7 L600.0,275.2 L610.5,273.0 L621.1,273.6 L631.6,276.6 L642.1,271.7 L652.6,273.9 L663.2,274.4 L673.7,278.8 L684.2,274.7 L694.7,277.0 L705.3,273.8 L715.8,275.3 L726.3,272.6 L736.8,273.9 L747.4,272.8 L757.9,276.2 L768.4,274.0 L778.9,273.2 L789.5,272.6 L800.0,276.2 L810.5,272.4 L821.1,272.2 L831.6,273.6 L842.1,271.4 L852.6,4.0 L863.2,7.4 L873.7,7.3 L884.2,10.0 L894.7,4.9 L905.3,4.1 L915.8,7.7 L926.3,6.0 L936.8,5.8 L947.4,5.7 L957.9,10.0 L968.4,5.3 L978.9,6.9 L989.5,6.2 L1000.0,8.1" fill="none" stroke="#f2726a" stroke-width="3" vector-effect="non-scaling-stroke"/><line x1="610.5" y1="0" x2="610.5" y2="300" stroke="#8d98aa" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg></div><span class="badge b-info" style="position:absolute;left:58%;top:4px;font-size:15px;height:28px;transform:translateX(8px)">#128 m.koch 13:59</span></div>
+<div class="row" style="justify-content:space-between;font-size:16px;color:#8d98aa"><span>Yesterday 14:00</span><span>20:00</span><span>02:00</span><span>08:00</span><span>now</span></div>
+</section>
+<section class="card s4" style="padding:24px">
+<span style="font-size:22px;font-weight:600">Firewalls and links</span>
+<div style="margin-top:10px">
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #283143;font-size:20px"><span class="dot" style="width:14px;height:14px;background:#4cc27f"></span><span style="flex:1">fw-fra-01</span><span style="color:#8d98aa;font-size:17px">Active</span><span style="font-weight:600;color:#4cc27f;min-width:110px;text-align:right">Up</span></div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #283143;font-size:20px"><span class="dot" style="width:14px;height:14px;background:#4cc27f"></span><span style="flex:1">fw-fra-02</span><span style="color:#8d98aa;font-size:17px">Standby · in sync</span><span style="font-weight:600;color:#4cc27f;min-width:110px;text-align:right">Up</span></div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #283143;font-size:20px"><span class="dot" style="width:14px;height:14px;background:#4cc27f"></span><span style="flex:1">WAN 1</span><span style="color:#8d98aa;font-size:17px">Telekom · 9 ms</span><span style="font-weight:600;color:#4cc27f;min-width:110px;text-align:right">Up</span></div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #283143;font-size:20px"><span class="dot" style="width:14px;height:14px;background:#e5a740"></span><span style="flex:1">WAN 2</span><span style="color:#8d98aa;font-size:17px">Vodafone · loss 4%</span><span style="font-weight:600;color:#e5a740;min-width:110px;text-align:right">Degraded</span></div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #283143;font-size:20px"><span class="dot" style="width:14px;height:14px;background:#f2726a"></span><span style="flex:1">Tunnel Munich</span><span style="color:#8d98aa;font-size:17px">IPsec · since 12:51</span><span style="font-weight:600;color:#f2726a;min-width:110px;text-align:right">Down</span></div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #283143;font-size:20px"><span class="dot" style="width:14px;height:14px;background:#4cc27f"></span><span style="flex:1">Tunnel Hamburg</span><span style="color:#8d98aa;font-size:17px">WireGuard · 14 ms</span><span style="font-weight:600;color:#4cc27f;min-width:110px;text-align:right">Up</span></div>
+</div></section>
+<section class="card s12" style="padding:20px 24px;display:flex;align-items:center;gap:18px;border-color:#f2726a">
+<span style="color:#f2726a"><svg aria-hidden="true" style="flex:none;display:block" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m15 9-6 6" /> <path d="m9 9 6 6" /></svg></span><span style="font-size:24px;font-weight:600;flex:1">Blocked connections from 185.220.0.0/16 are 41× above usual</span><span style="font-size:19px;color:#b3bdcb">likely cause: change set #128 · not assigned</span>
+</section>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

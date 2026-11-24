@@ -1,0 +1,74 @@
+{
+  "area": "vpn",
+  "title": "VPN",
+  "group": "Network",
+  "question": "Are tunnels up and who is connected?",
+  "href": "#/live/vpn-overview",
+  "attention": [
+    "tunnels.down",
+    "vpn.stale_peers"
+  ],
+  "normal": "Every tunnel is up",
+  "kpis": [
+    {
+      "id": "tunnels",
+      "label": "Site tunnels",
+      "icon": "lock-keyhole",
+      "source": "vpn.tunnels",
+      "href": "#/wg-tunnels"
+    },
+    {
+      "id": "peers",
+      "label": "Remote users",
+      "icon": "users",
+      "source": "vpn.peers_online",
+      "href": "#/wg-peers"
+    },
+    {
+      "id": "throughput",
+      "label": "Throughput",
+      "icon": "activity",
+      "source": "vpn.throughput",
+      "href": "#/wg-tunnels"
+    },
+    {
+      "id": "stale",
+      "label": "Failed handshakes",
+      "icon": "triangle-alert",
+      "source": "vpn.stale",
+      "href": "#/wg-peers"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-tunnels",
+        "kind": "table",
+        "title": "Tunnels",
+        "source": "vpn.tunnel_table",
+        "span": 8,
+        "href": "#/wg-tunnels"
+      },
+      {
+        "id": "p-remote",
+        "kind": "list",
+        "title": "Remote access",
+        "source": "vpn.peer_list",
+        "span": 4,
+        "href": "#/wg-peers"
+      }
+    ],
+    [
+      {
+        "id": "p-throughput",
+        "kind": "timeseries",
+        "title": "Throughput",
+        "source": "vpn.throughput_series",
+        "span": 12,
+        "unit": "bit/s",
+        "href": "#/wg-tunnels"
+      }
+    ]
+  ],
+  "order": 50
+}

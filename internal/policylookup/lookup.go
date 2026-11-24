@@ -242,7 +242,7 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		case !protoOK(r.Protocol, q.Proto):
 			match = false
 		}
-		svcs := objs.svcs(r.PortAliases)
+		svcs := objs.svcs(r.ServiceRefs())
 		if match && len(svcs) > 0 {
 			// The rule's services: the connection is one of them.
 			names := make([]string, 0, len(svcs))
@@ -260,8 +260,8 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			}
 		}
 		if match {
-			ports := append([]string(nil), r.Ports...)
-			for _, pa := range r.PortAliases {
+			ports := r.PortList()
+			for _, pa := range r.ServiceRefs() {
 				if a := aliases[pa.ID]; a != nil {
 					ports = append(ports, a.Entries...)
 				}
@@ -280,7 +280,7 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			nets []string
 			addr netip.Addr
 			name string
-		}{{r.Source, r.SourceNets, q.Src, "source"}, {r.Destination, r.DestinationNets, q.Dst, "destination"}} {
+		}{sideOf(r.SourceParts, q.Src, "source"), sideOf(r.DestinationParts, q.Dst, "destination")} {
 			if !match || (len(side.refs) == 0 && len(side.nets) == 0) {
 				continue
 			}
@@ -299,6 +299,32 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 				ifs = append(ifs, fmt.Sprintf("the %s is in %s now", side.name, strings.Join(dynamic, " or ")))
 			default:
 				match = false
+			}
+		}
+		// "Not" entries: the address must lie outside every one of them.
+		for _, side := range []struct {
+			refs []model.ObjRef
+			nets []string
+			addr netip.Addr
+			name string
+		}{sideOf(r.SourceNegated, q.Src, "source"), sideOf(r.DestinationNegated, q.Dst, "destination")} {
+			if !match || (len(side.refs) == 0 && len(side.nets) == 0) {
+				continue
+			}
+			names := append([]string(nil), side.nets...)
+			for _, ref := range side.refs {
+				names = append(names, objs.name(ref.ID))
+			}
+			if q.ZoneOnly {
+				ifs = append(ifs, fmt.Sprintf("the %s is not in %s", side.name, strings.Join(names, " or ")))
+				continue
+			}
+			in, dynamic := objs.addrIn(model.ObjIDs(side.refs), side.nets, side.addr)
+			switch {
+			case in:
+				match = false
+			case len(dynamic) > 0:
+				ifs = append(ifs, fmt.Sprintf("the %s is not in %s now", side.name, strings.Join(dynamic, " or ")))
 			}
 		}
 		if match && r.Tunnel.ID != "" {
@@ -473,4 +499,20 @@ func Matrix(st *confstore.State, siteID, nodeID string, protected []int) ([]Cell
 		}
 	}
 	return out, nil
+}
+
+// sideOf is one side of a rule for the lookup: its objects and networks.
+func sideOf(parts func() ([]model.ObjRef, []string), addr netip.Addr, name string) struct {
+	refs []model.ObjRef
+	nets []string
+	addr netip.Addr
+	name string
+} {
+	refs, nets := parts()
+	return struct {
+		refs []model.ObjRef
+		nets []string
+		addr netip.Addr
+		name string
+	}{refs, nets, addr, name}
 }

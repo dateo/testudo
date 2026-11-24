@@ -1,0 +1,85 @@
+{
+  "area": "traffic",
+  "title": "Traffic",
+  "group": "Logs & monitoring",
+  "question": "Where does traffic go, and what is new?",
+  "href": "#/live/traffic",
+  "attention": [
+    "anomalies:traffic",
+    "traffic.new_destinations"
+  ],
+  "normal": "Traffic is within its usual range",
+  "kpis": [
+    {
+      "id": "throughput",
+      "label": "Throughput",
+      "icon": "activity",
+      "source": "traffic.throughput",
+      "href": "#/live/traffic"
+    },
+    {
+      "id": "top-app",
+      "label": "Top service",
+      "icon": "app-window",
+      "source": "traffic.top_app",
+      "href": "#/live/talkers"
+    },
+    {
+      "id": "new-dest",
+      "label": "New destinations",
+      "icon": "globe",
+      "source": "traffic.new_dest",
+      "href": "#/live/flows"
+    },
+    {
+      "id": "blocked-share",
+      "label": "Blocked share",
+      "icon": "ban",
+      "source": "firewall.blocked_share",
+      "href": "#/live/logs?q=action%3Adrop"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-by-iface",
+        "kind": "timeseries",
+        "title": "Received by interface",
+        "source": "metric:throughput_rx:bits:per",
+        "span": 8,
+        "unit": "bit/s",
+        "href": "#/interfaces"
+      },
+      {
+        "id": "p-talkers",
+        "kind": "bars",
+        "title": "Top talkers",
+        "source": "traffic.talkers",
+        "span": 4,
+        "unit": "bytes, flows now",
+        "href": "#/live/talkers"
+      }
+    ],
+    [
+      {
+        "id": "p-services",
+        "kind": "bars",
+        "title": "Top services",
+        "source": "traffic.services",
+        "span": 6,
+        "unit": "bytes, flows now",
+        "href": "#/live/talkers"
+      },
+      {
+        "id": "p-protocols",
+        "kind": "bars",
+        "title": "Protocols",
+        "source": "traffic.protocols",
+        "span": 6,
+        "unit": "bytes, flows now",
+        "href": "#/live/flows"
+      }
+    ]
+  ],
+  "order": 20
+}

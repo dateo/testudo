@@ -184,8 +184,8 @@
   });
   window.addEventListener('hashchange', fromHash);
   // A scan that ends refreshes the list while it shows.
-  document.addEventListener('testudo:snapshot', e => {
-    const rev = e.detail?.jobs?.rev;
-    if (built && pane.classList.contains('active') && rev !== pane.dataset.rev) { pane.dataset.rev = rev; loadList(); }
+  window.Testudo.onLive(snap => {
+    const rev = snap.jobs?.rev;
+    if (built && pane.classList.contains('active') && String(rev) !== pane.dataset.rev) { pane.dataset.rev = rev; loadList(); }
   });
 })();

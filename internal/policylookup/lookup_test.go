@@ -32,9 +32,9 @@ func TestLookup(t *testing.T) {
 		&model.Alias{Meta: m(5, "web"), Type: "host", Entries: []string{"10.1.0.10"}},
 		&model.Alias{Meta: m(6, "bad-feed"), Type: "url_table", URL: "https://lists.example/bad.txt"},
 		&model.FirewallPolicy{Meta: m(7, "default"), DefaultDeny: true},
-		&model.FilterRule{Meta: m(10, "block-feed"), Enabled: true, Sequence: 10, Action: "drop", Direction: "forward", Protocol: "any", Source: model.AliasObjs(ar(6))},
+		&model.FilterRule{Meta: m(10, "block-feed"), Enabled: true, Sequence: 10, Action: "drop", Direction: "forward", Protocol: "any", Source: model.RefMatches(model.ObjIDs(model.AliasObjs(ar(6)))...)},
 		&model.FilterRule{Meta: m(11, "web-in"), Enabled: true, Sequence: 20, Action: "accept", Direction: "forward", Protocol: "tcp",
-			SourceZone: zr(2), DestinationZone: zr(1), Destination: model.AliasObjs(ar(5)), Ports: []string{"443", "8000-8100"}},
+			SourceZone: zr(2), DestinationZone: zr(1), Destination: model.RefMatches(model.ObjIDs(model.AliasObjs(ar(5)))...), Services: model.LiteralMatches("443", "8000-8100")},
 		&model.FilterRule{Meta: m(12, "lan-out"), Enabled: true, Sequence: 30, Action: "accept", Direction: "forward", Protocol: "any", SourceZone: zr(1)},
 		&model.NATRule{Meta: m(13, "publish"), Enabled: true, Type: "dnat", Protocol: "tcp", Destination: "198.51.100.2", Port: "443", TranslateTo: "10.1.0.10"},
 	} {
@@ -79,5 +79,28 @@ func TestLookup(t *testing.T) {
 	}
 	if _, err := Lookup(st.Current(), Query{Src: a("10.0.0.1")}); err == nil {
 		t.Error("a query without a destination")
+	}
+}
+
+// TestLookupHonoursNot: a rule with a "not" entry does not match an
+// address inside it, and matches one outside.
+func TestLookupHonoursNot(t *testing.T) {
+	store, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if _, err := store.Create(context.Background(), "test", &model.FilterRule{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000a1", Name: "lan-not-lab"}, Enabled: true, Sequence: 1, Action: "drop",
+		Direction: "forward", Protocol: "any", Source: []model.Match{{Literal: "10.0.0.0/8"}, {Literal: "10.9.0.0/16", Negate: true}}}); err != nil {
+		t.Fatal(err)
+	}
+	st := store.Current()
+	in, err := Lookup(st, Query{Src: netip.MustParseAddr("10.9.1.1"), Dst: netip.MustParseAddr("192.0.2.1"), Proto: "tcp", Port: 443, Direction: "forward"})
+	if err != nil || in.Rule != nil {
+		t.Errorf("an address inside the not entry must not meet the rule: %+v %v", in.Rule, err)
+	}
+	out, err := Lookup(st, Query{Src: netip.MustParseAddr("10.1.1.1"), Dst: netip.MustParseAddr("192.0.2.1"), Proto: "tcp", Port: 443, Direction: "forward"})
+	if err != nil || out.Rule == nil || out.Rule.Name != "lan-not-lab" {
+		t.Errorf("an address outside it meets the rule: %+v %v", out.Rule, err)
 	}
 }

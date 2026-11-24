@@ -1,0 +1,304 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-23T18:48:02Z"
+ },
+ "title": "Testudo Overview Dashboard Concepts",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1240,
+   "title": "1 \u00b7 Overview, simplified",
+   "expand": "fill"
+  },
+  "Anomaly.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "2 \u00b7 Anomaly inspector",
+   "expand": "fill"
+  },
+  "Quiet.dc.html": {
+   "x": 1520,
+   "y": 1080,
+   "w": 1440,
+   "h": 900,
+   "title": "3 \u00b7 All quiet",
+   "expand": "fill"
+  },
+  "Wall.dc.html": {
+   "x": 0,
+   "y": 2000,
+   "w": 1920,
+   "h": 1080,
+   "title": "4 \u00b7 NOC wall mode (dark)"
+  },
+  "Area-Firewall.dc.html": {
+   "x": 0,
+   "y": 3420,
+   "w": 1440,
+   "h": 1180,
+   "title": "5 \u00b7 Area overview: Firewall",
+   "expand": "fill"
+  },
+  "Area-VPN.dc.html": {
+   "x": 1520,
+   "y": 3420,
+   "w": 1440,
+   "h": 1060,
+   "title": "6 \u00b7 Area overview: VPN",
+   "expand": "fill"
+  },
+  "Sites.dc.html": {
+   "x": 3040,
+   "y": 3420,
+   "w": 1440,
+   "h": 1000,
+   "title": "7 \u00b7 Sites: compare all sites",
+   "expand": "fill"
+  },
+  "Overview-map.dc.html": {
+   "x": 0,
+   "y": 4960,
+   "w": 3000,
+   "h": 2400,
+   "title": "8 \u00b7 Overview map: every area"
+  },
+  "Area-Traffic.dc.html": {
+   "x": 4560,
+   "y": 3420,
+   "w": 1440,
+   "h": 1180,
+   "title": "9 \u00b7 Area overview: Traffic",
+   "expand": "fill"
+  },
+  "Area-Threat.dc.html": {
+   "x": 6080,
+   "y": 3420,
+   "w": 1440,
+   "h": 1100,
+   "title": "10 \u00b7 Area overview: Threat prevention",
+   "expand": "fill"
+  },
+  "Area-Interfaces.dc.html": {
+   "x": 7600,
+   "y": 3420,
+   "w": 1440,
+   "h": 1120,
+   "title": "11 \u00b7 Area overview: Interfaces",
+   "expand": "fill"
+  },
+  "Area-Devices.dc.html": {
+   "x": 9120,
+   "y": 3420,
+   "w": 1440,
+   "h": 1060,
+   "title": "12 \u00b7 Area overview: Devices",
+   "expand": "fill"
+  },
+  "Area-NAT.dc.html": {
+   "x": 3120,
+   "y": 4960,
+   "w": 1440,
+   "h": 1150,
+   "title": "13 \u00b7 Area overview: NAT & port forwarding",
+   "expand": "fill"
+  },
+  "Area-Access.dc.html": {
+   "x": 4640,
+   "y": 4960,
+   "w": 1440,
+   "h": 1150,
+   "title": "14 \u00b7 Area overview: Zero-trust access",
+   "expand": "fill"
+  },
+  "Area-Guest.dc.html": {
+   "x": 6160,
+   "y": 4960,
+   "w": 1440,
+   "h": 1150,
+   "title": "15 \u00b7 Area overview: Guest access",
+   "expand": "fill"
+  },
+  "Area-Hosts.dc.html": {
+   "x": 7680,
+   "y": 4960,
+   "w": 1440,
+   "h": 1150,
+   "title": "16 \u00b7 Area overview: Hosts & groups",
+   "expand": "fill"
+  },
+  "Area-Services.dc.html": {
+   "x": 3120,
+   "y": 6280,
+   "w": 1440,
+   "h": 1150,
+   "title": "17 \u00b7 Area overview: Services & groups",
+   "expand": "fill"
+  },
+  "Area-Lists.dc.html": {
+   "x": 4640,
+   "y": 6280,
+   "w": 1440,
+   "h": 1150,
+   "title": "18 \u00b7 Area overview: Dynamic lists",
+   "expand": "fill"
+  },
+  "Area-Logs.dc.html": {
+   "x": 6160,
+   "y": 6280,
+   "w": 1440,
+   "h": 1150,
+   "title": "19 \u00b7 Area overview: Logs",
+   "expand": "fill"
+  },
+  "Area-Sessions.dc.html": {
+   "x": 7680,
+   "y": 6280,
+   "w": 1440,
+   "h": 1150,
+   "title": "20 \u00b7 Area overview: Sessions",
+   "expand": "fill"
+  },
+  "Area-Routing.dc.html": {
+   "x": 3120,
+   "y": 7600,
+   "w": 1440,
+   "h": 1150,
+   "title": "21 \u00b7 Area overview: Routing",
+   "expand": "fill"
+  },
+  "Area-DHCP.dc.html": {
+   "x": 4640,
+   "y": 7600,
+   "w": 1440,
+   "h": 1150,
+   "title": "22 \u00b7 Area overview: DHCP",
+   "expand": "fill"
+  },
+  "Area-DNS.dc.html": {
+   "x": 6160,
+   "y": 7600,
+   "w": 1440,
+   "h": 1150,
+   "title": "23 \u00b7 Area overview: DNS",
+   "expand": "fill"
+  },
+  "Area-LB.dc.html": {
+   "x": 7680,
+   "y": 7600,
+   "w": 1440,
+   "h": 1150,
+   "title": "24 \u00b7 Area overview: Load balancing",
+   "expand": "fill"
+  },
+  "Area-Users.dc.html": {
+   "x": 3120,
+   "y": 8920,
+   "w": 1440,
+   "h": 1150,
+   "title": "25 \u00b7 Area overview: Users & authentication",
+   "expand": "fill"
+  },
+  "Area-Health.dc.html": {
+   "x": 4640,
+   "y": 8920,
+   "w": 1440,
+   "h": 1150,
+   "title": "26 \u00b7 Area overview: Health",
+   "expand": "fill"
+  },
+  "Area-Certs.dc.html": {
+   "x": 6160,
+   "y": 8920,
+   "w": 1440,
+   "h": 1150,
+   "title": "27 \u00b7 Area overview: Certificates & credentials",
+   "expand": "fill"
+  },
+  "Area-Integrations.dc.html": {
+   "x": 7680,
+   "y": 8920,
+   "w": 1440,
+   "h": 1150,
+   "title": "28 \u00b7 Area overview: Integrations",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Anomaly.dc.html",
+  "Quiet.dc.html",
+  "Wall.dc.html",
+  "Area-Firewall.dc.html",
+  "Area-VPN.dc.html",
+  "Sites.dc.html",
+  "Overview-map.dc.html",
+  "Area-Traffic.dc.html",
+  "Area-Threat.dc.html",
+  "Area-Interfaces.dc.html",
+  "Area-Devices.dc.html",
+  "Area-NAT.dc.html",
+  "Area-Access.dc.html",
+  "Area-Guest.dc.html",
+  "Area-Hosts.dc.html",
+  "Area-Services.dc.html",
+  "Area-Lists.dc.html",
+  "Area-Logs.dc.html",
+  "Area-Sessions.dc.html",
+  "Area-Routing.dc.html",
+  "Area-DHCP.dc.html",
+  "Area-DNS.dc.html",
+  "Area-LB.dc.html",
+  "Area-Users.dc.html",
+  "Area-Health.dc.html",
+  "Area-Certs.dc.html",
+  "Area-Integrations.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -300,
+   "text": "Overview dashboard: anomalies first, what changed, new and gone",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "subs": {
+   "x": 0,
+   "y": 3150,
+   "text": "One template for every sub-overview: area, site, all sites",
+   "kind": "title1",
+   "maxW": 10560
+  },
+  "map": {
+   "x": 0,
+   "y": 4700,
+   "text": "Overview map: which areas get a dashboard",
+   "kind": "title1",
+   "maxW": 3000
+  },
+  "rest": {
+   "x": 3120,
+   "y": 4700,
+   "text": "All other area overviews, same template",
+   "kind": "title1",
+   "maxW": 6000
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Testudo Console Design System",
+   "namespace": "testudo",
+   "version": null,
+   "copiedAt": "2026-11-23T18:48:02Z"
+  }
+ ]
+}

@@ -1,0 +1,143 @@
+/* SideSheet (docs/design/components/SideSheet, SideSheetStates) and Tabs:
+   docked to the right edge below the top bar, beside the list (no scrim),
+   width from the user's preference (sheet.width, 480 px at least),
+   full screen below 900 px. Labels above fields; at most three things in
+   the footer, which never wraps; the discard question replaces it. */
+/* Tabs of an object's detail, and the Wizard's steps. (moved from the old shell sheet; the rules after this block
+   are the component's own and win where both speak). */
+@layer components {
+/* ---- the detail's tabs, and every row of tabs ---- */
+.obj-tabs { display: flex; gap: var(--space-5); border-bottom: 1px solid var(--border); margin: var(--space-3) 0 var(--space-4); }
+.obj-tabs button {
+  padding: 0 0 7px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none;
+  color: var(--fg-muted); font: var(--type-body); font-weight: 500; cursor: pointer;
+}
+.obj-tabs button:hover { color: var(--fg); }
+.obj-tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
+.refs-list { list-style: none; padding: 0; margin: 0 0 var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+/* ---- wizards ---- */
+.palette.wizard { padding: var(--space-5); gap: var(--space-4); max-height: 86vh; overflow-y: auto; }
+.palette.wizard header { display: flex; align-items: baseline; justify-content: space-between; }
+.palette.wizard h2 { margin: 0; font: var(--type-object-title); }
+.palette.wizard .link { background: none; border: 0; color: var(--fg-muted); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* The steps are a sequence, so they are numbered; done ones are ticked. */
+.wizard-steps { display: flex; gap: 0; list-style: none; padding: 0; margin: 0; counter-reset: step; font: 500 var(--font-size-table) var(--font-sans);
+  border-bottom: 1px solid var(--border); }
+.wizard-steps li { counter-increment: step; color: var(--fg-subtle); padding: 0 var(--space-4) 7px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; }
+.wizard-steps li::before { content: counter(step) "  "; white-space: pre; font-variant-numeric: tabular-nums; }
+.wizard-steps li.on { color: var(--fg); font-weight: 600; border-bottom-color: var(--fg); }
+.wizard-steps li.done { color: var(--fg-muted); }
+.wizard-steps li.done::before { content: "✓  "; color: var(--success); }
+.wizard-field { display: grid; gap: 4px; margin: var(--space-2) 0; font-size: var(--font-size-caption); color: var(--fg-muted); }
+.wizard-field input, .wizard-field select { height: var(--control-h); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-surface); color: var(--fg); font: inherit; font-size: var(--font-size-table); }
+.wizard-field select[multiple] { height: auto; min-height: 96px; padding: var(--space-1); }
+.palette.wizard .actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.palette.wizard .actions button { height: var(--control-h); padding: 0 var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: transparent; color: var(--fg); font: 500 var(--font-size-table) var(--font-sans); cursor: pointer; }
+.palette.wizard .actions button:hover { background: var(--bg-hover); }
+.palette.wizard .actions button.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.palette.wizard pre { max-height: 240px; overflow: auto; font-size: var(--font-size-caption); background: var(--bg-sunken); padding: var(--space-2) var(--space-3); }
+
+}
+
+@layer components {
+  .tabs { display: flex; gap: var(--space-4); }
+  .tab { height: 40px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: var(--type-label); color: var(--fg-muted);
+    border-bottom: 2px solid transparent; cursor: pointer; transition: color var(--duration-out) var(--ease-ui), border-color var(--duration-slide) var(--ease-ui); }
+  .tab:hover { color: var(--fg); transition-duration: var(--duration-in); }
+  .tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--brand); }
+  .tab .count { font-size: var(--font-size-caption); padding: 0 6px; border-radius: var(--radius-pill); background: var(--bg-subtle); color: var(--fg-muted); }
+
+  .sheet { position: fixed; z-index: 80; right: 0; top: var(--sheet-top, var(--topbar-h)); bottom: 0; width: var(--sheet-w); min-width: 480px; max-width: 90vw;
+    display: flex; flex-direction: column; background: var(--bg-surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); overscroll-behavior: contain; }
+  .sheet:focus { outline: none; }
+  .sheet:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .sheet .resize { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: ew-resize; touch-action: none; z-index: 1; }
+  .sheet .resize:hover, .sheet .resize:focus-visible { background: var(--brand); outline: none; }
+  .sheet-nav { flex: none; height: 44px; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 var(--space-5); border-bottom: 1px solid var(--border); }
+  .sheet-nav .kind { font: var(--type-caption); font-weight: 500; color: var(--fg-subtle); }
+  .sheet-pos { font: var(--type-caption); color: var(--fg-subtle); font-variant-numeric: tabular-nums; }
+  .sheet-head { flex: none; padding: var(--space-4) var(--space-5) 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--space-3); }
+  .sheet-head:has(> .sheet-title:only-child) { padding-bottom: var(--space-4); }
+  .sheet-title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; margin: 0; }
+  .sheet-title h2 { flex: 0 1 auto; margin: 0; min-width: 0; font: var(--type-object-title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet-badges { display: inline-flex; gap: var(--space-1); flex: none; }
+  .sheet-facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font: var(--type-table); color: var(--fg); }
+  .sheet-fact { min-width: 0; overflow-wrap: anywhere; }
+  .sheet-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .sheet-actions a.btn { text-decoration: none; }
+  .sheet-more-wrap { position: relative; margin-left: auto; }
+  .sheet-menu { position: absolute; right: 0; top: calc(100% + var(--space-1)); z-index: 5; min-width: 220px; padding: var(--space-1) 0; display: flex; flex-direction: column; }
+  .sheet-menu .opt { grid-template-columns: 18px 1fr; border: 0; background: none; text-align: left; color: var(--fg); font: var(--type-table); }
+  .sheet-menu .opt.danger, .sheet-menu .opt.danger svg.i { color: var(--danger); }
+  .sheet-tabs { margin-bottom: -1px; }
+  .sheet-tabs .tab { flex: 0 0 auto; width: auto; min-width: 0; }
+  .sheet-body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); overscroll-behavior: contain; }
+  .sheet-status-top:empty { display: none; }
+  .sheet-foot { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); background: var(--bg-subtle); }
+  .sheet-foot:empty, .sheet-foot[hidden] { display: none; }
+  .sheet-foot .spacer { flex: 1; }
+  .sheet-foot .sheet-status { flex: 0 1 auto; min-width: 0; max-height: 30vh; overflow: auto; font: var(--type-table); }
+  .sheet-foot .sheet-status:empty { display: none; }
+  .sheet-foot .sheet-status p { margin: 0; }
+  .sheet-foot.asking { background: var(--danger-soft); }
+  .sheet-ask { display: flex; align-items: center; gap: var(--space-2); width: 100%; }
+  .sheet-ask > span { flex: 1; font: var(--type-label); }
+
+  /* Edit mode: labels above their fields, help and errors below. */
+  .sheet-body .cfg-field { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0 0 var(--space-3); }
+  .sheet-body .cfg-field .lbl { padding-top: 0; font: var(--type-label); color: var(--fg); }
+  .sheet-body .cfg-field small, .sheet-body .cfg-field .err, .sheet-body .cfg-field .derived { grid-column: 1; }
+  .sheet-body details.cfg-group > summary { font: var(--type-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-subtle); cursor: pointer; padding: var(--space-2) 0; }
+  .sheet-body details.cfg-group { border-top: 1px solid var(--border); padding-top: var(--space-2); }
+  .sheet-body .cfg-group:first-child { border-top: 0; padding-top: 0; }
+  /* View mode: the Overview reads like a Windows property page. */
+  .sheet-panel .cfg-table.kv { width: 100%; border-collapse: collapse; font: var(--type-table); }
+  .sheet-panel .cfg-table.kv th { width: 40%; text-align: left; font-weight: 400; color: var(--fg-muted); padding: var(--space-1) var(--space-3) var(--space-1) 0; vertical-align: top; }
+  .sheet-panel .cfg-table.kv td { padding: var(--space-1) 0; overflow-wrap: anywhere; }
+  .sheet-panel .cfg-table.kv :is(th, td) { height: auto; vertical-align: top; padding-top: var(--space-2); padding-bottom: var(--space-2); }
+
+  @media (max-width: 899px) {
+    .sheet { left: 0; width: auto !important; min-width: 0; max-width: none; border-left: 0; }
+    .sheet .resize { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet { animation: sheet-in var(--duration-slide) var(--ease-ui); }
+    @keyframes sheet-in { from { transform: translateX(24px); opacity: .6; } }
+  }
+}
+
+/* Wizard in the SideSheet (docs/design/components/Wizard): the stepper in
+   the header (done steps success-soft with a check and clickable, the
+   current one brand), labels above fields, the review as a list with
+   New / Changed tags, the end as a success state with links. */
+@layer components {
+  .wizard-steps { list-style: none; margin: 0 0 -1px; padding: 0; display: flex; gap: var(--space-2); flex-wrap: wrap; padding-bottom: var(--space-3); }
+  .wizard-steps li > span, .wizard-steps li > button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--space-2);
+    border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--bg-surface); color: var(--fg-muted); font: var(--type-caption); font-weight: 500; }
+  .wizard-steps li .n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--bg-subtle); font: var(--type-caption); }
+  .wizard-steps li.on > span { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+  .wizard-steps li.on .n { background: var(--brand); color: var(--brand-ink); }
+  .wizard-steps li.done > span, .wizard-steps li.done > button { border-color: var(--success-soft); background: var(--success-soft); color: var(--success); cursor: pointer; }
+  .wizard-steps li.done svg.i { width: 14px; height: 14px; }
+  .wizard-sheet .wizard-body { display: flex; flex-direction: column; gap: var(--space-3); }
+  .wizard-sheet .wizard-field { display: flex; flex-direction: column; gap: 6px; }
+  .wizard-sheet .wizard-field > span, .wizard-sheet .wizard-field > label { font: var(--type-label); color: var(--fg); }
+  .wizard-sheet .wizard-field input, .wizard-sheet .wizard-field select { height: var(--control-h); padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-surface); color: var(--fg); font: var(--type-table); }
+  .wizard-sheet .wizard-field small { font: var(--type-caption); color: var(--fg-subtle); }
+  .wizard-q { margin: 0; font: var(--type-label); }
+  .wizard-review { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .wizard-review li { display: grid; grid-template-columns: 18px 140px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border); font: var(--type-table); }
+  .wizard-review li:last-child { border-bottom: 0; }
+  .wizard-review .wr-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .wizard-sheet pre { max-height: 240px; overflow: auto; padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--radius-md); font: var(--type-data); }
+  .wizard-err:empty { display: none; }
+  .wizard-count { font: var(--type-caption); white-space: nowrap; }
+}
+@layer components {
+  .wizard-steps li::before, .wizard-steps li::after { content: none; }
+  .wizard-steps li, .wizard-steps li.on, .wizard-steps li.done { padding: 0; margin: 0; border: 0; background: none; font-weight: 400; }
+}

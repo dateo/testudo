@@ -1,0 +1,292 @@
+/* Page rules of the console (the pages layer, adr-rollout D1): what one
+   page needs beyond the components. */
+/* The live views app.js draws (moved from app.css; the page rules after
+   this block win where both speak): an address's scope, freshness, the
+   Dashboard's grade and readouts, sparklines, probe output, Wi-Fi radio
+   cards, the Sankey, WireGuard rows. */
+@layer pages {
+/* An address's scope beside it (public / private / internal / multicast):
+   a quiet word. Only public is marked, since that is what crosses the edge. */
+.ipbadge {
+  display: inline-block;
+  margin-left: 6px;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-caption);
+  color: var(--fg-subtle);
+  white-space: nowrap;
+  cursor: default;
+}
+.ipbadge-public    { color: var(--warning); }
+.ipbadge-multicast { color: var(--brand); }
+
+/* Live/polled freshness badge in card headers. */
+.watch-badge { font-size: var(--font-size-caption); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.watch-badge .muted { font-size: var(--font-size-caption); }
+
+/* Live/polled freshness badge in card headers. */
+.watch-badge { font-size: var(--font-size-caption); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.watch-badge .muted { font-size: var(--font-size-caption); }
+
+/* ============================================================================
+   SPARKLINES (inline SVG latency/bandwidth)
+   ========================================================================== */
+.spark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 3px 0;
+  font-size: var(--font-size-caption);
+}
+.spark-svg { flex: 1; height: 28px; min-width: 60px; }
+
+/* Data tables with inline trends: numbers right-aligned on tabular figures,
+   the trend column a fixed-width sparkline. */
+th.num, td.num { text-align: right; }
+
+.probe-kind {
+  display: inline-block;
+  min-width: 4ch;
+  margin-right: var(--space-2);
+  color: var(--fg-subtle);
+  font: 500 var(--font-size-caption)/1 var(--font-sans);
+  text-transform: lowercase;
+}
+
+/* ============================================================================
+   PROBE / SNAPSHOT OUTPUT - monospace well
+   ========================================================================== */
+.probe-output {
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-top: var(--space-3);
+  max-height: 60vh;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  line-height: 1.6;
+  color: var(--fg-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ============================================================================
+   WIFI radio cards (dashboard)
+   ========================================================================== */
+.wifi-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: var(--space-3);
+}
+.wifi-card {
+  border-left: 1px solid var(--border);
+  padding: 2px 0 2px var(--space-4);
+}
+.wifi-card.idle { opacity: 0.65; }
+.wifi-head { margin-bottom: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.wifi-grid {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  row-gap: var(--space-1);
+  column-gap: var(--space-3);
+  margin: 0;
+}
+.wifi-grid dt { color: var(--fg-muted); font-size: var(--font-size-caption); }
+.wifi-grid dd { margin: 0; font-size: var(--font-size-table); word-break: break-word; }
+.wifi-grid dd.warn { color: var(--warning); }
+/* Per-radio computed link-quality grade badge on the dedicated WiFi tab. */
+.wifi-q { font: var(--type-body); font-weight: 600; color: var(--fg); }
+.wifi-q.warn { color: var(--warning); }
+.wifi-q.bad  { color: var(--danger); }
+
+/* ============================================================================
+   FLOW SANKEY (d3-sankey, Flows tab)
+   ========================================================================== */
+.sankey-wrap {
+  width: 100%;
+  min-height: 260px;
+  margin-top: var(--space-3);
+  overflow: hidden;
+}
+.sankey-wrap svg { width: 100%; height: 100%; display: block; }
+/* No flows yet: the message, not a 520px empty box. */
+.sankey-wrap:has(.sankey-empty) { min-height: 0; }
+.sankey-wrap .sankey-node rect { stroke: var(--border-strong); stroke-width: 0.5; cursor: pointer; }
+.sankey-wrap .sankey-node rect:hover { stroke: var(--fg); stroke-width: 1.2; }
+.sankey-wrap .sankey-link { fill: none; stroke-opacity: 0.4; transition: stroke-opacity var(--duration-out) var(--ease-ui); cursor: pointer; }
+.sankey-wrap .sankey-link:hover { stroke-opacity: 0.75; }
+.sankey-wrap .sankey-label {
+  font: var(--type-caption); font-family: var(--font-mono);
+  fill: var(--fg-muted);
+  pointer-events: none;
+}
+.sankey-wrap .sankey-empty { padding: var(--space-4); color: var(--fg-muted); }
+
+.sankey-tip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font: var(--type-data);
+  color: var(--fg);
+  box-shadow: var(--shadow-md);
+  max-width: 360px;
+  white-space: pre-line;
+  display: none;
+}
+.sankey-tip b { color: var(--brand); font-weight: 600; }
+.sankey-tip .tip-row { display: flex; justify-content: space-between; gap: var(--space-3); }
+.sankey-tip .tip-muted { color: var(--fg-muted); }
+.sankey-tip .tip-hint { color: var(--fg-muted); font-style: italic; margin-top: 4px; }
+
+.sankey-filter-pill {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand);
+  color: var(--brand);
+  font: var(--type-data);
+  cursor: pointer;
+  transition: background var(--duration-out) var(--ease-ui);
+}
+.sankey-filter-pill.is-active { display: inline-flex; }
+.sankey-filter-pill:hover { background: var(--brand-soft); }
+
+}
+
+/* Pages: integrations, a page's lead and bar, Diagnose, name resolution, scans and Convert to host. (moved from the old shell sheet; the rules after this block
+   are the component's own and win where both speak). */
+@layer pages {
+/* ---- integrations ----
+   One row per integration in a ruled list: name and state on the left,
+   what it talks to and how in a definition list beside it. */
+.int-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 var(--space-8); }
+.int-card { padding: var(--space-3) 0 var(--space-4); border-top: 1px solid var(--border); }
+.int-card header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.int-card h3 { margin: 0; font: var(--type-section-title); }
+.int-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); margin: var(--space-2) 0; font-size: var(--font-size-table); }
+.int-card dt { color: var(--fg-muted); }
+.int-card dd { margin: 0; word-break: break-word; }
+.int-flow { color: var(--fg-muted); font-size: var(--font-size-caption); }
+.int-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-caption); white-space: nowrap; color: var(--fg-muted); }
+.int-state::before { content: ""; width: 7px; height: 7px; background: var(--fg-subtle); }
+.int-state.ok::before { background: var(--success); }
+.int-state.bad { color: var(--danger); }
+.int-state.bad::before { background: var(--danger); }
+.int-state.off { color: var(--fg-subtle); }
+.int-state.off::before { background: none; outline: 1px solid var(--fg-subtle); outline-offset: -1px; }
+
+/* ---- hierarchy: a page's lead and its quiet controls ----
+   The lead is what the page is for: first, full width, without a frame
+   title of its own (the page's title names it). A bar is a line of
+   controls above it, quiet. */
+.pane-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: 0 0 var(--space-3); margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border); }
+.pane-bar input { width: auto; flex: 0 1 300px; }
+
+/* Diagnose connectivity (diagnose.js): the question, then the steps in
+   the order the connection meets them; the colour of the rule says how
+   each one treats it. */
+.diag-form { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; margin: var(--space-3) 0; }
+.diag-form label { display: grid; gap: 4px; font-size: var(--font-size-data); color: var(--fg-muted); }
+.diag-form input, .diag-form select { height: var(--control-h); min-width: 9em; }
+.diag-form input[name="port"] { width: 7em; min-width: 0; }
+.diag-verdict { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--success); background: var(--bg-sunken); margin: var(--space-3) 0; }
+.diag-verdict.diag-block { border-left-color: var(--danger); }
+.diag-steps { list-style: none; margin: 0; padding: 0; counter-reset: diag; max-width: 90ch; }
+.diag-step { position: relative; padding: var(--space-2) 0 var(--space-2) calc(var(--space-4) + 12px); border-left: 3px solid var(--border-strong);
+  margin-left: 10px; counter-increment: diag; }
+.diag-step::before { content: counter(diag); position: absolute; left: -12px; top: var(--space-2); width: 20px; height: 20px; border-radius: 50%;
+  background: var(--bg-surface); border: 2px solid var(--border-strong); font: var(--type-caption); font-weight: 600; text-align: center; color: var(--fg-muted); }
+.diag-pass { border-left-color: var(--success); }
+.diag-pass::before { border-color: var(--success); }
+.diag-block { border-left-color: var(--danger); }
+.diag-block::before { border-color: var(--danger); color: var(--danger); }
+.diag-warn { border-left-color: var(--warning); }
+.diag-warn::before { border-color: var(--warning); }
+.diag-unknown { border-left-style: dashed; }
+.diag-top { display: flex; gap: var(--space-2); align-items: baseline; }
+.diag-title { font: 600 var(--font-size-table) var(--font-sans); color: var(--fg); }
+.diag-state { font-size: var(--font-size-caption); color: var(--fg-muted); }
+.diag-block .diag-state { color: var(--danger); }
+.diag-text { margin: 2px 0; }
+.diag-items { margin: 4px 0; padding-left: 1.2em; font-size: var(--font-size-data); color: var(--fg-muted); }
+.diag-link { font-size: var(--font-size-data); color: var(--brand); }
+
+/* Settings → Name resolution & time. */
+.naming-list { list-style: none; margin: 0; padding: 0; display: inline; }
+.naming-list li { display: block; }
+.naming-form { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.naming-form input { height: var(--control-h); min-width: 18em; }
+.naming-test p { margin: var(--space-2) 0 0; }
+
+/* Devices → Scans (scans.js). */
+.scan-form { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; margin: var(--space-2) 0; }
+.scan-field { display: grid; gap: 4px; font-size: var(--font-size-data); color: var(--fg-muted); }
+.scan-form input, .scan-form select { height: var(--control-h); min-width: 12em; }
+.scan-form input[hidden] { display: none; }
+
+/* Convert to host (convert.js). */
+.conv-row h3 { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.conv-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--space-2) var(--space-3); }
+.conv-svcs { display: flex; flex-wrap: wrap; gap: 4px var(--space-3); margin-top: var(--space-2); align-items: baseline; }
+.conv-svcs .lbl { width: 100%; font-size: var(--font-size-data); color: var(--fg-muted); }
+.conv-svc { font-size: var(--font-size-data); }
+.conv-row.dim { opacity: .6; }
+
+}
+
+@layer pages {
+  /* Settings: the node's switch, the learned baselines, the account. */
+  .settings-pane > .card { max-width: 960px; }
+  .settings-pane .card-body > p.muted { margin: 0; max-width: 80ch; font: var(--type-table); color: var(--fg-muted); }
+  .settings-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--space-4); }
+  .check-row { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--type-body); cursor: pointer; }
+  .check-row input { width: 16px; height: 16px; accent-color: var(--brand); }
+  .settings-uri { overflow-wrap: anywhere; font: var(--type-data); color: var(--fg-muted); }
+}
+
+/* Anomalies (anomalies.js): the list by state and the inspector's parts. */
+@layer pages {
+  .pane[data-pane="anomalies"] { display: none; flex-direction: column; gap: var(--space-4); max-width: 1100px; }
+  .pane[data-pane="anomalies"].active { display: flex; }
+  .an-list { padding: 0 var(--space-4); }
+  .an-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); color: var(--fg); text-decoration: none; }
+  .an-list > .an-row:first-child { border-top: 0; }
+  .an-row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+  .an-row.sev-warn .ovp-item-icon { color: var(--warning); }
+  .an-row.sev-error .ovp-item-icon, .an-row.sev-critical .ovp-item-icon { color: var(--danger); }
+  .an-time { font: var(--type-caption); color: var(--fg-subtle); font-variant-numeric: tabular-nums; }
+  .an-foot { margin: 0; font: var(--type-caption); color: var(--fg-subtle); }
+  .an-sec { padding: var(--space-4) 0; border-top: 1px solid var(--border); }
+  .sheet-body > .an-sec:first-child { border-top: 0; padding-top: 0; }
+  .an-sec-title { margin: 0 0 var(--space-3); font: var(--type-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-subtle); }
+  .an-chart { height: 260px; box-shadow: none; }
+  .an-figs { display: flex; flex-wrap: wrap; gap: var(--space-6); margin-top: var(--space-3); }
+  .an-fig { display: flex; flex-direction: column; gap: 2px; }
+  .an-fig strong { font: var(--type-section-title); font-variant-numeric: tabular-nums; }
+  .an-fig span { font: var(--type-caption); color: var(--fg-subtle); }
+  .an-cause { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-subtle); border-radius: var(--radius-md); }
+  .an-cause-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .an-cause-head .i { color: var(--brand); }
+  .an-cause p { margin: 0; }
+  .an-none { margin: 0; color: var(--fg-muted); }
+  .an-dl { display: grid; grid-template-columns: 140px 1fr; gap: var(--space-2) var(--space-4); margin: 0; font: var(--type-table); }
+  .an-dl dt { color: var(--fg-muted); }
+  .an-dl dd { margin: 0; overflow-wrap: anywhere; }
+  .an-decisions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font: var(--type-table); }
+  .an-decisions li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .an-decisions li.undone span { color: var(--fg-subtle); text-decoration: line-through; }
+  .an-useful .row { align-items: center; gap: var(--space-2); }
+
+  /* Pair a display: the overviews as a grid of checkboxes. */
+  .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--space-1) var(--space-4); }
+  .check-grid legend { grid-column: 1 / -1; }
+}

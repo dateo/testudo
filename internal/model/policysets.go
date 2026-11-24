@@ -72,8 +72,8 @@ func (i *PolicySetInstance) Expand(set *PolicySet, id func(instance string, n in
 				Labels: map[string]string{"policy_set": set.Name}, MadeWith: &OwnerRef{Kind: KindPolicySetInstance, ID: i.ID}},
 			Sequence: i.Sequence + n, Enabled: i.Enabled, Action: r.Action, Direction: i.Direction,
 			SourceZone: i.SourceZone, DestinationZone: i.DestinationZone, Protocol: r.Protocol,
-			Source: append([]ObjRef(nil), src...), Destination: append([]ObjRef(nil), dst...),
-			Ports: append([]string(nil), r.Ports...), PortAliases: append([]ObjRef(nil), r.Services...), Log: r.Log,
+			Source: RefMatches(ObjIDs(src)...), Destination: RefMatches(ObjIDs(dst)...),
+			Services: append(RefMatches(ObjIDs(r.Services)...), LiteralMatches(r.Ports...)...), Log: r.Log,
 		})
 	}
 	return out

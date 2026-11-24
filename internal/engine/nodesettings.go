@@ -207,3 +207,14 @@ func hasInlineSettingSecrets(st *confstore.State, site, node string) bool {
 	ns := nodeSettings(st, site, node)
 	return ns != nil && (ns.SentryDSN != "" || ns.GuacamoleAPIPassword != "" || ns.MaxMindLicenseKey != "")
 }
+
+// NodeSettings is the node settings object that applies to this node
+// (the narrowest of global, site and node), or nil.
+func (e *Engine) NodeSettings() *model.NodeSettings {
+	if e.conf.store == nil {
+		return nil
+	}
+	st := e.SecretState()
+	site, node := e.locate(st)
+	return nodeSettings(st, site, node)
+}

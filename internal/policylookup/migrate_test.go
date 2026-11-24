@@ -38,12 +38,12 @@ func TestAliasMigrationKeepsEveryVerdict(t *testing.T) {
 		&model.Alias{Meta: m(14, "web-ports"), Type: "port", Entries: []string{"80", "443", "8000-8100"}},
 		&model.Alias{Meta: m(15, "dns"), Type: "port", Entries: []string{"53"}},
 		&model.Alias{Meta: m(16, "bad"), Type: "url_table", URL: "https://lists.example/bad.txt"},
-		&model.FilterRule{Meta: m(20, "drop-bad"), Enabled: true, Sequence: 5, Action: "drop", Direction: "forward", Protocol: "any", Source: ar(16)},
+		&model.FilterRule{Meta: m(20, "drop-bad"), Enabled: true, Sequence: 5, Action: "drop", Direction: "forward", Protocol: "any", Source: model.RefMatches(model.ObjIDs(ar(16))...)},
 		&model.FilterRule{Meta: m(21, "lab-web"), Enabled: true, Sequence: 10, Action: "accept", Direction: "forward", Protocol: "tcp",
-			Source: ar(12), Destination: ar(13), PortAliases: ar(14)},
+			Source: model.RefMatches(model.ObjIDs(ar(12))...), Destination: model.RefMatches(model.ObjIDs(ar(13))...), Services: model.RefMatches(model.ObjIDs(ar(14))...)},
 		&model.FilterRule{Meta: m(22, "dns-udp"), Enabled: true, Sequence: 20, Action: "accept", Direction: "forward", Protocol: "udp",
-			Destination: ar(10), PortAliases: ar(15)},
-		&model.FilterRule{Meta: m(23, "to-web"), Enabled: true, Sequence: 30, Action: "reject", Direction: "forward", Protocol: "any", Destination: ar(11)},
+			Destination: model.RefMatches(model.ObjIDs(ar(10))...), Services: model.RefMatches(model.ObjIDs(ar(15))...)},
+		&model.FilterRule{Meta: m(23, "to-web"), Enabled: true, Sequence: 30, Action: "reject", Direction: "forward", Protocol: "any", Destination: model.RefMatches(model.ObjIDs(ar(11))...)},
 	} {
 		if _, err := st.Create(context.Background(), "t", e); err != nil {
 			t.Fatalf("%s: %v", e.GetMeta().Name, err)

@@ -1,0 +1,61 @@
+{
+  "area": "guest",
+  "title": "Guest access",
+  "group": "Policy",
+  "question": "How is the guest network used?",
+  "href": "#/captive-portals",
+  "attention": [],
+  "normal": "The guest network is in use as usual",
+  "kpis": [
+    {
+      "id": "online",
+      "label": "Guests online",
+      "icon": "users",
+      "source": "notyet:guest_online",
+      "href": "#/captive-portals"
+    },
+    {
+      "id": "vouchers",
+      "label": "Voucher batches",
+      "icon": "ticket",
+      "source": "guest.vouchers",
+      "href": "#/voucher-batches"
+    },
+    {
+      "id": "bandwidth",
+      "label": "Bandwidth",
+      "icon": "activity",
+      "source": "notyet:guest_bw",
+      "href": "#/captive-portals"
+    },
+    {
+      "id": "categories",
+      "label": "Blocked categories",
+      "icon": "ban",
+      "source": "notyet:categories",
+      "href": "#/captive-portals"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-portals",
+        "kind": "table",
+        "title": "Portals",
+        "source": "objects:captive_portal",
+        "span": 8,
+        "href": "#/captive-portals"
+      },
+      {
+        "id": "p-blocked",
+        "kind": "bars",
+        "title": "Top blocked",
+        "source": "logtop:traffic:dst:action:drop",
+        "span": 4,
+        "unit": "connections",
+        "href": "#/live/logs"
+      }
+    ]
+  ],
+  "order": 220
+}

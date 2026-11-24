@@ -8,6 +8,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/anomaly"
+	"github.com/noahzmr/testudo/internal/tsdb"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -38,6 +40,10 @@ import (
 )
 
 type Engine struct {
+	// tsdb keeps the series of the overview dashboards (metricsdb.go).
+	tsdb      *tsdb.DB
+	anomalies *anomaly.Detector
+	seriesRec seriesRecorder
 	// fwlog keeps the packets the firewall logged lately.
 	fwlog fwLog
 	// logx runs the log exports.
@@ -178,6 +184,8 @@ func New(cfg config.Config, store *storage.Store, settings *config.SettingsStore
 		e.procMatch.Owners = nw.SocketOwners
 	}
 	e.openLogs()
+	e.openMetrics()
+	e.openAnomalies()
 	e.openConfig()
 	e.openCluster()
 	// A cluster member leaves the model's migrations to the leader
@@ -309,6 +317,8 @@ func (e *Engine) Start(parent context.Context) error {
 	e.startConfig(ctx)
 	e.startLogs(ctx)
 	go e.clusterLoop(ctx)
+	go e.anomalyLoop(ctx)
+	go e.temporaryRuleLoop(ctx)
 	go e.fabricLoop(ctx)
 	go e.attrLoop(ctx)
 

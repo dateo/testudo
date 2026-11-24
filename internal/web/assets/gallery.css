@@ -1,0 +1,36 @@
+/* The component gallery page (/console/_gallery). */
+@layer pages {
+  body.gallery { margin: 0; background: var(--bg-page); }
+  .gal-head { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--space-3); height: var(--topbar-h); padding: 0 var(--space-6);
+    background: var(--bg-surface); border-bottom: 1px solid var(--border); }
+  .gal-head h1 { margin: 0; font: var(--type-section-title); }
+  .gal-head .spacer { flex: 1; }
+  .gal-head img { height: 28px; width: auto; }
+  .gal-logo-dark { display: none; }
+  [data-theme="dark"] .gal-logo-light { display: none; }
+  [data-theme="dark"] .gal-logo-dark { display: block; }
+  .gal-main { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-6); padding: var(--space-6); max-width: var(--content-max); }
+  .gal-toc { position: sticky; top: calc(var(--topbar-h) + var(--space-6)); align-self: start; display: flex; flex-direction: column; gap: var(--space-1); }
+  .gal-toc a { color: var(--fg-muted); text-decoration: none; font: var(--type-table); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); }
+  .gal-toc a:hover { background: var(--bg-hover); color: var(--fg); }
+  .gal-sec { grid-column: 2; display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-6); border-bottom: 1px solid var(--border);
+    scroll-margin-top: calc(var(--topbar-h) + var(--space-4)); }
+  .gal-sec h2 { margin: 0; font: var(--type-section-title); }
+  .gal-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .gal-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .gal-sheet-frame { position: relative; height: 460px; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-page); }
+  .gal-static.sheet { position: absolute; top: 0; bottom: 0; right: 0; width: 100%; min-width: 0; max-width: none; animation: none; }
+  .gal-logo-tile { display: grid; place-items: center; height: 120px; }
+  .gal-nav { background: var(--nav-bg); }
+  .gal-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-2); }
+  .gal-icon { margin: 0; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); }
+  .gal-icon svg.i { width: 20px; height: 20px; color: var(--fg-muted); }
+  .gal-icon figcaption { display: flex; flex-direction: column; min-width: 0; font: var(--type-caption); }
+  .gal-main > .gal-toc { grid-row: 1 / span 20; }
+  @media (max-width: 899px) {
+    .gal-main { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+    .gal-toc { display: none; }
+    .gal-sec { grid-column: 1; }
+    .gal-grid2, .gal-grid3 { grid-template-columns: minmax(0, 1fr); }
+  }
+}

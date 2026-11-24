@@ -80,7 +80,7 @@ func TestOpenAPICoversEveryKind(t *testing.T) {
 	if got := rule.Properties["action"]["enum"]; !reflect.DeepEqual(got, []any{"accept", "drop", "reject"}) {
 		t.Errorf("enum = %v", got)
 	}
-	if got := rule.Properties["ports"]["items"].(map[string]any); got["x-rule"] != "portrange" {
+	if got := doc.Components.Schemas["Service"].Properties["ports"]["items"].(map[string]any); got["x-rule"] != "portrange" {
 		t.Errorf("list item rule = %v", got)
 	}
 	if got := doc.Components.Schemas["BGPNeighbor"].Properties["session_secret"]; got["x-secret"] != true {

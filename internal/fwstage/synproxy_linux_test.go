@@ -87,8 +87,8 @@ func TestSynProxyOnARealKernel(t *testing.T) {
 	defer store.Close()
 	atNode := func(m model.Meta) model.Meta { m.Scope = model.NodeScope(id(nodeN)); return m }
 	rule := &model.FilterRule{Meta: meta(50, "web"), Enabled: true, Action: "accept", Direction: "forward",
-		SourceZone: zone(10), DestinationZone: zone(11), Protocol: "tcp", Ports: []string{"9000", "9001"},
-		DestinationNets: []string{"10.89.2.2", "fd89:2::2"}, SynProxy: true}
+		SourceZone: zone(10), DestinationZone: zone(11), Protocol: "tcp", Services: model.LiteralMatches("9000", "9001"),
+		Destination: model.LiteralMatches("10.89.2.2", "fd89:2::2"), SynProxy: true}
 	for _, e := range []model.Entity{
 		&model.Site{Meta: meta(siteN, "hq")},
 		&model.ClusterNode{Meta: meta(nodeN, "fw1"), Site: model.Ref[model.Site]{ID: id(siteN)}, Hostname: "fw1", Address: "10.89.1.1"},

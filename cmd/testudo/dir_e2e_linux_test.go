@@ -247,7 +247,7 @@ func TestDirectoryLoginEndToEnd(t *testing.T) {
 	page, _ := admin.Get(base + "/login")
 	body, _ := io.ReadAll(page.Body)
 	page.Body.Close()
-	if !strings.Contains(string(body), "Sign in with corp-sso") {
+	if !strings.Contains(string(body), "Continue with corp-sso") {
 		t.Error("the login page does not offer the SAML provider")
 	}
 	jar, _ := cookiejar.New(nil)

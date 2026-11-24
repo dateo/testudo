@@ -1,0 +1,74 @@
+{
+  "area": "devices",
+  "title": "Devices",
+  "group": "Inventory",
+  "question": "What is on my network, what is new, what is gone?",
+  "href": "#/live/devices-overview",
+  "attention": [
+    "devices.new"
+  ],
+  "normal": "No unknown device",
+  "kpis": [
+    {
+      "id": "devices",
+      "label": "Devices",
+      "icon": "monitor",
+      "source": "devices.count",
+      "href": "#/live/devices"
+    },
+    {
+      "id": "new",
+      "label": "New",
+      "icon": "sparkles",
+      "source": "devices.new_count",
+      "href": "#/live/devices"
+    },
+    {
+      "id": "managed",
+      "label": "Managed",
+      "icon": "server",
+      "source": "devices.managed",
+      "href": "#/hosts"
+    },
+    {
+      "id": "gone",
+      "label": "Not seen",
+      "icon": "eye-off",
+      "source": "devices.gone_count",
+      "href": "#/live/devices"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-newgone",
+        "kind": "list",
+        "title": "New and gone",
+        "source": "devices.newgone",
+        "span": 8,
+        "href": "#/live/devices"
+      },
+      {
+        "id": "p-by-type",
+        "kind": "bars",
+        "title": "By type",
+        "source": "devices.by_type",
+        "span": 4,
+        "unit": "devices",
+        "href": "#/live/devices"
+      }
+    ],
+    [
+      {
+        "id": "p-by-segment",
+        "kind": "bars",
+        "title": "Devices by segment",
+        "source": "devices.by_iface",
+        "span": 12,
+        "unit": "devices",
+        "href": "#/live/devices"
+      }
+    ]
+  ],
+  "order": 60
+}

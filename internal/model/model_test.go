@@ -117,8 +117,10 @@ func lintStruct(t *testing.T, st reflect.Type, top bool) {
 					t.Errorf("%s: references unregistered kind %q", where, k)
 				}
 			}
-			if target != "" && !strings.Contains(ui, "ref="+string(target)) || !strings.Contains(ui, "widget=ref-picker") {
-				t.Errorf("%s: ui tag must carry widget=ref-picker and ref=%s", where, target)
+			// A rule side (Match) takes objects and typed values: match-picker.
+			picker := strings.Contains(ui, "widget=ref-picker") || strings.Contains(ui, "widget=match-picker")
+			if target != "" && !strings.Contains(ui, "ref="+string(target)) || !picker {
+				t.Errorf("%s: ui tag must carry widget=ref-picker (or match-picker) and ref=%s", where, target)
 			}
 			if role := RoleOfTag(ui); role == "" {
 				t.Errorf("%s: a reference needs a role (ui role=, one of RefRoles)", where)
@@ -254,7 +256,7 @@ func TestCustomRules(t *testing.T) {
 func TestRefWireFormatAndRoundTrip(t *testing.T) {
 	r := &FilterRule{Meta: Meta{ID: idA, Name: "allow-web", Scope: ScopeGlobal}, Action: "accept",
 		Direction: "forward", Protocol: "tcp", SourceZone: Ref[Zone]{ID: idB},
-		Source: []ObjRef{{ID: idC}}, Ports: []string{"443"}}
+		Source: RefMatches(idC), Services: LiteralMatches("443")}
 
 	js, err := json.Marshal(r)
 	if err != nil {
@@ -262,8 +264,8 @@ func TestRefWireFormatAndRoundTrip(t *testing.T) {
 	}
 	var doc map[string]any
 	_ = json.Unmarshal(js, &doc)
-	if doc["source_zone"] != idB || !reflect.DeepEqual(doc["source"], []any{idC}) {
-		t.Errorf("references are not plain UUID strings: %s", js)
+	if doc["source_zone"] != idB || !reflect.DeepEqual(doc["source"], []any{map[string]any{"ref": idC}}) {
+		t.Errorf("a reference is a plain UUID string, a rule side's entry {\"ref\": UUID}: %s", js)
 	}
 	if _, present := doc["destination_zone"]; present {
 		t.Errorf("empty reference was not omitted: %s", js)
@@ -292,7 +294,7 @@ func TestRefWireFormatAndRoundTrip(t *testing.T) {
 
 func TestRefs(t *testing.T) {
 	r := &FilterRule{Meta: Meta{ID: idA, Name: "r", Scope: SiteScope(idB)},
-		SourceZone: Ref[Zone]{ID: idC}, Source: []ObjRef{{ID: idA}, {ID: idB}}}
+		SourceZone: Ref[Zone]{ID: idC}, Source: RefMatches(idA, idB)}
 	got := Refs(r)
 	want := []RefUse{
 		{Field: "source_zone", Target: KindZone, ID: idC, Role: "matches_from"},

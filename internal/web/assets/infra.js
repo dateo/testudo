@@ -27,28 +27,38 @@
   const color = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   const vlans = l => (l || []).join(', ');
 
-  // ---- what a device is, and its icon (24×24 line drawings)
+  // ---- what a device is, and its icon (Lucide, from the console's sprite)
   const CLASSES = {
-    router: ['Router', '<circle cx="12" cy="12" r="8"/><path d="M12 5v5M12 14v5M5 12h5M14 12h5M10 7l2-2 2 2M10 17l2 2 2-2M7 10l-2 2 2 2M17 10l2 2-2 2"/>'],
-    switch: ['Switch', '<rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M6 10.5h9M13 8.5l2 2-2 2M18 13.5H9M11 11.5l-2 2 2 2"/>'],
-    firewall: ['Firewall', '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9.3h18M3 14.7h18M9 4v5.3M15 9.3v5.4M9 14.7V20"/>'],
-    'access-point': ['Access point', '<path d="M5 9.5a10 10 0 0 1 14 0M8 12.5a5.5 5.5 0 0 1 8 0"/><circle cx="12" cy="15.5" r="1.3"/><path d="M12 17v3M8 20.5h8"/>'],
-    'wireless-controller': ['Wireless controller', '<rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 16.5h.01M6.5 8.5a8 8 0 0 1 11 0M9.2 11a4 4 0 0 1 5.6 0"/>'],
-    'load-balancer': ['Load balancer', '<circle cx="5" cy="12" r="2"/><path d="M7 12h4l6-6M11 12h6M11 12l6 6"/><circle cx="19" cy="6" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="19" cy="18" r="1.6"/>'],
-    server: ['Server', '<rect x="4" y="3.5" width="16" height="7" rx="1"/><rect x="4" y="13.5" width="16" height="7" rx="1"/><path d="M8 7h.01M8 17h.01M12 7h4M12 17h4"/>'],
-    workstation: ['Workstation', '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/>'],
-    printer: ['Printer', '<path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="1"/><path d="M7 14h10v6.5H7z"/>'],
-    phone: ['Phone', '<path d="M6 3.5h3.5l1.8 4.6-2.3 1.4a11 11 0 0 0 5.5 5.5l1.4-2.3 4.6 1.8V18a2.5 2.5 0 0 1-2.5 2.5A15 15 0 0 1 3.5 6 2.5 2.5 0 0 1 6 3.5z"/>'],
-    camera: ['Camera', '<rect x="3" y="7" width="13" height="10" rx="1.5"/><path d="M16 10.5l5-3v9l-5-3"/>'],
-    iot: ['IoT device', '<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/>'],
-    'console-server': ['Console server', '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M7 10l3 2-3 2M12 15h5"/>'],
-    storage: ['Storage', '<ellipse cx="12" cy="6" rx="8" ry="2.8"/><path d="M4 6v12c0 1.6 3.6 2.8 8 2.8s8-1.2 8-2.8V6M4 12c0 1.6 3.6 2.8 8 2.8s8-1.2 8-2.8"/>'],
-    hypervisor: ['Hypervisor', '<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8zM3.5 12.5l8.5 4.5 8.5-4.5M3.5 16.5l8.5 4.5 8.5-4.5"/>'],
-    host: ['Host', '<rect x="5" y="5" width="14" height="10" rx="1"/><path d="M3 19h18"/>'],
-    other: ['Other', '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.3c-.6.3-.9.8-.9 1.5M12 16.5h.01"/>'],
+    router: ['Router', 'router'],
+    switch: ['Switch', 'network'],
+    firewall: ['Firewall', 'brick-wall'],
+    'access-point': ['Access point', 'wifi'],
+    'wireless-controller': ['Wireless controller', 'radio-tower'],
+    'load-balancer': ['Load balancer', 'split'],
+    server: ['Server', 'server'],
+    workstation: ['Workstation', 'monitor'],
+    printer: ['Printer', 'printer'],
+    phone: ['Phone', 'smartphone'],
+    camera: ['Camera', 'cctv'],
+    iot: ['IoT device', 'cpu'],
+    'console-server': ['Console server', 'terminal'],
+    storage: ['Storage', 'hard-drive'],
+    hypervisor: ['Hypervisor', 'layers'],
+    host: ['Host', 'monitor-smartphone'],
+    other: ['Other', 'circle-help'],
   };
-  const svg = (cls, stroke, size = 24) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(CLASSES[cls] || CLASSES.other)[1]}</svg>`;
-  const iconURL = (cls, stroke) => 'data:image/svg+xml;utf8,' + encodeURIComponent(svg(cls, stroke));
+  // The map draws its nodes as images, so the icons are read once from the
+  // sprite and drawn in the theme's colour.
+  const glyphs = {};
+  let glyphsLoaded = null;
+  const loadGlyphs = () => glyphsLoaded ||= fetch('/static/vendor/lucide/sprite.svg').then(r => r.ok ? r.text() : '').then(t => {
+    const doc = new DOMParser().parseFromString(t, 'image/svg+xml');
+    for (const sym of doc.querySelectorAll('symbol')) glyphs[sym.id] = { box: sym.getAttribute('viewBox'), inner: sym.innerHTML };
+  }).catch(() => {});
+  const iconURL = (cls, stroke) => {
+    const g = glyphs[(CLASSES[cls] || CLASSES.other)[1]] || { box: '', inner: '' };
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="${g.box}">${g.inner.replaceAll('currentColor', stroke)}</svg>`);
+  };
   const className = c => (CLASSES[c] || CLASSES.other)[0];
 
   // ---- remembered places (this browser only)
@@ -130,6 +140,7 @@
     } else {
       status.textContent = `${polled.length} ${polled.length === 1 ? 'device' : 'devices'} polled, ${map.devices.length - polled.length} only named by neighbours · ${map.links.length} ${map.links.length === 1 ? 'link' : 'links'} · ${map.hosts.length} hosts · polled ${TQ.ago(newest)}${r.data.running ? ' · a poll runs' : ''}`;
       graph.hidden = false;
+      await loadGlyphs();
       await draw();
     }
     devices();
@@ -179,7 +190,7 @@
     if (cy && next === sig) return; // nothing changed: the map stays as it is
     sig = next;
     try { await load(); } catch { graph.replaceChildren(Empty.failed('The map library could not be loaded.')); return; }
-    const fg = color('--fg', '#222'), dim = color('--dim', '#888'), bg = color('--bg', '#fff'), accent = color('--accent', '#2a6');
+    const fg = color('--fg', '#222'), dim = color('--dim', '#888'), bg = color('--bg-surface', '#fff'), accent = color('--success', '#2a6');
     if (!cy) {
       cy = window.cytoscape({ container: graph, elements: [], wheelSensitivity: 0.2, minZoom: 0.15, maxZoom: 2,
         style: [
@@ -414,9 +425,9 @@
   // step of every job; following each step redrew the map hundreds of times
   // a poll, from a new random layout each time.
   let lastPoll = '', checking = false;
-  document.addEventListener('testudo:snapshot', async e => {
-    const rev = e.detail?.jobs?.rev;
-    if (!built || !pane.classList.contains('active') || rev === pane.dataset.rev || checking) return;
+  window.Testudo.onLive(async snap => {
+    const rev = snap.jobs?.rev;
+    if (!built || !pane.classList.contains('active') || String(rev) === pane.dataset.rev || checking) return;
     pane.dataset.rev = rev;
     checking = true;
     try {

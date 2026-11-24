@@ -4,151 +4,103 @@
   <meta charset="utf-8">
   <title>Testudo</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preload" href="/static/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/static/fonts/ibm-plex-sans-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/ibm-plex-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#121615" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f3f4f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f4f6f9">
   <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/app.css">
   <link rel="stylesheet" href="/static/config.css">
-  <link rel="stylesheet" href="/static/shell.css">
-  <link rel="stylesheet" href="/static/vendor/uPlot.min.css">
-  <link rel="stylesheet" href="/static/table.css">
+  <link rel="stylesheet" href="/static/components.css">
+  <link rel="stylesheet" href="/static/icons.css">
+  <link rel="stylesheet" href="/static/appshell.css">
+  <link rel="stylesheet" href="/static/sheet.css">
+  <link rel="stylesheet" href="/static/forms.css">
+  <link rel="stylesheet" href="/static/datatable.css">
+  <link rel="stylesheet" href="/static/feedback.css">
+  <link rel="stylesheet" href="/static/overview.css">
+  <link rel="stylesheet" href="/static/pages.css">
   <script src="/static/shell.js"></script>
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to content</a>
 
-  <!-- Icon sprite: stroke icons referenced by nav items via <use>. Defined
-       once so the markup stays compact. currentColor lets .tab styling tint. -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <defs>
-      <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
-      <symbol id="i-flows" viewBox="0 0 24 24"><polyline points="3 13 8 13 11 5 16 19 19 11 21 11"/></symbol>
-      <symbol id="i-talkers" viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="9"/></symbol>
-      <symbol id="i-probes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
-      <symbol id="i-alerts" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
-      <symbol id="i-devices" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><line x1="7" y1="7" x2="7.01" y2="7"/><line x1="7" y1="17" x2="7.01" y2="17"/></symbol>
-      <symbol id="i-ifaces" viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="11" rx="2"/><line x1="6" y1="9" x2="6" y2="5"/><line x1="12" y1="9" x2="12" y2="5"/><line x1="18" y1="9" x2="18" y2="5"/></symbol>
-      <symbol id="i-routes" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v3a4 4 0 0 0 4 4h5.5"/></symbol>
-      <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.5a16 16 0 0 1 20 0"/><path d="M5 12a11 11 0 0 1 14 0"/><path d="M8.5 15.5a6 6 0 0 1 7 0"/><line x1="12" y1="19" x2="12.01" y2="19"/></symbol>
-      <symbol id="i-firewall" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
-      <symbol id="i-access" viewBox="0 0 24 24"><path d="M15 3a6 6 0 0 0-5.7 7.9L3 17.2V21h3.8l1.2-1.2v-2h2v-2h2l1.1-1.1A6 6 0 1 0 15 3zm1.5 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></symbol>
-      <symbol id="i-nat" viewBox="0 0 24 24"><polyline points="7 4 3 8 7 12"/><line x1="3" y1="8" x2="17" y2="8"/><polyline points="17 12 21 16 17 20"/><line x1="21" y1="16" x2="7" y2="16"/></symbol>
-      <symbol id="i-wireguard" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="2"/></symbol>
-      <symbol id="i-tcpdump" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></symbol>
-      <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></symbol>
-      <symbol id="i-health" viewBox="0 0 24 24"><path d="M3 12h4l2 6 4-14 2 8h6"/></symbol>
-      <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></symbol>
-      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></symbol>
-      <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></symbol>
-      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3H7l3-3zM12 12v8"/></symbol>
-      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="18" cy="7" r="2"/></symbol>
-      <symbol id="i-density" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="10" x2="20" y2="10"/><line x1="4" y1="14" x2="20" y2="14"/><line x1="4" y1="18" x2="20" y2="18"/></symbol>
-      <symbol id="i-objects" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
-      <symbol id="i-ips" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></symbol>
-      <symbol id="i-intel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></symbol>
-      <symbol id="i-catalog" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/></symbol>
-      <symbol id="i-identity" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
-      <symbol id="i-guest" viewBox="0 0 24 24"><path d="M2 8.5a16 16 0 0 1 20 0"/><path d="M5 12a11 11 0 0 1 14 0"/><circle cx="12" cy="17.5" r="2.5"/></symbol>
-      <symbol id="i-cert" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><circle cx="12" cy="17" r="3"/><polyline points="10.5 19.5 10 22 12 21 14 22 13.5 19.5"/></symbol>
-      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3"/><path d="m16 7 3 3"/><path d="m14 9 2 2"/></symbol>
-      <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0z"/><line x1="12" y1="18" x2="12" y2="22"/></symbol>
-      <symbol id="i-logs" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="4" y2="6"/><line x1="3" y1="12" x2="4" y2="12"/><line x1="3" y1="18" x2="4" y2="18"/></symbol>
-      <symbol id="i-conn" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><line x1="7.5" y1="12" x2="16.5" y2="12"/></symbol>
-      <symbol id="i-diag" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
-      <symbol id="i-settings" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2"/></symbol>
-    </defs>
-  </svg>
 
   <div class="app">
     <!-- ===================== SIDEBAR (primary nav) ===================== -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <span class="brand">
-          <svg class="brand-mark" viewBox="0 0 144 96" aria-hidden="true" focusable="false">
-            <text x="0" y="18" textLength="120" lengthAdjust="spacing" xml:space="preserve"> ,,  // \\</text>
-            <text x="0" y="42" textLength="132" lengthAdjust="spacing" xml:space="preserve">(_,\/ \_/ \</text>
-            <text x="0" y="66" textLength="144" lengthAdjust="spacing" xml:space="preserve">  \ \_/_\_/&gt;</text>
-            <text x="0" y="90" textLength="120" lengthAdjust="spacing" xml:space="preserve">  /_/  /_/</text>
-          </svg>
-          Testudo
-        </span>
+    <aside class="sidebar nav" id="sidebar">
+      <div class="nav-brand">
+        <img class="nav-logo" src="/static/brand/testudo-horizontal-reversed.svg" alt="Testudo" width="131" height="28">
+        <img class="nav-mark" src="/static/brand/testudo-symbol-small.svg" alt="Testudo" width="28" height="28">
       </div>
 
-      <nav class="sidebar-nav" aria-label="Primary">
+      <nav class="sidebar-nav nav-scroll" aria-label="Primary">
         <div class="nav-group nav-top">
-          <button data-tab="dashboard" class="tab active" aria-current="page"><svg class="nav-ico"><use href="#i-dash"/></svg> Dashboard</button>
+          <a class="nav-item active" aria-current="page" data-tab="dashboard" href="#/live/dashboard"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#layout-dashboard"/></svg><span class="t">Overview</span></a>
+          <!-- Sites shows with more than one site (overview-page.js). -->
+          <a class="nav-item" data-tab="sites" href="#/live/sites" hidden><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#building-2"/></svg><span class="t">Compare sites</span></a>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Policy</div>
-          <button data-tab="firewall" class="tab"><svg class="nav-ico"><use href="#i-firewall"/></svg> Firewall rules</button>
-          <button data-tab="nat" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> NAT</button>
-          <button data-tab="ips" class="tab"><svg class="nav-ico"><use href="#i-ips"/></svg> Threat prevention</button>
-          <button data-tab="access" class="tab"><svg class="nav-ico"><use href="#i-access"/></svg> Zero-trust access</button>
-          <button data-tab="guests" class="tab"><svg class="nav-ico"><use href="#i-guest"/></svg> Guest access</button>
+          <div class="nav-group-label nav-h">Policy</div>
+          <a class="nav-item" data-tab="firewall" href="#/live/firewall"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#shield"/></svg><span class="t">Firewall rules</span></a>
+          <a class="nav-item" data-tab="nat" href="#/live/nat"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#arrow-right-left"/></svg><span class="t">NAT &amp; port forwarding</span></a>
+          <a class="nav-item" data-tab="ips" href="#/live/ips"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#shield-alert"/></svg><span class="t">Threat prevention</span></a>
+          <a class="nav-item" data-tab="access" href="#/live/access"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#key-round"/></svg><span class="t">Zero-trust access</span></a>
+          <a class="nav-item" data-tab="guests" href="#/live/guests"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#wifi"/></svg><span class="t">Guest access</span></a>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Objects</div>
-          <button data-tab="objects" class="tab"><svg class="nav-ico"><use href="#i-objects"/></svg> Hosts &amp; groups</button>
-          <button data-tab="svccat" class="tab"><svg class="nav-ico"><use href="#i-catalog"/></svg> Services &amp; groups</button>
-          <button data-tab="intel" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Dynamic lists</button>
+          <div class="nav-group-label nav-h">Objects</div>
+          <a class="nav-item" data-tab="objects" href="#/live/objects"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#server"/></svg><span class="t">Hosts &amp; groups</span></a>
+          <a class="nav-item" data-tab="svccat" href="#/live/svccat"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#plug"/></svg><span class="t">Services &amp; groups</span></a>
+          <a class="nav-item" data-tab="intel" href="#/live/intel"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#list-filter"/></svg><span class="t">Dynamic lists</span></a>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Logs &amp; monitoring</div>
-          <button data-tab="logs" class="tab"><svg class="nav-ico"><use href="#i-logs"/></svg> Logs</button>
-          <button data-tab="sessions" class="tab"><svg class="nav-ico"><use href="#i-conn"/></svg> Sessions</button>
-          <button data-tab="flows" class="tab"><svg class="nav-ico"><use href="#i-flows"/></svg> Traffic</button>
-          <button data-tab="history" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> Replay</button>
+          <div class="nav-group-label nav-h">Logs &amp; monitoring</div>
+          <a class="nav-item" data-tab="logs" href="#/live/logs"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#scroll-text"/></svg><span class="t">Logs</span></a>
+          <a class="nav-item" data-tab="flows" href="#/live/flows"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#activity"/></svg><span class="t">Traffic</span></a>
+          <a class="nav-item" data-tab="sessions" href="#/live/sessions"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#arrow-down-up"/></svg><span class="t">Sessions</span></a>
+          <a class="nav-item" data-tab="history" href="#/live/history"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#history"/></svg><span class="t">Replay</span></a>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Network</div>
-          <button data-tab="ifaces" class="tab"><svg class="nav-ico"><use href="#i-ifaces"/></svg> Interfaces</button>
-          <button data-tab="routes" class="tab"><svg class="nav-ico"><use href="#i-routes"/></svg> Routing</button>
-          <button data-tab="wireguard" class="tab"><svg class="nav-ico"><use href="#i-wireguard"/></svg> VPN</button>
-          <button data-tab="dhcp" class="tab"><svg class="nav-ico"><use href="#i-ifaces"/></svg> DHCP</button>
-          <button data-tab="dns" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> DNS</button>
-          <button data-tab="ntp" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> NTP</button>
-          <button data-tab="lb" class="tab"><svg class="nav-ico"><use href="#i-nat"/></svg> Load balancing</button>
+          <div class="nav-group-label nav-h">Network</div>
+          <a class="nav-item" data-tab="ifaces" href="#/live/ifaces"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#ethernet-port"/></svg><span class="t">Interfaces</span></a>
+          <a class="nav-item" data-tab="routes" href="#/live/routes"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#route"/></svg><span class="t">Routing</span></a>
+          <a class="nav-item" data-tab="dhcp" href="#/live/dhcp"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#router"/></svg><span class="t">DHCP</span></a>
+          <a class="nav-item" data-tab="dns" href="#/live/dns"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#globe"/></svg><span class="t">DNS</span></a>
+          <a class="nav-item" data-tab="ntp" href="#/live/ntp"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#clock-3"/></svg><span class="t">NTP</span></a>
+          <a class="nav-item" data-tab="wireguard" href="#/live/wireguard"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#lock-keyhole"/></svg><span class="t">VPN</span></a>
+          <a class="nav-item" data-tab="lb" href="#/live/lb"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#scale"/></svg><span class="t">Load balancing</span></a>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Inventory</div>
-          <button data-tab="devices" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Devices</button>
-          <button data-tab="topology" class="tab"><svg class="nav-ico"><use href="#i-intel"/></svg> Topology</button>
+          <div class="nav-group-label nav-h">Inventory</div>
+          <a class="nav-item" data-tab="devices" href="#/live/devices"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#radar"/></svg><span class="t">Devices</span></a>
+          <a class="nav-item" data-tab="topology" href="#/live/topology"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#network"/></svg><span class="t">Topology</span></a>
         </div>
 
         <div class="nav-group">
-          <div class="nav-group-label">Users &amp; authentication</div>
-          <button data-tab="identity" class="tab"><svg class="nav-ico"><use href="#i-identity"/></svg> Users &amp; groups</button>
-          <button data-tab="authsrc" class="tab"><svg class="nav-ico"><use href="#i-key"/></svg> Authentication sources</button>
-          <button data-tab="accounting" class="tab"><svg class="nav-ico"><use href="#i-talkers"/></svg> Accounting</button>
-          <button data-tab="admins" class="tab"><svg class="nav-ico"><use href="#i-identity"/></svg> Administrators</button>
-        </div>
-
-        <div class="nav-group">
-          <div class="nav-group-label">System</div>
-          <button data-tab="health" class="tab"><svg class="nav-ico"><use href="#i-health"/></svg> Health</button>
-          <button data-tab="changes" class="tab"><svg class="nav-ico"><use href="#i-history"/></svg> Changes</button>
-          <button data-tab="cluster" class="tab"><svg class="nav-ico"><use href="#i-devices"/></svg> Cluster &amp; HA</button>
-          <button data-tab="certs" class="tab"><svg class="nav-ico"><use href="#i-cert"/></svg> Certificates &amp; credentials</button>
-          <button data-tab="integrations" class="tab"><svg class="nav-ico"><use href="#i-plug"/></svg> Integrations</button>
-          <button data-tab="diagnostics" class="tab"><svg class="nav-ico"><use href="#i-diag"/></svg> Diagnostics</button>
-          <button data-tab="settings" class="tab"><svg class="nav-ico"><use href="#i-settings"/></svg> Settings</button>
+          <div class="nav-group-label nav-h">System</div>
+          <a class="nav-item" data-tab="identity" href="#/live/identity"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#users"/></svg><span class="t">Users &amp; authentication</span></a>
+          <a class="nav-item" data-tab="health" href="#/live/health"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#heart-pulse"/></svg><span class="t">Health</span></a>
+          <a class="nav-item" data-tab="diagnostics" href="#/live/diagnostics"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#stethoscope"/></svg><span class="t">Diagnostics</span></a>
+          <a class="nav-item" data-tab="changes" href="#/live/changes"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#git-compare-arrows"/></svg><span class="t">Changes</span></a>
+          <a class="nav-item" data-tab="cluster" href="#/live/cluster"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#boxes"/></svg><span class="t">Cluster &amp; HA</span></a>
+          <a class="nav-item" data-tab="certs" href="#/live/certs"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#file-key"/></svg><span class="t">Certificates &amp; credentials</span></a>
+          <a class="nav-item" data-tab="settings" href="#/live/settings"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#settings"/></svg><span class="t">Settings</span></a>
         </div>
       </nav>
 
       <div class="sidebar-foot">
+        <button type="button" class="nav-collapse" id="nav-collapse" aria-pressed="false" aria-label="Collapse the sidebar" title="Collapse the sidebar"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#panel-left"/></svg></button>
         <div class="session">
-          <span>session <span id="session-id">-</span></span>
-          <span class="uptime-wrap">uptime <span id="uptime">-</span></span>
+          <span>Session <span id="session-id" translate="no">–</span></span>
+          <span class="uptime-wrap">Up <span id="uptime">–</span></span>
         </div>
-        <button id="logout" class="logout">Sign out</button>
+        <button type="button" id="logout" class="logout"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#log-out"/></svg><span class="t">Sign out</span></button>
       </div>
     </aside>
 
@@ -158,15 +110,16 @@
     <!-- ===================== CONTENT COLUMN ===================== -->
     <div class="content">
       <header class="topbar">
-        <button class="nav-toggle" id="nav-toggle" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
-        <h1 class="topbar-title" id="view-title">Dashboard</h1>
-        <button type="button" class="ctx-btn view-pin" id="view-pin" hidden aria-pressed="false" aria-label="Pin this page"><svg aria-hidden="true"><use href="#i-pin"/></svg></button>
+        <button class="nav-toggle" id="nav-toggle" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" focusable="false"><use href="/static/vendor/lucide/sprite.svg#menu"/></svg></button>
+        <h1 class="topbar-title" id="view-title">Overview</h1>
+        <button type="button" class="ctx-btn view-pin" id="view-pin" hidden aria-pressed="false" aria-label="Pin this page"><svg aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#pin"/></svg></button>
         <div class="topbar-spacer"></div>
-        <button type="button" class="ctx-search" id="ctx-search" aria-label="Search (Ctrl K)"><svg class="nav-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="ctx-search-label">Search</span><kbd>Ctrl K</kbd></button>
+        <a class="scope" id="ctx-scope" href="#/live/health" hidden></a>
+        <button type="button" class="ctx-search cmdk" id="ctx-search" aria-label="Search (Ctrl K)"><svg class="nav-ico" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#search"/></svg><span class="ctx-search-label">Search</span><kbd>Ctrl K</kbd></button>
         <button type="button" class="ctx-drafts" id="ctx-drafts" hidden aria-haspopup="menu">Drafts</button>
-        <button type="button" class="ctx-btn ctx-activity" id="ctx-activity" aria-label="Activity"><svg aria-hidden="true"><use href="#i-activity"/></svg></button>
-        <button type="button" class="ctx-btn" id="ctx-density" aria-label="Switch density"><svg aria-hidden="true"><use href="#i-density"/></svg></button>
-        <button type="button" class="ctx-btn" id="ctx-theme" aria-label="Switch theme"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
+        <button type="button" class="ctx-btn ctx-activity" id="ctx-activity" aria-label="Activity"><svg aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#inbox"/></svg></button>
+        <button type="button" class="ctx-btn" id="ctx-density" aria-label="Switch density"><svg aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#rows-3"/></svg></button>
+        <button type="button" class="ctx-btn" id="ctx-theme" aria-label="Switch theme"><svg aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#sun-moon"/></svg></button>
         <div class="topbar-meta">
           <span class="muted" id="me-badge" title="Signed-in user and role">…</span>
           <span class="live-dot" id="live-dot" title="live views pushed by the server">live</span>
@@ -177,95 +130,28 @@
       <div class="pending-bar" id="pending-bar" role="status" aria-live="polite" hidden></div>
       <main id="main">
     <!-- DASHBOARD ----------------------------------------------------- -->
-    <section data-pane="dashboard" class="pane active" role="tabpanel" aria-label="Dashboard">
-      <div class="card grade-card">
-        <h2>Network quality</h2>
-        <div class="grade-row">
-          <div class="grade-badge" id="grade-badge">-</div>
-          <div class="grade-meta">
-            <div class="grade-score"><span id="grade-score">-</span> / 100</div>
-            <div class="grade-verdict" id="grade-verdict">awaiting probes…</div>
-            <div class="grade-selfhealth" id="grade-selfhealth"></div>
-          </div>
-        </div>
-        <div class="grade-bars" id="grade-bars"></div>
-        <div class="grade-context" id="grade-context"></div>
-      </div>
-
-      <div class="card kpi-card">
-        <h2>Key indicators</h2>
-
-        <div class="kpi-group">
-          <div class="kpi-group-label">Network</div>
-          <div class="kpi-strip" id="kpi-network"></div>
-        </div>
-        <div class="kpi-group">
-          <div class="kpi-group-label">Health</div>
-          <div class="kpi-strip" id="kpi-health"></div>
-        </div>
-        <div class="kpi-group">
-          <div class="kpi-group-label">Security</div>
-          <div class="kpi-strip" id="kpi-security"></div>
-        </div>
-        <div class="kpi-group">
-          <div class="kpi-group-label">Infrastructure</div>
-          <div class="kpi-strip" id="kpi-infra"></div>
-        </div>
-      </div>
-
-      <div class="card" id="wg-dash-card" hidden>
-        <h2>WireGuard <span class="muted" id="wg-dash-overall"></span></h2>
-        <div class="kpi-strip" id="wg-dash-kpis"></div>
-        <div id="wg-dash-ifaces"></div>
-      </div>
-
-      <div class="card-grid">
-        <div class="card">
-          <h2>Bandwidth <span class="muted">per interface, last 120 s</span><span class="legend"><i class="sw sw-rx"></i>rx <i class="sw sw-tx"></i>tx</span></h2>
-          <div id="bandwidth-list"></div>
-        </div>
-        <div class="card">
-          <h2>WiFi radios</h2>
-          <div id="wifi-list" class="wifi-list"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Probe targets <span class="muted">latency trend against the alert threshold (dashed)</span></h2>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>Target</th><th>Trend</th><th class="num">Last</th><th class="num">Avg</th><th class="num">P50</th><th class="num">P95</th><th class="num">P99</th><th class="num">Loss</th><th class="num">Jitter</th><th>Baseline</th></tr></thead>
-            <tbody id="targets-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-          <h2>DNS resolvers</h2>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Name</th><th>Trend</th><th class="num">Last</th><th class="num">Avg</th><th class="num">Queries</th><th class="num">Failures</th></tr></thead>
-              <tbody id="dns-body"></tbody>
-            </table>
-          </div>
-      </div>
-
-    </section>
+    <!-- OVERVIEW: the home overview, drawn by overview-page.js from its
+         definition (internal/overview/defs/home.json). -->
+    <section data-pane="dashboard" class="pane active" role="tabpanel" aria-label="Overview"></section>
+    <!-- SITES: every site compared (defs/sites.json). -->
+    <section data-pane="sites" class="pane" role="tabpanel" aria-label="Compare sites"></section>
+    <!-- ANOMALIES: list and inspector (anomalies.js). -->
+    <section data-pane="anomalies" class="pane" role="tabpanel" aria-label="Anomalies"></section>
 
     <!-- FLOWS --------------------------------------------------------- -->
     <section data-pane="flows" class="pane" role="tabpanel" aria-label="Flows">
       <!-- The capture is a line of controls; the flows are what the page is for. -->
       <div class="pane-bar" role="group" aria-label="Flow capture">
-        <span class="status-pill" id="capture-pill">capture OFF</span>
+        <span class="status" id="capture-pill">Capture off</span>
         <span class="muted" id="capture-ifaces"></span>
         <input id="capture-ifaces-input" aria-label="Interfaces to capture on" placeholder="interfaces, comma-separated; empty finds them" />
-        <button data-action="capture-start" class="btn btn-go">Start capture</button>
+        <button data-action="capture-start" class="btn btn-primary">Start capture</button>
         <button data-action="capture-stop" class="btn">Stop</button>
-        <button data-action="capture-clear" class="btn btn-warn">Clear the flows</button>
+        <button data-action="capture-clear" class="btn btn-danger-outline">Clear the flows</button>
       </div>
       <div class="card">
         <div class="card-head">
-          <h2>Traffic <span class="muted" id="sankey-sub"></span></h2>
+          <h2>Paths <span class="muted" id="sankey-sub"></span></h2>
           <span id="sankey-filter-pill" class="sankey-filter-pill" role="button" tabindex="0" aria-label="Clear the filter">
             <span id="sankey-filter-pill-text">filter</span>
             <span aria-hidden="true">×</span>
@@ -273,9 +159,9 @@
           <div class="card-tools">
             <label class="muted" for="sankey-view">by</label>
             <select id="sankey-view">
-              <option value="firewall" selected>zone → service → destination</option>
-              <option value="geo">zone → service → country</option>
-              <option value="host">process → interface → service → destination</option>
+              <option value="firewall" selected>zone › service › destination</option>
+              <option value="geo">zone › service › country</option>
+              <option value="host">process › interface › service › destination</option>
             </select>
             <label class="muted" for="sankey-metric">weight</label>
             <select id="sankey-metric">
@@ -382,7 +268,7 @@
           <label>dst port<input id="td-dstp" placeholder="blank = any"/></label>
           <label class="full">raw filter (BPF)<input id="td-raw" placeholder="extra appended; blank = use wizard fields"/></label>
         </div>
-        <div class="row"><button data-action="td-start" class="btn btn-go">Start capture</button></div>
+        <div class="row"><button data-action="td-start" class="btn btn-primary">Start capture</button></div>
       </div>
       <div class="card">
         <h2>Captures</h2>
@@ -440,7 +326,7 @@
           </label>
           <label>target<input id="probe-target" value="1.1.1.1"/></label>
           <label>port<input id="probe-port" value="443"/></label>
-          <button data-action="probe-run" class="btn btn-go">Run</button>
+          <button data-action="probe-run" class="btn btn-primary">Run</button>
         </div>
         <pre id="probe-out" class="probe-output"></pre>
       </div>
@@ -463,13 +349,11 @@
       <div class="card">
         <h2>Past sessions</h2>
         <p class="muted">
-          Read-only browse of sessions persisted to SQLite. Pick a session to
-          see its anomaly timeline and snapshot index, then a snapshot row to
-          inspect its raw JSON payload.
+          Sessions recorded on this node. Open one for its anomaly timeline and
+          snapshots; a snapshot shows what was recorded at that moment.
         </p>
         <div class="row">
-          <button data-action="history-refresh" class="btn">Refresh</button>
-          <span class="muted" id="history-status">-</span>
+          <button type="button" data-action="history-refresh" class="btn">Refresh</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -540,8 +424,8 @@
           <label class="full">justification<input id="pam-just" placeholder="why do you need this access?"/></label>
         </div>
         <div class="row">
-          <button data-action="pam-request" class="btn btn-go">Request</button>
-          <button data-action="pam-breakglass" class="btn btn-danger" data-admin-only hidden title="Admin emergency access: no policy, no approval, max 4 h, loudly logged. Needs a justification of at least 10 characters.">Break glass</button>
+          <button data-action="pam-request" class="btn btn-primary">Request</button>
+          <button data-action="pam-breakglass" class="btn btn-danger-outline" data-admin-only hidden title="Admin emergency access: no policy, no approval, max 4 h, loudly logged. Needs a justification of at least 10 characters.">Break glass</button>
         </div>
       </div>
 
@@ -558,9 +442,9 @@
 
       <div class="card">
         <h2>Brokers <span class="muted">sessions without standing credentials</span></h2>
-        <p class="muted" id="pam-broker">—</p>
+        <p class="muted" id="pam-broker">–</p>
         <p class="muted">SSH targets trust this CA (<code>TrustedUserCAKeys</code>); an active ssh grant can sign your key for exactly its window and login:</p>
-        <code id="pam-ssh-ca" style="word-break:break-all">—</code>
+        <code id="pam-ssh-ca" class="settings-uri">–</code>
         <div id="pam-cert-result" hidden>
           <p class="muted" id="pam-cert-hint"></p>
           <pre id="pam-cert-text" style="white-space:pre-wrap;word-break:break-all"></pre>
@@ -588,7 +472,7 @@
         </div>
       </div>
       <div class="card" data-logcat="access">
-        <h2>Access log <span class="muted">hash-chained per member: <span id="pam-chain">—</span></span></h2>
+        <h2>Access log <span class="muted">hash-chained per member: <span id="pam-chain">–</span></span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Member</th><th>Actor</th><th>Action</th><th>Grant</th><th>Detail</th></tr></thead>
@@ -610,10 +494,10 @@
     <!-- CONNECTIONS --------------------------------------------------- -->
     <section data-pane="sessions" class="pane" role="tabpanel" aria-label="Sessions">
       <div class="card">
-        <h2>Connection table</h2>
+        <h2>Session table</h2>
         <p class="muted">
-          Every connection the kernel tracks. The reply differs from the original once NAT rewrites
-          it. <b>Flush</b> ends a stuck or translated connection (needs kernel writes on this node).
+          Every session the firewall tracks. The reply differs from the original once NAT rewrites
+          it. <b>Kill session</b> ends a stuck or translated session (needs changes allowed on this node).
         </p>
         <div id="conntrack-util" class="row"></div>
         <div class="table-wrap">
@@ -628,8 +512,8 @@
     <!-- ROUTES (the kernel's table) ----------------------------------- -->
     <section data-pane="kroutes" class="pane" role="tabpanel" aria-label="Routes">
       <div class="card">
-        <h2>Kernel routes <span id="routes-watcher" class="watch-badge"></span></h2>
-        <p class="muted">The routing table as the kernel holds it. Static routes, gateways and BGP are objects of the model, under <a href="#/routes">Routing</a>; the routing daemon installs them.</p>
+        <h2>Routing table <span id="routes-watcher" class="watch-badge"></span></h2>
+        <p class="muted">The routing table as the firewall uses it. Static routes, gateways and BGP are configured under <a href="#/routes">Routing</a>; the routing service installs them.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Family</th><th>Dst</th><th>Gateway</th><th>Iface</th><th>Proto</th><th>Metric</th></tr></thead>
@@ -644,7 +528,7 @@
       <div class="card">
         <h2>Neighbours (ARP / NDP)</h2>
         <p class="muted">
-          The kernel neighbour table for both address families, with resolution state.
+          The neighbour table for both address families, with resolution state.
           Duplicate IPs (one address answered by two MACs) are flagged - a hard local-network fault.
         </p>
         <div id="neigh-conflicts" class="banner" style="display:none"></div>
@@ -668,6 +552,21 @@
     <section data-pane="routing-overview" class="pane" role="tabpanel" aria-label="Routing overview"></section>
     <section data-pane="devices-overview" class="pane" role="tabpanel" aria-label="Devices overview"></section>
     <section data-pane="health-overview" class="pane" role="tabpanel" aria-label="Health overview"></section>
+    <!-- The other areas' overviews (overview-page.js, internal/overview/defs). -->
+    <section data-pane="ov-threat" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-nat" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-hosts" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-services" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-lists" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-logs" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-dhcp" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-dns" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-lb" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-users" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-certs" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-integrations" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-access" class="pane" role="tabpanel" aria-label="Overview"></section>
+    <section data-pane="ov-guest" class="pane" role="tabpanel" aria-label="Overview"></section>
 
     <!-- DIAGNOSE: one connection followed through this node ---------- -->
     <section data-pane="diagnose" class="pane" role="tabpanel" aria-label="Diagnose connectivity">
@@ -680,7 +579,7 @@
           <label><span>Protocol</span><select name="proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">ICMP</option><option value="any">Any</option></select></label>
           <label><span>Port</span><input name="port" type="number" min="1" max="65535" placeholder="443"></label>
           <label><span>Arrives on (optional)</span><input name="iif" placeholder="lan0" autocomplete="off" spellcheck="false"></label>
-          <button type="submit" class="btn btn-go">Diagnose</button>
+          <button type="submit" class="btn btn-primary">Diagnose</button>
         </form>
         <div id="diag-out" class="diag-out" aria-live="polite"></div>
       </div>
@@ -689,9 +588,9 @@
     <!-- DIAGNOSTICS: the raw state of the kernel, read-only ------------ -->
     <section data-pane="diagnostics" class="pane" role="tabpanel" aria-label="Diagnostics">
       <div class="card" id="fw-policy-card">
-        <h2>Packet filter <span class="muted"><span id="fw-policy-mode">—</span></span></h2>
-        <p class="muted" id="fw-policy-summary">loading…</p>
-        <p class="muted">What the kernel holds, as it holds it: every rule of the table <code>inet testudo</code> with its counter, and the tables of other programs. Read-only; rules are changed under <a href="#/filter-rules">Firewall</a> and <a href="#/nat-rules">NAT</a>, access grants and the services' openings by their own objects.</p>
+        <h2>Engine rule set <span class="muted"><span id="fw-policy-mode">–</span></span></h2>
+        <p class="muted" id="fw-policy-summary">Loading…</p>
+        <p class="muted">Diagnostics: what the engine holds, as it holds it: every rule of the table <code>inet testudo</code> with its counter, and the tables of other programs. Read-only; rules are changed under <a href="#/filter-rules">Firewall</a> and <a href="#/nat-rules">NAT</a>, access grants and the services' openings by their own objects.</p>
       </div>
       <div class="card">
         <h2>Rules <span class="muted">as loaded, read-only here</span></h2>
@@ -721,7 +620,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>System nftables <span class="muted">(read-only)</span></h2>
+        <h2>Other programs' rule sets <span class="muted">(read-only)</span></h2>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Family</th><th>Table</th><th>Chain</th><th>Hook</th><th>Type</th><th>Rules</th></tr></thead>
@@ -738,14 +637,26 @@
     <section data-pane="cluster" class="pane" role="tabpanel" aria-label="Cluster"></section>
     <section data-pane="changes" class="pane" role="tabpanel" aria-label="Changes"></section>
     <section data-pane="topology" class="pane" role="tabpanel" aria-label="Topology">
-      <div class="topo-bar">
-        <label>Site <select id="topo-site"><option value="">all sites</option></select></label>
-        <button type="button" id="topo-fit">Fit</button>
-        <span class="dim">Links of this node show their throughput, live; red ones count errors. Click a zone, node or link to open it.</span>
+      <div class="ph topo-head">
+        <h2>Topology</h2>
+        <span class="spacer"></span>
+        <label class="topo-site-label">Site <select id="topo-site" class="input"><option value="">All sites</option></select></label>
+        <div class="rule-views" role="group" aria-label="Show">
+          <button type="button" id="topo-as-map" aria-pressed="true">Map</button>
+          <button type="button" id="topo-as-table" aria-pressed="false">View as table</button>
+        </div>
+        <button type="button" class="btn" id="topo-pause" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#pause"/></svg><span>Pause</span></button>
       </div>
-      <div class="topo-wrap">
+      <div class="card topo-card">
         <div id="topo-graph" class="topo-graph" role="img" aria-label="Topology of sites, nodes, zones and tunnels"></div>
-        <aside id="topo-info" class="topo-info" aria-live="polite"><p class="dim">Select a zone, a node or a link.</p></aside>
+        <div class="topo-table" id="topo-table" hidden></div>
+        <div class="topo-legend" id="topo-legend" aria-label="Legend"></div>
+        <div class="topo-zoom" role="group" aria-label="Zoom">
+          <button type="button" class="btn btn-icon btn-sm" id="topo-in" aria-label="Zoom in" title="Zoom in"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#plus"/></svg></button>
+          <button type="button" class="btn btn-icon btn-sm" id="topo-out" aria-label="Zoom out" title="Zoom out"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#chevron-down"/></svg></button>
+          <button type="button" class="btn btn-sm" id="topo-fit">Fit</button>
+        </div>
+        <p class="topo-live subtle" id="topo-live" role="status" aria-live="polite"></p>
       </div>
     </section>
     <section data-pane="objects" class="pane" role="tabpanel" aria-label="Hosts"></section>
@@ -753,12 +664,8 @@
     <section data-pane="intel" class="pane" role="tabpanel" aria-label="Intelligence"></section>
     <section data-pane="svccat" class="pane" role="tabpanel" aria-label="Services"></section>
     <section data-pane="certs" class="pane" role="tabpanel" aria-label="Certificates"></section>
-    <section data-pane="identity" class="pane" role="tabpanel" aria-label="Users and groups"></section>
-    <section data-pane="authsrc" class="pane" role="tabpanel" aria-label="Authentication sources"></section>
-    <section data-pane="accounting" class="pane" role="tabpanel" aria-label="Accounting"></section>
-    <section data-pane="admins" class="pane" role="tabpanel" aria-label="Administrators"></section>
+    <section data-pane="identity" class="pane" role="tabpanel" aria-label="Users and authentication"></section>
     <section data-pane="guests" class="pane" role="tabpanel" aria-label="Guests"></section>
-    <section data-pane="integrations" class="pane" role="tabpanel" aria-label="Integrations"></section>
 
     <!-- The model editor. It is moved into whichever section is editing. -->
     <div id="cfg-shell" class="cfg" hidden>
@@ -766,40 +673,42 @@
       <div id="cfg-main"></div>
     </div>
 
-    <section data-pane="settings" class="pane" role="tabpanel" aria-label="Settings">
+    <section data-pane="settings" class="pane settings-pane" role="tabpanel" aria-label="Settings">
       <div class="card">
-        <h2>This node</h2>
-        <p class="muted">Thresholds, flow export and the integrations (Sentry, Guacamole, MaxMind) are node settings of the model, under <a href="#/node-settings">Node settings</a>: one for every node, one per site or one per node. Whether this node may write to the kernel stays its own switch.</p>
-        <div class="form-grid">
-          <label class="full"><input id="s-allow" type="checkbox"/> allow kernel writes on this node</label>
+        <div class="card-head"><h3>This node</h3></div>
+        <div class="card-body stack">
+          <p class="muted">Thresholds, flow export and the integrations (Sentry, Guacamole, MaxMind) are node settings of the model, under <a href="#/node-settings">Node settings</a>: one for every node, one per site or one per node. Whether this node may apply changes stays its own switch.</p>
+          <label class="check-row"><input id="s-allow" type="checkbox"> Allow changes on this node</label>
+          <div class="row"><button type="button" data-action="settings-save" class="btn btn-primary">Save</button></div>
+          <p class="muted" id="ipfix-status">IPFIX export: –</p>
         </div>
-        <div class="row"><button data-action="settings-save" class="btn btn-go">Save</button></div>
-        <div class="muted" id="ipfix-status">IPFIX export: -</div>
       </div>
       <div class="card">
-        <h2>Baseline maintenance</h2>
-        <div class="muted">Baselines are auto-learned per (target, hour-of-day). Reset when the network legitimately changed (new ISP, moved desk). Requires "allow kernel writes on this node".</div>
-        <div class="row"><button data-action="baseline-reset" class="btn btn-warn">Reset learned baselines</button></div>
+        <div class="card-head"><h3>Learned baselines</h3></div>
+        <div class="card-body stack">
+          <p class="muted">Testudo learns what is normal for every probe target at every hour of the day. Reset what it learned when the network changed for good, such as a new provider or a new location. Needs “Allow changes on this node”.</p>
+          <div class="row"><button type="button" data-action="baseline-reset" class="btn btn-danger-outline">Reset learned baselines</button></div>
+        </div>
       </div>
-
       <div class="card" id="account-card">
-        <h2>My account <span class="muted"><span id="me-summary">—</span></span></h2>
-        <div class="form-grid">
-          <label>current password<input id="me-cur" type="password" autocomplete="current-password"/></label>
-          <label>new password<input id="me-new" type="password" autocomplete="new-password" placeholder="at least 10 characters"/></label>
-        </div>
-        <div class="row">
-          <button data-action="me-passwd" class="btn">Change password</button>
-          <button data-action="me-totp-enroll" class="btn" title="Enroll an authenticator app (TOTP). Asks for your password.">Enroll MFA</button>
-          <button data-action="me-totp-disable" class="btn btn-warn" title="Remove MFA from your account. Asks for your password.">Disable MFA</button>
-        </div>
-        <div id="totp-result" hidden>
-          <p class="muted">Scan this in your authenticator app <strong>now</strong> - it is shown once and never stored in a readable form again.</p>
-          <div id="totp-qr"></div>
-          <code id="totp-uri" style="word-break:break-all"></code>
+        <div class="card-head"><h3>My account</h3><span class="meta" id="me-summary">–</span></div>
+        <div class="card-body stack">
+          <div class="settings-fields">
+            <div class="field"><label for="me-cur">Current password</label><input class="input" id="me-cur" type="password" autocomplete="current-password"></div>
+            <div class="field"><label for="me-new">New password</label><input class="input" id="me-new" type="password" autocomplete="new-password" aria-describedby="me-new-help"><span class="help" id="me-new-help">At least 10 characters.</span></div>
+          </div>
+          <div class="row">
+            <button type="button" data-action="me-passwd" class="btn">Change password</button>
+            <button type="button" data-action="me-totp-enroll" class="btn" title="Enroll an authenticator app (TOTP). Asks for your password.">Enroll MFA</button>
+            <button type="button" data-action="me-totp-disable" class="btn btn-danger-outline" title="Remove MFA from your account. Asks for your password.">Disable MFA</button>
+          </div>
+          <div id="totp-result" class="stack" hidden>
+            <div class="banner banner-warning"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#triangle-alert"/></svg><div>Scan this in your authenticator app <b>now</b>. It is shown once and never stored in a readable form again.</div></div>
+            <div id="totp-qr"></div>
+            <code id="totp-uri" class="mono settings-uri"></code>
+          </div>
         </div>
       </div>
-
     </section>
       </main>
     </div>
@@ -826,17 +735,18 @@
   <script src="/static/nav.js" defer></script>
   <script src="/static/diagnose.js" defer></script>
   <script src="/static/chart.js" defer></script>
-  <script src="/static/overview.js" defer></script>
+  <script src="/static/overview-page.js" defer></script>
+  <script src="/static/anomalies.js" defer></script>
   <script src="/static/scans.js" defer></script>
   <script src="/static/infra.js" defer></script>
   <script src="/static/convert.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script type="module" src="/static/components/stores.js"></script>
+  <script type="module" src="/static/components/object-picker.js"></script>
   <script src="/static/config.js" defer></script>
   <script src="/static/rules.js" defer></script>
   <script src="/static/topology.js" defer></script>
   <script src="/static/wizards.js" defer></script>
-  <script src="/static/dashboard.js" defer></script>
-  <script src="/static/charts.js" defer></script>
   <script src="/static/logs.js" defer></script>
 </body>
 </html>

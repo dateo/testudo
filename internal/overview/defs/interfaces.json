@@ -1,0 +1,75 @@
+{
+  "area": "interfaces",
+  "title": "Interfaces",
+  "group": "Network",
+  "question": "Are all links up and fast enough?",
+  "href": "#/live/ifaces-overview",
+  "attention": [
+    "ifaces.down",
+    "anomalies:traffic"
+  ],
+  "normal": "Every link is up",
+  "kpis": [
+    {
+      "id": "up",
+      "label": "Links up",
+      "icon": "ethernet-port",
+      "source": "ifaces.up",
+      "href": "#/interfaces"
+    },
+    {
+      "id": "util",
+      "label": "Utilisation",
+      "icon": "gauge",
+      "source": "ifaces.utilisation",
+      "href": "#/interfaces"
+    },
+    {
+      "id": "errors",
+      "label": "Errors",
+      "icon": "triangle-alert",
+      "source": "ifaces.errors",
+      "href": "#/interfaces"
+    },
+    {
+      "id": "rx",
+      "label": "Throughput",
+      "icon": "activity",
+      "source": "traffic.throughput",
+      "href": "#/live/traffic"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-ports",
+        "kind": "table",
+        "title": "Port panel",
+        "source": "ifaces.ports",
+        "span": 12,
+        "href": "#/interfaces"
+      }
+    ],
+    [
+      {
+        "id": "p-per-iface",
+        "kind": "timeseries",
+        "title": "Sent by interface",
+        "source": "metric:throughput_tx:bits:per",
+        "span": 8,
+        "unit": "bit/s",
+        "href": "#/interfaces"
+      },
+      {
+        "id": "p-errors",
+        "kind": "bars",
+        "title": "Errors",
+        "source": "ifaces.error_bars",
+        "span": 4,
+        "unit": "since the link came up",
+        "href": "#/interfaces"
+      }
+    ]
+  ],
+  "order": 40
+}

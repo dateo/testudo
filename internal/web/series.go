@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/noahzmr/testudo/internal/tsdb"
 )
 
 // The dashboard's charts read the node's figures over time. Throughput,
@@ -77,6 +78,17 @@ func (s *Server) recordSeries(ctx context.Context) {
 			if err := st.AppendSeries(ctx, pts); err != nil {
 				log.Printf("web: recording series: %v", err)
 			}
+			// The same figures go to the overviews' store (ADR O1), with
+			// their label named: throughput per interface.
+			ext := make([]tsdb.Sample, 0, len(pts))
+			for _, p := range pts {
+				var l tsdb.Labels
+				if p.Label != "" {
+					l = tsdb.Labels{"iface": p.Label}
+				}
+				ext = append(ext, tsdb.Sample{Name: p.Name, Labels: l, Value: p.Value})
+			}
+			s.Engine.RecordSeries(now, ext...)
 		}
 	}
 }

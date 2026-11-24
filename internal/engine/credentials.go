@@ -309,3 +309,12 @@ func withSecrets(st confapply.Stage, fill func(*confstore.State) *confstore.Stat
 	}
 	return s
 }
+
+// CredentialAuth is a credential as an HTTP client presents it, for a
+// consumer outside the engine (the morning summary's mail and webhook).
+func (e *Engine) CredentialAuth(ref model.Ref[model.Credential]) (string, intel.Auth, error) {
+	if e.conf.store == nil {
+		return "", intel.Auth{}, fmt.Errorf("the configuration model is not running")
+	}
+	return e.credentialAuth(e.conf.store.Current(), ref)
+}

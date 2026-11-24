@@ -1,0 +1,38 @@
+{
+  "area": "home",
+  "title": "Overview",
+  "group": "",
+  "question": "Is anything wrong anywhere, and what changed?",
+  "href": "#/live/dashboard",
+  "attention": ["anomalies.open", "tunnels.down", "changes.recent", "devices.new"],
+  "normal": "All normal",
+  "kpis": [
+    { "id": "health", "label": "Network health", "icon": "heart-pulse", "source": "health.grade", "href": "#/live/health" },
+    { "id": "throughput", "label": "Throughput", "icon": "activity", "source": "traffic.throughput", "href": "#/live/traffic" },
+    { "id": "blocked", "label": "Blocked", "icon": "ban", "source": "firewall.blocked_per_hour", "href": "#/live/logs" },
+    { "id": "sites", "label": "Sites", "icon": "building-2", "source": "sites.healthy", "href": "#/live/sites" }
+  ],
+  "rows": [
+    [
+      { "id": "needs", "kind": "list", "title": "Needs you", "unit": "most urgent first", "source": "home.needs", "span": 8, "height": "tall", "href": "#/live/alerts" },
+      { "id": "site-list", "kind": "sites", "title": "Sites", "unit": "health grade", "source": "sites.list", "span": 4, "height": "tall", "href": "#/live/sites" }
+    ],
+    [
+      { "id": "last24", "kind": "timeseries", "title": "Throughput", "unit": "bit/s, with changes", "source": "traffic.throughput_series", "span": 12, "href": "#/live/traffic" }
+    ],
+    [
+      { "id": "different", "kind": "tabs", "title": "What is different", "unit": "since your last visit", "source": "home.different", "span": 8, "href": "#/live/devices" },
+      { "id": "areas", "kind": "status", "title": "Area overviews", "unit": "jump in", "source": "home.areas", "span": 4 }
+    ]
+  ],
+  "quiet": [
+    [
+      { "id": "coming", "kind": "list", "title": "Coming up", "unit": "next 7 days", "source": "home.coming_up", "span": 6, "href": "#/certificates" },
+      { "id": "resolved", "kind": "list", "title": "Resolved", "unit": "no action needed", "source": "home.resolved", "span": 6, "href": "#/live/alerts" }
+    ],
+    [
+      { "id": "last24", "kind": "timeseries", "title": "Throughput", "unit": "bit/s, with changes", "source": "traffic.throughput_series", "span": 12, "href": "#/live/traffic" }
+    ]
+  ],
+  "order": 0
+}

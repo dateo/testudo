@@ -88,6 +88,12 @@ var (
 type UITag struct {
 	Label, Widget, Ref, Role, Group, Help, Menu string
 	Order                                       int
+	// Fact (1..4) makes the field one of the facts that identify an
+	// object in the SideSheet's header, in that order.
+	Fact int
+	// Literals names what may be typed into a match-picker beside the
+	// objects: "address" or "port".
+	Literals string
 }
 
 // ParseUITag parses "key=value,key=value". Values cannot contain commas.
@@ -122,6 +128,17 @@ func ParseUITag(tag string) (UITag, error) {
 				return t, fmt.Errorf("ui tag order %q: %w", v, err)
 			}
 			t.Order = n
+		case "literals":
+			if v != "address" && v != "port" {
+				return t, fmt.Errorf("ui tag literals %q: address or port", v)
+			}
+			t.Literals = v
+		case "fact":
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > 4 {
+				return t, fmt.Errorf("ui tag fact %q: 1 to 4", v)
+			}
+			t.Fact = n
 		default:
 			return t, fmt.Errorf("ui tag has unknown key %q", k)
 		}
@@ -142,6 +159,8 @@ type Field struct {
 	Role     string   `json:"role,omitempty"`
 	Group    string   `json:"group,omitempty"`
 	Order    int      `json:"order"`
+	Fact     int      `json:"fact,omitempty"`
+	Literals string   `json:"literals,omitempty"`
 	Help     string   `json:"help,omitempty"`
 	Required bool     `json:"required,omitempty"`
 	Secret   bool     `json:"secret,omitempty"`
@@ -159,6 +178,8 @@ type Form struct {
 	Menu   string   `json:"menu"`
 	Scopes []string `json:"scopes"`
 	Fields []Field  `json:"fields"`
+	// Actions are the kind's common next steps (model.Actions).
+	Actions []model.Action `json:"actions,omitempty"`
 }
 
 // rule is one entry of a validate tag.
@@ -317,7 +338,7 @@ func build(t reflect.Type) (map[string]any, []Field, error) {
 		if ui.Role != "" {
 			s["x-role"] = ui.Role
 		}
-		fld.Group, fld.Order, fld.Help = ui.Group, ui.Order, ui.Help
+		fld.Group, fld.Order, fld.Help, fld.Fact, fld.Literals = ui.Group, ui.Order, ui.Help, ui.Fact, ui.Literals
 		if f.Tag.Get("secret") == "true" {
 			fld.Secret = true
 			s["format"] = "password"
@@ -420,7 +441,7 @@ func UI() ([]byte, error) {
 			return nil, err
 		}
 		forms = append(forms, Form{Kind: string(info.Kind), Plural: info.Plural, Title: info.Title,
-			Menu: info.Menu, Scopes: info.Scopes, Fields: fields})
+			Menu: info.Menu, Scopes: info.Scopes, Fields: fields, Actions: model.Actions(info.Kind)})
 	}
 	return marshal(map[string]any{"secret_mask": model.SecretMask, "forms": forms})
 }
@@ -754,6 +775,13 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/cluster/snapshot"] = map[string]any{"post": cl("cluster_snapshot", "Write the consensus state to a snapshot now, so that a backup made next holds it")}
 	paths["/api/v1/ha/stonith"] = map[string]any{"post": tagged(op("ha_stonith", "Power this node's HA partner off through its fence device when it does not answer; keepalived asks when the node takes over",
 		map[string]any{"200": resp("What was done", strs("result")), "502": problem("The fence device failed; the message says why.", nil)}), "cluster")}
+	paths["/api/v1/search"] = map[string]any{"get": op("search", "Objects for the console's picker and palette: names, descriptions and identifying values; an address finds the networks around it, a network the objects in it; a typed literal comes back in canonical form",
+		map[string]any{"200": resp("One group per readable source with its best matches and how many matched", map[string]any{"type": "object"})},
+		map[string]any{"parameters": []any{
+			map[string]any{"name": "q", "in": "query", "schema": map[string]any{"type": "string"}},
+			map[string]any{"name": "sources", "in": "query", "required": true, "schema": map[string]any{"type": "string"}, "description": "Kinds or plurals, comma-separated"},
+			map[string]any{"name": "limit", "in": "query", "schema": map[string]any{"type": "integer"}},
+		}})}
 	paths["/api/v1/policy-lookup"] = map[string]any{"get": tagged(op("policy_lookup", "Which filter rule a new connection meets first, from the model, with the rules before it that may match and a destination NAT it meets",
 		map[string]any{"200": resp("The answer", map[string]any{"type": "object"}), "400": rr("Not addresses")},
 		map[string]any{"parameters": []any{

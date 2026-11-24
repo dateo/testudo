@@ -7,7 +7,7 @@
 //   const range = Charts.range('traffic')       one store per page
 //   head.append(Charts.picker(range))
 //   const p = Charts.panel({ title, unit, href })
-//   Charts.timeseries(p, { range, series: [{ name, label, perLabel, pick, scale }], fmt })
+//   Charts.timeseries(p, { range, series: [{ name, labels, label, perLabel, pick, scale }], fmt })
 //   Charts.bars(p, rows, { fmt, href })          rows: [{ label, value }]
 //   Charts.empty(p, key)                          an Empty catalogue state
 (function () {
@@ -81,8 +81,10 @@
   // ---- the frame of a chart ----
   // panel is a titled box with its tools: Table (the numbers drawn, as a
   // table) and CSV (the same, as a file).
-  function panel({ title, unit = '', href = '', id = '' } = {}) {
-    const el = mk('div', 'chart-panel');
+  // span (3, 4, 6, 8, 12 of the OverviewGrid's columns) and height
+  // ('chart' 300 px, 'tall' 380 px) place it in a row (OverviewGrid).
+  function panel({ title, unit = '', href = '', id = '', span = 6, height = 'chart' } = {}) {
+    const el = mk('div', `chart-panel card panel s${span} h-${height}`);
     if (id) el.dataset.chart = id;
     const h = mk('h3');
     if (href) { const a = mk('a', '', title); a.href = href; h.append(a); } else h.append(title);
@@ -154,7 +156,8 @@
       document.head.append(s);
     });
   }
-  const PALETTE = ['--accent-blue', '--accent-orange', '--accent-pink', '--accent', '--accent-yellow', '--fg-dim', '--accent-red', '--fg-faint'];
+  // Categories take chart-1 to chart-8 in a stable order (ChartPanel).
+  const PALETTE = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6', '--chart-7', '--chart-8'];
   const tip = mk('div', 'chart-tip');
   tip.hidden = true;
   document.addEventListener('DOMContentLoaded', () => document.body.append(tip));
@@ -171,9 +174,17 @@
       await loadLib().catch(() => {});
       const to = Date.now(), from = to - st.span;
       // A chart may bring its own lines (fetch), such as counts from the
-      // log store; otherwise its series come from /api/series.
+      // log store; otherwise its series come from the series store
+      // (/api/v1/metrics, ADR O1), which picks the resolution itself.
       const series = spec.fetch ? [{ name: 'own' }] : spec.series;
-      const res = spec.fetch ? [await spec.fetch(from, to, st.step)] : await Promise.all(series.map(s => json(`/api/series?name=${encodeURIComponent(s.name)}&from=${from}&to=${to}&step=${st.step}`)));
+      // A series with baseline also brings the same time a day before (a
+      // week before for a week), drawn dashed.
+      const shift = st.value === '7d' ? '168h' : '24h';
+      const two = ls => (ls || []).map(l => ({ label: l.label, labels: l.labels, points: l.points.map(p => [p[0], p[1]]) }));
+      const metric = s => json(`/api/v1/metrics?series=${encodeURIComponent(s.name)}&from=${from}&to=${to}&step=${st.step}`
+        + Object.entries(s.labels || {}).map(([k, v]) => `&label.${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('')
+        + (s.baseline ? '&baseline=' + shift : '')).then(r => r && { ...r, lines: two(r.lines), baseline: r.baseline && two(r.baseline) });
+      const res = spec.fetch ? [await spec.fetch(from, to, st.step)] : await Promise.all(series.map(metric));
       const marks = await markers(from, to);
       stop();
       const failed = res.every(r => r === null);
@@ -186,13 +197,19 @@
         const scale = s.scale || 1;
         const fixed = (r.lines || []).map(l => ({ label: s.perLabel ? l.label : (s.label || l.label), points: l.points.map(([t, v]) => [t, v * scale]) }));
         lines.push(...(s.pick ? s.pick(fixed) : fixed));
+        if (s.baseline && r.baseline) {
+          const base = r.baseline.map(l => ({ label: s.perLabel ? l.label : (s.label || l.label), points: l.points.map(([t, v]) => [t, v * scale]) }));
+          const when = r.baseline_shift === '168h' ? 'same time last week' : 'same time yesterday';
+          lines.push(...(s.pick ? s.pick(base) : base).map(l => ({ ...l, label: `${l.label}, ${when}`, kind: 'base' })));
+        }
       });
       const withData = lines.filter(l => l.points.length);
-      if (!withData.length) return empty(p, 'traffic.history', { range: st.label });
-      draw(p, withData, from, to, fmt, marks, st.value, spec);
+      if (!withData.some(l => l.kind !== 'base')) return empty(p, 'traffic.history', { range: st.label });
+      draw(p, withData, from, to, fmt, marks, st.value, spec, stepMs(st.step));
       // Collecting since: the history is shorter than the range.
       const first = Math.min(...withData.map(l => l.points[0][0]));
-      p.note.textContent = first - from > st.span * 0.2 ? `Collecting since ${TQ.absolute(first)}; the range reaches further back.` : (spec.note || '');
+      const own = typeof spec.note === 'function' ? spec.note() : spec.note;
+      p.note.textContent = first - from > st.span * 0.2 ? `Collecting since ${TQ.absolute(first)}; the range reaches further back.` : (own || '');
       // The table: one row per time, one column per line.
       const xs = [...new Set(withData.flatMap(l => l.points.map(x => x[0])))].sort((a, b) => a - b);
       const byLine = withData.map(l => new Map(l.points));
@@ -200,14 +217,81 @@
     }
     st.on(load);
     p.reload = load;
+    drawn.add(p);
     load();
     return load;
   }
 
-  function draw(p, lines, from, to, fmt, marks, rangeKey, spec) {
+  // Colours come from the theme and sizes from the panel: a new theme or
+  // window size draws every chart on the page again.
+  const drawn = new Set();
+  const redraw = () => { for (const p of drawn) { if (!p.el.isConnected) drawn.delete(p); else if (p.el.offsetParent) p.reload(); } };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  let resizing = 0;
+  addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(redraw, 250); });
+
+  // The legend (ChartPanel): one swatch per line next to the chart; a
+  // click shows or hides that line. Change marks get a swatch of their own.
+  function legend(u, lines, color, marks) {
+    const lg = mk('div', 'legend');
+    lg.setAttribute('role', 'group');
+    lg.setAttribute('aria-label', 'Lines');
+    lines.forEach((l, i) => {
+      const b = mk('button', 'legend-item' + (l.kind === 'base' ? ' base' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', 'true');
+      const sw = mk('i');
+      sw.style.setProperty('--sw', color(i));
+      b.append(sw, mk('span', '', l.label));
+      b.onclick = () => {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        u().setSeries(i + 1, { show: on });
+        b.setAttribute('aria-pressed', String(on));
+      };
+      lg.append(b);
+    });
+    if (marks.length) {
+      const m = mk('span', 'legend-mark');
+      m.append(mk('i'), mk('span', '', marks.length === 1 ? '1 change' : `${marks.length} changes`));
+      lg.append(m);
+    }
+    return lg;
+  }
+
+  // The tooltip: the time under the cursor and every shown line's value
+  // there, and the change near it.
+  function showTip(u, data, lines, fmtOwn, marks, color) {
+    const i = u.cursor.idx, left = u.cursor.left;
+    if (i == null || left == null || left < 0) { tip.hidden = true; return; }
+    const r = u.over.getBoundingClientRect();
+    const rows = [mk('strong', '', TQ.absolute(data[0][i] * 1000))];
+    lines.forEach((l, k) => {
+      if (!u.series[k + 1].show || data[k + 1][i] == null) return;
+      const row = mk('span', 'tip-row');
+      const sw = mk('i');
+      sw.style.setProperty('--sw', color(k));
+      row.append(sw, mk('span', 'tip-label', l.label), mk('span', 'tip-value', fmtOwn(k + 1, i)));
+      rows.push(row);
+    });
+    const near = marks.find(m => Math.abs(u.valToPos(m.t / 1000, 'x') - left) < 6);
+    if (near) rows.push(mk('span', 'tip-mark', `${TQ.absolute(near.t)}: ${near.text}`));
+    tip.replaceChildren(...rows);
+    tip.hidden = false;
+    const w = tip.offsetWidth || 280;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + left + 14)) + 'px';
+    tip.style.top = (r.top + 8) + 'px';
+  }
+
+  // stepMs reads a bucket ("30s", "10m", "1h") in milliseconds.
+  const stepMs = s => (parseInt(s, 10) || 30) * (s.endsWith('h') ? 3600e3 : s.endsWith('m') ? 60e3 : 1e3);
+
+  function draw(p, lines, from, to, fmt, marks, rangeKey, spec, step = 0) {
     if (p.chart) { p.chart.destroy(); p.chart = null; }
     p.body.replaceChildren();
     const xs = [...new Set(lines.flatMap(l => l.points.map(pt => pt[0])))].sort((a, b) => a - b);
+    // Where nothing was recorded for more than two buckets the lines break
+    // instead of joining across the gap.
+    if (step) for (let i = xs.length - 1; i > 0; i--) if (xs[i] - xs[i - 1] > 2.5 * step) xs.splice(i, 0, xs[i - 1] + step);
     const idx = new Map(xs.map((x, i) => [x, i]));
     const data = [xs.map(x => x / 1000)];
     for (const l of lines) {
@@ -217,30 +301,50 @@
     }
     const stacked = spec.stacked && lines.length > 1;
     if (stacked) for (let i = 2; i < data.length; i++) data[i] = data[i].map((v, j) => v == null && data[i - 1][j] == null ? null : (v || 0) + (data[i - 1][j] || 0));
-    const color = i => css(spec.colors?.[i] || PALETTE[i % PALETTE.length]);
-    const series = [{}, ...lines.map((l, i) => ({ label: l.label, stroke: color(i), width: 1.5, spanGaps: false,
-      fill: stacked ? color(i) + '33' : undefined,
-      value: (u, v, si, di) => { if (v == null) return '–'; const own = stacked && si > 1 && data[si - 1][di] != null ? v - data[si - 1][di] : v; return fmt(own); } }))];
-    const grid = { stroke: css('--border-soft'), width: 1 };
-    const font = '11px ' + css('--font-ui');
+    // Colours in a stable order for the main lines; a baseline takes its
+    // line's colour, dashed and lighter.
+    const order = [];
+    let n = 0;
+    for (const l of lines) order.push(l.kind === 'base' ? null : n++);
+    const color = i => {
+      if (order[i] == null) return css('--fg-subtle');
+      return css(spec.colors?.[order[i]] || PALETTE[order[i] % PALETTE.length]);
+    };
+    const own = (si, di) => { const v = data[si][di]; if (v == null) return '–'; return fmt(stacked && si > 1 && data[si - 1][di] != null ? v - data[si - 1][di] : v); };
+    const series = [{}, ...lines.map((l, i) => l.kind === 'base'
+      ? { label: l.label, stroke: color(i), width: 1, dash: [4, 4], spanGaps: false }
+      : { label: l.label, stroke: color(i), width: 1.5, spanGaps: false, fill: stacked ? color(i) + '24' : undefined })];
+    let chart = null;
+    const lg = legend(() => chart, lines, color, marks);
+    p.body.append(lg);
+    const grid = { stroke: css('--border'), width: 1 };
+    // Axis labels: 11 px, or what the page asks for (wall mode reads from
+    // across a room: --chart-axis-size).
+    const axisPx = parseFloat(css('--chart-axis-size')) || 11;
+    const font = axisPx + 'px ' + css('--font-sans');
     const opts = {
-      width: Math.max(240, p.body.clientWidth || p.el.clientWidth - 24), height: spec.height || 160,
+      // The plot fills the panel under its head and legend (fixed panel
+      // heights keep a row aligned).
+      width: Math.max(240, (p.body.clientWidth || p.el.clientWidth) - 32),
+      height: spec.height || Math.max(120, (p.body.clientHeight || 200) - lg.offsetHeight - 8),
       scales: { x: { time: true, range: [from / 1000, to / 1000] }, y: { range: (u, min, max) => [0, max > 0 ? max * 1.1 : 1] } },
       axes: [
-        { stroke: css('--fg-dim'), grid, ticks: { show: false }, font,
+        { stroke: css('--fg-muted'), grid, ticks: { show: false }, font, ...(axisPx > 11 ? { size: Math.round(axisPx * 3) } : {}),
           values: (u, ts) => ts.map(t => rangeKey === '7d' ? new Date(t * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric' })
             : new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) },
-        { stroke: css('--fg-dim'), grid, ticks: { show: false }, font, size: 64, values: (u, vs) => vs.map(v => fmt(v)) },
+        { stroke: css('--fg-muted'), grid, ticks: { show: false }, font, size: Math.round(axisPx * 5.8), values: (u, vs) => vs.map(v => fmt(v)) },
       ],
       series,
-      legend: { live: true },
+      legend: { show: false },
       cursor: { sync: { key: spec.range.key }, points: { size: 5 } },
       hooks: {
         draw: [u => {
           const ctx = u.ctx;
+          // Change marks: dashed vertical lines (ChartPanel).
           ctx.save();
-          ctx.strokeStyle = css('--accent-yellow');
+          ctx.strokeStyle = css('--fg-muted');
           ctx.lineWidth = Math.max(1, devicePixelRatio);
+          ctx.setLineDash([3 * devicePixelRatio, 3 * devicePixelRatio]);
           for (const m of marks) {
             const x = Math.round(u.valToPos(m.t / 1000, 'x', true));
             if (x < u.bbox.left || x > u.bbox.left + u.bbox.width) continue;
@@ -251,19 +355,11 @@
           }
           ctx.restore();
         }],
-        setCursor: [u => {
-          const left = u.cursor.left;
-          const near = left != null && left >= 0 && marks.find(m => Math.abs(u.valToPos(m.t / 1000, 'x') - left) < 6);
-          if (!near) { tip.hidden = true; return; }
-          const r = u.over.getBoundingClientRect();
-          tip.textContent = `${TQ.absolute(near.t)}: ${near.text}`;
-          tip.hidden = false;
-          tip.style.left = Math.min(innerWidth - 340, r.left + left + 12) + 'px';
-          tip.style.top = (r.top + 8) + 'px';
-        }],
+        setCursor: [u => showTip(u, data, lines, own, marks, color)],
       },
     };
-    p.chart = new window.uPlot(opts, data, p.body);
+    chart = p.chart = new window.uPlot(opts, data, p.body);
+    chart.over.addEventListener('mouseleave', () => { tip.hidden = true; });
   }
 
   // ---- top-N bars (our own, no library) ----
@@ -381,5 +477,34 @@
     p.data(['name', 'state', 'detail'], items.map(i => [i.label, i.state || 'off', i.text || '']));
   }
 
-  window.Charts = { RANGES, LABEL, range, picker, panel, timeseries, bars, gauge, empty, logLines, top, tile, grid };
+  // ---- KPI tiles (docs/design/components/KpiTile) ----
+  // kpi is one number that answers one question: label with its icon, the
+  // value with its unit, a foot with its baseline or limit; the whole tile
+  // leads to the filtered page. set({ value, unit, foot, tone }) paints it;
+  // no value yet shows "–" and the foot says when it comes.
+  function kpi({ label, icon = 'activity', href = '', id = '' } = {}) {
+    const el = href ? mk('a', 'card kpi s3') : mk('div', 'card kpi s3');
+    if (href) el.href = href;
+    if (id) el.dataset.kpi = id;
+    const lab = mk('span', 'kpi-label');
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'i'); svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', '/static/vendor/lucide/sprite.svg#' + icon);
+    svg.append(use);
+    lab.append(svg, mk('span', '', label));
+    const value = mk('span', 'kpi-value', '–');
+    const foot = mk('span', 'kpi-foot', 'Waiting for the first value');
+    el.append(lab, value, foot);
+    const set = ({ value: v, unit, foot: f, tone } = {}) => {
+      value.replaceChildren(v == null || v === '' ? '–' : String(v));
+      if (unit) value.append(mk('small', '', unit));
+      foot.textContent = f || '';
+      foot.className = 'kpi-foot' + (tone ? ' delta-' + tone : '');
+    };
+    return { el, set };
+  }
+
+  window.Charts = { RANGES, LABEL, range, picker, panel, timeseries, bars, gauge, empty, logLines, top, tile, grid, kpi };
 })();

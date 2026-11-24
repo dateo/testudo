@@ -1,0 +1,71 @@
+{
+  "area": "dns",
+  "title": "DNS",
+  "group": "Network",
+  "question": "Is name resolution fast and filtered?",
+  "href": "#/dns-overview",
+  "attention": [],
+  "normal": "Name resolution answers",
+  "kpis": [
+    {
+      "id": "queries",
+      "label": "Queries",
+      "icon": "search",
+      "source": "notyet:dns_stats",
+      "href": "#/dns-resolvers"
+    },
+    {
+      "id": "cache",
+      "label": "Cache hits",
+      "icon": "database",
+      "source": "notyet:dns_stats",
+      "href": "#/dns-resolvers"
+    },
+    {
+      "id": "blocked",
+      "label": "Blocked",
+      "icon": "ban",
+      "source": "notyet:categories",
+      "href": "#/dns-resolvers"
+    },
+    {
+      "id": "latency",
+      "label": "Upstream latency",
+      "icon": "timer",
+      "source": "dns.latency",
+      "href": "#/live/probes"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-upstreams",
+        "kind": "bars",
+        "title": "Answer time per probed name",
+        "source": "dns.upstreams",
+        "span": 8,
+        "unit": "ms",
+        "href": "#/live/probes"
+      },
+      {
+        "id": "p-domains",
+        "kind": "bars",
+        "title": "Top domains",
+        "source": "notyet:top_domains",
+        "span": 4,
+        "href": "#/dns-resolvers"
+      }
+    ],
+    [
+      {
+        "id": "p-resolvers",
+        "kind": "table",
+        "title": "Resolvers",
+        "source": "objects:dns_resolver",
+        "span": 12,
+        "href": "#/dns-resolvers"
+      }
+    ]
+  ],
+  "order": 100
+}

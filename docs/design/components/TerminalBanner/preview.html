@@ -1,0 +1,35 @@
+<!-- @dsCard group="Brand" height=520 width=1200 -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Terminal banner</title>
+<style>
+html,body{margin:0} body{padding:16px;background:var(--bg-page)}
+.t{background:#0d121c;border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-md)}
+.bar{height:30px;background:#1a2130;display:flex;align-items:center;gap:7px;padding:0 12px;color:#8d98aa;font:12px/1 var(--font-sans)}
+.bar i{width:10px;height:10px;border-radius:50%;background:#3e4a60}
+pre{margin:0;padding:14px 18px;color:#e8ecf2;font:14px/1.0 "Cascadia Mono",Consolas,"DejaVu Sans Mono","Menlo",ui-monospace,monospace;overflow-x:auto}
+pre.l{line-height:1.4} .s{color:#5c95f2} .d,.m{color:#8d98aa} .p{color:#4cc27f}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;align-items:start}
+h4{margin:0 0 6px;font:600 11.5px/16px var(--font-sans);text-transform:uppercase;letter-spacing:.05em;color:var(--fg-subtle)}
+</style></head><body>
+<h4>TUI start screen · 82 columns</h4>
+<div class="t"><div class="bar"><i></i><i></i><i></i></div><pre><span class="s">         ▄▄▄██████████▄▄▄</span>
+<span class="s">      ▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄          </span>     ██████              ▄▄           ██
+<span class="s">    ▄███████████  ███████████▄    ▄▄  </span>       ██    ▄▄▄   ▄▄▄▄ ▄██▄ ▄▄ ▄▄  ▄▄██  ▄▄▄
+<span class="s">  ▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄ ████ </span>       ██   ██▄██ ▀█▄▄   ██  ██ ██ ██ ██ ██ ██
+<span class="s">  ████████  ██████████  ████████  ▀▀  </span>       ██   ▀█▄▄▄ ▄▄▄█▀  ▀█▄ ▀█▄██ ▀█▄██ ▀█▄█▀
+<span class="s">      ███              ███</span>
+<span class="d">                                                                            by dateo</span></pre><pre class="l"><span class="m">  node</span> fw-fra-01 <span class="m">· role</span> <span class="p">active</span> <span class="m">· 148 rules applied · 0 pending changes</span></pre></div>
+<div class="row">
+ <div><h4>--version · narrow terminals</h4><div class="t"><div class="bar"><i></i><i></i><i></i></div><pre class="l"><span class="m">$</span> testudo --version</pre><pre><span class="s">  ▄▄██████▄▄</span>
+<span class="s"> ▄▄▄▄▄▄ ▄▄▄▄▄ ▄</span>  testudo
+<span class="s"> ██████ █████ ▀</span>  by dateo
+<span class="s">   ▀▀    ▀▀</span></pre><pre class="l"><span class="m">  1.4.0 (linux/amd64)</span></pre></div></div>
+ <div><h4>7-bit fallback · TERM=dumb, serial</h4><div class="t"><div class="bar"><i></i><i></i><i></i></div><pre style="font-size:9.5px">         ...##########...
+      ..........  ..........               ######              ..           ##
+    .###########  ###########.    ..         ##    ...   .... .##. .. ..  ..##  ...
+  ........  ..........  ........ ####        ##   ##.## &quot;#..   ##  ## ## ## ## ## ##
+  ########  ##########  ########  &quot;&quot;         ##   &quot;#... ...#&quot;  &quot;#. &quot;#.## &quot;#.## &quot;#.#&quot;
+      ###              ###
+                                                                            by dateo</pre></div></div>
+</div>
+</body></html>

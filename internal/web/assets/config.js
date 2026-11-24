@@ -52,6 +52,9 @@ async function api(method, path, body, headers = {}) {
   }
   let data = null;
   if (text) { try { data = JSON.parse(text); } catch { data = { message: text }; } }
+  // A write this page made is known before its change event comes: the
+  // stores of that kind (and every list) load again on their next read.
+  if (write && res.ok) window.Testudo?.stores?.changed?.(path.split(/[/?]/)[1]);
   return { status: res.status, ok: res.ok, headers: res.headers, data };
 }
 // can reports whether the user may read or write some objects of a kind; a
@@ -99,25 +102,29 @@ const PANE = {
   route: 'routes', gateway: 'routes', policy_route: 'routes', bgp_neighbor: 'routes', ospf_area: 'routes', vrf: 'routes', path_policy: 'routes',
   wg_tunnel: 'wireguard', wg_peer: 'wireguard', ipsec_tunnel: 'wireguard', fabric: 'wireguard',
   access_resource: 'access', access_policy: 'access', access_grant: 'access', captive_portal: 'guests', voucher_batch: 'guests',
-  user: 'identity', group: 'identity', role: 'admins', api_token: 'admins', oidc_provider: 'authsrc', ldap_directory: 'authsrc',
-  radius_server: 'authsrc', tacacs_server: 'authsrc', saml_provider: 'authsrc', radius_accounting: 'accounting',
-  node_settings: 'settings', log_export: 'integrations', snmp_agent: 'integrations', snmp_user: 'integrations', certificate: 'certs', credential: 'certs',
+  user: 'identity', group: 'identity', role: 'identity', api_token: 'identity', wall_display: 'identity', oidc_provider: 'identity', ldap_directory: 'identity',
+  radius_server: 'identity', tacacs_server: 'identity', saml_provider: 'identity', radius_accounting: 'identity',
+  node_settings: 'settings', log_export: 'settings', snmp_agent: 'settings', snmp_user: 'settings', certificate: 'certs', credential: 'certs',
   lb_service: 'lb', lb_router: 'lb', lb_backend_pool: 'lb', middleware: 'lb',
   site: 'cluster', cluster_node: 'cluster', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
   dhcp_scope: 'dhcp', router_advert: 'dhcp', dhcp_relay: 'dhcp', dns_resolver: 'dns', dns_record: 'dns', ntp_service: 'ntp',
   scan_schedule: 'devices', snmp_profile: 'devices', infra_discovery: 'devices', device_class: 'devices',
 };
 const LABEL = {
-  filter_rule: 'Filter rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Aliases', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Defaults', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
+  filter_rule: 'Rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Lists', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Default rules', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
-  user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens',
+  user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens', wall_display: 'Wall displays',
   lb_service: 'Load balancer services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
   dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', ntp_service: 'Service', dhcp_relay: 'Relays', scan_schedule: 'Schedules', snmp_profile: 'SNMP profiles', infra_discovery: 'Infrastructure discovery', device_class: 'Device classes', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
 };
 // Friendlier names for some select values.
 const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 'Imported',
+  // Vocabulary (docs/design/Vocabulary.md): what a rule does, which traffic, which NAT.
+  accept: 'Allow', drop: 'Block', reject: 'Reject',
+  in: 'Traffic to this firewall', out: 'Traffic from this firewall', forward: 'Traffic through',
+  dnat: 'Port forward (destination NAT)', snat: 'Source NAT', masquerade: 'Source NAT (interface address)', one_to_one: 'One-to-one NAT',
   'http-01': 'HTTP-01 (port 80)', 'tls-alpn-01': 'TLS-ALPN-01 (port 443)', 'dns-01': 'DNS-01 (wildcards)',
   proxy: 'Proxy (HTTP, TLS, SNI)', kernel: 'Packet filter (TCP/UDP, fastest)' };
 // What the engine says of a kind or an object (ADR 0013): applied,
@@ -138,9 +145,9 @@ function enforcedNote(e, what = 'these objects') {
 // Sections that open on the model instead of their live view.
 const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes', ifaces: 'interfaces', wireguard: 'wg-tunnels', lb: 'lb-services', cluster: 'cluster-overview', changes: 'changesets', dhcp: 'dhcp-overview', dns: 'dns-overview', ntp: 'ntp-overview',
   objects: 'hosts', ips: 'ips-policies', intel: 'intel-sources', svccat: 'services', certs: 'certificates', identity: 'users',
-  authsrc: 'oidc-providers', accounting: 'radius-accounting', admins: 'roles', guests: 'captive-portals', integrations: 'integrations-overview' };
+  guests: 'captive-portals' };
 // Views that are not a kind, and the entry each belongs to.
-const VIEW_PANE = { 'integrations-overview': 'integrations', 'service-catalog': 'svccat', 'dhcp-overview': 'dhcp', 'dhcp-leases': 'dhcp',
+const VIEW_PANE = { 'integrations-overview': 'settings', 'service-catalog': 'svccat', 'dhcp-overview': 'dhcp', 'dhcp-leases': 'dhcp',
   'dns-overview': 'dns', 'ntp-overview': 'ntp', naming: 'settings', 'default-data': 'settings', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes' };
 const paneOf = seg => VIEW_PANE[seg] || PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
@@ -153,9 +160,9 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', infrastructure: 'devices', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', infrastructure: 'devices', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
-const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview' };
+const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview', ips: 'ov-threat', nat: 'ov-nat', objects: 'ov-hosts', svccat: 'ov-services', intel: 'ov-lists', logs: 'ov-logs', dhcp: 'ov-dhcp', dns: 'ov-dns', lb: 'ov-lb', identity: 'ov-users', certs: 'ov-certs', access: 'ov-access', guests: 'ov-guest' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
 window.sectionOf = sectionOf;
 const LIVE_VIEWS = {
@@ -163,14 +170,25 @@ const LIVE_VIEWS = {
   sessions: { before: [['sessions-overview', 'Overview'], ['sessions', 'Sessions']] },
   firewall: { before: [['firewall-overview', 'Overview']] },
   devices: { before: [['devices-overview', 'Overview'], ['devices', 'Devices'], ['scans', 'Scans'], ['infrastructure', 'Infrastructure']] },
-  logs: { before: [['logs', 'Logs'], ['alerts', 'Alerts']] },
-  routes: { before: [['routing-overview', 'Overview']], after: [['kroutes', 'Kernel table'], ['neighbours', 'Neighbours']] },
+  logs: { before: [['ov-logs', 'Overview'], ['logs', 'Logs'], ['alerts', 'Alerts'], ['anomalies', 'Anomalies']] },
+  routes: { before: [['routing-overview', 'Overview']], after: [['kroutes', 'Routing table'], ['neighbours', 'Neighbours']] },
   health: { before: [['health-overview', 'Overview'], ['health', 'Subsystems']] },
   ifaces: { before: [['ifaces-overview', 'Overview']], after: [['wifi', 'Wireless']] },
   wireguard: { before: [['vpn-overview', 'Overview']] },
-  diagnostics: { before: [['diagnose', 'Diagnose connectivity'], ['diagnostics', 'Kernel firewall & NAT'], ['probes', 'Probes'], ['tcpdump', 'Captures']] },
-  access: { before: [['access', 'Grants']] },
-  settings: { after: [['settings', 'This node']] },
+  diagnostics: { before: [['diagnose', 'Diagnose connectivity'], ['diagnostics', 'Engine rule set'], ['probes', 'Probes'], ['tcpdump', 'Captures']] },
+  access: { before: [['ov-access', 'Overview'], ['access', 'Grants']] },
+  settings: { after: [['ov-integrations', 'Integrations status'], ['settings', 'This node']] },
+  ips: { before: [['ov-threat', 'Overview']] },
+  nat: { before: [['ov-nat', 'Overview']] },
+  objects: { before: [['ov-hosts', 'Overview']] },
+  svccat: { before: [['ov-services', 'Overview']] },
+  intel: { before: [['ov-lists', 'Overview']] },
+  dhcp: { before: [['ov-dhcp', 'Overview']] },
+  dns: { before: [['ov-dns', 'Overview']] },
+  lb: { before: [['ov-lb', 'Overview']] },
+  identity: { before: [['ov-users', 'Overview']] },
+  certs: { before: [['ov-certs', 'Overview']] },
+  guests: { before: [['ov-guest', 'Overview']] },
 };
 // Old addresses and where they lead now; the query goes along.
 const MOVED = {
@@ -190,10 +208,10 @@ function buildBars() {
   }
   byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }, { plural: 'audit', label: 'Audit log' }];
   (byPane.svccat ||= []).push({ plural: 'service-catalog', label: 'Built-in services' });
-  (byPane.integrations ||= []).unshift({ plural: 'integrations-overview', label: 'All integrations' });
-  (byPane.dhcp ||= []).unshift({ plural: 'dhcp-overview', label: 'Overview' });
+  (byPane.settings ||= []).push({ plural: 'integrations-overview', label: 'Integrations' });
+  (byPane.dhcp ||= []).unshift({ plural: 'dhcp-overview', label: 'DHCP service' });
   byPane.dhcp.push({ plural: 'dhcp-leases', label: 'Leases' });
-  (byPane.dns ||= []).unshift({ plural: 'dns-overview', label: 'Overview' });
+  (byPane.dns ||= []).unshift({ plural: 'dns-overview', label: 'DNS service' });
   (byPane.ntp ||= []).unshift({ plural: 'ntp-overview', label: 'Overview' });
   (byPane.settings ||= []).push({ plural: 'naming', label: 'Name resolution & time' }, { plural: 'default-data', label: 'Data & first run' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
@@ -215,12 +233,12 @@ function buildBars() {
 // hideUnreadable hides an entry the role can read nothing on: no live
 // view of its own and no kind it may read; a group left empty goes too.
 function hideUnreadable() {
-  for (const b of document.querySelectorAll('.sidebar-nav .tab[data-tab]')) {
+  for (const b of document.querySelectorAll('.sidebar-nav .nav-item[data-tab]')) {
     const host = paneEl(b.dataset.tab);
     const live = host && [...host.children].some(c => !c.matches('.cfg-bar, #cfg-shell'));
     b.hidden = !live && !bars[b.dataset.tab];
   }
-  for (const g of document.querySelectorAll('.sidebar-nav .nav-group')) g.hidden = ![...g.querySelectorAll('.tab')].some(t => !t.hidden);
+  for (const g of document.querySelectorAll('.sidebar-nav .nav-group')) g.hidden = ![...g.querySelectorAll('.nav-item')].some(t => !t.hidden);
 }
 
 // placeBar puts the section's bar on top of the view that shows.
@@ -301,7 +319,7 @@ function mount(pane, seg) {
 let gen = 0;
 async function route(ev) {
   // The pane shares the page with the rest of the console; only hashes of
-  // the form #/<kind>/... belong to it.
+  // the form #/<kind>/<id> belong to it.
   if (!location.hash.startsWith('#/')) return;
   // An old address leads to where its view is now.
   const [path, q] = location.hash.slice(2).split('?');
@@ -338,6 +356,7 @@ async function route(ev) {
   if (id === 'new') {
     const prefill = S.prefill?.kind === S.form.kind ? S.prefill.values : undefined;
     S.prefill = null;
+    if (S.form.kind === 'wall_display') return wallPairView();
     return S.form.kind === 'api_token' ? tokenView() : editView(S.form, null, null, { prefill });
   }
   if (id) {
@@ -381,6 +400,23 @@ async function integrationsView() {
     '#/node-settings', 'Crashes and panics of this program → Sentry'));
   cards.push(card('Guacamole', ns.guacamole_url ? state(true, 'configured') : state(null, 'off'),
     [['Address', ns.guacamole_url || '–'], ['API user', ns.guacamole_api_user || '–']], '#/node-settings', 'Brokered SSH and RDP sessions of access grants'));
+  // The morning summary: what the Overview says, once a day; Send now
+  // tries the settings.
+  const sumWays = [(ns.summary_mail_to || []).length ? `mail to ${ns.summary_mail_to.length}` : '', ns.summary_webhook ? 'webhook' : ''].filter(Boolean);
+  const sumCard = card('Morning summary', ns.summary_at && sumWays.length ? state(true, 'daily at ' + ns.summary_at) : state(null, 'off'),
+    [['Sent by', sumWays.join(' and ') || '–'], ['Send at', ns.summary_at || '–']], '#/node-settings', 'What the Overview says, once a day → mail and webhook');
+  if (sumWays.length && can(S.byKind.node_settings || { menu: 'settings/' }, 'write')) {
+    const out = el('p', { class: 'subtle', role: 'status' });
+    const send = el('button', { class: 'btn btn-sm', type: 'button', text: 'Send now', onclick: async () => {
+      const r = await Feedback.busy(send, () => api('POST', '/summary/send'));
+      if (!r) return;
+      if (!r.ok) return fill(out, el('span', { class: 'err', text: problem(r, 'The summary could not be sent') }));
+      const failed = (r.data.deliveries || []).filter(d => d.error);
+      fill(out, failed.length ? el('span', { class: 'err', text: failed.map(d => `${d.via}: ${d.error}`).join('; ') }) : `Sent: ${r.data.subject}`);
+    } });
+    sumCard.append(el('p', {}, send), out);
+  }
+  cards.push(sumCard);
   cards.push(card('Intelligence sources', null, [['Sources', 'see Intelligence']], '#/intel-sources', 'Lists, countries, ASNs and services ← their publishers, kept on the node'));
   fill($('#cfg-main'), el('header', {}, el('h2', { text: 'Integrations' })),
     el('p', { class: 'muted', text: 'Where data goes out of the firewall and comes in. Changes go through the configuration like any other and are audited.' }),
@@ -425,20 +461,56 @@ async function serviceCatalogView() {
 const names = {};  // kind -> { id: name }
 // loadNames reads the names of a kind, or of several ("host|host_group":
 // a reference that takes either).
+// loadObjects is a kind's objects for the ObjectPicker, kept for a few
+// seconds so several pickers on one form ask once.
+// They come from the kind's store (components/stores.js), which the model's
+// change events invalidate.
+async function kindObjects(kind) {
+  const f = S.byKind[kind];
+  if (!f) return [];
+  const st = window.Testudo?.stores?.objects?.(f.plural);
+  if (st) { try { return (await st.get(5000)) || []; } catch { return []; } }
+  const r = await api('GET', '/' + f.plural);
+  return r.data || [];
+}
+async function loadObjects(kind) {
+  return (await kindObjects(kind)).map(o => ({ ...o, name: o.name || o.id }));
+}
+// pickerSource describes one kind as a source of an ObjectPicker: its
+// title, icon, and the identifying value shown beside each name.
+function pickerSource(kind) {
+  const f = S.byKind[kind];
+  const first = (o, ...keys) => { for (const k of keys) { const v = o[k]; if (Array.isArray(v) ? v.length : v) return Array.isArray(v) ? v.slice(0, 2).join(', ') + (v.length > 2 ? ` +${v.length - 2}` : '') : String(v); } return ''; };
+  return { kind, title: LABEL[kind] || f?.title || kind, noun: lc(f?.title || kind), icon: kindIcon(kind),
+    creatable: !!f && can(f, 'write'), load: () => loadObjects(kind),
+    value: o => o.members ? `${o.members.length} ${o.members.length === 1 ? 'member' : 'members'}` : first(o, 'addresses', 'address', 'ports', 'entries', 'device', 'interfaces') };
+}
+// pickerSearch asks the server's search (GET /api/v1/search) for what was
+// typed into an ObjectPicker.
+async function pickerSearch(q, kinds) {
+  const r = await api('GET', `/search?limit=20&sources=${encodeURIComponent(kinds.join(','))}&q=${encodeURIComponent(q)}`);
+  return r.ok ? r.data : null;
+}
+// MERGED are rule fields that hold the same thing as objects and as typed
+// values: one picker takes both (docs/design/components/ObjectPicker).
+const MERGED = { source: ['source_nets', 'address'], destination: ['destination_nets', 'address'], port_aliases: ['ports', 'port'] };
+
 async function loadNames(kind) {
   if (kind?.includes('|')) {
     const all = await Promise.all(kind.split('|').map(loadNames));
     return Object.assign({}, ...all);
   }
-  const f = S.byKind[kind];
-  if (!f) return {};
-  const r = await api('GET', '/' + f.plural);
-  names[kind] = Object.fromEntries((r.data || []).map(o => [o.id, o.name]));
+  if (!S.byKind[kind]) return {};
+  names[kind] = Object.fromEntries((await kindObjects(kind)).map(o => [o.id, o.name]));
   return names[kind];
 }
 
 function show(field, v) {
   if (v == null || v === '') return '';
+  if (field.widget === 'match-picker' && Array.isArray(v)) {
+    const one = id => (field.ref || '').split('|').map(k => names[k]?.[id]).find(Boolean) || id.slice(0, 8);
+    return v.map(m => m?.ref ? one(m.ref) : m?.literal || '').filter(Boolean).join(', ');
+  }
   if (field.type === 'ref') {
     const one = id => field.ref.split('|').map(k => names[k]?.[id]).find(Boolean) || id.slice(0, 8);
     return Array.isArray(v) ? v.map(one).join(', ') : one(v);
@@ -452,7 +524,7 @@ function show(field, v) {
 // SNAP_LIVE is what the kernel shows about an object, read from the newest
 // live snapshot: the state column, the columns after it, and when a row is
 // in trouble. The list repaints these columns as the snapshot moves.
-const snapNow = () => window.liveSnap || {};
+const snapNow = () => window.Testudo.liveState() || {};
 const kernelIface = o => (snapNow().ifaces || []).find(i => i.name === o.device);
 const wgDevice = o => (snapNow().wireguard || []).find(d => d.name === o.device);
 const wgPeerOf = o => { for (const d of snapNow().wireguard || []) for (const p of d.peers || []) if (p.public_key === o.public_key) return p; return null; };
@@ -504,7 +576,7 @@ const SNAP_LIVE = {
     bad: o => { const x = (snapNow().log_exports || []).find(e => e.name === o.name); return o.enabled && (!x?.connected || !!x?.dropped); },
   },
   route: {
-    title: 'In the kernel', live: o => { if (!o.enabled) return 'disabled'; const r = kernelRoute(o); return r ? `installed${r.gateway ? ' via ' + r.gateway : ''}${r.iface ? ' on ' + r.iface : ''}` : 'not in the main table'; },
+    title: 'Applied', live: o => { if (!o.enabled) return 'disabled'; const r = kernelRoute(o); return r ? `installed${r.gateway ? ' via ' + r.gateway : ''}${r.iface ? ' on ' + r.iface : ''}` : 'not in the main table'; },
     bad: o => o.enabled && !kernelRoute(o) && !o.vrf,
   },
 };
@@ -522,7 +594,7 @@ function spark(values) {
 async function reviewChangeSet(id, title, done) {
   const plan = await api('POST', '/plan', { changesets: [id] });
   const sh = Sheet.open({ label: title, onClose: () => {} });
-  fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: title }), el('button', { type: 'button', class: 'sheet-close', text: 'Close', onclick: () => Sheet.close() })));
+  fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: title })));
   fill(sh.body, !plan.ok ? el('p', { class: 'err', text: problem(plan, 'The model refuses the change') })
     : [impactLine(plan.data.impact), ...(plan.data.changes || []).map(ch => el('section', { class: 'diff-one' }, el('h3', {}, `${ch.type} ${lc(S.byKind[ch.kind]?.title || ch.kind)} `, el('strong', { text: ch.name })),
       el('table', { class: 'cfg-table' }, el('tbody', {}, diffRows(ch.before, ch.after)))))]);
@@ -698,7 +770,17 @@ async function listView(form) {
   // At most LIST_LIMIT objects come at once; a kind with more is filtered
   // and sorted by the server (the table's remote mode).
   const LIST_LIMIT = 2000;
-  const [r, rt, hintsRes, credRes, enfRes] = await Promise.all([api('GET', `/${form.plural}?with=used_by&limit=${LIST_LIMIT}`), api('GET', '/runtime'),
+  // The page of objects comes from the kind's list store (D4), which
+  // change events invalidate; a list shown again within 30 s without a
+  // change is drawn from it at once.
+  const fromStore = async () => {
+    const st = window.Testudo?.stores?.list?.(form.plural, LIST_LIMIT);
+    if (!st) return api('GET', `/${form.plural}?with=used_by&limit=${LIST_LIMIT}`);
+    const v = await st.get(30000);
+    if (st.meta.error) return { ok: false, status: st.meta.status, data: { message: st.meta.error }, headers: new Headers() };
+    return { ok: true, status: 200, data: v.rows, headers: new Headers({ 'Testudo-Total': String(v.total) }) };
+  };
+  const [r, rt, hintsRes, credRes, enfRes] = await Promise.all([fromStore(), api('GET', '/runtime'),
     form.kind === 'lb_service' ? api('GET', '/lb/firewall-hints') : null, form.kind === 'credential' ? api('GET', '/credentials/status') : null,
     api('GET', `/enforcement?kind=${form.kind}`)]);
   stop();
@@ -756,7 +838,7 @@ async function listView(form) {
     }
     if (form.kind === 'bgp_neighbor') {
       const b = sessions?.[o.address];
-      return !sessions ? 'routing daemon not running' : !b ? 'not configured in the daemon' : `${b.state || 'unknown'} · ${b.received ?? 0} prefixes`;
+      return !sessions ? 'the routing service is not running' : !b ? 'not applied by the routing service' : `${b.state || 'unknown'} · ${b.received ?? 0} prefixes`;
     }
     if (form.kind === 'lb_backend_pool') {
       const st = lb.pools?.[o.id], down = poolDown(o), n = (o.backends || []).length;
@@ -794,7 +876,7 @@ async function listView(form) {
   const fr = S.byKind.filter_rule;
   const openUp = closed.length && fr && can(fr, 'write') ? el('div', { class: 'cfg-planned' },
     el('p', { text: `No filter rule lets clients reach: ${closed.map(h => h.name).join(', ')}. With a default-deny policy these services are not reachable.` }),
-    closed.map(h => el('button', { type: 'button', text: `Create rule "${h.rule.name}" (${h.rule.protocol} ${h.rule.ports.join(', ')})`, onclick: async () => {
+    closed.map(h => el('button', { type: 'button', text: `Create rule "${h.rule.name}" (${(h.rule.services || []).map(m => m.literal || '').filter(Boolean).map(p => `${p}/${String(h.rule.protocol).toUpperCase()}`).join(', ')})`, onclick: async () => {
       const res = await api('POST', '/filter-rules', h.rule);
       if (!res.ok) return toast(problem(res, 'The rule could not be created'), 'err');
       afterWrite(res); toast('Rule created'); listView(form);
@@ -846,35 +928,33 @@ async function listView(form) {
       history.pushState(null, '', path + '?' + q.toString().replace(/\+/g, '%20'));
     }
     t.open(id);
-    const sh = Sheet.open({ label: `${form.title} ${res.data.name || ''}`, onClose: sheetClosed, dirty: () => S.dirty?.(), back: t.link(id),
+    const sh = Sheet.open({ label: `${form.title} ${res.data.name || ''}`, onClose: sheetClosed, back: t.link(id),
+      kind: form.title, icon: kindIcon(form.kind), position: t.position?.(id), pageHref: `#/${form.plural}/${id}`,
       step: d => { const n = t.next(id, d); if (n) openPanel(n.id); } });
-    await editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => listView(form) });
-    // Whether the engine applies this object; a line only when it does not.
-    api('GET', `/enforcement?ids=${id}`).then(e => { const n = enforcedNote(e.data?.objects?.[id], 'this object'); if (n && sh.body.isConnected) sh.body.prepend(n); });
-    if (then === 'delete') sh.foot.querySelector('button.danger')?.click();
+    const view = await editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => listView(form) });
+    if (then === 'delete') view?.remove?.();
     // A policy set and its placements bring their rules along on demand,
     // and a placement can let go of its set.
     if (writable && form.kind === 'policy_set') {
-      sh.foot.append(el('button', { type: 'button', text: 'Sync every placement', onclick: () => syncPolicy('policy-sets', res.data, () => listView(form)) }));
+      sh.overflow([{ label: 'Sync every placement', icon: 'refresh-cw', run: () => syncPolicy('policy-sets', res.data, () => listView(form)) }]);
     }
     if (writable && form.kind === 'policy_set_instance') {
-      sh.foot.append(el('button', { type: 'button', text: 'Sync its rules', onclick: () => syncPolicy('policy-set-instances', res.data, () => listView(form)) }),
-        el('button', { type: 'button', text: 'Detach', title: 'Keep its rules as ordinary rules and remove the placement', onclick: async () => {
+      sh.overflow([{ label: 'Sync its rules', icon: 'refresh-cw', run: () => syncPolicy('policy-set-instances', res.data, () => listView(form)) },
+        { label: 'Detach', icon: 'x', run: async () => {
           const d = await api('POST', `/policy-set-instances/${res.data.id}/detach`);
           if (!d.ok) return toast(problem(d, `${res.data.name} could not be detached`), 'err');
           reviewChangeSet(d.data.changeset, `Detach ${res.data.name}`, () => listView(form));
-        } }));
+        } }]);
     }
   }
   S.list = { plural: form.plural, open: openPanel, el: layout, shows: t.shows };
   // Live columns follow the snapshot, at most every two seconds.
   if (sl) {
     let timer = null;
-    const on = () => {
-      if (!layout.isConnected) return document.removeEventListener('testudo:snapshot', on);
+    const off = window.Testudo.onLive(() => {
+      if (!layout.isConnected) return off();
       timer ||= setTimeout(() => { timer = null; t.repaint(); }, 2000);
-    };
-    document.addEventListener('testudo:snapshot', on);
+    });
   }
   // Service groups can start from a template of the console's.
   const fromTemplate = form.kind === 'service_group' && writable ? el('button', { type: 'button', text: 'From a template…',
@@ -1085,9 +1165,43 @@ function widget(field, value, ctx) {
     const ws = field.fields.map(sf => [sf, widget(sf, value?.[sf.name], ctx)]);
     input = el('fieldset', { class: 'nested' }, ws.map(([, w]) => w.node));
     get = () => Object.fromEntries(ws.map(([sf, w]) => [sf.name, w.get()]).filter(([, v]) => v !== undefined));
+  } else if (field.widget === 'match-picker' && window.Testudo?.ui?.ObjectPicker) {
+    // A firewall rule's side (D6): objects and typed values in one list,
+    // { ref } and { literal }.
+    const list = Array.isArray(value) ? value : [];
+    const picker = window.Testudo.ui.ObjectPicker({
+      label: field.label, sources: (field.ref || '').split('|').filter(k => S.byKind[k]).map(pickerSource), self: ctx.id,
+      value: list.filter(m => typeof m === 'string' || m?.ref).map(m => typeof m === 'string' ? m : m), literals: list.filter(m => m?.literal),
+      literal: field.literals || null, multiple: true, readOnly: ro, negatable: field.literals === 'address',
+      onChange: () => input.dispatchEvent(new Event('input', { bubbles: true })),
+      onCreate: (kind, typed, done) => inlineCreate(S.byKind[kind], input.closest('.cfg-field'), created => { window.Testudo?.stores?.changed?.(S.byKind[kind].plural); done(created); }),
+      remote: pickerSearch,
+    });
+    input = picker.node;
+    input.picker = picker;
+    // References first, typed values after, each with its "not" (negate).
+    get = () => { const v = picker.get().entries; return [...v.filter(e => e.ref), ...v.filter(e => e.literal !== undefined)]; };
+  } else if (field.type === 'ref' && window.Testudo?.ui?.ObjectPicker) {
+    const merge = ctx.merged?.[field.name];
+    const sources = field.ref.split('|').filter(k => S.byKind[k]).map(pickerSource);
+    // A rule's From and To may be the firewall itself.
+    if (ctx.kind === 'filter_rule' && (field.name === 'source_zone' || field.name === 'destination_zone')) {
+      sources.unshift({ kind: '__self', title: 'This firewall', noun: 'firewall', icon: 'shield', load: async () => [{ id: '__self', name: 'This firewall' }] });
+    }
+    const picker = window.Testudo.ui.ObjectPicker({
+      label: field.label, sources, self: ctx.id,
+      value: field.list ? value || [] : value ? [value] : [], literals: merge?.values || [], literal: merge?.kind || null, multiple: !!field.list, readOnly: ro,
+      onChange: () => input.dispatchEvent(new Event('input', { bubbles: true })),
+      onCreate: (kind, typed, done) => inlineCreate(S.byKind[kind], input.closest('.cfg-field'), created => { window.Testudo?.stores?.changed?.(S.byKind[kind].plural); done(created); }),
+      remote: pickerSearch,
+    });
+    input = picker.node;
+    input.picker = picker;
+    get = () => field.list ? picker.get().refs : picker.get().refs[0] || undefined;
+    if (merge) (ctx.mergedGet ||= {})[merge.field] = () => picker.get().literals;
   } else if (field.type === 'ref') {
     input = el('span', { class: 'ref' });
-    const sel = el('select', { multiple: field.list, disabled: ro });
+    const sel = el('select', { disabled: ro });
     // A reference may take several kinds; each is a group of choices.
     const kinds = field.ref.split('|');
     const load = async chosen => {
@@ -1128,7 +1242,7 @@ function widget(field, value, ctx) {
     input = el('span', {}, boxes.map(([v, b]) => el('label', { class: 'inline' }, b, ' ' + v)));
     get = () => boxes.filter(([, b]) => b.checked).map(([v]) => v);
   } else if (field.enum) {
-    input = el('select', { disabled: ro }, field.required ? null : el('option', { value: '', text: '-' }),
+    input = el('select', { disabled: ro }, field.required ? null : el('option', { value: '', text: '–' }),
       field.enum.map(v => el('option', { value: v, text: OPTION[v] || v, selected: v === value })));
     get = () => input.value || undefined;
   } else if (field.list) {
@@ -1145,8 +1259,17 @@ function widget(field, value, ctx) {
     input = el('input', { type: 'number', step: field.type === 'number' ? 'any' : null, disabled: ro, value: value ?? '' });
     get = () => input.value === '' ? undefined : Number(input.value);
   } else if (field.type === 'datetime') {
-    input = el('input', { type: ro ? 'text' : 'datetime-local', disabled: ro, value: value ? String(value).slice(0, 16) : '' });
-    get = () => ro ? value : (input.value ? new Date(input.value).toISOString() : undefined);
+    // The model holds UTC; datetime-local shows and reads local time. An
+    // untouched field gives the stored value back unchanged.
+    const local = v => {
+      const d = new Date(v);
+      if (isNaN(d)) return '';
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+    const shown = value ? local(value) : '';
+    input = el('input', { type: ro ? 'text' : 'datetime-local', disabled: ro, value: shown });
+    get = () => ro || (value && input.value === shown) ? value : (input.value ? new Date(input.value).toISOString() : undefined);
   } else if (field.widget === 'textarea') {
     input = el('textarea', { rows: 3, disabled: ro, value: value ?? '' });
     get = () => input.value || undefined;
@@ -1156,8 +1279,13 @@ function widget(field, value, ctx) {
   }
   const origin = ctx.origins?.[field.name];
   const msg = el('span', { class: 'err' });
-  const node = el('label', { class: 'cfg-field' },
-    el('span', { class: 'lbl' }, field.label, field.required ? ' *' : '',
+  // A field with several controls (the ObjectPicker's chips) is a group
+  // whose label names its input; a label around it would forward every
+  // click to the first chip's remove button.
+  const group = input?.classList?.contains('picker-wrap');
+  const pickInput = group ? input.querySelector('input') : null;
+  const node = el(group ? 'div' : 'label', { class: 'cfg-field', role: group ? 'group' : null },
+    el(group ? 'label' : 'span', { class: 'lbl', for: pickInput?.id || null }, field.label, field.required || field.type === 'boolean' || field.widget === 'readonly' ? '' : el('span', { class: 'subtle', text: ' (optional)' }),
       origin ? el('span', { class: 'badge', title: 'The effective value comes from this scope', text: origin }) : null),
     input, field.help ? el('small', { text: field.help }) : null, msg);
   return { node, input, get, field, mark: m => { msg.textContent = m || ''; node.classList.toggle('bad', !!m); } };
@@ -1166,10 +1294,21 @@ function widget(field, value, ctx) {
 function buildForm(form, obj, ctx) {
   const groups = {};
   const ws = [];
-  ctx = { ...ctx, kind: form.kind, id: obj?.id };
+  ctx = { ...ctx, kind: form.kind, id: obj?.id, merged: {} };
+  for (const f of form.fields) {
+    const m = MERGED[f.name];
+    if (m && f.type === 'ref' && f.list && form.fields.some(x => x.name === m[0] && x.list)) {
+      ctx.merged[f.name] = { field: m[0], kind: m[1], values: obj ? obj[m[0]] : ctx.prefill?.[m[0]] };
+    }
+  }
+  if (form.kind === 'filter_rule' && window.Testudo?.ui?.ObjectPicker) {
+    const dir = obj?.direction ?? ctx.prefill?.direction ?? 'in';
+    const self = dir === 'out' ? 'source_zone' : dir === 'in' ? 'destination_zone' : null;
+    if (self && !(obj?.[self] || ctx.prefill?.[self])) ctx.selfZone = self;
+  }
   for (const f of form.fields) {
     // A new object starts enabled: made to be used.
-    const w = widget(f, obj ? obj[f.name] : (ctx.prefill?.[f.name] ?? (f.name === 'enabled' && f.type === 'boolean' ? true : undefined)), ctx);
+    const w = widget(f, ctx.selfZone === f.name ? '__self' : obj ? obj[f.name] : (ctx.prefill?.[f.name] ?? (f.name === 'enabled' && f.type === 'boolean' ? true : undefined)), ctx);
     ws.push(w);
     // A secret that moved into a credential shows only while an old
     // object still has it.
@@ -1178,6 +1317,11 @@ function buildForm(form, obj, ctx) {
   }
   const node = el('div', {}, Object.entries(groups).map(([g, nodes]) =>
     g ? el('details', { class: 'cfg-group', open: g !== 'Meta' ? '' : null }, el('summary', { text: g }), nodes) : el('div', { class: 'cfg-group' }, nodes)));
+  // The typed half of a merged field lives in its picker.
+  for (const w of ws) {
+    const g = ctx.mergedGet?.[w.field.name];
+    if (g) { w.get = g; w.node.hidden = true; }
+  }
   if (form.kind === 'filter_rule') zonesFirst(ws);
   const collect = () => {
     const out = {};
@@ -1208,6 +1352,24 @@ function zonesFirst(ws) {
   const w = n => ws.find(x => x.field.name === n);
   const dir = w('direction'), src = w('source_zone'), dst = w('destination_zone'), act = w('action');
   if (!dir || !src || !dst || !act || dir.input.disabled) return;
+  if (src.input.picker && dst.input.picker) {
+    // From and To are pickers; "This firewall" on one side is the direction.
+    const raw = x => x.input.picker.get().refs[0] || '';
+    for (const [x, label] of [[src, 'From'], [dst, 'To']]) x.node.querySelector('.lbl').firstChild.textContent = label;
+    const hint = el('small', { class: 'derived' });
+    dst.node.append(hint);
+    const derived = () => raw(src) === '__self' ? 'out' : raw(dst) === '__self' ? 'in' : 'forward';
+    const say = () => { hint.textContent = { in: 'Traffic to this firewall', out: 'Traffic from this firewall', forward: 'Traffic through the firewall' }[derived()]; };
+    for (const x of [src, dst]) x.input.addEventListener('input', say);
+    say();
+    const zoneGet = x => () => { const v = raw(x); return v && v !== '__self' ? v : undefined; };
+    src.get = zoneGet(src);
+    dst.get = zoneGet(dst);
+    dir.get = derived;
+    dir.node.hidden = true;
+    act.node.before(src.node, dst.node);
+    return;
+  }
   const sel = x => x.input.querySelector('select');
   const initial = dir.get();
   const self = (x, on) => {
@@ -1272,6 +1434,146 @@ function conflictBox(form, obj, body, p, ui) {
     el('button', { type: 'button', class: 'danger', text: 'Save mine over it', onclick: async () => { const saved = await save(form, obj, body, ui, p.current_version); if (saved) ui.done(saved); } }));
 }
 
+// ---- the inspector's view mode (docs/design/components/SideSheet) ---------
+
+// kindIcon is the Iconography catalogue's icon for a kind, else the icon of
+// the sidebar entry the kind belongs to.
+const KIND_ICON = { filter_rule: 'shield', host: 'server', host_group: 'layers', service: 'plug', service_group: 'layers', zone: 'network',
+  interface: 'ethernet-port', nat_rule: 'arrow-right-left', wg_tunnel: 'lock-keyhole', wg_peer: 'lock-keyhole', ipsec_tunnel: 'lock-keyhole',
+  dhcp_scope: 'router', dns_resolver: 'globe', dns_record: 'globe', lb_service: 'scale', user: 'users', group: 'users', alias: 'list-filter',
+  intel_source: 'shield-alert', ips_policy: 'shield-alert', route: 'route', gateway: 'route', certificate: 'file-key', credential: 'file-key' };
+function kindIcon(kind) {
+  if (KIND_ICON[kind]) return KIND_ICON[kind];
+  const use = document.querySelector(`.nav-item[data-tab="${PANE[kind]}"] use`)?.getAttribute('href') || '';
+  return use.split('#')[1] || 'hash';
+}
+
+// SKIP_FACT are fields the header never shows as a fact: the name is the
+// title, the rest are bookkeeping.
+const SKIP_FACT = new Set(['name', 'description', 'enabled', 'tags', 'ticket', 'sequence', 'owner', 'scope', 'id', 'version', 'direction']);
+
+// sheetFacts is the fact line: the three or four values that identify the
+// object, in the form's order; references by name.
+function sheetFacts(form, obj, names) {
+  const out = [];
+  const show = v => {
+    if (v == null || v === '' || v === false || typeof v === 'object' && !Array.isArray(v)) return '';
+    if (Array.isArray(v)) {
+      const list = v.map(x => typeof x === 'object' && x ? (x.ref ? names[x.ref] || x.ref.slice(0, 8) : x.literal || '') : names[x] || String(x)).filter(Boolean);
+      return list.length > 3 ? `${list.slice(0, 3).join(', ')} +${list.length - 3}` : list.join(', ');
+    }
+    if (typeof v === 'boolean') return '';
+    return names[v] || (OPTION[v] && typeof v === 'string' ? OPTION[v] : String(v));
+  };
+  // The model names a kind's facts (ui tag fact=1..4, ui.json "fact");
+  // a kind without them shows its first identifying fields.
+  const tagged = form.fields.filter(f => f.fact).sort((a, b) => a.fact - b.fact);
+  for (const f of tagged.length ? tagged : [...form.fields].sort((a, b) => a.order - b.order)) {
+    if (out.length >= 4) break;
+    if (!tagged.length && (SKIP_FACT.has(f.name) || f.widget === 'readonly' || f.type === 'map' || f.fields)) continue;
+    if (f.secret) continue;
+    const text = show(obj[f.name]);
+    if (!text) continue;
+    const mono = /address|addresses|cidr|network|ports?|mac|endpoint|listen|subnet|prefix|gateway|destination$|source$/.test(f.name) && !f.ref;
+    out.push(el('span', { class: 'sheet-fact' }, el('span', { class: 'subtle', text: f.label + ' ' }),
+      el('span', { class: mono ? 'mono' : '', translate: mono ? 'no' : null, text })));
+  }
+  return out.length ? el('div', { class: 'sheet-facts' }, out) : null;
+}
+
+// stateBadge is the object's state in the guide's words.
+function stateBadge(state) {
+  const b = { applied: ['badge-success', 'circle-check-big', 'Applied'], pending: ['badge-warning', 'clock', 'Pending'],
+    failed: ['badge-danger', 'circle-x', 'Failed'], disabled: ['', 'ban', 'Disabled'], editing: ['badge-info', 'pencil', 'Editing'],
+    'n/a here': ['', 'info', 'Not applied on this node'], 'stored only': ['', 'info', 'Stored only'] }[state];
+  return b ? el('span', { class: 'badge ' + b[0] }, Sheet.icon(b[1]), b[2]) : null;
+}
+
+
+// viewSheet shows an object in the inspector's view mode: no form, no
+// footer; Edit switches the same panel to editing.
+async function viewSheet(form, obj, opts) {
+  const sh = opts.sheet;
+  S.editing = { kind: form.kind, id: obj.id };
+  S.dirty = null;
+  sh.dirty = null;
+  sh.onEscape = null;
+  sh.resetOverflow();
+  const writable = can(form, 'write');
+  const status = el('div', { class: 'sheet-status-top', role: 'status', 'aria-live': 'polite' });
+  const badges = el('span', { class: 'sheet-badges' }, 'enabled' in obj && !obj.enabled ? stateBadge('disabled') : null);
+  const factsHost = el('div');
+  const edit = () => editView(form, obj, null, { ...opts, edit: true });
+  // The kind's next steps come from the model (ui.json "actions").
+  const fillHref = h => h.replace(/\{(id|name|address)\}/g, (_, k) => encodeURIComponent(k === 'address' ? (obj.addresses || [])[0] || obj.address || obj.name : obj[k] || ''));
+  const next = (form.actions || []).slice(0, 2).map(a => el('a', { class: 'btn', href: fillHref(a.href) }, Sheet.icon(a.icon), a.label));
+  const panels = el('div', { class: 'sheet-panel', role: 'tabpanel' });
+  const tabs = el('div', { class: 'tabs sheet-tabs', role: 'tablist', 'aria-label': form.title });
+  const views = { Overview: () => overviewPanel(form, obj), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
+  const show = name => {
+    for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === name));
+    panels.replaceChildren();
+    const stop = Feedback.later(panels);
+    views[name]().then(n => { stop(); fill(panels, n); });
+  };
+  for (const name of Object.keys(views)) {
+    tabs.append(el('button', { type: 'button', role: 'tab', class: 'tab', 'data-tab': name, text: name, onclick: () => show(name),
+      onkeydown: e => {
+        const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!d) return;
+        const all = [...tabs.children], i = all.indexOf(e.currentTarget);
+        const to = all[(i + d + all.length) % all.length];
+        to.focus(); to.click();
+      } }));
+  }
+  fill(sh.head,
+    el('div', { class: 'sheet-title' }, el('h2', { text: obj.name || obj.id }), badges),
+    factsHost,
+    el('div', { class: 'sheet-actions' },
+      writable ? el('button', { type: 'button', class: 'btn btn-primary', onclick: edit }, Sheet.icon('pencil'), 'Edit')
+        : el('button', { type: 'button', class: 'btn', 'aria-disabled': 'true', title: 'Your role may read this but not change it' }, Sheet.icon('pencil'), 'Edit'),
+      next),
+    tabs);
+  fill(sh.body, status, panels);
+  sh.foot.replaceChildren();
+  sh.foot.hidden = true;
+  show('Overview');
+  if (writable) {
+    const items = [];
+    if ('enabled' in obj) items.push({ label: obj.enabled ? 'Disable' : 'Enable', icon: obj.enabled ? 'ban' : 'circle-check-big', run: async () => {
+      const r = await api('PUT', `/${form.plural}/${obj.id}`, { ...obj, enabled: !obj.enabled }, { 'If-Match': `"${obj.version}"` });
+      if (!r.ok) return fill(status, el('div', { class: 'banner banner-danger' }, Sheet.icon('circle-x'), el('div', { text: problem(r, `${obj.name} was not changed`) })));
+      afterWrite(r);
+      opts.reload?.();
+      const again = await api('GET', `/${form.plural}/${obj.id}`);
+      if (again.ok) viewSheet(form, again.data, opts);
+    } });
+    items.push({ label: 'Delete', icon: 'trash-2', danger: true, run: () => removeObject(form, obj, status, () => { (opts.closeNow || opts.close)?.(); opts.reload?.(); }) });
+    sh.overflow(items);
+  }
+  // Facts name what is referenced; the engine says whether it applies.
+  const [uses, enf] = await Promise.all([api('GET', `/${form.plural}/${obj.id}/uses`), api('GET', `/enforcement?ids=${obj.id}`)]);
+  const names = {};
+  for (const u of uses.data || []) if (u.id) names[u.id] = u.name || u.id;
+  if (sh.head.isConnected) {
+    fill(factsHost, sheetFacts(form, obj, names));
+    const e = enf.data?.objects?.[obj.id];
+    if (e && !('enabled' in obj && !obj.enabled)) badges.append(stateBadge(e.state === 'applied' ? 'applied' : e.state));
+  }
+  return { remove: () => removeObject(form, obj, status, () => { (opts.closeNow || opts.close)?.(); opts.reload?.(); }) };
+}
+
+// openInspector shows one object in the SideSheet from anywhere a list is
+// not (the topology): view mode, Edit in the same panel.
+window.openInspector = async (kind, id) => {
+  const form = S.byKind[kind];
+  if (!form || !id) return;
+  const res = await api('GET', `/${form.plural}/${id}`);
+  if (!res.ok) return toast(problem(res, `${form.title} could not be opened`), 'err');
+  const sh = Sheet.open({ label: `${form.title} ${res.data.name || ''}`, kind: form.title, icon: kindIcon(kind), pageHref: `#/${form.plural}/${id}` });
+  return viewSheet(form, res.data, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => {} });
+};
+
 // editView shows an object's detail and form, as a page of its own or,
 // with opts.sheet (the parts Sheet.open returns), in the side sheet over
 // its list: title and tabs in its header, the form in its body, the
@@ -1282,6 +1584,7 @@ function conflictBox(form, obj, body, p, ui) {
 // inserts a rule at its place), opts.onForm(form, node) sees the form once
 // built and opts.title names it.
 async function editView(form, obj, origins, opts = {}) {
+  if (opts.sheet && obj && !opts.edit && !origins) return viewSheet(form, obj, opts);
   S.editing = obj ? { kind: form.kind, id: obj.id } : null;
   const writable = can(form, 'write');
   const f = buildForm(form, obj, { writable, origins, prefill: opts.prefill });
@@ -1290,7 +1593,15 @@ async function editView(form, obj, origins, opts = {}) {
   const host = sh ? sh.body : $('#cfg-main');
   // Unsaved edits: the sheet asks before it closes over them.
   let dirty = false;
-  if (sh) S.dirty = () => dirty;
+  if (sh) {
+    S.dirty = () => dirty;
+    sh.dirty = () => dirty;
+    sh.resetOverflow();
+    // Esc or Cancel leaves edit mode for the view, asking first over changes.
+    const leave = () => obj ? viewSheet(form, obj, opts) : (opts.close || (() => Sheet.close()))();
+    sh.leave = () => (dirty ? sh.ask('Discard the unsaved changes?', 'Discard', 'Keep editing', () => { dirty = false; leave(); }) : leave());
+    sh.onEscape = () => { if (!obj) return false; sh.leave(); return true; };
+  }
   const ui = { form: f, status, reload: cur => editView(form, cur, null, opts),
     done: saved => {
       dirty = false;
@@ -1306,7 +1617,8 @@ async function editView(form, obj, origins, opts = {}) {
     : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : form.kind === 'intel_source' ? intelHelpers(obj, f) : wgHelpers(form, obj, f, extras, ui);
   const config = el('div', { role: 'tabpanel' });
   // The form's actions belong to its tab; the other tabs have none.
-  const tabs = obj ? objectTabs(form, obj, config, name => { if (sh) sh.foot.hidden = name !== 'Configuration'; }) : null;
+  // In the sheet editing is a mode, not a tab: the form alone.
+  const tabs = obj && !sh ? objectTabs(form, obj, config, null) : null;
   const formId = 'cfg-form-' + (obj?.id || 'new');
   const formEl = el('form', { id: formId, class: 'cfg-form', oninput: () => { dirty = true; }, onchange: () => { dirty = true; }, onsubmit: async ev => {
     ev.preventDefault();
@@ -1327,20 +1639,28 @@ async function editView(form, obj, origins, opts = {}) {
     el('button', { class: 'primary', form: formId, text: 'Apply', title: 'Live at once; rolls back unless confirmed in the countdown', onclick: () => { S.draft = ''; } }),
     el('button', { type: 'button', text: 'Add to change set…', title: 'Keep it with other changes to review and apply together',
       onclick: ev => pickChangeSet(ev.currentTarget, id => { S.draft = id; formEl.requestSubmit(); }) }),
-    obj ? el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => removeObject(form, obj, status, ui.removed) }) : null] : [];
+    obj && !sh ? el('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => removeObject(form, obj, status, ui.removed) }) : null] : [];
   const title = opts.title || (obj ? obj.name : `New ${lc(form.title)}`);
   if (sh) {
     fill(sh.head,
-      el('div', { class: 'sheet-title' },
-        el('h2', {}, obj && !opts.title ? el('span', { class: 'sheet-kind', text: form.title + ' ' }) : null, title),
-        obj ? el('a', { href: `#/${form.plural}/${obj.id}`, text: 'Open as page' }) : null,
-        el('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Close the panel (Escape)', onclick: opts.close || (() => Sheet.close()) }, 'Close')),
-      tabs?.bar);
-    fill(host, tabs?.panels, config);
+      el('div', { class: 'sheet-title' }, el('h2', { text: title }), el('span', { class: 'sheet-badges' }, stateBadge('editing'))));
+    fill(host, config);
     // What a save says (an error, a conflict) stays in sight above the
-    // buttons, however long the form.
+    // buttons, however long the form. The footer holds three things:
+    // that status, Cancel, and Apply with "Add to change set" beside it.
     status.classList.add('sheet-status');
-    fill(sh.foot, actions.length ? [status, ...actions.slice(0, 2), el('span', { class: 'spacer' }), actions[2]] : null);
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    const cancel = el('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: () => sh.leave() });
+    if (actions.length) {
+      actions[0].className = 'btn btn-primary';
+      actions[0].dataset.busy = 'Applying…';
+      actions[1].className = 'btn btn-primary';
+      actions[1].setAttribute('aria-label', 'Add to change set…');
+      actions[1].replaceChildren(Sheet.icon('chevron-down'));
+      sh.foot.hidden = false;
+      fill(sh.foot, status, el('span', { class: 'spacer' }), cancel, el('span', { class: 'btn-split' }, actions[0], actions[1]));
+    } else fill(sh.foot, status, el('span', { class: 'spacer' }), cancel);
   } else {
     fill(host,
       el('header', {}, el('h2', { text: obj && !opts.title ? `${form.title} ${obj.name}` : title }),
@@ -1373,11 +1693,22 @@ async function editView(form, obj, origins, opts = {}) {
   }
 }
 
-// pill names an object anywhere: its kind and name, a link to its detail.
+// pill names an object anywhere (ObjectPill): its kind's icon and its
+// name, a link that opens it; the kind on hover.
 function pill(kind, id, name, field) {
   const f = S.byKind[kind];
-  return el('a', { class: 'pill', href: f ? `#/${f.plural}/${id}` : '#', title: field ? `${kind} · ${field}` : kind },
-    el('span', { class: 'pill-kind', text: lc(f?.title || kind) }), name || id.slice(0, 8));
+  return el('a', { class: 'pill', href: f ? `#/${f.plural}?open=${id}` : '#', title: `${f?.title || kind}${field ? ' · ' + field : ''}: ${name || id}` },
+    Sheet.icon(kindIcon(kind)), el('span', { class: 't', text: name || id.slice(0, 8) }));
+}
+
+// verdictBadge shows what a rule does in the guide's words, colour and icon
+// (StatusBadge): Allow, Block, Reject, Allow + inspect.
+const VERDICT = { accept: ['allow', 'circle-check-big', 'Allow'], allow: ['allow', 'circle-check-big', 'Allow'], drop: ['block', 'ban', 'Block'],
+  block: ['block', 'ban', 'Block'], reject: ['reject', 'circle-x', 'Reject'], queue: ['inspect', 'shield-check', 'Allow + inspect'], inspect: ['inspect', 'shield-check', 'Allow + inspect'] };
+function verdictBadge(action, label) {
+  const v = VERDICT[action];
+  if (!v) return el('span', { class: 'verdict', text: label || action || '–' });
+  return el('span', { class: 'verdict verdict-' + v[0] }, Sheet.icon(v[1]), label || v[2]);
 }
 
 // objectTabs gives an object's detail its tabs: what it is, its form, what
@@ -1581,7 +1912,7 @@ async function namingView() {
   const ns = S.byKind.node_settings;
   const head = el('header', {}, el('h2', { text: 'Name resolution & time' }),
     ns && can(ns, 'write') ? el('a', { class: 'btn', href: `#/${ns.plural}`, text: 'Change in the node settings' }) : null);
-  if (!r.ok) return fill(main, head, Empty.failed(problem(r, 'What is in effect could not be read'), namingView));
+  if (!r.ok) return fill(main, head, Empty.failed(problem(r, 'The values that apply could not be read'), namingView));
   const n = r.data;
   const sources = list => list?.length ? el('ul', { class: 'naming-list' }, list.map(s => el('li', {}, el('code', { text: s.address }), el('span', { class: 'dim', text: ' · ' + s.origin }))))
     : el('span', { class: 'err', text: 'none known' });
@@ -1599,11 +1930,11 @@ async function namingView() {
   }) });
   const DHCP_DNS = { this_firewall: 'the interface\'s address (this firewall)', global: 'the servers this firewall uses', custom: 'the custom list' };
   fill(main, head,
-    el('p', { class: 'cfg-planned', text: n.settings ? `From the node settings object ${n.settings}.` : 'No node settings object applies here: the system values are in effect.' }),
+    el('p', { class: 'cfg-planned', text: n.settings ? `From the node settings object ${n.settings}.` : 'No node settings object applies here: the built-in values apply.' }),
     el('table', { class: 'cfg-table kv' }, el('tbody', {},
       row('DNS servers', [el('strong', { text: n.dns.mode + ': ' }), sources(n.dns.servers)]),
       n.dns.upstreams?.length ? row('It asks in turn', n.dns.upstreams.join(', ')) : null,
-      row('Search domains', (n.dns.search || []).join(', ') || '—'),
+      row('Search domains', (n.dns.search || []).join(', ') || '–'),
       row('Time sources', [el('strong', { text: n.time.mode + ': ' }), sources(n.time.servers), n.time.note ? el('p', { class: 'cfg-planned', text: n.time.note }) : null]),
       row('Time zone', `${n.time.zone} · ${n.time.zone_origin}`),
       row('DHCP hands out as DNS', DHCP_DNS[n.dhcp_defaults.dns] + (n.dhcp_defaults.dns_servers?.length ? ': ' + n.dhcp_defaults.dns_servers.join(', ') : '')),
@@ -1620,7 +1951,7 @@ async function namingView() {
 async function hostDiscovery(obj) {
   const addrs = (obj.addresses || []).filter(a => /^[\d.]+$|^[0-9a-f:]+$/i.test(a));
   if (!addrs.length) return null;
-  const devices = (window.liveSnap?.devices || []);
+  const devices = (window.Testudo.liveState()?.devices || []);
   const parts = [];
   for (const ip of addrs.slice(0, 8)) {
     const dev = devices.find(d => d.ip === ip);
@@ -2086,7 +2417,7 @@ function inlineCreate(form, after, onSaved) {
     try { body = f.collect(); } catch (e) { fill(status, el('p', { class: 'err', text: e.message })); return; }
     // A stable id lets the form reference the object even while it only
     // exists in a change set.
-    body.id ||= crypto.randomUUID();
+    body.id ||= uuid();
     const saved = await save(form, null, body, ui);
     if (saved) ui.done(saved);
   };
@@ -2140,7 +2471,8 @@ function impactLine(im) {
   if (!im) return null;
   if (!im.confirm) return el('p', { class: 'cfg-planned', text: 'Applies directly: nothing running changes.' });
   const why = [...(im.stages || []).map(s => STAGE_WORDS[s] || s), ...(im.access || []).length ? ['who may sign in or what they may do'] : [], ...(im.cluster ? ['every change in a cluster'] : [])];
-  return el('p', { class: 'cfg-planned', text: `Applies with a 60 s confirmation: it changes ${[...new Set(why)].join(', ')}.` });
+  const what = Array.from(new Set(why)).join(', ');
+  return el('p', { class: 'cfg-planned', text: `Applies with a 60 s confirmation: it changes ${what}.` });
 }
 // The change is live. That this page still reaches the server is the proof
 // that management access survived, so it confirms after a short pause in
@@ -2149,10 +2481,22 @@ function showPending(deadline) {
   const bar = $('#cfg-pending');
   clearTimeout(confirmTimer);
   let left = 5;
+  // The button is made once and only the text beside it changes, so a
+  // focused "Roll back now" keeps its focus while the countdown runs.
+  const text = document.createTextNode('');
+  const back = el('button', { type: 'button', text: 'Roll back now', onclick: async () => {
+    clearTimeout(confirmTimer);
+    const r = await api('POST', '/apply/rollback', { reason: 'rolled back from the configuration page' });
+    if (!r.ok) {
+      toast('The change was not rolled back. ' + (r.data?.message || 'The server answered ' + r.status) + '. It rolls back by itself at ' + new Date(deadline).toLocaleTimeString() + ' unless confirmed.', 'err');
+      return;
+    }
+    bar.hidden = true; toast('Rolled back'); route();
+  } });
+  fill(bar, text, back);
   const tick = async () => {
     if (left-- > 0) {
-      fill(bar, `Applied. Confirming in ${left + 1}s (rolls back by itself at ${new Date(deadline).toLocaleTimeString()} otherwise) `,
-        el('button', { text: 'Roll back now', onclick: async () => { clearTimeout(confirmTimer); await api('POST', '/apply/rollback', { reason: 'rolled back from the configuration page' }); bar.hidden = true; toast('Rolled back'); route(); } }));
+      text.data = `Applied. Confirming in ${left + 1} s (rolls back by itself at ${new Date(deadline).toLocaleTimeString()} otherwise) `;
       bar.hidden = false;
       confirmTimer = setTimeout(tick, 1000);
       return;
@@ -2256,8 +2600,8 @@ async function changeSetsView() {
       v.problem ? el('p', { class: 'err', text: 'No longer applies: ' + v.problem }) : changeRows(v.changes));
   }));
   if (g !== gen) return;
-  const name = el('input', { placeholder: 'Name of a new change set' });
-  const note = el('input', { placeholder: 'Note for the history (optional)' });
+  const name = el('input', { placeholder: 'Name of a new change set…', 'aria-label': 'Name of a new change set', autocomplete: 'off' });
+  const note = el('input', { placeholder: 'Note for the history (optional)…', 'aria-label': 'Note for the history', autocomplete: 'off' });
   fill(main, el('header', {}, el('h2', { text: 'Change sets' })),
     el('p', { class: 'dim', text: 'Prepare changes without applying them, review the combined diff, then apply several change sets as one transaction.' }),
     el('div', { class: 'actions' }, name, el('button', { text: 'Create', onclick: async () => {
@@ -2265,7 +2609,7 @@ async function changeSetsView() {
       if (!r.ok) return toast(r.data?.message || `The change set could not be created (HTTP ${r.status}).`, 'err');
       changeSetsView();
     } })),
-    ...cards,
+    ...(cards.length ? cards : [Empty.node('changes.sets')]),
     sets.length ? el('div', { class: 'actions' }, note,
       el('button', { text: 'Review combined diff', onclick: () => run('/plan') }),
       el('button', { text: 'Which connections would stop', title: 'Put every connection open now to the policy as it would be', onclick: () => run('/impact') }),
@@ -2342,7 +2686,7 @@ async function clusterView() {
   };
   const admin = (S.who?.permissions || []).some(p => p === '*:write' || p === 'cluster:write');
   if (!c.enabled) {
-    return fill(main, head, el('p', { text: 'This node runs alone. To make it part of a cluster, start it with --cluster-raft and --cluster-api (addresses on the site mesh, never on a WAN interface).' }),
+    return fill(main, head, Empty.node('cluster.alone'),
       fabricSection(fab, rt.data?.routing?.bgp), haSection(rt.data?.ha));
   }
   if (!c.member) {
@@ -2496,22 +2840,22 @@ async function serviceOverview(svc) {
   const rid = r => (typeof r === 'string' ? r : r?.id);
   const serves = (i, kind) => byKind[kind].filter(o => rid(o.interface) === i.id || (o.interfaces || []).some(r => rid(r) === i.id));
   const scopeLeases = Object.fromEntries((sv.scopes || []).map(s => [s.name, s.leases]));
-  const cell = (i, kind, what) => { const l = serves(i, kind); return l.length ? l.flatMap((o, n) => [n ? ', ' : null, ref(o, kind), what ? ` ${what(o)}` : null]).filter(Boolean) : ['—']; };
+  const cell = (i, kind, what) => { const l = serves(i, kind); return l.length ? l.flatMap((o, n) => [n ? ', ' : null, ref(o, kind), what ? ` ${what(o)}` : null]).filter(Boolean) : ['–']; };
   const cols = {
     dhcp: [['Scope', i => cell(i, 'dhcp_scope', o => `${o.subnet}${o.pools?.length ? ' · ' + o.pools.join(', ') : ''}${scopeLeases[o.name] != null ? ' · ' + scopeLeases[o.name] + ' leases' : ''}`)],
       ['Router advertisements', i => cell(i, 'router_advert')], ['Relay', i => cell(i, 'dhcp_relay', o => '→ ' + (o.servers || []).join(', '))]],
     dns: [['Resolver', i => cell(i, 'dns_resolver', o => o.mode ? `(${o.mode})` : '')]],
     ntp: [['Time service', i => cell(i, 'ntp_service')]],
   }[svc];
-  const rows = (ifs.data || []).filter(i => cols.some(([, f]) => f(i)[0] !== '—'));
+  const rows = (ifs.data || []).filter(i => cols.some(([, f]) => f(i)[0] !== '–'));
   const daemons = Object.entries(def.daemons).filter(([d]) => sv.daemons?.[d]);
   fill(main, head,
     daemons.length ? el('table', { class: 'cfg-table' },
       el('thead', {}, el('tr', {}, ['Service', 'State', 'Open on'].map(h => el('th', { text: h })))),
       el('tbody', {}, daemons.map(([d, name], n) => el('tr', {}, el('td', { text: name }),
         el('td', { class: sv.daemons[d] === 'running' ? '' : 'err', text: sv.daemons[d] }),
-        el('td', { text: (sv.open?.[def.open[n]] || []).join(', ') || (d === 'chronyd' ? 'this node only' : '—') })))))
-      : el('p', { class: 'cfg-planned', text: `This node runs no ${def.title} daemon: the objects are for another node, or not applied yet.` }),
+        el('td', { text: (sv.open?.[def.open[n]] || []).join(', ') || (d === 'chronyd' ? 'this node only' : '–') })))))
+      : el('p', { class: 'cfg-planned', text: `This node does not run ${def.title}: the objects are for another node, or not applied yet.` }),
     svc === 'dhcp' && sv.open?.ha ? el('p', { class: 'dim', text: `DHCP runs hot-standby with the HA partner ${sv.open.ha.peer} over ${sv.open.ha.interface}.` }) : null,
     sv.leases_error && svc === 'dhcp' ? el('p', { class: 'err', text: 'Leases: ' + sv.leases_error }) : null,
     el('h3', { text: 'By interface' }),
@@ -2611,6 +2955,44 @@ async function auditView() {
         el('td', { text: detail(row) }), el('td', { class: row.result === 'ok' ? '' : 'err', text: row.result }))))));
 }
 
+// wallPairView pairs a wall display (ADR O6): the code the screen shows,
+// a name, the site and the overviews it rotates through. The screen gets
+// its secret by itself; nothing to copy here.
+async function wallPairView() {
+  const main = $('#cfg-main');
+  const AREAS = [['home', 'Overview'], ['sites', 'Compare sites']];
+  const list = await fetch('/api/v1/overviews', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : [])).catch(() => []);
+  for (const d of list) if (!AREAS.some(a => a[0] === d.area)) AREAS.push([d.area, d.title]);
+  const sites = await fetch('/api/v1/sites', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : [])).catch(() => []);
+  const field = (label, input, help) => el('label', { class: 'field' }, el('span', { class: 'lbl', text: label }), input, help ? el('span', { class: 'help', text: help }) : null);
+  const code = el('input', { class: 'input mono', placeholder: 'KD4M-7XQA', required: true, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'wall-code-help' });
+  const name = el('input', { class: 'input', placeholder: 'noc-wall', required: true });
+  const site = el('select', { class: 'input' }, el('option', { value: '', text: 'All sites' }), (Array.isArray(sites) ? sites : []).map(x => el('option', { value: x.id, text: x.name })));
+  const rotate = el('input', { class: 'input', type: 'number', min: 15, max: 3600, value: 60 });
+  const boxes = AREAS.map(([v, t]) => el('label', { class: 'inline' }, el('input', { type: 'checkbox', value: v, checked: v === 'home' }), el('span', { text: ' ' + t })));
+  const status = el('div', { role: 'status' });
+  const back = el('a', { href: '#/wall-displays', text: 'Back' });
+  fill(main, el('header', {}, el('h2', { text: 'Pair a display' }), back),
+    el('p', { class: 'subtle', text: 'Open /console/wall on the screen. It shows a code for ten minutes; enter it here. The screen then shows the overviews you choose, read-only, until you delete or disable it.' }),
+    el('form', { class: 'cfg-form', onsubmit: async ev => {
+      ev.preventDefault();
+      const overviews = boxes.map(b => b.querySelector('input')).filter(i => i.checked).map(i => i.value);
+      if (!overviews.length) return fill(status, el('p', { class: 'err', text: 'Choose at least one overview.' }));
+      const r = await api('POST', '/wall-displays/pair', { code: code.value, name: name.value, site: site.value, overviews, rotate_seconds: Number(rotate.value) || 0 });
+      if (!r.ok) return fill(status, el('p', { class: 'err', text: problem(r, 'The display could not be paired') }));
+      Feedback.ok(`${name.value} is paired. The screen shows its first overview within a few seconds.`);
+      location.hash = '#/wall-displays';
+    } },
+      field('Code on the screen *', code),
+      el('span', { id: 'wall-code-help', class: 'help', text: 'Eight letters and digits; the dash and the case do not matter.' }),
+      field('Name *', name),
+      field('Site', site),
+      el('fieldset', { class: 'check-grid' }, el('legend', { text: 'Overviews it shows in turn' }), boxes),
+      field('Seconds per overview', rotate),
+      status, el('div', { class: 'actions' }, el('button', { class: 'btn btn-primary', text: 'Pair display' }))));
+  code.focus();
+}
+
 // tokenView creates an API token. A token carries some of its creator's
 // own permissions and is shown once.
 function tokenView() {
@@ -2618,7 +3000,7 @@ function tokenView() {
   const name = el('input', { placeholder: 'ci-deploy', required: true });
   const ttl = el('input', { type: 'number', min: 0, max: 8784, value: 720 });
   const perms = (S.who?.permissions || []).flatMap(p => p.endsWith(':write') ? [p.replace(':write', ':read'), p] : [p]);
-  const boxes = [...new Set(perms)].sort().map(p => el('label', { class: 'check' }, el('input', { type: 'checkbox', value: p }), el('span', { text: ' ' + p })));
+  const boxes = [...new Set(perms)].sort().map(p => el('label', { class: 'inline' }, el('input', { type: 'checkbox', value: p }), el('span', { text: ' ' + p })));
   const status = el('div');
   fill(main, el('header', {}, el('h2', { text: 'New API token' }), el('a', { href: '#/api-tokens', text: 'Back' })),
     el('form', { class: 'cfg-form', onsubmit: async ev => {
@@ -2659,6 +3041,10 @@ function oidcHelpers(obj, extras) {
 // ---- live updates ---------------------------------------------------------
 
 function onChange(e) {
+  // Every change, this page's own too, invalidates the kinds it touched
+  // (a resync, every kind).
+  const kinds = e.resync ? Object.keys(S.byKind) : [...new Set((e.changes || []).map(c => c.kind))];
+  for (const k of kinds) if (S.byKind[k]) window.Testudo?.stores?.changed?.(S.byKind[k].plural);
   // Skip the echo of this page's own writes, but not changes the same
   // user makes in another tab or session.
   if (own.delete(e.index) && !e.resync) return;
@@ -2703,9 +3089,11 @@ async function main() {
   buildBars();
   hideUnreadable();
   // A section that opens on the model does so when it is selected; the
-  // others open on their live view. A deep link (#/aliases/...) switches
+  // others open on their live view. A deep link (#/aliases/<id>) switches
   // the console to the right section.
-  for (const tab of document.querySelectorAll('.tab[data-tab]')) {
+  for (const tab of document.querySelectorAll('.nav-item[data-tab]')) {
+    // The entry's address, for Ctrl+click, middle-click and copying the link.
+    { const p = tab.dataset.tab, sg = FIRST_VIEW[p] ? null : OPENS_ON[p]; tab.href = '#/' + (sg || 'live/' + (FIRST_VIEW[p] || p)); }
     tab.addEventListener('click', () => {
       const pane = tab.dataset.tab, seg = FIRST_VIEW[pane] ? null : OPENS_ON[pane];
       // An entry reopens on the tab it was left on.
@@ -2720,6 +3108,10 @@ async function main() {
   }
   firstRunNote();
   // Every view has an address; the console opens on the dashboard's.
+  // After a sign-in that ended a session, the address the admin was on.
+  let back = '';
+  try { back = sessionStorage.getItem('testudo.return') || ''; sessionStorage.removeItem('testudo.return'); } catch { /* storage off */ }
+  if (!location.hash.startsWith('#/') && back.startsWith('#/')) history.replaceState(null, '', back);
   if (!location.hash.startsWith('#/')) history.replaceState(null, '', '#/live/dashboard');
   route();
 }

@@ -43,6 +43,9 @@ type Options struct {
 	// BackendDown names the backends ("host:port") of kernel-mode load
 	// balancing that failed their health check; they get no new connections.
 	BackendDown map[string]bool
+	// Now is the moment the rules are rendered for: a temporary rule whose
+	// end is past is left out (ADR O7). Zero is the present.
+	Now time.Time
 	// Present reports whether a device exists; the flowtable can only
 	// name devices that do. Nil takes every device the model names.
 	Present func(dev string) bool
@@ -261,7 +264,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	for chain, direction := range map[string]string{"input": "in", "forward": "forward", "output": "out"} {
 		var c Chain
 		for _, fr := range rules {
-			if fr.Enabled && fr.Direction == direction {
+			if fr.Enabled && fr.Direction == direction && !Ended(fr, opt.Now) {
 				r.rule(fr, chain)
 			}
 		}
@@ -944,6 +947,35 @@ func (r *renderer) addrTerms(dir string, refs []string, nets []string) (t4, t6 [
 	return t4, t6, constrained
 }
 
+// negTerms are the conditions of a side's "not" entries, per family:
+// "ip saddr != { … }" for addresses and networks, "ip saddr != @set" for a
+// set of a large list.
+func (r *renderer) negTerms(dir string, refs []string, nets []string) (n4, n6 []string) {
+	var s4, s6 []string
+	for _, n := range nets {
+		if isV6(n) {
+			s6 = append(s6, n)
+		} else {
+			s4 = append(s4, n)
+		}
+	}
+	for _, id := range refs {
+		a4, a6, named := r.addrOf(id, map[string]bool{})
+		s4, s6 = append(s4, a4...), append(s6, a6...)
+		for _, n := range named {
+			n4 = append(n4, fmt.Sprintf("ip %s != @%s", dir, n[0]))
+			n6 = append(n6, fmt.Sprintf("ip6 %s != @%s", dir, n[1]))
+		}
+	}
+	if s4 = uniq(s4); len(s4) > 0 {
+		n4 = append(n4, fmt.Sprintf("ip %s != { %s }", dir, strings.Join(s4, ", ")))
+	}
+	if s6 = uniq(s6); len(s6) > 0 {
+		n6 = append(n6, fmt.Sprintf("ip6 %s != { %s }", dir, strings.Join(s6, ", ")))
+	}
+	return n4, n6
+}
+
 func (r *renderer) zoneMatch(dir string, z model.Ref[model.Zone]) string {
 	if zone := r.zones[z.ID]; zone != nil {
 		return fmt.Sprintf("%s @%s", dir, ident("z", &zone.Meta))
@@ -988,8 +1020,8 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 		}
 	}
 	head := append(append([]string(nil), in...), out...)
-	ports := append([]string(nil), fr.Ports...)
-	for _, pa := range fr.PortAliases {
+	ports := fr.PortList()
+	for _, pa := range fr.ServiceRefs() {
 		if a := r.aliases[pa.ID]; a != nil {
 			_, _, p := r.aliasContent(a, map[string]bool{})
 			ports = append(ports, p...)
@@ -999,7 +1031,7 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 
 	// The protocol alternatives: the rule's own protocol and ports, and
 	// one per protocol of its services (objects.go).
-	alts := r.serviceAlts(fr.PortAliases, fr.Protocol)
+	alts := r.serviceAlts(fr.ServiceRefs(), fr.Protocol)
 	if len(alts) == 0 || len(ports) > 0 {
 		var own []string
 		if p := protoMatch(fr.Protocol, len(ports) > 0); p != "" {
@@ -1025,20 +1057,36 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 	}
 	tail = append(tail, "counter", fr.Action, "comment "+quote(fr.ID))
 
-	s4, s6, sc := r.addrTerms("saddr", model.ObjIDs(fr.Source), fr.SourceNets)
-	d4, d6, dc := r.addrTerms("daddr", model.ObjIDs(fr.Destination), fr.DestinationNets)
+	srcRefs, srcNets := fr.SourceParts()
+	dstRefs, dstNets := fr.DestinationParts()
+	s4, s6, sc := r.addrTerms("saddr", model.ObjIDs(srcRefs), srcNets)
+	d4, d6, dc := r.addrTerms("daddr", model.ObjIDs(dstRefs), dstNets)
+	// "Not" entries are conditions every line of their family carries.
+	var neg [2][]string
+	for _, side := range []struct {
+		dir   string
+		parts func() ([]model.ObjRef, []string)
+	}{{"saddr", fr.SourceNegated}, {"daddr", fr.DestinationNegated}} {
+		refs, nets := side.parts()
+		n4, n6 := r.negTerms(side.dir, model.ObjIDs(refs), nets)
+		neg[0], neg[1] = append(neg[0], n4...), append(neg[1], n6...)
+	}
 	if fr.SynProxy {
+		if fr.Negates() {
+			r.errs = append(r.errs, fmt.Sprintf("filter rule %q: the SYN proxy does not take \"not\" entries", fr.Name))
+			return
+		}
 		r.synProxy(fr, chain, in, head, ports, [2][]string{s4, s6}, sc, [2][]string{d4, d6}, dc)
 	}
 	for _, a := range alts {
-		r.ruleLines(head, a, tail, [2][]string{s4, s6}, sc, [2][]string{d4, d6}, dc)
+		r.ruleLines(head, a, tail, [2][]string{s4, s6}, sc, [2][]string{d4, d6}, dc, neg)
 	}
 }
 
 // ruleLines writes one protocol alternative of a rule: a line per family
 // and per source and destination term. A service bound to hosts adds its
 // hosts as destinations.
-func (r *renderer) ruleLines(head []string, a alt, tail []string, src [2][]string, sc bool, dst [2][]string, dc bool) {
+func (r *renderer) ruleLines(head []string, a alt, tail []string, src [2][]string, sc bool, dst [2][]string, dc bool, neg [2][]string) {
 	emit := func(addr ...string) {
 		parts := append(append([]string(nil), head...), addr...)
 		if a.match != "" {
@@ -1050,7 +1098,8 @@ func (r *renderer) ruleLines(head []string, a alt, tail []string, src [2][]strin
 	if a.bound {
 		b4, b6 = boundTerms(a)
 	}
-	if !sc && !dc && !a.bound {
+	negates := len(neg[0])+len(neg[1]) > 0
+	if !sc && !dc && !a.bound && !negates {
 		emit()
 		return
 	}
@@ -1076,6 +1125,14 @@ func (r *renderer) ruleLines(head []string, a alt, tail []string, src [2][]strin
 						if t != "" {
 							addr = append(addr, t)
 						}
+					}
+					addr = append(addr, neg[fam]...)
+					// With a "not" entry somewhere, a line without an
+					// address term of its own is pinned to its family:
+					// otherwise it would match the other family too and
+					// let past what the other family's line excludes.
+					if negates && len(addr) == 0 {
+						addr = append(addr, [2]string{"meta nfproto ipv4", "meta nfproto ipv6"}[fam])
 					}
 					emit(addr...)
 				}
@@ -1650,4 +1707,15 @@ func AliasNetworks(st *confstore.State, opt Options, ids []string) ([]string, er
 		r.errs = append(r.errs, err.Error())
 	}
 	return uniq(out), r.err()
+}
+
+// Ended says a temporary rule's end has passed at now (zero: the present).
+func Ended(fr *model.FilterRule, now time.Time) bool {
+	if fr.EndsAt == nil {
+		return false
+	}
+	if now.IsZero() {
+		now = time.Now()
+	}
+	return !fr.EndsAt.After(now)
 }

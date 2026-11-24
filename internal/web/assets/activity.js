@@ -156,8 +156,8 @@
     fetch('/api/v1/whoami', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}).then(w => { me = w.name || ''; }).catch(() => {});
   }
 
-  document.addEventListener('testudo:snapshot', e => {
-    const s = e.detail?.jobs;
+  window.Testudo.onLive(snap => {
+    const s = snap.jobs;
     if (!s || s.rev === rev) return;
     rev = s.rev;
     load();

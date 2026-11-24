@@ -1,0 +1,117 @@
+# Icons in the console's sprite. The first block is the design guide's
+# Iconography catalogue (one meaning per icon); the second are interface
+# icons the components use; the third are meanings the console needs that
+# the catalogue does not list yet (docs/design/additions.md: to be added to
+# the guide). A name not listed here fails the icon test.
+
+# Catalogue
+shield               # Firewall rules
+shield-alert         # Threat prevention, threat lists
+shield-check         # Inspected allow
+arrow-right-left     # NAT, port forwarding
+arrow-down-up        # Sessions
+server               # Host
+monitor              # Client device
+layers               # Host group, service group
+plug                 # Service
+hash                 # Network, literal address
+network              # Zone
+ethernet-port        # Interface
+router               # DHCP
+globe                # DNS, internet, country
+lock-keyhole         # VPN
+scale                # Load balancing
+users                # Users and groups
+scroll-text          # Logs
+activity             # Traffic
+radar                # Discovered device, scan
+circle-check-big     # Allow
+ban                  # Block
+circle-x             # Reject
+clock                # Pending
+calendar-clock       # Schedules
+git-compare-arrows   # Change set
+building-2           # SSO provider without its own mark
+key-round            # SSO, keys, zero-trust access
+
+# Interface
+loader-circle
+chevron-right
+chevron-left
+chevron-down
+chevron-up
+chevrons-up-down
+x
+check
+plus
+pencil
+trash-2
+copy
+ellipsis
+search
+list-filter
+columns-3
+download
+upload
+pause
+play
+refresh-cw
+circle-alert
+triangle-alert
+info
+circle-help
+eye
+eye-off
+log-out
+user
+panel-left
+pin
+sun-moon
+rows-3
+menu
+inbox
+external-link
+grip-vertical
+arrow-up
+arrow-down
+
+# Proposed additions (not in the catalogue yet)
+layout-dashboard     # Dashboard
+route                # Routing
+history              # Replay, history
+heart-pulse          # Health
+stethoscope          # Diagnostics
+settings             # Settings
+wifi                 # Wireless, guest access
+file-key             # Certificates and credentials
+blocks               # Integrations
+boxes                # Cluster and HA
+clock-3              # NTP
+bell                 # Alerts
+brick-wall           # Device class on the infrastructure map
+radio-tower          # Device class on the infrastructure map
+split                # Device class on the infrastructure map
+printer              # Device class on the infrastructure map
+smartphone           # Device class on the infrastructure map
+cctv                 # Device class on the infrastructure map
+cpu                  # Device class on the infrastructure map
+terminal             # Device class on the infrastructure map
+hard-drive           # Device class on the infrastructure map
+monitor-smartphone   # Device class on the infrastructure map
+circle-check         # Nothing wrong: the attention line's all-normal mark
+app-window           # Overview KPI or item
+arrow-left-right     # Overview KPI or item
+arrow-up-down        # Overview KPI or item
+database             # Overview KPI or item
+gauge                # Overview KPI or item
+git-branch           # Overview KPI or item
+list                 # Overview KPI or item
+list-checks          # Overview KPI or item
+logs                 # Overview KPI or item
+memory-stick         # Overview KPI or item
+send                 # Overview KPI or item
+siren                # Overview KPI or item
+sparkles             # Overview KPI or item
+ticket               # Overview KPI or item
+timer                # Overview KPI or item
+waves                # Overview KPI or item

@@ -10,23 +10,41 @@ const ruleSamples = {}; // rule id -> recent packet counts, newest last
 // modeLine says how the firewall runs, in the rule table's header: the
 // default action, whether the kernel holds the model, and why not. It
 // follows the live snapshot while the table is on the page.
+// A firewall rule's sides (docs/design/adr-rollout.md, D6): lists of
+// entries, an object as { ref } and a typed value as { literal }.
+const refsOf = list => (list || []).filter(m => !m?.negate).map(m => typeof m === 'string' ? m : m?.ref).filter(Boolean);
+const litsOf = list => (list || []).filter(m => !m?.negate).map(m => typeof m === 'string' ? '' : m?.literal).filter(Boolean);
+
 function modeLine() {
-  const line = el('span', { class: 'rule-mode', role: 'status' });
+  const line = el('div', { class: 'rule-mode', role: 'status', 'aria-live': 'polite' });
+  const badge = (cls, icon, text) => el('span', { class: 'badge ' + cls }, Sheet.icon(icon), text);
   const paint = p => {
-    if (!p) return fill(line, el('span', { class: 'dim', text: 'packet filter state unknown' }));
-    const bits = [];
-    if (!p.has_policy) bits.push(el('span', { class: 'warn', text: 'no firewall defaults in the model: nothing is filtered' }));
-    else bits.push(el('strong', { text: p.enforce ? 'default-deny' : 'default-accept' }));
-    bits.push(`${p.rule_count} rule${p.rule_count === 1 ? '' : 's'} loaded`);
-    bits.push(p.in_sync ? el('span', { text: 'kernel in sync' }) : el('span', { class: 'warn', text: 'kernel differs from the model; loading it again' }));
-    if (!p.writes_allowed) bits.push(el('span', { class: 'warn', text: 'kernel writes are off on this node' }));
-    if (p.error) bits.push(el('span', { class: 'err', text: p.error }));
-    fill(line, bits.flatMap((b, i) => i ? [' · ', b] : [b]));
+    if (!p) return fill(line, badge('', 'clock', 'Waiting for the firewall state'));
+    const bits = [
+      !p.has_policy ? badge('badge-warning', 'triangle-alert', 'No default rules: traffic no rule decides is allowed')
+        : badge(p.enforce ? 'badge-info' : '', p.enforce ? 'ban' : 'circle-check-big', p.enforce ? 'Default: Block' : 'Default: Allow'),
+      el('span', { class: 'subtle', text: `${p.rule_count} ${p.rule_count === 1 ? 'rule' : 'rules'}` }),
+      p.in_sync ? stateBadge('applied') : badge('badge-warning', 'clock', 'Pending: applying the rules again'),
+      p.writes_allowed ? null : el('a', { class: 'badge', href: '#/live/settings' }, Sheet.icon('info'), 'Changes are off on this node'),
+    ];
+    // A condition that lasts is a banner: what, what it means, the detail.
+    const err = p.error ? el('div', { class: 'banner banner-danger' }, Sheet.icon('circle-x'),
+      el('div', {}, el('b', { text: 'The rules are not applied on this node. ' }), 'The last applied rules stay active. ',
+        el('span', { class: 'subtle', text: 'Engine: ' }), el('span', { class: 'mono', translate: 'no', text: p.error }))) : null;
+    fill(line, el('div', { class: 'row' }, bits), err);
   };
-  paint(window.liveSnap?.firewall_policy);
-  const on = e => { if (!line.isConnected) return document.removeEventListener('testudo:snapshot', on); paint(e.detail.firewall_policy); };
-  document.addEventListener('testudo:snapshot', on);
+  paint(window.Testudo.liveState()?.firewall_policy);
+  const off = window.Testudo.onLive(snap => { if (!line.isConnected) return off(); paint(snap.firewall_policy); });
   return line;
+}
+
+// endsBadge marks a temporary rule (ADR O7): when it ends, or that it
+// ended and stays here until deleted or extended.
+function endsBadge(r) {
+  if (!r.ends_at) return null;
+  const end = new Date(r.ends_at);
+  if (end <= new Date()) return el('span', { class: 'badge rule-ends', text: 'Ended' });
+  return el('span', { class: 'badge badge-info rule-ends', text: 'Ends ' + end.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) });
 }
 
 async function ruleTable(form) {
@@ -71,33 +89,46 @@ async function ruleTable(form) {
   const writable = can(form, 'write');
   const list = [...(rules.data || [])].sort((a, b) => a.sequence - b.sequence);
 
-  // What a side of a rule names, as pills.
-  const side = (refs, nets) => {
-    const out = [];
-    for (const id of refs || []) out.push(pill(objs[id]?.kind || 'alias', id, objs[id]?.o.name));
-    for (const n of nets || []) out.push(el('span', { class: 'pill mono', text: n }));
-    return out.length ? out : [el('span', { class: 'dim', text: 'any' })];
+  // A cell shows at most three ObjectPills, then "+N more" (DataTable).
+  const capped = (pills, all) => pills.length <= 3 ? pills
+    : [...pills.slice(0, 3), el('span', { class: 'pill pill-more', title: all.join(', '), text: `+${pills.length - 3} more` })];
+  const literal = (icon, text) => el('span', { class: 'pill', title: text }, Sheet.icon(icon), el('span', { class: 't mono', translate: 'no', text }));
+  // What a side of a rule names: objects and typed addresses as pills.
+  // "Not" entries show as the guide's negated pill ("not …").
+  const side = list => {
+    const out = [], names = [];
+    for (const m of list || []) {
+      const ref = typeof m === 'string' ? m : m?.ref;
+      const p = ref ? pill(objs[ref]?.kind || 'alias', ref, objs[ref]?.o.name) : m?.literal ? literal('hash', m.literal) : null;
+      if (!p) continue;
+      const name = ref ? objs[ref]?.o.name || ref : m.literal;
+      if (m?.negate) { p.classList.add('pill-neg'); p.title = 'not ' + name; }
+      out.push(p);
+      names.push((m?.negate ? 'not ' : '') + name);
+    }
+    return out.length ? capped(out, names) : [el('span', { class: 'dim', text: 'Any' })];
   };
-  // A rule's services by name, their ports on hover; its own ports as
-  // they are.
+  // A rule's services by name (their ports on hover) and its own ports as
+  // 443/TCP.
   const service = r => {
-    const named = (r.port_aliases || []).map(id => el('span', { class: 'pill', title: portsOf(id).join('; '), text: objs[id]?.o.name || id.slice(0, 8) }));
-    const own = r.ports || [];
-    const proto = r.protocol === 'any' ? (own.length ? 'tcp/udp' : named.length ? '' : 'any') : r.protocol;
-    const text = own.length ? `${proto} ${own.join(', ')}` : proto;
-    return [named, text ? el('span', { class: 'mono', text }) : null];
+    const named = refsOf(r.services).map(id => el('span', { class: 'pill', title: portsOf(id).join('; ') }, Sheet.icon('plug'),
+      el('span', { class: 't', text: objs[id]?.o.name || id.slice(0, 8) })));
+    const own = litsOf(r.services);
+    const proto = r.protocol === 'any' ? 'TCP·UDP' : String(r.protocol || '').toUpperCase();
+    const ports = own.map(p => literal('plug', `${p}/${proto}`));
+    if (!named.length && !ports.length) return [el('span', { class: r.protocol === 'any' ? 'dim' : 'mono', text: r.protocol === 'any' ? 'Any' : proto })];
+    return capped([...named, ...ports], [...named.map(n => n.textContent), ...own]);
   };
   // A rule behind an earlier one that matches at least what it does.
   const covers = (a, b) => a.direction === b.direction && a.enabled
     && (!a.source_zone || a.source_zone === b.source_zone) && (!a.destination_zone || a.destination_zone === b.destination_zone)
     && (a.protocol === 'any' || a.protocol === b.protocol)
-    && (!(a.ports || []).length && !(a.port_aliases || []).length)
-    && !(a.source || []).length && !(a.source_nets || []).length && !(a.destination || []).length && !(a.destination_nets || []).length
+    && !(a.services || []).length && !(a.source || []).length && !(a.destination || []).length
     && !(a.states || []).length && !a.tunnel && !a.rate_limit;
   const shadowOf = r => list.find(a => a.sequence < r.sequence && a.id !== r.id && covers(a, r));
   // The destination NAT that leads to a rule's destination.
   const natTo = r => {
-    const dests = new Set([...(r.destination_nets || []), ...(r.destination || []).flatMap(id => alias[id]?.entries || objs[id]?.o.addresses || [])]);
+    const dests = new Set([...litsOf(r.destination), ...refsOf(r.destination).flatMap(id => alias[id]?.entries || objs[id]?.o.addresses || [])]);
     return (nats.data || []).find(n => n.enabled && n.type === 'dnat' && dests.has(n.translate_to));
   };
   const spark = id => {
@@ -120,12 +151,12 @@ async function ruleTable(form) {
     const svcOpts = Object.entries(objs).filter(([, x]) => x.kind === 'service' || x.kind === 'service_group').map(([id, x]) => [id, x.o.name]);
     const hostOpts = Object.entries(objs).filter(([, x]) => x.kind === 'host' || x.kind === 'host_group').map(([id, x]) => [id, x.o.name]);
     fill(bulkBar, el('strong', { text: `${rs.length} selected` }),
-      el('button', { type: 'button', text: 'Add a service…', onclick: choose('add service', svcOpts, id => r => ({ ...r, port_aliases: [...new Set([...(r.port_aliases || []), id])] })) }),
-      el('button', { type: 'button', text: 'Add a destination…', onclick: choose('add destination', hostOpts, id => r => ({ ...r, destination: [...new Set([...(r.destination || []), id])] })) }),
+      el('button', { type: 'button', text: 'Add a service…', onclick: choose('add service', svcOpts, id => r => ({ ...r, services: refsOf(r.services).includes(id) ? r.services : [...(r.services || []), { ref: id }] })) }),
+      el('button', { type: 'button', text: 'Add a destination…', onclick: choose('add destination', hostOpts, id => r => ({ ...r, destination: refsOf(r.destination).includes(id) ? r.destination : [...(r.destination || []), { ref: id }] })) }),
       el('button', { type: 'button', text: 'Replace a host group…', onclick: ev => {
         // Swap: every use of one host or group becomes another.
         popup(ev.currentTarget, hostOpts.map(([from, fname]) => ({ label: `Replace ${fname}`, run: () => popup(ev.target, hostOpts.filter(([to]) => to !== from).map(([to, tname]) => ({
-          label: `by ${tname}`, run: () => bulkChange(rs, r => ({ ...r, source: (r.source || []).map(x => x === from ? to : x), destination: (r.destination || []).map(x => x === from ? to : x) }), `replace ${fname} by ${tname}`) })), { label: 'By' }) })), { label: 'Replace' });
+          label: `by ${tname}`, run: () => bulkChange(rs, r => ({ ...r, source: (r.source || []).map(x => x?.ref === from ? { ...x, ref: to } : x), destination: (r.destination || []).map(x => x?.ref === from ? { ...x, ref: to } : x) }), `replace ${fname} by ${tname}`) })), { label: 'By' }) })), { label: 'Replace' });
       } }),
       el('button', { type: 'button', text: 'Logging on', onclick: () => bulkChange(rs, r => ({ ...r, log: true }), 'logging on') }),
       el('button', { type: 'button', text: 'Logging off', onclick: () => bulkChange(rs, r => ({ ...r, log: false }), 'logging off') }),
@@ -155,9 +186,10 @@ async function ruleTable(form) {
   const reviewChange = (id, title) => reviewChangeSet(id, title, () => ruleTable(form));
   // similar lists the rules of a direction that differ from r in at most
   // one part; when all differ in the same list, they can merge into r.
-  const PARTS = ['source_zone', 'destination_zone', 'protocol', 'source', 'source_nets', 'destination', 'destination_nets', 'ports', 'port_aliases', 'states', 'action'];
-  const LISTS = ['source', 'source_nets', 'destination', 'destination_nets', 'ports', 'port_aliases'];
-  const norm = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v ?? '');
+  const PARTS = ['source_zone', 'destination_zone', 'protocol', 'source', 'destination', 'services', 'states', 'action'];
+  const LISTS = ['source', 'destination', 'services'];
+  const key = x => typeof x === 'object' && x ? JSON.stringify(x) : String(x);
+  const norm = v => JSON.stringify(Array.isArray(v) ? v.map(key).sort() : v ?? '');
   function similar(r) {
     const near = list.filter(x => x.id !== r.id && x.direction === r.direction).map(x => ({ x, diff: PARTS.filter(p => norm(x[p]) !== norm(r[p])) }))
       .filter(d => d.diff.length <= 1);
@@ -166,14 +198,15 @@ async function ruleTable(form) {
     const field = ones.length && ones.every(d => LISTS.includes(d.diff[0]) && d.diff[0] === ones[0].diff[0]) ? ones[0].diff[0] : null;
     const mergeable = near.length > 0 && (ones.length === 0 || field);
     const sh = Sheet.open({ label: `Rules like ${r.name}` });
-    fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: `Rules like ${r.name}` }), el('button', { type: 'button', class: 'sheet-close', text: 'Close', onclick: () => Sheet.close() })));
+    fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: `Rules like ${r.name}` })));
     fill(sh.body, near.length ? el('ul', { class: 'refs-list' }, near.map(d => el('li', {}, pill('filter_rule', d.x.id, d.x.name),
       d.diff.length ? ` differs in ${d.diff[0].replace(/_/g, ' ')}` : ' matches the same'))) : Empty.node('firewall.similar', { compact: true }),
       mergeable ? el('p', { class: 'dim', text: field ? `They differ only in ${field.replace(/_/g, ' ')}: one rule with all of them does the same.` : 'They do the same: one of them is enough.' }) : null);
     fill(sh.foot, mergeable && writable ? el('button', { type: 'button', class: 'primary', text: `Merge into ${r.name}`, onclick: async () => {
       const cs = await api('POST', '/changesets', { name: `merge into ${r.name}` });
       if (!cs.ok) return toast(problem(cs, 'The change could not be started'), 'err');
-      const merged = field ? { ...r, [field]: [...new Set([...(r[field] || []), ...near.flatMap(d => d.x[field] || [])])] } : r;
+      const all = [...(r[field] || []), ...near.flatMap(d => d.x[field] || [])];
+      const merged = field ? { ...r, [field]: all.filter((x, i) => all.findIndex(y => key(y) === key(x)) === i) } : r;
       // One after the other: they go into one change set.
       const steps = [() => api('PUT', `/filter-rules/${r.id}?changeset=${cs.data.id}`, merged, { 'If-Match': `"${r.version}"` }),
         ...near.map(d => () => api('DELETE', `/filter-rules/${d.x.id}?changeset=${cs.data.id}`, undefined, { 'If-Match': `"${d.x.version}"` }))];
@@ -209,14 +242,14 @@ async function ruleTable(form) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   }
-  const dirName = { in: 'To the firewall', forward: 'Through the firewall', out: 'From the firewall' };
+  const dirName = { in: 'Traffic to this firewall', forward: 'Traffic through', out: 'Traffic from this firewall' };
   const CHAIN = { in: 'input', forward: 'forward', out: 'output' };
   const plain = e => !(e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
   const body = el('tbody');
   let dragged = null;
   const groupHead = (dir, sz, dz, rs) => {
     const head = el('tr', { class: 'rule-group', 'data-pair': `${sz}|${dz}` }, el('th', { colspan: 11 },
-      `${dir === 'out' ? 'this firewall' : sz ? zoneName[sz] || sz : 'any'} → ${dir === 'in' ? 'this firewall' : dz ? zoneName[dz] || dz : 'any'}`,
+      `${dir === 'out' ? 'This firewall' : sz ? zoneName[sz] || sz : 'Any'} › ${dir === 'in' ? 'This firewall' : dz ? zoneName[dz] || dz : 'Any'}`,
       el('span', { class: 'muted', text: `${rs.length} ${rs.length === 1 ? 'rule' : 'rules'}` }),
       writable ? el('button', { type: 'button', class: 'rule-add', onclick: () => draft({ direction: dir, source_zone: sz, destination_zone: dz }, null, head) }, 'Add rule here') : null));
     return head;
@@ -226,9 +259,9 @@ async function ruleTable(form) {
     const shadow = r.enabled ? shadowOf(r) : null;
     const nat = natTo(r);
     const flags = [];
-    if (!r.enabled) flags.push(el('span', { class: 'flag', text: 'disabled' }));
-    else if (hits === 0) flags.push(el('span', { class: 'flag warn', title: 'This rule has not matched since the counters began', text: '⚠ never matched' }));
-    if (shadow) flags.push(el('span', { class: 'flag warn', title: `Rule ${shadow.name} before it matches all of this`, text: `⚠ behind ${shadow.name}` }));
+    if (!r.enabled) flags.push(stateBadge('disabled'));
+    else if (hits === 0) flags.push(el('span', { class: 'flag warn', title: 'This rule has not matched since the counters began', text: 'Never matched' }));
+    if (shadow) flags.push(el('span', { class: 'flag warn', title: `Rule ${shadow.name} before it matches all of this`, text: `Behind ${shadow.name}` }));
     if (nat) flags.push(pill('nat_rule', nat.id, 'NAT ' + nat.name));
     // A rule of a policy set: the set is where it is changed.
     if (r.made_with?.kind === 'policy_set_instance') flags.push(pill('policy_set_instance', r.made_with.id, 'set ' + (r.labels?.policy_set || '')));
@@ -241,11 +274,11 @@ async function ruleTable(form) {
         if (!plain(e)) return;
         e.preventDefault();
         openRule(r.id);
-      } }), (r.tags || []).map(t => el('span', { class: 'rule-tag', text: t }))),
-      el('td', {}, side(r.source, r.source_nets)),
-      el('td', {}, side(r.destination, r.destination_nets)),
+      } }), endsBadge(r), (r.tags || []).map(t => el('span', { class: 'rule-tag', text: t }))),
+      el('td', {}, side(r.source)),
+      el('td', {}, side(r.destination)),
       el('td', {}, service(r)),
-      el('td', {}, el('span', { class: 'act act-' + r.action, text: r.action })),
+      el('td', {}, verdictBadge(r.action)),
       el('td', { text: r.log ? 'log' : '' }),
       el('td', { class: 'mono num', text: hits == null ? '–' : hits.toLocaleString() }),
       el('td', { class: 'rule-spark mono', 'aria-hidden': 'true', text: spark(r.id) }),
@@ -288,7 +321,7 @@ async function ruleTable(form) {
       el('td', { class: 'grip' }), el('td', { class: 'mono dim', text: '·' }),
       el('td', {}, def ? defaultsLink(genName(x)) : genName(x)),
       el('td', { colspan: 3, class: 'mono rule-match', title: x.text, text: matchOf(x) }),
-      el('td', {}, el('span', { class: 'act act-' + x.action, text: VERB[x.action] || x.action })),
+      el('td', {}, verdictBadge(x.action, VERDICT[x.action] ? null : VERB[x.action] || x.action)),
       el('td', { text: x.action === 'log' ? 'log' : '' }),
       el('td', { class: 'mono num', text: x.packets == null ? '–' : x.packets.toLocaleString() }),
       el('td'),
@@ -298,13 +331,12 @@ async function ruleTable(form) {
   const defaultRow = chain => el('tr', { class: 'rule-gen rule-default rule-end' },
     el('td', { class: 'grip' }), el('td', { class: 'mono dim', text: '·' }),
     el('td', {}, defaultsLink('Everything else')),
-    el('td', { colspan: 3, class: 'dim', text: 'what no line above decided' }),
-    el('td', {}, el('span', { class: 'act act-' + (rb.policies[chain] || 'accept'), text: rb.policies[chain] || 'accept' })),
+    el('td', { colspan: 3, class: 'dim', text: 'What no rule above decided' }),
+    el('td', {}, verdictBadge(rb.policies[chain] || 'accept')),
     el('td'), el('td'), el('td'),
     el('td', {}, el('span', { class: 'owner-default', text: 'Default' })));
   const sectionHead = (dir, chain) => {
     const head = el('tr', { class: 'rule-section' }, el('th', { colspan: 11 }, dirName[dir],
-      el('span', { class: 'muted', text: `${chain} chain` }),
       writable ? el('button', { type: 'button', class: 'rule-add', title: `A rule at the top of ${dirName[dir].toLowerCase()}`,
         onclick: () => draft({ direction: dir, source_zone: '', destination_zone: '' }, null, head, true) }, 'Add rule at the top') : null));
     return head;
@@ -332,7 +364,7 @@ async function ruleTable(form) {
     el('thead', {}, el('tr', {}, ['', 'Order', 'Name', 'Source', 'Destination', 'Service', 'Action', 'Log', 'Hits', 'Lately', 'Owner'].map(t => el('th', { text: t })))),
     body) : Empty.node('firewall.first');
   const rbNote = !rb ? el('p', { class: 'cfg-planned', text: problem(rbRes, 'The defaults and the rules other objects add could not be read') })
-    : !rb.current ? el('p', { class: 'cfg-planned', text: 'The kernel differs from the model right now; hits of the defaults and generated rows come back once it holds the model again.' }) : null;
+    : !rb.current ? el('p', { class: 'cfg-planned', text: 'The rules are not applied right now; hits of the defaults and generated rows come back once they are.' }) : null;
 
   // The zone matrix: for each pair of zones, how much new traffic passes.
   async function matrix() {
@@ -363,7 +395,7 @@ async function ruleTable(form) {
           el('span', { class: 'dim', text: ` ${n ? n + (n === 1 ? ' rule' : ' rules') : 'default'}${hits ? ' · ' + hits.toLocaleString() + ' hits' : ''}` })));
     };
     return el('div', { class: 'mx-wrap' }, el('table', { class: 'cfg-table mx-table' },
-      el('thead', {}, el('tr', {}, el('th', { text: 'From ↓ to →' }), zs.map(z => el('th', { text: z.name })), el('th', { text: 'This firewall' }))),
+      el('thead', {}, el('tr', {}, el('th', { text: 'From › to' }), zs.map(z => el('th', { text: z.name })), el('th', { text: 'This firewall' }))),
       el('tbody', {}, zs.map(a => el('tr', {}, el('th', { text: a.name }), zs.map(b => td(a.id, b.id)), td(a.id, ''))))),
       el('p', { class: 'dim', text: 'New connections only. "some": rules accept or drop part of the traffic on conditions (ports, addresses, protocol). Hover a cell for the rules; click it for the zone pair.' }));
   }
@@ -414,6 +446,8 @@ async function ruleTable(form) {
   // sheet opens the side sheet for a rule or a draft; j and k step through
   // the rules in table order.
   const sheet = (label, id) => Sheet.open({ label, onClose: closed, dirty: () => S.dirty?.(),
+    kind: 'Firewall rule', icon: 'shield', pageHref: id ? `#/filter-rules/${id}` : null,
+    position: id && list.some(r => r.id === id) ? { index: list.findIndex(r => r.id === id) + 1, total: list.length } : null,
     back: id ? rowOf(id)?.querySelector('a, button') || rowOf(id) : null,
     step: id ? d => { const i = list.findIndex(r => r.id === id); const n = list[i + d]; if (n) openRule(n.id); } : null });
   async function openRule(id) {
@@ -427,7 +461,7 @@ async function ruleTable(form) {
     const sh = sheet(`Rule ${res.data.name}`, id);
     await editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => ruleTable(form) });
     // A rule's own ports can become a service others reuse.
-    if (writable && (res.data.ports || []).length) {
+    if (writable && litsOf(res.data.services).length) {
       sh.foot.append(el('button', { type: 'button', text: 'Convert ports to a service', title: 'Make a service of these ports and use it in this rule',
         onclick: () => convertPorts(res.data, () => ruleTable(form)) }));
     }
@@ -456,14 +490,14 @@ async function ruleTable(form) {
       const out = [el('p', {}, `Lands at place ${i + 1} of ${order.length} rules ${(dirName[rule.direction] || '').toLowerCase()}`,
         before ? [', after ', pill('filter_rule', before.id, before.name)] : ', first', next ? [', before ', pill('filter_rule', next.id, next.name)] : '', '.')];
       const hidden = order.slice(0, i).find(a => a.enabled && covers(a, rule));
-      if (hidden) out.push(el('p', { class: 'warn' }, '⚠ ', pill('filter_rule', hidden.id, hidden.name), ' before it matches all of this: the new rule would never match.'));
+      if (hidden) out.push(el('div', { class: 'banner banner-warning' }, Sheet.icon('triangle-alert'), el('div', {}, pill('filter_rule', hidden.id, hidden.name), ' before it matches all of this: the new rule would never match.')));
       const takes = rule.enabled ? order.slice(i + 1).filter(b => covers(rule, b)) : [];
-      if (takes.length) out.push(el('p', { class: 'warn' }, '⚠ It matches all of what ', takes.map((b, k) => [k ? ', ' : '', pill('filter_rule', b.id, b.name)]),
+      if (takes.length) out.push(el('p', { class: 'warn' }, 'It matches all of what ', takes.map((b, k) => [k ? ', ' : '', pill('filter_rule', b.id, b.name)]),
         ` ${takes.length === 1 ? 'does' : 'do'} after it; ${takes.length === 1 ? 'that rule' : 'those'} would never match again.`));
       return out;
     };
     const save = async body => {
-      const rule = { ...body, id: body.id || crypto.randomUUID() };
+      const rule = { ...body, id: body.id || uuid() };
       const order = [...dirRules.slice(0, at), rule, ...dirRules.slice(at)];
       const cs = S.draft ? { ok: true, data: { id: S.draft }, kept: true } : await api('POST', '/changesets', { name: `add rule ${rule.name || ''}`.trim() });
       if (!cs.ok) { toast(problem(cs, 'The change could not be started'), 'err'); return null; }
@@ -496,7 +530,7 @@ async function ruleTable(form) {
   }
 
   fill(main,
-    el('header', {}, el('h2', { text: 'Filter rules' }), views,
+    el('header', {}, el('h2', { text: 'Rules' }), views,
       el('button', { type: 'button', text: 'Settings', title: 'The firewall defaults: default action, established and invalid, ICMP, management ports, timeouts, fast path, hardening', onclick: openDefaults }),
       wizardButtons('filter_rule', writable),
       writable ? el('button', { type: 'button', class: 'primary', text: 'Create rule',
@@ -577,7 +611,7 @@ function lookupBox(zones) {
     const hit = x.rule && document.querySelector(`.rule-row[data-id="${x.rule.id}"]`);
     if (hit) { hit.classList.add('hit'); hit.scrollIntoView({ block: 'center' }); }
     fill(out,
-      el('p', {}, el('span', { class: 'act act-' + x.verdict, text: x.verdict }), ' ',
+      el('p', {}, verdictBadge(x.verdict), ' ',
         x.rule ? ['by rule ', pill('filter_rule', x.rule.id, x.rule.name)] : (x.default || '')),
       x.nat ? el('p', {}, 'Translated first by ', pill('nat_rule', x.nat.id, x.nat.name), ` to ${x.nat.to}.`) : null,
       (x.maybe || []).length ? el('p', { class: 'dim' }, 'Before it, these match if ',
@@ -596,9 +630,9 @@ async function convertPorts(rule, done) {
   const id = uuid();
   const proto = ['tcp', 'udp', 'sctp'].includes(rule.protocol) ? rule.protocol : 'tcp+udp';
   const name = `${rule.name}-ports`.slice(0, 63);
-  const svc = await api('POST', `/services?changeset=${cs.data.id}`, { id, name, protocol: proto, ports: rule.ports, made_with: { kind: 'filter_rule', id: rule.id } });
+  const svc = await api('POST', `/services?changeset=${cs.data.id}`, { id, name, protocol: proto, ports: litsOf(rule.services), made_with: { kind: 'filter_rule', id: rule.id } });
   const upd = svc.ok && await api('PUT', `/filter-rules/${rule.id}?changeset=${cs.data.id}`,
-    { ...rule, ports: [], port_aliases: [...(rule.port_aliases || []), id] }, { 'If-Match': `"${rule.version}"` });
+    { ...rule, services: [...(rule.services || []).filter(m => m?.ref), { ref: id }] }, { 'If-Match': `"${rule.version}"` });
   if (!svc.ok || !upd.ok) {
     await api('DELETE', '/changesets/' + cs.data.id);
     return toast(problem(svc.ok ? upd : svc, 'The ports were not converted'), 'err');

@@ -1,0 +1,27 @@
+<!-- @dsCard group="Brand" height=730 width=1200 -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Logo</title>
+<style>
+html,body{margin:0} body{padding:16px;background:var(--bg-page)}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.tile{border:1px solid var(--border);border-radius:var(--radius-lg);display:flex;flex-direction:column;overflow:hidden}
+.tile .art{flex:1;display:flex;align-items:center;justify-content:center;padding:28px;min-height:170px}
+.tile .cap{padding:10px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--fg-muted);background:var(--bg-surface);display:flex;justify-content:space-between;gap:8px}
+.tile .cap b{font-weight:600;color:var(--fg)}
+.light{background:#ffffff} .dark{background:#0f1724} .blue{background:#1f5fd1}
+.s4{grid-column:span 4} .s6{grid-column:span 6} .s3{grid-column:span 3} .s8{grid-column:span 8}
+.ladder{display:flex;align-items:flex-end;gap:28px} .ladder div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;color:var(--fg-subtle)}
+.cs{position:relative;padding:22px;border:1px dashed var(--brand)} .cs::after{content:"band";position:absolute;top:2px;left:4px;font-size:10px;color:var(--brand)}
+.tab{display:flex;align-items:center;gap:8px;background:#e6eaf0;border-radius:8px 8px 0 0;padding:8px 14px;font-size:12px;color:#121823;width:220px}
+</style></head><body>
+<div class="g">
+ <div class="tile s6"><div class="art light"><img src="/_blob/0716d4b3d6630020db096ca3aa3a03cd" alt="Testudo" style="height:84px"></div><div class="cap"><span><b>Horizontal</b> · light grounds</span><span>testudo-horizontal.svg</span></div></div>
+ <div class="tile s6"><div class="art dark"><img src="/_blob/41eb3e645cb93e3d399eb23917573549" alt="Testudo" style="height:84px"></div><div class="cap"><span><b>Reversed</b> · nav-bg, dark mode</span><span>testudo-horizontal-reversed.svg</span></div></div>
+ <div class="tile s6"><div class="art light"><img src="/_blob/ce55bf8204dc82454fcc1ccb51fcb4fd" alt="Testudo by dateo" style="height:96px"></div><div class="cap"><span><b>Endorsed</b> · outside dateo channels</span><span>testudo-horizontal-by-dateo.svg</span></div></div>
+ <div class="tile s6"><div class="art dark"><img src="/_blob/5850494434417e484307828c177eee8f" alt="Testudo by dateo" style="height:96px"></div><div class="cap"><span><b>Endorsed, reversed</b></span><span>…-by-dateo-reversed.svg</span></div></div>
+ <div class="tile s3"><div class="art light"><img src="/_blob/fd70b69b042d347438b307d71ec33f2f" alt="Testudo" style="height:130px"></div><div class="cap"><span><b>Stacked</b></span><span>login, splash</span></div></div>
+ <div class="tile s3"><div class="art light"><div class="cs"><img src="/_blob/cee5e88d102822228b3650da1e868ccc" alt="" style="height:96px;display:block"></div></div><div class="cap"><span><b>Clear space</b></span><span>one shell band</span></div></div>
+ <div class="tile s3"><div class="art light"><div class="ladder"><div><img src="/_blob/cee5e88d102822228b3650da1e868ccc" alt="" style="width:64px">64</div><div><img src="/_blob/cee5e88d102822228b3650da1e868ccc" alt="" style="width:48px">48</div><div><img src="/_blob/e9d6342b0237636a7ecc6509fd6ed957" alt="" style="width:32px">32</div><div><img src="/_blob/e9d6342b0237636a7ecc6509fd6ed957" alt="" style="width:16px">16</div></div></div><div class="cap"><span><b>Sizes</b></span><span>small cut ≤ 32 px</span></div></div>
+ <div class="tile s3"><div class="art light" style="flex-direction:column;gap:14px"><img src="/_blob/d71f02e0bff662b24044cec049cb8379" alt="" style="width:76px;border-radius:18px"><div class="tab"><img src="/_blob/e9d6342b0237636a7ecc6509fd6ed957" alt="" style="width:16px">Testudo · fw-fra-01</div></div><div class="cap"><span><b>App icon, favicon</b></span><span>web/</span></div></div>
+</div>
+</body></html>

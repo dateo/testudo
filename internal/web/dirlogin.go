@@ -102,9 +102,9 @@ func (s *Server) directoryLogin(w http.ResponseWriter, r *http.Request, st *conf
 			err = identity.ErrNoRole
 		}
 		if err != nil {
-			msg := "your account has no role on this system; ask an administrator"
+			msg := msgNoRole
 			if errors.Is(err, identity.ErrDisabled) {
-				msg = "account disabled"
+				msg = msgDisabled
 			}
 			s.Engine.Audit(user, "login", fmt.Sprintf(`{"source":%q,"directory":%q,"result":"denied","from":%q}`, d.source, d.name, from), err)
 			w.WriteHeader(http.StatusForbidden)

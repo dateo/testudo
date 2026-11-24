@@ -1,113 +1,168 @@
-/* Configuration pane: the model's objects, their forms and changes.
-   Colours and sizes come from app.css's tokens, so both themes work. */
-.cfg-top { display: flex; gap: var(--sp-4); align-items: center; margin-bottom: var(--sp-3); }
-.cfg-top .cfg-note { flex: 1; color: var(--fg-dim); }
-.cfg-top select { width: auto; max-width: 300px; }
-.cfg-note { color: var(--fg-dim); flex: 1; font-size: var(--fs-md); }
-.cfg-pending { display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-3); margin-bottom: var(--sp-3);
-  background: var(--tint-yellow); border-left: 3px solid var(--accent-yellow); }
-/* A section's row of tabs, and the rule that hides its live view while the
-   model editor is shown in it. */
-.cfg-bar { display: flex; flex-wrap: wrap; gap: var(--sp-5); margin-bottom: var(--sp-5); border-bottom: 1px solid var(--border); }
-.cfg-bar button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--fg-dim);
-  padding: 0 0 8px; margin-bottom: -1px; font: 500 15px var(--font-cond); cursor: pointer; }
-.cfg-bar button:hover { color: var(--fg); }
-.cfg-bar button.active { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
-.pane.cfg-on > :not(.cfg-bar):not(#cfg-shell) { display: none !important; }
-.pane:not(.cfg-on) > #cfg-shell { display: none; }
-.cfg-planned { color: var(--fg-dim); border-left: 2px solid var(--border-strong); padding-left: 10px; margin: 0 0 var(--sp-3); }
-#cfg-main { max-width: 1600px; }
-#cfg-main > header { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-3); min-height: var(--ctl-h); }
-#cfg-main h2 { margin: 0; font: 600 18px var(--font-cond); flex: 1; }
-.cfg-table { width: 100%; border-collapse: collapse; }
-.cfg-table th { text-align: left; font: 500 var(--fs-md) var(--font-cond); color: var(--fg-dim); padding: 4px var(--sp-4) 5px 0; border-bottom: 1px solid var(--border-strong); }
-.cfg-table td { padding: 6px var(--sp-4) 6px 0; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
-.cfg-table tbody tr:hover { background: var(--bg-hover); cursor: pointer; }
-.cfg-table.inner tbody tr:hover { background: none; cursor: default; }
-.dim { color: var(--fg-dim); }
-.err { color: var(--accent-red); }
-/* Forms read as a two-column sheet: the label, then the field and its help. */
-.cfg-form { max-width: 760px; }
-.cfg-group { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: var(--sp-2) 0; margin-bottom: var(--sp-2); background: none; }
-.cfg-group summary { cursor: pointer; color: var(--fg); font: 600 14px var(--font-cond); padding: 2px 0; }
-.cfg-field { display: grid; grid-template-columns: 200px 1fr; gap: 2px var(--sp-4); padding: 6px 0; align-items: start; }
-.cfg-field .lbl { color: var(--fg-muted); padding-top: 6px; font-size: var(--fs-md); }
-.cfg-field small, .cfg-field .err { grid-column: 2; color: var(--fg-faint); font-size: var(--fs-xs); }
-.cfg-field .err { color: var(--accent-red); }
-.cfg-field.bad input, .cfg-field.bad select, .cfg-field.bad textarea { border-color: var(--accent-red); }
-.cfg input[type=text], .cfg input[type=password], .cfg input[type=number], .cfg input[type=datetime-local], .cfg input:not([type]), .cfg select, .cfg textarea {
-  background: var(--bg-input); color: var(--fg); border: 1px solid var(--border); border-radius: var(--r-sm); min-height: var(--ctl-h);
-  padding: 0 8px; font: inherit; font-size: var(--fs-md); width: 100%; box-sizing: border-box; }
-.cfg textarea { padding: 6px 8px; }
-.cfg select[multiple] { min-height: 72px; padding: 2px; }
-.cfg .ref { display: flex; gap: 6px; }
-.cfg button { background: transparent; color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--r-sm); height: var(--ctl-h);
-  padding: 0 var(--sp-3); font: 500 var(--fs-md) var(--font-ui); cursor: pointer; white-space: nowrap; }
-.cfg button:hover { background: var(--bg-hover); }
-.cfg button.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
-.cfg button.primary:hover { background: var(--brand-hover); }
-.cfg button.danger { color: var(--accent-red); }
-.cfg button.danger:hover { border-color: var(--accent-red); background: var(--tint-red); }
-.cfg .actions { display: flex; gap: var(--sp-2); margin: var(--sp-3) 0; align-items: center; }
-.cfg label.inline { display: inline-flex; gap: 4px; margin-right: var(--sp-3); align-items: center; }
-.cfg fieldset.nested { border: 0; border-left: 2px solid var(--border); border-radius: 0; margin: 0; padding: 2px 0 2px var(--sp-3); }
-.cfg .badge { margin-left: 6px; color: var(--fg-dim); font-size: var(--fs-2xs); }
-.cfg-conflict { border-left: 3px solid var(--accent-yellow); background: var(--tint-yellow); padding: var(--sp-2) var(--sp-3); margin: 10px 0; }
-.cfg-conflict button { margin: 8px 8px 0 0; }
-.cfg-card { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; padding: var(--sp-2) 0; margin-bottom: var(--sp-2); }
-.cfg-card > header { display: flex; gap: var(--sp-2); align-items: center; }
-.cfg-card > header .dim { flex: 1; }
-.op-create { color: var(--accent); } .op-update { color: var(--accent-yellow); } .op-delete { color: var(--accent-red); }
-.cfg-dialog { background: var(--bg-elevated); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--r-lg);
-  box-shadow: var(--shadow-pop); width: min(760px, 92vw); max-height: 86vh; overflow: auto; padding: var(--sp-5); }
-.cfg-dialog::backdrop { background: rgba(0, 0, 0, .45); }
-.cfg-extra h3 { font: 600 14px var(--font-cond); color: var(--fg); margin: var(--sp-5) 0 6px; }
-.cfg pre { background: var(--bg-sunken); padding: var(--sp-2) var(--sp-3); border-radius: 0; overflow: auto; font-size: var(--fs-sm); }
-.cfg-qr { margin: var(--sp-3) 0; padding: var(--sp-3); background: #fff; display: inline-block; border-radius: var(--r-sm); }
-.cfg a.btn { display: inline-flex; align-items: center; height: var(--ctl-h); padding: 0 var(--sp-3); border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm); color: var(--fg); text-decoration: none; }
-.cfg-secret { padding: var(--sp-3); border: 1px dashed var(--border-strong); user-select: all; word-break: break-all; white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--fs-sm); }
-.cfg-form fieldset { border: 0; border-left: 2px solid var(--border); border-radius: 0; padding: 2px 0 2px var(--sp-3); margin: var(--sp-2) 0; display: grid; gap: 4px; }
-.cfg-form fieldset legend { font: 600 13px var(--font-cond); color: var(--fg-muted); padding: 0 0 2px; }
-.intel-out h3 { margin: var(--sp-3) 0 var(--sp-1); font: 600 15px var(--font-mono); }
-.intel-dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--sp-4); margin: 0 0 var(--sp-3); font-size: var(--fs-md); }
-.intel-dl dt { color: var(--fg-dim); }
-.intel-dl dd { margin: 0; }
-.cfg-field .derived { grid-column: 2; color: var(--fg-dim); }
-.inline-create { margin: var(--sp-2) 0 var(--sp-3) var(--sp-4); padding: var(--sp-2) 0 var(--sp-2) var(--sp-4); border-left: 2px solid var(--fg); }
-.inline-create h4 { margin: 0 0 var(--sp-2); font: 600 14px var(--font-cond); }
+/* The configuration pages (config.js): the model's objects, their forms,
+   tables and the views that come with them, drawn in the guide's
+   components (docs/design/components: Button, FormField, DataTable, Card,
+   Feedback). The markup is config.js's; the look is the guide's. It sits
+   in the markup layer: under the components, so a component class on an
+   element (.btn, .pill-x, .picker input) always wins. */
+@layer markup {
+  /* A change waiting for confirmation, and a conflict: warning banners. */
+  .cfg-pending, .cfg-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-3);
+    background: var(--warning-soft); border: 1px solid var(--warning-soft); border-radius: var(--radius-md); font: var(--type-table); }
+  .cfg-conflict button { margin: 0; }
 
-/* Devices of this node no object names yet: one line above the list. */
-.discovered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: 0 0 var(--sp-3); font-size: var(--fs-md); }
-.discovered .disc-dev { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.discovered button { height: 22px; padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+  /* A section's row of tabs, and the rule that hides its live view while
+     the model editor is shown in it. */
+  .cfg-bar { display: flex; flex-wrap: wrap; gap: var(--space-5); margin-bottom: var(--space-5); border-bottom: 1px solid var(--border); }
+  .cfg-bar button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--fg-muted);
+    padding: 0 0 var(--space-2); margin-bottom: -1px; font: var(--type-body); font-weight: 500; cursor: pointer;
+    transition: color var(--duration-out) var(--ease-ui); }
+  .cfg-bar button:hover { color: var(--fg); transition-duration: var(--duration-in); }
+  .cfg-bar button.active { color: var(--fg); border-bottom-color: var(--brand); font-weight: 600; }
+  .pane.cfg-on > :not(.cfg-bar):not(#cfg-shell) { display: none !important; }
+  .pane:not(.cfg-on) > #cfg-shell { display: none; }
+  .cfg-planned { color: var(--fg-muted); border-left: 2px solid var(--border-strong); padding-left: var(--space-3); margin: 0 0 var(--space-3); }
 
-/* An object's references: sentences grouped by kind, and their graph. */
-.refs-tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); }
-.refs-tools .rule-views { margin: 0; }
-.refs-filter { width: 12em; height: var(--ctl-h); }
-.refs-group h3 { margin: var(--sp-4) 0 var(--sp-1); font: 600 14px var(--font-cond); }
-.refs-list { list-style: none; margin: 0; padding: 0; }
-.refs-list li { padding: 3px 0; line-height: 1.7; }
-.refs-list .ref-how { margin-left: var(--sp-2); font-size: var(--fs-xs); color: var(--fg-dim); border: 1px solid var(--border); border-radius: 2px; padding: 0 4px; }
-.refs-list .ref-derived .ref-how { border-style: dashed; }
-.refs-list .ref-generated .ref-how { color: var(--accent-blue); }
-.ref-graph-wrap { overflow: auto; }
-.ref-graph .edge { fill: none; stroke: var(--border-strong); stroke-width: 1.2; }
-.ref-graph .edge-derived { stroke-dasharray: 4 3; }
-.ref-graph .edge-generated { stroke: var(--accent-blue); }
-.ref-graph .node { fill: var(--bg); stroke: var(--border-strong); }
-.ref-graph .node-self { fill: var(--fg); }
-.ref-graph .node-self + text { fill: var(--bg); font-weight: 600; }
-.ref-graph text { fill: var(--fg); font: 12px var(--font-ui); }
+  /* The page head: its title, then the page's actions. */
+  #cfg-main { max-width: 1600px; }
+  #cfg-main > header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); min-height: var(--control-h); }
+  #cfg-main h2 { margin: 0; font: var(--type-section-title); flex: 1; }
+  #cfg-main > p { margin: 0 0 var(--space-3); max-width: 80ch; }
 
-/* A credential's tests: one line per object that uses it. */
-.cred-tests { list-style: none; margin: var(--sp-1) 0 0; padding: 0; display: grid; gap: 2px; }
-.cred-tests li { display: flex; gap: var(--sp-1); align-items: baseline; font-size: var(--fs-md); }
-.cred-tests li.ok::before, .cred-tests li.err::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; align-self: center; }
-.cred-tests li.ok::before { background: var(--accent); }
-.cred-tests li.err::before { background: var(--accent-red); }
-.cred-tests li.err span { color: var(--accent-red); }
-/* The key a catalogue source asks for, under its row. */
-.key-row > td { padding: var(--sp-1) var(--sp-2) var(--sp-2); background: var(--bg-sunken); }
-.key-row .key-new { display: grid; gap: var(--sp-1); }
+  /* Tables (DataTable look): header on bg-subtle, rows row-h tall. */
+  .cfg-table { width: 100%; border-collapse: separate; border-spacing: 0; font: var(--type-table); background: var(--bg-surface);
+    border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .cfg-table thead th { text-align: left; font: var(--type-label); color: var(--fg-muted); background: var(--bg-subtle); height: 36px; padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--border); }
+  /* A row's own label (a property list, the zone matrix's rows). */
+  .cfg-table tbody th { text-align: left; font: var(--type-label); color: var(--fg-muted); padding: var(--space-1) var(--space-3); border-bottom: 1px solid var(--border);
+    vertical-align: middle; white-space: nowrap; }
+  .cfg-table tbody tr:last-child th { border-bottom: 0; }
+  /* The property list (PropertyList): label and value, no frame, no hover. */
+  .cfg-table.kv { border: 0; border-radius: 0; background: none; }
+  .cfg-table.kv tbody th { width: 30%; padding-left: 0; }
+  .cfg-table.kv tbody tr:hover { background: none; cursor: default; }
+  .cfg-table td { height: var(--row-h); padding: var(--space-1) var(--space-3); border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .cfg-table tbody tr:last-child td { border-bottom: 0; }
+  .cfg-table tbody tr { transition: background var(--duration-out) var(--ease-ui); }
+  .cfg-table tbody tr:hover { background: var(--bg-hover); cursor: pointer; transition-duration: var(--duration-in); }
+  .cfg-table.inner, .chart-table .cfg-table { border: 0; border-radius: 0; }
+  .cfg-table.inner tbody tr:hover { background: none; cursor: default; }
+  .cfg-table td button { height: var(--control-h-sm); padding: 0 var(--space-2); font: var(--type-caption); font-weight: 500; }
+  .cfg-table td button + button { margin-left: var(--space-1); }
+  .dim { color: var(--fg-muted); }
+  .err { color: var(--danger); }
+  #cfg-main > p.err { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--danger-soft); color: var(--fg);
+    border-radius: var(--radius-md); }
+
+  /* Forms (FormField): groups as sections, the label above its control. */
+  .cfg-form { max-width: 760px; }
+  .cfg-group { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: var(--space-3) 0; margin: 0; background: none; }
+  .cfg-group summary { cursor: pointer; color: var(--fg); font: var(--type-body); font-weight: 600; padding: 2px 0; }
+  .cfg-field { display: grid; grid-template-columns: 200px 1fr; gap: 6px var(--space-4); padding: var(--space-2) 0; align-items: start; }
+  .cfg-field .lbl { color: var(--fg); padding-top: 6px; font: var(--type-label); }
+  .cfg-field small, .cfg-field .err { grid-column: 2; color: var(--fg-subtle); font: var(--type-caption); }
+  .cfg-field .err { color: var(--danger); }
+  .cfg-field .derived { grid-column: 2; color: var(--fg-muted); }
+  .cfg-field.bad input, .cfg-field.bad select, .cfg-field.bad textarea { border-color: var(--danger); }
+
+  /* Controls (the guide's .input and .btn). */
+  /* Only controls without a component class: the DataTable's, the
+     picker's and the sheet's own controls keep theirs. */
+  .cfg :is(input[type=text], input[type=password], input[type=number], input[type=datetime-local], input[type=email], input[type=search], input:not([type]), select, textarea):is(:not([class]), .refs-filter, .rule-filter, .rule-tag-input) {
+    height: var(--control-h); padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface);
+    color: var(--fg); font: var(--type-table); width: 100%; box-sizing: border-box; transition: border-color var(--duration-out) var(--ease-ui); }
+  .cfg :is(input, select, textarea):is(:not([class]), .refs-filter, .rule-filter, .rule-tag-input):hover { border-color: var(--fg-subtle); }
+  .cfg :is(input, select, textarea):is(:not([class]), .refs-filter, .rule-filter, .rule-tag-input):focus-visible { border-color: var(--brand); outline: 3px solid var(--brand-soft); outline-offset: 0; }
+  .cfg textarea:not([class]) { height: auto; min-height: 72px; padding: 6px 10px; }
+  .cfg select[multiple]:not([class]) { height: auto; min-height: 72px; padding: 2px; }
+  .cfg .ref { display: flex; gap: 6px; }
+  .cfg button:is(:not([class]), .primary, .danger) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-h); padding: 0 var(--space-3);
+    background: var(--bg-surface); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    font: var(--type-label); cursor: pointer; white-space: nowrap; transition: background var(--duration-out) var(--ease-ui); }
+  .cfg button:is(:not([class]), .primary, .danger):hover { background: var(--bg-hover); transition-duration: var(--duration-in); }
+  .cfg button:is(:not([class]), .primary, .danger):active { transform: translateY(1px); }
+  .cfg button:is(:not([class]), .primary, .danger)[disabled] { opacity: .5; cursor: not-allowed; }
+  .cfg button.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .cfg button.primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+  .cfg button.danger { color: var(--danger); }
+  .cfg button.danger:hover { border-color: var(--danger); background: var(--danger-soft); }
+  .cfg a.btn { display: inline-flex; align-items: center; height: var(--control-h); padding: 0 var(--space-3); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md); color: var(--fg); text-decoration: none; font: var(--type-label); }
+  .cfg .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; align-items: center; }
+  .cfg .actions > input { flex: 0 1 360px; }
+  /* A new change set at the end of "Add to change set" (Menu). */
+  .cs-new { display: flex; gap: var(--space-2); padding: 6px var(--space-2); border-top: 1px solid var(--border); margin-top: var(--space-1); }
+  .cs-new input { height: var(--control-h-sm); padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg); font: var(--type-table); }
+  .cs-new button { height: var(--control-h-sm); padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg); font: var(--type-caption); font-weight: 500; cursor: pointer; }
+  .cfg label.inline { display: inline-flex; gap: var(--space-1); margin-right: var(--space-3); align-items: center; font: var(--type-table); }
+  .cfg fieldset.nested { border: 0; border-left: 2px solid var(--border); border-radius: 0; margin: 0; padding: 2px 0 2px var(--space-3); }
+  .cfg .badge { margin-left: 6px; }
+  .cfg-form fieldset { border: 0; border-left: 2px solid var(--border); border-radius: 0; padding: 2px 0 2px var(--space-3); margin: var(--space-2) 0; display: grid; gap: var(--space-1); }
+  .cfg-form fieldset legend { font: var(--type-label); color: var(--fg-muted); padding: 0 0 2px; }
+
+  /* Sections of a view (Card): a padded card with its head. */
+  .cfg-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+    padding: var(--space-3) var(--space-4) var(--space-4); margin: 0 0 var(--space-4); }
+  .cfg-card > h3:first-child { margin: 0 0 var(--space-2); font: var(--type-section-title); }
+  .cfg-card > header { display: flex; gap: var(--space-2); align-items: center; min-height: 32px; margin: 0 0 var(--space-2); }
+  .cfg-card > header h3 { margin: 0; font: var(--type-section-title); }
+  .cfg-card > header .dim { flex: 1; }
+  .cfg-card > p { margin: 0 0 var(--space-3); max-width: 80ch; }
+  .cfg-card > p.dim { font: var(--type-caption); color: var(--fg-subtle); }
+  .op-create { color: var(--success); } .op-update { color: var(--warning); } .op-delete { color: var(--danger); }
+  .cfg-dialog { background: var(--bg-surface); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md); width: min(760px, 92vw); max-height: 86vh; overflow: auto; padding: var(--space-5); }
+  .cfg-dialog::backdrop { background: var(--scrim); }
+  .cfg-extra h3 { font: var(--type-body); font-weight: 600; color: var(--fg); margin: var(--space-5) 0 6px; }
+  .cfg pre { background: var(--bg-sunken); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); overflow: auto; font: var(--type-data); }
+  /* A QR code needs its light ground in either theme to scan. */
+  .cfg-qr { margin: var(--space-3) 0; padding: var(--space-3); background: var(--qr-ground); display: inline-block; border-radius: var(--radius-md); }
+  .cfg-secret { padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); user-select: all; word-break: break-all;
+    white-space: pre-wrap; font: var(--type-data); }
+  .intel-out h3 { margin: var(--space-3) 0 var(--space-1); font: var(--type-data); font-weight: 600; }
+  .intel-dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-4); margin: 0 0 var(--space-3); font: var(--type-table); }
+  .intel-dl dt { color: var(--fg-muted); }
+  .intel-dl dd { margin: 0; }
+  .inline-create { margin: var(--space-2) 0 var(--space-3) var(--space-4); padding: var(--space-2) 0 var(--space-2) var(--space-4); border-left: 2px solid var(--brand); }
+  .inline-create h4 { margin: 0 0 var(--space-2); font: var(--type-body); font-weight: 600; }
+
+  /* Devices of this node no object names yet: one line above the list. */
+  .discovered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); font: var(--type-table); }
+  .discovered .disc-dev { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .discovered button { height: var(--control-h-sm); padding: 0 var(--space-2); font: var(--type-caption); font-weight: 500; }
+
+  /* An object's references: sentences grouped by kind, and their graph. */
+  .refs-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
+  .refs-tools .rule-views { margin: 0; }
+  .refs-filter { width: 12em; height: var(--control-h); }
+  .refs-group h3 { margin: var(--space-4) 0 var(--space-1); font: var(--type-body); font-weight: 600; }
+  .refs-list { list-style: none; margin: 0; padding: 0; }
+  .refs-list li { padding: 3px 0; line-height: 1.7; }
+  .refs-list .ref-how { margin-left: var(--space-2); font: var(--type-caption); color: var(--fg-muted); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 var(--space-1); }
+  .refs-list .ref-derived .ref-how { border-style: dashed; }
+  .refs-list .ref-generated .ref-how { color: var(--brand); }
+  .ref-graph-wrap { overflow: auto; }
+  .ref-graph .edge { fill: none; stroke: var(--border-strong); stroke-width: 1.2; }
+  .ref-graph .edge-derived { stroke-dasharray: 4 3; }
+  .ref-graph .edge-generated { stroke: var(--brand); }
+  .ref-graph .node { fill: var(--bg-surface); stroke: var(--border-strong); }
+  .ref-graph .node-self { fill: var(--fg); }
+  .ref-graph .node-self + text { fill: var(--bg-surface); font-weight: 600; }
+  .ref-graph text { fill: var(--fg); font: var(--type-caption); }
+
+  /* A credential's tests: one line per object that uses it. */
+  .cred-tests { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: 2px; }
+  .cred-tests li { display: flex; gap: var(--space-1); align-items: baseline; font: var(--type-table); }
+  .cred-tests li.ok::before, .cred-tests li.err::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: var(--radius-pill); align-self: center; }
+  .cred-tests li.ok::before { background: var(--success); }
+  .cred-tests li.err::before { background: var(--danger); }
+  .cred-tests li.err span { color: var(--danger); }
+  /* The key a catalogue source asks for, under its row. */
+  .key-row > td { padding: var(--space-1) var(--space-3) var(--space-2); background: var(--bg-sunken); }
+  .key-row .key-new { display: grid; gap: var(--space-1); }
+
+  @media (max-width: 700px) {
+    .cfg-field { grid-template-columns: minmax(0, 1fr); }
+    .cfg-field small, .cfg-field .err, .cfg-field .derived { grid-column: 1; }
+  }
+}

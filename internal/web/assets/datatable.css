@@ -1,0 +1,266 @@
+/* DataTable (docs/design/components/DataTable): the console's one table
+   engine (table.js), its parts in the guide's look. The toolbar (filter
+   with chips, quick filters, count, live state, columns, export, the
+   primary action), the table, its row menus and column chooser; the
+   table look itself follows below. */
+/* The firewall rule table's parts: modes, groups and sections, generated rows, the zone matrix, the open rule, a new rule's place, selection and bulk edit. (moved from the old shell sheet; the rules after this block
+   are the component's own and win where both speak). */
+@layer components {
+/* ---- the rule table ----
+   Grouped by zone pair; each group's name is a rule like a section's.
+   The action is a word in its colour, not a badge: accept is quiet ink,
+   what stops traffic is red. */
+.rule-mode { display: block; margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--fg-muted); font-size: var(--font-size-table); }
+#cfg-main header .rule-views { margin-left: auto; }
+.rule-mode strong { color: var(--fg); font-weight: 600; }
+.rule-mode .warn { color: var(--warning); }
+.rule-table .rule-group th {
+  padding: var(--space-5) 0 6px; color: var(--fg); font: var(--type-body); font-weight: 600;
+  border-bottom: 1px solid var(--border-strong); background: var(--bg-surface); position: static;
+}
+.rule-table .rule-group th .muted { font: 400 var(--font-size-caption) var(--font-sans); margin-left: var(--space-2); }
+.rule-table .rule-section th {
+  padding: var(--space-6) 0 var(--space-2); font: var(--type-section-title); color: var(--fg); text-align: left;
+  border-bottom: 2px solid var(--fg); background: var(--bg-surface); position: static;
+}
+.rule-table .rule-section th .muted { font: 400 var(--font-size-caption) var(--font-sans); margin-left: var(--space-2); }
+/* Rows other objects and the defaults put into the table: read-only,
+   quieter than the operator's rules, in their real place. */
+.rule-table .rule-gen td { color: var(--fg-muted); font-size: var(--font-size-table); padding-top: 3px; padding-bottom: 3px; }
+.rule-table .rule-gen td a { color: var(--fg); }
+.rule-table .rule-gen .rule-match { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-data); }
+.rule-table .rule-end td { border-bottom: 1px solid var(--border-strong); }
+.rule-table .rule-group.hit th { color: var(--warning); }
+.rule-table .owner-default { font: 500 var(--font-size-caption) var(--font-sans); color: var(--fg-muted); letter-spacing: .02em; }
+/* The zone matrix: each cell says how much new traffic passes. */
+.mx-wrap { overflow-x: auto; }
+.mx-table th { text-align: left; white-space: nowrap; }
+.mx-table td.mx { padding: 0; }
+.mx-table td.mx button { display: block; width: 100%; padding: 6px var(--space-3); border: 0; background: none; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+.mx-table td.mx button:hover { background: var(--bg-hover); }
+.mx-table td.mx-all { box-shadow: inset var(--marker-w) 0 0 var(--success); }
+.mx-table td.mx-some { box-shadow: inset var(--marker-w) 0 0 var(--warning); }
+.mx-table td.mx-none { box-shadow: inset var(--marker-w) 0 0 var(--danger); }
+.mx-table td.mx-none strong { color: var(--danger); }
+.rule-table .rule-row.off td { color: var(--fg-subtle); }
+.rule-table .rule-row.hit td { background: var(--warning-soft); }
+.rule-table .rule-row.hit td:first-child { box-shadow: inset var(--marker-w) 0 0 var(--warning); }
+.rule-table .rule-row.dragging { opacity: .4; }
+.rule-table .rule-row.drop-target td { box-shadow: inset 0 var(--marker-w) 0 var(--fg); }
+.rule-table .grip { cursor: grab; color: var(--fg-subtle); width: 1.5em; }
+.rule-table .num { text-align: right; }
+.rule-table .rule-spark { color: var(--brand); letter-spacing: -1px; background: none; font-family: var(--font-mono); }
+.rule-table td { vertical-align: top; }
+.rule-table td .pill { margin: 0 var(--space-2) 2px 0; }
+.act { display: inline-flex; align-items: center; gap: 6px; font: 600 var(--font-size-table) var(--font-sans); color: var(--fg); }
+.act::before { content: ""; width: 7px; height: 7px; background: var(--fg-muted); }
+.act-accept::before { background: var(--success); }
+.act-drop, .act-reject { color: var(--danger); }
+.act-drop::before, .act-reject::before { background: var(--danger); }
+.flag { display: inline-block; margin: 0 var(--space-2) 2px 0; font-size: var(--font-size-caption); color: var(--fg-muted); }
+.flag.warn { color: var(--warning); }
+/* "Which rule?" is a query line under the section's rule, not a box. */
+.lookup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 var(--space-5); padding: 0 0 var(--space-4);
+  border-bottom: 1px dashed var(--border); }
+.lookup > strong, .lookup > b, .lookup > label:first-child { font: var(--type-body); font-weight: 600; margin-right: var(--space-2); }
+#cfg-main .lookup input, #cfg-main .lookup select { display: inline-block; width: auto; flex: 0 1 auto; height: var(--control-h); margin: 0; }
+#cfg-main .lookup input { width: 13em; font-family: var(--font-mono); font-size: var(--font-size-data); }
+#cfg-main .lookup input[aria-label="Destination port"] { width: 6em; }
+.lookup-out { flex-basis: 100%; }
+.lookup-out p { margin: var(--space-1) 0; }
+
+.topo-graph { height: min(70vh, 720px); background: var(--bg-surface); }
+.infra-graph { height: min(60vh, 560px); background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.infra-toggle { display: inline-flex; gap: 4px; align-items: center; font-size: var(--font-size-table); }
+.infra-tools { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
+.infra-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 8px; font-size: var(--font-size-caption); }
+.infra-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.infra-legend-item img { width: 18px; height: 18px; }
+
+/* ---- the rule table: open rule, a new rule's place ---- */
+.rule-table .rule-row.open td { background: var(--bg-hover); }
+.rule-table .rule-row.open td:first-child { box-shadow: inset var(--marker-w) 0 0 var(--fg); }
+.rule-table .rule-draft td { padding: 6px var(--space-3); border: 1px dashed var(--fg-muted); background: var(--brand-soft); font: 600 var(--font-size-table) var(--font-sans); }
+.rule-add, .cfg .rule-add { height: 22px; margin-left: var(--space-2); padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: transparent; color: var(--fg-muted); font: 500 var(--font-size-caption) var(--font-sans); cursor: pointer; vertical-align: 1px; }
+.rule-add:hover, .rule-add:focus-visible { color: var(--fg); border-color: var(--fg-muted); }
+.rule-table .rule-row .rule-add { color: var(--fg-subtle); border-color: var(--border); }
+.rule-preview { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); background: var(--bg-sunken); border-left: 3px solid var(--fg-muted); font-size: var(--font-size-table); }
+.rule-preview p { margin: 2px 0; }
+.rule-preview .warn { color: var(--warning); }
+
+/* Selection, filter and bulk edit of the rule table. */
+.rule-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); }
+.rule-filter { width: 22em; height: var(--control-h); }
+.rule-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 4px var(--space-3); border: 1px solid var(--border-strong); background: var(--bg-surface); }
+.rule-bulk[hidden] { display: none; }
+.rule-bulk .rule-tag-input { width: 8em; height: var(--control-h); }
+.rule-table .grip input { margin: 0 4px 0 0; vertical-align: middle; }
+.rule-tag { display: inline-block; margin-left: var(--space-2); padding: 0 5px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--font-size-caption); color: var(--fg-muted); }
+.diff-one h3 { margin: var(--space-3) 0 var(--space-1); font: var(--type-body); font-weight: 600; }
+.diff-old { color: var(--danger); text-decoration: line-through; }
+.diff-new { color: var(--success); }
+
+}
+
+@layer components {
+  .dt { display: flex; flex-direction: column; min-width: 0; }
+  .dt-tools, .dt-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: 0 0 var(--space-3); }
+  .dt-bulk { min-height: calc(var(--control-h) + var(--space-3)); }
+  .dt-spacer { flex: 1; }
+  /* The filter is an input that holds its terms as chips (FormField). */
+  .dt-filter { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); flex: 0 1 460px; min-width: 220px; min-height: var(--control-h); padding: 2px var(--space-1);
+    background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md); cursor: text;
+    transition: border-color var(--duration-out) var(--ease-ui); }
+  .dt-filter:hover { border-color: var(--fg-subtle); }
+  .dt-filter:focus-within { border-color: var(--brand); outline: 3px solid var(--brand-soft); outline-offset: 0; }
+  .dt-filter .dt-input, #cfg-main .dt-filter .dt-input { flex: 1; min-width: 140px; width: auto; height: auto; min-height: 22px; padding: 0 var(--space-1);
+    border: 0; outline: none; box-shadow: none; background: none; color: var(--fg); font: var(--type-table); }
+  .dt-chips { display: contents; }
+  .dt-chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 6px; font: var(--type-data); color: var(--fg);
+    background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); white-space: nowrap; }
+  .dt-chip.neg { text-decoration: line-through; text-decoration-color: var(--fg-subtle); }
+  .dt-chip.bad { border-color: var(--danger); color: var(--danger); }
+  .dt-chip button { width: 24px; height: 22px; padding: 0; border: 0; background: none; color: var(--fg-muted); cursor: pointer; font-size: var(--font-size-body); line-height: 1; }
+  .dt-chip button:hover { color: var(--danger); }
+  /* Toolbar buttons are the guide's Button: secondary, and one primary. */
+  .dt-tool, .dt-primary, .cfg .dt-tool, .cfg .dt-primary { display: inline-flex; align-items: center; gap: 6px; height: var(--control-h); padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg); font: var(--type-label);
+    cursor: pointer; white-space: nowrap; transition: background var(--duration-out) var(--ease-ui); }
+  .dt-tool:hover { background: var(--bg-hover); transition-duration: var(--duration-in); }
+  .dt-tool[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+  .dt-tool.danger { color: var(--danger); }
+  .dt-primary, .cfg .dt-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .dt-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+  .dt-count, .dt-live { color: var(--fg-subtle); font: var(--type-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* New rows arrived while the table was held: one quiet warning button. */
+  .dt-new, .cfg .dt-new { height: var(--control-h-sm); padding: 0 var(--space-2); border: 1px solid var(--warning); border-radius: var(--radius-md);
+    background: var(--warning-soft); color: var(--fg); font: var(--type-caption); font-weight: 500; cursor: pointer; }
+
+  .dt-scroll { overflow: auto; border-top: 1px solid var(--border); }
+  .dt-table { width: 100%; }
+  .dt-table thead th { position: sticky; top: 0; z-index: 2; text-align: left; }
+  .dt-sort, .cfg .dt-sort { display: block; width: 100%; border: 0; border-radius: 0; background: none; text-align: inherit; cursor: pointer; white-space: nowrap; }
+  .dt-sort:hover, th.sorted .dt-sort { color: var(--fg); }
+  .dt-arrow { font: var(--type-caption); }
+  .dt-table td { max-width: 36ch; overflow: hidden; text-overflow: ellipsis; }
+  .dt-table td[data-col] { cursor: default; }
+  .dt-check, .dt-table .dt-check { width: 28px; }
+  .dt-check input { margin: 0; vertical-align: middle; accent-color: var(--brand); }
+  .dt-act { width: 40px; text-align: right; }
+  .dt-link { text-decoration: none; }
+  .dt-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .dt-link:focus-visible { outline: none; text-decoration: underline; }
+  .dt-table tbody tr:focus { outline: none; }
+  .dt-kebab, .cfg .dt-kebab { display: inline-flex; align-items: center; justify-content: center; width: var(--control-h-sm); height: var(--control-h-sm); padding: 0;
+    border: 1px solid transparent; border-radius: var(--radius-md); background: none; color: var(--fg-muted); cursor: pointer; }
+  .dt-kebab:hover, .dt-kebab:focus-visible { border-color: var(--border); background: var(--bg-hover); color: var(--fg); }
+  /* Copy shows with the cell: on hover and keyboard focus, never only on hover. */
+  .dt-copyable { position: relative; }
+  .dt-copy, .cfg .dt-copy { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); visibility: hidden; height: 24px; padding: 0 var(--space-2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--fg); font: var(--type-caption); font-weight: 500; cursor: pointer; }
+  .dt-copyable:hover .dt-copy, tr:focus-within .dt-copy { visibility: visible; }
+  .dt-gone td { color: var(--fg-subtle); text-decoration: line-through; text-decoration-color: var(--border-strong); }
+  .dt-table tr.bad td:first-child { box-shadow: inset var(--marker-w) 0 0 var(--danger); }
+  /* Wide live tables get zebra rows to keep the eye on its line. */
+  .dt-livetable .dt-table tbody tr:nth-child(even of :not(.dt-spacer)) td { background: var(--bg-subtle); }
+  .dt-spacer td { padding: 0; border: 0; height: auto; }
+  .dt-staterow td { padding: var(--space-5) var(--space-3); color: var(--fg-muted); white-space: normal; max-width: none; height: auto; }
+  .dt-staterow:hover td { background: none !important; }
+  .dt-staterow button { margin-left: var(--space-2); }
+  .dt-skeleton { display: block; height: 10px; margin: 10px 0; background: var(--bg-sunken); border-radius: var(--radius-sm); max-width: 640px; }
+  .dt-skeleton:nth-child(2n) { max-width: 420px; }
+  .dt-table .trend { display: inline-block; width: 160px; height: 24px; color: var(--brand); vertical-align: middle; }
+  .dt-table .trend svg { width: 100%; height: 100%; display: block; }
+  /* An empty table is its sentence and its action, nothing more. */
+  .dt-empty > .dt-tools, .dt-empty > .dt-bulk, .dt-empty thead { display: none; }
+  .dt-empty .dt-scroll { border-top: 0; }
+  .dt-empty .dt-staterow td { padding: var(--space-1) 0 var(--space-2); font: var(--type-table); }
+
+  /* Row menu and column chooser (Menu). */
+  .dt-menu { position: fixed; z-index: 140; min-width: 180px; max-width: 360px; max-height: 60vh; overflow-y: auto; padding: var(--space-1);
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+  .dt-menu > button { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); width: 100%; padding: 6px var(--space-3);
+    border: 0; border-radius: var(--radius-sm); background: none; color: var(--fg); font: var(--type-table); text-align: left; cursor: pointer; }
+  .dt-menu > button:hover, .dt-menu > button:focus-visible { background: var(--bg-hover); outline: none; }
+  .dt-menu > button[disabled] { color: var(--fg-subtle); cursor: default; }
+  .dt-menu > button.danger { color: var(--danger); }
+  .dt-hint { color: var(--fg-subtle); font: var(--type-caption); white-space: nowrap; }
+  .dt-cols { padding: var(--space-1) var(--space-2) 6px; border-bottom: 1px solid var(--border); margin-bottom: var(--space-1); }
+  .dt-colrow { display: grid; grid-template-columns: 18px 1fr 24px 24px; align-items: center; gap: var(--space-1); min-height: 28px; }
+  .dt-colrow label { font: var(--type-table); }
+  .dt-colrow button { height: 22px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--fg); cursor: pointer; }
+  .dt-colrow button[disabled] { opacity: .35; cursor: default; }
+  .dt-offscreen { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+}
+
+/* The DataTable's table: the guide's table look on
+   the console's table engine (table.js, the dt-* markup). Header on
+   bg-subtle and sticky, rows row-h tall (row-h-compact with the density
+   switch), hover and selection grounds, tabular numbers, the open row
+   marked while its SideSheet shows. */
+@layer components {
+  .dt-table { border-collapse: separate; border-spacing: 0; font: var(--type-table); }
+  .dt-table thead th { background: var(--bg-subtle); border-bottom: 1px solid var(--border); height: 36px; padding: 0 var(--space-3); }
+  .dt-table thead th.dt-check { padding-right: var(--space-2); }
+  .dt-sort, .cfg .dt-sort { padding: 0; height: 36px; font: var(--type-label); color: var(--fg-muted); }
+  .dt-table tbody td { height: var(--row-h); padding: var(--space-1) var(--space-3); border-bottom: 1px solid var(--border); vertical-align: middle;
+    transition: background var(--duration-out) var(--ease-ui); }
+  .dt-table tbody tr:hover td { background: var(--bg-hover); transition-duration: var(--duration-in); }
+  .dt-table tbody tr.dt-selected td { background: var(--bg-selected); }
+  .dt-table tbody tr.dt-open td { background: var(--bg-selected); }
+  /* The open or focused row: a 3 px brand marker at its left edge. */
+  .dt-table tbody tr.dt-open td:first-child, .dt-table tbody tr:focus-within td:first-child, .dt-table tbody tr:focus td:first-child {
+    box-shadow: none; background-image: linear-gradient(var(--brand), var(--brand)); background-size: 3px 100%; background-repeat: no-repeat; }
+  .dt-table td.num, .dt-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .dt-table td.mono { font: var(--type-data); }
+  .dt-link { color: var(--fg); font-weight: 500; }
+  .dt-link:hover { color: var(--brand); }
+  .dt-changed { animation: dt-changed var(--duration-change) var(--ease-ui); }
+  @keyframes dt-changed { from { background: var(--brand-soft); } }
+  @media (prefers-reduced-motion: reduce) { .dt-changed { animation: none; } }
+}
+
+/* The firewall rule table (DataTable, "Firewall rules add"): sections per
+   direction and zone pair, Default rows on bg-subtle with their badge,
+   disabled rows dimmed, the view switch as a segmented control. */
+@layer components {
+  .rule-table { border-collapse: separate; border-spacing: 0; font: var(--type-table); width: 100%; }
+  .rule-table thead th { background: var(--bg-subtle); height: 36px; padding: 0 var(--space-3); font: var(--type-label); color: var(--fg-muted);
+    text-align: left; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; }
+  .rule-table td { height: var(--row-h); padding: var(--space-1) var(--space-3); border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .rule-table .rule-section th { background: var(--bg-page); padding: var(--space-4) var(--space-3) var(--space-2); font: var(--type-section-title);
+    color: var(--fg); text-align: left; border-bottom: 1px solid var(--border); }
+  .rule-table .rule-group th { background: var(--bg-page); height: 32px; padding: 0 var(--space-3); font: var(--type-caption); font-weight: 600;
+    color: var(--fg-muted); text-align: left; border-bottom: 1px solid var(--border); }
+  .rule-table .rule-group th .muted, .rule-table .rule-section th .muted { font: var(--type-caption); color: var(--fg-subtle); margin-left: var(--space-2); }
+  .rule-table .rule-add { margin-left: var(--space-3); height: var(--control-h-sm); padding: 0 var(--space-2); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg); font: var(--type-caption); font-weight: 500; cursor: pointer; }
+  .rule-table .rule-add:hover { background: var(--bg-hover); }
+  .rule-table .rule-row { transition: background var(--duration-out) var(--ease-ui); }
+  .rule-table .rule-row:hover td { background: var(--bg-hover); }
+  .rule-table .rule-row.open td { background: var(--bg-selected); }
+  .rule-table .rule-row.off td { color: var(--fg-subtle); }
+  .rule-table .rule-row.off .pill { opacity: .6; }
+  .rule-table .rule-default td, .rule-table .rule-gen td { background: var(--bg-subtle); color: var(--fg-muted); }
+  .rule-table .owner-default { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-sm);
+    background: var(--bg-sunken); color: var(--fg-muted); font: var(--type-caption); font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .rule-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rule-table .verdict svg.i { width: 16px; height: 16px; }
+  .rule-ends { margin-left: var(--space-2); }
+  .rule-mode { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 0 var(--space-3); }
+  .rule-mode a.badge { text-decoration: none; }
+  .rule-mode .banner .mono { overflow-wrap: anywhere; }
+  /* Segmented controls: the rule views, the time range of charts. */
+  .rule-views, .range-pick { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
+  .rule-views button, .range-pick button { height: var(--control-h); padding: 0 var(--space-3); border: 0; border-right: 1px solid var(--border-strong); background: var(--bg-surface);
+    color: var(--fg); font: var(--type-label); cursor: pointer; }
+  .rule-views button:last-child, .range-pick button:last-child { border-right: 0; }
+  .rule-views button.active, .rule-views button[aria-pressed="true"], .range-pick button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand); }
+}
+@layer components {
+  .dt-foot { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-1); font: var(--type-caption); color: var(--fg-subtle); }
+  .dt-foot:not(:has(:not(:empty):not(.dt-spacer))) { display: none; }
+  .dt-foot .dt-tool { height: var(--control-h-sm); }
+  .dt-empty .dt-foot { display: none; }
+}

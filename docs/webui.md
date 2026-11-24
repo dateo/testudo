@@ -7,6 +7,14 @@ within 60 seconds or the rollback. It runs offline, without a build step,
 under a strict Content-Security-Policy. Libraries and structure:
 [ADR 0005](adr/0005-console-libraries.md).
 
+**The design is specified in [docs/design/](design/README.md)**, the
+Testudo Console Design System: tokens, components, vocabulary, the laws
+of UX, the Taste rules and the Review gate every change passes. Where this
+page and the guide disagree, the guide wins. How the console follows it,
+and what is still open: [docs/design/adr-rollout.md](design/adr-rollout.md)
+and [docs/design/audit.md](design/audit.md). The component gallery is at
+`/console/_gallery` for administrators.
+
 ## Principles
 
 * **Visibility first.** The network quality grade, live flows, the Sankey
@@ -82,7 +90,7 @@ the kernel's raw view is under System → Diagnostics.
 | Users & authentication | Users & groups | `user`, `group` |
 | | Authentication sources | `oidc_provider`, `saml_provider`, `ldap_directory`, `radius_server`, `tacacs_server` |
 | | Accounting | `radius_accounting` |
-| | Administrators | `role`, `api_token` |
+| | Administrators | `role`, `api_token`, `wall_display` (Wall displays: Pair a display with the code the screen shows; delete or disable one to sign its screen out) |
 | System | Health | Overview (the subsystems as a status grid, the log store's size per category), subsystems |
 | | Changes | change sets, change history, audit log |
 | | Cluster & HA | `site`, `cluster_node`, `ha_pair`, `fence_device`, `rollout_policy` |
@@ -273,10 +281,11 @@ state of its own):
 | `traffic.history` | running | Nothing recorded in the last {range} | Lines appear as samples come in; pick a longer range to look further back. |  |
 | `objects.usedBy` | running | Nothing uses this {kind} | Rules, groups and settings that refer to it are listed here. |  |
 | `objects.uses` | running | This {kind} uses nothing else | Objects it refers to are listed here. |  |
-| `traffic.unlisted` | off | The sessions are counted, not listed | Listing the connection table needs CAP_NET_ADMIN; the count is read without it. |  |
 | `traffic.cluster` | off | No connection seen at more than one member | Flow capture has to run on the members; start it under Flows on each. |  |
-| `quality.probes` | running | Waiting for the first probe | Results come in every few seconds. |  |
-| `quality.dns` | running | Waiting for the first query | DNS timings come in every few seconds. |  |
+| `cluster.alone` | off | This node runs alone | To make it part of a cluster, start it with --cluster-raft and --cluster-api, on addresses of the site mesh, never on a WAN interface. |  |
+| `anomalies.none` | running | No open anomalies | Every watched figure is compared with its usual range for the weekday and hour; what leaves it for long enough shows here. |  |
+| `anomalies.state` | running | No {state} anomalies | Anomalies move here when someone marks them so. |  |
+| `changes.sets` | first | No change sets | Name one above, then add changes to it from any form; they are applied together when you apply the set. |  |
 | `inventory.devices` | first | No devices yet | Scan a network with the form above to find the devices on it. |  |
 | `inventory.nmap` | off | nmap is not installed on this node | Install it (apt install nmap), then scan; devices seen in traffic are listed without it. |  |
 | `inventory.scans` | first | No scans yet | Scan a network with the form above; each scan is kept 30 days and compared with the one before. |  |
@@ -288,14 +297,12 @@ state of its own):
 | `logs.stored` | running | No stored records in this range | Records are kept as they come: traffic from rules that log, alerts, system lines and changes. |  |
 | `firewall.log` | off | Nothing logged yet | Switch logging on for a rule, or for the policy's drops. |  |
 | `firewall.rules` | first | No rules on this node | Filter rules are made under Policy. | Open filter rules |
-| `firewall.tables` | running | No nftables tables loaded | Tables appear once rules are loaded into the kernel. |  |
-| `firewall.kernel` | running | No kernel rules visible | The kernel shows no rules, or this process may not read them. |  |
+| `firewall.tables` | running | No engine rule set | The engine rule set appears once the firewall is applied. |  |
+| `firewall.kernel` | running | No engine rules visible | The engine shows no rules, or this process may not read them. |  |
 | `firewall.nat` | first | No NAT rules on this node | Publish a server to the internet with a port forward. | Open NAT rules |
 | `firewall.first` | first | No rules yet | Create rule makes the first one; it lands at the top. |  |
 | `firewall.similar` | running | No similar rule | No rule of this direction differs from it in only one part. |  |
-| `firewall.dropped` | running | Nothing dropped | Sources the policy drops are counted here once logging is on. |  |
-| `firewall.hits` | running | No rule has matched yet | Rules are counted as traffic passes them. |  |
-| `firewall.routes` | running | No routes in the kernel | Routes appear once an interface has an address. |  |
+| `firewall.routes` | running | No routes in the routing table | Routes appear once an interface has an address. |  |
 | `access.grants` | first | No grants yet | Request access above; an access policy says who may ask and who approves. |  |
 | `access.events` | running | No access events yet | Requests, approvals and sessions are logged here. |  |
 | `replay.sessions` | running | No sessions recorded yet | A session is recorded while Testudo runs. |  |
@@ -304,18 +311,13 @@ state of its own):
 | `services.dhcp` | first | No DHCP yet | A scope hands out addresses on one interface; the firewall opens DHCP there only. | Create scope |
 | `services.dns` | first | No DNS resolver yet | A resolver answers names for the clients of the interfaces it listens on, and can filter them. | Create resolver |
 | `services.ntp` | first | No time service yet | A time service keeps this node's clock and can serve time on interfaces. | Create time service |
-| `vpn.none` | first | No WireGuard tunnel on this node | A tunnel lets remote users and sites in; the Remote access wizard makes one. |  |
-| `vpn.unreadable` | off | The tunnels are not readable here | Reading WireGuard needs CAP_NET_ADMIN; the traffic of the tunnels is counted without it. |  |
-| `routing.nogateway` | first | No gateway yet | A gateway is a next hop that routes point to; it can be watched so a route fails over. |  |
-| `routing.nofrr` | off | The routing daemon does not run here | BGP and OSPF run in FRR; it starts when a neighbour or an area is set up. |  |
-| `routing.nobgp` | first | No BGP session | A BGP neighbour exchanges routes with this node. |  |
+| `topology.none` | first | No interfaces yet | The map shows zones, interfaces and tunnels once an interface is set up. | Add an interface |
 | `infra.none` | first | No infrastructure discovery yet | Name the switches and firewalls to ask, and an SNMP profile to ask them with: Devices, Infrastructure discovery. |  |
 | `infra.notyet` | running | Not polled yet | The first poll runs within a minute of the discovery being enabled, or now with Poll now. |  |
 | `infra.devices` | first | No devices yet | Devices appear here once a poll has found them. |  |
 | `infra.changes` | running | Nothing changed | No port, VLAN, neighbour or MAC changed between polls in the last 7 days. |  |
 | `infra.ports` | running | No ports reported | The device reported no interface table. |  |
 | `infra.unpolled` | off | Not polled | Only its neighbours name this device: it is outside the networks a poll may go to, or it did not answer any profile. |  |
-| `interfaces.clean` | running | No errors or drops | No interface counted a receive or send error or a dropped packet since it came up. |  |
 | `charts.none` | running | Nothing to show yet | Values appear as they are counted. |  |
 | `activity.none` | running | Nothing running | Scans, imports and other long tasks show here while they run, and for a day after. |  |
 | `objects.list` | first | No {kind} yet | {help} | Create {one} |
@@ -324,21 +326,57 @@ state of its own):
 | `objects.denied` | denied | Nothing you may read here | Your role has no read permission for this page; an administrator grants it under Users & authentication. |  |
 | `network.tunnels` | first | No tunnels | No other site shares an uplink color with this member. |  |
 
-## The dashboard
+## The Overview
 
-1. **Attention**: only what is not fine, the worst and longest-standing
-   first, each with where and since, and one action; one quiet line when
-   all checks are fine.
-2. **Over time**: throughput, drops, the connection table and the
-   probes' latency over 15 min, 1 h, 24 h or 7 days; one cursor across
-   them, a dashed baseline (a day or a week before), a mark per
-   committed change naming who changed what.
-3. **Most active**: talkers, blocked sources, rules by hits, each row
-   opening its list filtered.
-4. Network quality, tiles, the probes and DNS.
+Every overview is the one OverviewPage template
+(docs/design/components/OverviewPage, ADRs O1 to O7 in
+docs/design/dashboards/adr-overviews.md): a header with the scope and the
+time range (1 h, 24 h, 7 days or Custom, kept in the address), one
+attention line (only what is not fine, or one green line), exactly four
+KPI tiles, and at most two rows of panels (the Overview has three). Each
+overview is a definition in `internal/overview/defs/` and is answered by
+one request, `GET /api/v1/overviews/<area>`.
 
-Layouts by role (network operations, security, overview) choose what
-shows; the choice, the range and the tiles' order are kept per user.
+- **Overview** (Home): Needs you, Sites, the last 24 hours with the
+  committed changes marked, what is different since your last visit
+  (new, gone and changed devices, services, tunnels, certificates, lists,
+  countries and networks), and the areas' state. When nothing needs
+  attention it shows its quiet rows: what was resolved, what is coming up
+  (certificates and temporary rules that end within 7 days), what is
+  different.
+- **Compare sites** (shown with two sites or more), and an Overview tab
+  first in each of the 22 areas.
+- **Anomalies** (Logs & monitoring): a deviation from the weekday-hour
+  band of the last four weeks, grouped, with its likely cause (a change
+  in the 15 minutes before), Roll back when that change is the latest,
+  and Acknowledge, Expected, Not caused by this, Useful or Noise, each
+  audited and undoable.
+
+### Wall mode
+
+`/console/wall` (or `?wall=1` on the Overview) shows one overview at a
+time, dark and read-only, in the guide's wall type (18 px at the least),
+turning through the overviews chosen for the screen, with the time it
+was last updated and a warning when that is more than two minutes ago.
+A screen shows a pairing code; an administrator enters it under Users &
+authentication, Wall displays, Pair a display (name, site, overviews,
+seconds per overview). The screen then holds a cookie that reads only
+its overviews (`GET /api/v1/overviews/<area>`) and nothing else; deleting
+or disabling the display signs it out. A session that may change things
+is not shown a wall: it is asked to pair a display. A user whose role only
+reads may open the wall with their own session.
+
+### Morning summary
+
+Node settings, Morning summary: at "Send at" (local time, the node
+settings' time zone) the cluster's leader sends what the Overview says
+for the last 24 hours: its green line when all is quiet, else what needs
+attention, then the four figures and the first entries of its lists. By
+mail (server, user, a credential for the password, sender, recipients)
+and by webhook (a JSON POST whose `text` Slack and Mattermost show; a
+credential presents a token as its type says). A summary missed by more
+than 30 minutes is not sent late. Integrations shows its state and Send
+now; `GET /api/v1/summary` shows it as it would go out.
 
 ## What is built
 
@@ -349,7 +387,7 @@ shows; the choice, the range and the tiles' order are kept per user.
 | Rule table | `rules.js` | rules by direction and zone pair, in order, with source, destination, service, action, log, hits and a sparkline of recent hits; rules that never matched, disabled ones and ones behind a broader rule are flagged; the destination NAT that leads to a rule is shown; rows are dragged to reorder (one change that numbers the direction's rules ten apart); the policy lookup points at the rule a connection meets |
 | Topology | `topology.js` | sites, nodes, zones, interfaces and tunnels with Cytoscape; this node's links carry their throughput and turn red on errors; filter by site; a click opens the object |
 | Wizards | `wizards.js` | a port forward (NAT and filter rule, the sources from existing aliases or networks) and a new network segment (VLAN, zone, interface, DHCP, the way out), each step checked, the summary with the plan, applied as one change |
-| Table | `table.js`, `table.css` | the one table of every list (see Tables) |
+| Table | `table.js`, `datatable.css` | the one table of every list (see Tables) |
 | Wizards | `wizards.js` | eight tasks, each one change (see Wizards) |
 | Dashboard | `dashboard.js`, `charts.js` | attention strip, charts with baselines and change marks, top lists, layouts by role, tiles per user |
 | Integrations | `config.js` | a card per integration: state, last transfer, last error, where its data goes, where to configure it |
