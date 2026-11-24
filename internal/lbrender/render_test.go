@@ -309,6 +309,12 @@ func TestACMEOnAPair(t *testing.T) {
 			t.Errorf("the partner does not serve the copy (%s):\n%s", want, dyn)
 		}
 	}
+	// The active node does not serve a copy: the proxy orders no name a
+	// file certificate covers, so it would stop renewing.
+	o.ACMEPassive = false
+	if again, _ := Render(build(t, objs...), o); strings.Contains(again.Files[DynamicFile], ACMECertRef(id(51))) {
+		t.Errorf("the active node serves the copy:\n%s", again.Files[DynamicFile])
+	}
 	// The static configuration is the same on both: a role change needs
 	// no restart of the proxy.
 	if passive.Static != active.Static {

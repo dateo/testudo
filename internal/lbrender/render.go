@@ -46,8 +46,9 @@ type Options struct {
 	// (ACMECopies) and orders nothing.
 	ACMEPassive bool
 	// ACMECopies names the ACME certificates (model ids) whose copy is in
-	// the secret store, as ACMECertRef and ACMEKeyRef. Every node serves
-	// them, so the partner of an HA pair has them when it takes over.
+	// the secret store, as ACMECertRef and ACMEKeyRef. The passive node of
+	// a pair serves them; the active one puts them into its ACME stores
+	// when it takes over (lbstage), so it renews them.
 	ACMECopies map[string]bool
 }
 
@@ -615,9 +616,11 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		// The key is used from the secret store, where it already is.
 		tlsCerts = append(tlsCerts, map[string]any{"certFile": filepath.Join(opt.Dir, file), "keyFile": filepath.Join(opt.SecretsDir, c.KeyRef)})
 	}
-	// Copies of ACME certificates the pair's active node obtained.
+	// Copies of ACME certificates the pair's active node obtained, on its
+	// partner only: the proxy orders no name a file certificate covers, so
+	// on the active node a copy would stop its own orders and renewals.
 	for _, id := range sortedIDs(certs) {
-		if acmeUsed[id] && opt.ACMECopies[id] {
+		if opt.ACMEPassive && acmeUsed[id] && opt.ACMECopies[id] {
 			tlsCerts = append(tlsCerts, map[string]any{"certFile": filepath.Join(opt.SecretsDir, ACMECertRef(id)),
 				"keyFile": filepath.Join(opt.SecretsDir, ACMEKeyRef(id))})
 		}

@@ -26,13 +26,15 @@ for as long as it was watched after a failover.
   configuration is the same on both, so a role change needs no restart.
 - What the active node's proxy obtains, the engine copies into the secret
   store (`acme-cert-<certificate id>`, `acme-key-<certificate id>`), which
-  the cluster replicates. Every node's proxy serves the copies as file
-  certificates (hot-reloaded), so the partner has the certificate before
-  it is needed.
+  the cluster replicates. The partner's proxy serves the copies as file
+  certificates (hot-reloaded), so it has the certificate before it is
+  needed. The active node does not: the proxy orders no name that a file
+  certificate covers, and would stop renewing.
 - When a node becomes or stops being the active one, or a copy arrives,
   its proxy is applied again (`lbstage.Stage.Refresh`, every 10 s; no
   model change, the configuration is the one already confirmed).
-- A node that becomes active puts the copies into its own ACME stores
+- A node that becomes active, or whose proxy is restarted because a
+  certificate is missing, puts the copies into its own ACME stores
   before its proxy restarts, so it renews the certificate its partner
   obtained instead of ordering a new one (Let's Encrypt also limits
   duplicate certificates).

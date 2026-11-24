@@ -176,6 +176,13 @@ func (s *Stage) Restart() error {
 	if s.Runner == nil || s.static == "" {
 		return nil
 	}
+	// A copy the partner shared goes into the store first: the proxy
+	// then has the certificate without ordering it again.
+	if !s.applied.ACMEPassive {
+		if _, err := s.seedStores(s.applied); err != nil {
+			return err
+		}
+	}
 	return s.Runner.ProxyControl(netops.ProxyRestart, filepath.Join(s.Dir, lbrender.StaticFile), filepath.Join(s.Dir, "traefik.log"))
 }
 
