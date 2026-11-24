@@ -28,7 +28,7 @@ type Credential struct {
 	Username    string           `json:"username,omitempty" yaml:"username,omitempty" validate:"required_if=Type basic,omitempty,max=128" ui:"label=User name,order=22"`
 	TokenURL    string           `json:"token_url,omitempty" yaml:"token_url,omitempty" validate:"required_if=Type oauth2_client,omitempty,url" ui:"label=Token URL,order=23"`
 	ClientID    string           `json:"client_id,omitempty" yaml:"client_id,omitempty" validate:"required_if=Type oauth2_client,omitempty,max=256" ui:"label=Client ID,order=24"`
-	Scopes      []string         `json:"scopes,omitempty" yaml:"scopes,omitempty" validate:"max=16,dive,max=128" ui:"label=Scopes,widget=list,order=25"`
+	Scopes      []string         `json:"scopes,omitempty" yaml:"scopes,omitempty" validate:"max=16,dive,max=128" ui:"label=Scopes,widget=list,list=text,order=25"`
 	Certificate Ref[Certificate] `json:"certificate,omitzero" yaml:"certificate,omitempty" validate:"-" ui:"label=Client certificate,widget=ref-picker,ref=certificate,role=signs_with,order=26"`
 	Expires     string           `json:"expires,omitempty" yaml:"expires,omitempty" validate:"omitempty,datetime=2006-01-02" ui:"label=Expires,order=30,help=The last day it works; Testudo warns two weeks ahead"`
 	ValueSet    bool             `json:"value_set,omitempty" yaml:"value_set,omitempty" validate:"-" ui:"label=Value set,widget=readonly,order=40"`

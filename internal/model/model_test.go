@@ -224,6 +224,8 @@ func TestCustomRules(t *testing.T) {
 		"ntpserver":        {[]string{"ntp.example.org", "192.0.2.1", "nts:time.cloudflare.com"}, []string{"", "nts:", "nts:*.example.org", "tls:time.example"}},
 		"scantarget":       {[]string{"192.168.1.0/24", "10.0.0.7", "2001:db8::/112", "eth0", "br-lan.10", "zone:lan"}, []string{"", "zone:", "zone:no space", "a very long interface name", "10.0.0.0/33"}},
 		"tzname":           {[]string{"Europe/Berlin", "UTC", "America/Argentina/Buenos_Aires"}, []string{"", "Local", "Mars/Olympus", "../etc/passwd", "/etc/localtime"}},
+		"country":          {[]string{"DE", "at", "US"}, []string{"", "DEU", "D1", "Germany"}},
+		"asn":              {[]string{"AS14061", "AS1", "AS4294967295"}, []string{"", "14061", "as14061", "AS", "AS4294967296", "AS014061"}},
 		"hostaddr":         {[]string{"10.0.0.10", "10.0.0.0/24", "10.0.0.10-10.0.0.20", "2001:db8::1", "2001:db8::/64"}, []string{"", "nas.example", "10.0.0.20-10.0.0.10", "10.0.0.300"}},
 	}
 	for name, rule := range CustomRules {
@@ -255,8 +257,8 @@ func TestCustomRules(t *testing.T) {
 
 func TestRefWireFormatAndRoundTrip(t *testing.T) {
 	r := &FilterRule{Meta: Meta{ID: idA, Name: "allow-web", Scope: ScopeGlobal}, Action: "accept",
-		Direction: "forward", Protocol: "tcp", SourceZone: Ref[Zone]{ID: idB},
-		Source: RefMatches(idC), Services: LiteralMatches("443")}
+		FromZones: []Ref[Zone]{Ref[Zone]{ID: idB}}, Protocol: "tcp",
+		FromAddresses: RefMatches(idC), Services: LiteralMatches("443")}
 
 	js, err := json.Marshal(r)
 	if err != nil {
@@ -264,10 +266,10 @@ func TestRefWireFormatAndRoundTrip(t *testing.T) {
 	}
 	var doc map[string]any
 	_ = json.Unmarshal(js, &doc)
-	if doc["source_zone"] != idB || !reflect.DeepEqual(doc["source"], []any{map[string]any{"ref": idC}}) {
+	if !reflect.DeepEqual(doc["from_zones"], []any{idB}) || !reflect.DeepEqual(doc["from_addresses"], []any{map[string]any{"ref": idC}}) {
 		t.Errorf("a reference is a plain UUID string, a rule side's entry {\"ref\": UUID}: %s", js)
 	}
-	if _, present := doc["destination_zone"]; present {
+	if _, present := doc["to_zones"]; present {
 		t.Errorf("empty reference was not omitted: %s", js)
 	}
 	back, err := Decode(KindFilterRule, js)
@@ -279,7 +281,7 @@ func TestRefWireFormatAndRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(ys), "destination_zone") || !strings.Contains(string(ys), "source_zone: "+idB) {
+	if strings.Contains(string(ys), "to_zones") || !strings.Contains(string(ys), "from_zones:\n    - "+idB) {
 		t.Errorf("yaml form:\n%s", ys)
 	}
 	var fromYAML FilterRule
@@ -294,12 +296,12 @@ func TestRefWireFormatAndRoundTrip(t *testing.T) {
 
 func TestRefs(t *testing.T) {
 	r := &FilterRule{Meta: Meta{ID: idA, Name: "r", Scope: SiteScope(idB)},
-		SourceZone: Ref[Zone]{ID: idC}, Source: RefMatches(idA, idB)}
+		FromZones: []Ref[Zone]{Ref[Zone]{ID: idC}}, FromAddresses: RefMatches(idA, idB)}
 	got := Refs(r)
 	want := []RefUse{
-		{Field: "source_zone", Target: KindZone, ID: idC, Role: "matches_from"},
-		{Field: "source[0]", ID: idA, Role: "matches_from", Kinds: []Kind{KindAlias, KindHost, KindHostGroup}},
-		{Field: "source[1]", ID: idB, Role: "matches_from", Kinds: []Kind{KindAlias, KindHost, KindHostGroup}},
+		{Field: "from_zones[0]", Target: KindZone, ID: idC, Role: "matches_from"},
+		{Field: "from_addresses[0]", ID: idA, Role: "matches_from", Kinds: []Kind{KindAlias, KindHost, KindHostGroup}},
+		{Field: "from_addresses[1]", ID: idB, Role: "matches_from", Kinds: []Kind{KindAlias, KindHost, KindHostGroup}},
 		{Field: "scope", Target: KindSite, ID: idB, Role: "scoped_to"},
 	}
 	if !reflect.DeepEqual(got, want) {

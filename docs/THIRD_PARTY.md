@@ -19,6 +19,7 @@ been copied from any of them.**
 | wireguard-tools | GPL-2.0 | reference only; Testudo does not call `wg` or `wg-quick` | no |
 | wireguard-go, wgctrl-go | MIT | `wgctrl` is an existing dependency | yes, with attribution |
 | GoSNMP (`gosnmp/gosnmp`) | BSD-2-Clause | dependency: SNMP v2c and v3 (USM) client of the infrastructure discovery (ADR 0018) | yes, with attribution |
+| IETF, IANA and IEEE MIB modules (SNMPv2, IF, IP, ENTITY, BRIDGE, Q-BRIDGE, RSTP, EtherLike, POWER-ETHERNET, LLDP, IEEE8023-LAG and their imports) | IETF Trust Legal Provisions (Simplified BSD for code components); IANA registries; IEEE 802.1 published MIB modules (IEEE copyright, owner to confirm) | test data in `internal/infra/mibs/` (see its README): OIDs the poller walks are checked against them; not in the binary | shipped unchanged with their notices; vendor MIBs are not shipped |
 | libcap psx (`kernel.org/pub/linux/libs/security/libcap/psx`) | BSD-3-Clause (or GPL-2.0-only; used under BSD-3-Clause) | dependency: makes the engine's privilege drop a call on every thread, also in the cgo build | yes, with attribution |
 | Traefik | MIT | runtime dependency: separate daemon, started by the runner and configured through files ([ADR 0001](adr/0001-managed-traefik-vs-native-proxy.md)); tested with v3.3.4 | yes, with attribution; nothing reused |
 | hashicorp/raft, raft-boltdb | MPL-2.0 | Go dependency: consensus and its log store ([ADR 0002](adr/0002-raft-library.md)) | as a module |

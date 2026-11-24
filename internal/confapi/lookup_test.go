@@ -16,7 +16,7 @@ func TestReferencesLookupAndCatalog(t *testing.T) {
 	ctx := context.Background()
 	web := &model.Alias{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000001", Name: "web"}, Type: "host", Entries: []string{"10.0.0.10"}}
 	rule := &model.FilterRule{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000002", Name: "to-web"}, Enabled: true, Action: "accept",
-		Direction: "forward", Protocol: "tcp", Services: model.LiteralMatches("443"), Destination: model.RefMatches(web.ID)}
+		Protocol: "tcp", Services: model.LiteralMatches("443"), ToAddresses: model.RefMatches(web.ID)}
 	for _, e := range []model.Entity{web, rule} {
 		if _, err := r.store.Create(ctx, "test", e); err != nil {
 			t.Fatal(err)
@@ -25,7 +25,7 @@ func TestReferencesLookupAndCatalog(t *testing.T) {
 	res := r.do("viewer", "GET", "/api/v1/filter-rules/"+rule.ID+"/uses", nil)
 	var uses []map[string]any
 	json.Unmarshal(res.body, &uses)
-	if res.status != 200 || len(uses) != 1 || uses[0]["name"] != "web" || uses[0]["field"] != "destination[0]" {
+	if res.status != 200 || len(uses) != 1 || uses[0]["name"] != "web" || uses[0]["field"] != "to_addresses[0]" {
 		t.Errorf("uses: %d %s", res.status, res.body)
 	}
 	res = r.do("viewer", "GET", "/api/v1/aliases/"+web.ID+"/used-by", nil)

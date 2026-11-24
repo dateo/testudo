@@ -175,7 +175,7 @@ func TestTwoAdminsGetACleanConflict(t *testing.T) {
 	for k, v := range obj {
 		mine[k], theirs[k] = v, v
 	}
-	theirs["entries"] = []string{"192.0.2.9"}
+	theirs["entries"] = []string{"AT"}
 	if res := r.do("bob", "PUT", "/api/v1/aliases/"+id, theirs, `If-Match: "1"`); res.status != 200 {
 		t.Fatalf("first writer: %d %s", res.status, res.body)
 	}
@@ -215,7 +215,7 @@ func TestInUseValidationAndInlineReferences(t *testing.T) {
 	res := r.do("alice", "GET", "/api/v1/aliases/"+alias["id"].(string)+"/used-by", nil)
 	var uses []map[string]any
 	json.Unmarshal(res.body, &uses)
-	if len(uses) != 1 || uses[0]["name"] != "allow" || uses[0]["field"] != "destination[0]" {
+	if len(uses) != 1 || uses[0]["name"] != "allow" || uses[0]["field"] != "to_addresses[0]" {
 		t.Errorf("used-by: %s", res.body)
 	}
 	// A list says how much each object is used, so unused ones can be found.
@@ -306,7 +306,7 @@ func TestChangeSetsReviewAndApplyAsOneTransaction(t *testing.T) {
 	if res.status != 202 || res.header.Get("Testudo-Pending") != "" {
 		t.Fatalf("draft create: %d %s", res.status, res.body)
 	}
-	base["entries"] = []string{"192.0.2.7"}
+	base["entries"] = []string{"FR"}
 	if res := r.do("bob", "PUT", "/api/v1/aliases/"+base["id"].(string)+"?changeset="+csB, base, `If-Match: "1"`); res.status != 202 {
 		t.Fatalf("draft update: %d %s", res.status, res.body)
 	}
@@ -672,7 +672,7 @@ func TestFirewallHintsProposeAndCreateNothing(t *testing.T) {
 		t.Errorf("web is covered by the existing rule: %v", web)
 	}
 	rule, _ := dns["rule"].(map[string]any)
-	if dns["covered"] != false || rule == nil || rule["protocol"] != "udp" || fmt.Sprint(rule["services"]) != "[map[literal:53]]" || rule["direction"] != "in" {
+	if dns["covered"] != false || rule == nil || rule["protocol"] != "udp" || fmt.Sprint(rule["services"]) != "[map[literal:53]]" || fmt.Sprint(rule["to_zones"]) != "[this-firewall]" {
 		t.Fatalf("dns needs a rule: %v", dns)
 	}
 	// Asking created nothing; creating the proposal is an ordinary write.

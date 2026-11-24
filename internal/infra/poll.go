@@ -22,6 +22,11 @@ type Var struct {
 	ObjID string
 	// IsNum says the value is a number (Num), not bytes.
 	IsNum bool
+	// Tag is the value's ASN.1 type as the device sent it (2 integer,
+	// 4 octet string, 6 OID, 64 IP address, 65 counter, 66 gauge,
+	// 67 time ticks, 70 counter64; 0 when not known), kept so a walk can be
+	// recorded and replayed as it was.
+	Tag byte
 }
 
 // Walker reads one subtree of a device. A subtree the device does not
@@ -51,57 +56,207 @@ const (
 	oidCDPCache     = "1.3.6.1.4.1.9.9.23.1.2.1.1"
 )
 
-// tables are walked in this order; the poll keeps going when one is empty.
-var tables = []struct{ name, root string }{
-	{"system", oidSystem},
-	{"ifTable", oidIfTable},
-	{"ifXTable", oidIfXTable},
-	{"ipAddrTable", oidIPAddrTable},
-	{"ipNetToMediaTable", oidNetToMedia},
-	{"ipNetToPhysicalTable", oidNetToPhys},
-	{"entPhysicalTable", oidEntPhysical},
-	{"dot1dBasePortTable", oidBasePort},
-	{"dot1dTpFdbTable", oidTpFdb},
-	{"dot1qTpFdbTable", oidQTpFdb},
-	{"dot1qVlanCurrentTable", oidQVlanCurrent},
-	{"dot1qVlanStaticTable", oidQVlanStatic},
-	{"dot1qPortVlanTable", oidQPortVlan},
-	{"lldpLocal", oidLLDPLocal},
-	{"lldpRemTable", oidLLDPRem},
-	{"lldpRemManAddrTable", oidLLDPRemMan},
-	{"cdpCacheTable", oidCDPCache},
+// Sections of a device, each read on its own interval (N3 of
+// docs/design/network-devices/adr-network-devices.md): what changes by the
+// second (state), the learned addresses, the configuration, and what the
+// device is (inventory).
+const (
+	SectionInventory = "inventory"
+	SectionConfig    = "configuration"
+	SectionState     = "state"
+	SectionAddresses = "addresses"
+)
+
+// Sections in the order a full read walks them: inventory first, as the
+// system group says which vendor adapter applies.
+var Sections = []string{SectionInventory, SectionConfig, SectionState, SectionAddresses}
+
+type table struct{ name, root, section string }
+
+// tables are walked in this order per section; a read keeps going when
+// one is empty.
+var tables = []table{
+	{"system", oidSystem, SectionInventory},
+	{"entPhysicalTable", oidEntPhysical, SectionInventory},
+	{"entAliasMappingTable", oidEntAlias, SectionInventory},
+	{"ipAddrTable", oidIPAddrTable, SectionConfig},
+	{"dot1dBasePortTable", oidBasePort, SectionConfig},
+	{"dot1qVlanCurrentTable", oidQVlanCurrent, SectionConfig},
+	{"dot1qVlanStaticTable", oidQVlanStatic, SectionConfig},
+	{"dot1qPortVlanTable", oidQPortVlan, SectionConfig},
+	{"lldpLocal", oidLLDPLocal, SectionConfig},
+	{"lldpRemTable", oidLLDPRem, SectionConfig},
+	{"lldpRemManAddrTable", oidLLDPRemMan, SectionConfig},
+	{"cdpCacheTable", oidCDPCache, SectionConfig},
+	{"dot3adAggPortTable", oidLagPort, SectionConfig},
+	{"ifStackTable", oidIfStack, SectionConfig},
+	{"ifTable", oidIfTable, SectionState},
+	{"ifXTable", oidIfXTable, SectionState},
+	{"dot3StatsTable", oidDot3Stats, SectionState},
+	{"dot1dStp", oidStp, SectionState},
+	{"pethMainPseTable", oidPethMain, SectionState},
+	{"pethPsePortTable", oidPethPort, SectionState},
+	{"ipNetToMediaTable", oidNetToMedia, SectionAddresses},
+	{"ipNetToPhysicalTable", oidNetToPhys, SectionAddresses},
+	{"dot1dTpFdbTable", oidTpFdb, SectionAddresses},
+	{"dot1qTpFdbTable", oidQTpFdb, SectionAddresses},
+}
+
+// SectionRead is when a section was last read, and what of it the device
+// did not have.
+type SectionRead struct {
+	ReadAt  time.Time `json:"read_at"`
+	Missing []string  `json:"missing,omitempty"`
+}
+
+// Reader keeps a device's walks between reads, so a section read on its
+// own interval updates its part and the rest stays as last read.
+type Reader struct {
+	Address, Profile string
+	// Force names the vendor adapter to use ("generic": none) instead of
+	// the one the sysObjectID chooses.
+	Force string
+
+	got      map[string][]Var
+	sections map[string]SectionRead
+	adapter  *adapter
+}
+
+// NewReader starts a device with nothing read yet.
+func NewReader(address, profile string) *Reader {
+	return &Reader{Address: address, Profile: profile, got: map[string][]Var{}, sections: map[string]SectionRead{}}
+}
+
+// Read walks the given sections (every section when none is given; the
+// inventory too while the device's vendor is not known yet) and answers
+// the device as all reads so far describe it. A table that fails keeps
+// its last walk; a table the device answers empty is gone. Only a read in
+// which nothing answers is an error.
+func (r *Reader) Read(ctx context.Context, w Walker, opts PollOptions, sections ...string) (Device, error) {
+	start := time.Now()
+	want := map[string]bool{}
+	for _, s := range sections {
+		want[s] = true
+	}
+	if len(sections) == 0 || r.got[oidSystem] == nil {
+		if len(sections) == 0 {
+			for _, s := range Sections {
+				want[s] = true
+			}
+		}
+		want[SectionInventory] = true
+	}
+	answered := false
+	for _, sec := range Sections {
+		if !want[sec] {
+			continue
+		}
+		var missing []string
+		ts := tablesOf(sec, r.adapter)
+		for _, t := range ts {
+			if err := ctx.Err(); err != nil {
+				return Device{}, err
+			}
+			vars, err := w.Walk(ctx, t.root)
+			switch {
+			case err != nil && !answered && t.root == oidSystem:
+				return Device{}, fmt.Errorf("%s: %w", r.Address, err)
+			case err != nil:
+				missing = append(missing, t.name)
+			case len(vars) == 0:
+				missing = append(missing, t.name)
+				delete(r.got, t.root)
+			default:
+				answered = true
+				r.got[t.root] = vars
+			}
+			if t.root == oidSystem && r.got[oidSystem] != nil {
+				r.adapter = adapterFor(parseSystem(r.got[oidSystem]).ObjectID)
+				if r.Force != "" {
+					r.adapter = adapterNamed(r.Force)
+				}
+			}
+		}
+		if sec == SectionInventory && r.adapter != nil {
+			// The vendor's inventory tables, now that it is known.
+			for _, t := range r.adapter.tables {
+				if t.section != SectionInventory || hasTable(ts, t) {
+					continue
+				}
+				if vars, err := w.Walk(ctx, t.root); err == nil && len(vars) > 0 {
+					r.got[t.root], answered = vars, true
+				} else {
+					missing = append(missing, t.name)
+				}
+			}
+		}
+		if sec == SectionAddresses && r.adapter != nil && r.adapter.extra != nil && opts.VLAN != nil {
+			r.adapter.extra(ctx, r.got, opts.VLAN)
+		}
+		r.sections[sec] = SectionRead{ReadAt: start.UTC(), Missing: missing}
+	}
+	if !answered {
+		return Device{}, fmt.Errorf("%s answered nothing", r.Address)
+	}
+	d := parseDevice(r.Address, r.Profile, r.got, r.adapter)
+	d.PolledAt = start.UTC()
+	d.Sections = map[string]SectionRead{}
+	for k, v := range r.sections {
+		d.Sections[k] = v
+		d.Missing = append(d.Missing, v.Missing...)
+	}
+	sort.Strings(d.Missing)
+	d.Took = time.Since(start).Round(time.Millisecond).String()
+	return d, nil
+}
+
+// tablesOf are a section's standard tables, then its vendor's.
+func tablesOf(section string, ad *adapter) []table {
+	var out []table
+	for _, t := range tables {
+		if t.section == section {
+			out = append(out, t)
+		}
+	}
+	if ad != nil {
+		for _, t := range ad.tables {
+			if t.section == section {
+				out = append(out, t)
+			}
+		}
+	}
+	return out
+}
+
+func hasTable(ts []table, t table) bool {
+	for _, x := range ts {
+		if x.root == t.root {
+			return true
+		}
+	}
+	return false
 }
 
 // Poll reads one device. Only a device that answers nothing at all is an
 // error; tables it does not have are listed in Missing.
 func Poll(ctx context.Context, w Walker, address, profile string) (Device, error) {
-	start := time.Now()
-	d := Device{Address: address, Profile: profile, PolledAt: start.UTC()}
-	got := map[string][]Var{}
-	answered := false
-	for _, t := range tables {
-		if err := ctx.Err(); err != nil {
-			return d, err
-		}
-		vars, err := w.Walk(ctx, t.root)
-		if err != nil {
-			if !answered && t.root == oidSystem {
-				return d, fmt.Errorf("%s: %w", address, err)
-			}
-			d.Missing = append(d.Missing, t.name)
-			continue
-		}
-		if len(vars) == 0 {
-			d.Missing = append(d.Missing, t.name)
-			continue
-		}
-		answered = true
-		got[t.root] = vars
-	}
-	if !answered {
-		return d, fmt.Errorf("%s answered nothing", address)
-	}
+	return PollWith(ctx, w, address, profile, PollOptions{})
+}
+
+// PollWith reads every section of one device, with its vendor's adapter
+// where there is one (and, for Cisco, its per-VLAN bridge tables when
+// opts.VLAN is set).
+func PollWith(ctx context.Context, w Walker, address, profile string, opts PollOptions) (Device, error) {
+	return NewReader(address, profile).Read(ctx, w, opts)
+}
+
+// parseDevice makes the device out of its walks.
+func parseDevice(address, profile string, got map[string][]Var, ad *adapter) Device {
+	d := Device{Address: address, Profile: profile}
 	d.System = parseSystem(got[oidSystem])
+	if ad != nil {
+		d.Adapter = ad.name
+	}
 	d.Ports = parsePorts(got[oidIfTable], got[oidIfXTable])
 	d.Addresses = parseAddresses(got[oidIPAddrTable])
 	d.ARP = parseARP(got[oidNetToMedia], got[oidNetToPhys])
@@ -114,12 +269,21 @@ func Poll(ctx context.Context, w Walker, address, profile string) (Device, error
 			}
 		}
 	}
+	parseCounters(&d, got[oidIfTable], got[oidIfXTable], got[oidDot3Stats])
+	parsePositions(&d, got[oidEntPhysical], got[oidEntAlias])
+	parseStack(&d, got[oidEntPhysical])
+	parseSTP(&d, got[oidStp], bridge)
+	parsePoE(&d, got[oidPethMain], got[oidPethPort])
+	parseLAG(&d, got[oidLagPort], got[oidIfStack])
 	d.FDB = parseFDB(got[oidTpFdb], got[oidQTpFdb], bridge)
 	d.VLANs = parseVLANs(&d, got[oidQVlanStatic], got[oidQVlanCurrent], got[oidQPortVlan], bridge)
 	var locPorts map[int]string
 	d.ChassisID, locPorts = parseLLDPLocal(got[oidLLDPLocal])
 	d.Neighbors = parseLLDP(&d, got[oidLLDPRem], got[oidLLDPRemMan], locPorts)
 	d.Neighbors = append(d.Neighbors, parseCDP(&d, got[oidCDPCache])...)
+	if ad != nil {
+		ad.apply(&d, got, bridge)
+	}
 	switch {
 	case d.ChassisID != "":
 		d.ID = d.ChassisID
@@ -128,8 +292,7 @@ func Poll(ctx context.Context, w Walker, address, profile string) (Device, error
 	default:
 		d.ID = address
 	}
-	d.Took = time.Since(start).Round(time.Millisecond).String()
-	return d, nil
+	return d
 }
 
 // ---- helpers

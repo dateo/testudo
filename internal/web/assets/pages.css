@@ -289,4 +289,54 @@ th.num, td.num { text-align: right; }
   /* Pair a display: the overviews as a grid of checkboxes. */
   .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--space-1) var(--space-4); }
   .check-grid legend { grid-column: 1 / -1; }
+
+  /* Network devices (netdev-pages.js, infra.js): the device page's head and
+     tabs, its sections, the VLAN matrix, the map beside the locator. */
+  .nd-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+  .nd-head .spacer, .card-head .spacer { flex: 1; }
+  .nd-tabs { margin-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+  .nd-body, .nd-port { display: flex; flex-direction: column; gap: var(--space-4); }
+  .nd-findings, .nd-list { display: flex; flex-direction: column; gap: var(--space-2); }
+  .nd-section { padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+  .nd-section:first-of-type { border-top: 0; }
+  .nd-section h3 { margin: 0; font: var(--type-label); text-transform: uppercase; letter-spacing: .04em; color: var(--fg-muted); }
+  .nd-config { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: var(--space-4); align-items: start; }
+  .nd-snaps li, .nd-history li { padding: var(--space-1) 0; }
+  .vlan-matrix th, .vlan-matrix td { padding: 2px; text-align: center; }
+  .vlan-matrix th:first-child { text-align: left; padding-right: var(--space-3); white-space: nowrap; }
+  .infra-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: var(--space-4); align-items: start; }
+  .infra-locate .row { gap: var(--space-2); margin-bottom: var(--space-3); }
+  .infra-locate .input { flex: 1; }
+  .infra-locate-out { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+  @media (max-width: 899px) { .nd-config, .infra-top { grid-template-columns: 1fr; } }
+  .nd-radios { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); }
+}
+/* Users, groups and signed-in addresses (docs/design/identity). */
+@layer components {
+  .id-access, .id-page { display: flex; flex-direction: column; gap: var(--space-4); }
+  .id-facts { flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .id-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); align-items: start; }
+  .id-grid-wide { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+  @media (max-width: 1100px) { .id-grid-wide { grid-template-columns: 1fr; } }
+  .id-card { min-width: 0; }
+  .id-card .id-card-body { padding: 0 var(--space-4) var(--space-4); overflow-x: auto; }
+  .id-table td { vertical-align: middle; }
+  .id-check { display: grid; gap: var(--space-3); }
+  .id-check label { display: grid; gap: var(--space-1); font: var(--type-label); }
+  .id-check .row { gap: var(--space-3); }
+  .id-check-out .banner { margin-top: var(--space-2); }
+  .id-devices, .id-sources, .id-findings { list-style: none; margin: 0; padding: 0; }
+  .id-devices li, .id-sources li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+  .id-devices li:last-child, .id-sources li:last-child { border-bottom: 0; }
+  .id-findings { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+  .id-findings li .i { color: var(--warning); vertical-align: -2px; }
+  .id-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+  .id-kpi { padding: var(--space-3) var(--space-4); }
+  .id-kpi-title { display: flex; gap: var(--space-2); align-items: center; font: var(--type-label); color: var(--fg-muted); }
+  .id-kpi-title .i { width: 16px; height: 16px; }
+  .id-kpi-value { font: var(--type-kpi); margin: var(--space-1) 0; }
+  .id-kpi-sub { font: var(--type-caption); color: var(--fg-subtle); }
+  .id-conf { margin-left: var(--space-2); }
+  .id-conf-exact { background: var(--success-soft, var(--brand-soft)); color: var(--success); }
+  .id-conf-hint { background: var(--warning-soft); color: var(--warning); }
 }

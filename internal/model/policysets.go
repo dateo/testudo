@@ -1,5 +1,10 @@
 package model
 
+import (
+	"bytes"
+	"encoding/json"
+)
+
 // Shared policy sets (ADR 0009): a named, ordered set of rules written
 // once, placed in several places. An instance binds the set's open parts
 // (zones, and the sources and destinations a rule leaves empty) and stays
@@ -22,7 +27,7 @@ type PolicySetRule struct {
 	Action      string   `json:"action" yaml:"action" validate:"required,oneof=accept drop reject" ui:"label=Action,widget=select,order=2"`
 	Protocol    string   `json:"protocol" yaml:"protocol" validate:"required,oneof=any tcp udp icmp icmpv6" ui:"label=Protocol,widget=select,order=3"`
 	Services    []ObjRef `json:"services,omitempty" yaml:"services,omitempty" validate:"max=16" ui:"label=Services,widget=ref-picker,ref=service|service_group,role=matches_ports,order=4"`
-	Ports       []string `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64,dive,portrange" ui:"label=Ports,widget=list,order=5"`
+	Ports       []string `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64,dive,portrange" ui:"label=Ports,widget=list,list=port-range,order=5"`
 	Source      []ObjRef `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias|host|host_group,role=matches_from,order=6,help=Empty: the instance's sources"`
 	Destination []ObjRef `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias|host|host_group,role=matches_to,order=7,help=Empty: the instance's destinations"`
 	Log         bool     `json:"log,omitempty" yaml:"log,omitempty" validate:"-" ui:"label=Log matches,order=8"`
@@ -32,27 +37,54 @@ type PolicySetRule struct {
 type PolicySet struct {
 	Meta  `yaml:",inline"`
 	Rules []PolicySetRule `json:"rules" yaml:"rules" validate:"required,min=1,max=64,dive" ui:"label=Rules,order=10"`
-	Tags  []string        `json:"tags,omitempty" yaml:"tags,omitempty" validate:"max=16,dive,objname" ui:"label=Tags,widget=list,order=20"`
+	Tags  []string        `json:"tags,omitempty" yaml:"tags,omitempty" validate:"max=16,dive,objname" ui:"label=Tags,widget=list,list=text,order=20"`
 }
 
 func (PolicySet) Kind() Kind { return KindPolicySet }
 
-// PolicySetInstance places a set: the direction and zones of its rules,
+// PolicySetInstance places a set: the From and To zones of its rules,
 // the sources and destinations its rules leave open, and where in the
 // order its rules start.
 type PolicySetInstance struct {
-	Meta            `yaml:",inline"`
-	Set             Ref[PolicySet] `json:"set" yaml:"set" validate:"required" ui:"label=Policy set,widget=ref-picker,ref=policy_set,role=uses,order=10"`
-	Enabled         bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Direction       string         `json:"direction" yaml:"direction" validate:"required,oneof=in out forward" ui:"label=Direction,widget=select,order=20"`
-	SourceZone      Ref[Zone]      `json:"source_zone,omitzero" yaml:"source_zone,omitempty" validate:"-" ui:"label=Source zone,widget=ref-picker,ref=zone,role=matches_from,order=30"`
-	DestinationZone Ref[Zone]      `json:"destination_zone,omitzero" yaml:"destination_zone,omitempty" validate:"-" ui:"label=Destination zone,widget=ref-picker,ref=zone,role=matches_to,order=40"`
-	Source          []ObjRef       `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Sources,widget=ref-picker,ref=alias|host|host_group,role=matches_from,order=50"`
-	Destination     []ObjRef       `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destinations,widget=ref-picker,ref=alias|host|host_group,role=matches_to,order=60"`
-	Sequence        int            `json:"sequence" yaml:"sequence" validate:"min=0,max=1000000" ui:"label=Order,order=70,help=Where its rules start among the filter rules; they take this and the next numbers"`
+	Meta        `yaml:",inline"`
+	Set         Ref[PolicySet] `json:"set" yaml:"set" validate:"required" ui:"label=Policy set,widget=ref-picker,ref=policy_set,role=uses,order=10"`
+	Enabled     bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
+	FromZones   []Ref[Zone]    `json:"from_zones,omitempty" yaml:"from_zones,omitempty" validate:"max=32" ui:"label=From zones,widget=ref-picker,ref=zone,role=matches_from,order=30,help=Empty is any zone; This firewall for traffic the firewall sends"`
+	ToZones     []Ref[Zone]    `json:"to_zones,omitempty" yaml:"to_zones,omitempty" validate:"max=32" ui:"label=To zones,widget=ref-picker,ref=zone,role=matches_to,order=40,help=Empty is any zone; This firewall for traffic addressed to the firewall"`
+	Source      []ObjRef       `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Sources,widget=ref-picker,ref=alias|host|host_group,role=matches_from,order=50"`
+	Destination []ObjRef       `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destinations,widget=ref-picker,ref=alias|host|host_group,role=matches_to,order=60"`
+	Sequence    int            `json:"sequence" yaml:"sequence" validate:"min=0,max=1000000" ui:"label=Order,order=70,help=Where its rules start among the filter rules; they take this and the next numbers"`
 }
 
 func (PolicySetInstance) Kind() Kind { return KindPolicySetInstance }
+
+// UnmarshalJSON also reads an instance of schema 3, placed by direction and
+// two zones (ADR P2), for one release.
+func (i *PolicySetInstance) UnmarshalJSON(b []byte) error {
+	type plain PolicySetInstance
+	var aux struct {
+		plain
+		Direction       string    `json:"direction"`
+		SourceZone      Ref[Zone] `json:"source_zone"`
+		DestinationZone Ref[Zone] `json:"destination_zone"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&aux); err != nil {
+		return err
+	}
+	*i = PolicySetInstance(aux.plain)
+	if aux.Direction != "" || aux.SourceZone.ID != "" || aux.DestinationZone.ID != "" {
+		from, to := LegacyZones(aux.Direction, aux.SourceZone, aux.DestinationZone)
+		if len(i.FromZones) == 0 {
+			i.FromZones = from
+		}
+		if len(i.ToZones) == 0 {
+			i.ToZones = to
+		}
+	}
+	return nil
+}
 
 // Expand is the filter rules an instance stands for, in order: one per
 // rule of the set, made with the instance. The IDs come from the instance
@@ -70,9 +102,9 @@ func (i *PolicySetInstance) Expand(set *PolicySet, id func(instance string, n in
 		out = append(out, &FilterRule{
 			Meta: Meta{ID: id(i.ID, n), Name: i.Name + "-" + r.Name, Scope: i.Scope, Description: "From policy set " + set.Name + "; change the set, not this rule.",
 				Labels: map[string]string{"policy_set": set.Name}, MadeWith: &OwnerRef{Kind: KindPolicySetInstance, ID: i.ID}},
-			Sequence: i.Sequence + n, Enabled: i.Enabled, Action: r.Action, Direction: i.Direction,
-			SourceZone: i.SourceZone, DestinationZone: i.DestinationZone, Protocol: r.Protocol,
-			Source: RefMatches(ObjIDs(src)...), Destination: RefMatches(ObjIDs(dst)...),
+			Sequence: i.Sequence + n, Enabled: i.Enabled, Action: r.Action,
+			FromZones: i.FromZones, ToZones: i.ToZones, Protocol: r.Protocol,
+			FromAddresses: RefMatches(ObjIDs(src)...), ToAddresses: RefMatches(ObjIDs(dst)...),
 			Services: append(RefMatches(ObjIDs(r.Services)...), LiteralMatches(r.Ports...)...), Log: r.Log,
 		})
 	}

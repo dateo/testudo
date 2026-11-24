@@ -7,6 +7,7 @@ package policylookup
 
 import (
 	"fmt"
+	"github.com/noahzmr/testudo/internal/lanid"
 	"net/netip"
 	"slices"
 	"sort"
@@ -35,6 +36,16 @@ type Query struct {
 	// addresses, and with what a rule needs of the protocol, the port or
 	// the addresses as conditions (Maybe).
 	ZoneOnly bool
+	// Locate tells an address's country (ISO code, empty when unknown)
+	// and autonomous system (0 when unknown), from the country and AS data
+	// (ADR P3). Without it a rule's locations are conditions (Maybe).
+	Locate func(netip.Addr) (country string, asn uint32)
+	// Identify tells who is at the source address (ADR I3); without it a
+	// rule's users and groups are conditions (Maybe).
+	Identify func(netip.Addr) (lanid.Binding, bool)
+	// As puts a user or WireGuard peer (by ID) at the source, whatever is
+	// bound there: "Check a connection as this user" (ADR I5).
+	As string
 }
 
 // RuleRef names a rule.
@@ -57,6 +68,9 @@ type Result struct {
 	// of the default when none does.
 	Verdict string   `json:"verdict"`
 	Rule    *RuleRef `json:"rule,omitempty"`
+	// Because says what of the rule's interfaces and locations the
+	// connection met, in words.
+	Because []string `json:"because,omitempty"`
 	Default string   `json:"default,omitempty"` // why the default applies
 	// Maybe are the rules before it that may match.
 	Maybe   []Maybe `json:"maybe,omitempty"`
@@ -116,28 +130,55 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		}
 		return ""
 	}
-	// The zones of the addresses, from the interfaces' networks.
-	ifaceZone := func(a netip.Addr) string {
-		best, bits := "", -1
+	// The interfaces and tunnels by ID with their zones, and which one an
+	// address is on (from the interfaces' networks).
+	ifZone, ifName := map[string]string{}, map[string]string{}
+	for _, i := range effective[*model.Interface](s, model.KindInterface) {
+		if i.Enabled {
+			ifZone[i.ID], ifName[i.ID] = i.Zone.ID, i.Name
+		}
+	}
+	for _, t := range effective[*model.WGTunnel](s, model.KindWGTunnel) {
+		if t.Enabled {
+			ifZone[t.ID], ifName[t.ID] = t.Zone.ID, t.Name
+		}
+	}
+	ifaceOf := func(a netip.Addr) (iface, zone string) {
+		bits := -1
 		for _, i := range effective[*model.Interface](s, model.KindInterface) {
 			if !i.Enabled || i.Zone.ID == "" {
 				continue
 			}
 			for _, cidr := range i.Addresses {
 				if p, err := netip.ParsePrefix(cidr); err == nil && p.Masked().Contains(a) && p.Bits() > bits {
-					best, bits = i.Zone.ID, p.Bits()
+					iface, zone, bits = i.ID, i.Zone.ID, p.Bits()
 				}
 			}
 		}
-		return best
+		// A WireGuard tunnel's network is its zone's too: road warriors
+		// come from addresses inside it.
+		for _, t := range effective[*model.WGTunnel](s, model.KindWGTunnel) {
+			if !t.Enabled || t.Zone.ID == "" {
+				continue
+			}
+			for _, cidr := range t.Addresses {
+				if p, err := netip.ParsePrefix(cidr); err == nil && p.Masked().Contains(a) && p.Bits() > bits {
+					iface, zone, bits = t.ID, t.Zone.ID, p.Bits()
+				}
+			}
+		}
+		return iface, zone
 	}
+	ifaceZone := func(a netip.Addr) string { _, z := ifaceOf(a); return z }
 	srcZone, dstZone := resolve(q.SrcZone), resolve(q.DstZone)
+	var srcIf, dstIf string
 	if q.SrcZone == "" && !q.ZoneOnly {
-		srcZone = ifaceZone(q.Src)
+		srcIf, srcZone = ifaceOf(q.Src)
 	}
 	if q.DstZone == "" && !q.ZoneOnly {
-		dstZone = ifaceZone(q.Dst)
+		dstIf, dstZone = ifaceOf(q.Dst)
 	}
+	_ = ifaceZone
 	res := Result{}
 	if z := zones[srcZone]; z != nil {
 		res.SrcZone = z.Name
@@ -205,8 +246,12 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 	}
 	rules := effective[*model.FilterRule](s, model.KindFilterRule)
 	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Sequence < rules[j].Sequence })
+	chain := map[string]string{"in": model.ChainInput, "out": model.ChainOutput}[q.Direction]
+	if chain == "" {
+		chain = model.ChainForward
+	}
 	for _, r := range rules {
-		if !r.Enabled || r.Direction != q.Direction {
+		if !r.Enabled || !r.InChain(chain) {
 			continue
 		}
 		if len(r.States) > 0 && !slices.Contains(r.States, "new") {
@@ -214,26 +259,122 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		}
 		var ifs []string
 		match := true
-		zoneOK := func(want model.Ref[model.Zone], have, side string) {
-			if want.ID == "" || !match {
+		// A side's zones (empty: any) and the interfaces that narrow them
+		// (ADR P2: an interface narrows only the zone it is in).
+		sideOK := func(want []model.Ref[model.Zone], listed []model.ObjRef, haveZone, haveIf, side, onto string) {
+			if !match {
 				return
 			}
-			switch {
-			case have == "":
-				name := want.ID
-				if z := zones[want.ID]; z != nil {
-					name = z.Name
+			if len(want) > 0 {
+				names, in := make([]string, 0, len(want)), false
+				for _, z := range want {
+					name := z.ID
+					if zz := zones[z.ID]; zz != nil {
+						name = zz.Name
+					}
+					names = append(names, name)
+					in = in || z.ID == haveZone
 				}
-				ifs = append(ifs, fmt.Sprintf("the connection %s zone %s", side, name))
-			case have != want.ID:
+				switch {
+				case haveZone == "":
+					ifs = append(ifs, fmt.Sprintf("the connection %s zone %s", side, strings.Join(names, " or ")))
+				case !in:
+					match = false
+					return
+				}
+			}
+			if len(listed) == 0 {
+				return
+			}
+			var here []string // the listed interfaces that narrow haveZone (or all, without zones)
+			narrows := false
+			for _, ref := range listed {
+				if len(want) == 0 || ifZone[ref.ID] == haveZone || haveZone == "" {
+					here = append(here, ref.ID)
+				}
+				narrows = narrows || ifZone[ref.ID] == haveZone
+			}
+			if len(want) > 0 && haveZone != "" && !narrows {
+				return // this zone is not narrowed: all of it counts
+			}
+			switch {
+			case haveIf == "":
+				names := make([]string, 0, len(here))
+				for _, id := range here {
+					names = append(names, ifName[id])
+				}
+				ifs = append(ifs, fmt.Sprintf("the connection %s %s", onto, strings.Join(names, " or ")))
+			case !slices.Contains(here, haveIf):
 				match = false
 			}
 		}
-		if q.Direction != "out" {
-			zoneOK(r.SourceZone, srcZone, "comes from")
+		fromZones, toZones := r.ZonesIn(chain)
+		if chain != model.ChainOutput {
+			sideOK(fromZones, r.FromInterfaces, srcZone, srcIf, "comes from", "arrives on")
 		}
-		if q.Direction != "in" {
-			zoneOK(r.DestinationZone, dstZone, "goes to")
+		if chain != model.ChainInput {
+			sideOK(toZones, r.ToInterfaces, dstZone, dstIf, "goes to", "leaves on")
+		}
+		var because []string
+		// Users and groups (ADR I3): the source address must be bound to
+		// one of them; traffic without a known user never matches.
+		if match && len(r.FromIdentities) > 0 && chain != model.ChainOutput {
+			who, known := lanid.Binding{}, false
+			switch {
+			case q.As != "":
+				who, known = lanid.BindingFor(st, q.As)
+			case q.Identify != nil && !q.ZoneOnly:
+				who, known = q.Identify(q.Src)
+			}
+			names := identityNames(st, r.FromIdentities)
+			switch {
+			case q.As == "" && (q.Identify == nil || q.ZoneOnly):
+				ifs = append(ifs, "the source is signed in as "+strings.Join(names, " or "))
+			case !known:
+				match = false
+			default:
+				users, groups, devices, anyone := identitySets(r.FromIdentities)
+				if !who.Matches(users, groups, devices, anyone) {
+					match = false
+				} else {
+					because = append(because, fmt.Sprintf("the source is %s (%s), which the rule names through %s", who.User, who.Source, through(st, who, users, groups, devices, anyone)))
+				}
+			}
+		}
+		// Locations (ADR P3): decided from the country and AS data when the
+		// query can locate the address, a condition otherwise.
+		if chain != model.ChainOutput && len(r.FromInterfaces) > 0 && srcIf != "" {
+			because = append(because, "the connection arrives on "+ifName[srcIf])
+		}
+		if chain != model.ChainInput && len(r.ToInterfaces) > 0 && dstIf != "" {
+			because = append(because, "the connection leaves on "+ifName[dstIf])
+		}
+		for _, l := range []struct {
+			loc  *model.Locations
+			side string
+			addr netip.Addr
+		}{{r.FromLocations, "the source", q.Src}, {r.ToLocations, "the destination", q.Dst}} {
+			if !match || l.loc.Empty() {
+				continue
+			}
+			if q.Locate == nil || q.ZoneOnly {
+				ifs = append(ifs, l.side+" "+LocationWords(l.loc))
+				continue
+			}
+			cc, asn := q.Locate(l.addr)
+			in := locatedIn(st, l.loc, cc, asn)
+			if in == l.loc.Exclude() {
+				match = false
+				continue
+			}
+			where := "an unknown country"
+			if cc != "" {
+				where = cc
+			}
+			if asn != 0 {
+				where += fmt.Sprintf(" (AS%d)", asn)
+			}
+			because = append(because, fmt.Sprintf("%s is in %s, which the rule %s", l.side, where, map[bool]string{true: "does not exclude", false: "names"}[l.loc.Exclude()]))
 		}
 		switch {
 		case !match:
@@ -338,7 +479,7 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			res.Maybe = append(res.Maybe, Maybe{Rule: ref, If: strings.Join(ifs, " and ")})
 			continue
 		}
-		res.Rule, res.Verdict = &ref, r.Action
+		res.Rule, res.Verdict, res.Because = &ref, verdictOf(r.Action), because
 		return res, nil
 	}
 	// No rule: the policy's default, then the source zone's.
@@ -515,4 +656,112 @@ func sideOf(parts func() ([]model.ObjRef, []string), addr netip.Addr, name strin
 		addr netip.Addr
 		name string
 	}{refs, nets, addr, name}
+}
+
+// verdictOf is what an action does to a new connection: inspect accepts
+// it (and hands it to the IPS).
+func verdictOf(action string) string {
+	if action == "inspect" {
+		return "accept"
+	}
+	return action
+}
+
+// LocationWords says a location match in words: "is in DE, AT", "is not in
+// region EU", "is in AS14061".
+func LocationWords(l *model.Locations) string {
+	var parts []string
+	parts = append(parts, l.Countries...)
+	for _, r := range l.Regions {
+		parts = append(parts, "region "+r.ID)
+	}
+	parts = append(parts, l.ASNs...)
+	verb := "is in "
+	if l.Exclude() {
+		verb = "is not in "
+	}
+	return verb + strings.Join(parts, ", ")
+}
+
+// locatedIn reports whether a country or AS is in a location selection,
+// its regions read from the model.
+func locatedIn(st *confstore.State, l *model.Locations, cc string, asn uint32) bool {
+	if asn != 0 {
+		for _, a := range l.ASNs {
+			if a == fmt.Sprintf("AS%d", asn) {
+				return true
+			}
+		}
+	}
+	if cc == "" {
+		return false
+	}
+	for _, c := range l.Countries {
+		if strings.EqualFold(c, cc) {
+			return true
+		}
+	}
+	for _, ref := range l.Regions {
+		if o, ok := st.Get(model.KindGeoRegion, ref.ID); ok {
+			for _, c := range o.(*model.GeoRegion).Countries {
+				if strings.EqualFold(c, cc) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// identitySets sorts a rule's identities by kind (the reserved any
+// signed-in user, the rest by ID: Matches looks each up where it fits).
+func identitySets(refs []model.ObjRef) (users, groups, devices map[string]bool, anyone bool) {
+	users, groups, devices = map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, r := range refs {
+		if r.ID == model.AnySignedIn {
+			anyone = true
+			continue
+		}
+		users[r.ID], groups[r.ID], devices[r.ID] = true, true, true
+	}
+	return
+}
+
+// identityNames are a rule's identities by name.
+func identityNames(st *confstore.State, refs []model.ObjRef) []string {
+	var out []string
+	for _, r := range refs {
+		if r.ID == model.AnySignedIn {
+			out = append(out, "any signed-in user")
+			continue
+		}
+		name := r.ID
+		for _, k := range []model.Kind{model.KindUser, model.KindGroup, model.KindWGPeer} {
+			if o, ok := st.Get(k, r.ID); ok {
+				name = o.GetMeta().Name
+			}
+		}
+		out = append(out, name)
+	}
+	return out
+}
+
+// through says how a binding falls under a rule's identities: the user
+// directly, a group, the device, or any signed-in user.
+func through(st *confstore.State, b lanid.Binding, users, groups, devices map[string]bool, anyone bool) string {
+	switch {
+	case b.UserID != "" && users[b.UserID]:
+		return "the user"
+	case b.DeviceID != "" && devices[b.DeviceID]:
+		return "the device " + b.Device
+	}
+	for i, g := range b.Groups {
+		if groups[g] {
+			return "the group " + b.GroupNames[i]
+		}
+	}
+	if anyone {
+		return "any signed-in user"
+	}
+	return "an identity"
 }

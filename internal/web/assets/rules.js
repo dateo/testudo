@@ -1,8 +1,12 @@
-// The rule table: the model's filter rules by direction and by source and
-// destination zone, in their order, with what each one matches, what it
-// matched lately, and what is odd about it (never matched, disabled, behind
-// a broader rule). Rows are dragged to change the order; the new order is
-// one change. The policy lookup answers which rule a connection meets.
+// The rule base (ADR P4 in docs/design/policy): one table of the model's
+// filter rules, in sections by their From and To zones ("This firewall" is
+// a zone like any other), in their order, with what each one matches (zones,
+// interfaces, addresses, locations as pills), what it matched lately, and
+// what is odd about it (never matched, disabled, behind a broader rule).
+// A segmented filter (All traffic, Through, To this firewall, From this
+// firewall) narrows the one table; it is kept in the address. Rows are
+// dragged to change the order; the new order is one change. The policy
+// lookup answers which rule a connection meets.
 // It uses config.js's helpers (el, fill, api, S, can, toast, pill, ...).
 
 const ruleSamples = {}; // rule id -> recent packet counts, newest last
@@ -50,18 +54,29 @@ function endsBadge(r) {
 async function ruleTable(form) {
   const main = $('#cfg-main');
   const g = gen;
-  const view = hashParts().query.get('view') || 'pairs';
+  const qs0 = hashParts().query;
+  const view = qs0.get('view') || 'pairs';
+  const traffic = ['through', 'to', 'from'].includes(qs0.get('traffic')) ? qs0.get('traffic') : 'all';
   // Opened again, the rule base keeps what it shows until the answer is
   // there; opened fresh, a skeleton after 300 ms.
   const shown = main.querySelector('.rule-table');
   const stop = shown ? Feedback.updating(shown) : Feedback.later(main, 10);
-  const [rules, zones, aliases, nats, rt, rbRes, pols, hosts, hostGroups, svcs, svcGroups] = await Promise.all([api('GET', '/filter-rules'), api('GET', '/zones'),
+  const [rules, zones, aliases, nats, rt, rbRes, pols, hosts, hostGroups, svcs, svcGroups, ifaces, tunnels, regions] = await Promise.all([api('GET', '/filter-rules'), api('GET', '/zones'),
     api('GET', '/aliases'), api('GET', '/nat-rules'), api('GET', '/runtime'), api('GET', '/rulebase'), api('GET', '/firewall-policies'),
-    api('GET', '/hosts'), api('GET', '/host-groups'), api('GET', '/services'), api('GET', '/service-groups')]);
+    api('GET', '/hosts'), api('GET', '/host-groups'), api('GET', '/services'), api('GET', '/service-groups'),
+    api('GET', '/interfaces'), api('GET', '/wg-tunnels'), api('GET', '/geo-regions')]);
+  // Users, groups and devices, for the From column and the user filter.
+  const idData = window.IdentityViews ? await window.IdentityViews.load() : null;
   stop();
   if (g !== gen) return;
   const zoneName = Object.fromEntries((zones.data || []).map(z => [z.id, z.name]));
+  const zoneOf = Object.fromEntries((zones.data || []).map(z => [z.id, z]));
+  zoneName[THIS_FIREWALL] = 'This firewall';
   const alias = Object.fromEntries((aliases.data || []).map(a => [a.id, a]));
+  const ifOf = {};
+  for (const [kind, res] of [['interface', ifaces], ['wg_tunnel', tunnels]]) for (const o of res.data || []) ifOf[o.id] = { kind, o };
+  const regionOf = Object.fromEntries((regions.data || []).map(r => [r.id, r]));
+  const countryName = (() => { try { const d = new Intl.DisplayNames(['en'], { type: 'region' }); return c => { try { return d.of(c.toUpperCase()); } catch { return c; } }; } catch { return c => c; } })();
   // What a rule references by ID: aliases, hosts, services and their
   // groups, each with its kind.
   const objs = {};
@@ -88,23 +103,51 @@ async function ruleTable(form) {
   }
   const writable = can(form, 'write');
   const list = [...(rules.data || [])].sort((a, b) => a.sequence - b.sequence);
+  const kinds = r => trafficKind(r.from_zones, r.to_zones);
 
-  // A cell shows at most three ObjectPills, then "+N more" (DataTable).
-  const capped = (pills, all) => pills.length <= 3 ? pills
-    : [...pills.slice(0, 3), el('span', { class: 'pill pill-more', title: all.join(', '), text: `+${pills.length - 3} more` })];
+  // A cell shows at most five ObjectPills, then "+N more" (DataTable).
+  const capped = (pills, all, n = 5) => pills.length <= n ? pills
+    : [...pills.slice(0, n), el('span', { class: 'pill pill-more', title: all.join(', '), text: `+${pills.length - n} more` })];
   const literal = (icon, text) => el('span', { class: 'pill', title: text }, Sheet.icon(icon), el('span', { class: 't mono', translate: 'no', text }));
-  // What a side of a rule names: objects and typed addresses as pills.
-  // "Not" entries show as the guide's negated pill ("not …").
-  const side = list => {
+  const fwPill = () => el('span', { class: 'pill pill-fw', title: 'The firewall itself' }, Sheet.icon('shield'), el('span', { class: 't', text: 'This firewall' }));
+  // One side of a rule (From or To) as pills: zones, interfaces, addresses
+  // (objects and typed values, "not" dashed), locations (ISO code and
+  // name; excluded ones dashed with "not").
+  const sideOf = (r, which) => {
     const out = [], names = [];
-    for (const m of list || []) {
+    const add = (p, name) => { out.push(p); names.push(name); };
+    for (const z of r[which + '_zones'] || []) {
+      if (z === THIS_FIREWALL) add(fwPill(), 'This firewall');
+      else add(pill('zone', z, zoneName[z]), zoneName[z] || z);
+    }
+    for (const i of r[which + '_interfaces'] || []) {
+      const x = ifOf[i];
+      const label = x ? (x.o.device && x.o.device !== x.o.name ? `${x.o.name} · ${x.o.device}` : x.o.name) : i.slice(0, 8);
+      add(x ? pill(x.kind, i, label) : literal('ethernet-port', label), label);
+    }
+    for (const m of r[which + '_addresses'] || []) {
       const ref = typeof m === 'string' ? m : m?.ref;
       const p = ref ? pill(objs[ref]?.kind || 'alias', ref, objs[ref]?.o.name) : m?.literal ? literal('hash', m.literal) : null;
       if (!p) continue;
       const name = ref ? objs[ref]?.o.name || ref : m.literal;
       if (m?.negate) { p.classList.add('pill-neg'); p.title = 'not ' + name; }
-      out.push(p);
-      names.push((m?.negate ? 'not ' : '') + name);
+      add(p, (m?.negate ? 'not ' : '') + name);
+    }
+    const loc = r[which + '_locations'];
+    if (loc) {
+      const neg = loc.mode === 'exclude';
+      const lp = (code, name, title) => {
+        const p = el('span', { class: 'pill pill-loc' + (neg ? ' pill-neg' : ''), title: (neg ? 'not ' : '') + title }, Sheet.icon('globe'),
+          code ? el('span', { class: 'pill-code mono', text: code }) : null, el('span', { class: 't', text: name }));
+        add(p, (neg ? 'not ' : '') + title);
+      };
+      for (const c of loc.countries || []) lp(c.toUpperCase(), countryName(c), countryName(c));
+      for (const id of loc.regions || []) lp('', 'Region ' + (regionOf[id]?.name || id.slice(0, 8)).toUpperCase(), 'region ' + (regionOf[id]?.name || id));
+      for (const a of loc.asns || []) lp('', a, a);
+    }
+    if (which === 'from') for (const id of r.from_identities || []) {
+      const p = idData ? window.IdentityViews.idPill(idData, id) : literal('users', id);
+      add(p, idData?.byID.get(id)?.name || (id === 'any-signed-in' ? 'Any signed-in user' : id));
     }
     return out.length ? capped(out, names) : [el('span', { class: 'dim', text: 'Any' })];
   };
@@ -117,18 +160,22 @@ async function ruleTable(form) {
     const proto = r.protocol === 'any' ? 'TCP·UDP' : String(r.protocol || '').toUpperCase();
     const ports = own.map(p => literal('plug', `${p}/${proto}`));
     if (!named.length && !ports.length) return [el('span', { class: r.protocol === 'any' ? 'dim' : 'mono', text: r.protocol === 'any' ? 'Any' : proto })];
-    return capped([...named, ...ports], [...named.map(n => n.textContent), ...own]);
+    return capped([...named, ...ports], [...named.map(n => n.textContent), ...own], 3);
   };
-  // A rule behind an earlier one that matches at least what it does.
-  const covers = (a, b) => a.direction === b.direction && a.enabled
-    && (!a.source_zone || a.source_zone === b.source_zone) && (!a.destination_zone || a.destination_zone === b.destination_zone)
+  // A rule behind an earlier one that matches at least what it does: they
+  // meet the same traffic (a chain in common), its zones hold the later
+  // rule's, and it narrows nothing else.
+  const within = (A, B) => !(A || []).length || ((B || []).length && B.every(z => A.includes(z)));
+  const covers = (a, b) => a.enabled && kinds(a).some(k => kinds(b).includes(k))
+    && within(a.from_zones, b.from_zones) && within(a.to_zones, b.to_zones)
     && (a.protocol === 'any' || a.protocol === b.protocol)
-    && !(a.services || []).length && !(a.source || []).length && !(a.destination || []).length
-    && !(a.states || []).length && !a.tunnel && !a.rate_limit;
+    && !(a.services || []).length && !(a.from_addresses || []).length && !(a.to_addresses || []).length
+    && !(a.from_interfaces || []).length && !(a.to_interfaces || []).length && !a.from_locations && !a.to_locations
+    && !(a.from_identities || []).length && !(a.states || []).length && !a.tunnel && !a.rate_limit;
   const shadowOf = r => list.find(a => a.sequence < r.sequence && a.id !== r.id && covers(a, r));
   // The destination NAT that leads to a rule's destination.
   const natTo = r => {
-    const dests = new Set([...litsOf(r.destination), ...refsOf(r.destination).flatMap(id => alias[id]?.entries || objs[id]?.o.addresses || [])]);
+    const dests = new Set([...litsOf(r.to_addresses), ...refsOf(r.to_addresses).flatMap(id => alias[id]?.entries || objs[id]?.o.addresses || [])]);
     return (nats.data || []).find(n => n.enabled && n.type === 'dnat' && dests.has(n.translate_to));
   };
   const spark = id => {
@@ -152,11 +199,12 @@ async function ruleTable(form) {
     const hostOpts = Object.entries(objs).filter(([, x]) => x.kind === 'host' || x.kind === 'host_group').map(([id, x]) => [id, x.o.name]);
     fill(bulkBar, el('strong', { text: `${rs.length} selected` }),
       el('button', { type: 'button', text: 'Add a service…', onclick: choose('add service', svcOpts, id => r => ({ ...r, services: refsOf(r.services).includes(id) ? r.services : [...(r.services || []), { ref: id }] })) }),
-      el('button', { type: 'button', text: 'Add a destination…', onclick: choose('add destination', hostOpts, id => r => ({ ...r, destination: refsOf(r.destination).includes(id) ? r.destination : [...(r.destination || []), { ref: id }] })) }),
+      el('button', { type: 'button', text: 'Add a destination…', onclick: choose('add destination', hostOpts, id => r => ({ ...r, to_addresses: refsOf(r.to_addresses).includes(id) ? r.to_addresses : [...(r.to_addresses || []), { ref: id }] })) }),
       el('button', { type: 'button', text: 'Replace a host group…', onclick: ev => {
         // Swap: every use of one host or group becomes another.
+        const swap = (l, from, to) => (l || []).map(x => x?.ref === from ? { ...x, ref: to } : x);
         popup(ev.currentTarget, hostOpts.map(([from, fname]) => ({ label: `Replace ${fname}`, run: () => popup(ev.target, hostOpts.filter(([to]) => to !== from).map(([to, tname]) => ({
-          label: `by ${tname}`, run: () => bulkChange(rs, r => ({ ...r, source: (r.source || []).map(x => x?.ref === from ? { ...x, ref: to } : x), destination: (r.destination || []).map(x => x?.ref === from ? { ...x, ref: to } : x) }), `replace ${fname} by ${tname}`) })), { label: 'By' }) })), { label: 'Replace' });
+          label: `by ${tname}`, run: () => bulkChange(rs, r => ({ ...r, from_addresses: swap(r.from_addresses, from, to), to_addresses: swap(r.to_addresses, from, to) }), `replace ${fname} by ${tname}`) })), { label: 'By' }) })), { label: 'Replace' });
       } }),
       el('button', { type: 'button', text: 'Logging on', onclick: () => bulkChange(rs, r => ({ ...r, log: true }), 'logging on') }),
       el('button', { type: 'button', text: 'Logging off', onclick: () => bulkChange(rs, r => ({ ...r, log: false }), 'logging off') }),
@@ -184,14 +232,14 @@ async function ruleTable(form) {
     reviewChange(cs.data.id, `${what}: ${rs.length} rules`);
   }
   const reviewChange = (id, title) => reviewChangeSet(id, title, () => ruleTable(form));
-  // similar lists the rules of a direction that differ from r in at most
-  // one part; when all differ in the same list, they can merge into r.
-  const PARTS = ['source_zone', 'destination_zone', 'protocol', 'source', 'destination', 'services', 'states', 'action'];
-  const LISTS = ['source', 'destination', 'services'];
+  // similar lists the rules that meet the same traffic and differ from r
+  // in at most one part; when all differ in the same list, they can merge.
+  const PARTS = ['from_zones', 'to_zones', 'from_interfaces', 'to_interfaces', 'from_locations', 'to_locations', 'protocol', 'from_addresses', 'to_addresses', 'services', 'states', 'action'];
+  const LISTS = ['from_addresses', 'to_addresses', 'services'];
   const key = x => typeof x === 'object' && x ? JSON.stringify(x) : String(x);
   const norm = v => JSON.stringify(Array.isArray(v) ? v.map(key).sort() : v ?? '');
   function similar(r) {
-    const near = list.filter(x => x.id !== r.id && x.direction === r.direction).map(x => ({ x, diff: PARTS.filter(p => norm(x[p]) !== norm(r[p])) }))
+    const near = list.filter(x => x.id !== r.id && norm(kinds(x)) === norm(kinds(r))).map(x => ({ x, diff: PARTS.filter(p => norm(x[p]) !== norm(r[p])) }))
       .filter(d => d.diff.length <= 1);
     // They merge when each is the same as r or differs in the same list.
     const ones = near.filter(d => d.diff.length === 1);
@@ -216,56 +264,130 @@ async function ruleTable(form) {
       reviewChange(cs.data.id, `merge ${near.length + 1} rules into ${r.name}`);
     } }) : null);
   }
-  const filterBox = el('input', { type: 'search', class: 'rule-filter', placeholder: 'Filter: name, tag:pci, ticket:CHG-1', 'aria-label': 'Filter the rules',
-    value: hashParts().query.get('q') || '', oninput: () => applyFilter() });
+
+  // ---- search: words match names, tags, tickets, zones, interfaces,
+  // addresses, objects, countries and AS numbers; key:value terms become
+  // chips (Country: Germany) ----
+  const FILTER_KEYS = { user: 'User', country: 'Country', zone: 'Zone', interface: 'Interface', iface: 'Interface', as: 'AS', tag: 'Tag', ticket: 'Ticket', address: 'Address' };
+  const filterBox = el('input', { type: 'search', class: 'rule-filter', placeholder: 'Search rules, objects, addresses, countries…', 'aria-label': 'Search the rules',
+    value: qs0.get('q') || '', oninput: () => applyFilter() });
+  const chips = el('span', { class: 'rule-chips' });
+  const haystack = r => {
+    const out = [r.name, r.ticket, ...(r.tags || [])];
+    for (const w of ['from', 'to']) {
+      for (const z of r[w + '_zones'] || []) out.push('zone:' + (zoneName[z] || z));
+      for (const i of r[w + '_interfaces'] || []) { const x = ifOf[i]?.o; if (x) out.push('interface:' + x.name, 'interface:' + (x.device || '')); }
+      for (const m of r[w + '_addresses'] || []) out.push('address:' + (m.literal || objs[m.ref]?.o.name || ''));
+      const loc = r[w + '_locations'];
+      for (const c of loc?.countries || []) out.push('country:' + c, 'country:' + countryName(c));
+      for (const id of loc?.regions || []) out.push('country:' + (regionOf[id]?.name || ''), ...(regionOf[id]?.countries || []).flatMap(c => ['country:' + c, 'country:' + countryName(c)]));
+      for (const a of loc?.asns || []) out.push('as:' + a);
+    }
+    for (const m of r.services || []) out.push(m.literal || objs[m.ref]?.o.name || '');
+    for (const id of r.from_identities || []) out.push('identity:' + (idData?.byID.get(id)?.name || id));
+    return out.filter(Boolean).map(x => String(x).toLowerCase());
+  };
+  const terms = () => (filterBox.value.match(/\w+:"[^"]+"|\S+/g) || []).map(t => t.replace(/"/g, '').toLowerCase());
+  const matches = (r, ts) => ts.every(t => {
+    const [k, v] = t.includes(':') ? t.split(/:(.*)/) : ['', t];
+    const hay = haystack(r);
+    if (k === 'tag') return (r.tags || []).some(x => x.toLowerCase() === v);
+    if (k === 'ticket') return (r.ticket || '').toLowerCase().includes(v);
+    if (k === 'iface') return hay.some(x => x.startsWith('interface:') && x.slice(10).includes(v));
+    // A user falls under a rule directly, through a group, a device or any
+    // signed-in user (ADR I5).
+    if (k === 'user' && idData) {
+      const us = idData.users.filter(u => [u.name, u.username].some(n => (n || '').toLowerCase().includes(v)));
+      return us.some(u => window.IdentityViews.through(idData, r, u));
+    }
+    if (FILTER_KEYS[k]) return hay.some(x => x.startsWith(k + ':') && x.slice(k.length + 1).includes(v));
+    return hay.some(x => x.replace(/^[a-z]+:/, '').includes(v) || x.includes(v));
+  });
+  const visible = r => (traffic === 'all' || kinds(r).includes(traffic)) && matches(r, terms());
   const applyFilter = () => {
-    const terms = filterBox.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const ts = terms();
     const qs = hashParts().query;
-    if (terms.length) qs.set('q', filterBox.value); else qs.delete('q');
+    if (filterBox.value.trim()) qs.set('q', filterBox.value.trim()); else qs.delete('q');
     history.replaceState(null, '', '#/filter-rules' + (qs.toString() ? '?' + qs : ''));
+    fill(chips, ts.filter(t => FILTER_KEYS[t.split(':')[0]] && t.split(':')[1]).map(t => {
+      const [k, v] = t.split(/:(.*)/);
+      const shownV = k === 'country' && v.length === 2 ? countryName(v) : v;
+      return el('button', { type: 'button', class: 'chip', title: 'Remove the filter', onclick: () => {
+        filterBox.value = (filterBox.value.match(/\w+:"[^"]+"|\S+/g) || []).filter(x => x.replace(/"/g, '').toLowerCase() !== t).join(' ');
+        applyFilter();
+      } }, el('b', { text: FILTER_KEYS[k] }), ' ' + shownV, Sheet.icon('x'));
+    }));
     for (const row of body.querySelectorAll('.rule-row')) {
       const r = list.find(x => x.id === row.dataset.id);
-      const ok = terms.every(t => {
-        const [k, v] = t.includes(':') ? t.split(/:(.*)/) : ['', t];
-        if (k === 'tag') return (r.tags || []).some(x => x.toLowerCase() === v);
-        if (k === 'ticket') return (r.ticket || '').toLowerCase().includes(v);
-        return [r.name, r.ticket, ...(r.tags || [])].some(x => (x || '').toLowerCase().includes(v));
-      });
-      row.hidden = !ok;
+      row.hidden = !visible(r);
+    }
+    // A section without a rule to show is left out, with its end row.
+    for (const head of body.querySelectorAll('.rule-group[data-key]')) {
+      const rows = body.querySelectorAll(`[data-section="${CSS.escape(head.dataset.key)}"]`);
+      const any = [...rows].some(x => x.classList.contains('rule-row') && !x.hidden);
+      head.hidden = !any;
+      for (const x of rows) if (!x.classList.contains('rule-row')) x.hidden = !any;
     }
   };
   const rb = rbRes.ok ? rbRes.data : null;
   const policyID = (rb?.rows || []).find(x => x.owner.kind === 'firewall_policy' && x.owner.id)?.owner.id || (pols.data || [])[0]?.id || '';
-  const groups = new Map();
+  const policy = (pols.data || []).find(p => p.id === policyID) || (pols.data || [])[0];
+
+  // ---- sections: one per pair of exact From and To zone sets, in the
+  // order of their first rule (ADR P4) ----
+  const zkey = l => [...(l || [])].sort().join(',');
+  const secKey = r => zkey(r.from_zones) + '>' + zkey(r.to_zones);
+  const sections = new Map();
   for (const r of list) {
-    const key = `${r.direction}|${r.source_zone || ''}|${r.destination_zone || ''}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(r);
+    const k = secKey(r);
+    if (!sections.has(k)) sections.set(k, { key: k, from: r.from_zones || [], to: r.to_zones || [], rules: [] });
+    sections.get(k).rules.push(r);
   }
-  const dirName = { in: 'Traffic to this firewall', forward: 'Traffic through', out: 'Traffic from this firewall' };
-  const CHAIN = { in: 'input', forward: 'forward', out: 'output' };
+  const zlabel = l => (l || []).length ? l.map(z => zoneName[z] || z.slice(0, 8)).join(', ') : 'Any zone';
   const plain = e => !(e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
   const body = el('tbody');
   let dragged = null;
-  const groupHead = (dir, sz, dz, rs) => {
-    const head = el('tr', { class: 'rule-group', 'data-pair': `${sz}|${dz}` }, el('th', { colspan: 11 },
-      `${dir === 'out' ? 'This firewall' : sz ? zoneName[sz] || sz : 'Any'} › ${dir === 'in' ? 'This firewall' : dz ? zoneName[dz] || dz : 'Any'}`,
-      el('span', { class: 'muted', text: `${rs.length} ${rs.length === 1 ? 'rule' : 'rules'}` }),
-      writable ? el('button', { type: 'button', class: 'rule-add', onclick: () => draft({ direction: dir, source_zone: sz, destination_zone: dz }, null, head) }, 'Add rule here') : null));
+  const kindBadges = (from, to) => trafficKind(from, to).map(k => el('span', { class: 'badge rule-kind rule-kind-' + k, text: TRAFFIC_WORDS[k] }));
+  const groupHead = sec => {
+    const head = el('tr', { class: 'rule-group', 'data-key': sec.key, 'data-pair': `${zkey(sec.from)}|${zkey(sec.to)}` }, el('th', { colspan: 11 },
+      el('span', { class: 'rule-pair', text: `${zlabel(sec.from)} › ${zlabel(sec.to)}` }),
+      el('span', { class: 'muted', text: `${sec.rules.length} ${sec.rules.length === 1 ? 'rule' : 'rules'}` }),
+      kindBadges(sec.from, sec.to),
+      writable ? el('button', { type: 'button', class: 'rule-add', onclick: () => draft({ from_zones: sec.from, to_zones: sec.to }, null, head, sec) }, 'Add rule here') : null));
     return head;
   };
-  const ruleRow = r => {
+  // Each section ends with what its traffic falls to when no rule took it.
+  const fallsTo = sec => {
+    const k = trafficKind(sec.from, sec.to);
+    if (k.length === 1 && k[0] === 'from') return [rb?.policies?.output || 'accept', 'What the firewall sends is allowed unless a rule says otherwise'];
+    if (policy?.default_deny) return ['drop', 'The firewall defaults block what no rule allows'];
+    const own = sec.from.filter(z => z !== THIS_FIREWALL);
+    if (own.length === 1 && zoneOf[own[0]]) return [zoneOf[own[0]].default_action, `The default action of zone ${zoneOf[own[0]].name}`];
+    return ['', 'The default action of the zone the traffic comes from'];
+  };
+  const endRow = sec => {
+    const [verdict, why] = fallsTo(sec);
+    return el('tr', { class: 'rule-gen rule-default rule-end', 'data-section': sec.key },
+      el('td', { class: 'grip' }), el('td', { class: 'mono dim', text: '·' }),
+      el('td', {}, defaultsLink('Everything else')),
+      el('td', { colspan: 3, class: 'dim', text: why }),
+      el('td', {}, verdict ? verdictBadge(verdict) : el('span', { class: 'dim', text: 'per zone' })),
+      el('td'), el('td'), el('td'),
+      el('td', {}, el('span', { class: 'owner-default', text: 'Default' })));
+  };
+  const ruleRow = (r, sec) => {
     const hits = counters[r.id]?.packets;
     const shadow = r.enabled ? shadowOf(r) : null;
     const nat = natTo(r);
     const flags = [];
     if (!r.enabled) flags.push(stateBadge('disabled'));
     else if (hits === 0) flags.push(el('span', { class: 'flag warn', title: 'This rule has not matched since the counters began', text: 'Never matched' }));
-    if (shadow) flags.push(el('span', { class: 'flag warn', title: `Rule ${shadow.name} before it matches all of this`, text: `Behind ${shadow.name}` }));
+    if (shadow) flags.push(el('span', { class: 'flag warn', title: `Rule ${shadow.name} before it matches all of this${secKey(shadow) !== secKey(r) ? ' (in another section)' : ''}`, text: `Behind ${shadow.name}` }));
     if (nat) flags.push(pill('nat_rule', nat.id, 'NAT ' + nat.name));
     // A rule of a policy set: the set is where it is changed.
     if (r.made_with?.kind === 'policy_set_instance') flags.push(pill('policy_set_instance', r.made_with.id, 'set ' + (r.labels?.policy_set || '')));
-    const row = el('tr', { class: 'rule-row' + (r.enabled ? '' : ' off'), 'data-id': r.id, draggable: writable ? 'true' : 'false' },
+    else if (r.owner) flags.push(el('span', { class: 'rule-owner', text: 'Owned by ' + r.owner }));
+    const row = el('tr', { class: 'rule-row' + (r.enabled ? '' : ' off'), 'data-id': r.id, 'data-section': sec?.key || '', draggable: writable ? 'true' : 'false' },
       el('td', { class: 'grip', title: writable ? 'Drag to move' : 'You may not change the order' }, writable ? [
         el('input', { type: 'checkbox', class: 'rule-pick', 'aria-label': `Select ${r.name}`, checked: picked.has(r.id),
           onchange: e => { e.target.checked ? picked.add(r.id) : picked.delete(r.id); paintBulk(); } }), '≡'] : ''),
@@ -275,22 +397,22 @@ async function ruleTable(form) {
         e.preventDefault();
         openRule(r.id);
       } }), endsBadge(r), (r.tags || []).map(t => el('span', { class: 'rule-tag', text: t }))),
-      el('td', {}, side(r.source)),
-      el('td', {}, side(r.destination)),
-      el('td', {}, service(r)),
+      el('td', { class: 'rule-side' }, el('div', { class: 'rule-pills' }, sideOf(r, 'from'))),
+      el('td', { class: 'rule-side' }, el('div', { class: 'rule-pills' }, sideOf(r, 'to'))),
+      el('td', {}, el('div', { class: 'rule-pills' }, service(r))),
       el('td', {}, verdictBadge(r.action)),
       el('td', { text: r.log ? 'log' : '' }),
       el('td', { class: 'mono num', text: hits == null ? '–' : hits.toLocaleString() }),
       el('td', { class: 'rule-spark mono', 'aria-hidden': 'true', text: spark(r.id) }),
-      el('td', {}, flags, writable ? el('button', { type: 'button', class: 'rule-add', title: `Add a rule after ${r.name}`,
-        onclick: () => draft({ direction: r.direction, source_zone: r.source_zone, destination_zone: r.destination_zone }, r, row) }, '+ after') : null,
-        el('button', { type: 'button', class: 'rule-add', title: `Rules like ${r.name}`, onclick: () => similar(r) }, 'Similar')));
+      el('td', {}, el('div', { class: 'rule-pills' }, flags, writable ? el('button', { type: 'button', class: 'rule-add', title: `Add a rule after ${r.name}`,
+        onclick: () => draft({ from_zones: r.from_zones || [], to_zones: r.to_zones || [] }, r, row) }, '+ after') : null,
+        el('button', { type: 'button', class: 'rule-add', title: `Rules like ${r.name}`, onclick: () => similar(r) }, 'Similar'))));
     if (writable) {
       row.addEventListener('dragstart', e => { dragged = r; e.dataTransfer.effectAllowed = 'move'; row.classList.add('dragging'); });
       row.addEventListener('dragend', () => row.classList.remove('dragging'));
       row.addEventListener('dragover', e => { e.preventDefault(); row.classList.add('drop-target'); });
       row.addEventListener('dragleave', () => row.classList.remove('drop-target'));
-      row.addEventListener('drop', e => { e.preventDefault(); row.classList.remove('drop-target'); if (dragged && dragged.id !== r.id) moveRule(list, dragged, r); });
+      row.addEventListener('drop', e => { e.preventDefault(); row.classList.remove('drop-target'); if (dragged && dragged.id !== r.id) moveRule(list, dragged, r, zlabel); });
     }
     return row;
   };
@@ -302,6 +424,7 @@ async function ruleTable(form) {
     dnat: 'Translated by NAT', 'log-drops': 'Log what is dropped', offload: 'Fast path', 'anti-spoof': 'anti-spoofing',
     'intra-zone': 'inside the zone', default: 'zone default', 'syn proxy': 'SYN proxy', ike: 'IKE', esp: 'ESP', garden: 'walled garden' };
   const VERB = { queue: 'inspect', timeout: 'set timeout', offload: 'fast path', log: 'log' };
+  const CHAIN_KIND = { input: 'to', forward: 'through', output: 'from' };
   const genName = x => {
     const o = x.owner;
     if (o.kind === 'firewall_policy') return PART[o.part] || o.part;
@@ -317,9 +440,9 @@ async function ruleTable(form) {
     .replace(/\biifname @z_([\w.-]+?)_[0-9a-f]{6}\b/g, 'from zone $1').replace(/\boifname @z_([\w.-]+?)_[0-9a-f]{6}\b/g, 'to zone $1').trim() || 'everything';
   const genRow = x => {
     const def = x.owner.kind === 'firewall_policy';
-    return el('tr', { class: 'rule-gen' + (def ? ' rule-default' : ''), 'data-owner': x.owner.id || x.owner.kind },
+    return el('tr', { class: 'rule-gen' + (def ? ' rule-default' : ''), 'data-owner': x.owner.id || x.owner.kind, 'data-kind': CHAIN_KIND[x.chain] || '' },
       el('td', { class: 'grip' }), el('td', { class: 'mono dim', text: '·' }),
-      el('td', {}, def ? defaultsLink(genName(x)) : genName(x)),
+      el('td', {}, def ? defaultsLink(genName(x)) : genName(x), ' ', el('span', { class: 'badge rule-kind rule-kind-' + CHAIN_KIND[x.chain], text: TRAFFIC_WORDS[CHAIN_KIND[x.chain]] || x.chain })),
       el('td', { colspan: 3, class: 'mono rule-match', title: x.text, text: matchOf(x) }),
       el('td', {}, verdictBadge(x.action, VERDICT[x.action] ? null : VERB[x.action] || x.action)),
       el('td', { text: x.action === 'log' ? 'log' : '' }),
@@ -327,41 +450,34 @@ async function ruleTable(form) {
       el('td'),
       el('td', {}, def ? el('span', { class: 'owner-default', text: 'Default' }) : ownerPill(x.owner)));
   };
-  // The chain's own policy: what happens to traffic no line above took.
-  const defaultRow = chain => el('tr', { class: 'rule-gen rule-default rule-end' },
-    el('td', { class: 'grip' }), el('td', { class: 'mono dim', text: '·' }),
-    el('td', {}, defaultsLink('Everything else')),
-    el('td', { colspan: 3, class: 'dim', text: 'What no rule above decided' }),
-    el('td', {}, verdictBadge(rb.policies[chain] || 'accept')),
-    el('td'), el('td'), el('td'),
-    el('td', {}, el('span', { class: 'owner-default', text: 'Default' })));
-  const sectionHead = (dir, chain) => {
-    const head = el('tr', { class: 'rule-section' }, el('th', { colspan: 11 }, dirName[dir],
-      writable ? el('button', { type: 'button', class: 'rule-add', title: `A rule at the top of ${dirName[dir].toLowerCase()}`,
-        onclick: () => draft({ direction: dir, source_zone: '', destination_zone: '' }, null, head, true) }, 'Add rule at the top') : null));
-    return head;
-  };
-  const generated = (chain, place) => (rb?.rows || []).filter(x => x.chain === chain && x.place === place && x.owner.kind !== 'filter_rule');
-  for (const dir of ['in', 'forward', 'out']) {
-    const chain = CHAIN[dir];
-    const pairs = [...groups].filter(([k]) => k.split('|')[0] === dir);
-    const before = generated(chain, 'before'), after = generated(chain, 'after');
-    if (!pairs.length && !before.length && !after.length && (dir === 'out' || !rb)) continue;
-    body.append(sectionHead(dir, chain));
-    for (const x of before) body.append(genRow(x));
-    if (view === 'flat') list.filter(r => r.direction === dir).forEach(r => body.append(ruleRow(r)));
-    else for (const [key, rs] of pairs) {
-      const [, sz, dz] = key.split('|');
-      body.append(groupHead(dir, sz, dz, rs));
-      for (const r of rs) body.append(ruleRow(r));
+  const genWanted = x => traffic === 'all' || CHAIN_KIND[x.chain] === traffic;
+  const genBefore = (rb?.rows || []).filter(x => x.place === 'before' && x.owner.kind !== 'filter_rule' && genWanted(x));
+  const genAfter = (rb?.rows || []).filter(x => x.place === 'after' && x.owner.kind !== 'filter_rule' && genWanted(x));
+  const note = el('tr', { class: 'rule-note' }, el('td', { colspan: 11 }, Sheet.icon('info'),
+    ' One rule base. "This firewall" is a destination or source like any zone; order counts within each section and between sections that share a zone, and each section ends with what its traffic falls to.'));
+  body.append(note);
+  if (genBefore.length) {
+    body.append(el('tr', { class: 'rule-group rule-group-gen' }, el('th', { colspan: 11 }, 'Before the rules',
+      el('span', { class: 'muted', text: 'the firewall defaults and what other objects add' }))));
+    for (const x of genBefore) body.append(genRow(x));
+  }
+  if (view === 'flat') {
+    for (const r of list) if (traffic === 'all' || kinds(r).includes(traffic)) body.append(ruleRow(r, null));
+  } else {
+    for (const sec of sections.values()) {
+      if (traffic !== 'all' && !trafficKind(sec.from, sec.to).includes(traffic)) continue;
+      body.append(groupHead(sec));
+      for (const r of sec.rules) body.append(ruleRow(r, sec));
+      body.append(endRow(sec));
     }
-    if (after.length) body.append(el('tr', { class: 'rule-group' }, el('th', { colspan: 11 }, 'After the rules',
+  }
+  if (genAfter.length) {
+    body.append(el('tr', { class: 'rule-group rule-group-gen' }, el('th', { colspan: 11 }, 'After the rules',
       el('span', { class: 'muted', text: 'what zones and access grants decide when no rule did' }))));
-    for (const x of after) body.append(genRow(x));
-    if (rb) body.append(defaultRow(chain));
+    for (const x of genAfter) body.append(genRow(x));
   }
   const table = list.length || rb?.rows?.length ? el('table', { class: 'cfg-table rule-table' },
-    el('thead', {}, el('tr', {}, ['', 'Order', 'Name', 'Source', 'Destination', 'Service', 'Action', 'Log', 'Hits', 'Lately', 'Owner'].map(t => el('th', { text: t })))),
+    el('thead', {}, el('tr', {}, ['', '#', 'Name', 'From', 'To', 'Service', 'Action', 'Log', 'Hits', 'Lately', 'Owner'].map(t => el('th', { text: t })))),
     body) : Empty.node('firewall.first');
   const rbNote = !rb ? el('p', { class: 'cfg-planned', text: problem(rbRes, 'The defaults and the rules other objects add could not be read') })
     : !rb.current ? el('p', { class: 'cfg-planned', text: 'The rules are not applied right now; hits of the defaults and generated rows come back once they are.' }) : null;
@@ -376,8 +492,9 @@ async function ruleTable(form) {
     const zs = (zones.data || []).slice().sort((a, b) => a.name.localeCompare(b.name));
     const cell = {};
     for (const c of res.data.cells || []) cell[c.from + '|' + c.to] = c;
-    const hitsOf = (from, to) => list.filter(r => r.enabled && r.direction === (to ? 'forward' : 'in') && (!r.source_zone || r.source_zone === from)
-      && (to ? !r.destination_zone || r.destination_zone === to : true)).reduce((n, r) => n + (counters[r.id]?.packets || 0), 0);
+    const has = (l, z) => !(l || []).length || l.includes(z);
+    const hitsOf = (from, to) => list.filter(r => r.enabled && (to ? kinds(r).includes('through') && has(r.to_zones, to) : kinds(r).includes('to'))
+      && has((r.from_zones || []).filter(z => z !== THIS_FIREWALL), from)).reduce((n, r) => n + (counters[r.id]?.packets || 0), 0);
     const READ = { all: 'all', some: 'some', none: 'none' };
     const td = (from, to) => {
       const c = cell[from + '|' + to];
@@ -388,7 +505,7 @@ async function ruleTable(form) {
       return el('td', { class: 'mx mx-' + c.reach, title: [why, ...maybe].join('\n') },
         el('button', { type: 'button', onclick: () => {
           const qs = hashParts().query;
-          qs.set('view', 'pairs'); qs.set('pair', `${from}|${to}`);
+          qs.set('view', 'pairs'); qs.set('pair', `${from}|${to || THIS_FIREWALL}`);
           history.replaceState(null, '', '#/filter-rules?' + qs);
           ruleTable(form);
         } }, el('strong', { text: READ[c.reach] }),
@@ -397,17 +514,20 @@ async function ruleTable(form) {
     return el('div', { class: 'mx-wrap' }, el('table', { class: 'cfg-table mx-table' },
       el('thead', {}, el('tr', {}, el('th', { text: 'From › to' }), zs.map(z => el('th', { text: z.name })), el('th', { text: 'This firewall' }))),
       el('tbody', {}, zs.map(a => el('tr', {}, el('th', { text: a.name }), zs.map(b => td(a.id, b.id)), td(a.id, ''))))),
-      el('p', { class: 'dim', text: 'New connections only. "some": rules accept or drop part of the traffic on conditions (ports, addresses, protocol). Hover a cell for the rules; click it for the zone pair.' }));
+      el('p', { class: 'dim', text: 'New connections only. "some": rules accept or drop part of the traffic on conditions (ports, addresses, interfaces, locations, protocol). Hover a cell for the rules; click it for the zone pair.' }));
   }
-  const views = el('div', { class: 'rule-views', role: 'group', 'aria-label': 'View' },
-    [['pairs', 'By zone pair'], ['flat', 'In order'], ['matrix', 'Zone matrix']].map(([v, label]) => el('button', { type: 'button',
-      class: v === view ? 'active' : '', 'aria-pressed': v === view ? 'true' : 'false', text: label, onclick: () => {
-        const qs = hashParts().query;
-        if (v === 'pairs') qs.delete('view'); else qs.set('view', v);
-        qs.delete('pair');
-        history.replaceState(null, '', '#/filter-rules' + (qs.toString() ? '?' + qs : ''));
-        ruleTable(form);
-      } })));
+  const setQuery = (k, v) => {
+    const qs = hashParts().query;
+    if (v) qs.set(k, v); else qs.delete(k);
+    qs.delete('pair');
+    history.replaceState(null, '', '#/filter-rules' + (qs.toString() ? '?' + qs : ''));
+    ruleTable(form);
+  };
+  const segmented = (label, items, cur, onPick) => el('div', { class: 'seg', role: 'group', 'aria-label': label },
+    items.map(([v, text]) => el('button', { type: 'button', class: v === cur ? 'active' : '', 'aria-pressed': v === cur ? 'true' : 'false', text, onclick: () => onPick(v) })));
+  const trafficSeg = segmented('Traffic', [['all', 'All traffic'], ['through', 'Through'], ['to', 'To this firewall'], ['from', 'From this firewall']], traffic,
+    v => setQuery('traffic', v === 'all' ? '' : v));
+  const views = segmented('View', [['pairs', 'By zone pair'], ['flat', 'In order'], ['matrix', 'Zone matrix']], view, v => setQuery('view', v === 'pairs' ? '' : v));
 
   // openDefaults opens the firewall defaults (default action, established,
   // invalid, ICMP, management ports, timeouts, offload, hardening) in the
@@ -468,26 +588,25 @@ async function ruleTable(form) {
   }
 
   // draft opens a new rule's form for a place in the order: at the top of
-  // a zone pair (after = null) or after a rule. A row in the table marks
-  // the place; the form says where it lands and what it would shadow or
-  // be shadowed by, while it is filled in. Applying inserts it there and
-  // numbers the direction's rules ten apart, in one change.
-  function draft(pair, after, anchorRow, top) {
+  // a section, after a rule, or at the end. A row in the table marks the
+  // place; the form says where it lands in its section and what it would
+  // shadow or be shadowed by, while it is filled in. Applying inserts it
+  // there in one change, renumbering only what has no room.
+  function draft(pair, after, anchorRow, sec) {
     closePanel();
-    const dirRules = list.filter(r => r.direction === pair.direction);
-    const firstOfPair = dirRules.findIndex(r => (r.source_zone || '') === (pair.source_zone || '') && (r.destination_zone || '') === (pair.destination_zone || ''));
-    const at = top ? 0 : after ? dirRules.findIndex(r => r.id === after.id) + 1 : (firstOfPair < 0 ? dirRules.length : firstOfPair);
+    const at = after ? list.findIndex(r => r.id === after.id) + 1 : sec ? list.findIndex(r => r.id === sec.rules[0]?.id) : list.length;
+    const pos = at < 0 ? list.length : at;
     draftRow = el('tr', { class: 'rule-draft' }, el('td', { colspan: 11 }, 'The new rule lands here'));
-    if (anchorRow) anchorRow.after(draftRow);
-    else if (top) body.querySelector(`.rule-row`) ? body.querySelector('.rule-group, .rule-row').before(draftRow) : body.append(draftRow);
-    else body.append(draftRow);
+    if (anchorRow) anchorRow.after(draftRow); else body.append(draftRow);
     draftRow.scrollIntoView({ block: 'nearest' });
     const preview = el('div', { class: 'rule-preview', role: 'status', 'aria-live': 'polite' });
     const where = rule => {
-      const order = [...dirRules.slice(0, at), rule, ...dirRules.slice(at)];
+      const order = [...list.slice(0, pos), rule, ...list.slice(pos)];
       const i = order.indexOf(rule);
-      const before = order[i - 1], next = order[i + 1];
-      const out = [el('p', {}, `Lands at place ${i + 1} of ${order.length} rules ${(dirName[rule.direction] || '').toLowerCase()}`,
+      const mine = order.filter(x => secKey(x) === secKey(rule));
+      const j = mine.indexOf(rule);
+      const before = mine[j - 1], next = mine[j + 1];
+      const out = [el('p', {}, `Lands at place ${j + 1} of ${mine.length} in ${zlabel(rule.from_zones)} › ${zlabel(rule.to_zones)}`,
         before ? [', after ', pill('filter_rule', before.id, before.name)] : ', first', next ? [', before ', pill('filter_rule', next.id, next.name)] : '', '.')];
       const hidden = order.slice(0, i).find(a => a.enabled && covers(a, rule));
       if (hidden) out.push(el('div', { class: 'banner banner-warning' }, Sheet.icon('triangle-alert'), el('div', {}, pill('filter_rule', hidden.id, hidden.name), ' before it matches all of this: the new rule would never match.')));
@@ -496,23 +615,22 @@ async function ruleTable(form) {
         ` ${takes.length === 1 ? 'does' : 'do'} after it; ${takes.length === 1 ? 'that rule' : 'those'} would never match again.`));
       return out;
     };
-    const save = async body => {
-      const rule = { ...body, id: body.id || uuid() };
-      const order = [...dirRules.slice(0, at), rule, ...dirRules.slice(at)];
+    const save = async b => {
+      const rule = { ...b, id: b.id || uuid() };
+      const nums = placeAt(list, pos, rule);
       const cs = S.draft ? { ok: true, data: { id: S.draft }, kept: true } : await api('POST', '/changesets', { name: `add rule ${rule.name || ''}`.trim() });
       if (!cs.ok) { toast(problem(cs, 'The change could not be started'), 'err'); return null; }
       const undo = async msg => { if (!cs.kept) await api('DELETE', '/changesets/' + cs.data.id); toast(msg, 'err'); return null; };
-      for (const [k, r] of order.entries()) {
-        const seq = (k + 1) * 10;
+      for (const [r, seq] of nums) {
         const res = r === rule ? await api('POST', `/filter-rules?changeset=${cs.data.id}`, { ...rule, sequence: seq })
-          : r.sequence === seq ? { ok: true } : await api('PUT', `/filter-rules/${r.id}?changeset=${cs.data.id}`, { ...r, sequence: seq }, { 'If-Match': `"${r.version}"` });
+          : await api('PUT', `/filter-rules/${r.id}?changeset=${cs.data.id}`, { ...r, sequence: seq }, { 'If-Match': `"${r.version}"` });
         if (!res.ok) return undo(problem(res, r === rule ? 'The rule was not added' : `${r.name} could not be moved down`));
       }
-      if (cs.kept) { toast(`Added to the change set; it lands at place ${at + 1}.`); refreshDrafts(); return rule; }
-      const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: `add rule ${rule.name || ''} at place ${at + 1}` });
+      if (cs.kept) { toast('Added to the change set.'); refreshDrafts(); return rule; }
+      const ap = await api('POST', '/apply', { changesets: [cs.data.id], note: `add rule ${rule.name || ''}` });
       if (!ap.ok) return undo(problem(ap, 'The rule was not applied'));
       afterWrite(ap);
-      toast(`Rule ${rule.name} added at place ${at + 1}${keep()}`);
+      toast(`Rule ${rule.name} added${keep()}`);
       return rule;
     };
     const sh = sheet('New rule');
@@ -521,7 +639,7 @@ async function ruleTable(form) {
       close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => ruleTable(form),
       onForm: (f, node) => {
         node.prepend(preview);
-        const paint = () => { let body = {}; try { body = f.collect(); } catch { /* half typed */ } fill(preview, where({ ...pair, enabled: true, ...body })); };
+        const paint = () => { let b = {}; try { b = f.collect(); } catch { /* half typed */ } fill(preview, where({ ...pair, enabled: true, ...b })); };
         node.addEventListener('input', paint);
         node.addEventListener('change', paint);
         paint();
@@ -533,53 +651,69 @@ async function ruleTable(form) {
     el('header', {}, el('h2', { text: 'Rules' }), views,
       el('button', { type: 'button', text: 'Settings', title: 'The firewall defaults: default action, established and invalid, ICMP, management ports, timeouts, fast path, hardening', onclick: openDefaults }),
       wizardButtons('filter_rule', writable),
-      writable ? el('button', { type: 'button', class: 'primary', text: 'Create rule',
-        // A rule made from here lands last of its direction; the table's
-        // own buttons place one elsewhere.
-        onclick: () => {
-          const last = list.filter(r => r.direction === 'forward').pop();
-          draft({ direction: 'forward', source_zone: '', destination_zone: '' }, last || null, last ? body.querySelector(`.rule-row[data-id="${last.id}"]`) : null);
-        } }) : el('span', { class: 'dim', text: 'You may read the rules, not change them.' })),
-    modeLine(), lookup, el('div', { class: 'rule-tools' }, filterBox, bulkBar), rbNote, layout);
-  if (filterBox.value) applyFilter();
+      writable ? el('button', { type: 'button', class: 'primary', text: 'New rule',
+        // A rule made from here lands last; the table's own buttons place
+        // one elsewhere.
+        onclick: () => draft({ from_zones: [], to_zones: [] }, list[list.length - 1] || null, body.querySelector('.rule-row:last-of-type')) }) : el('span', { class: 'dim', text: 'You may read the rules, not change them.' })),
+    modeLine(), lookup, el('div', { class: 'rule-tools' }, filterBox, trafficSeg, chips, bulkBar), rbNote, layout);
+  applyFilter();
   // Back and forward between views of the table draw it again; within one
   // view they only open or close a rule.
-  S.list = { plural: form.plural, open: openRule, el: layout, shows: search => (new URLSearchParams(search).get('view') || 'pairs') === view && !new URLSearchParams(search).get('pair') };
+  S.list = { plural: form.plural, open: openRule, el: layout, shows: search => { const q = new URLSearchParams(search); return (q.get('view') || 'pairs') === view && (q.get('traffic') || 'all') === traffic && !q.get('pair'); } };
   // From the matrix: the zone pair it was asked about.
-  const pair = hashParts().query.get('pair');
-  const at = pair && body.querySelector(`.rule-group[data-pair="${CSS.escape(pair)}"]`);
+  const pairQ = qs0.get('pair');
+  const at = pairQ && body.querySelector(`.rule-group[data-pair="${CSS.escape(pairQ)}"]`);
   if (at) { at.classList.add('hit'); at.scrollIntoView({ block: 'start' }); }
   // A rule asked for from elsewhere (Block from a live row) is drafted at
-  // the top of its direction, to review before it is applied.
+  // the top of the rule base, to review before it is applied.
   if (S.pendingDraft && writable) {
     const p = S.pendingDraft;
     S.pendingDraft = null;
-    return draft(p, null, null, true);
+    return draft(p, null, body.querySelector('.rule-note'), { rules: list.slice(0, 1) });
   }
-  const want = hashParts().query.get('open');
+  const want = qs0.get('open');
   if (want) openRule(want);
 }
 
-// draftRuleWith opens the rule table with a new rule drafted at the top
-// of its direction, filled in with prefill.
+// placeAt numbers a rule put at index pos of the ordered list: between
+// its neighbours when there is room, else the whole list ten apart. It
+// answers the rules whose number changes, with their new number.
+function placeAt(list, pos, rule) {
+  const prev = list[pos - 1]?.sequence ?? 0, next = list[pos]?.sequence;
+  if (next === undefined) return [[rule, prev + 10]];
+  if (next - prev >= 2) return [[rule, Math.floor((prev + next) / 2)]];
+  const order = [...list.slice(0, pos), rule, ...list.slice(pos)];
+  return order.map((r, i) => [r, (i + 1) * 10]).filter(([r, seq]) => r === rule || r.sequence !== seq);
+}
+
+// draftRuleWith opens the rule table with a new rule drafted at the top,
+// filled in with prefill.
 function draftRuleWith(prefill) {
   S.pendingDraft = prefill;
   if (location.hash.split('?')[0] === '#/filter-rules') route(); else location.hash = '#/filter-rules';
 }
 
-// moveRule puts rule before target: one change that gives the rules of its
-// direction new numbers, ten apart.
-async function moveRule(list, rule, target) {
-  const dir = list.filter(r => r.direction === rule.direction && r.id !== rule.id);
-  const at = dir.findIndex(r => r.id === target.id);
-  dir.splice(at < 0 ? dir.length : at, 0, rule);
-  const moves = dir.map((r, i) => ({ r, seq: (i + 1) * 10 })).filter(m => m.r.sequence !== m.seq);
-  if (!moves.length) return;
+// moveRule puts rule before target. Into another section it takes that
+// section's zones, which is asked first (ADR P4); the order is one change
+// that numbers only what has no room.
+async function moveRule(list, rule, target, zlabel) {
+  const same = (a, b) => [...(a || [])].sort().join(',') === [...(b || [])].sort().join(',');
+  let moved = rule;
+  if (!same(rule.from_zones, target.from_zones) || !same(rule.to_zones, target.to_zones)) {
+    const ok = await Feedback.confirm({ title: `Move ${rule.name} to ${zlabel(target.from_zones)} › ${zlabel(target.to_zones)}?`,
+      body: `Its zones become those of the section: from ${zlabel(target.from_zones)} to ${zlabel(target.to_zones)}. What it matches changes with them.`,
+      confirmLabel: 'Move and change its zones' });
+    if (!ok) return;
+    moved = { ...rule, from_zones: target.from_zones || [], to_zones: target.to_zones || [], from_interfaces: [], to_interfaces: [] };
+  }
+  const rest = list.filter(r => r.id !== rule.id);
+  const at = rest.findIndex(r => r.id === target.id);
+  const nums = placeAt(rest, at < 0 ? rest.length : at, moved);
   const cs = await api('POST', '/changesets', { name: `move ${rule.name}` });
   if (!cs.ok) return toast(cs.data?.message || 'Could not start the change', 'err');
-  for (const m of moves) {
-    const r = await api('PUT', `/filter-rules/${m.r.id}?changeset=${cs.data.id}`, { ...m.r, sequence: m.seq }, { 'If-Match': `"${m.r.version}"` });
-    if (!r.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(r.data?.message || 'Could not move the rule', 'err'); }
+  for (const [r, seq] of nums) {
+    const res = await api('PUT', `/filter-rules/${r.id}?changeset=${cs.data.id}`, { ...r, sequence: seq }, { 'If-Match': `"${r.version}"` });
+    if (!res.ok) { await api('DELETE', '/changesets/' + cs.data.id); return toast(res.data?.message || 'Could not move the rule', 'err'); }
   }
   const r = await api('POST', '/apply', { changesets: [cs.data.id], note: `move rule ${rule.name}` });
   if (!r.ok) return toast(r.data?.message || 'Could not apply the new order', 'err');
@@ -613,6 +747,7 @@ function lookupBox(zones) {
     fill(out,
       el('p', {}, verdictBadge(x.verdict), ' ',
         x.rule ? ['by rule ', pill('filter_rule', x.rule.id, x.rule.name)] : (x.default || '')),
+      (x.because || []).length ? el('p', { class: 'dim', text: 'It matches because ' + x.because.join('; ') + '.' }) : null,
       x.nat ? el('p', {}, 'Translated first by ', pill('nat_rule', x.nat.id, x.nat.name), ` to ${x.nat.to}.`) : null,
       (x.maybe || []).length ? el('p', { class: 'dim' }, 'Before it, these match if ',
         x.maybe.map((m, i) => [i ? '; ' : '', pill('filter_rule', m.rule.id, m.rule.name), ` (${m.if})`])) : null);

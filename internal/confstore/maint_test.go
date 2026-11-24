@@ -52,8 +52,8 @@ func TestNewerSchemaIsRefused(t *testing.T) {
 func TestExportImportRoundTrip(t *testing.T) {
 	src := open(t)
 	a := mustCreate(t, src, "a", alias("web", "192.0.2.1"))
-	mustCreate(t, src, "a", &model.FilterRule{Meta: model.Meta{Name: "r"}, Action: "accept", Direction: "in",
-		Protocol: "tcp", Source: model.RefMatches(a.ID)})
+	mustCreate(t, src, "a", &model.FilterRule{Meta: model.Meta{Name: "r"}, Action: "accept", ToZones: []model.Ref[model.Zone]{{ID: model.ThisFirewall}},
+		Protocol: "tcp", FromAddresses: model.RefMatches(a.ID)})
 	snap := src.Current().Export()
 
 	dst := open(t)

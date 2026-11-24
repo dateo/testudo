@@ -278,8 +278,20 @@ func (e *Engine) systemChangeOnce(ctx context.Context, reason string, ops []conf
 		_, err := e.conf.apply.ApplyConfirmed(ctx, "system", reason, ops)
 		return err
 	}
-	// Through the leader, as the system.
-	id, _ := json.Marshal(map[string]any{"name": "system", "permissions": []string{"access:write"}})
+	// Through the leader, as the system, allowed to write what the ops
+	// touch (access grants; users a sign-in registers).
+	perms := map[string]bool{}
+	for _, op := range ops {
+		if info, ok := model.Lookup(string(op.Kind)); ok {
+			area, _, _ := strings.Cut(info.Menu, "/")
+			perms[area+":write"] = true
+		}
+	}
+	list := make([]string, 0, len(perms))
+	for p := range perms {
+		list = append(list, p)
+	}
+	id, _ := json.Marshal(map[string]any{"name": "system", "permissions": list})
 	send := func(method, path string, body []byte, ifMatch int64) error {
 		req := httptest.NewRequest(method, path, bytes.NewReader(body)).WithContext(ctx)
 		req.Header.Set("Content-Type", "application/json")

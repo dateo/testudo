@@ -111,7 +111,7 @@ type series struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Labels Labels `json:"labels"`
-	acc    [3]bucket
+	acc    []bucket
 }
 
 type bucket struct {
@@ -127,10 +127,14 @@ type Options struct {
 	Dir       string
 	MaxSeries int
 	Now       func() time.Time
+	// Tiers are the store's resolutions, finest first (Tiers when nil).
+	// A store keeps the tiers it was made with.
+	Tiers []Tier
 }
 
 // DB is one node's store.
 type DB struct {
+	tiers   []Tier
 	dir     string
 	max     int
 	now     func() time.Time
@@ -147,7 +151,10 @@ func Open(o Options) (*DB, error) {
 	if err := os.MkdirAll(o.Dir, 0o750); err != nil {
 		return nil, err
 	}
-	db := &DB{dir: o.Dir, max: o.MaxSeries, now: o.Now, byKey: map[string]*series{}}
+	db := &DB{tiers: o.Tiers, dir: o.Dir, max: o.MaxSeries, now: o.Now, byKey: map[string]*series{}}
+	if db.tiers == nil {
+		db.tiers = Tiers
+	}
 	if db.max <= 0 {
 		db.max = DefaultMaxSeries
 	}
@@ -164,6 +171,7 @@ func Open(o Options) (*DB, error) {
 			return nil, fmt.Errorf("tsdb: index: %w", err)
 		}
 		for _, s := range list {
+			s.acc = make([]bucket, len(db.tiers))
 			db.byKey[s.Labels.Key(s.Name)] = s
 		}
 	}
@@ -172,19 +180,19 @@ func Open(o Options) (*DB, error) {
 
 func (db *DB) path(s *series) string { return filepath.Join(db.dir, s.ID+".ts") }
 
-// fileSize is one series file: the three rings back to back.
-func fileSize() int64 {
+// fileSize is one series file: the rings back to back.
+func (db *DB) fileSize() int64 {
 	var n int64
-	for _, t := range Tiers {
+	for _, t := range db.tiers {
 		n += int64(t.Slots) * slotSize
 	}
 	return n
 }
 
-func offset(tier int) int64 {
+func (db *DB) offset(tier int) int64 {
 	var n int64
 	for i := range tier {
-		n += int64(Tiers[i].Slots) * slotSize
+		n += int64(db.tiers[i].Slots) * slotSize
 	}
 	return n
 }
@@ -210,12 +218,12 @@ func (db *DB) get(name string, labels Labels, create bool) (*series, error) {
 	}
 	cp := Labels{}
 	maps.Copy(cp, labels)
-	s := &series{ID: id, Name: name, Labels: cp}
+	s := &series{ID: id, Name: name, Labels: cp, acc: make([]bucket, len(db.tiers))}
 	f, err := os.OpenFile(db.path(s), os.O_CREATE|os.O_RDWR, 0o640)
 	if err != nil {
 		return nil, err
 	}
-	err = f.Truncate(fileSize())
+	err = f.Truncate(db.fileSize())
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -326,9 +334,9 @@ func (db *DB) Import(name string, labels Labels, vals []Value) error {
 
 func (db *DB) writeTo(f *os.File, s *series, t time.Time, v float64) error {
 	var slot [slotSize]byte
-	for i, tier := range Tiers {
+	for i, tier := range db.tiers {
 		n := uint32(t.Unix() / int64(tier.Step/time.Second))
-		pos := offset(i) + int64(n%uint32(tier.Slots))*slotSize
+		pos := db.offset(i) + int64(n%uint32(tier.Slots))*slotSize
 		a := &s.acc[i]
 		if !a.set || a.n != n {
 			// A new bucket, or the first record since a restart: go on
@@ -361,14 +369,14 @@ func (db *DB) writeTo(f *os.File, s *series, t time.Time, v float64) error {
 // coarse enough for MaxPoints.
 func (db *DB) TierFor(from, to time.Time, step time.Duration) (int, time.Duration) {
 	now := db.now()
-	tier := len(Tiers) - 1
-	for i, t := range Tiers {
+	tier := len(db.tiers) - 1
+	for i, t := range db.tiers {
 		if now.Sub(from) <= t.Step*time.Duration(t.Slots) {
 			tier = i
 			break
 		}
 	}
-	ts := Tiers[tier].Step
+	ts := db.tiers[tier].Step
 	if step < ts {
 		step = ts
 	}
@@ -410,7 +418,7 @@ func (db *DB) Query(name string, match Labels, from, to time.Time, step time.Dur
 }
 
 func (db *DB) read(s *series, tier int, from, to time.Time, step time.Duration) ([]Point, error) {
-	t := Tiers[tier]
+	t := db.tiers[tier]
 	sec := int64(t.Step / time.Second)
 	b0, b1 := uint32(from.Unix()/sec), uint32(to.Unix()/sec)
 	if int(b1-b0)+1 > t.Slots {
@@ -431,11 +439,11 @@ func (db *DB) read(s *series, tier int, from, to time.Time, step time.Duration) 
 	if start+n > t.Slots {
 		first = t.Slots - start
 	}
-	if _, err := f.ReadAt(buf[:first*slotSize], offset(tier)+int64(start)*slotSize); err != nil {
+	if _, err := f.ReadAt(buf[:first*slotSize], db.offset(tier)+int64(start)*slotSize); err != nil {
 		return nil, err
 	}
 	if first < n {
-		if _, err := f.ReadAt(buf[first*slotSize:], offset(tier)); err != nil {
+		if _, err := f.ReadAt(buf[first*slotSize:], db.offset(tier)); err != nil {
 			return nil, err
 		}
 	}

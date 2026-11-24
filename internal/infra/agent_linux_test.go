@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -99,5 +100,130 @@ sysLocation lab rack 1
 	// Linux's agent has no bridge tables; that is listed, not an error.
 	if !slices.Contains(d.Missing, "dot1qTpFdbTable") {
 		t.Errorf("missing: %v", d.Missing)
+	}
+}
+
+// TestPrivacyVariantsOfARealAgent: each privacy protocol a profile offers
+// talks to net-snmp's agent with the matching user, and the standard and
+// the Cisco key extension are not mixed up (a profile with the one is
+// refused by a user of the other). SHA-1 authentication: its 20-byte key
+// is shorter than AES-192/256 need, so the key extension is used (with
+// SHA-512 both extensions give the same key).
+func TestPrivacyVariantsOfARealAgent(t *testing.T) {
+	if _, err := exec.LookPath("snmpd"); err != nil {
+		t.Skip("snmpd is not installed")
+	}
+	variants := []struct{ user, agent, profile string }{
+		{"aes128", "AES", "AES"},
+		{"aes192", "AES-192", "AES-192"},
+		{"aes256", "AES-256", "AES-256"},
+		{"aes192c", "AES-192-C", "AES-192-C"},
+		{"aes256c", "AES-256-C", "AES-256-C"},
+	}
+	dir := t.TempDir()
+	conf := "agentAddress udp:127.0.0.1:16162\nsysName privsw\n"
+	for _, v := range variants {
+		conf += "createUser " + v.user + " SHA \"auth-pass-" + v.user + "\" " + v.agent + " \"priv-pass-" + v.user + "\"\nrouser " + v.user + " authpriv\n"
+	}
+	path := filepath.Join(dir, "snmpd.conf")
+	testnet.Must(t, os.WriteFile(path, []byte(conf), 0o600))
+	cmd := exec.Command("snmpd", "-f", "-Lo", "-C", "-c", path, "-p", filepath.Join(dir, "pid"))
+	cmd.Env = append(os.Environ(), "SNMP_PERSISTENT_DIR="+dir, "MIBS=")
+	testnet.Must(t, cmd.Start())
+	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
+
+	profile := func(user, priv string) Profile {
+		return Profile{Name: user + "/" + priv, Version: "v3", Username: user, AuthProtocol: "SHA", AuthPassword: "auth-pass-" + user,
+			PrivProtocol: priv, PrivPassword: "priv-pass-" + user, Port: 16162, Timeout: time.Second}
+	}
+	ctx := context.Background()
+	var err error
+	for i := 0; i < 20; i++ { // the agent is starting
+		if _, err = Probe(ctx, "127.0.0.1", []Profile{profile("aes128", "AES")}); err == nil {
+			break
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	testnet.Must(t, err)
+	for _, v := range variants {
+		if _, err := Probe(ctx, "127.0.0.1", []Profile{profile(v.user, v.profile)}); err != nil {
+			t.Errorf("%s with %s: %v", v.user, v.profile, err)
+		}
+	}
+	for user, other := range map[string]string{"aes256": "AES-256-C", "aes256c": "AES-256"} {
+		if _, err := Probe(ctx, "127.0.0.1", []Profile{profile(user, other)}); err == nil {
+			t.Errorf("%s answered %s: the key extensions are mixed up", user, other)
+		}
+	}
+}
+
+// TestRecordARealAgent: a recording of net-snmp's agent, anonymised,
+// written and read back, polls to the same ports as the agent itself, and
+// its file holds neither the agent's name nor its location.
+func TestRecordARealAgent(t *testing.T) {
+	if _, err := exec.LookPath("snmpd"); err != nil {
+		t.Skip("snmpd is not installed")
+	}
+	dir := t.TempDir()
+	conf := filepath.Join(dir, "snmpd.conf")
+	testnet.Must(t, os.WriteFile(conf, []byte(`agentAddress udp:127.0.0.1:16163
+createUser rec SHA-256 "auth-pass-r" AES "priv-pass-r"
+rouser rec authpriv
+sysName secretsw
+sysLocation building 7 room 12
+sysContact jane@example.com
+`), 0o600))
+	cmd := exec.Command("snmpd", "-f", "-Lo", "-C", "-c", conf, "-p", filepath.Join(dir, "pid"))
+	cmd.Env = append(os.Environ(), "SNMP_PERSISTENT_DIR="+dir, "MIBS=")
+	testnet.Must(t, cmd.Start())
+	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
+	p := Profile{Name: "rec", Version: "v3", Username: "rec", AuthProtocol: "SHA-256", AuthPassword: "auth-pass-r",
+		PrivProtocol: "AES", PrivPassword: "priv-pass-r", Port: 16163, Timeout: time.Second}
+	ctx := context.Background()
+	var err error
+	for i := 0; i < 20; i++ {
+		if _, err = Probe(ctx, "127.0.0.1", []Profile{p}); err == nil {
+			break
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	testnet.Must(t, err)
+	dial := func(int) (Walker, error) { return Dial("127.0.0.1", p) }
+	rec, err := Record(ctx, dial, nil, nil)
+	testnet.Must(t, err)
+	if rec.Get("device") != "secretsw" || len(rec.Contexts[""]) < 50 {
+		t.Fatalf("recording: %+v, %d variables", rec.Header, len(rec.Contexts[""]))
+	}
+	NewAnonymiser([]byte("k")).Recording(rec)
+	path := filepath.Join(dir, "agent.snmprec")
+	f, err := os.Create(path)
+	testnet.Must(t, err)
+	testnet.Must(t, rec.WriteSnmprec(f))
+	f.Close()
+	body, _ := os.ReadFile(path)
+	for _, secret := range []string{"secretsw", "building 7", "jane@example.com"} {
+		if strings.Contains(string(body), secret) {
+			t.Errorf("%q is in the recording", secret)
+		}
+	}
+	f, _ = os.Open(path)
+	back, err := ReadSnmprec(f)
+	f.Close()
+	testnet.Must(t, err)
+	w, err := Dial("127.0.0.1", p)
+	testnet.Must(t, err)
+	defer w.(*client).Close()
+	live, err := Poll(ctx, w, "127.0.0.1", "rec")
+	testnet.Must(t, err)
+	replayed, err := Poll(ctx, NewReplay(back), "127.0.0.1", "rec")
+	testnet.Must(t, err)
+	if len(live.Ports) != len(replayed.Ports) || len(live.Ports) == 0 {
+		t.Fatalf("ports: live %d, replayed %d", len(live.Ports), len(replayed.Ports))
+	}
+	for i := range live.Ports {
+		l, r := live.Ports[i], replayed.Ports[i]
+		if l.IfIndex != r.IfIndex || l.Name != r.Name || l.Oper != r.Oper || l.SpeedMbps != r.SpeedMbps || l.Type != r.Type {
+			t.Errorf("port %d: live %+v, replayed %+v", i, l, r)
+		}
 	}
 }

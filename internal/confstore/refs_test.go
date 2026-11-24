@@ -61,7 +61,7 @@ func TestReverseIndexAfterRandomChanges(t *testing.T) {
 			return model.Ref[model.Zone]{ID: zones[rng.Intn(len(zones))]}
 		}
 		r := &model.FilterRule{Meta: model.Meta{ID: id, Name: fmt.Sprintf("r%d", n), Scope: model.ScopeGlobal}, Enabled: true, Sequence: n, Action: "accept",
-			Direction: "forward", Protocol: "any", SourceZone: zr(), DestinationZone: zr()}
+			FromZones: []model.Ref[model.Zone]{zr()}, ToZones: []model.Ref[model.Zone]{zr()}, Protocol: "any"}
 		switch {
 		case !exists:
 			e, err := store.Create(ctx, "t", r)
@@ -109,7 +109,7 @@ func TestReferencesDirectGeneratedDerived(t *testing.T) {
 			Zone: model.Ref[model.Zone]{ID: rid(3)}, Addresses: []string{"10.1.0.1/24"}},
 		&model.DNSRecord{Meta: model.Meta{ID: rid(5), Name: "nas", Scope: model.ScopeGlobal}, Host: "nas", Type: "A", Value: "10.1.0.10"},
 		&model.FilterRule{Meta: model.Meta{ID: rid(6), Name: "to-lan", Scope: model.ScopeGlobal, MadeWith: &model.OwnerRef{Kind: model.KindInterface, ID: rid(4)}},
-			Enabled: true, Action: "accept", Direction: "forward", Protocol: "any", DestinationZone: model.Ref[model.Zone]{ID: rid(3)}},
+			Enabled: true, Action: "accept", ToZones: []model.Ref[model.Zone]{model.Ref[model.Zone]{ID: rid(3)}}, Protocol: "any"},
 	} {
 		if _, err := store.Create(ctx, "t", e); err != nil {
 			t.Fatalf("%s: %v", e.GetMeta().Name, err)

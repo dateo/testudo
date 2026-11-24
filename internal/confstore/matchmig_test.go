@@ -32,11 +32,11 @@ func TestMigrateRuleMatches(t *testing.T) {
 	if err := json.Unmarshal([]byte(old), &legacy); err != nil {
 		t.Fatal(err)
 	}
-	want := model.FilterRule{Source: append(model.RefMatches("a1"), model.LiteralMatches("10.0.0.0/8")...),
-		Destination: model.LiteralMatches("192.0.2.10"), Services: append(model.RefMatches("s1"), model.LiteralMatches("443", "8000-8100")...)}
+	want := model.FilterRule{FromAddresses: append(model.RefMatches("a1"), model.LiteralMatches("10.0.0.0/8")...),
+		ToAddresses: model.LiteralMatches("192.0.2.10"), Services: append(model.RefMatches("s1"), model.LiteralMatches("443", "8000-8100")...)}
 	for _, r := range []model.FilterRule{migrated, legacy} {
-		if !reflect.DeepEqual(r.Source, want.Source) || !reflect.DeepEqual(r.Destination, want.Destination) || !reflect.DeepEqual(r.Services, want.Services) {
-			t.Errorf("sides: %+v %+v %+v", r.Source, r.Destination, r.Services)
+		if !reflect.DeepEqual(r.FromAddresses, want.FromAddresses) || !reflect.DeepEqual(r.ToAddresses, want.ToAddresses) || !reflect.DeepEqual(r.Services, want.Services) {
+			t.Errorf("sides: %+v %+v %+v", r.FromAddresses, r.ToAddresses, r.Services)
 		}
 	}
 	host := json.RawMessage(`{"id":"h","name":"h","addresses":["10.0.0.1"]}`)

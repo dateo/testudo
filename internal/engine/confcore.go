@@ -301,6 +301,8 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.startIPS(ctx)
 	e.scheduleLoop(ctx)
 	e.infraLoop(ctx)
+	e.infraSchedule(ctx)
+	e.wlcLoop(ctx)
 	go e.grantLoop(ctx)
 	go e.credentialLoop(ctx)
 	if e.fwNft != nil {

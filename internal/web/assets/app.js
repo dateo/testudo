@@ -686,8 +686,9 @@
       ...(groups.data || []).map(g => ({ label: `Add to ${g.name}`, hint: `${(g.members || []).length} members`, run: () => add(g) }))],
       { label: `${addr} as a host` });
   }
-  const blockAddr = addr => window.draftRuleWith({ direction: 'forward', action: 'drop', protocol: 'any', log: true,
-    name: 'block-' + addr.replace(/[^\w]+/g, '-'), source_nets: [addr + (addr.includes(':') ? '/128' : '/32')] });
+  // Blocks the address's new connections through the firewall (any zones).
+  const blockAddr = addr => window.draftRuleWith({ from_zones: [], to_zones: [], action: 'drop', protocol: 'any', log: true,
+    name: 'block-' + addr.replace(/[^\w]+/g, '-'), from_addresses: [{ literal: addr + (addr.includes(':') ? '/128' : '/32') }] });
   // connActions are the actions of a row that is a connection.
   const connActions = c => [
     { label: 'Diagnose this connection', run: () => window.diagnoseConn(c) },
@@ -713,6 +714,7 @@
         { key: 'zone', label: 'Zone', type: 'exact', value: f => f.attrs && f.attrs.zone },
         { key: 'process', label: 'Process', type: 'exact', aliases: ['proc'] },
         { key: 'a', label: 'End A', type: 'address', aliases: ['addr', 'ip'], copy: true, truncate: 30, cell: f => addrCell(f.a, f.a_label) },
+        userCol('user', f => hostOf(f.a) && whoAt(hostOf(f.a)) ? hostOf(f.a) : hostOf(f.b)),
         { key: 'b', label: 'End B', type: 'address', aliases: ['addr', 'ip'], copy: true, truncate: 30, cell: f => addrCell(f.b, f.b_label) },
         { key: 'service', label: 'Service', type: 'exact', aliases: ['svc'] },
         { key: 'dns', label: 'Name', aliases: ['host'], truncate: 28 },
@@ -1131,17 +1133,29 @@
   }
 
   // Who is behind which address, as RADIUS accounting and peers report.
+  // whoAt is the user bound to an address now (the live snapshot's
+  // identities, ADR I5 in docs/design/identity): their name, or ''.
+  function whoAt(addr) {
+    const a = String(addr || '').replace(/^\[|\](:\d+)?$/g, '').replace(/:\d+$/, '');
+    const b = (window.Testudo.liveState()?.identities || []).find(x => x.address === a);
+    return b ? b.user : '';
+  }
+  // userCell shows that name as a pill to the user, filterable as user:.
+  const userCol = (key, addr) => ({ key, label: 'User', type: 'exact', aliases: ['user'], value: r => whoAt(addr(r)),
+    cell: r => { const u = whoAt(addr(r)); if (!u) return ''; const b = (window.Testudo.liveState()?.identities || []).find(x => x.user === u && x.user_id);
+      return b ? pill('user', b.user_id, u) : el('span', { class: 'pill' }, Sheet.icon('user'), el('span', { class: 't', text: u })); } });
   function renderIdentities(rows) {
     liveTable('identities-body', {
       url: '#/live/devices', urlKey: 'identities',
-      id: 'identities', rowKey: x => x.address, sort: [{ id: 'user', desc: false }], facets: ['source'],
+      id: 'identities', rowKey: x => x.address, sort: [{ id: 'user', desc: false }], facets: ['source', 'confidence'],
       empty: { key: 'users.sessions' },
       columns: [
         { key: 'address', label: 'Address', type: 'address', aliases: ['addr', 'ip'], copy: true },
         { key: 'user', label: 'User', type: 'exact' },
-        { key: 'groups', label: 'Groups', type: 'exact', aliases: ['group'] },
-        { key: 'source', label: 'Reported by', type: 'exact', value: x => x.source + (x.nas ? ' ' + x.nas : '') },
-        { key: 'updated', label: 'Since', type: 'time' },
+        { key: 'group_names', label: 'Groups', type: 'exact', aliases: ['group'], value: x => (x.group_names || []).join(', ') },
+        { key: 'source', label: 'Known from', type: 'exact', value: x => x.source + (x.device ? ' ' + x.device : '') },
+        { key: 'confidence', label: 'Confidence', type: 'exact' },
+        { key: 'since', label: 'Since', type: 'time' },
       ],
     })?.set(rows || []);
   }
@@ -1156,9 +1170,11 @@
       a.textContent = r.rule || r.rule_id;
       return a;
     };
+    // A country as its code and name ("DE Germany"), empty when unknown.
+    const countryWords = c => c ? `${c} ${window.Testudo?.ui?.countryName?.(c) || ''}`.trim() : '';
     liveTable('fw-log-body', {
       id: 'firewall-log', url: '#/live/logs', rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
-      sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto'],
+      sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto', 'src_country'],
       actions: r => connActions({ proto: r.proto, iface: r.in_iface, src: r.src, dst: r.dst, sport: r.src_port, dport: r.dst_port }),
       empty: { key: 'firewall.log' },
       columns: [
@@ -1167,6 +1183,9 @@
         { key: 'action', label: 'Action', type: 'exact' },
         { key: 'src', label: 'Source', type: 'address', aliases: ['addr', 'ip'], text: r => ep(r.src, r.src_port), copy: true },
         { key: 'dst', label: 'Destination', type: 'address', aliases: ['addr', 'ip'], text: r => ep(r.dst, r.dst_port), copy: true },
+        userCol('user', r => r.src),
+        { key: 'src_country', label: 'From country', type: 'exact', aliases: ['country'], text: r => countryWords(r.src_country) },
+        { key: 'dst_country', label: 'To country', type: 'exact', aliases: ['country'], text: r => countryWords(r.dst_country) },
         { key: 'dst_port', label: 'Port', type: 'port', aliases: ['port'], hidden: true },
         { key: 'proto', label: 'Protocol', type: 'exact' },
         { key: 'in_iface', label: 'In', type: 'exact', aliases: ['in'] },
@@ -1530,6 +1549,7 @@
         { key: 'proto', label: 'Protocol', type: 'exact', text: f => (f.proto || '').toUpperCase() },
         { key: 'src', label: 'Source', type: 'address', aliases: ['addr', 'ip'], value: f => f.orig_src, text: f => f.orig_src + ':' + f.orig_sport, copy: true },
         { key: 'dst', label: 'Destination', type: 'address', aliases: ['addr', 'ip'], value: f => f.orig_dst, text: f => f.orig_dst + ':' + f.orig_dport, copy: true },
+        userCol('user', f => f.orig_src),
         { key: 'port', label: 'Port', type: 'port', value: f => String(f.orig_dport), hidden: true },
         { key: 'natted', label: 'Translated to', type: 'exact', value: f => f.natted ? f.reply_src + ' → ' + f.reply_dst : '' },
         { key: 'state', label: 'State', type: 'exact' },

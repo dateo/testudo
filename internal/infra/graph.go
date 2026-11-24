@@ -2,6 +2,7 @@ package infra
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -42,6 +43,13 @@ type Link struct {
 	BPort  string `json:"b_port"`
 	Source string `json:"source"` // lldp, cdp
 	Both   bool   `json:"both,omitempty"`
+	// What the ports at the ends say (N7): the speed (the slower end),
+	// down when either end is not up, blocked by spanning tree at either
+	// end, and the aggregate when the port is a LAG member.
+	SpeedMbps uint64 `json:"speed_mbps,omitempty"`
+	Down      bool   `json:"down,omitempty"`
+	Blocked   bool   `json:"blocked,omitempty"`
+	LAG       string `json:"lag,omitempty"`
 }
 
 // Host is an end device placed on a switch port by its MAC.
@@ -155,6 +163,7 @@ func BuildWith(devices []Device, overrides []Override) Map {
 			}
 			uplink[d.ID][nb.IfIndex] = true
 			l := Link{A: d.ID, APort: nb.LocalPort, B: other, BPort: remotePort(other, nb), Source: nb.Protocol}
+			linkState(&l, d.Port(nb.IfIndex), byID[other])
 			ka, kb := l.A+"|"+l.APort, l.B+"|"+l.BPort
 			key := ka + "~" + kb
 			if kb < ka {
@@ -162,6 +171,8 @@ func BuildWith(devices []Device, overrides []Override) Map {
 			}
 			if old, ok := links[key]; ok {
 				old.Both = true
+				old.Down = old.Down || l.Down
+				old.Blocked = old.Blocked || l.Blocked
 				continue
 			}
 			links[key] = &l
@@ -294,6 +305,31 @@ func hosts(devices []Device, ids map[string]string, uplink map[string]map[int]bo
 		return out[i].MAC < out[j].MAC
 	})
 	return out
+}
+
+// linkState fills a link's speed, state and LAG from its ports.
+func linkState(l *Link, local *Port, other *Device) {
+	if local != nil {
+		l.SpeedMbps = local.SpeedMbps
+		l.Down = local.Oper != "" && local.Oper != "up"
+		l.Blocked = local.STPState == "blocking" || local.STPRole == "alternate" || local.STPRole == "backup"
+		if local.Aggregator != 0 {
+			l.LAG = "lag " + strconv.Itoa(local.Aggregator)
+		}
+	}
+	if other == nil {
+		return
+	}
+	for _, p := range other.Ports {
+		if p.Name != l.BPort {
+			continue
+		}
+		if p.SpeedMbps > 0 && (l.SpeedMbps == 0 || p.SpeedMbps < l.SpeedMbps) {
+			l.SpeedMbps = p.SpeedMbps
+		}
+		l.Down = l.Down || (p.Oper != "" && p.Oper != "up")
+		l.Blocked = l.Blocked || p.STPState == "blocking" || p.STPRole == "alternate" || p.STPRole == "backup"
+	}
 }
 
 func firstLine(s string) string {

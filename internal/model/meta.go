@@ -21,7 +21,9 @@ import (
 // together with a migration registered in internal/confstore whenever a
 // change is not purely additive (a field renamed, removed or reinterpreted).
 // Version 2: a firewall rule's sides are lists of matches (D6).
-const SchemaVersion = 3
+// Version 4: a firewall rule matches From and To blocks (ADR P2).
+// Version 5: a group's claim becomes its mappings (ADR I2).
+const SchemaVersion = 5
 
 // Kind names an entity type on the wire, in URLs and in references.
 type Kind string

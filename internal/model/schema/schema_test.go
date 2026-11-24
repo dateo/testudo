@@ -74,10 +74,10 @@ func TestOpenAPICoversEveryKind(t *testing.T) {
 	}
 
 	rule := doc.Components.Schemas["FilterRule"]
-	if got := rule.Properties["source_zone"]; got["x-ref"] != "zone" || got["format"] != "uuid" {
+	if got := rule.Properties["from_zones"]["items"].(map[string]any); got["x-ref"] != "zone" || got["pattern"] != "^([0-9a-fA-F-]{36}|this-firewall)$" {
 		t.Errorf("reference schema = %v", got)
 	}
-	if got := rule.Properties["action"]["enum"]; !reflect.DeepEqual(got, []any{"accept", "drop", "reject"}) {
+	if got := rule.Properties["action"]["enum"]; !reflect.DeepEqual(got, []any{"accept", "drop", "reject", "inspect"}) {
 		t.Errorf("enum = %v", got)
 	}
 	if got := doc.Components.Schemas["Service"].Properties["ports"]["items"].(map[string]any); got["x-rule"] != "portrange" {

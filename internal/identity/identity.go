@@ -154,10 +154,14 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 		if u.Source != want {
 			continue
 		}
-		bySubject := in.Source == SourceOIDC && u.Subject != "" && u.Subject == in.Subject
+		// Single sign-on (OIDC and SAML) matches by the provider's subject
+		// once it is pinned (a remote user's name is made safe and may
+		// differ from what the provider calls them, ADR I1).
+		sso := in.Source == SourceOIDC || in.Source == SourceSAML
+		bySubject := sso && u.Subject != "" && u.Subject == in.Subject
 		// A user object without a subject is matched by name until the
 		// first login; whoever maintains the object can pin the subject.
-		byName := u.Username == in.Username && (in.Source != SourceOIDC || u.Subject == "")
+		byName := u.Username == in.Username && (!sso || u.Subject == "")
 		if bySubject || byName {
 			user = u
 			if bySubject {
@@ -168,10 +172,6 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 	if user != nil && user.Disabled {
 		return p, ErrDisabled
 	}
-	reported := map[string]bool{}
-	for _, g := range in.Groups {
-		reported[g] = true
-	}
 	groups, roles := map[string]bool{}, map[string]bool{}
 	if user != nil {
 		for _, g := range user.Groups {
@@ -181,11 +181,16 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 			roles[r.ID] = true
 		}
 	}
+	for _, id := range MappedGroups(st, in) {
+		groups[id] = true
+	}
+	// Nested groups (ADR I2): a member of a group is a member of the
+	// groups it is in.
+	for _, id := range ExpandGroups(st, keys(groups)) {
+		groups[id] = true
+	}
 	for _, e := range st.List(model.KindGroup) {
 		g := e.(*model.Group)
-		if g.Claim != "" && reported[g.Claim] {
-			groups[g.ID] = true
-		}
 		if groups[g.ID] {
 			for _, r := range g.Roles {
 				roles[r.ID] = true
@@ -240,5 +245,86 @@ func MissingBuiltinRoles(st *confstore.State) []*model.Role {
 			out = append(out, &model.Role{Meta: model.Meta{Name: name, Description: "Built-in role"}, Permissions: BuiltinRoles[name]})
 		}
 	}
+	return out
+}
+
+// sourceOf names the identity source of a login as group mappings name it.
+func sourceOf(source string) string {
+	switch source {
+	case SourceOIDC:
+		return "oidc"
+	case SourceSAML:
+		return "saml"
+	case SourceLDAP:
+		return "ldap"
+	case SourceRADIUS:
+		return "radius"
+	case SourceTACACS:
+		return "tacacs"
+	}
+	return source
+}
+
+// MappedGroups are the model's groups a login's reported groups map to
+// (ADR I2: a group's mappings), by ID, sorted.
+func MappedGroups(st *confstore.State, in Login) []string {
+	if st == nil {
+		return nil
+	}
+	var out []string
+	for _, e := range st.List(model.KindGroup) {
+		g := e.(*model.Group)
+		for _, v := range in.Groups {
+			if g.Maps(sourceOf(in.Source), v) {
+				out = append(out, g.ID)
+				break
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ExpandGroups adds to ids every group they are in, through member_of,
+// however deep; a loop in the data is followed once (ADR I2).
+func ExpandGroups(st *confstore.State, ids []string) []string {
+	seen := map[string]bool{}
+	var walk func(id string)
+	walk = func(id string) {
+		if seen[id] {
+			return
+		}
+		seen[id] = true
+		if o, ok := st.Get(model.KindGroup, id); ok {
+			for _, p := range o.(*model.Group).MemberOf {
+				walk(p.ID)
+			}
+		}
+	}
+	for _, id := range ids {
+		walk(id)
+	}
+	return keys(seen)
+}
+
+// UserGroups are all the groups a user is in: the model's, the ones its
+// last sign-in mapped, and the groups those are in.
+func UserGroups(st *confstore.State, u *model.User) []string {
+	var ids []string
+	for _, g := range u.Groups {
+		ids = append(ids, g.ID)
+	}
+	for _, g := range u.MappedGroups {
+		ids = append(ids, g.ID)
+	}
+	return ExpandGroups(st, ids)
+}
+
+func keys(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
 	return out
 }

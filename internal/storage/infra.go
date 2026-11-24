@@ -20,11 +20,18 @@ CREATE TABLE IF NOT EXISTS infra_changes (
     detail TEXT NOT NULL, severity TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_infra_changes_ts ON infra_changes(ts);
 CREATE INDEX IF NOT EXISTS idx_infra_changes_device ON infra_changes(device, ts);
+CREATE TABLE IF NOT EXISTS infra_macs (
+    device TEXT NOT NULL, mac TEXT NOT NULL, vlan INTEGER NOT NULL, port INTEGER NOT NULL,
+    first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, PRIMARY KEY (device, mac, vlan));
+CREATE INDEX IF NOT EXISTS idx_infra_macs_mac ON infra_macs(mac);
 `
 
-// InfraRetention is how long changes, and devices no poll found any more,
-// are kept.
-const InfraRetention = 30 * 24 * time.Hour
+// InfraRetention is how long changes are kept (network devices ADR N5).
+const InfraRetention = 90 * 24 * time.Hour
+
+// InfraDeviceRetention is how long a device no read found any more, and a
+// MAC no device learned any more, are kept.
+const InfraDeviceRetention = 30 * 24 * time.Hour
 
 // ErrNoInfraDevice is a device id the store does not know.
 var ErrNoInfraDevice = errors.New("no such device")
@@ -132,10 +139,100 @@ func (s *Store) InfraChanges(ctx context.Context, since time.Time, device string
 }
 
 // PruneInfra removes changes, and devices not polled, older than before.
-func (s *Store) PruneInfra(ctx context.Context, before time.Time) error {
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM infra_changes WHERE ts < ?`, before.UnixMilli()); err != nil {
+func (s *Store) PruneInfra(ctx context.Context, now time.Time) error {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM infra_changes WHERE ts < ?`, now.Add(-InfraRetention).UnixMilli()); err != nil {
 		return err
 	}
-	_, err := s.db.ExecContext(ctx, `DELETE FROM infra_devices WHERE polled_at < ?`, before.UnixMilli())
+	old := now.Add(-InfraDeviceRetention).UnixMilli()
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM infra_macs WHERE last_seen < ?`, old); err != nil {
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, `DELETE FROM infra_devices WHERE polled_at < ?`, old)
 	return err
+}
+
+// MACSeen is a MAC a device learned: on which port, in which VLAN, since
+// when, until when.
+type MACSeen struct {
+	Device    string    `json:"device"`
+	MAC       string    `json:"mac"`
+	VLAN      int       `json:"vlan"`
+	Port      int       `json:"port"` // ifIndex
+	FirstSeen time.Time `json:"first_seen"`
+	LastSeen  time.Time `json:"last_seen"`
+}
+
+// MACMove is a MAC that a device now learns on another port than before.
+type MACMove struct {
+	MAC      string `json:"mac"`
+	VLAN     int    `json:"vlan"`
+	FromPort int    `json:"from_port"`
+	ToPort   int    `json:"to_port"`
+}
+
+// SeeMACs records a device's forwarding table at now: a new MAC gets its
+// first seen, a known one its last seen; one on another port than before
+// is a move (and starts again on its new port).
+func (s *Store) SeeMACs(ctx context.Context, device string, fdb []infra.FDBEntry, now time.Time) ([]MACMove, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var moves []MACMove
+	ms := now.UnixMilli()
+	for _, e := range fdb {
+		if e.Status == "self" || e.Status == "mgmt" || e.IfIndex == 0 {
+			continue
+		}
+		var port int
+		err := tx.QueryRowContext(ctx, `SELECT port FROM infra_macs WHERE device = ? AND mac = ? AND vlan = ?`, device, e.MAC, e.VLAN).Scan(&port)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			_, err = tx.ExecContext(ctx, `INSERT INTO infra_macs (device, mac, vlan, port, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?)`,
+				device, e.MAC, e.VLAN, e.IfIndex, ms, ms)
+		case err != nil:
+		case port != e.IfIndex:
+			moves = append(moves, MACMove{MAC: e.MAC, VLAN: e.VLAN, FromPort: port, ToPort: e.IfIndex})
+			_, err = tx.ExecContext(ctx, `UPDATE infra_macs SET port = ?, first_seen = ?, last_seen = ? WHERE device = ? AND mac = ? AND vlan = ?`,
+				e.IfIndex, ms, ms, device, e.MAC, e.VLAN)
+		default:
+			_, err = tx.ExecContext(ctx, `UPDATE infra_macs SET last_seen = ? WHERE device = ? AND mac = ? AND vlan = ?`, ms, device, e.MAC, e.VLAN)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return moves, tx.Commit()
+}
+
+// MACs lists what a device learned (device ""), or where a MAC was seen
+// (mac set), newest first.
+func (s *Store) MACs(ctx context.Context, device, mac string) ([]MACSeen, error) {
+	q := `SELECT device, mac, vlan, port, first_seen, last_seen FROM infra_macs WHERE 1=1`
+	var args []any
+	if device != "" {
+		q += ` AND device = ?`
+		args = append(args, device)
+	}
+	if mac != "" {
+		q += ` AND mac = ?`
+		args = append(args, mac)
+	}
+	rows, err := s.db.QueryContext(ctx, q+` ORDER BY last_seen DESC, mac`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []MACSeen
+	for rows.Next() {
+		var m MACSeen
+		var first, last int64
+		if err := rows.Scan(&m.Device, &m.MAC, &m.VLAN, &m.Port, &first, &last); err != nil {
+			return nil, err
+		}
+		m.FirstSeen, m.LastSeen = time.UnixMilli(first).UTC(), time.UnixMilli(last).UTC()
+		out = append(out, m)
+	}
+	return out, rows.Err()
 }

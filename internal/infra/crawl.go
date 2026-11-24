@@ -24,6 +24,10 @@ type Crawl struct {
 	// Progress is told each address done, and how many are known so far.
 	Progress func(done, total int, address string)
 
+	// Known, when set, answers a device the scheduler already reads (N3):
+	// the crawl takes its record and follows its neighbours instead of
+	// opening a second session to it.
+	Known func(address string) (Device, bool)
 	// For tests: how to find a device's profile and read it.
 	Probe func(ctx context.Context, address string, profiles []Profile) (Profile, error)
 	Dial  func(address string, p Profile) (Walker, error)
@@ -135,13 +139,23 @@ func (c Crawl) Run(ctx context.Context) (Result, error) {
 		defer pending.Done()
 		addr := a.String()
 		var dev Device
-		p, err := probe(ctx, addr, c.Profiles)
-		if err == nil {
+		var p Profile
+		var err error
+		known := false
+		if c.Known != nil {
+			dev, known = c.Known(addr)
+		}
+		if !known {
+			p, err = probe(ctx, addr, c.Profiles)
+		}
+		if err == nil && !known {
 			polls <- struct{}{}
 			defer func() { <-polls }()
 			var w Walker
 			if w, err = dial(addr, p); err == nil {
-				dev, err = Poll(ctx, w, addr, p.Name)
+				// Cisco keeps MACs per VLAN: one session per VLAN context.
+				vlan := func(v int) (Walker, error) { return dial(addr, VLANProfile(p, v)) }
+				dev, err = PollWith(ctx, w, addr, p.Name, PollOptions{VLAN: vlan})
 				if cl, ok := w.(interface{ Close() error }); ok {
 					cl.Close()
 				}

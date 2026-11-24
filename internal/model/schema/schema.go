@@ -94,7 +94,16 @@ type UITag struct {
 	// Literals names what may be typed into a match-picker beside the
 	// objects: "address" or "port".
 	Literals string
+	// List is the value type of a widget=list field (ADR P1 in
+	// docs/design/policy): how the console shows and normalises a value.
+	List string
+	// Ordered marks a list whose order the service uses.
+	Ordered bool
 }
+
+// ListTypes are the value types a list field may name.
+var ListTypes = map[string]bool{"port": true, "port-range": true, "address": true, "domain": true, "fqdn": true, "email": true,
+	"asn": true, "text": true, "server": true, "indicator": true, "alias": true, "kv": true}
 
 // ParseUITag parses "key=value,key=value". Values cannot contain commas.
 func ParseUITag(tag string) (UITag, error) {
@@ -133,6 +142,16 @@ func ParseUITag(tag string) (UITag, error) {
 				return t, fmt.Errorf("ui tag literals %q: address or port", v)
 			}
 			t.Literals = v
+		case "list":
+			if !ListTypes[v] {
+				return t, fmt.Errorf("ui tag list %q: not a list type", v)
+			}
+			t.List = v
+		case "ordered":
+			if v != "yes" {
+				return t, fmt.Errorf("ui tag ordered %q: yes or absent", v)
+			}
+			t.Ordered = true
 		case "fact":
 			n, err := strconv.Atoi(v)
 			if err != nil || n < 1 || n > 4 {
@@ -146,25 +165,39 @@ func ParseUITag(tag string) (UITag, error) {
 	if t.Label == "" {
 		return t, fmt.Errorf("ui tag has no label")
 	}
+	if t.Widget == "list" && t.List == "" {
+		return t, fmt.Errorf("ui tag widget=list needs list=<type> (docs/design/list-fields.md)")
+	}
+	if t.List != "" && t.Widget != "list" {
+		return t, fmt.Errorf("ui tag list=%s needs widget=list", t.List)
+	}
 	return t, nil
 }
 
 // Field is one form field in ui.json.
 type Field struct {
-	Name     string   `json:"name"`
-	Label    string   `json:"label"`
-	Type     string   `json:"type"`
-	Widget   string   `json:"widget,omitempty"`
-	Ref      string   `json:"ref,omitempty"`
-	Role     string   `json:"role,omitempty"`
-	Group    string   `json:"group,omitempty"`
-	Order    int      `json:"order"`
-	Fact     int      `json:"fact,omitempty"`
-	Literals string   `json:"literals,omitempty"`
-	Help     string   `json:"help,omitempty"`
-	Required bool     `json:"required,omitempty"`
-	Secret   bool     `json:"secret,omitempty"`
-	List     bool     `json:"list,omitempty"`
+	Name     string `json:"name"`
+	Label    string `json:"label"`
+	Type     string `json:"type"`
+	Widget   string `json:"widget,omitempty"`
+	Ref      string `json:"ref,omitempty"`
+	Role     string `json:"role,omitempty"`
+	Group    string `json:"group,omitempty"`
+	Order    int    `json:"order"`
+	Fact     int    `json:"fact,omitempty"`
+	Literals string `json:"literals,omitempty"`
+	Help     string `json:"help,omitempty"`
+	Required bool   `json:"required,omitempty"`
+	Secret   bool   `json:"secret,omitempty"`
+	List     bool   `json:"list,omitempty"`
+	// ListType, Ordered, Item and ItemMax describe a list field's values:
+	// its type, whether order counts, the server's rule for one value and
+	// its length limit (ADR P1).
+	ListType string   `json:"list_type,omitempty"`
+	Ordered  bool     `json:"ordered,omitempty"`
+	Item     string   `json:"item,omitempty"`
+	ItemMax  int      `json:"item_max,omitempty"`
+	Max      int      `json:"max,omitempty"`
 	Enum     []string `json:"enum,omitempty"`
 	Rules    []string `json:"rules,omitempty"`
 	Fields   []Field  `json:"fields,omitempty"`
@@ -184,6 +217,10 @@ type Form struct {
 
 // rule is one entry of a validate tag.
 type rule struct{ name, param string }
+
+// itemRules are the built-in validator rules a list value may name; the
+// console mirrors them (components/list-input.js).
+var itemRules = map[string]bool{"ip": true, "cidr": true, "email": true, "hostname_rfc1123": true}
 
 // splitRules separates a validate tag into the rules for the value itself
 // and the rules for its elements (after "dive"). Map key rules are dropped.
@@ -245,6 +282,8 @@ func applyRules(s map[string]any, rules []rule, t reflect.Type) (required bool, 
 			s["pattern"] = "^" + r.param
 		case "uuid4":
 			s["format"] = "uuid"
+		case "hexadecimal":
+			s["pattern"] = "^[0-9a-fA-F]+$"
 		case "cidr":
 			s["format"] = "cidr"
 		case "ip":
@@ -334,11 +373,33 @@ func build(t reflect.Type) (map[string]any, []Field, error) {
 		if it, ok := s["items"].(map[string]any); ok && it["x-ref"] == "" {
 			it["x-ref"] = ui.Ref
 		}
+		// A rule's From and To zones take This firewall too (ADR P2).
+		if it, ok := s["items"].(map[string]any); ok && it["x-ref"] == "zone" && (ui.Role == "matches_from" || ui.Role == "matches_to") {
+			delete(it, "format")
+			it["pattern"] = "^([0-9a-fA-F-]{36}|" + model.ThisFirewall + ")$"
+			it["description"] = "a zone's ID, or " + model.ThisFirewall + " for the firewall itself"
+		}
 		fld.Name, fld.Label, fld.Widget, fld.Ref, fld.Role = name, ui.Label, ui.Widget, ui.Ref, ui.Role
 		if ui.Role != "" {
 			s["x-role"] = ui.Role
 		}
 		fld.Group, fld.Order, fld.Help, fld.Fact, fld.Literals = ui.Group, ui.Order, ui.Help, ui.Fact, ui.Literals
+		if ui.List != "" {
+			fld.ListType, fld.Ordered = ui.List, ui.Ordered
+			for _, r := range elem {
+				switch {
+				case r.name == "max":
+					fld.ItemMax, _ = strconv.Atoi(r.param)
+				case itemRules[r.name] || model.CustomRules[r.name].Description != "":
+					fld.Item = r.name
+				}
+			}
+			for _, r := range self {
+				if r.name == "max" {
+					fld.Max, _ = strconv.Atoi(r.param)
+				}
+			}
+		}
 		if f.Tag.Get("secret") == "true" {
 			fld.Secret = true
 			s["format"] = "password"
@@ -669,7 +730,7 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"200": resp("Test", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
 		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "properties": map[string]any{"name": map[string]any{"type": "string"}}})})}
 	logParams := []any{
-		map[string]any{"name": "category", "in": "query", "schema": map[string]any{"type": "string", "enum": []any{"traffic", "threat", "alert", "system", "audit"}}},
+		map[string]any{"name": "category", "in": "query", "schema": map[string]any{"type": "string", "enum": []any{"traffic", "threat", "alert", "system", "audit", "netdev"}}},
 		map[string]any{"name": "q", "in": "query", "description": "The table's terms: field:value, -field:value, a,b, networks, port ranges, free text", "schema": map[string]any{"type": "string"}},
 		map[string]any{"name": "from", "in": "query", "description": "Unix milliseconds", "schema": map[string]any{"type": "integer"}},
 		map[string]any{"name": "to", "in": "query", "description": "Unix milliseconds", "schema": map[string]any{"type": "integer"}},
@@ -704,8 +765,42 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/infra"] = map[string]any{"get": op("infra_map", "The infrastructure map (ADR 0018): the devices polled over SNMP and their neighbours, the links LLDP and CDP report, and the hosts on their switch ports; running names the poll in progress",
 		ok("Map", map[string]any{"type": "object"}))}
 	paths["/api/v1/infra-devices/{id}"] = map[string]any{"parameters": []any{pr("id")},
-		"get": op("infra_device", "One device's newest record: identity, chassis, ports with state and VLANs, neighbours, MAC and ARP tables",
+		"get": op("infra_device", "One device's newest record: identity, chassis, ports with state, counters, VLANs, spanning tree, PoE and LAG, neighbours, MAC and ARP tables, when each section was read, and how reading it goes (health)",
 			map[string]any{"200": resp("Device", map[string]any{"type": "object"}), "404": rr("NotFound")})}
+	qp := func(name, desc string) map[string]any {
+		return map[string]any{"name": name, "in": "query", "required": false, "schema": map[string]any{"type": "string"}, "description": desc}
+	}
+	for what, doc := range map[string][2]string{
+		"snapshots": {"infra_device_snapshots", "When the device's configuration snapshots were taken (on every change and daily, kept 90 days), oldest first"},
+		"config":    {"infra_device_config", "A configuration snapshot as the device reported it: ?at= (Unix seconds) or the newest"},
+		"diff":      {"infra_device_diff", "What changed between two snapshots: ?from= and ?to= (Unix seconds of snapshots; to empty is the newest), rows of setting, before and after"},
+		"macs":      {"infra_device_macs", "The MACs the device learned: MAC, VLAN, port, first and last seen (30 days)"},
+		"traffic":   {"infra_device_traffic", "Per-port traffic in and out (bit/s): ?port= (ifIndex), ?from= and ?to= (Unix seconds; the last 24 hours)"},
+	} {
+		params := []any{}
+		switch what {
+		case "config":
+			params = append(params, qp("at", "Unix seconds of a snapshot"))
+		case "diff":
+			params = append(params, qp("from", "Unix seconds of a snapshot"), qp("to", "Unix seconds of a snapshot"))
+		case "traffic":
+			params = append(params, qp("port", "ifIndex"), qp("from", "Unix seconds"), qp("to", "Unix seconds"))
+		}
+		paths["/api/v1/infra-devices/{id}/"+what] = map[string]any{"parameters": []any{pr("id")},
+			"get": op(doc[0], doc[1], map[string]any{"200": resp("Data", map[string]any{"type": "object"}), "400": rr("Invalid"), "404": rr("NotFound")},
+				map[string]any{"parameters": params})}
+	}
+	paths["/api/v1/wlc"] = map[string]any{"get": op("wireless_controllers", "The wireless controllers' newest reads: each access point with its radios (channel, width, power, utilisation, clients), the wireless networks it sends with their VLAN, and its uplink; read only",
+		ok("Controllers", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
+	paths["/api/v1/infra-findings"] = map[string]any{"get": op("infra_findings", "Where the network devices and this firewall disagree, and what on a device needs a look: each finding with its severity, both sides, the consequence and its actions (a fix of Testudo's side, a command to copy for the device, Mark as intended); worst first; ?device= narrows them",
+		ok("Findings", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}),
+		map[string]any{"parameters": []any{map[string]any{"name": "device", "in": "query", "required": false, "schema": map[string]any{"type": "string"}}}})}
+	paths["/api/v1/infra-locate"] = map[string]any{"get": op("infra_locate", "Where is it plugged in: a MAC, an address, a host or a device name resolved to its edge port (not an uplink, a blocked or aggregated link), the path to this firewall and the interface and zone its VLAN arrives in",
+		map[string]any{"200": resp("Location", map[string]any{"type": "object"}), "400": rr("Invalid"), "404": rr("NotFound")},
+		map[string]any{"parameters": []any{map[string]any{"name": "q", "in": "query", "required": true, "schema": map[string]any{"type": "string"}, "description": "A MAC, an address, a host or a device name"}}})}
+	paths["/api/v1/infra-devices/{id}/read"] = map[string]any{"parameters": []any{pr("id")},
+		"post": op("infra_device_read", "Read every section of a device this node reads now (state, addresses, configuration, inventory)",
+			map[string]any{"202": resp("Reading", map[string]any{"type": "object"}), "403": rr("Forbidden"), "404": rr("NotFound")})}
 	paths["/api/v1/infra-changes"] = map[string]any{"get": op("infra_changes", "What changed between polls (ports, VLANs, neighbours, MACs), newest first; ?days= (7, at most 30) and ?device=",
 		ok("Changes", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
 	paths["/api/v1/infra-poll"] = map[string]any{"post": op("infra_poll", "Poll every infrastructure discovery that applies to this node now, as a job",
@@ -855,6 +950,16 @@ func OpenAPI() ([]byte, error) {
 		"get":    op("get_changeset", "A change set with the diff it would produce now", map[string]any{"200": resp("Change set", obj(map[string]any{"changes": changes, "problem": map[string]any{"type": "string"}}, "changes")), "404": rr("NotFound")}),
 		"delete": op("delete_changeset", "Discard a change set", map[string]any{"204": resp("Discarded", nil), "404": rr("NotFound")}),
 	}
+	paths["/api/v1/identity-bindings"] = map[string]any{"get": op("identity_bindings", "Who is at which address now: each binding's user, groups, device, source and confidence, the conflicting claims, and the WireGuard peers bound to nobody; ?address=, ?user=, ?group= and ?source= narrow it",
+		ok("Identity bindings", obj(map[string]any{"bindings": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"conflicts": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"unbound_peers": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "bindings", "conflicts", "unbound_peers")))}
+	paths["/api/v1/rule-impact"] = map[string]any{"post": op("rule_impact", "A filter rule as an editor holds it against the connections of the last 24 hours: how many it meets as saved, would still meet, would newly meet, and where the others would go; nothing is committed",
+		ok("Rule impact", obj(map[string]any{"source": map[string]any{"type": "string", "enum": []any{"flows_24h", "tracked_now"}},
+			"checked": map[string]any{"type": "integer"}, "matched": map[string]any{"type": "integer"}, "still": map[string]any{"type": "integer"},
+			"newly": map[string]any{"type": "integer"}, "falls": map[string]any{"type": "integer"},
+			"falls_to": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "source", "checked", "matched", "still", "newly", "falls")),
+		map[string]any{"requestBody": jsonBody(ref("FilterRule"))})}
 	paths["/api/v1/impact"] = map[string]any{"post": op("impact", "Of the connections the node tracks now, those the change sets would stop and those they would let through; nothing is committed",
 		ok("Impact", obj(map[string]any{"checked": map[string]any{"type": "integer"}, "stopped_total": map[string]any{"type": "integer"},
 			"opened_total": map[string]any{"type": "integer"}, "stopped": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},

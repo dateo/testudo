@@ -146,24 +146,24 @@ func (r *FilterRule) ServiceRefs() []ObjRef { return MatchRefs(r.Services) }
 
 // SourceParts are the source's objects and typed networks.
 func (r *FilterRule) SourceParts() (refs []ObjRef, nets []string) {
-	_, nets = SplitMatches(r.Source)
-	return MatchRefs(r.Source), nets
+	_, nets = SplitMatches(r.FromAddresses)
+	return MatchRefs(r.FromAddresses), nets
 }
 
 // SourceNegated and DestinationNegated are the sides' "not" entries.
 func (r *FilterRule) SourceNegated() (refs []ObjRef, nets []string) {
-	ids, nets := SplitNegated(r.Source)
+	ids, nets := SplitNegated(r.FromAddresses)
 	return idRefs(ids), nets
 }
 
 func (r *FilterRule) DestinationNegated() (refs []ObjRef, nets []string) {
-	ids, nets := SplitNegated(r.Destination)
+	ids, nets := SplitNegated(r.ToAddresses)
 	return idRefs(ids), nets
 }
 
 // Negates reports whether a side of the rule has a "not" entry.
 func (r *FilterRule) Negates() bool {
-	for _, m := range append(append([]Match(nil), r.Source...), r.Destination...) {
+	for _, m := range append(append([]Match(nil), r.FromAddresses...), r.ToAddresses...) {
 		if m.Negate {
 			return true
 		}
@@ -181,6 +181,6 @@ func idRefs(ids []string) []ObjRef {
 
 // DestinationParts are the destination's objects and typed networks.
 func (r *FilterRule) DestinationParts() (refs []ObjRef, nets []string) {
-	_, nets = SplitMatches(r.Destination)
-	return MatchRefs(r.Destination), nets
+	_, nets = SplitMatches(r.ToAddresses)
+	return MatchRefs(r.ToAddresses), nets
 }

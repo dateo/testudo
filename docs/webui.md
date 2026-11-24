@@ -66,7 +66,7 @@ the kernel's raw view is under System → Diagnostics.
 | Group | Page | Tabs: kinds and views |
 | --- | --- | --- |
 | — | Dashboard | attention, status tiles, charts |
-| Policy | Firewall rules | Overview (logged packets by verdict and drops over time, top blocked sources and ports from the log store, rules by hits, rules that never matched), `filter_rule` (the rule table, with how the firewall runs in its header), `zone`, `policy_set`, `policy_set_instance`, `firewall_policy` (Defaults) |
+| Policy | Firewall rules | Overview (logged packets by verdict and drops over time, top blocked sources and ports from the log store, rules by hits, rules that never matched), `filter_rule` (the one rule base, with how the firewall runs in its header), `zone`, `geo_region` (Regions: countries a rule's location may name), `policy_set`, `policy_set_instance`, `firewall_policy` (Defaults) |
 | | NAT | `nat_rule` |
 | | Threat prevention | `ips_policy`, `ips_rule_source` (signature sources), `app_rule`, `xdp_filter` |
 | | Zero-trust access | Grants (requested, approved, used here), `access_resource`, `access_policy` |
@@ -85,7 +85,8 @@ the kernel's raw view is under System → Diagnostics.
 | | DNS | Overview (the resolver and the interfaces it answers on), `dns_resolver` (Resolver), `dns_record` (Records) |
 | | NTP | Overview (chrony and the interfaces it serves), `ntp_service` (Service) |
 | | Load balancing | `lb_service`, `lb_router`, `lb_backend_pool`, `middleware` |
-| Inventory | Devices | Overview (how many devices are hosts of the model, devices by vendor, interface and kind), devices found (Managed as: the host of each, Make a host… on a row or a selection), users on the network; Scans (a scan by profile of an address, a network, an interface or a zone, the scans of 30 days, a result with new, changed and gone hosts against the scan before or any other, and the model's host of each address); Schedules (`scan_schedule`: a scan that runs on its own every few hours, and warns when a host changed); Infrastructure (ADR 0018: the map of the switches and firewalls polled over SNMP with the links LLDP and CDP report and, on request, the hosts on their ports; the devices, each a sheet with its port table: state, speed, native, untagged and tagged VLANs, neighbour, MACs and hosts; the changes between polls; Poll now), `snmp_profile` (SNMP profiles), `infra_discovery` (Infrastructure discovery), `device_class` (Device classes: what a device or host of the map is, set on its sheet; the map shows each class as an icon) |
+| Inventory | Devices | Overview (how many devices are hosts of the model, devices by vendor, interface and kind), devices found (Managed as: the host of each, Make a host… on a row or a selection), users on the network; Scans (a scan by profile of an address, a network, an interface or a zone, the scans of 30 days, a result with new, changed and gone hosts against the scan before or any other, and the model's host of each address); Schedules (`scan_schedule`: a scan that runs on its own every few hours, and warns when a host changed) (the switches, access points and the map moved to Network devices) |
+| | Network devices | Overview (definition `netdev`: unreachable devices and findings, how many are read, reachable, on their baseline firmware, ports up; the devices, kinds, changes and firmware); All devices (each with its kind, model and firmware, how it is read and when, its findings); the device page (switches: Overview, Ports with the front panel coloured by state, VLAN, PoE or speed, Neighbours, VLANs as a matrix, Addresses, Configuration with its diff between snapshots, History; access points: Overview, Radios, Clients, Neighbours, Configuration, History, from the controller); the port page and sheet (state, speed, VLANs, PoE, STP, the neighbour or the hosts behind it, traffic, errors, its changes, the path to Testudo); Physical topology (the LLDP and CDP links in Layers or a Ring, styled for speed, down, blocked and LAG, and "Where is it plugged in?" for an address, MAC or name); `snmp_profile` (Credentials), `infra_discovery` (Discovery), `network_device` (Adopted), `firmware_baseline` (Firmware), `check_exception` (Intended findings), `device_class` (Device classes), `wireless_controller` (Controllers). Testudo reads devices and never writes to them; a finding offers a command to copy. ADRs: docs/design/network-devices/adr-network-devices.md |
 | | Topology | the map |
 | Users & authentication | Users & groups | `user`, `group` |
 | | Authentication sources | `oidc_provider`, `saml_provider`, `ldap_directory`, `radius_server`, `tacacs_server` |
@@ -159,10 +160,45 @@ List                                              Detail (drawer or page)
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Rules are grouped by source and destination zone; a rule that never
-matched is flagged, a disabled one is greyed out, a rule a NAT rule leads
-to shows it. The policy lookup answers which rule a connection meets
-first.
+One rule base (ADR P4, docs/design/policy/adr-policy.md): one table in
+sections by a rule's exact From and To zones, where "This firewall" is a
+zone on either side, each section marked To this firewall, Through or From
+this firewall and closed by what its traffic falls to. A segmented filter
+(All traffic, Through, To this firewall, From this firewall) narrows the
+one table and is kept in the address. From and To show zones, interfaces,
+addresses, countries (ISO code and name), regions and AS numbers as pills,
+excluded ones dashed with "not". The search matches all of them;
+`country:germany`, `zone:dmz`, `interface:eth0`, `as:AS14061`, `tag:` and
+`ticket:` become filter chips. Order is one sequence per kernel chain:
+moving a rule into another section asks first and gives it that section's
+zones. A rule that never matched is flagged, a disabled one is greyed
+out, a rule a NAT rule leads to shows it. The policy lookup answers which
+rule a connection meets first and what of its interfaces and locations
+decided.
+
+The rule editor (ADR P6) opens in the SideSheet: the rule in words at the
+top, the action as a segmented control (Allow, Allow + inspect, Block,
+Reject), From and To as two equal blocks (zones, interfaces, addresses,
+locations with Only from / Not from), the service, a line on what the rule
+as edited does to the connections of the last 24 hours (POST
+/api/v1/rule-impact), then the rule's name and notes, and "Schedule,
+logging, rate limit, connection states, tunnel, expiry" folded away.
+
+Users and groups (docs/design/identity/adr-identity-rules.md): a rule's
+From block names users, groups, WireGuard devices or Any signed-in user;
+it matches only traffic Testudo can tie to one of them, and the editor
+says who matches right now and who cannot (a member without a device). A
+user's Access tab shows what they can reach and through which rule and
+group, Check a connection as them, their devices and sign-ins; a group's
+Members tab its members and who cannot match; Users & authentication,
+Signed-in addresses, who is at which address, from which source and how
+sure, the peers bound to nobody, and the rules for users with how many
+they match. A single sign-on registers the person as a remote user, with
+the groups its claims map to.
+
+Every list field is a ListInput (docs/design/components/ListInput): chips
+checked by the server's own rule, an ordered list where the order counts,
+a key-value editor for maps, a summary with Edit list above 20 values.
 
 ## Wizards
 
@@ -283,6 +319,7 @@ state of its own):
 | `objects.uses` | running | This {kind} uses nothing else | Objects it refers to are listed here. |  |
 | `traffic.cluster` | off | No connection seen at more than one member | Flow capture has to run on the members; start it under Flows on each. |  |
 | `cluster.alone` | off | This node runs alone | To make it part of a cluster, start it with --cluster-raft and --cluster-api, on addresses of the site mesh, never on a WAN interface. |  |
+| `netdev.none` | first | No network device yet | A discovery finds switches, access points and routers over SNMP and LLDP: add one under Network devices, Discovery. |  |
 | `anomalies.none` | running | No open anomalies | Every watched figure is compared with its usual range for the weekday and hour; what leaves it for long enough shows here. |  |
 | `anomalies.state` | running | No {state} anomalies | Anomalies move here when someone marks them so. |  |
 | `changes.sets` | first | No change sets | Name one above, then add changes to it from any form; they are applied together when you apply the set. |  |
@@ -294,6 +331,11 @@ state of its own):
 | `inventory.neighbours` | running | No neighbours learned | Reading the neighbour table needs CAP_NET_ADMIN. |  |
 | `inventory.leases` | running | No leases yet | Leases are listed as clients ask for an address. |  |
 | `users.sessions` | first | Nobody reported | Set up RADIUS accounting, or give WireGuard peers a user. |  |
+| `identity.reach` | running | No rule names them | No rule names this user, their groups, their devices or any signed-in user. |  |
+| `identity.devices` | first | No device bound | Add a WireGuard peer for this user; until then rules for them cannot match. |  |
+| `identity.members` | first | No members | Add users to the group, map an identity provider's group to it, or put it in another group. |  |
+| `identity.rules` | running | No rule names users or groups | Rules match addresses until one names users, groups or devices on its From side. |  |
+| `identity.bindings` | first | Nobody is signed in | Addresses get a user from WireGuard peers bound to users, RADIUS accounting and the captive portal. |  |
 | `logs.stored` | running | No stored records in this range | Records are kept as they come: traffic from rules that log, alerts, system lines and changes. |  |
 | `firewall.log` | off | Nothing logged yet | Switch logging on for a rule, or for the policy's drops. |  |
 | `firewall.rules` | first | No rules on this node | Filter rules are made under Policy. | Open filter rules |
@@ -301,7 +343,8 @@ state of its own):
 | `firewall.kernel` | running | No engine rules visible | The engine shows no rules, or this process may not read them. |  |
 | `firewall.nat` | first | No NAT rules on this node | Publish a server to the internet with a port forward. | Open NAT rules |
 | `firewall.first` | first | No rules yet | Create rule makes the first one; it lands at the top. |  |
-| `firewall.similar` | running | No similar rule | No rule of this direction differs from it in only one part. |  |
+| `firewall.similar` | running | No similar rule | No rule for the same traffic differs from it in only one part. |  |
+| `firewall.impact` | running | Nothing to measure yet | No connections were seen to measure the rule against; the line fills in as traffic passes. |  |
 | `firewall.routes` | running | No routes in the routing table | Routes appear once an interface has an address. |  |
 | `access.grants` | first | No grants yet | Request access above; an access policy says who may ask and who approves. |  |
 | `access.events` | running | No access events yet | Requests, approvals and sessions are logged here. |  |

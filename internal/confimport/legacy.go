@@ -264,11 +264,11 @@ func (b *builder) firewall(p *firewall.Policy) {
 		}
 		fr := &model.FilterRule{
 			Meta:     model.Meta{Name: fmt.Sprintf("rule-%03d", i+1), Description: r.Comment},
-			Sequence: (i + 1) * 10, Enabled: true, Action: action, Direction: dir, Protocol: proto,
-			SourceZone: b.zone(r.InIface), DestinationZone: b.zone(r.OutIface),
-			Source: model.LiteralMatches(nets(r.SrcCIDR)...), Destination: model.LiteralMatches(nets(r.DstCIDR)...),
+			Sequence: (i + 1) * 10, Enabled: true, Action: action, Protocol: proto,
+			FromAddresses: model.LiteralMatches(nets(r.SrcCIDR)...), ToAddresses: model.LiteralMatches(nets(r.DstCIDR)...),
 			Services: model.LiteralMatches(ports(r.Port, r.PortEnd)...), Log: r.Log, Owner: r.Owner,
 		}
+		fr.FromZones, fr.ToZones = model.LegacyZones(dir, b.zone(r.InIface), b.zone(r.OutIface))
 		for _, st := range strings.Split(r.CtState, ",") {
 			if st = strings.TrimSpace(st); st != "" {
 				fr.States = append(fr.States, st)

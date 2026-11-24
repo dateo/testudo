@@ -206,6 +206,17 @@ func (s *State) Get(kind model.Kind, id string) (model.Entity, bool) {
 // peek returns the stored object without copying; callers must not modify it.
 func (s *State) peek(kind model.Kind, id string) model.Entity { return s.objects[kind][id] }
 
+// peekAny finds an object by its ID whatever its kind (IDs are unique
+// across kinds).
+func (s *State) peekAny(id string) model.Entity {
+	for _, objs := range s.objects {
+		if e, ok := objs[id]; ok {
+			return e
+		}
+	}
+	return nil
+}
+
 // List returns copies of every object of a kind, ordered by name.
 func (s *State) List(kind model.Kind) []model.Entity {
 	out := make([]model.Entity, 0, len(s.objects[kind]))

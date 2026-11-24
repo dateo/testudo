@@ -318,3 +318,19 @@ func (e *Engine) CredentialAuth(ref model.Ref[model.Credential]) (string, intel.
 	}
 	return e.credentialAuth(e.conf.store.Current(), ref)
 }
+
+// scanCommunity is the active scan's SNMPv2c community: the node settings'
+// opt-in, else the node's own configuration; empty is no SNMP (network
+// devices ADR N2).
+func (e *Engine) scanCommunity() string {
+	if ns := e.NodeSettings(); ns != nil && ns.ScanSNMPCommunity.ID != "" {
+		v, err := e.credentialValue(ns.ScanSNMPCommunity.ID)
+		if err != nil {
+			e.credLog("scan community", err)
+			return ""
+		}
+		e.conf.creds.use(ns.ScanSNMPCommunity.ID)
+		return v
+	}
+	return e.cfg.SNMPCommunity
+}

@@ -85,7 +85,10 @@
           "type": "string",
           "widget": "list",
           "order": 25,
-          "list": true
+          "list": true,
+          "list_type": "text",
+          "item_max": 128,
+          "max": 16
         },
         {
           "name": "certificate",
@@ -512,7 +515,10 @@
           "order": 30,
           "fact": 3,
           "help": "IPv4 or IPv6 in CIDR form",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 64
         },
         {
           "name": "dhcp",
@@ -1852,7 +1858,10 @@
           "widget": "list",
           "order": 70,
           "help": "Empty is everything (0.0.0.0/0 and ::/0)",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 32
         },
         {
           "name": "remote_networks",
@@ -1862,7 +1871,10 @@
           "order": 80,
           "help": "Routed through the tunnel",
           "required": true,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 32
         },
         {
           "name": "ike_proposals",
@@ -1871,7 +1883,11 @@
           "widget": "list",
           "order": 90,
           "help": "Empty is aes256gcm16-prfsha384-ecp384 and aes256-sha256-modp2048",
-          "list": true
+          "list": true,
+          "list_type": "text",
+          "ordered": true,
+          "item_max": 128,
+          "max": 8
         },
         {
           "name": "esp_proposals",
@@ -1880,7 +1896,11 @@
           "widget": "list",
           "order": 100,
           "help": "Empty is aes256gcm16-ecp384 and aes256-sha256-modp2048",
-          "list": true
+          "list": true,
+          "list_type": "text",
+          "ordered": true,
+          "item_max": 128,
+          "max": 8
         },
         {
           "name": "start_action",
@@ -2284,7 +2304,10 @@
           "widget": "list",
           "order": 20,
           "help": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>",
-          "list": true
+          "list": true,
+          "list_type": "alias",
+          "item_max": 64,
+          "max": 65536
         },
         {
           "name": "members",
@@ -2481,6 +2504,9 @@
           "order": 8,
           "help": "What the rule is for such as pci or backup; the rule table filters by them",
           "list": true,
+          "list_type": "text",
+          "item": "objname",
+          "max": 16,
           "rules": [
             "objname"
           ]
@@ -2506,47 +2532,226 @@
           "widget": "select",
           "order": 20,
           "fact": 1,
+          "help": "inspect: accept and hand to the intrusion prevention while it runs",
           "required": true,
           "enum": [
             "accept",
             "drop",
-            "reject"
+            "reject",
+            "inspect"
           ]
         },
         {
-          "name": "direction",
-          "label": "Direction",
-          "type": "string",
-          "widget": "select",
-          "order": 30,
-          "required": true,
-          "enum": [
-            "in",
-            "out",
-            "forward"
-          ]
-        },
-        {
-          "name": "source_zone",
-          "label": "Source zone",
+          "name": "from_zones",
+          "label": "From zones",
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
           "role": "matches_from",
-          "group": "Match",
+          "group": "From",
           "order": 40,
-          "fact": 2
+          "fact": 2,
+          "help": "Empty is any zone; This firewall for traffic the firewall sends",
+          "list": true
         },
         {
-          "name": "destination_zone",
-          "label": "Destination zone",
+          "name": "from_interfaces",
+          "label": "From interfaces",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface|wg_tunnel",
+          "role": "arrives_on",
+          "group": "From",
+          "order": 45,
+          "help": "Narrow the zones they belong to: traffic arriving on these interfaces",
+          "list": true
+        },
+        {
+          "name": "from_addresses",
+          "label": "From addresses",
+          "type": "ref",
+          "widget": "match-picker",
+          "ref": "alias|host|host_group",
+          "role": "matches_from",
+          "group": "From",
+          "order": 50,
+          "literals": "address",
+          "help": "Hosts and groups and lists or typed addresses and networks; empty is any",
+          "list": true
+        },
+        {
+          "name": "from_identities",
+          "label": "Users and groups",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "user|group|wg_peer",
+          "role": "matches_from",
+          "group": "From",
+          "order": 52,
+          "help": "Only traffic Testudo can tie to one of these; traffic without a known user does not match",
+          "list": true
+        },
+        {
+          "name": "from_locations",
+          "label": "From locations",
+          "type": "object",
+          "group": "From",
+          "order": 55,
+          "help": "Countries regions and autonomous systems of the source address",
+          "fields": [
+            {
+              "name": "mode",
+              "label": "Match",
+              "type": "string",
+              "widget": "select",
+              "order": 10,
+              "help": "include: only from or to these; exclude: not from or to these",
+              "enum": [
+                "include",
+                "exclude"
+              ]
+            },
+            {
+              "name": "countries",
+              "label": "Countries",
+              "type": "string",
+              "widget": "list",
+              "order": 20,
+              "help": "ISO 3166-1 codes such as DE",
+              "list": true,
+              "list_type": "text",
+              "item": "country",
+              "max": 256,
+              "rules": [
+                "country"
+              ]
+            },
+            {
+              "name": "regions",
+              "label": "Regions",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "geo_region",
+              "role": "located_in",
+              "order": 30,
+              "list": true
+            },
+            {
+              "name": "asns",
+              "label": "Networks (AS)",
+              "type": "string",
+              "widget": "list",
+              "order": 40,
+              "help": "Autonomous systems such as AS14061",
+              "list": true,
+              "list_type": "asn",
+              "item": "asn",
+              "max": 256,
+              "rules": [
+                "asn"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "to_zones",
+          "label": "To zones",
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
           "role": "matches_to",
-          "group": "Match",
-          "order": 50,
-          "fact": 3
+          "group": "To",
+          "order": 60,
+          "fact": 3,
+          "help": "Empty is any zone; This firewall for traffic addressed to the firewall",
+          "list": true
+        },
+        {
+          "name": "to_interfaces",
+          "label": "To interfaces",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface|wg_tunnel",
+          "role": "leaves_on",
+          "group": "To",
+          "order": 65,
+          "help": "Narrow the zones they belong to: traffic leaving on these interfaces",
+          "list": true
+        },
+        {
+          "name": "to_addresses",
+          "label": "To addresses",
+          "type": "ref",
+          "widget": "match-picker",
+          "ref": "alias|host|host_group",
+          "role": "matches_to",
+          "group": "To",
+          "order": 70,
+          "literals": "address",
+          "help": "Hosts and groups and lists or typed addresses and networks; empty is any",
+          "list": true
+        },
+        {
+          "name": "to_locations",
+          "label": "To locations",
+          "type": "object",
+          "group": "To",
+          "order": 75,
+          "help": "Countries regions and autonomous systems of the destination address",
+          "fields": [
+            {
+              "name": "mode",
+              "label": "Match",
+              "type": "string",
+              "widget": "select",
+              "order": 10,
+              "help": "include: only from or to these; exclude: not from or to these",
+              "enum": [
+                "include",
+                "exclude"
+              ]
+            },
+            {
+              "name": "countries",
+              "label": "Countries",
+              "type": "string",
+              "widget": "list",
+              "order": 20,
+              "help": "ISO 3166-1 codes such as DE",
+              "list": true,
+              "list_type": "text",
+              "item": "country",
+              "max": 256,
+              "rules": [
+                "country"
+              ]
+            },
+            {
+              "name": "regions",
+              "label": "Regions",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "geo_region",
+              "role": "located_in",
+              "order": 30,
+              "list": true
+            },
+            {
+              "name": "asns",
+              "label": "Networks (AS)",
+              "type": "string",
+              "widget": "list",
+              "order": 40,
+              "help": "Autonomous systems such as AS14061",
+              "list": true,
+              "list_type": "asn",
+              "item": "asn",
+              "max": 256,
+              "rules": [
+                "asn"
+              ]
+            }
+          ]
         },
         {
           "name": "protocol",
@@ -2554,7 +2759,7 @@
           "type": "string",
           "widget": "select",
           "group": "Match",
-          "order": 60,
+          "order": 80,
           "required": true,
           "enum": [
             "any",
@@ -2563,32 +2768,6 @@
             "icmp",
             "icmpv6"
           ]
-        },
-        {
-          "name": "source",
-          "label": "Source",
-          "type": "ref",
-          "widget": "match-picker",
-          "ref": "alias|host|host_group",
-          "role": "matches_from",
-          "group": "Match",
-          "order": 70,
-          "literals": "address",
-          "help": "Hosts and groups and lists or typed addresses and networks; empty is any",
-          "list": true
-        },
-        {
-          "name": "destination",
-          "label": "Destination",
-          "type": "ref",
-          "widget": "match-picker",
-          "ref": "alias|host|host_group",
-          "role": "matches_to",
-          "group": "Match",
-          "order": 80,
-          "literals": "address",
-          "help": "Hosts and groups and lists or typed addresses and networks; empty is any",
-          "list": true
         },
         {
           "name": "services",
@@ -2609,7 +2788,7 @@
           "label": "Connection states",
           "type": "string",
           "widget": "multi-select",
-          "group": "Match",
+          "group": "Options",
           "order": 100,
           "list": true,
           "enum": [
@@ -2626,7 +2805,7 @@
           "widget": "ref-picker",
           "ref": "wg_tunnel",
           "role": "through",
-          "group": "Match",
+          "group": "Options",
           "order": 110
         },
         {
@@ -2915,6 +3094,9 @@
           "widget": "list",
           "order": 50,
           "list": true,
+          "list_type": "address",
+          "item": "cidr_or_ip",
+          "max": 64,
           "rules": [
             "cidr_or_ip"
           ]
@@ -3610,7 +3792,10 @@
           "type": "string",
           "widget": "list",
           "order": 80,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 256
         },
         {
           "name": "prefix_list_out",
@@ -3618,7 +3803,10 @@
           "type": "string",
           "widget": "list",
           "order": 90,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 256
         },
         {
           "name": "announce",
@@ -3627,7 +3815,10 @@
           "widget": "list",
           "order": 95,
           "help": "Announced by this router when they are in its routing table",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 256
         },
         {
           "name": "communities",
@@ -3636,6 +3827,9 @@
           "widget": "list",
           "order": 100,
           "list": true,
+          "list_type": "text",
+          "item": "community",
+          "max": 32,
           "rules": [
             "community"
           ]
@@ -4043,7 +4237,10 @@
           "widget": "list",
           "order": 30,
           "help": "Usually set per site through an override",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 64
         },
         {
           "name": "scope",
@@ -4244,7 +4441,10 @@
           "order": 40,
           "fact": 3,
           "required": true,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 8
         },
         {
           "name": "public_key",
@@ -4289,7 +4489,11 @@
           "type": "string",
           "widget": "list",
           "order": 90,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "ordered": true,
+          "item": "ip",
+          "max": 4
         },
         {
           "name": "endpoint",
@@ -4308,7 +4512,10 @@
           "widget": "list",
           "order": 96,
           "help": "Pushed to split-tunnel clients; full-tunnel clients route everything",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 64
         },
         {
           "name": "scope",
@@ -4511,7 +4718,10 @@
           "order": 40,
           "fact": 2,
           "required": true,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 64
         },
         {
           "name": "endpoint",
@@ -4793,6 +5003,39 @@
           "order": 70
         },
         {
+          "name": "remote",
+          "label": "Remote user",
+          "type": "boolean",
+          "widget": "readonly",
+          "order": 75,
+          "help": "Registered through single sign-on"
+        },
+        {
+          "name": "mapped_groups",
+          "label": "Mapped groups",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "group",
+          "role": "member_of",
+          "order": 80,
+          "help": "From the group mapping at the last sign-in; replaced at the next one",
+          "list": true
+        },
+        {
+          "name": "mapped_at",
+          "label": "Mapped at",
+          "type": "datetime",
+          "widget": "readonly",
+          "order": 85
+        },
+        {
+          "name": "last_sign_in",
+          "label": "Last sign-in",
+          "type": "datetime",
+          "widget": "readonly",
+          "order": 90
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
@@ -4946,11 +5189,56 @@
           "order": 2
         },
         {
-          "name": "claim",
-          "label": "Claim value",
-          "type": "string",
+          "name": "mappings",
+          "label": "Mapped from",
+          "type": "object",
           "order": 10,
-          "help": "Value of the group claim that maps to this group"
+          "help": "The identity providers' groups whose members are in this group",
+          "list": true,
+          "fields": [
+            {
+              "name": "source",
+              "label": "From",
+              "type": "string",
+              "widget": "select",
+              "order": 1,
+              "help": "Empty: any identity provider",
+              "enum": [
+                "oidc",
+                "saml",
+                "ldap",
+                "radius",
+                "tacacs",
+                "portal"
+              ]
+            },
+            {
+              "name": "value",
+              "label": "Claim value",
+              "type": "string",
+              "order": 2,
+              "help": "As the provider reports it: a name or an object ID",
+              "required": true
+            },
+            {
+              "name": "label",
+              "label": "Label",
+              "type": "string",
+              "order": 3,
+              "help": "What the value is called there (an Entra ID group's name)"
+            }
+          ]
+        },
+        {
+          "name": "member_of",
+          "label": "Member of",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "group",
+          "role": "member_of",
+          "order": 15,
+          "help": "Groups this group is in: its members are theirs too",
+          "list": true
         },
         {
           "name": "roles",
@@ -5304,6 +5592,9 @@
           "order": 20,
           "required": true,
           "list": true,
+          "list_type": "domain",
+          "item": "fqdn_or_wildcard",
+          "max": 100,
           "rules": [
             "fqdn_or_wildcard"
           ]
@@ -6072,6 +6363,9 @@
           "group": "Match",
           "order": 30,
           "list": true,
+          "list_type": "domain",
+          "item": "fqdn_or_wildcard",
+          "max": 100,
           "rules": [
             "fqdn_or_wildcard"
           ]
@@ -6091,6 +6385,9 @@
           "group": "Match",
           "order": 50,
           "list": true,
+          "list_type": "domain",
+          "item": "fqdn_or_wildcard",
+          "max": 100,
           "rules": [
             "fqdn_or_wildcard"
           ]
@@ -6525,7 +6822,10 @@
           "type": "string",
           "widget": "list",
           "order": 60,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 64
         },
         {
           "name": "hub",
@@ -6980,6 +7280,9 @@
           "order": 60,
           "help": "Management access such as SSH and the web UI",
           "list": true,
+          "list_type": "port-range",
+          "item": "portrange",
+          "max": 64,
           "rules": [
             "portrange"
           ]
@@ -6992,6 +7295,9 @@
           "group": "Baseline",
           "order": 70,
           "list": true,
+          "list_type": "port-range",
+          "item": "portrange",
+          "max": 64,
           "rules": [
             "portrange"
           ]
@@ -7878,7 +8184,10 @@
           "widget": "list",
           "order": 50,
           "help": "openid profile and email are always requested",
-          "list": true
+          "list": true,
+          "list_type": "text",
+          "item_max": 64,
+          "max": 16
         },
         {
           "name": "username_claim",
@@ -8338,6 +8647,10 @@
           "help": "host:port tried in order",
           "required": true,
           "list": true,
+          "list_type": "server",
+          "ordered": true,
+          "item": "hostport",
+          "max": 4,
           "rules": [
             "hostport"
           ]
@@ -8557,7 +8870,10 @@
           "order": 20,
           "help": "Networks of the switches and access points that report",
           "required": true,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 64
         },
         {
           "name": "credential",
@@ -8833,7 +9149,10 @@
           "widget": "list",
           "order": 70,
           "help": "Rules that drop in ips mode: all or sid:<n> or classtype:<name> or msg:<prefix>; the others alert",
-          "list": true
+          "list": true,
+          "list_type": "text",
+          "item_max": 256,
+          "max": 256
         },
         {
           "name": "disable",
@@ -8842,7 +9161,10 @@
           "widget": "list",
           "order": 80,
           "help": "Rules that do not run: sid:<n> or classtype:<name> or msg:<prefix>",
-          "list": true
+          "list": true,
+          "list_type": "text",
+          "item_max": 256,
+          "max": 1024
         },
         {
           "name": "enable",
@@ -8851,7 +9173,10 @@
           "widget": "list",
           "order": 90,
           "help": "Rules the source ships turned off that run here",
-          "list": true
+          "list": true,
+          "list_type": "text",
+          "item_max": 256,
+          "max": 1024
         },
         {
           "name": "threat_categories",
@@ -8886,7 +9211,10 @@
           "widget": "list",
           "order": 110,
           "help": "Empty is the private ranges",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 64
         },
         {
           "name": "scope",
@@ -9307,6 +9635,9 @@
           "order": 30,
           "help": "example.com matches it and its subdomains; *.example.com only the subdomains; looked for in TLS and QUIC server names and HTTP hosts",
           "list": true,
+          "list_type": "domain",
+          "item": "fqdn_or_wildcard",
+          "max": 256,
           "rules": [
             "fqdn_or_wildcard"
           ]
@@ -9331,6 +9662,9 @@
           "group": "Match",
           "order": 41,
           "list": true,
+          "list_type": "address",
+          "item": "cidr_or_ip",
+          "max": 64,
           "rules": [
             "cidr_or_ip"
           ]
@@ -9355,6 +9689,9 @@
           "group": "Match",
           "order": 51,
           "list": true,
+          "list_type": "address",
+          "item": "cidr_or_ip",
+          "max": 64,
           "rules": [
             "cidr_or_ip"
           ]
@@ -9743,6 +10080,9 @@
           "order": 40,
           "help": "Packets to these destination ports are dropped; only ports nothing behind the interfaces uses",
           "list": true,
+          "list_type": "port-range",
+          "item": "portrange",
+          "max": 64,
           "rules": [
             "portrange"
           ]
@@ -9755,6 +10095,9 @@
           "order": 50,
           "help": "Packets to these destination ports are dropped",
           "list": true,
+          "list_type": "port-range",
+          "item": "portrange",
+          "max": 64,
           "rules": [
             "portrange"
           ]
@@ -9767,6 +10110,9 @@
           "order": 60,
           "help": "Packets from these ports are dropped: reflection floods such as 11211 (memcached) or 19 (chargen); never 53 or 123 if the node or its clients ask DNS or NTP servers outside",
           "list": true,
+          "list_type": "port-range",
+          "item": "portrange",
+          "max": 64,
           "rules": [
             "portrange"
           ]
@@ -9995,7 +10341,10 @@
           "widget": "list",
           "order": 25,
           "help": "For local: one address or network or domain or URL each",
-          "list": true
+          "list": true,
+          "list_type": "indicator",
+          "item_max": 2048,
+          "max": 4096
         },
         {
           "name": "credential",
@@ -10320,6 +10669,10 @@
           "help": "host:port tried in order; without TLS TACACS+ is not encrypted so keep it on a management network",
           "required": true,
           "list": true,
+          "list_type": "server",
+          "ordered": true,
+          "item": "hostport",
+          "max": 4,
           "rules": [
             "hostport"
           ]
@@ -10980,6 +11333,7 @@
             "interfaces",
             "vpn",
             "devices",
+            "netdev",
             "logs",
             "routing",
             "dhcp",
@@ -11232,6 +11586,9 @@
           "help": "Kinds of uplink such as internet or mpls; at most 4",
           "required": true,
           "list": true,
+          "list_type": "text",
+          "item": "objname",
+          "max": 4,
           "rules": [
             "objname"
           ]
@@ -11657,7 +12014,10 @@
               "order": 30,
               "help": "One address family per instance",
               "required": true,
-              "list": true
+              "list": true,
+              "list_type": "address",
+              "item": "cidr",
+              "max": 16
             }
           ]
         },
@@ -11693,7 +12053,10 @@
           "group": "Fencing",
           "order": 60,
           "help": "Addresses a node must reach to hold the virtual addresses (the upstream router and a core switch say); a node that reaches none of them gives them up",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "ip",
+          "max": 8
         },
         {
           "name": "fence_on_cluster",
@@ -11951,8 +12314,11 @@
           "type": "string",
           "widget": "list",
           "order": 90,
-          "help": "key=value such as lanplus=1 or plug=4",
-          "list": true
+          "help": "The fence agent's options such as lanplus 1 or plug 4; stored as key=value",
+          "list": true,
+          "list_type": "kv",
+          "item_max": 256,
+          "max": 32
         },
         {
           "name": "action",
@@ -12227,6 +12593,9 @@
           "order": 90,
           "help": "Only addresses of these domains register; empty is any",
           "list": true,
+          "list_type": "domain",
+          "item": "fqdn_or_wildcard",
+          "max": 32,
           "rules": [
             "fqdn_or_wildcard"
           ]
@@ -12663,6 +13032,9 @@
           "order": 30,
           "help": "Address ranges to lease such as 192.168.1.100-192.168.1.199; empty: reservations only",
           "list": true,
+          "list_type": "address",
+          "item": "iprange",
+          "max": 16,
           "rules": [
             "iprange"
           ]
@@ -12681,7 +13053,11 @@
           "widget": "list",
           "order": 50,
           "help": "Default: this node when its resolver answers on the interface",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "ordered": true,
+          "item": "ip",
+          "max": 8
         },
         {
           "name": "domain",
@@ -12697,7 +13073,11 @@
           "widget": "list",
           "order": 70,
           "help": "Default: this node when its NTP service answers on the interface",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "ordered": true,
+          "item": "ip",
+          "max": 8
         },
         {
           "name": "lease_seconds",
@@ -12944,7 +13324,10 @@
           "widget": "list",
           "order": 30,
           "help": "/64 prefixes; default: the interface's IPv6 networks",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 8
         },
         {
           "name": "dns",
@@ -12953,7 +13336,11 @@
           "widget": "list",
           "order": 40,
           "help": "Default: this node when its resolver answers on the interface",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "ordered": true,
+          "item": "ip",
+          "max": 4
         },
         {
           "name": "domains",
@@ -12961,7 +13348,11 @@
           "type": "string",
           "widget": "list",
           "order": 50,
-          "list": true
+          "list": true,
+          "list_type": "fqdn",
+          "ordered": true,
+          "item": "hostname_rfc1123",
+          "max": 4
         },
         {
           "name": "mtu",
@@ -13162,6 +13553,10 @@
           "order": 30,
           "help": "Address or address#name for DNS over TLS such as 9.9.9.9#dns.quad9.net",
           "list": true,
+          "list_type": "server",
+          "ordered": true,
+          "item": "dnsupstream",
+          "max": 8,
           "rules": [
             "dnsupstream"
           ]
@@ -13209,6 +13604,10 @@
               "order": 20,
               "required": true,
               "list": true,
+              "list_type": "server",
+              "ordered": true,
+              "item": "dnsupstream",
+              "max": 8,
               "rules": [
                 "dnsupstream"
               ]
@@ -13222,7 +13621,10 @@
           "widget": "list",
           "order": 80,
           "help": "Networks reaching the listed interfaces through a router or tunnel",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 32
         },
         {
           "name": "block_categories",
@@ -13280,7 +13682,10 @@
           "group": "Filtering",
           "order": 130,
           "help": "These domains and the names below them always resolve",
-          "list": true
+          "list": true,
+          "list_type": "fqdn",
+          "item": "hostname_rfc1123",
+          "max": 512
         },
         {
           "name": "scope",
@@ -13653,6 +14058,10 @@
           "order": 20,
           "help": "Without servers and pools: the custom time servers of the node settings",
           "list": true,
+          "list_type": "server",
+          "ordered": true,
+          "item": "hostorip",
+          "max": 8,
           "rules": [
             "hostorip"
           ]
@@ -13664,7 +14073,10 @@
           "widget": "list",
           "order": 30,
           "help": "Such as 2.debian.pool.ntp.org",
-          "list": true
+          "list": true,
+          "list_type": "fqdn",
+          "item": "hostname_rfc1123",
+          "max": 4
         },
         {
           "name": "nts",
@@ -13679,7 +14091,10 @@
           "widget": "list",
           "order": 50,
           "help": "Networks reaching the listed interfaces through a router or tunnel",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 32
         },
         {
           "name": "serve_only",
@@ -13868,7 +14283,10 @@
           "order": 20,
           "help": "IPv4 or IPv6 addresses",
           "required": true,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "ip",
+          "max": 8
         },
         {
           "name": "scope",
@@ -14251,7 +14669,10 @@
           "order": 20,
           "help": "The monitoring systems",
           "required": true,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 32
         },
         {
           "name": "users",
@@ -14906,6 +15327,10 @@
           "order": 420,
           "help": "Address and optionally @port; #name for DNS over TLS such as 9.9.9.9#dns.quad9.net",
           "list": true,
+          "list_type": "server",
+          "ordered": true,
+          "item": "dnsupstream",
+          "max": 8,
           "rules": [
             "dnsupstream"
           ]
@@ -14918,6 +15343,10 @@
           "group": "Name resolution & time",
           "order": 430,
           "list": true,
+          "list_type": "domain",
+          "ordered": true,
+          "item": "fqdn_or_wildcard",
+          "max": 6,
           "rules": [
             "fqdn_or_wildcard"
           ]
@@ -14944,6 +15373,10 @@
           "order": 450,
           "help": "Host or address; nts: in front for NTS such as nts:time.cloudflare.com",
           "list": true,
+          "list_type": "server",
+          "ordered": true,
+          "item": "ntpserver",
+          "max": 8,
           "rules": [
             "ntpserver"
           ]
@@ -14980,7 +15413,11 @@
           "widget": "list",
           "group": "Name resolution & time",
           "order": 475,
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "ordered": true,
+          "item": "ip",
+          "max": 8
         },
         {
           "name": "dhcp_default_ntp",
@@ -15032,6 +15469,17 @@
           "order": 510
         },
         {
+          "name": "scan_snmp_community",
+          "label": "SNMPv2c community for scans",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "group": "Network scan",
+          "order": 590,
+          "help": "Active scans ask every host they find for its name with this community in clear text; empty: no SNMP. Switches are read with SNMPv3 profiles under Network devices"
+        },
+        {
           "name": "summary_at",
           "label": "Send at",
           "type": "string",
@@ -15046,7 +15494,10 @@
           "widget": "list",
           "group": "Morning summary",
           "order": 610,
-          "list": true
+          "list": true,
+          "list_type": "email",
+          "item": "email",
+          "max": 16
         },
         {
           "name": "summary_mail_server",
@@ -15506,6 +15957,183 @@
       ]
     },
     {
+      "kind": "geo_region",
+      "plural": "geo-regions",
+      "title": "Region",
+      "menu": "firewall/aliases",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "countries",
+          "label": "Countries",
+          "type": "string",
+          "widget": "list",
+          "order": 10,
+          "help": "ISO 3166-1 codes such as DE",
+          "required": true,
+          "list": true,
+          "list_type": "text",
+          "item": "country",
+          "max": 256,
+          "rules": [
+            "country"
+          ]
+        },
+        {
+          "name": "built_in",
+          "label": "Shipped with Testudo",
+          "type": "boolean",
+          "widget": "readonly",
+          "order": 20,
+          "help": "Written on first start; it may be changed like any region"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "device_class",
       "plural": "device-classes",
       "title": "Device class",
@@ -15788,11 +16416,13 @@
           "type": "string",
           "widget": "select",
           "order": 60,
-          "help": "Empty is AES; DES is not offered",
+          "help": "Empty is AES; -C is the key extension Cisco uses; DES is not offered",
           "enum": [
             "AES",
             "AES-192",
-            "AES-256"
+            "AES-256",
+            "AES-192-C",
+            "AES-256-C"
           ]
         },
         {
@@ -16013,6 +16643,9 @@
           "help": "Addresses or networks of at most a /22 whose devices are asked first",
           "required": true,
           "list": true,
+          "list_type": "address",
+          "item": "cidr_or_ip",
+          "max": 64,
           "rules": [
             "cidr_or_ip"
           ]
@@ -16024,7 +16657,10 @@
           "widget": "list",
           "order": 20,
           "help": "The networks a poll may go to; a neighbour elsewhere is drawn but not asked. Empty: the seeds",
-          "list": true
+          "list": true,
+          "list_type": "address",
+          "item": "cidr",
+          "max": 64
         },
         {
           "name": "profiles",
@@ -16062,6 +16698,873 @@
           "type": "integer",
           "order": 60,
           "help": "Empty is 256"
+        },
+        {
+          "name": "allow_v2c",
+          "label": "Allow SNMPv2c",
+          "type": "boolean",
+          "order": 70,
+          "help": "SNMPv2c sends its community in clear text; without this a v2c profile is never used here"
+        },
+        {
+          "name": "check_public",
+          "label": "Check for community public",
+          "type": "boolean",
+          "order": 80,
+          "help": "Once a day each device found is asked with the community public; an answer is a finding. Needs Allow SNMPv2c"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "network_device",
+      "plural": "network-devices",
+      "title": "Network device",
+      "menu": "discovery/network-devices",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "match",
+          "label": "Device",
+          "type": "string",
+          "order": 10,
+          "help": "Its LLDP chassis id (a MAC) or its management address",
+          "required": true
+        },
+        {
+          "name": "address",
+          "label": "Management address",
+          "type": "string",
+          "order": 20,
+          "required": true
+        },
+        {
+          "name": "site",
+          "label": "Site",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "site",
+          "role": "belongs_to",
+          "order": 30,
+          "help": "The node of this site reads it; empty is any node that has a discovery for it"
+        },
+        {
+          "name": "profile",
+          "label": "SNMP profile",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "snmp_profile",
+          "role": "authenticates_with",
+          "order": 40,
+          "required": true
+        },
+        {
+          "name": "allow_v2c",
+          "label": "Allow SNMPv2c",
+          "type": "boolean",
+          "order": 45,
+          "help": "SNMPv2c sends its community in clear text; without this a v2c profile is not used"
+        },
+        {
+          "name": "role",
+          "label": "Role",
+          "type": "string",
+          "widget": "select",
+          "order": 50,
+          "help": "What it is for; the checks use it",
+          "enum": [
+            "core",
+            "distribution",
+            "access",
+            "access-point",
+            "router",
+            "firewall",
+            "other"
+          ]
+        },
+        {
+          "name": "adapter",
+          "label": "Vendor adapter",
+          "type": "string",
+          "widget": "select",
+          "order": 60,
+          "help": "Empty: chosen by what the device reports",
+          "enum": [
+            "generic",
+            "cisco",
+            "aruba-cx"
+          ]
+        },
+        {
+          "name": "state_every",
+          "label": "Read the state every",
+          "type": "string",
+          "group": "Intervals",
+          "order": 70,
+          "help": "Default 1m",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "config_every",
+          "label": "Read the configuration every",
+          "type": "string",
+          "group": "Intervals",
+          "order": 80,
+          "help": "Default 15m",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "check_exception",
+      "plural": "check-exceptions",
+      "title": "Intended finding",
+      "menu": "discovery/check-exceptions",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "check",
+          "label": "Check",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "required": true,
+          "enum": [
+            "vlan-missing-on-trunk",
+            "vlan-only-on-switch",
+            "host-vlan-mismatch",
+            "wlan-vlan-unreachable",
+            "unknown-mac",
+            "several-macs",
+            "mac-moved",
+            "half-duplex",
+            "speed-below-capability",
+            "errors-rising",
+            "poe-budget",
+            "snmp-public",
+            "firmware-behind",
+            "firmware-end-of-support"
+          ]
+        },
+        {
+          "name": "subject",
+          "label": "About",
+          "type": "string",
+          "order": 20,
+          "help": "The finding's subject: a device or port or VLAN or MAC",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "label": "Why",
+          "type": "string",
+          "widget": "textarea",
+          "order": 30
+        },
+        {
+          "name": "until",
+          "label": "Until",
+          "type": "datetime",
+          "widget": "datetime",
+          "order": 40,
+          "help": "Empty: until removed"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "firmware_baseline",
+      "plural": "firmware-baselines",
+      "title": "Firmware baseline",
+      "menu": "discovery/firmware",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "vendor",
+          "label": "Vendor",
+          "type": "string",
+          "order": 10,
+          "help": "As the device reports it such as Cisco",
+          "required": true
+        },
+        {
+          "name": "models",
+          "label": "Models",
+          "type": "string",
+          "order": 20,
+          "help": "A pattern such as C9300-* (* is any text)",
+          "required": true
+        },
+        {
+          "name": "minimum_version",
+          "label": "At least version",
+          "type": "string",
+          "order": 30,
+          "help": "Older firmware is a finding"
+        },
+        {
+          "name": "end_of_support",
+          "label": "End of support",
+          "type": "string",
+          "order": 40,
+          "help": "After this date every such device is a finding"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "wireless_controller",
+      "plural": "wireless-controllers",
+      "title": "Wireless controller",
+      "menu": "discovery/wireless-controllers",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "type",
+          "label": "Controller",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "help": "UniFi Network (a controller or a UniFi OS console)",
+          "required": true,
+          "enum": [
+            "unifi"
+          ]
+        },
+        {
+          "name": "url",
+          "label": "Address",
+          "type": "string",
+          "order": 20,
+          "help": "Such as https://unifi.example.org:8443",
+          "required": true
+        },
+        {
+          "name": "site",
+          "label": "Site",
+          "type": "string",
+          "order": 30,
+          "help": "The controller's short site name; empty is default"
+        },
+        {
+          "name": "username",
+          "label": "User",
+          "type": "string",
+          "order": 40,
+          "help": "A local account with read-only rights",
+          "required": true
+        },
+        {
+          "name": "password_credential",
+          "label": "Password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 50,
+          "required": true
+        },
+        {
+          "name": "tls_fingerprint",
+          "label": "Certificate fingerprint",
+          "type": "string",
+          "order": 60,
+          "help": "SHA-256 of a self-signed certificate; empty trusts the system's CAs"
+        },
+        {
+          "name": "every",
+          "label": "Every",
+          "type": "string",
+          "order": 70,
+          "help": "Default 1m",
+          "rules": [
+            "duration"
+          ]
         },
         {
           "name": "scope",
@@ -16227,6 +17730,9 @@
           "fact": 1,
           "help": "Addresses or networks or ranges such as 10.0.0.10-10.0.0.20; IPv4 and IPv6",
           "list": true,
+          "list_type": "address",
+          "item": "hostaddr",
+          "max": 256,
           "rules": [
             "hostaddr"
           ]
@@ -16239,7 +17745,10 @@
           "order": 20,
           "fact": 2,
           "help": "Resolved through the node's resolver and followed as the answers change; a name with a wildcard is not supported",
-          "list": true
+          "list": true,
+          "list_type": "fqdn",
+          "item": "hostname_rfc1123",
+          "max": 16
         },
         {
           "name": "mac",
@@ -16258,6 +17767,9 @@
           "widget": "list",
           "order": 40,
           "list": true,
+          "list_type": "text",
+          "item": "objname",
+          "max": 32,
           "rules": [
             "objname"
           ]
@@ -16449,6 +17961,9 @@
           "widget": "list",
           "order": 40,
           "list": true,
+          "list_type": "text",
+          "item": "objname",
+          "max": 32,
           "rules": [
             "objname"
           ]
@@ -16643,6 +18158,9 @@
           "fact": 2,
           "help": "Destination ports and ranges such as 8000-8100",
           "list": true,
+          "list_type": "port-range",
+          "item": "portrange",
+          "max": 64,
           "rules": [
             "portrange"
           ]
@@ -16654,6 +18172,9 @@
           "widget": "list",
           "order": 30,
           "list": true,
+          "list_type": "port-range",
+          "item": "portrange",
+          "max": 16,
           "rules": [
             "portrange"
           ]
@@ -16683,6 +18204,9 @@
           "widget": "list",
           "order": 60,
           "list": true,
+          "list_type": "text",
+          "item": "objname",
+          "max": 32,
           "rules": [
             "objname"
           ]
@@ -16864,7 +18388,7 @@
           "name": "catalog",
           "label": "Built-in services",
           "type": "string",
-          "widget": "list",
+          "widget": "catalog-picker",
           "order": 20,
           "help": "Names from the service catalogue such as HTTPS or DNS",
           "list": true
@@ -16876,6 +18400,9 @@
           "widget": "list",
           "order": 40,
           "list": true,
+          "list_type": "text",
+          "item": "objname",
+          "max": 32,
           "rules": [
             "objname"
           ]
@@ -17098,6 +18625,9 @@
               "widget": "list",
               "order": 5,
               "list": true,
+              "list_type": "port-range",
+              "item": "portrange",
+              "max": 64,
               "rules": [
                 "portrange"
               ]
@@ -17139,6 +18669,9 @@
           "widget": "list",
           "order": 20,
           "list": true,
+          "list_type": "text",
+          "item": "objname",
+          "max": 16,
           "rules": [
             "objname"
           ]
@@ -17315,35 +18848,26 @@
           "required": true
         },
         {
-          "name": "direction",
-          "label": "Direction",
-          "type": "string",
-          "widget": "select",
-          "order": 20,
-          "required": true,
-          "enum": [
-            "in",
-            "out",
-            "forward"
-          ]
-        },
-        {
-          "name": "source_zone",
-          "label": "Source zone",
+          "name": "from_zones",
+          "label": "From zones",
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
           "role": "matches_from",
-          "order": 30
+          "order": 30,
+          "help": "Empty is any zone; This firewall for traffic the firewall sends",
+          "list": true
         },
         {
-          "name": "destination_zone",
-          "label": "Destination zone",
+          "name": "to_zones",
+          "label": "To zones",
           "type": "ref",
           "widget": "ref-picker",
           "ref": "zone",
           "role": "matches_to",
-          "order": 40
+          "order": 40,
+          "help": "Empty is any zone; This firewall for traffic addressed to the firewall",
+          "list": true
         },
         {
           "name": "source",

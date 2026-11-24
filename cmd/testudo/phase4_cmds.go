@@ -161,7 +161,7 @@ func cmdDiscover(args []string) error {
 	fs := flag.NewFlagSet("discover", flag.ExitOnError)
 	active := fs.Bool("active", false, "run active probes (ARP sweep, ICMP, mDNS, SNMP) - needs CAP_NET_RAW")
 	lldp := fs.Bool("lldp", true, "listen for LLDP frames from directly-connected neighbours")
-	community := fs.String("snmp-community", "public", "SNMPv2c read community (empty disables SNMP)")
+	community := fs.String("snmp-community", "", "SNMPv2c read community, sent in clear text to every host found (empty: no SNMP)")
 	wait := fs.Duration("wait", 6*time.Second, "wait for scans / LLDP listening to complete")
 	maxBits := fs.Int("max-subnet-bits", 10, "cap subnet expansion for active sweeps (10 = /22)")
 	intensity := fs.String("intensity", "balanced", "scan intensity: fast, balanced, or aggressive")

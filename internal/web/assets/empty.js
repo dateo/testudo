@@ -37,6 +37,7 @@
     // Cluster
     'cluster.alone': ['off', 'This node runs alone', 'To make it part of a cluster, start it with --cluster-raft and --cluster-api, on addresses of the site mesh, never on a WAN interface.'],
     // Anomalies
+    'netdev.none': ['first', 'No network device yet', 'A discovery finds switches, access points and routers over SNMP and LLDP: add one under Network devices, Discovery.'],
     'anomalies.none': ['running', 'No open anomalies', 'Every watched figure is compared with its usual range for the weekday and hour; what leaves it for long enough shows here.'],
     'anomalies.state': ['running', 'No {state} anomalies', 'Anomalies move here when someone marks them so.'],
     // Changes
@@ -52,6 +53,11 @@
     'inventory.leases': ['running', 'No leases yet', 'Leases are listed as clients ask for an address.'],
     // Users
     'users.sessions': ['first', 'Nobody reported', 'Set up RADIUS accounting, or give WireGuard peers a user.'],
+    'identity.reach': ['running', 'No rule names them', 'No rule names this user, their groups, their devices or any signed-in user.'],
+    'identity.devices': ['first', 'No device bound', 'Add a WireGuard peer for this user; until then rules for them cannot match.'],
+    'identity.members': ['first', 'No members', 'Add users to the group, map an identity provider\'s group to it, or put it in another group.'],
+    'identity.rules': ['running', 'No rule names users or groups', 'Rules match addresses until one names users, groups or devices on its From side.'],
+    'identity.bindings': ['first', 'Nobody is signed in', 'Addresses get a user from WireGuard peers bound to users, RADIUS accounting and the captive portal.'],
     // Firewall
     'logs.stored': ['running', 'No stored records in this range', 'Records are kept as they come: traffic from rules that log, alerts, system lines and changes.'],
     'firewall.log': ['off', 'Nothing logged yet', "Switch logging on for a rule, or for the policy's drops."],
@@ -60,7 +66,8 @@
     'firewall.kernel': ['running', 'No engine rules visible', 'The engine shows no rules, or this process may not read them.'],
     'firewall.nat': ['first', 'No NAT rules on this node', 'Publish a server to the internet with a port forward.', { label: 'Open NAT rules', href: '#/nat-rules' }],
     'firewall.first': ['first', 'No rules yet', 'Create rule makes the first one; it lands at the top.'],
-    'firewall.similar': ['running', 'No similar rule', 'No rule of this direction differs from it in only one part.'],
+    'firewall.similar': ['running', 'No similar rule', 'No rule for the same traffic differs from it in only one part.'],
+    'firewall.impact': ['running', 'Nothing to measure yet', 'No connections were seen to measure the rule against; the line fills in as traffic passes.'],
     'firewall.routes': ['running', 'No routes in the routing table', 'Routes appear once an interface has an address.'],
     // Access
     'access.grants': ['first', 'No grants yet', 'Request access above; an access policy says who may ask and who approves.'],

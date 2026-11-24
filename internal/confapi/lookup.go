@@ -32,8 +32,14 @@ func (s *Server) policyLookup(w http.ResponseWriter, r *http.Request) {
 		}
 		port = n
 	}
-	res, err := policylookup.Lookup(s.Store.Current(), policylookup.Query{Src: src, Dst: dst, Port: port, Proto: v.Get("proto"),
-		Direction: v.Get("direction"), SrcZone: v.Get("src_zone"), DstZone: v.Get("dst_zone"), SiteID: v.Get("site"), NodeID: v.Get("node"),
+	// Without a site and node: this node's own, so what is scoped to it
+	// (a site's WireGuard tunnel, a node's interfaces) counts.
+	site, node := v.Get("site"), v.Get("node")
+	if site == "" && node == "" {
+		site, node = s.here()
+	}
+	res, err := policylookup.Lookup(s.Store.Current(), policylookup.Query{Locate: s.Locate, Identify: s.identify(), As: v.Get("as"), Src: src, Dst: dst, Port: port, Proto: v.Get("proto"),
+		Direction: v.Get("direction"), SrcZone: v.Get("src_zone"), DstZone: v.Get("dst_zone"), SiteID: site, NodeID: node,
 		ProtectedTCPPorts: s.protected()})
 	if err != nil {
 		fail(w, http.StatusBadRequest, "invalid", err.Error())
@@ -78,4 +84,15 @@ func (s *Server) protected() []int {
 		return nil
 	}
 	return s.ProtectedTCPPorts()
+}
+
+// here is this node's site and node in the model, from the runtime facts.
+func (s *Server) here() (site, node string) {
+	if s.Runtime == nil {
+		return "", ""
+	}
+	rt := s.Runtime()
+	site, _ = rt["site_id"].(string)
+	node, _ = rt["node_id"].(string)
+	return site, node
 }

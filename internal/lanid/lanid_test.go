@@ -139,7 +139,7 @@ func TestElements(t *testing.T) {
 	}
 	defer s.Close()
 	ctx := context.Background()
-	ops := &model.Group{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000001", Name: "ops"}, Claim: "CN=FW-Ops,OU=Groups,DC=corp"}
+	ops := &model.Group{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000001", Name: "ops"}, Mappings: []model.GroupMapping{{Value: "CN=FW-Ops,OU=Groups,DC=corp"}}}
 	eng := &model.Group{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000002", Name: "eng"}}
 	carol := &model.User{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000003", Name: "carol"}, Username: "carol", Source: "local",
 		Groups: []model.Ref[model.Group]{{ID: eng.ID}}}

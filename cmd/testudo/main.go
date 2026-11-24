@@ -92,6 +92,8 @@ func run() error {
 		return cmdWeb(args)
 	case "discover":
 		return cmdDiscover(args)
+	case "infra":
+		return cmdInfra(args)
 	case "probe":
 		return cmdProbe(args)
 	case "doctor":
@@ -131,6 +133,7 @@ func usage() {
 	fmt.Println("  firewall status                                the model's rules, counters, whether the kernel holds them")
 	fmt.Println("  firewall rules                                 the ruleset as nft loads it")
 	fmt.Println("  discover [--active] [--lldp] [--snmp-community] one-shot scan (ARP/ICMP/mDNS/LLDP/SNMP)")
+	fmt.Println("  infra record --address <ip> ...                  walk network devices for anonymised test fixtures")
 	fmt.Println("  probe <kind> <target> [port]                   one-shot probe (icmp/tcp/udp/dns/throughput/traceroute)")
 	fmt.Println("  doctor [--target-ip] [--json] [--no-captive]   layered connectivity diagnosis (first failing layer = root cause)")
 	fmt.Println("  user list | add <name> [--role R] | del <name>  local users of the model (roles: read-only, approver, operator, admin)")

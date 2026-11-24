@@ -177,7 +177,7 @@ func TestFilesHaveFixedSize(t *testing.T) {
 	db.Record(t0.Add(300*24*time.Hour), Sample{Name: "x", Value: 1})
 	for _, s := range db.byKey {
 		fi, err := os.Stat(db.path(s))
-		if err != nil || fi.Size() != fileSize() {
+		if err != nil || fi.Size() != db.fileSize() {
 			t.Fatalf("size %v %v", fi.Size(), err)
 		}
 	}
@@ -209,5 +209,34 @@ func TestImportFillsEveryTier(t *testing.T) {
 	lines, step, _ := db.Query("x", nil, t0, t0.Add(72*time.Hour), time.Hour)
 	if step != time.Hour || len(lines) != 1 || len(lines[0].Points) != 72 || !near(lines[0].Points[0].Avg, 4) {
 		t.Fatalf("step %v points %d", step, len(lines[0].Points))
+	}
+}
+
+// TestOwnTiers: a store made with its own tiers (the port traffic of the
+// network devices: 5 minutes for 7 days, an hour for 90 days) sizes its
+// files and answers queries by them.
+func TestOwnTiers(t *testing.T) {
+	now := t0
+	tiers := []Tier{{Name: "5m", Step: 5 * time.Minute, Slots: 7 * 24 * 12}, {Name: "1h", Step: time.Hour, Slots: 90 * 24}}
+	db, err := Open(Options{Dir: t.TempDir(), Now: func() time.Time { return now }, Tiers: tiers})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 24; i++ {
+		db.Record(t0.Add(time.Duration(i)*5*time.Minute), Sample{Name: "port_in_bps", Labels: Labels{"port": "1"}, Value: float64(i)})
+	}
+	now = t0.Add(2 * time.Hour)
+	for _, s := range db.byKey {
+		fi, err := os.Stat(db.path(s))
+		if err != nil || fi.Size() != (7*24*12+90*24)*slotSize {
+			t.Fatalf("size %v %v", fi.Size(), err)
+		}
+	}
+	lines, step, err := db.Query("port_in_bps", nil, t0, now, 0)
+	if err != nil || step != 5*time.Minute || len(lines) != 1 || len(lines[0].Points) != 24 {
+		t.Fatalf("query: step %v, %d lines, %v", step, len(lines), err)
+	}
+	if tier, _ := db.TierFor(t0.Add(-30*24*time.Hour), now, 0); tier != 1 {
+		t.Errorf("30 days back reads tier %d, want the hourly one", tier)
 	}
 }

@@ -35,7 +35,7 @@ func rig(t *testing.T) Deps {
 		&model.Interface{Meta: atNode(m(3, "lan0")), Device: "lan0", Zone: zr(1), Enabled: true, Addresses: []string{"10.1.0.1/16"}},
 		&model.Interface{Meta: atNode(m(4, "wan0")), Device: "wan0", Zone: zr(2), Enabled: true, Addresses: []string{"198.51.100.2/24"}},
 		&model.FirewallPolicy{Meta: m(7, "default"), DefaultDeny: true},
-		&model.FilterRule{Meta: m(12, "lan-out"), Enabled: true, Sequence: 30, Action: "accept", Direction: "forward", Protocol: "any", SourceZone: zr(1)},
+		&model.FilterRule{Meta: m(12, "lan-out"), Enabled: true, Sequence: 30, Action: "accept", FromZones: []model.Ref[model.Zone]{zr(1)}, Protocol: "any"},
 		&model.NATRule{Meta: m(13, "out"), Enabled: true, Type: "masquerade", Protocol: "any", Interface: model.Ref[model.Interface]{ID: id(4)}},
 		&model.IPSPolicy{Meta: m(14, "edge"), Enabled: true, Mode: "ips", Zones: []model.Ref[model.Zone]{zr(2)}},
 	} {

@@ -47,8 +47,13 @@ func TestDefaultDataFirstStart(t *testing.T) {
 			t.Fatalf("%s: %d sources, want %d", mode, len(got), want)
 		}
 		l := ledger(st)
-		if l == nil || l.Mode != mode || len(l.Offered) != want {
+		if l == nil || l.Mode != mode || len(l.Offered) != want+len(model.BuiltInRegions) {
 			t.Fatalf("%s: ledger %+v", mode, l)
+		}
+		// The built-in regions (ADR P3) are made in every mode: data,
+		// nothing fetched, nothing enforced until a rule names one.
+		if n := len(st.List(model.KindGeoRegion)); n != len(model.BuiltInRegions) {
+			t.Fatalf("%s: %d regions", mode, n)
 		}
 		for _, s := range got {
 			if s.MadeWith == nil || s.MadeWith.ID != l.ID || s.Labels["default"] != s.Name || !s.Enabled {
@@ -131,7 +136,7 @@ func TestDefaultDataUpgradeOffersOnly(t *testing.T) {
 	}
 	seed(t, e.conf.store, "all", "r2")
 	l := ledger(e.conf.store.Current())
-	if len(sources(e.conf.store.Current())) != 0 || l == nil || len(l.Offered) != len(intel.Defaults("all")) || l.Offered[0].Made {
+	if len(sources(e.conf.store.Current())) != 0 || l == nil || len(l.Offered) != len(intel.Defaults("all"))+len(model.BuiltInRegions) || l.Offered[0].Made {
 		t.Fatalf("upgrade: %d sources, ledger %+v", len(sources(e.conf.store.Current())), l)
 	}
 }

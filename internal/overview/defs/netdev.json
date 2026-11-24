@@ -1,0 +1,30 @@
+{
+  "area": "netdev",
+  "title": "Network devices",
+  "group": "Inventory",
+  "question": "Do the switches and access points answer, and where do they and Testudo disagree?",
+  "href": "#/live/netdev-overview",
+  "action": { "label": "Discover devices", "href": "#/infra-discoveries" },
+  "attention": [
+    "netdev.unreachable",
+    "netdev.findings"
+  ],
+  "normal": "Every network device answers and agrees with Testudo",
+  "kpis": [
+    { "id": "devices", "label": "Network devices", "icon": "network", "source": "netdev.count", "href": "#/live/netdev-devices" },
+    { "id": "reachable", "label": "Reachable", "icon": "circle-check", "source": "netdev.reachable", "href": "#/live/netdev-devices" },
+    { "id": "firmware", "label": "Firmware current", "icon": "refresh-cw", "source": "netdev.firmware", "href": "#/firmware-baselines" },
+    { "id": "ports", "label": "Ports in use", "icon": "ethernet-port", "source": "netdev.ports", "href": "#/live/netdev-devices" }
+  ],
+  "rows": [
+    [
+      { "id": "p-devices", "kind": "table", "title": "Devices", "unit": "worst first", "source": "netdev.devices", "span": 8, "height": "tall", "href": "#/live/netdev-devices" },
+      { "id": "p-kinds", "kind": "bars", "title": "By kind", "unit": "devices", "source": "netdev.kinds", "span": 4, "height": "tall" }
+    ],
+    [
+      { "id": "p-changes", "kind": "list", "title": "Changed since yesterday", "unit": "what the devices report", "source": "netdev.changes", "span": 6, "href": "#/logs?category=netdev" },
+      { "id": "p-firmware", "kind": "list", "title": "Firmware", "unit": "against your baselines", "source": "netdev.firmware_list", "span": 6, "href": "#/firmware-baselines" }
+    ]
+  ],
+  "order": 65
+}

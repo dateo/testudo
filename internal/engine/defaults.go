@@ -94,6 +94,33 @@ func defaultOps(st *confstore.State, mode, rel string, fresh bool) ([]confstore.
 		ops = append(ops, confstore.Op{Type: confstore.OpCreate, Kind: model.KindIntelSource, ID: src.ID, Object: raw})
 		l.Offered = append(l.Offered, model.DefaultOffer{Name: c.Name, Release: rel, Made: true})
 	}
+	// The built-in regions (ADR P3) are made on every installation, not
+	// only a fresh one: they change nothing until a rule names one. The
+	// ledger keeps one the operator deleted from coming back.
+	haveRegion := map[string]bool{}
+	for _, o := range st.List(model.KindGeoRegion) {
+		haveRegion[o.GetMeta().Name] = true
+	}
+	for _, g := range model.BuiltInRegions {
+		key := "region:" + g.Name
+		if l.WasOffered(key) {
+			continue
+		}
+		changed = true
+		if haveRegion[g.Name] {
+			l.Offered = append(l.Offered, model.DefaultOffer{Name: key, Release: rel})
+			continue
+		}
+		reg := &model.GeoRegion{Meta: model.Meta{ID: confstore.NewID(), Name: g.Name, Scope: model.ScopeGlobal, Description: g.Description,
+			Labels: map[string]string{"default": key, "release": rel}, MadeWith: &model.OwnerRef{Kind: model.KindDataDefaults, ID: l.ID}},
+			Countries: model.RegionCountries(g.Countries), BuiltIn: true}
+		raw, err := json.Marshal(reg)
+		if err != nil {
+			return nil, err
+		}
+		ops = append(ops, confstore.Op{Type: confstore.OpCreate, Kind: model.KindGeoRegion, ID: reg.ID, Object: raw})
+		l.Offered = append(l.Offered, model.DefaultOffer{Name: key, Release: rel, Made: true})
+	}
 	if !changed {
 		return nil, nil
 	}

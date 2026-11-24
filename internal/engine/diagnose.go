@@ -20,8 +20,9 @@ func (e *Engine) Diagnose(ctx context.Context, q diagnose.Query) (diagnose.Repor
 	site, node := e.locate(st)
 	d := diagnose.Deps{
 		State: st, SiteID: site, NodeID: node, Protected: e.ProtectedTCPPorts(),
-		Route: netops.RouteTo,
-		Intel: e.IntelIndex(),
+		Route:    netops.RouteTo,
+		Intel:    e.IntelIndex(),
+		Identify: e.IdentityView().Index(),
 		Log: func() []diagnose.LogRecord {
 			var out []diagnose.LogRecord
 			for _, r := range e.FirewallLog(2000) {

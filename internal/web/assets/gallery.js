@@ -2,6 +2,7 @@
 // guide in every state, drawn from fixtures, to compare with the guide's
 // previews in light and dark. Nothing here talks to the API.
 import { ObjectPicker } from './components/object-picker.js';
+import { ListInput, OrderedList, KeyValue } from './components/list-input.js';
 
 const SPRITE = '/static/vendor/lucide/sprite.svg#';
 function h(tag, attrs = {}, ...kids) {
@@ -61,6 +62,20 @@ const single = ObjectPicker({ id: 'gal-pick-zone', label: 'From', multiple: fals
     { kind: 'zone', title: 'Zones', icon: 'network', load: async () => zones }] });
 fill('picker-multi', multi.node);
 fill('picker-single', single.node);
+
+// ListInput and its variants, each with values that show its states.
+fill('li-ports', ListInput({ id: 'gal-li-ports', type: 'port-range', rule: 'portrange', label: 'Always-open UDP ports', value: ['53', '123', '500', '4500', '70000'] }).node);
+fill('li-addr', ListInput({ id: 'gal-li-addr', type: 'address', rule: 'hostaddr', label: 'Address list', value: ['10.20.0.0/24', '192.168.10.0 255.255.255.0', 'FD00:20::/64'] }).node);
+fill('li-dom', ListInput({ id: 'gal-li-dom', type: 'domain', rule: 'fqdn_or_wildcard', label: 'Domains', value: ['example.com', '*.corp.example', 'münchen.de'] }).node);
+fill('li-dns', OrderedList({ id: 'gal-li-dns', type: 'server', rule: 'dnsupstream', label: 'DNS servers', value: ['1.1.1.1', '9.9.9.9#dns.quad9.net'], max: 8,
+  describe: v => v.startsWith('1.1.1.1') ? '14 ms' : '180 ms · slow' }).node);
+fill('li-kv', KeyValue({ label: 'Agent options', keyLabel: 'Option', valueLabel: 'Value', addLabel: 'Add option', value: { lanplus: '1', plug: '4' } }).node);
+{
+  const big = [];
+  for (let i = 0; i < 4212; i++) big.push(`10.${(i >> 8) & 255}.${i & 255}.0/24`);
+  big.push('10.0.0.300', '10.1.2.0/33', 'nas.example', '10.0.1.0/24', '10.0.2.0/24');
+  fill('li-big', ListInput({ id: 'gal-li-big', type: 'address', rule: 'cidr', label: 'Alias entries', value: big, max: 65536 }).node);
+}
 
 // ---- EmptyState: the six variants ----
 const empty = (ic, title, text, act, primary) => h('div', { class: 'card empty' }, h('div', { class: 'ico' }, icon(ic)), h('h4', { text: title }), h('p', { text }),
@@ -141,6 +156,44 @@ fill('wizard', h('aside', { class: 'sheet cfg gal-static wizard-sheet', 'aria-la
       h('li', {}, icon('server'), h('span', { class: 'wr-kind subtle', text: 'Host' }), h('span', { class: 'wr-name', text: 'web-01' }), h('span', { class: 'badge badge-info', text: 'Reused' })))),
   h('footer', { class: 'sheet-foot' }, h('button', { class: 'btn', type: 'button', text: 'Back' }), h('span', { class: 'spacer' }),
     h('span', { class: 'wizard-count subtle', text: 'Step 3 of 4' }), h('button', { class: 'btn btn-primary', type: 'button', text: 'Next' }))));
+
+// ---- Network device components (docs/design/components: PortTile …
+// MismatchCallout), from fixtures ----
+if (window.NetDev) {
+  const N = window.NetDev;
+  const port = (n, extra = {}) => ({ if_index: n, name: 'Gi1/0/' + n, oper: 'up', admin: 'up', speed_mbps: 1000, duplex: 'full', pvid: [10, 20, 30, 40][n % 4],
+    position: { member: 1, number: n }, ...extra });
+  const tiles = [port(1), port(2, { oper: 'down' }), port(3, { admin: 'down' }), port(4, { name: 'Gi1/0/4' }), port(5, { poe: { status: 'delivering' } }),
+    port(6), port(7, { name: 'Te1/1/1', speed_mbps: 10000, position: { member: 1, number: 1 } }), port(8, { aggregator: 100 })];
+  const panelPorts = Array.from({ length: 24 }, (_, i) => port(i + 1, i % 7 === 3 ? { oper: 'down' } : i % 5 === 0 ? { poe: { status: 'delivering' } } : {}))
+    .concat([1, 2, 3, 4].map(n => port(100 + n, { name: 'Te1/1/' + n, speed_mbps: 10000, position: { member: 1, number: n }, tagged: [20, 30] })));
+  const labelled = (el, t) => h('figure', { class: 'gal-nd-item' }, el, h('figcaption', { class: 'subtle', text: t }));
+  const errs = new Set(['Gi1/0/4']);
+  fill('netdev',
+    h('h3', { text: 'PortTile' }),
+    h('div', { class: 'row' }, labelled(N.portTile(tiles[0]), 'Up'), labelled(N.portTile(tiles[1]), 'No link'), labelled(N.portTile(tiles[2]), 'Disabled'),
+      labelled(N.portTile(tiles[3], { errorPorts: errs }), 'Errors'), labelled(N.portTile(tiles[4]), 'PoE delivering'), labelled(N.portTile(tiles[5], { selected: true }), 'Selected'),
+      labelled(N.portTile(tiles[6]), 'Uplink / SFP'), labelled(N.portTile(tiles[7]), 'LAG member')),
+    h('h3', { text: 'FrontPanel (24 + 4)' }), N.frontPanel(panelPorts, { selected: 5 }).el, N.frontLegend('status', [{ id: 10, name: 'Management' }, { id: 20, name: 'Clients' }, { id: 30, name: 'Guests-IoT' }, { id: 40, name: 'Access points' }]),
+    h('h3', { text: 'LinkBadge' }), h('div', { class: 'row' }, N.linkBadge(port(1)), N.linkBadge(port(1, { speed_mbps: 10000 })), N.linkBadge(port(1, { speed_mbps: 2500 })),
+      N.linkBadge(port(1, { speed_mbps: 100, duplex: 'half' })), N.linkBadge(port(1, { oper: 'down' }))),
+    h('h3', { text: 'PoeMeter' }), h('div', { class: 'row' }, N.poeMeter(212, 740), N.poeMeter(640, 740)),
+    h('h3', { text: 'VlanChip and VLAN cell' }), h('div', { class: 'row' }, N.vlanChip(10, 'Management'), N.vlanChip(20, 'Clients'), N.vlanChip(30, 'Guests-IoT'),
+      N.vlanCell('untagged', 20, 'Gi1/0/3'), N.vlanCell('tagged', 20, 'Te1/1/1'), N.vlanCell('missing', 40, 'Te1/1/1')),
+    h('h3', { text: 'DataSourceChip' }), h('div', { class: 'row' }, N.sourceChip('snmpv3', new Date(Date.now() - 60e3), 60), N.sourceChip('snmpv2c'),
+      N.sourceChip('lldp'), N.sourceChip('arp'), N.sourceChip('controller'), N.sourceChip('snmpv3', new Date(Date.now() - 3 * 3600e3), 60)),
+    h('h3', { text: 'NeighbourRow and PathHop' }),
+    h('div', { class: 'gal-grid2' }, N.neighbourRow({ name: 'sw-floor2', kind: 'switch', model: 'Aruba 2930F', what: 'bridge', localPort: 'Te1/1/3', remotePort: 'Gi1/0/49', down: true, known: true }),
+      N.pathHops({ mac: '3c:7c:3f:12:9a:01', ip: '10.20.0.87', port: 'Gi1/0/14', mode: 'access', vlan: 30,
+        path: [{ name: 'sw-core-01', out: 'Te1/1/1', trunk: true, vlans: [10, 20, 30], speed_mbps: 10000 }], testudo_port: 'eth2', interface: 'eth3.30', zone: 'Guests-IoT' })),
+    h('h3', { text: 'ConfigDiffRow and MismatchCallout' }),
+    N.diffRows([{ path: 'Gi1/0/14 · access VLAN', before: '20', after: '30', at: '09:42', effect: 'on the switch' }]),
+    N.mismatch({ title: 'DESKTOP-7Q2K sits in VLAN 30 but is a Clients host', consequence: 'It reaches the firewall in Guests-IoT, so the rules for Clients no longer apply to it.',
+      testudo: 'host DESKTOP-7Q2K in eth3.20 (VLAN 20, zone Clients)', other: 'sw-core-01 Gi1/0/14 puts it in VLAN 30', device_name: 'sw-core-01', severity: 'warn',
+      actions: [{ label: 'Update the host', kind: 'testudo', href: '#' }, { label: 'Copy switch command', kind: 'copy', command: 'interface Gi1/0/14\n switchport access vlan 20' }, { label: 'Mark as intended', kind: 'intended' }] },
+    { onIntended: () => {} }),
+    h('h3', { text: 'Device kinds' }), h('div', { class: 'row' }, ['switch', 'router', 'firewall', 'access-point', 'phone', 'printer', 'camera', 'server', ''].map(k => h('span', { class: 'row' }, N.kindIcon(k), h('span', { text: N.kindName(k) })))));
+}
 
 // ---- Iconography: the sprite's catalogue ----
 fetch('/static/vendor/lucide/icons.txt').then(r => r.ok ? r.text() : '').then(t => {

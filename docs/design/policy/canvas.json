@@ -1,0 +1,35 @@
+{
+ "v": 3,
+ "title": "Testudo policy drafts",
+ "boards": {
+  "Rules-Unified.dc.html": {
+   "x": 0,
+   "y": 14060,
+   "w": 1440,
+   "h": 1100,
+   "title": "39 \u00b7 One rule base (no separate tables)",
+   "expand": "fill"
+  },
+  "Rule-Editor.dc.html": {
+   "x": 1520,
+   "y": 14060,
+   "w": 1440,
+   "h": 1240,
+   "title": "40 \u00b7 Rule editor: source, destination, interfaces, geolocation",
+   "expand": "fill"
+  },
+  "MultiValue.dc.html": {
+   "x": 3040,
+   "y": 14060,
+   "w": 1440,
+   "h": 1300,
+   "title": "41 \u00b7 List inputs instead of \u201cone per line\u201d",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Rules-Unified.dc.html",
+  "Rule-Editor.dc.html",
+  "MultiValue.dc.html"
+ ]
+}

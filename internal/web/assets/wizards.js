@@ -4,6 +4,10 @@
 // change, which rolls back unless confirmed like any other. Existing
 // objects are offered for reuse. Uses config.js's helpers.
 
+// A rule's zones and typed values (ADR P2): a missing zone is any zone.
+const zl = (...ids) => ids.filter(Boolean);
+const lits = vs => (vs || []).filter(Boolean).map(v => ({ literal: String(v) }));
+
 const WIZARDS = [
   { title: 'Port forward', text: 'Publish a port of a server inside: the NAT rule and the filter rule that lets the sources in.', run: () => portForward() },
   { title: 'Publish a web service', text: 'A site on HTTPS through the proxy: its certificate, the servers behind it, the host name and the rule that lets clients in.', run: () => publishService() },
@@ -214,9 +218,8 @@ async function portForward() {
     await create('nat-rules', { name: s.name, enabled: true, type: 'dnat', zone: s.zone, protocol: s.proto, port: s.port,
       ...(s.ext ? { destination: s.ext } : {}), translate_to: s.to, translate_port: toPort });
     if (s.rule !== 'no') {
-      await create('filter-rules', { name: s.name + '-in', enabled: true, sequence: 100, action: 'accept', direction: 'forward',
-        source_zone: s.zone, protocol: s.proto, destination_nets: [s.to], ports: [toPort], source: s.sources || [],
-        source_nets: [].concat(s.nets || []).flatMap(v => String(v).split(/[\s,]+/)).filter(Boolean) });
+      await create('filter-rules', { name: s.name + '-in', enabled: true, sequence: 100, action: 'accept', from_zones: zl(s.zone), protocol: s.proto, to_addresses: lits([s.to]), services: lits([toPort]),
+        from_addresses: [...(s.sources || []), ...lits([].concat(s.nets || []).flatMap(v => String(v).split(/[\s,]+/)))] });
     }
   });
 }
@@ -250,7 +253,7 @@ async function networkSegment() {
     }
     for (const z of s.out || []) {
       await create('filter-rules', { name: `${s.name}-to-${zs.find(x => x[0] === z)?.[1] || 'zone'}`, enabled: true, sequence: 200,
-        action: 'accept', direction: 'forward', protocol: 'any', source_zone: zone, destination_zone: z });
+        action: 'accept', from_zones: zl(zone), to_zones: zl(z), protocol: 'any' });
     }
   });
 }
@@ -294,8 +297,8 @@ async function publishService() {
       health_check: { type: 'http', path: '/' } });
     const svc = await create('lb-services', { name: s.name + '-https', enabled: true, zone: s.zone, port: 443, protocol: 'https', mode: 'proxy' });
     await create('lb-routers', { name: s.name, enabled: true, service: svc, hosts: [s.host], tls: 'terminate', certificate: cert, pool });
-    await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept', direction: 'in',
-      source_zone: s.zone, protocol: 'tcp', ports: ['443'] });
+    await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept',
+      from_zones: zl(s.zone), to_zones: [THIS_FIREWALL], protocol: 'tcp', services: lits(['443']) });
   });
 }
 
@@ -313,8 +316,8 @@ async function loadBalance() {
       health_check: { type: s.proto === 'http' ? 'http' : s.proto === 'udp' ? 'none' : 'tcp', ...(s.proto === 'http' ? { path: '/' } : {}) } });
     await create('lb-services', { name: s.name, enabled: true, zone: s.zone, port: +s.port, protocol: s.proto,
       mode: s.proto === 'http' ? 'proxy' : 'kernel', default_pool: pool });
-    await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept', direction: 'in',
-      source_zone: s.zone, protocol: s.proto === 'udp' ? 'udp' : 'tcp', ports: [String(s.port)] });
+    await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept',
+      from_zones: zl(s.zone), to_zones: [THIS_FIREWALL], protocol: s.proto === 'udp' ? 'udp' : 'tcp', services: lits([String(s.port)]) });
   });
 }
 
@@ -330,13 +333,13 @@ async function egress() {
     const name = `${zs.find(z => z[0] === s.from)?.[1] || 'zone'}-out`;
     if (s.nat !== 'no') await create('nat-rules', { name: name + '-nat', enabled: true, type: 'masquerade', zone: s.to, protocol: 'any' });
     if (s.what === 'web') {
-      await create('filter-rules', { name: name + '-web', enabled: true, sequence: 200, action: 'accept', direction: 'forward',
-        source_zone: s.from, destination_zone: s.to, protocol: 'tcp', ports: ['80', '443'] });
-      await create('filter-rules', { name: name + '-dns', enabled: true, sequence: 201, action: 'accept', direction: 'forward',
-        source_zone: s.from, destination_zone: s.to, protocol: 'udp', ports: ['53'] });
+      await create('filter-rules', { name: name + '-web', enabled: true, sequence: 200, action: 'accept', 
+        from_zones: zl(s.from), to_zones: zl(s.to), protocol: 'tcp', services: lits(['80', '443']) });
+      await create('filter-rules', { name: name + '-dns', enabled: true, sequence: 201, action: 'accept', 
+        from_zones: zl(s.from), to_zones: zl(s.to), protocol: 'udp', services: lits(['53']) });
     } else {
-      await create('filter-rules', { name, enabled: true, sequence: 200, action: 'accept', direction: 'forward',
-        source_zone: s.from, destination_zone: s.to, protocol: 'any' });
+      await create('filter-rules', { name, enabled: true, sequence: 200, action: 'accept', 
+        from_zones: zl(s.from), to_zones: zl(s.to), protocol: 'any' });
     }
   });
 }
@@ -364,8 +367,8 @@ async function siteToSite() {
     await create('interfaces', { name: s.name, scope: 'node:' + s.node, enabled: true, device: 'ipsec' + n, zone });
     for (const z of s.zones || []) {
       const zn = zs.find(x => x[0] === z)?.[1] || 'zone';
-      await create('filter-rules', { name: `${s.name}-to-${zn}`, enabled: true, sequence: 300, action: 'accept', direction: 'forward', source_zone: zone, destination_zone: z, protocol: 'any' });
-      await create('filter-rules', { name: `${zn}-to-${s.name}`, enabled: true, sequence: 301, action: 'accept', direction: 'forward', source_zone: z, destination_zone: zone, protocol: 'any' });
+      await create('filter-rules', { name: `${s.name}-to-${zn}`, enabled: true, sequence: 300, action: 'accept', from_zones: zl(zone), to_zones: zl(z), protocol: 'any' });
+      await create('filter-rules', { name: `${zn}-to-${s.name}`, enabled: true, sequence: 301, action: 'accept', from_zones: zl(z), to_zones: zl(zone), protocol: 'any' });
     }
   });
 }
@@ -393,10 +396,10 @@ async function remoteAccess() {
       addresses: [s.net], public_key: s.key.public_key, key_ref: s.key.key_ref, zone, endpoint: s.endpoint });
     for (const z of s.zones || []) {
       await create('filter-rules', { name: `${s.name}-to-${zs.find(x => x[0] === z)?.[1] || 'zone'}`, enabled: true, sequence: 300,
-        action: 'accept', direction: 'forward', source_zone: zone, destination_zone: z, protocol: 'any' });
+        action: 'accept', from_zones: zl(zone), to_zones: zl(z), protocol: 'any' });
     }
     if (s.out === 'yes' && wan) {
-      await create('filter-rules', { name: s.name + '-internet', enabled: true, sequence: 310, action: 'accept', direction: 'forward', source_zone: zone, destination_zone: wan, protocol: 'any' });
+      await create('filter-rules', { name: s.name + '-internet', enabled: true, sequence: 310, action: 'accept', from_zones: zl(zone), to_zones: zl(wan), protocol: 'any' });
       await create('nat-rules', { name: s.name + '-nat', enabled: true, type: 'masquerade', zone: wan, protocol: 'any', source_nets: [s.net] });
     }
   });

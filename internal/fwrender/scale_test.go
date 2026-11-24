@@ -29,10 +29,10 @@ func bigPolicy(t *testing.T, rules, elements int) (*fixture, Options) {
 		n := 100000 + i
 		f.add(&model.Alias{Meta: meta(n, fmt.Sprintf("hosts-%d", i)), Type: "host", Entries: []string{fmt.Sprintf("10.%d.%d.%d", i/65536, (i/256)%256, i%256)}})
 		r := &model.FilterRule{Meta: meta(200000+i, fmt.Sprintf("rule-%d", i)), Sequence: i, Enabled: true, Action: "accept",
-			Direction: "forward", Protocol: "tcp", SourceZone: zone(lan), Destination: model.RefMatches(alias(n).ID),
+			FromZones: []model.Ref[model.Zone]{zone(lan)}, Protocol: "tcp", ToAddresses: model.RefMatches(alias(n).ID),
 			Services: model.LiteralMatches(fmt.Sprint(1024 + i%60000))}
 		if i%50 == 0 {
-			r.Action, r.Destination = "drop", model.RefMatches(alias(38).ID)
+			r.Action, r.ToAddresses = "drop", model.RefMatches(alias(38).ID)
 		}
 		f.add(r)
 	}

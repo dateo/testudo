@@ -96,21 +96,21 @@ func full(t *testing.T) *fixture {
 		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true, DropInvalid: true,
 			AllowLoopback: true, AllowICMP: true, AllowTCPPorts: []string{"443"}, AllowUDPPorts: []string{"51820"},
 			SynFloodGuard: true, LogDrops: true, TCPEstablished: "2h", UDPTimeout: "90s"},
-		&model.FilterRule{Meta: meta(50, "block-listed"), Sequence: 10, Enabled: true, Action: "drop", Direction: "forward",
-			Protocol: "any", Source: model.RefMatches(alias(33).ID), Log: true},
-		&model.FilterRule{Meta: meta(51, "lan-to-web"), Sequence: 20, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "tcp", SourceZone: zone(lan), DestinationZone: zone(wan),
-			Destination: model.RefMatches(alias(30).ID), Services: model.RefMatches(alias(32).ID), States: []string{"new"}},
-		&model.FilterRule{Meta: meta(52, "vpn-dns"), Sequence: 30, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "any", SourceZone: zone(vpn), Source: model.LiteralMatches("10.8.0.0/24"), Destination: model.LiteralMatches("10.0.0.53"),
+		&model.FilterRule{Meta: meta(50, "block-listed"), Sequence: 10, Enabled: true, Action: "drop",
+			Protocol: "any", FromAddresses: model.RefMatches(alias(33).ID), Log: true},
+		&model.FilterRule{Meta: meta(51, "lan-to-web"), Sequence: 20, Enabled: true, Action: "accept", FromZones: []model.Ref[model.Zone]{zone(lan)}, ToZones: []model.Ref[model.Zone]{zone(wan)},
+			Protocol:    "tcp",
+			ToAddresses: model.RefMatches(alias(30).ID), Services: model.RefMatches(alias(32).ID), States: []string{"new"}},
+		&model.FilterRule{Meta: meta(52, "vpn-dns"), Sequence: 30, Enabled: true, Action: "accept", FromZones: []model.Ref[model.Zone]{zone(vpn)},
+			Protocol: "any", FromAddresses: model.LiteralMatches("10.8.0.0/24"), ToAddresses: model.LiteralMatches("10.0.0.53"),
 			Services: model.LiteralMatches("53"), RateLimit: "100/second"},
-		&model.FilterRule{Meta: meta(53, "mixed-families"), Sequence: 40, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "tcp", Source: model.RefMatches(alias(34).ID), Destination: model.RefMatches(alias(31).ID), Services: model.LiteralMatches("22")},
-		&model.FilterRule{Meta: meta(54, "mgmt-from-lan"), Sequence: 50, Enabled: true, Action: "accept", Direction: "in",
-			Protocol: "tcp", SourceZone: zone(lan), Services: model.LiteralMatches("9090"), Mark: 0x10},
-		&model.FilterRule{Meta: meta(55, "no-smtp-out"), Sequence: 60, Enabled: true, Action: "reject", Direction: "out",
-			Protocol: "tcp", DestinationZone: zone(wan), Services: model.LiteralMatches("25")},
-		&model.FilterRule{Meta: meta(56, "disabled"), Sequence: 70, Enabled: false, Action: "accept", Direction: "forward", Protocol: "any"},
+		&model.FilterRule{Meta: meta(53, "mixed-families"), Sequence: 40, Enabled: true, Action: "accept",
+			Protocol: "tcp", FromAddresses: model.RefMatches(alias(34).ID), ToAddresses: model.RefMatches(alias(31).ID), Services: model.LiteralMatches("22")},
+		&model.FilterRule{Meta: meta(54, "mgmt-from-lan"), Sequence: 50, Enabled: true, Action: "accept", FromZones: []model.Ref[model.Zone]{zone(lan)}, ToZones: []model.Ref[model.Zone]{{ID: model.ThisFirewall}},
+			Protocol: "tcp", Services: model.LiteralMatches("9090"), Mark: 0x10},
+		&model.FilterRule{Meta: meta(55, "no-smtp-out"), Sequence: 60, Enabled: true, Action: "reject", FromZones: []model.Ref[model.Zone]{{ID: model.ThisFirewall}}, ToZones: []model.Ref[model.Zone]{zone(wan)},
+			Protocol: "tcp", Services: model.LiteralMatches("25")},
+		&model.FilterRule{Meta: meta(56, "disabled"), Sequence: 70, Enabled: false, Action: "accept", Protocol: "any"},
 		&model.NATRule{Meta: meta(60, "publish-web"), Enabled: true, Sequence: 10, Type: "dnat", Zone: zone(wan), Protocol: "tcp",
 			Destination: "203.0.113.5", Port: "443", TranslateTo: "192.0.2.10", TranslatePort: "8443", Reflection: true},
 		&model.NATRule{Meta: meta(61, "publish-v6"), Enabled: true, Sequence: 20, Type: "dnat", Zone: zone(wan), Protocol: "tcp",
@@ -199,8 +199,8 @@ func TestPolicyScopeAndOverrides(t *testing.T) {
 	a := &model.Alias{Meta: meta(35, "dns"), Type: "host", Entries: []string{"192.0.2.53"}}
 	a.Overrides = []model.Override{{Scope: model.NodeScope(id(node2)), Values: map[string]any{"entries": []any{"198.51.100.53"}}}}
 	f.add(global, nodePol, a,
-		&model.FilterRule{Meta: meta(50, "to-dns"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "udp",
-			Destination: model.RefMatches(alias(35).ID), Services: model.LiteralMatches("53")})
+		&model.FilterRule{Meta: meta(50, "to-dns"), Enabled: true, Action: "accept", Protocol: "udp",
+			ToAddresses: model.RefMatches(alias(35).ID), Services: model.LiteralMatches("53")})
 
 	fw1 := f.render(opts())
 	if !strings.Contains(fw1, "hook forward priority filter; policy drop;") || !strings.Contains(fw1, "ip daddr { 192.0.2.53 }") {
@@ -457,8 +457,8 @@ func TestIdentityAlias(t *testing.T) {
 	f.add(
 		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
 		&model.Alias{Meta: meta(37, "admins"), Type: "identity", Entries: []string{"alice", "group:ops"}},
-		&model.FilterRule{Meta: meta(57, "admins-to-wan"), Sequence: 10, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "tcp", Source: model.RefMatches(alias(37).ID), Services: model.LiteralMatches("22")},
+		&model.FilterRule{Meta: meta(57, "admins-to-wan"), Sequence: 10, Enabled: true, Action: "accept",
+			Protocol: "tcp", FromAddresses: model.RefMatches(alias(37).ID), Services: model.LiteralMatches("22")},
 	)
 	o := opts()
 	o.Elements = map[string][]string{id(37): {"10.0.0.5", "2001:db8::5"}}
@@ -491,8 +491,8 @@ func TestIntelAlias(t *testing.T) {
 	f.add(
 		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
 		&model.Alias{Meta: meta(38, "bad-guys"), Type: "intel", Entries: []string{"category:c2", "country:KP"}},
-		&model.FilterRule{Meta: meta(58, "drop-bad"), Sequence: 5, Enabled: true, Action: "drop", Direction: "forward",
-			Protocol: "any", Destination: model.RefMatches(alias(38).ID)},
+		&model.FilterRule{Meta: meta(58, "drop-bad"), Sequence: 5, Enabled: true, Action: "drop",
+			Protocol: "any", ToAddresses: model.RefMatches(alias(38).ID)},
 	)
 	o := opts()
 	o.Elements = map[string][]string{id(38): {"175.45.176.0/22", "192.0.2.66"}}
@@ -566,8 +566,8 @@ func TestFlowOffload(t *testing.T) {
 func TestSynProxy(t *testing.T) {
 	f := base(t)
 	f.add(&model.FirewallPolicy{Meta: meta(95, "default"), AllowEstablished: true})
-	f.add(&model.FilterRule{Meta: meta(90, "web"), Enabled: true, Action: "accept", Direction: "forward", SourceZone: zone(wan),
-		DestinationZone: zone(lan), Protocol: "tcp", Services: model.LiteralMatches("443"), Destination: model.LiteralMatches("192.0.2.10", "2001:db8::10"), SynProxy: true})
+	f.add(&model.FilterRule{Meta: meta(90, "web"), Enabled: true, Action: "accept", FromZones: []model.Ref[model.Zone]{zone(wan)}, ToZones: []model.Ref[model.Zone]{zone(lan)},
+		Protocol: "tcp", Services: model.LiteralMatches("443"), ToAddresses: model.LiteralMatches("192.0.2.10", "2001:db8::10"), SynProxy: true})
 	frags, err := Build(f.store.Current(), opts())
 	if err != nil {
 		t.Fatal(err)
@@ -591,13 +591,13 @@ func TestSynProxy(t *testing.T) {
 	}
 
 	for name, r := range map[string]*model.FilterRule{
-		"drop":            {Action: "drop", Protocol: "tcp", Services: model.LiteralMatches("443"), Destination: model.LiteralMatches("192.0.2.10")},
-		"udp":             {Action: "accept", Protocol: "udp", Services: model.LiteralMatches("443"), Destination: model.LiteralMatches("192.0.2.10")},
-		"no ports":        {Action: "accept", Protocol: "tcp", Destination: model.LiteralMatches("192.0.2.10")},
+		"drop":            {Action: "drop", Protocol: "tcp", Services: model.LiteralMatches("443"), ToAddresses: model.LiteralMatches("192.0.2.10")},
+		"udp":             {Action: "accept", Protocol: "udp", Services: model.LiteralMatches("443"), ToAddresses: model.LiteralMatches("192.0.2.10")},
+		"no ports":        {Action: "accept", Protocol: "tcp", ToAddresses: model.LiteralMatches("192.0.2.10")},
 		"no destinations": {Action: "accept", Protocol: "tcp", Services: model.LiteralMatches("443")},
 	} {
 		g := base(t)
-		r.Meta, r.Enabled, r.Direction, r.SynProxy = meta(91, "bad"), true, "forward", true
+		r.Meta, r.Enabled, r.SynProxy = meta(91, "bad"), true, true
 		g.add(r)
 		if _, err := Build(g.store.Current(), opts()); err == nil || !strings.Contains(err.Error(), "SYN proxy") {
 			t.Errorf("%s: %v", name, err)
@@ -704,9 +704,9 @@ func objectsFixture(t *testing.T) (Fragments, error) {
 		&model.Service{Meta: g(123, "smb"), Protocol: "tcp", Ports: []string{"445"}},
 		&model.Service{Meta: g(124, "web-on-nas"), Protocol: "tcp", Ports: []string{"8443"}, Hosts: []model.ObjRef{{ID: id(120)}}},
 		&model.ServiceGroup{Meta: g(125, "files"), Members: []model.ObjRef{{ID: id(123)}}, Catalog: []string{"DNS"}},
-		&model.FilterRule{Meta: g(126, "to-servers"), Enabled: true, Sequence: 90, Action: "accept", Direction: "forward", Protocol: "any",
-			Destination: model.RefMatches(id(122)), Services: model.RefMatches(id(125))},
-		&model.FilterRule{Meta: g(127, "web-on-nas"), Enabled: true, Sequence: 91, Action: "accept", Direction: "forward", Protocol: "any",
+		&model.FilterRule{Meta: g(126, "to-servers"), Enabled: true, Sequence: 90, Action: "accept", Protocol: "any",
+			ToAddresses: model.RefMatches(id(122)), Services: model.RefMatches(id(125))},
+		&model.FilterRule{Meta: g(127, "web-on-nas"), Enabled: true, Sequence: 91, Action: "accept", Protocol: "any",
 			Services: model.RefMatches(id(124))},
 	)
 	opt := opts()
@@ -787,12 +787,12 @@ func negationFixture(t *testing.T) string {
 	f.add(&model.FirewallPolicy{Meta: meta(79, "default"), AllowEstablished: true},
 		&model.Alias{Meta: meta(80, "printers"), Type: "network", Entries: []string{"10.0.9.0/24", "2001:db8:9::/48"}},
 		// Only a "not" entry: everything but 10.9.0.0/16.
-		&model.FilterRule{Meta: meta(81, "not-lab"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "tcp",
-			Source: []model.Match{{Literal: "10.9.0.0/16", Negate: true}}, Services: model.LiteralMatches("443")},
+		&model.FilterRule{Meta: meta(81, "not-lab"), Enabled: true, Action: "accept", Protocol: "tcp",
+			FromAddresses: []model.Match{{Literal: "10.9.0.0/16", Negate: true}}, Services: model.LiteralMatches("443")},
 		// A network but not a part of it, and not an object.
-		&model.FilterRule{Meta: meta(82, "lan-not-printers"), Enabled: true, Action: "drop", Direction: "forward", Protocol: "any",
-			Source:      append(model.LiteralMatches("10.0.0.0/16"), model.Match{Ref: alias(80).ID, Negate: true}),
-			Destination: []model.Match{{Literal: "192.0.2.10", Negate: true}}})
+		&model.FilterRule{Meta: meta(82, "lan-not-printers"), Enabled: true, Action: "drop", Protocol: "any",
+			FromAddresses: append(model.LiteralMatches("10.0.0.0/16"), model.Match{Ref: alias(80).ID, Negate: true}),
+			ToAddresses:   []model.Match{{Literal: "192.0.2.10", Negate: true}}})
 	frags, err := Build(f.store.Current(), opts())
 	if err != nil {
 		t.Fatal(err)
@@ -806,9 +806,9 @@ func TestTemporaryRuleEnds(t *testing.T) {
 	end := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
 	f := base(t)
 	f.add(&model.FirewallPolicy{Meta: meta(90, "default"), AllowEstablished: true},
-		&model.FilterRule{Meta: meta(91, "vendor-access"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "tcp",
+		&model.FilterRule{Meta: meta(91, "vendor-access"), Enabled: true, Action: "accept", Protocol: "tcp",
 			Services: model.LiteralMatches("22"), EndsAt: &end},
-		&model.FilterRule{Meta: meta(92, "always"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "tcp",
+		&model.FilterRule{Meta: meta(92, "always"), Enabled: true, Action: "accept", Protocol: "tcp",
 			Services: model.LiteralMatches("443")})
 	render := func(now time.Time) string {
 		o := opts()
