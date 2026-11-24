@@ -1,0 +1,16 @@
+# Build image for Testudo's FreeRADIUS on Debian 12 (ADR R1): the base
+# pinned by digest, the packages by snapshot.debian.org at one moment;
+# build-deps.debian-12.lock records what was installed and inside.sh
+# compares the two. apt checks the archive's signatures over HTTP.
+ARG BASE=debian@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+FROM ${BASE}
+ARG SNAPSHOT=20261124T000000Z
+ENV DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 TZ=UTC
+RUN rm -f /etc/apt/sources.list.d/debian.sources \
+ && printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s bookworm main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s bookworm-updates main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/%s bookworm-security main\n' \
+      "$SNAPSHOT" "$SNAPSHOT" "$SNAPSHOT" > /etc/apt/sources.list \
+ && apt-get -o Acquire::Retries=5 update \
+ && apt-get install -y --no-install-recommends \
+      build-essential dpkg-dev file python3 ca-certificates \
+      libtalloc-dev libssl-dev libcurl4-openssl-dev libjson-c-dev \
+ && rm -rf /var/lib/apt/lists/*

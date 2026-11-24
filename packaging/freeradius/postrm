@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+if [ -d /run/systemd/system ]; then
+	systemctl daemon-reload >/dev/null || true
+fi
+# Purge removes what Testudo rendered and recorded for FreeRADIUS, and its
+# user; the model keeps the configuration.
+if [ "$1" = purge ]; then
+	rm -rf /var/lib/testudo-radius /var/log/testudo-radius
+	if getent passwd testudo-radius >/dev/null; then
+		deluser --system testudo-radius >/dev/null 2>&1 || true
+	fi
+fi
+exit 0

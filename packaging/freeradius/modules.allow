@@ -1,0 +1,17 @@
+# Modules kept in Testudo's FreeRADIUS build (ADR R1). Everything else the
+# upstream build installs is removed before packaging, and the build fails
+# if one of these is missing.
+rlm_always
+rlm_attr_filter
+rlm_detail
+rlm_eap
+rlm_eap_mschapv2
+rlm_eap_peap
+rlm_eap_tls
+rlm_eap_ttls
+rlm_expr
+rlm_files
+rlm_linelog
+rlm_mschap
+rlm_rest
+rlm_utf8

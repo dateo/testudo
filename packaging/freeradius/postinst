@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+# FreeRADIUS runs as its own unprivileged user. Testudo's engine (root
+# without capabilities) renders its configuration into
+# /var/lib/testudo-radius: root:testudo-radius and setgid, so every file it
+# writes there is readable by the daemon without a chown, and the decision
+# socket there is reachable by it. The logs are the daemon's, readable by
+# root's group: setgid root.
+if [ "$1" = configure ]; then
+	if ! getent passwd testudo-radius >/dev/null; then
+		adduser --system --group --no-create-home --home /var/lib/testudo-radius \
+			--shell /usr/sbin/nologin testudo-radius >/dev/null
+	fi
+	install -d -m 2750 -o root -g testudo-radius /var/lib/testudo-radius
+	install -d -m 0750 -o testudo-radius -g testudo-radius /var/lib/testudo-radius/state \
+		/var/lib/testudo-radius/state/detail
+	install -d -m 2750 -o testudo-radius -g root /var/log/testudo-radius
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload >/dev/null || true
+	fi
+fi
+exit 0

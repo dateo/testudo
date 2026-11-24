@@ -1,0 +1,18 @@
+# The FreeRADIUS source Testudo builds (ADR R1, docs/design/nac/adr-nac.md).
+# scripts/freeradius/build.sh refuses to build anything that does not match
+# every line here. Change them only together, for a new upstream release.
+VERSION=3.2.10
+TARBALL=freeradius-server-3.2.10.tar.gz
+URL=https://freeradius.org/ftp/pub/freeradius/freeradius-server-3.2.10.tar.gz
+MIRROR=https://github.com/FreeRADIUS/freeradius-server/releases/download/release_3_2_10/freeradius-server-3.2.10.tar.gz
+SHA256=40e0cdfdcceb22cf0acb79bc29cf7c32995466a61fda09445ce5220608a55afd
+# packages@freeradius.org, checked 2026-11-24 against freeradius.org,
+# keys.openpgp.org and keyserver.ubuntu.com (same fingerprint at all three).
+SIGNING_KEY=BF2384EC6938B9744B03E2A620E37C25995B4F85
+# The git tag the tarball is cut from; its tag object is signed by the
+# release manager (A5C5E99DFB9B5C1F70A7A2FFD9B933C12AED74F0).
+TAG=release_3_2_10
+COMMIT=9071ea041b9172e52eabbba91619afaf3a238795
+# 2026-06-03, the release signature's time: fixes every timestamp the
+# build writes.
+SOURCE_DATE_EPOCH=1780525853
