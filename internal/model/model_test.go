@@ -54,6 +54,8 @@ var byName = map[string]bool{
 	"Fabric.Pool": true, "DHCPScope.Pools": true, "NTPService.Pools": true,
 	// A time zone of the IANA database, not a firewall zone.
 	"NodeSettings.TimeZone": true,
+	// The URL of an ACME server's directory, not a directory object.
+	"Certificate.ACMEDirectory": true,
 }
 
 func lintStruct(t *testing.T, st reflect.Type, top bool) {

@@ -5296,6 +5296,21 @@
           ]
         },
         {
+          "name": "acme_directory",
+          "label": "ACME directory",
+          "type": "string",
+          "order": 35,
+          "help": "Empty is Let's Encrypt; another ACME server's directory URL such as https://ca.example/acme/directory"
+        },
+        {
+          "name": "acme_ca",
+          "label": "ACME server's authority (PEM)",
+          "type": "string",
+          "widget": "textarea",
+          "order": 36,
+          "help": "What that server's own certificate is checked against; empty takes the system's"
+        },
+        {
           "name": "chain_pem",
           "label": "Certificate chain (PEM)",
           "type": "string",

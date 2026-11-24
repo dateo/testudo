@@ -174,6 +174,18 @@ func TestProblemsAreNamed(t *testing.T) {
 			&model.Certificate{Meta: meta(52, "d"), Source: "acme", Domains: []string{"b.example.com"}, Challenge: "http-01", Email: "other@example.com"},
 			&model.LBRouter{Meta: meta(70, "r"), Enabled: true, Service: svc(31), TLS: "terminate", Certificate: model.Ref[model.Certificate]{ID: id(51)}, Pool: pool(20)},
 			&model.LBRouter{Meta: meta(71, "s"), Enabled: true, Service: svc(31), Hosts: []string{"b.example.com"}, TLS: "terminate", Certificate: model.Ref[model.Certificate]{ID: id(52)}, Pool: pool(20)}},
+		"named by its directory alone": {https, service(30, "http", "http", 80),
+			&model.Certificate{Meta: meta(51, "c"), Source: "acme", Domains: []string{"a.example.com"}, Challenge: "http-01", Email: "o@example.com",
+				Staging: true, ACMEDirectory: "https://ca.example.com/acme/directory"},
+			&model.LBRouter{Meta: meta(70, "r"), Enabled: true, Service: svc(31), TLS: "terminate", Certificate: model.Ref[model.Certificate]{ID: id(51)}, Pool: pool(20)}},
+		"authority goes with its directory": {https, service(30, "http", "http", 80),
+			&model.Certificate{Meta: meta(51, "c"), Source: "acme", Domains: []string{"a.example.com"}, Challenge: "http-01", Email: "o@example.com",
+				ACMECA: testCA},
+			&model.LBRouter{Meta: meta(70, "r"), Enabled: true, Service: svc(31), TLS: "terminate", Certificate: model.Ref[model.Certificate]{ID: id(51)}, Pool: pool(20)}},
+		"not a PEM certificate": {https, service(30, "http", "http", 80),
+			&model.Certificate{Meta: meta(51, "c"), Source: "acme", Domains: []string{"a.example.com"}, Challenge: "http-01", Email: "o@example.com",
+				ACMEDirectory: "https://ca.example.com/acme/directory", ACMECA: "not a certificate"},
+			&model.LBRouter{Meta: meta(70, "r"), Enabled: true, Service: svc(31), TLS: "terminate", Certificate: model.Ref[model.Certificate]{ID: id(51)}, Pool: pool(20)}},
 		"sticky sessions need an HTTP service": {service(32, "t", "tcp", 9443),
 			&model.LBRouter{Meta: meta(70, "r"), Enabled: true, Service: svc(32), TLS: "none", Pool: pool(20)}},
 	}
@@ -196,6 +208,52 @@ func TestProblemsAreNamed(t *testing.T) {
 	}
 }
 
+// testCA stands for an ACME server's authority; the renderer only passes it on.
+const testCA = "-----BEGIN CERTIFICATE-----\nMIIBkTCB+wIJAKHBfpegPjMCMA0GCSqGSIb3DQEBCwUAMA0xCzAJBgNVBAMMAmNh\n-----END CERTIFICATE-----\n"
+
+// Another ACME server than Let's Encrypt (a company's CA, the scan lab's
+// Pebble): its directory, the authority its certificate is checked against
+// in a file of its own, and an account apart from Let's Encrypt's.
+func TestACMEFromAnotherServer(t *testing.T) {
+	https := service(31, "https", "https", 443)
+	dir := "https://ca.example.com/acme/directory"
+	st := build(t, https, service(30, "http", "http", 80),
+		&model.Certificate{Meta: meta(51, "own"), Source: "acme", Domains: []string{"a.example.com"}, Challenge: "http-01", Email: "o@example.com",
+			ACMEDirectory: dir, ACMECA: testCA},
+		&model.Certificate{Meta: meta(52, "le"), Source: "acme", Domains: []string{"b.example.com"}, Challenge: "http-01", Email: "o@example.com"},
+		&model.LBRouter{Meta: meta(70, "r"), Enabled: true, Service: svc(31), Hosts: []string{"a.example.com"}, TLS: "terminate", Certificate: model.Ref[model.Certificate]{ID: id(51)}, Pool: pool(20)},
+		&model.LBRouter{Meta: meta(71, "s"), Enabled: true, Service: svc(31), Hosts: []string{"b.example.com"}, TLS: "terminate", Certificate: model.Ref[model.Certificate]{ID: id(52)}, Pool: pool(20)})
+	res, err := Render(st, opts())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var caFile string
+	for f, content := range res.Files {
+		if strings.HasPrefix(f, "acme-ca-") {
+			caFile = f
+			if content != testCA {
+				t.Errorf("%s holds %q", f, content)
+			}
+		}
+	}
+	if caFile == "" {
+		t.Fatalf("no file with the server's authority in %v", keys(res.Files))
+	}
+	for _, want := range []string{
+		"caServer: " + dir,
+		"caCertificates:",
+		caFile,
+		"caServer: " + LetsEncrypt, // the other certificate keeps Let's Encrypt
+	} {
+		if !strings.Contains(res.Static, want) {
+			t.Errorf("static configuration lacks %q:\n%s", want, res.Static)
+		}
+	}
+	if strings.Count(res.Static, "storage:") != 2 {
+		t.Errorf("each ACME server needs an account store of its own:\n%s", res.Static)
+	}
+}
+
 func TestEmptyModelAsksNothing(t *testing.T) {
 	s, _ := confstore.Open(t.TempDir())
 	defer s.Close()
@@ -203,4 +261,12 @@ func TestEmptyModelAsksNothing(t *testing.T) {
 	if err != nil || !res.Empty {
 		t.Errorf("empty model: empty=%v err=%v", res.Empty, err)
 	}
+}
+
+func keys(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
 }

@@ -85,9 +85,15 @@ iifname @z_wan tcp dport 443 counter dnat ip addr . port to \
 
 Two sources are first-class:
 
-* **Let's Encrypt** (`source: acme`). The resolver names the Let's Encrypt
-  directory explicitly, production by default and staging when the
-  certificate says so. Challenges: HTTP-01 (needs an HTTP service on port
+* **ACME** (`source: acme`): Let's Encrypt by default. The resolver
+  names the Let's Encrypt directory explicitly, production by default and
+  staging when the certificate says so. Another ACME server - a
+  company's internal CA such as step-ca, or a test server such as Pebble
+  - is named by `acme_directory` (an `https://` directory URL), with
+  `acme_ca`, the PEM of the authority that server's own certificate is
+  checked against, when it is not one the system trusts. Each directory
+  has an account and a store of its own (`acme-<hash>.json`), the
+  authority sits beside them (`acme-ca-<hash>.pem`). Challenges: HTTP-01 (needs an HTTP service on port
   80), TLS-ALPN-01 (needs a service on port 443), DNS-01 (required for
   wildcards). The proxy obtains and renews the certificate and keeps the
   account and keys in `<storage>/proxy/acme.json`, mode 0600.

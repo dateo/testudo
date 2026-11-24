@@ -8,6 +8,8 @@
 package lbrender
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net"
 	"path/filepath"
@@ -214,6 +216,7 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	udpRouters, udpServices := map[string]any{}, map[string]any{}
 	usedCerts := map[string]bool{}
 	resolvers := map[string]any{}
+	acmeCAs := map[string]string{} // file below Dir -> an ACME server's authority
 
 	// pool renders a backend pool as a service of the given family and
 	// returns its name. A pool is rendered once per family it is used in.
@@ -344,11 +347,31 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 				usedCerts[c.ID] = true
 				return map[string]any{}
 			}
-			// Certificates come from Let's Encrypt. The directory is named
-			// explicitly so that the proxy's own default cannot change it.
+			// Certificates come from Let's Encrypt unless the certificate
+			// names another ACME server. The directory is named explicitly
+			// so that the proxy's own default cannot change it. Each
+			// directory has an account and a store of its own.
 			res, dir, store := "acme-"+c.Challenge, LetsEncrypt, "acme.json"
 			if c.Staging {
 				res, dir, store = res+"-staging", LetsEncryptStaging, "acme-staging.json"
+			}
+			var caFile string
+			if c.ACMEDirectory != "" {
+				if c.Staging {
+					r.fail(c, "staging is Let's Encrypt's; another ACME server is named by its directory alone")
+				}
+				sum := sha256.Sum256([]byte(c.ACMEDirectory))
+				tag := hex.EncodeToString(sum[:4])
+				res, dir, store = "acme-"+c.Challenge+"-"+tag, c.ACMEDirectory, "acme-"+tag+".json"
+				if strings.TrimSpace(c.ACMECA) != "" {
+					if !strings.Contains(c.ACMECA, "-----BEGIN CERTIFICATE-----") {
+						r.fail(c, "the ACME server's authority is not a PEM certificate")
+					}
+					caFile = "acme-ca-" + tag + ".pem"
+					acmeCAs[caFile] = c.ACMECA
+				}
+			} else if strings.TrimSpace(c.ACMECA) != "" {
+				r.fail(c, "an ACME server's authority goes with its directory")
 			}
 			if r.opt.ACMEDirectory != "" {
 				dir = r.opt.ACMEDirectory
@@ -362,6 +385,9 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 				}
 			}
 			acme := map[string]any{"email": c.Email, "caServer": dir, "storage": filepath.Join(r.opt.Dir, store)}
+			if caFile != "" {
+				acme["caCertificates"] = []any{filepath.Join(r.opt.Dir, caFile)}
+			}
 			switch c.Challenge {
 			case "http-01":
 				web := ""
@@ -566,6 +592,9 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	}
 	if len(resolvers) > 0 {
 		static["certificatesResolvers"] = resolvers
+	}
+	for f, pem := range acmeCAs {
+		res.Files[f] = pem
 	}
 	res.Static = marshal(static)
 	res.Files[StaticFile] = res.Static

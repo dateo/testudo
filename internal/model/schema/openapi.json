@@ -2274,6 +2274,20 @@
       "Certificate": {
         "additionalProperties": false,
         "properties": {
+          "acme_ca": {
+            "description": "What that server's own certificate is checked against; empty takes the system's",
+            "maxLength": 65536,
+            "title": "ACME server's authority (PEM)",
+            "type": "string"
+          },
+          "acme_directory": {
+            "description": "Empty is Let's Encrypt; another ACME server's directory URL such as https://ca.example/acme/directory",
+            "format": "uri",
+            "maxLength": 512,
+            "pattern": "^https://",
+            "title": "ACME directory",
+            "type": "string"
+          },
           "chain_pem": {
             "maxLength": 65536,
             "title": "Certificate chain (PEM)",
