@@ -6,6 +6,11 @@ Description=IPsec (strongSwan charon) for Testudo
 Documentation=file:///usr/share/doc/testudo/operations.md
 After=network-pre.target
 Wants=network-pre.target
+# The distribution's own strongSwan (strongswan-charon brings Ubuntu's
+# strongswan-starter, enabled) runs a charon of its own, which holds the
+# IKE ports and charon's pid file: this one could never start beside it.
+# Starting this unit stops those.
+Conflicts=strongswan-starter.service strongswan.service
 
 [Service]
 Type=simple
