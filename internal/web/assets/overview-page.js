@@ -56,15 +56,18 @@
   }
 
   function itemRow(it, st) {
-    const row = mk(it.href ? 'a' : 'div', 'ovp-item sev-' + (it.severity || 'info'));
-    if (it.href) row.href = carry(it.href, st);
+    // On a wall an item neither leads anywhere nor offers its action
+    // ("Save as host" would be a write on a screen without an account).
+    const href = st.wall ? '' : it.href;
+    const row = mk(href ? 'a' : 'div', 'ovp-item sev-' + (it.severity || 'info'));
+    if (href) row.href = carry(href, st);
     const ic = mk('span', 'ovp-item-icon');
     ic.append(icon(it.icon || SEV_ICON[it.severity] || 'info'));
     const words = mk('span', 'ovp-item-words');
     words.append(mk('strong', '', it.text));
     if (it.context) words.append(mk('span', 'ovp-item-context', it.context));
     row.append(ic, words);
-    if (it.action) {
+    if (it.action && !st.wall) {
       const a = mk('a', 'btn btn-sm', it.action.label);
       a.href = carry(it.action.href, st);
       a.addEventListener('click', e => e.stopPropagation());
@@ -188,7 +191,7 @@
   function mount(pane, area, opts = {}) {
     const wall = !!opts.wall;
     const q = wall ? new URLSearchParams() : query();
-    const st = { area, range: opts.range || q.get('range') || '24h', scope: q.get('scope') || '', from: 0, to: 0, rangeLabel: '24 h', answer: null, at: null };
+    const st = { area, wall, range: opts.range || q.get('range') || '24h', scope: q.get('scope') || '', from: 0, to: 0, rangeLabel: '24 h', answer: null, at: null };
     if (q.get('from') && q.get('to')) { st.range = 'custom'; st.customFrom = +q.get('from'); st.customTo = +q.get('to'); }
 
     const root = mk('section', 'ovp');
@@ -216,7 +219,13 @@
     const action = mk('a', 'btn btn-primary');
     action.hidden = true;
     tools.append(updated, scopeSel, ranges, action);
-    if (wall) { ranges.hidden = true; root.classList.add('ovp-wall'); }
+    if (wall) {
+      ranges.hidden = true; root.classList.add('ovp-wall');
+      // A wall shows; it does not lead anywhere. Whatever a panel draws or
+      // draws again later (charts redraw on resize) loses its links too.
+      const strip = () => root.querySelectorAll('a[href]').forEach(n => n.removeAttribute('href'));
+      new MutationObserver(strip).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
+    }
     head.append(titleBox, mk('span', 'spacer'), tools);
     const att = mk('div', 'ovp-attention');
     att.setAttribute('aria-label', 'Attention');
