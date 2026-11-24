@@ -59,8 +59,11 @@ type Config struct {
 	// hash of the local hostname so multiple Testudo instances on the same
 	// collector are distinguishable.
 	DomainID uint32
-	// TemplateEvery re-sends the template every N data exports so a
-	// collector that misses the initial template can recover. Defaults to 10.
+	// TemplateEvery puts the template into every Nth message. Defaults to
+	// 1, every message: over UDP a collector that lost the one with the
+	// template, or one of several collectors behind one address (each sees
+	// only some of the messages), decodes every message on its own. The
+	// template costs some 60 bytes of a message.
 	TemplateEvery int
 	// Protocol is "ipfix" (the default) or "netflow9" (RFC 3954) for
 	// collectors that only speak NetFlow version 9.
@@ -90,7 +93,7 @@ type Exporter struct {
 	cfg     Config
 	conn    net.Conn
 	seq     uint32
-	exports int // count of Export calls; used to throttle template re-emit
+	messages int // messages sent; every TemplateEvery-th carries the template
 	boot    time.Time
 }
 
@@ -104,7 +107,7 @@ func NewExporter(cfg Config) (*Exporter, error) {
 		cfg.Interval = 30 * time.Second
 	}
 	if cfg.TemplateEvery <= 0 {
-		cfg.TemplateEvery = 10
+		cfg.TemplateEvery = 1
 	}
 	if cfg.DomainID == 0 {
 		cfg.DomainID = defaultDomainID()
@@ -139,9 +142,8 @@ func (e *Exporter) Close() error {
 const maxMessage = 1400
 
 // Export sends the data records for the supplied flows in as many messages
-// as they need, each at most maxMessage bytes. The template is re-emitted
-// every cfg.TemplateEvery calls, in the first message. IPv6 flows are
-// silently skipped.
+// as they need, each at most maxMessage bytes, the template in every
+// cfg.TemplateEvery-th message. IPv6 flows are silently skipped.
 //
 // Returns nil when there is nothing to send (no v4 flows, no template due).
 func (e *Exporter) Export(flows []FlowRec) error {
@@ -154,20 +156,19 @@ func (e *Exporter) Export(flows []FlowRec) error {
 			v4 = append(v4, f)
 		}
 	}
-	sendTemplate := e.exports%e.cfg.TemplateEvery == 0
-
-	if !sendTemplate && len(v4) == 0 {
+	due := func() bool { return e.messages%e.cfg.TemplateEvery == 0 }
+	if !due() && len(v4) == 0 {
 		return nil
 	}
 	per := e.perMessage()
 	for first := true; first || len(v4) > 0; first = false {
 		n := min(per, len(v4))
-		if err := e.send(v4[:n], sendTemplate && first); err != nil {
+		if err := e.send(v4[:n], due()); err != nil {
 			return err
 		}
+		e.messages++
 		v4 = v4[n:]
 	}
-	e.exports++
 	return nil
 }
 

@@ -181,17 +181,26 @@ func TestLargeExportFitsInPackets(t *testing.T) {
 			} else if int(seq) != records {
 				t.Fatalf("ipfix message %d has sequence %d after %d records", msgs, seq, records)
 			}
-			// Count the data records of the message.
-			hdr, rlen := 16, ipfixRecordLen
+			// Count the data records of the message; every message carries
+			// the template (several collectors behind one address each see
+			// only some of them: tiger-lily's said "template missing").
+			hdr, rlen, tmplSet := 16, ipfixRecordLen, setIDTemplate
 			if proto == "netflow9" {
-				hdr, rlen = 20, netflowRecordLen
+				hdr, rlen, tmplSet = 20, netflowRecordLen, nfTemplateSet
 			}
+			withTemplate := false
 			for off := hdr; off+4 <= n; {
 				id, l := binary.BigEndian.Uint16(buf[off:]), int(binary.BigEndian.Uint16(buf[off+2:]))
-				if id == templateID {
+				switch id {
+				case templateID:
 					records += (l - 4) / rlen
+				case tmplSet:
+					withTemplate = true
 				}
 				off += l
+			}
+			if !withTemplate {
+				t.Fatalf("%s message %d has no template", proto, msgs)
 			}
 			msgs++
 		}
