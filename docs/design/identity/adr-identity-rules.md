@@ -173,3 +173,70 @@ the source as not connected until then.
    remote user, and the groups come via group mapping, so they can also
    use the policies". Written into I1 (remote users) and I2 (mappings).
 3. I2: no group sync, only a clean mapping.
+
+## As built (2026-11-24)
+
+I1 to I5 are built (I6 stays a later integration). Where the build
+differs from the text, or stops short of it:
+
+**I1.** `lanid.Build` makes the one view: WireGuard peers bound to a user
+(exact), RADIUS and portal sessions (session), directory sign-ins (hint,
+no source yet). The higher confidence wins an address, the newer claim of
+equal confidence wins; a losing claim of another user is a conflict, and
+both conflicts and peers bound to nobody are listed on Signed-in
+addresses (they are not raised as alerts). Every bind and unbind goes to
+the log category `identity` (90 days, 128 MB);
+`GET /api/v1/identity-bindings` answers the view, and the live
+snapshot's `identities` are now these bindings. A single sign-on (OIDC,
+SAML) registers the person at the first sign-in (`RegisterSignIn`): a
+user without roles, `remote`, the provider's subject pinned, the name
+made safe for an object name (the source is added when it is taken),
+written as the system through the leader with write permission for
+exactly what it writes; later sign-ins write again only when the mapped
+groups change or a day has passed. Without a console role the person is
+told they are registered as a remote user.
+
+**I2.** As written: `mappings` {source, value, label} replace `claim`
+(schema 5; an old claim becomes a mapping from any provider), groups nest
+through `member_of` with a loop refused when saved, `mapped_groups`,
+`mapped_at` and `last_sign_in` on the user. Groups a RADIUS session or
+the portal reports map through mappings of any source.
+
+**I3.** As written, with "Any signed-in user" the reserved ID
+`any-signed-in`. A RADIUS user the model has no object for is signed in
+(Any signed-in user, groups by mapping); a disabled user matches nothing.
+A rule whose From is only This firewall takes no identities.
+
+**I4.** Sets `id4_`/`id6_` and 12 hex digits of the selection's sorted
+IDs, filled from the view by the engine; a change of bindings refreshes
+their content after 2 seconds (not 1) without loading the rules; a
+change of users, groups or peers in the model loads the ruleset as any
+model change does. The SYN proxy refuses users and groups. Identity
+aliases work as before; the rule editor offers "Convert to users and
+groups" for a rule that uses one. **Not built:** the links between an
+access policy and the rules for the same users.
+
+**I5.** The rule editor (Users and groups with Any signed-in user, how
+Testudo knows the user, the sentence "traffic of …", the live line on
+who matches now and who cannot), the rule table (identity pills, the
+`user:` filter through groups, devices and Any signed-in user), the
+user's Access tab (what they can reach and through what, Check a
+connection as the user or one of their devices from its tunnel's zone,
+devices with Revoke, which disables the peer, sign-ins and logs), the
+group's Members tab, and Signed-in addresses are built. User names show
+next to addresses in flows, sessions and the firewall log (live). The
+policy lookup decides identities (`Identify`, `As`) and says why;
+Diagnose uses the bindings; "Where is it plugged in?" takes a user or a
+device; the lookup and the impact lines take this node's site and node
+when none is given. **Not built:** hits per user (top users of a rule),
+user names in the log store's history, top talkers and the anomaly
+inspector, filters by group in the traffic views, Diagnose and the zone
+matrix "as a user" (the matrix keeps identities as conditions), blocked
+attempts per user (the Access tab links to the logs).
+
+Tests: `TestSignInRegistersRemoteUsers`, `TestNestedGroups`,
+`TestBindings`, `TestIdentityRuleFollowsBindings`, `TestIdentitySets`,
+`TestLookupIdentities`, the identity rule in `TestFromToLoadsIntoAKernel`;
+`scripts/ui-identity.mjs` (10 checks: Signed-in addresses, the Access
+tab and Check a connection, the group, the editor's live line);
+screenshots `screenshots/built-*.png` next to the drafts, light and dark.

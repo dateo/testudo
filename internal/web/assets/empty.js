@@ -53,6 +53,11 @@
     'inventory.leases': ['running', 'No leases yet', 'Leases are listed as clients ask for an address.'],
     // Users
     'users.sessions': ['first', 'Nobody reported', 'Set up RADIUS accounting, or give WireGuard peers a user.'],
+    'identity.reach': ['running', 'No rule names them', 'No rule names this user, their groups, their devices or any signed-in user.'],
+    'identity.devices': ['first', 'No device bound', 'Add a WireGuard peer for this user; until then rules for them cannot match.'],
+    'identity.members': ['first', 'No members', 'Add users to the group, map an identity provider\'s group to it, or put it in another group.'],
+    'identity.rules': ['running', 'No rule names users or groups', 'Rules match addresses until one names users, groups or devices on its From side.'],
+    'identity.bindings': ['first', 'Nobody is signed in', 'Addresses get a user from WireGuard peers bound to users, RADIUS accounting and the captive portal.'],
     // Firewall
     'logs.stored': ['running', 'No stored records in this range', 'Records are kept as they come: traffic from rules that log, alerts, system lines and changes.'],
     'firewall.log': ['off', 'Nothing logged yet', "Switch logging on for a rule, or for the policy's drops."],

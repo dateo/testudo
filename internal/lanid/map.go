@@ -29,6 +29,8 @@ type Entry struct {
 	NAS     string    `json:"nas,omitempty"` // who reported it
 	Session string    `json:"session,omitempty"`
 	Updated time.Time `json:"updated"`
+	// Since is when the address got this user; a renewal keeps it.
+	Since time.Time `json:"since,omitzero"`
 	// Expires is when the entry goes unless renewed; zero never.
 	Expires time.Time `json:"expires,omitzero"`
 	// Via names the HA partner that reported the entry to it; empty for
@@ -122,6 +124,12 @@ func (m *Map) Put(e Entry) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	old, ok := m.byAddr[a]
+	switch {
+	case ok && Normalize(old.User) == Normalize(e.User) && !old.Since.IsZero():
+		e.Since = old.Since
+	case e.Since.IsZero():
+		e.Since = e.Updated
+	}
 	m.byAddr[a] = e
 	if !ok || !same(old, e) {
 		m.changedLocked()

@@ -255,12 +255,17 @@ func (s *Server) handleSAMLACS(w http.ResponseWriter, r *http.Request) {
 	}
 	login := identity.Login{Source: identity.SourceSAML, Username: id.Username, Subject: id.Subject, Groups: id.Groups}
 	p, err := identity.Resolve(s.modelState(), login)
+	// A proven single sign-on registers the person as a remote user (ADR
+	// I1), with the groups its claims map to, console role or not.
+	if !errors.Is(err, identity.ErrDisabled) {
+		s.Engine.RegisterSignIn(login)
+	}
 	if err == nil && !consoleAccess(p) {
 		err = identity.ErrNoRole
 	}
 	if err != nil {
 		s.Engine.Audit(id.Username, "login", fmt.Sprintf(`{"source":"saml","result":"denied","subject":%q,"from":%q}`, id.Subject, clientIP(r)), err)
-		msg := "Your account has no role on this system. Ask an administrator."
+		msg := "You are registered as a remote user. An administrator can now give you devices and access; the console needs a role."
 		if errors.Is(err, identity.ErrDisabled) {
 			msg = "Your account is disabled."
 		}

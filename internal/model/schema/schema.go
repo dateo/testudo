@@ -950,6 +950,10 @@ func OpenAPI() ([]byte, error) {
 		"get":    op("get_changeset", "A change set with the diff it would produce now", map[string]any{"200": resp("Change set", obj(map[string]any{"changes": changes, "problem": map[string]any{"type": "string"}}, "changes")), "404": rr("NotFound")}),
 		"delete": op("delete_changeset", "Discard a change set", map[string]any{"204": resp("Discarded", nil), "404": rr("NotFound")}),
 	}
+	paths["/api/v1/identity-bindings"] = map[string]any{"get": op("identity_bindings", "Who is at which address now: each binding's user, groups, device, source and confidence, the conflicting claims, and the WireGuard peers bound to nobody; ?address=, ?user=, ?group= and ?source= narrow it",
+		ok("Identity bindings", obj(map[string]any{"bindings": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"conflicts": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"unbound_peers": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "bindings", "conflicts", "unbound_peers")))}
 	paths["/api/v1/rule-impact"] = map[string]any{"post": op("rule_impact", "A filter rule as an editor holds it against the connections of the last 24 hours: how many it meets as saved, would still meet, would newly meet, and where the others would go; nothing is committed",
 		ok("Rule impact", obj(map[string]any{"source": map[string]any{"type": "string", "enum": []any{"flows_24h", "tracked_now"}},
 			"checked": map[string]any{"type": "integer"}, "matched": map[string]any{"type": "integer"}, "still": map[string]any{"type": "integer"},

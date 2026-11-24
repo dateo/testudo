@@ -65,3 +65,56 @@ func LocationSelections(st *confstore.State, siteID, nodeID string) map[string]S
 	}
 	return out
 }
+
+// IdentitySelection is one rule's From identities (ADR I3 in
+// docs/design/identity): users, groups and WireGuard peers by ID, or any
+// signed-in user.
+type IdentitySelection struct {
+	Users, Groups, Devices []string
+	Anyone                 bool
+}
+
+// identityKey names a selection: the key Options.Elements fills it by.
+func identityKey(refs []model.ObjRef) string {
+	ids := make([]string, 0, len(refs))
+	for _, r := range refs {
+		ids = append(ids, r.ID)
+	}
+	return "id:" + strings.Join(uniq(ids), ",")
+}
+
+func idNames(key string) (n4, n6 string) {
+	sum := sha256.Sum256([]byte(key))
+	h := hex.EncodeToString(sum[:])[:12]
+	return "id4_" + h, "id6_" + h
+}
+
+// IdentitySelections are the identity selections the node's enabled rules
+// use, by key, with each ID sorted into its kind: what the engine fills
+// from who is at which address.
+func IdentitySelections(st *confstore.State, siteID, nodeID string) map[string]IdentitySelection {
+	r := &renderer{st: st, opt: Options{SiteID: siteID, NodeID: nodeID}}
+	out := map[string]IdentitySelection{}
+	for _, fr := range effective[*model.FilterRule](r, model.KindFilterRule) {
+		if !fr.Enabled || len(fr.FromIdentities) == 0 {
+			continue
+		}
+		var sel IdentitySelection
+		for _, ref := range fr.FromIdentities {
+			switch {
+			case ref.ID == model.AnySignedIn:
+				sel.Anyone = true
+			case has(st, model.KindUser, ref.ID):
+				sel.Users = append(sel.Users, ref.ID)
+			case has(st, model.KindGroup, ref.ID):
+				sel.Groups = append(sel.Groups, ref.ID)
+			case has(st, model.KindWGPeer, ref.ID):
+				sel.Devices = append(sel.Devices, ref.ID)
+			}
+		}
+		out[identityKey(fr.FromIdentities)] = sel
+	}
+	return out
+}
+
+func has(st *confstore.State, k model.Kind, id string) bool { _, ok := st.Get(k, id); return ok }

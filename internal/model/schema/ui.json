@@ -2580,6 +2580,18 @@
           "list": true
         },
         {
+          "name": "from_identities",
+          "label": "Users and groups",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "user|group|wg_peer",
+          "role": "matches_from",
+          "group": "From",
+          "order": 52,
+          "help": "Only traffic Testudo can tie to one of these; traffic without a known user does not match",
+          "list": true
+        },
+        {
           "name": "from_locations",
           "label": "From locations",
           "type": "object",
@@ -4991,6 +5003,39 @@
           "order": 70
         },
         {
+          "name": "remote",
+          "label": "Remote user",
+          "type": "boolean",
+          "widget": "readonly",
+          "order": 75,
+          "help": "Registered through single sign-on"
+        },
+        {
+          "name": "mapped_groups",
+          "label": "Mapped groups",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "group",
+          "role": "member_of",
+          "order": 80,
+          "help": "From the group mapping at the last sign-in; replaced at the next one",
+          "list": true
+        },
+        {
+          "name": "mapped_at",
+          "label": "Mapped at",
+          "type": "datetime",
+          "widget": "readonly",
+          "order": 85
+        },
+        {
+          "name": "last_sign_in",
+          "label": "Last sign-in",
+          "type": "datetime",
+          "widget": "readonly",
+          "order": 90
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
@@ -5144,11 +5189,56 @@
           "order": 2
         },
         {
-          "name": "claim",
-          "label": "Claim value",
-          "type": "string",
+          "name": "mappings",
+          "label": "Mapped from",
+          "type": "object",
           "order": 10,
-          "help": "Value of the group claim that maps to this group"
+          "help": "The identity providers' groups whose members are in this group",
+          "list": true,
+          "fields": [
+            {
+              "name": "source",
+              "label": "From",
+              "type": "string",
+              "widget": "select",
+              "order": 1,
+              "help": "Empty: any identity provider",
+              "enum": [
+                "oidc",
+                "saml",
+                "ldap",
+                "radius",
+                "tacacs",
+                "portal"
+              ]
+            },
+            {
+              "name": "value",
+              "label": "Claim value",
+              "type": "string",
+              "order": 2,
+              "help": "As the provider reports it: a name or an object ID",
+              "required": true
+            },
+            {
+              "name": "label",
+              "label": "Label",
+              "type": "string",
+              "order": 3,
+              "help": "What the value is called there (an Entra ID group's name)"
+            }
+          ]
+        },
+        {
+          "name": "member_of",
+          "label": "Member of",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "group",
+          "role": "member_of",
+          "order": 15,
+          "help": "Groups this group is in: its members are theirs too",
+          "list": true
         },
         {
           "name": "roles",

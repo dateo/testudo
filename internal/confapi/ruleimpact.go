@@ -89,6 +89,8 @@ func (s *Server) ruleImpact(w http.ResponseWriter, r *http.Request) {
 	goes := map[string]*where{}
 	var examplesFall, examplesNew []Conn
 	checked := 0
+	identify := s.identify()
+	site, node := s.here()
 	for _, c := range distinct {
 		n := weight[key{c.Proto, c.Src, c.Dst, c.Direction, c.DstPort}]
 		checked += n
@@ -97,7 +99,7 @@ func (s *Server) ruleImpact(w http.ResponseWriter, r *http.Request) {
 		if err1 != nil || err2 != nil {
 			continue
 		}
-		q := policylookup.Query{Locate: s.Locate, Src: src, Dst: dst, Proto: c.Proto, Port: c.DstPort, Direction: c.Direction}
+		q := policylookup.Query{Locate: s.Locate, Identify: identify, SiteID: site, NodeID: node, Src: src, Dst: dst, Proto: c.Proto, Port: c.DstPort, Direction: c.Direction}
 		r0, e0 := policylookup.Lookup(before, q)
 		r1, e1 := policylookup.Lookup(after, q)
 		if e0 != nil || e1 != nil {

@@ -216,3 +216,38 @@ func f3Dyn(t *testing.T, f *fixture, opt Options) Fragments {
 	return fr
 }
 
+
+// TestIdentitySets (ADR I3, I4): a rule's users and groups are one set per
+// selection, a condition of each family's line; nobody signed in is an
+// empty set (the rule matches nothing); new bindings change only the
+// set's content.
+func TestIdentitySets(t *testing.T) {
+	f := policyBase(t)
+	f.add(&model.Group{Meta: meta(600, "finance")})
+	f.add(&model.FilterRule{Meta: meta(601, "finance-db"), Enabled: true, Action: "accept", FromZones: zs(zone(vpn)), ToZones: zs(zone(lan)),
+		FromIdentities: []model.ObjRef{{ID: id(600)}}, Protocol: "tcp", Services: model.LiteralMatches("1433")})
+	opt := opts()
+	key := "id:" + id(600)
+	n4, n6 := idNames(key)
+	b, err := Render(f.store.Current(), opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Join(chainLines(t, string(b), "forward", id(601)), "\n")
+	if !strings.Contains(lines, "ip saddr @"+n4+" ") || !strings.Contains(lines, "ip6 saddr @"+n6+" ") {
+		t.Errorf("the rule's lines:\n%s", lines)
+	}
+	f1, _ := Build(f.store.Current(), opt)
+	if len(f1.Dynamic[n4]) != 0 {
+		t.Errorf("nobody signed in, yet %v", f1.Dynamic[n4])
+	}
+	opt.Elements = map[string][]string{key: {"10.8.0.14", "fd00::14"}}
+	f2, _ := Build(f.store.Current(), opt)
+	if strings.Join(f2.Dynamic[n4], ",") != "10.8.0.14" || strings.Join(f2.Dynamic[n6], ",") != "fd00::14" {
+		t.Errorf("the set: %v %v", f2.Dynamic[n4], f2.Dynamic[n6])
+	}
+	f1.Dynamic, f2.Dynamic = nil, nil
+	if Assemble(f1, nil) != Assemble(f2, nil) {
+		t.Error("a new binding changed more than the set's content")
+	}
+}

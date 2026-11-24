@@ -122,8 +122,11 @@ func TestFromToLoadsIntoAKernel(t *testing.T) {
 		&model.FilterRule{Meta: meta(504, "not-de-to-fw"), Enabled: true, Action: "drop", FromZones: zs(zone(wan)), ToZones: zs(fw), Protocol: "any",
 			FromLocations: &model.Locations{Mode: "exclude", Countries: []string{"DE"}}},
 	)
+	f.add(&model.Group{Meta: meta(505, "finance")})
+	f.add(&model.FilterRule{Meta: meta(506, "finance-db"), Enabled: true, Action: "accept", FromZones: zs(zone(vpn)), ToZones: zs(zone(lan)),
+		FromIdentities: []model.ObjRef{{ID: id(505)}}, Protocol: "tcp", Services: model.LiteralMatches("1433")})
 	opt := opts()
-	opt.Elements = map[string][]string{"loc:DE|": {"192.0.2.0/24", "2001:db8:de::/48"}}
+	opt.Elements = map[string][]string{"loc:DE|": {"192.0.2.0/24", "2001:db8:de::/48"}, "id:" + id(505): {"10.8.0.14"}}
 	frags, err := Build(f.store.Current(), opt)
 	if err != nil {
 		t.Fatal(err)
@@ -152,6 +155,13 @@ func TestFromToLoadsIntoAKernel(t *testing.T) {
 		if !strings.Contains(before, want) {
 			t.Errorf("forward lacks %q:\n%s", want, before)
 		}
+	}
+	i4, _ := idNames("id:" + id(505))
+	if s := list("set", "inet", Table, i4); !strings.Contains(s, "10.8.0.14") {
+		t.Errorf("the identity set:\n%s", s)
+	}
+	if !strings.Contains(before, "ip saddr @"+i4) {
+		t.Errorf("forward lacks the identity match:\n%s", before)
 	}
 	if in := list("chain", "inet", Table, "input"); !strings.Contains(in, `iifname "lan1"`) || !strings.Contains(in, "ip saddr != @"+n4) {
 		t.Errorf("input:\n%s", in)

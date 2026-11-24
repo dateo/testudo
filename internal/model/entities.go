@@ -196,6 +196,7 @@ type FilterRule struct {
 	FromZones      []Ref[Zone]   `json:"from_zones,omitempty" yaml:"from_zones,omitempty" validate:"max=32" ui:"label=From zones,widget=ref-picker,ref=zone,role=matches_from,group=From,order=40,fact=2,help=Empty is any zone; This firewall for traffic the firewall sends"`
 	FromInterfaces []ObjRef      `json:"from_interfaces,omitempty" yaml:"from_interfaces,omitempty" validate:"max=32" ui:"label=From interfaces,widget=ref-picker,ref=interface|wg_tunnel,role=arrives_on,group=From,order=45,help=Narrow the zones they belong to: traffic arriving on these interfaces"`
 	FromAddresses  []Match       `json:"from_addresses,omitempty" yaml:"from_addresses,omitempty" validate:"max=64" ui:"label=From addresses,widget=match-picker,ref=alias|host|host_group,literals=address,role=matches_from,group=From,order=50,help=Hosts and groups and lists or typed addresses and networks; empty is any"`
+	FromIdentities []ObjRef      `json:"from_identities,omitempty" yaml:"from_identities,omitempty" validate:"max=64" ui:"label=Users and groups,widget=ref-picker,ref=user|group|wg_peer,role=matches_from,group=From,order=52,help=Only traffic Testudo can tie to one of these; traffic without a known user does not match"`
 	FromLocations  *Locations    `json:"from_locations,omitempty" yaml:"from_locations,omitempty" validate:"omitempty" ui:"label=From locations,group=From,order=55,help=Countries regions and autonomous systems of the source address"`
 	ToZones        []Ref[Zone]   `json:"to_zones,omitempty" yaml:"to_zones,omitempty" validate:"max=32" ui:"label=To zones,widget=ref-picker,ref=zone,role=matches_to,group=To,order=60,fact=3,help=Empty is any zone; This firewall for traffic addressed to the firewall"`
 	ToInterfaces   []ObjRef      `json:"to_interfaces,omitempty" yaml:"to_interfaces,omitempty" validate:"max=32" ui:"label=To interfaces,widget=ref-picker,ref=interface|wg_tunnel,role=leaves_on,group=To,order=65,help=Narrow the zones they belong to: traffic leaving on these interfaces"`
@@ -238,6 +239,10 @@ func (l *Locations) Exclude() bool { return l != nil && l.Mode == "exclude" }
 // ThisFirewall is the reserved zone reference for the firewall itself
 // (ADR P2): usable on either side of a rule, never an object.
 const ThisFirewall = "this-firewall"
+
+// AnySignedIn is the reserved identity "Any signed-in user" of a rule's
+// From block (ADR I3 in docs/design/identity), never an object.
+const AnySignedIn = "any-signed-in"
 
 // Chain names, as the kernel's hooks.
 const (
@@ -414,6 +419,9 @@ func (r *FilterRule) Rules() []FieldError {
 		out = append(out, FieldError{Field: "to_zones", Rule: "this_firewall", Message: "This firewall can be on one side only"})
 	}
 	onlyFW := func(zs []Ref[Zone]) bool { o, _ := otherZones(zs); return hasFirewall(zs) && len(o) == 0 }
+	if onlyFW(r.FromZones) && len(r.FromIdentities) > 0 {
+		out = append(out, FieldError{Field: "from_identities", Rule: "this_firewall", Message: "traffic the firewall sends belongs to no user; leave Users and groups empty"})
+	}
 	if onlyFW(r.FromZones) && len(r.FromInterfaces) > 0 {
 		out = append(out, FieldError{Field: "from_interfaces", Rule: "this_firewall", Message: "traffic the firewall sends arrives on no interface; leave From interfaces empty"})
 	}
@@ -574,18 +582,69 @@ type User struct {
 	Groups   []Ref[Group] `json:"groups,omitempty" yaml:"groups,omitempty" validate:"max=64" ui:"label=Groups,widget=ref-picker,ref=group,role=member_of,order=50"`
 	Roles    []Ref[Role]  `json:"roles,omitempty" yaml:"roles,omitempty" validate:"max=16" ui:"label=Roles,widget=ref-picker,ref=role,role=has_role,order=60"`
 	Disabled bool         `json:"disabled,omitempty" yaml:"disabled,omitempty" validate:"-" ui:"label=Disabled,order=70"`
+	// Remote marks a user a single sign-on wrote at their first sign-in
+	// (ADR I1 in docs/design/identity): rules and access policies can name
+	// them before they are online; without a role they get no console.
+	Remote bool `json:"remote,omitempty" yaml:"remote,omitempty" validate:"-" ui:"label=Remote user,widget=readonly,order=75,help=Registered through single sign-on"`
+	// MappedGroups are the groups the user's last sign-in mapped from its
+	// claims (ADR I2), replaced at every sign-in; MappedAt is when.
+	MappedGroups []Ref[Group] `json:"mapped_groups,omitempty" yaml:"mapped_groups,omitempty" validate:"max=128" ui:"label=Mapped groups,widget=ref-picker,ref=group,role=member_of,order=80,help=From the group mapping at the last sign-in; replaced at the next one"`
+	MappedAt     *time.Time   `json:"mapped_at,omitempty" yaml:"mapped_at,omitempty" validate:"-" ui:"label=Mapped at,widget=readonly,order=85"`
+	LastSignIn   *time.Time   `json:"last_sign_in,omitempty" yaml:"last_sign_in,omitempty" validate:"-" ui:"label=Last sign-in,widget=readonly,order=90"`
 }
 
 func (User) Kind() Kind { return KindUser }
 
-// Group maps an identity-provider group or claim value to roles.
+// Group is a group of users: given by the model, mapped from an identity
+// provider's group (a claim value), and nested in other groups (ADR I2 in
+// docs/design/identity). Its roles apply to its members.
 type Group struct {
-	Meta  `yaml:",inline"`
-	Claim string      `json:"claim,omitempty" yaml:"claim,omitempty" validate:"max=255" ui:"label=Claim value,order=10,help=Value of the group claim that maps to this group"`
-	Roles []Ref[Role] `json:"roles,omitempty" yaml:"roles,omitempty" validate:"max=16" ui:"label=Roles,widget=ref-picker,ref=role,role=has_role,order=20"`
+	Meta     `yaml:",inline"`
+	Mappings []GroupMapping `json:"mappings,omitempty" yaml:"mappings,omitempty" validate:"max=32,dive" ui:"label=Mapped from,order=10,help=The identity providers' groups whose members are in this group"`
+	MemberOf []Ref[Group]   `json:"member_of,omitempty" yaml:"member_of,omitempty" validate:"max=32" ui:"label=Member of,widget=ref-picker,ref=group,role=member_of,order=15,help=Groups this group is in: its members are theirs too"`
+	Roles    []Ref[Role]    `json:"roles,omitempty" yaml:"roles,omitempty" validate:"max=16" ui:"label=Roles,widget=ref-picker,ref=role,role=has_role,order=20"`
+}
+
+// GroupMapping is one identity provider's group a group stands for: the
+// value a sign-in reports (a groups claim, an LDAP or RADIUS group).
+type GroupMapping struct {
+	Source string `json:"source,omitempty" yaml:"source,omitempty" validate:"omitempty,oneof=oidc saml ldap radius tacacs portal" ui:"label=From,widget=select,order=1,help=Empty: any identity provider"`
+	Value  string `json:"value" yaml:"value" validate:"required,max=255" ui:"label=Claim value,order=2,help=As the provider reports it: a name or an object ID"`
+	Label  string `json:"label,omitempty" yaml:"label,omitempty" validate:"max=128" ui:"label=Label,order=3,help=What the value is called there (an Entra ID group's name)"`
 }
 
 func (Group) Kind() Kind { return KindGroup }
+
+// Maps reports whether a value a sign-in of source reported maps to the
+// group. An empty source on either side is any.
+func (g *Group) Maps(source, value string) bool {
+	for _, m := range g.Mappings {
+		if (m.Source == "" || source == "" || m.Source == source) && strings.EqualFold(m.Value, value) {
+			return true
+		}
+	}
+	return false
+}
+
+// UnmarshalJSON also reads a group of schema 4, which had one claim value
+// for any provider (ADR I2), for one release.
+func (g *Group) UnmarshalJSON(b []byte) error {
+	type plain Group
+	var aux struct {
+		plain
+		Claim string `json:"claim"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&aux); err != nil {
+		return err
+	}
+	*g = Group(aux.plain)
+	if aux.Claim != "" && !g.Maps("", aux.Claim) {
+		g.Mappings = append([]GroupMapping{{Value: aux.Claim}}, g.Mappings...)
+	}
+	return nil
+}
 
 // Role is a named set of permissions of the form "<area>:<read|write>".
 type Role struct {

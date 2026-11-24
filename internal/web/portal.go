@@ -417,7 +417,7 @@ func (s *Server) portalAccount(ctx context.Context, p *model.CaptivePortal, st *
 		}
 		g := o.(*model.Group)
 		for _, n := range names {
-			if n == g.ID || strings.EqualFold(n, g.Name) || (g.Claim != "" && strings.EqualFold(n, g.Claim)) {
+			if n == g.ID || strings.EqualFold(n, g.Name) || g.Maps("portal", n) {
 				return nil
 			}
 		}

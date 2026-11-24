@@ -73,6 +73,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Prefs:             prefStore{s.shared},
 		Connections:       s.connections,
 		RecentConnections: s.recentConnections,
+		Identities:        s.Engine.IdentityView,
 		Locate: func(a netip.Addr) (string, uint32) {
 			i := s.Engine.IntelIndex().Lookup(a)
 			return i.Country, i.ASN

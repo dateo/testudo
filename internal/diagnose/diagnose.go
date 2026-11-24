@@ -12,6 +12,7 @@ package diagnose
 import (
 	"context"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/lanid"
 	"net/netip"
 	"slices"
 	"sort"
@@ -83,8 +84,11 @@ type Deps struct {
 	Protected      []int
 	Route          func(dst, src netip.Addr, iif string) (netops.RouteDecision, error)
 	Intel          *intel.Index
-	Log            func() []LogRecord
-	Conns          func(src, dst netip.Addr) ([]netops.ConntrackFlow, error)
+	// Identify tells who is at an address (ADR I3); nil leaves a rule's
+	// users and groups conditions.
+	Identify func(netip.Addr) (lanid.Binding, bool)
+	Log      func() []LogRecord
+	Conns    func(src, dst netip.Addr) ([]netops.ConntrackFlow, error)
 }
 
 // Run follows q through the node.
@@ -150,7 +154,7 @@ func Run(ctx context.Context, d Deps, q Query) (Report, error) {
 		if rep.Direction == "forward" && route.Iface != "" {
 			dstZone = zoneOfDevice(d, route.Iface)
 		}
-		res, err := policylookup.Lookup(d.State, policylookup.Query{Locate: locator(d.Intel), Src: src, Dst: dst, Proto: q.Proto, Port: q.Port, Direction: rep.Direction,
+		res, err := policylookup.Lookup(d.State, policylookup.Query{Locate: locator(d.Intel), Identify: d.Identify, Src: src, Dst: dst, Proto: q.Proto, Port: q.Port, Direction: rep.Direction,
 			SrcZone: srcZone, DstZone: dstZone, SiteID: d.SiteID, NodeID: d.NodeID, ProtectedTCPPorts: d.Protected})
 		if err != nil {
 			add(Step{ID: "rules", Title: "Rule base", State: Unknown, Text: err.Error()})

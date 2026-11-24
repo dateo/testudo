@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/lanid"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -87,5 +88,62 @@ func TestLookupInterfacesAndLocations(t *testing.T) {
 	r, _ := Lookup(st.Current(), Query{Src: a("203.0.113.5"), Dst: a("10.1.0.10"), Port: 443, SrcZone: "wan", SiteID: id(20), NodeID: id(21)})
 	if len(r.Maybe) == 0 || !strings.Contains(r.Maybe[0].If, "the source is in region") {
 		t.Errorf("without Locate: %+v", r)
+	}
+}
+
+// TestLookupIdentities (ADR I3, I5): a rule for a group meets a member's
+// address and not a stranger's; "as" a user decides without an address;
+// without bindings the users are a condition.
+func TestLookupIdentities(t *testing.T) {
+	st, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	m := func(n int, name string) model.Meta { return model.Meta{ID: id(n), Name: name} }
+	for _, e := range []model.Entity{
+		&model.Zone{Meta: m(1, "vpn"), DefaultAction: "drop"},
+		&model.Zone{Meta: m(2, "servers"), DefaultAction: "drop"},
+		&model.Group{Meta: m(3, "finance")},
+		&model.User{Meta: m(4, "jane"), Username: "jane", Source: "oidc", MappedGroups: []model.Ref[model.Group]{{ID: id(3)}}},
+		&model.User{Meta: m(5, "bob"), Username: "bob", Source: "oidc"},
+		&model.FirewallPolicy{Meta: m(6, "default"), DefaultDeny: true},
+		&model.FilterRule{Meta: m(10, "finance-db"), Enabled: true, Sequence: 10, Action: "accept", FromZones: []model.Ref[model.Zone]{{ID: id(1)}},
+			ToZones: []model.Ref[model.Zone]{{ID: id(2)}}, FromIdentities: []model.ObjRef{{ID: id(3)}}, Protocol: "tcp", Services: model.LiteralMatches("1433")},
+	} {
+		if _, err := st.Create(context.Background(), "test", e); err != nil {
+			t.Fatalf("%s: %v", e.GetMeta().Name, err)
+		}
+	}
+	a := netip.MustParseAddr
+	jane, _ := lanid.BindingFor(st.Current(), id(4))
+	identify := func(x netip.Addr) (lanid.Binding, bool) {
+		if x == a("10.200.0.14") {
+			return jane, true
+		}
+		return lanid.Binding{}, false
+	}
+	base := Query{Dst: a("10.50.0.5"), Port: 1433, SrcZone: "vpn", DstZone: "servers"}
+	for name, c := range map[string]struct {
+		q       Query
+		verdict string
+		because string
+		maybe   bool
+	}{
+		"a member's address":  {Query{Src: a("10.200.0.14"), Identify: identify}, "accept", "through the group finance", false},
+		"nobody known there":   {Query{Src: a("10.200.0.99"), Identify: identify}, "drop", "", false},
+		"as Bob":               {Query{Src: a("10.200.0.99"), As: id(5)}, "drop", "", false},
+		"as Jane":              {Query{Src: a("10.200.0.99"), As: id(4)}, "accept", "the source is jane", false},
+		"without the bindings": {Query{Src: a("10.200.0.14")}, "drop", "", true},
+	} {
+		q := c.q
+		q.Dst, q.Port, q.SrcZone, q.DstZone = base.Dst, base.Port, base.SrcZone, base.DstZone
+		r, err := Lookup(st.Current(), q)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if r.Verdict != c.verdict || !strings.Contains(strings.Join(r.Because, ";"), c.because) || (len(r.Maybe) > 0) != c.maybe {
+			t.Errorf("%s: %s because %v maybe %v", name, r.Verdict, r.Because, r.Maybe)
+		}
 	}
 }

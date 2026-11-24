@@ -121,3 +121,5 @@ cable                # Network devices: a link between two ports
 log-in               # A rule's From block
 map-pin              # Location: only from
 map-pin-off          # Location: not from
+laptop               # A user's device (WireGuard peer)
+link                 # A group's mapping from an identity provider

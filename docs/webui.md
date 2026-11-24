@@ -184,6 +184,18 @@ as edited does to the connections of the last 24 hours (POST
 /api/v1/rule-impact), then the rule's name and notes, and "Schedule,
 logging, rate limit, connection states, tunnel, expiry" folded away.
 
+Users and groups (docs/design/identity/adr-identity-rules.md): a rule's
+From block names users, groups, WireGuard devices or Any signed-in user;
+it matches only traffic Testudo can tie to one of them, and the editor
+says who matches right now and who cannot (a member without a device). A
+user's Access tab shows what they can reach and through which rule and
+group, Check a connection as them, their devices and sign-ins; a group's
+Members tab its members and who cannot match; Users & authentication,
+Signed-in addresses, who is at which address, from which source and how
+sure, the peers bound to nobody, and the rules for users with how many
+they match. A single sign-on registers the person as a remote user, with
+the groups its claims map to.
+
 Every list field is a ListInput (docs/design/components/ListInput): chips
 checked by the server's own rule, an ordered list where the order counts,
 a key-value editor for maps, a summary with Edit list above 20 values.
@@ -319,6 +331,11 @@ state of its own):
 | `inventory.neighbours` | running | No neighbours learned | Reading the neighbour table needs CAP_NET_ADMIN. |  |
 | `inventory.leases` | running | No leases yet | Leases are listed as clients ask for an address. |  |
 | `users.sessions` | first | Nobody reported | Set up RADIUS accounting, or give WireGuard peers a user. |  |
+| `identity.reach` | running | No rule names them | No rule names this user, their groups, their devices or any signed-in user. |  |
+| `identity.devices` | first | No device bound | Add a WireGuard peer for this user; until then rules for them cannot match. |  |
+| `identity.members` | first | No members | Add users to the group, map an identity provider's group to it, or put it in another group. |  |
+| `identity.rules` | running | No rule names users or groups | Rules match addresses until one names users, groups or devices on its From side. |  |
+| `identity.bindings` | first | Nobody is signed in | Addresses get a user from WireGuard peers bound to users, RADIUS accounting and the captive portal. |  |
 | `logs.stored` | running | No stored records in this range | Records are kept as they come: traffic from rules that log, alerts, system lines and changes. |  |
 | `firewall.log` | off | Nothing logged yet | Switch logging on for a rule, or for the policy's drops. |  |
 | `firewall.rules` | first | No rules on this node | Filter rules are made under Policy. | Open filter rules |

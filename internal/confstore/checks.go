@@ -125,6 +125,14 @@ func runChecks(s *State) []Problem {
 		}
 	}
 
+	// Nested groups must not form a loop (ADR I2).
+	for _, e := range s.objects[model.KindGroup] {
+		g := e.(*model.Group)
+		if groupLoop(s, g.ID, g.ID, map[string]bool{}) {
+			add(g, "member_of", "the groups it is in lead back to it")
+		}
+	}
+
 	// Nested aliases must be of the same type and must not form a cycle.
 	for _, e := range s.objects[model.KindAlias] {
 		a := e.(*model.Alias)
@@ -368,4 +376,20 @@ func fabricChecks(s *State, add func(model.Entity, string, string, ...any)) []Pr
 		}
 	}
 	return nil
+}
+
+// groupLoop reports whether following member_of from id comes back to
+// start.
+func groupLoop(s *State, start, id string, seen map[string]bool) bool {
+	g, ok := s.peek(model.KindGroup, id).(*model.Group)
+	if !ok || seen[id] {
+		return false
+	}
+	seen[id] = true
+	for _, p := range g.MemberOf {
+		if p.ID == start || groupLoop(s, start, p.ID, seen) {
+			return true
+		}
+	}
+	return false
 }

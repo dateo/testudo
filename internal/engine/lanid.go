@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/fwrender"
+	"github.com/noahzmr/testudo/internal/logstore"
 	"log"
 	"net/netip"
 	"reflect"
@@ -29,6 +31,9 @@ type lanIdentity struct {
 
 	mu   sync.Mutex
 	runs map[string]*acctRun
+	// bound is what the identity log last recorded: address -> user and
+	// source (ADR I1: every bind and unbind is logged).
+	bound map[string]lanid.Binding
 }
 
 type acctRun struct {
@@ -48,6 +53,7 @@ type acctConfig struct {
 // URL tables and GeoIP from the feed, identity aliases from the map.
 func (e *Engine) runtimeElements(st *confstore.State) map[string][]string {
 	out := e.conf.feed.Snapshot()
+	site, node := e.locate(st)
 	e.intelElements(st, out)
 	e.hostNameElements(out)
 	entries := lanid.PeerEntries(st)
@@ -56,6 +62,32 @@ func (e *Engine) runtimeElements(st *confstore.State) map[string][]string {
 	}
 	for id, addrs := range lanid.Elements(st, entries) {
 		out[id] = addrs
+	}
+	// The rules' users and groups (ADR I3): the addresses bound to one of
+	// them now. A rule's set is empty while nobody of it is signed in.
+	if sels := fwrender.IdentitySelections(st, site, node); len(sels) > 0 {
+		var mapped []lanid.Entry
+		if e.lan.m != nil {
+			mapped = e.lan.m.List()
+		}
+		view := lanid.Build(st, mapped)
+		for key, sel := range sels {
+			set := func(ids []string) map[string]bool {
+				m := map[string]bool{}
+				for _, id := range ids {
+					m[id] = true
+				}
+				return m
+			}
+			users, groups, devices := set(sel.Users), set(sel.Groups), set(sel.Devices)
+			addrs := []string{}
+			for _, b := range view.Bindings {
+				if b.Matches(users, groups, devices, sel.Anyone) {
+					addrs = append(addrs, b.Address)
+				}
+			}
+			out[key] = addrs
+		}
 	}
 	// The devices signed in at each captive portal (the reporter of their
 	// entries is the portal).
@@ -77,6 +109,54 @@ func (e *Engine) Identities() []lanid.Entry {
 		out = append(out, e.lan.m.List()...)
 	}
 	return out
+}
+
+// IdentityView is who is at which address now, with how sure, the
+// conflicting claims and the peers bound to nobody (ADR I1).
+func (e *Engine) IdentityView() lanid.View {
+	if e.conf.store == nil {
+		return lanid.Build(nil, nil)
+	}
+	var entries []lanid.Entry
+	if e.lan.m != nil {
+		entries = e.lan.m.List()
+	}
+	return lanid.Build(e.conf.store.Current(), entries)
+}
+
+// logBindings writes the binds and unbinds since the last call to the
+// identity log category.
+func (e *Engine) logBindings() {
+	v := e.IdentityView()
+	now := map[string]lanid.Binding{}
+	for _, b := range v.Bindings {
+		now[b.Address] = b
+	}
+	e.lan.mu.Lock()
+	prev := e.lan.bound
+	e.lan.bound = now
+	e.lan.mu.Unlock()
+	if prev == nil || e.logs == nil {
+		return // the first view: nothing changed yet
+	}
+	t := time.Now()
+	say := func(b lanid.Binding) string {
+		s := b.User + " (" + b.Source
+		if b.Device != "" {
+			s += " " + b.Device
+		}
+		return s + ", " + b.Confidence + ")"
+	}
+	for a, b := range now {
+		if old, ok := prev[a]; !ok || lanid.Normalize(old.User) != lanid.Normalize(b.User) || old.Source != b.Source {
+			e.logs.Add(logstore.Record{Time: t, Category: "identity", Source: b.Source, Action: "bind", Src: a, Message: say(b)})
+		}
+	}
+	for a, old := range prev {
+		if b, ok := now[a]; !ok || lanid.Normalize(old.User) != lanid.Normalize(b.User) || old.Source != b.Source {
+			e.logs.Add(logstore.Record{Time: t, Category: "identity", Source: old.Source, Action: "unbind", Src: a, Message: say(old)})
+		}
+	}
 }
 
 func (e *Engine) accountingConfigs(st *confstore.State) map[string]acctConfig {
@@ -224,6 +304,7 @@ func (e *Engine) startLANIdentity(ctx context.Context) {
 		resend := time.NewTicker(time.Minute)
 		defer resend.Stop()
 		var sent string
+		e.logBindings()
 		// Reloads are held back a moment: a switch that comes back reports
 		// many sessions at once.
 		var reload <-chan time.Time
@@ -243,6 +324,12 @@ func (e *Engine) startLANIdentity(ctx context.Context) {
 						break
 					}
 				}
+				for _, c := range ev.Changes {
+					if c.Kind == model.KindWGPeer || c.Kind == model.KindUser || c.Kind == model.KindGroup {
+						e.logBindings()
+						break
+					}
+				}
 				if ev.Resync {
 					e.reconcileAccounting(ctx)
 				}
@@ -251,6 +338,7 @@ func (e *Engine) startLANIdentity(ctx context.Context) {
 			case <-resend.C:
 				e.sendIdentities(ctx, &sent, true)
 			case <-e.lan.m.Changed():
+				e.logBindings()
 				if reload == nil {
 					reload = time.After(2 * time.Second)
 				}

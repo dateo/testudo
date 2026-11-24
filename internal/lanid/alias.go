@@ -104,11 +104,8 @@ func inAny(groups []*model.Group, reported []string, listed map[string]bool) boo
 		if listed[g.ID] {
 			return true
 		}
-		if g.Claim == "" {
-			continue
-		}
 		for _, r := range reported {
-			if strings.EqualFold(r, g.Claim) {
+			if g.Maps("", r) {
 				return true
 			}
 		}

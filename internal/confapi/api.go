@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/lanid"
 	"io"
 	"net/http"
 	"net/netip"
@@ -158,6 +159,8 @@ type Server struct {
 	// Connections lists the connections the node tracks now, for the
 	// impact of a change; nil answers 503.
 	Connections func() []Conn
+	// Identities is who is at which address now (ADR I1); nil hides it.
+	Identities func() lanid.View
 	// Locate tells an address's country and AS (the intelligence index)
 	// for the policy lookup's location matches; nil leaves them conditions.
 	Locate func(netip.Addr) (string, uint32)
@@ -420,6 +423,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /api/v1/plan", s.plan)
 	m.HandleFunc("POST /api/v1/impact", s.impact)
 	m.HandleFunc("POST /api/v1/rule-impact", s.ruleImpact)
+	m.HandleFunc("GET /api/v1/identity-bindings", s.identityBindings)
 	m.HandleFunc("GET /api/v1/apply", s.applyStatus)
 	m.HandleFunc("POST /api/v1/apply", s.apply)
 	m.HandleFunc("POST /api/v1/apply/confirm", s.confirm)

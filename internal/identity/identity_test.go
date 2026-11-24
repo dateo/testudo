@@ -31,8 +31,8 @@ func fixture(t *testing.T) (*confstore.Store, map[string]string) {
 		add(r)
 	}
 	role := func(n string) []model.Ref[model.Role] { return []model.Ref[model.Role]{{ID: ids[n]}} }
-	add(&model.Group{Meta: model.Meta{Name: "netops"}, Claim: "/network/operators", Roles: role(RoleOperator)})
-	add(&model.Group{Meta: model.Meta{Name: "staff"}, Claim: "staff", Roles: role(RoleVPNUser)})
+	add(&model.Group{Meta: model.Meta{Name: "netops"}, Mappings: []model.GroupMapping{{Value: "/network/operators"}}, Roles: role(RoleOperator)})
+	add(&model.Group{Meta: model.Meta{Name: "staff"}, Mappings: []model.GroupMapping{{Value: "staff"}}, Roles: role(RoleVPNUser)})
 	add(&model.Group{Meta: model.Meta{Name: "auditors"}, Roles: role(RoleReadOnly)})
 	add(&model.User{Meta: model.Meta{Name: "alice"}, Username: "alice", Source: "oidc", Subject: "sub-alice", Roles: role(RoleAdmin)})
 	add(&model.User{Meta: model.Meta{Name: "bob"}, Username: "bob", Source: "oidc", Groups: []model.Ref[model.Group]{{ID: ids["auditors"]}}})

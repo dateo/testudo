@@ -135,8 +135,9 @@ type renderer struct {
 	services      map[string]*model.Service
 	serviceGroups map[string]*model.ServiceGroup
 	zoneIfs       map[string][]string // zone id -> device names
-	// locSets are the location selections the rules use, by key.
-	locSets map[string]bool
+	// locSets and idSets are the location and identity selections the
+	// rules use, by key.
+	locSets, idSets map[string]bool
 	// ifDev and ifZone are each interface's and tunnel's device and zone,
 	// by ID: what a rule's From and To interfaces narrow (ADR P2).
 	ifDev, ifZone map[string]string
@@ -250,12 +251,16 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	// The services answer on their interfaces whatever the policy says;
 	// a service that does not render opens nothing.
 	svc, _ := svcrender.Render(r.st, svcrender.Options{SiteID: opt.SiteID, NodeID: opt.NodeID})
-	// The location sets the rules will use are declared with the others.
+	// The location and identity sets the rules will use are declared with
+	// the others.
 	for _, fr := range effective[*model.FilterRule](r, model.KindFilterRule) {
 		for _, l := range []*model.Locations{fr.FromLocations, fr.ToLocations} {
 			if fr.Enabled && !l.Empty() {
 				r.locationSets(l)
 			}
+		}
+		if fr.Enabled && len(fr.FromIdentities) > 0 {
+			r.identitySets(fr.FromIdentities)
 		}
 	}
 	f.Dynamic = r.sets()
@@ -866,7 +871,31 @@ func (r *renderer) sets() map[string][]string {
 		}
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
+	for _, key := range sortedKeys(r.idSets, func(k string) string { return k }) {
+		n4, n6 := idNames(key)
+		r.set(n4, "ipv4_addr", true, nil, false)
+		r.set(n6, "ipv6_addr", true, nil, false)
+		var v4, v6 []string
+		for _, e := range r.opt.Elements[key] {
+			if isV6(e) {
+				v6 = append(v6, e)
+			} else {
+				v4 = append(v4, e)
+			}
+		}
+		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
+	}
 	return dyn
+}
+
+// identitySets names the sets of one identity selection.
+func (r *renderer) identitySets(refs []model.ObjRef) (n4, n6 string) {
+	key := identityKey(refs)
+	if r.idSets == nil {
+		r.idSets = map[string]bool{}
+	}
+	r.idSets[key] = true
+	return idNames(key)
 }
 
 // locationSets names the sets of one location selection and notes the
@@ -1214,7 +1243,18 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 		neg[0] = append(neg[0], fmt.Sprintf("ip %s %s@%s", side.dir, op, n4))
 		neg[1] = append(neg[1], fmt.Sprintf("ip6 %s %s@%s", side.dir, op, n6))
 	}
+	// Identities (ADR I3): the source address is bound to one of them now.
+	// An empty set (nobody signed in) matches nothing.
+	if len(fr.FromIdentities) > 0 && chain != model.ChainOutput {
+		n4, n6 := r.identitySets(fr.FromIdentities)
+		neg[0] = append(neg[0], "ip saddr @"+n4)
+		neg[1] = append(neg[1], "ip6 saddr @"+n6)
+	}
 	if fr.SynProxy {
+		if len(fr.FromIdentities) > 0 {
+			r.errs = append(r.errs, fmt.Sprintf("filter rule %q: the SYN proxy does not take users and groups", fr.Name))
+			return
+		}
 		if !fr.FromLocations.Empty() || !fr.ToLocations.Empty() {
 			r.errs = append(r.errs, fmt.Sprintf("filter rule %q: the SYN proxy does not take locations", fr.Name))
 			return

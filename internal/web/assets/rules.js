@@ -65,6 +65,8 @@ async function ruleTable(form) {
     api('GET', '/aliases'), api('GET', '/nat-rules'), api('GET', '/runtime'), api('GET', '/rulebase'), api('GET', '/firewall-policies'),
     api('GET', '/hosts'), api('GET', '/host-groups'), api('GET', '/services'), api('GET', '/service-groups'),
     api('GET', '/interfaces'), api('GET', '/wg-tunnels'), api('GET', '/geo-regions')]);
+  // Users, groups and devices, for the From column and the user filter.
+  const idData = window.IdentityViews ? await window.IdentityViews.load() : null;
   stop();
   if (g !== gen) return;
   const zoneName = Object.fromEntries((zones.data || []).map(z => [z.id, z.name]));
@@ -143,7 +145,10 @@ async function ruleTable(form) {
       for (const id of loc.regions || []) lp('', 'Region ' + (regionOf[id]?.name || id.slice(0, 8)).toUpperCase(), 'region ' + (regionOf[id]?.name || id));
       for (const a of loc.asns || []) lp('', a, a);
     }
-    if (which === 'from') for (const u of r.from_identities || []) add(literal('users', u), u);
+    if (which === 'from') for (const id of r.from_identities || []) {
+      const p = idData ? window.IdentityViews.idPill(idData, id) : literal('users', id);
+      add(p, idData?.byID.get(id)?.name || (id === 'any-signed-in' ? 'Any signed-in user' : id));
+    }
     return out.length ? capped(out, names) : [el('span', { class: 'dim', text: 'Any' })];
   };
   // A rule's services by name (their ports on hover) and its own ports as
@@ -263,7 +268,7 @@ async function ruleTable(form) {
   // ---- search: words match names, tags, tickets, zones, interfaces,
   // addresses, objects, countries and AS numbers; key:value terms become
   // chips (Country: Germany) ----
-  const FILTER_KEYS = { country: 'Country', zone: 'Zone', interface: 'Interface', iface: 'Interface', as: 'AS', tag: 'Tag', ticket: 'Ticket', address: 'Address' };
+  const FILTER_KEYS = { user: 'User', country: 'Country', zone: 'Zone', interface: 'Interface', iface: 'Interface', as: 'AS', tag: 'Tag', ticket: 'Ticket', address: 'Address' };
   const filterBox = el('input', { type: 'search', class: 'rule-filter', placeholder: 'Search rules, objects, addresses, countries…', 'aria-label': 'Search the rules',
     value: qs0.get('q') || '', oninput: () => applyFilter() });
   const chips = el('span', { class: 'rule-chips' });
@@ -279,6 +284,7 @@ async function ruleTable(form) {
       for (const a of loc?.asns || []) out.push('as:' + a);
     }
     for (const m of r.services || []) out.push(m.literal || objs[m.ref]?.o.name || '');
+    for (const id of r.from_identities || []) out.push('identity:' + (idData?.byID.get(id)?.name || id));
     return out.filter(Boolean).map(x => String(x).toLowerCase());
   };
   const terms = () => (filterBox.value.match(/\w+:"[^"]+"|\S+/g) || []).map(t => t.replace(/"/g, '').toLowerCase());
@@ -288,6 +294,12 @@ async function ruleTable(form) {
     if (k === 'tag') return (r.tags || []).some(x => x.toLowerCase() === v);
     if (k === 'ticket') return (r.ticket || '').toLowerCase().includes(v);
     if (k === 'iface') return hay.some(x => x.startsWith('interface:') && x.slice(10).includes(v));
+    // A user falls under a rule directly, through a group, a device or any
+    // signed-in user (ADR I5).
+    if (k === 'user' && idData) {
+      const us = idData.users.filter(u => [u.name, u.username].some(n => (n || '').toLowerCase().includes(v)));
+      return us.some(u => window.IdentityViews.through(idData, r, u));
+    }
     if (FILTER_KEYS[k]) return hay.some(x => x.startsWith(k + ':') && x.slice(k.length + 1).includes(v));
     return hay.some(x => x.replace(/^[a-z]+:/, '').includes(v) || x.includes(v));
   });

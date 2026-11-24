@@ -7,6 +7,7 @@ package policylookup
 
 import (
 	"fmt"
+	"github.com/noahzmr/testudo/internal/lanid"
 	"net/netip"
 	"slices"
 	"sort"
@@ -39,6 +40,12 @@ type Query struct {
 	// and autonomous system (0 when unknown), from the country and AS data
 	// (ADR P3). Without it a rule's locations are conditions (Maybe).
 	Locate func(netip.Addr) (country string, asn uint32)
+	// Identify tells who is at the source address (ADR I3); without it a
+	// rule's users and groups are conditions (Maybe).
+	Identify func(netip.Addr) (lanid.Binding, bool)
+	// As puts a user or WireGuard peer (by ID) at the source, whatever is
+	// bound there: "Check a connection as this user" (ADR I5).
+	As string
 }
 
 // RuleRef names a rule.
@@ -145,6 +152,18 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			for _, cidr := range i.Addresses {
 				if p, err := netip.ParsePrefix(cidr); err == nil && p.Masked().Contains(a) && p.Bits() > bits {
 					iface, zone, bits = i.ID, i.Zone.ID, p.Bits()
+				}
+			}
+		}
+		// A WireGuard tunnel's network is its zone's too: road warriors
+		// come from addresses inside it.
+		for _, t := range effective[*model.WGTunnel](s, model.KindWGTunnel) {
+			if !t.Enabled || t.Zone.ID == "" {
+				continue
+			}
+			for _, cidr := range t.Addresses {
+				if p, err := netip.ParsePrefix(cidr); err == nil && p.Masked().Contains(a) && p.Bits() > bits {
+					iface, zone, bits = t.ID, t.Zone.ID, p.Bits()
 				}
 			}
 		}
@@ -296,9 +315,34 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		if chain != model.ChainInput {
 			sideOK(toZones, r.ToInterfaces, dstZone, dstIf, "goes to", "leaves on")
 		}
+		var because []string
+		// Users and groups (ADR I3): the source address must be bound to
+		// one of them; traffic without a known user never matches.
+		if match && len(r.FromIdentities) > 0 && chain != model.ChainOutput {
+			who, known := lanid.Binding{}, false
+			switch {
+			case q.As != "":
+				who, known = lanid.BindingFor(st, q.As)
+			case q.Identify != nil && !q.ZoneOnly:
+				who, known = q.Identify(q.Src)
+			}
+			names := identityNames(st, r.FromIdentities)
+			switch {
+			case q.As == "" && (q.Identify == nil || q.ZoneOnly):
+				ifs = append(ifs, "the source is signed in as "+strings.Join(names, " or "))
+			case !known:
+				match = false
+			default:
+				users, groups, devices, anyone := identitySets(r.FromIdentities)
+				if !who.Matches(users, groups, devices, anyone) {
+					match = false
+				} else {
+					because = append(because, fmt.Sprintf("the source is %s (%s), which the rule names through %s", who.User, who.Source, through(st, who, users, groups, devices, anyone)))
+				}
+			}
+		}
 		// Locations (ADR P3): decided from the country and AS data when the
 		// query can locate the address, a condition otherwise.
-		var because []string
 		if chain != model.ChainOutput && len(r.FromInterfaces) > 0 && srcIf != "" {
 			because = append(because, "the connection arrives on "+ifName[srcIf])
 		}
@@ -667,4 +711,57 @@ func locatedIn(st *confstore.State, l *model.Locations, cc string, asn uint32) b
 		}
 	}
 	return false
+}
+
+// identitySets sorts a rule's identities by kind (the reserved any
+// signed-in user, the rest by ID: Matches looks each up where it fits).
+func identitySets(refs []model.ObjRef) (users, groups, devices map[string]bool, anyone bool) {
+	users, groups, devices = map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, r := range refs {
+		if r.ID == model.AnySignedIn {
+			anyone = true
+			continue
+		}
+		users[r.ID], groups[r.ID], devices[r.ID] = true, true, true
+	}
+	return
+}
+
+// identityNames are a rule's identities by name.
+func identityNames(st *confstore.State, refs []model.ObjRef) []string {
+	var out []string
+	for _, r := range refs {
+		if r.ID == model.AnySignedIn {
+			out = append(out, "any signed-in user")
+			continue
+		}
+		name := r.ID
+		for _, k := range []model.Kind{model.KindUser, model.KindGroup, model.KindWGPeer} {
+			if o, ok := st.Get(k, r.ID); ok {
+				name = o.GetMeta().Name
+			}
+		}
+		out = append(out, name)
+	}
+	return out
+}
+
+// through says how a binding falls under a rule's identities: the user
+// directly, a group, the device, or any signed-in user.
+func through(st *confstore.State, b lanid.Binding, users, groups, devices map[string]bool, anyone bool) string {
+	switch {
+	case b.UserID != "" && users[b.UserID]:
+		return "the user"
+	case b.DeviceID != "" && devices[b.DeviceID]:
+		return "the device " + b.Device
+	}
+	for i, g := range b.Groups {
+		if groups[g] {
+			return "the group " + b.GroupNames[i]
+		}
+	}
+	if anyone {
+		return "any signed-in user"
+	}
+	return "an identity"
 }

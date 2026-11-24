@@ -5076,6 +5076,18 @@
             "type": "array",
             "x-role": "matches_from"
           },
+          "from_identities": {
+            "description": "Only traffic Testudo can tie to one of these; traffic without a known user does not match",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "user|group|wg_peer"
+            },
+            "maxItems": 64,
+            "title": "Users and groups",
+            "type": "array",
+            "x-role": "matches_from"
+          },
           "from_interfaces": {
             "description": "Narrow the zones they belong to: traffic arriving on these interfaces",
             "items": {
@@ -6181,12 +6193,6 @@
       "Group": {
         "additionalProperties": false,
         "properties": {
-          "claim": {
-            "description": "Value of the group claim that maps to this group",
-            "maxLength": 255,
-            "title": "Claim value",
-            "type": "string"
-          },
           "created_at": {
             "format": "date-time",
             "readOnly": true,
@@ -6241,6 +6247,59 @@
             ],
             "title": "Made with",
             "type": "object"
+          },
+          "mappings": {
+            "description": "The identity providers' groups whose members are in this group",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "description": "What the value is called there (an Entra ID group's name)",
+                  "maxLength": 128,
+                  "title": "Label",
+                  "type": "string"
+                },
+                "source": {
+                  "description": "Empty: any identity provider",
+                  "enum": [
+                    "oidc",
+                    "saml",
+                    "ldap",
+                    "radius",
+                    "tacacs",
+                    "portal"
+                  ],
+                  "title": "From",
+                  "type": "string"
+                },
+                "value": {
+                  "description": "As the provider reports it: a name or an object ID",
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "title": "Claim value",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "maxItems": 32,
+            "title": "Mapped from",
+            "type": "array"
+          },
+          "member_of": {
+            "description": "Groups this group is in: its members are theirs too",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "group"
+            },
+            "maxItems": 32,
+            "title": "Member of",
+            "type": "array",
+            "x-role": "member_of"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
@@ -14949,6 +15008,12 @@
             "title": "Labels",
             "type": "object"
           },
+          "last_sign_in": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Last sign-in",
+            "type": "string"
+          },
           "made_with": {
             "additionalProperties": false,
             "properties": {
@@ -14972,6 +15037,24 @@
             ],
             "title": "Made with",
             "type": "object"
+          },
+          "mapped_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Mapped at",
+            "type": "string"
+          },
+          "mapped_groups": {
+            "description": "From the group mapping at the last sign-in; replaced at the next one",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "group"
+            },
+            "maxItems": 128,
+            "title": "Mapped groups",
+            "type": "array",
+            "x-role": "member_of"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore",
@@ -15010,6 +15093,12 @@
             },
             "title": "Overrides",
             "type": "array"
+          },
+          "remote": {
+            "description": "Registered through single sign-on",
+            "readOnly": true,
+            "title": "Remote user",
+            "type": "boolean"
           },
           "roles": {
             "items": {
@@ -32390,6 +32479,52 @@
           "$ref": "#/components/parameters/id"
         }
       ]
+    },
+    "/api/v1/identity-bindings": {
+      "get": {
+        "operationId": "identity_bindings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "bindings": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "conflicts": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "unbound_peers": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "bindings",
+                    "conflicts",
+                    "unbound_peers"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Identity bindings"
+          }
+        },
+        "summary": "Who is at which address now: each binding's user, groups, device, source and confidence, the conflicting claims, and the WireGuard peers bound to nobody; ?address=, ?user=, ?group= and ?source= narrow it",
+        "tags": [
+          "changes"
+        ]
+      }
     },
     "/api/v1/impact": {
       "post": {

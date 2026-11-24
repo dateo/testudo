@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -143,6 +144,16 @@ func (s *Server) infraRoutes(m *recordingMux) {
 		if q == "" {
 			fail(w, http.StatusBadRequest, "bad_request", "q names a MAC, an address, a host or a device")
 			return
+		}
+		// A user or WireGuard peer (ADR I5): where the address they are
+		// signed in at is plugged in.
+		if s.Identities != nil {
+			for _, bd := range s.Identities().Bindings {
+				if bd.UserID == q || bd.DeviceID == q || strings.EqualFold(bd.User, q) || strings.EqualFold(bd.Device, q) && bd.DeviceID != "" {
+					q = bd.Address
+					break
+				}
+			}
 		}
 		res, err := s.Infra.Locate(r.Context(), q)
 		switch {

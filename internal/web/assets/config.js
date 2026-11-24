@@ -161,7 +161,7 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', infrastructure: 'netdev', 'netdev-overview': 'netdev', 'netdev-devices': 'netdev', 'netdev-device': 'netdev', 'netdev-port': 'netdev', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'signed-in': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', infrastructure: 'netdev', 'netdev-overview': 'netdev', 'netdev-devices': 'netdev', 'netdev-device': 'netdev', 'netdev-port': 'netdev', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
 const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview', ips: 'ov-threat', nat: 'ov-nat', objects: 'ov-hosts', svccat: 'ov-services', intel: 'ov-lists', logs: 'ov-logs', dhcp: 'ov-dhcp', dns: 'ov-dns', lb: 'ov-lb', identity: 'ov-users', certs: 'ov-certs', access: 'ov-access', guests: 'ov-guest', netdev: 'netdev-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
@@ -188,7 +188,7 @@ const LIVE_VIEWS = {
   dhcp: { before: [['ov-dhcp', 'Overview']] },
   dns: { before: [['ov-dns', 'Overview']] },
   lb: { before: [['ov-lb', 'Overview']] },
-  identity: { before: [['ov-users', 'Overview']] },
+  identity: { before: [['ov-users', 'Overview']], after: [['signed-in', 'Signed-in addresses']] },
   certs: { before: [['ov-certs', 'Overview']] },
   guests: { before: [['ov-guest', 'Overview']] },
 };
@@ -1213,6 +1213,10 @@ function widget(field, value, ctx) {
     if ((ctx.kind === 'filter_rule' || ctx.kind === 'policy_set_instance') && (field.name === 'from_zones' || field.name === 'to_zones')) {
       sources.unshift({ kind: 'this-firewall', title: 'This firewall', noun: 'firewall', icon: 'shield', load: async () => [{ id: THIS_FIREWALL, name: 'This firewall' }] });
     }
+    // A rule's users and groups may be anyone signed in (ADR I3).
+    if (ctx.kind === 'filter_rule' && field.name === 'from_identities') {
+      sources.unshift({ kind: 'any-signed-in', title: 'Any signed-in user', noun: 'anyone', icon: 'users', load: async () => [{ id: 'any-signed-in', name: 'Any signed-in user' }] });
+    }
     const picker = window.Testudo.ui.ObjectPicker({
       label: field.label, sources, self: ctx.id,
       value: field.list ? value || [] : value ? [value] : [], literals: merge?.values || [], literal: merge?.kind || null, multiple: !!field.list, readOnly: ro,
@@ -1520,11 +1524,47 @@ function ruleEditor(ws, node, obj) {
     impact.after(plainGroup);
   }
   const value = n => { try { return w(n)?.get(); } catch { return undefined; } };
-  const say = () => fill(words, ...ruleSentence({
-    action: value('action'), from_zones: value('from_zones'), to_zones: value('to_zones'), from_interfaces: value('from_interfaces'), to_interfaces: value('to_interfaces'),
+  // ---- users and groups: how Testudo knows them, and who matches now ----
+  const idw = w('from_identities');
+  const idLine = el('div', { class: 'rule-id-line', role: 'status', 'aria-live': 'polite' });
+  let idData = null;
+  if (idw && window.IdentityViews) {
+    const panel = el('div', { class: 'rule-id-how' }, el('div', { class: 'rule-words-label', text: 'How Testudo knows the user' }));
+    idw.node.append(panel);
+    window.IdentityViews.load().then(d => {
+      idData = d;
+      const n = s => d.view.bindings.filter(b => b.source === s).length;
+      fill(panel, el('div', { class: 'rule-words-label', text: 'How Testudo knows the user' }), el('ul', { class: 'id-sources' },
+        [['lock-keyhole', 'WireGuard peer bound to the user', `always, by tunnel address · ${n('wireguard')} now`],
+          ['key-round', 'RADIUS session (802.1X, VPN)', `for the session · ${n('radius')} now`],
+          ['wifi', 'Captive portal sign-in', `until the voucher ends · ${n('portal')} now`],
+          ['building-2', 'Directory sign-in events', 'not connected yet']].map(([i, t, s]) => el('li', {}, Sheet.icon(i), el('span', { text: t }), el('span', { class: 'subtle', text: s })))));
+      say();
+    });
+    impact.before(idLine);
+  }
+  const matchLine = ids => {
+    if (!idData || !(ids || []).length) return [];
+    const d = idData, set = new Set(ids), any = set.has('any-signed-in');
+    const hit = d.view.bindings.filter(b => !b.disabled && (any || set.has(b.user_id) || set.has(b.device_id) || (b.groups || []).some(g => set.has(g))));
+    const people = new Set(hit.map(b => b.user_id || b.user));
+    const members = d.users.filter(u => [...set].some(id => id === u.id || window.IdentityViews.userGroups(d, u).has(id)));
+    const cannot = members.filter(u => !d.peers.some(p => p.user === u.id && p.enabled) && !hit.some(b => b.user_id === u.id));
+    return [Sheet.icon('users'), el('span', {}, 'Right now this matches ', el('b', { text: `${people.size} ${people.size === 1 ? 'user' : 'users'} on ${hit.length} ${hit.length === 1 ? 'device' : 'devices'}` }),
+      cannot.length ? ['; ', el('b', { text: String(cannot.length) }), ` ${cannot.length === 1 ? 'member has' : 'members have'} no device bound and cannot match (`, cannot.slice(0, 3).map(u => u.name).join(', '), ')'] : '', '.')];
+  };
+  const say = () => {
+    if (idw) {
+      const ids = value('from_identities') || [];
+      fill(idLine, ...matchLine(ids));
+      idLine.hidden = !ids.length;
+    }
+    fill(words, ...ruleSentence({
+    from_identities: value('from_identities'), action: value('action'), from_zones: value('from_zones'), to_zones: value('to_zones'), from_interfaces: value('from_interfaces'), to_interfaces: value('to_interfaces'),
     from_addresses: value('from_addresses'), to_addresses: value('to_addresses'), from_locations: value('from_locations'), to_locations: value('to_locations'),
     services: value('services'), protocol: value('protocol'), log: value('log'), states: value('states'), ends_at: value('ends_at'),
   }));
+  };
   let timer = 0, asked = 0;
   const measure = () => {
     clearTimeout(timer);
@@ -1544,6 +1584,38 @@ function ruleEditor(ws, node, obj) {
   say();
   measure();
   loadRuleNames().then(say);
+  if (obj?.id) identityAliasOffer(obj, node);
+}
+
+// identityAliasOffer offers, on a rule that matches an identity alias, to
+// name its users and groups in the rule instead (ADR I4): alice is the
+// user alice, group:ops the group ops; a name the model does not know
+// stays in the alias and is said.
+async function identityAliasOffer(rule, node) {
+  const refs = (rule.from_addresses || []).filter(m => m.ref && !m.negate).map(m => m.ref);
+  if (!refs.length) return;
+  const [aliases, users, groups] = await Promise.all(['/aliases', '/users', '/groups'].map(p => api('GET', p)));
+  const ids = (aliases.data || []).filter(a => a.type === 'identity' && refs.includes(a.id));
+  if (!ids.length) return;
+  const found = [], unknown = [];
+  for (const a of ids) for (const e of a.entries || []) {
+    const g = e.startsWith('group:') ? (groups.data || []).find(x => x.name.toLowerCase() === e.slice(6).toLowerCase()) : null;
+    const u = !e.startsWith('group:') ? (users.data || []).find(x => (x.username || '').toLowerCase() === e.toLowerCase() || x.name.toLowerCase() === e.toLowerCase()) : null;
+    if (g || u) found.push((g || u).id); else unknown.push(e);
+  }
+  const box = el('div', { class: 'banner banner-info' }, Sheet.icon('users'), el('div', {},
+    el('b', { text: 'This rule matches users through an identity alias. ' }),
+    `Name ${found.length} of them in the rule instead`, unknown.length ? ` (${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not users or groups of the model and stay in the alias)` : '', '.',
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn btn-sm', onclick: async () => {
+      const body = { ...rule, from_identities: [...new Set([...(rule.from_identities || []), ...found])],
+        from_addresses: unknown.length ? rule.from_addresses : (rule.from_addresses || []).filter(m => !ids.some(a => a.id === m.ref)) };
+      const r = await api('PUT', `/filter-rules/${rule.id}`, body, { 'If-Match': `"${rule.version}"` });
+      if (!r.ok) return toast(problem(r, 'The rule was not converted'), 'err');
+      afterWrite(r);
+      toast(`${rule.name} names its users and groups now${keep()}`);
+      box.remove();
+    } }, 'Convert to users and groups'))));
+  node.prepend(box);
 }
 
 // ruleSentence says a rule in words (ADR P6): "Allow and inspect traffic
@@ -1559,6 +1631,9 @@ function ruleSentence(r) {
     ? [...(l.countries || []).map(c => window.Testudo?.ui?.countryName?.(c) || c), ...(l.regions || []).map(id => 'region ' + nameOf(id)), ...(l.asns || [])] : [];
   const VERB = { accept: 'Allow', inspect: 'Allow and inspect', drop: 'Block', reject: 'Reject' };
   const out = [el('span', { class: 'rw-verb rw-' + (r.action || 'accept'), text: VERB[r.action] || 'Allow' }), ' traffic'];
+  // Users and groups (ADR I3): only theirs; it names them.
+  const ids = (r.from_identities || []).map(id => id === 'any-signed-in' ? 'any signed-in user' : nameOf(id));
+  if (ids.length) out.push(' of ', b(or(ids)));
   const side = (zones, ifs, addresses, loc, dirWord, isFrom) => {
     const z = (zones || []).map(zn), i = (ifs || []).map(nameOf), a = addrs(addresses), l = locs(loc);
     const parts = [];
@@ -1583,7 +1658,7 @@ function ruleSentence(r) {
 // sentence; loadRuleNames fills them once per editor.
 const RULE_NAMES = new Map();
 async function loadRuleNames() {
-  const plurals = ['zones', 'interfaces', 'wg-tunnels', 'hosts', 'host-groups', 'aliases', 'services', 'service-groups', 'geo-regions'];
+  const plurals = ['zones', 'interfaces', 'wg-tunnels', 'hosts', 'host-groups', 'aliases', 'services', 'service-groups', 'geo-regions', 'users', 'groups', 'wg-peers'];
   const res = await Promise.all(plurals.map(p => api('GET', '/' + p).catch(() => ({}))));
   for (const r of res) for (const o of Array.isArray(r.data) ? r.data : []) RULE_NAMES.set(o.id, o.name);
 }
@@ -1719,7 +1794,7 @@ async function viewSheet(form, obj, opts) {
   const next = (form.actions || []).slice(0, 2).map(a => el('a', { class: 'btn', href: fillHref(a.href) }, Sheet.icon(a.icon), a.label));
   const panels = el('div', { class: 'sheet-panel', role: 'tabpanel' });
   const tabs = el('div', { class: 'tabs sheet-tabs', role: 'tablist', 'aria-label': form.title });
-  const views = { Overview: () => overviewPanel(form, obj), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
+  const views = { Overview: () => overviewPanel(form, obj), ...(window.IdentityViews?.tabsFor(form.kind, obj) || {}), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
   const show = name => {
     for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === name));
     panels.replaceChildren();
@@ -1925,8 +2000,9 @@ function verdictBadge(action, label) {
 // it uses and what uses it, and its history. The form is the panel config.
 function objectTabs(form, obj, config, onShow) {
   const panels = el('div');
-  const names = ['Overview', 'Configuration', 'References', 'History'];
-  const views = { Overview: () => overviewPanel(form, obj), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
+  const extra = window.IdentityViews?.tabsFor(form.kind, obj) || {};
+  const names = ['Overview', ...Object.keys(extra), 'Configuration', 'References', 'History'];
+  const views = { Overview: () => overviewPanel(form, obj), ...extra, References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
   const bar = el('div', { class: 'obj-tabs', role: 'tablist', 'aria-label': 'Object' });
   const show = name => {
     for (const b of bar.children) b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false');
