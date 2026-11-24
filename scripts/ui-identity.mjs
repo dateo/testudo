@@ -18,7 +18,8 @@ const out = process.env.TESTUDO_SHOTS || 'ui-identity';
 mkdirSync(out, { recursive: true });
 let fails = 0;
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
-const page = await browser.newPage({ viewport: { width: 1440, height: 1300 } });
+// TESTUDO_INSECURE=1 accepts the console's own (self-signed) certificate.
+const page = await browser.newPage({ ignoreHTTPSErrors: !!process.env.TESTUDO_INSECURE, viewport: { width: 1440, height: 1300 } });
 const errs = [];
 page.on('pageerror', e => errs.push(e.message));
 const shot = async (name, fullPage = false) => {
@@ -27,7 +28,7 @@ const shot = async (name, fullPage = false) => {
   await page.screenshot({ path: `${out}/${name}.png`, fullPage, clip: { x: 0, y: top, width: page.viewportSize().width, height: h - top } });
 };
 await page.goto(base);
-await page.fill('input[name="username"]', 'testudo');
+await page.fill('input[name="username"]', process.env.TESTUDO_USER || 'testudo');
 await page.fill('input[type="password"]', process.env.TESTUDO_PASSWORD);
 await page.keyboard.press('Enter');
 await page.waitForSelector('.nav-group-label', { state: 'attached' });

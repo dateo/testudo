@@ -23,11 +23,12 @@ const shot = async (name, fullPage = false) => {
   await page.screenshot({ path: `${out}/${name}.png`, fullPage, clip: { x: 0, y: top, width: page.viewportSize().width, height: h - top } });
 };
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
-const page = await browser.newPage({ viewport: { width: 1440, height: 1400 } });
+// TESTUDO_INSECURE=1 accepts the console's own (self-signed) certificate.
+const page = await browser.newPage({ ignoreHTTPSErrors: !!process.env.TESTUDO_INSECURE, viewport: { width: 1440, height: 1400 } });
 const errs = [];
 page.on('pageerror', e => errs.push(e.message));
 await page.goto(base);
-await page.fill('input[name="username"]', 'testudo');
+await page.fill('input[name="username"]', process.env.TESTUDO_USER || 'testudo');
 await page.fill('input[type="password"]', process.env.TESTUDO_PASSWORD);
 await page.keyboard.press('Enter');
 await page.waitForSelector('.nav-group-label', { state: 'attached' });
