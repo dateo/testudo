@@ -1,0 +1,15 @@
+# Status-Server for Testudo's health check, loopback only.
+server status {
+	listen {
+		type = status
+		ipaddr = 127.0.0.1
+		port = 18121
+		clients = testudo_status
+	}
+	authorize {
+		ok
+		Autz-Type Status-Server {
+			ok
+		}
+	}
+}

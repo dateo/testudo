@@ -223,6 +223,18 @@ func runChecks(s *State) []Problem {
 		}
 	}
 
+	// A RADIUS client's shared secret must hold a value, or FreeRADIUS
+	// could not be configured for it (network access, R3).
+	for _, e := range sortedByName(s.objects[model.KindRADIUSClient]) {
+		rc := e.(*model.RADIUSClient)
+		if !rc.Enabled {
+			continue
+		}
+		if c, ok := s.peek(model.KindCredential, rc.Secret.ID).(*model.Credential); ok && c.NeedsValue() && !c.ValueSet {
+			add(e, "secret", "credential %q has no value yet: set it, or disable %s", c.Name, rc.Name)
+		}
+	}
+
 	out = append(out, fabricChecks(s, add)...)
 	serviceChecks(s, add)
 	objectChecks(s, add)

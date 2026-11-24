@@ -12,6 +12,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/engine"
 	"github.com/noahzmr/testudo/internal/infra"
+	"github.com/noahzmr/testudo/internal/nac"
 	"github.com/noahzmr/testudo/internal/storage"
 	"github.com/noahzmr/testudo/internal/tsdb"
 )
@@ -230,3 +231,23 @@ func (a infraAPI) Poll(ctx context.Context, actor string) (string, error) {
 }
 
 func (a infraAPI) Running() string { return a.e.InfraRunning() }
+
+// nacAPI is network access for the API.
+type nacAPI struct{ e *engine.Engine }
+
+func (a nacAPI) Sessions() any { return a.e.NACSessions() }
+func (a nacAPI) Engine() any   { return a.e.NACEngine() }
+func (a nacAPI) Change(ctx context.Context, mac, action, actor string) (any, error) {
+	act := nac.CoAReauthenticate
+	if action == "disconnect" {
+		act = nac.CoADisconnect
+	}
+	res, err := a.e.NACChange(ctx, mac, act, actor, "asked in the console")
+	if err != nil && strings.Contains(err.Error(), "has no session") {
+		return nil, confapi.ErrNACNoSession
+	}
+	if err != nil && res.Sent == "" {
+		return nil, err
+	}
+	return res, nil
+}

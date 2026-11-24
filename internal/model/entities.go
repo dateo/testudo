@@ -1617,3 +1617,11 @@ type RADIUSAccounting struct {
 }
 
 func (RADIUSAccounting) Kind() Kind { return KindRADIUSAcct }
+
+// Rules refuses new and changed accounting listeners: FreeRADIUS takes all
+// RADIUS traffic now (network access R9); the store moves the old ones to
+// RADIUS clients that only report accounting.
+func (a *RADIUSAccounting) Rules() []FieldError {
+	return []FieldError{{Field: "clients", Rule: "moved",
+		Message: "RADIUS accounting is received by FreeRADIUS now: add a RADIUS client with Accounting only instead"}}
+}

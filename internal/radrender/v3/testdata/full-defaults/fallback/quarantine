@@ -1,0 +1,7 @@
+# Rendered by Testudo: endpoints in quarantine, for when Testudo cannot be asked.
+"00:1b:4f:00:00:01"
+	Testudo-Fallback-Role := "quarantine"
+
+"b8:27:eb:44:10:c2"
+	Testudo-Fallback-Role := "quarantine"
+

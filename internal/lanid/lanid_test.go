@@ -2,16 +2,11 @@ package lanid
 
 import (
 	"context"
-	"net"
 	"net/netip"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
-
-	"layeh.com/radius"
-	"layeh.com/radius/rfc2865"
-	"layeh.com/radius/rfc2866"
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
@@ -64,71 +59,46 @@ func TestMap(t *testing.T) {
 	}
 }
 
+// TestAccounting: reports as the decision API hands them over from
+// FreeRADIUS (which checks the client and its secret before).
 func TestAccounting(t *testing.T) {
 	m := New("")
 	lookups := 0
-	a := &Accounting{Addr: "127.0.0.1:0", Secret: []byte("acct-secret"), Clients: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")},
-		GroupAttribute: "Filter-Id", Map: m,
-		Groups: func(_ context.Context, user string) ([]string, error) {
-			lookups++
-			return []string{"cn=" + user + "-team"}, nil
-		}}
-	if err := a.Listen(); err != nil {
-		t.Fatal(err)
+	lookup := func(_ context.Context, user string) ([]string, error) {
+		lookups++
+		return []string{"cn=" + user + "-team"}, nil
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go a.Serve(ctx)
-	send := func(secret string, status rfc2866.AcctStatusType, user, ip string, filter ...string) error {
-		p := radius.New(radius.CodeAccountingRequest, []byte(secret))
-		rfc2866.AcctStatusType_Set(p, status)
-		rfc2865.UserName_SetString(p, user)
-		rfc2865.NASIdentifier_SetString(p, "sw1")
-		if ip != "" {
-			rfc2865.FramedIPAddress_Set(p, net.ParseIP(ip))
-		}
-		for _, f := range filter {
-			rfc2865.FilterID_AddString(p, f)
-		}
-		cctx, c := context.WithTimeout(ctx, 500*time.Millisecond)
-		defer c()
-		_, err := radius.Exchange(cctx, p, a.LocalAddr().String())
-		return err
-	}
-	if err := send("acct-secret", rfc2866.AcctStatusType_Value_Start, `CORP\alice`, "10.0.0.5", "staff"); err != nil {
-		t.Fatal(err)
-	}
+	a := &Accounting{Map: m}
+	ctx := context.Background()
+	a.Apply(ctx, Report{Status: "Start", User: `CORP\alice`, Addrs: []string{"10.0.0.5"}, NAS: "sw1", Groups: []string{"staff"}}, 0, lookup)
 	e, ok := m.Lookup(netip.MustParseAddr("10.0.0.5"))
-	if !ok || e.User != `CORP\alice` || !slices.Equal(e.Groups, []string{"staff"}) || e.NAS != "sw1" {
+	if !ok || e.User != `CORP\alice` || !slices.Equal(e.Groups, []string{"staff"}) || e.NAS != "sw1" || e.Source != SourceRADIUS {
 		t.Fatalf("after start: %+v", e)
 	}
 	// Without groups in the report, the directory is asked, once a while.
-	send("acct-secret", rfc2866.AcctStatusType_Value_Start, "bob", "10.0.0.6")
-	send("acct-secret", rfc2866.AcctStatusType_Value_InterimUpdate, "bob", "10.0.0.6")
-	if e, _ := m.Lookup(netip.MustParseAddr("10.0.0.6")); !slices.Equal(e.Groups, []string{"cn=bob-team"}) || lookups != 1 {
+	a.Apply(ctx, Report{Status: "Start", User: "bob", Addrs: []string{"10.0.0.6"}, NAS: "sw1"}, 0, lookup)
+	a.Apply(ctx, Report{Status: "Interim-Update", User: "bob", Addrs: []string{"10.0.0.6"}, NAS: "sw1", Interval: time.Minute}, 0, lookup)
+	e, _ = m.Lookup(netip.MustParseAddr("10.0.0.6"))
+	if !slices.Equal(e.Groups, []string{"cn=bob-team"}) || lookups != 1 {
 		t.Errorf("bob: %+v after %d lookups", e, lookups)
 	}
-	// A report signed with another secret gets no answer and no entry.
-	if err := send("wrong-secret", rfc2866.AcctStatusType_Value_Start, "mallory", "10.0.0.7"); err == nil {
-		t.Error("a forged report was answered")
+	// Three interim intervals without a report end the session.
+	if d := e.Expires.Sub(e.Updated); d != 3*time.Minute {
+		t.Errorf("bob expires after %s, want 3m", d)
 	}
-	if _, ok := m.Lookup(netip.MustParseAddr("10.0.0.7")); ok {
-		t.Error("a forged report was taken")
+	// A session network access decided carries its source.
+	a.Apply(ctx, Report{Status: "Start", User: "j.schmidt", Addrs: []string{"10.0.20.7"}, NAS: "sw-core-01", Source: Source8021X}, 0, nil)
+	if e, _ := m.Lookup(netip.MustParseAddr("10.0.20.7")); e.Source != Source8021X {
+		t.Errorf("802.1X: %+v", e)
 	}
-	send("acct-secret", rfc2866.AcctStatusType_Value_Stop, "alice@corp", "10.0.0.5")
+	a.Apply(ctx, Report{Status: "Stop", User: "alice@corp", Addrs: []string{"10.0.0.5"}}, 0, nil)
 	if _, ok := m.Lookup(netip.MustParseAddr("10.0.0.5")); ok {
 		t.Error("the stop did not end alice's session")
 	}
-	// A client outside the networks is not answered.
-	b := &Accounting{Addr: "127.0.0.1:0", Secret: []byte("acct-secret"), Clients: []netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}, Map: m}
-	b.Listen()
-	go b.Serve(ctx)
-	p := radius.New(radius.CodeAccountingRequest, []byte("acct-secret"))
-	rfc2866.AcctStatusType_Set(p, rfc2866.AcctStatusType_Value_Start)
-	cctx, c := context.WithTimeout(ctx, 300*time.Millisecond)
-	defer c()
-	if _, err := radius.Exchange(cctx, p, b.LocalAddr().String()); err == nil {
-		t.Error("a client outside the networks was answered")
+	// The reporter restarted: its sessions are gone.
+	a.Apply(ctx, Report{Status: "Accounting-On", NAS: "sw1"}, 0, nil)
+	if _, ok := m.Lookup(netip.MustParseAddr("10.0.0.6")); ok {
+		t.Error("an Accounting-On left the reporter's sessions")
 	}
 }
 

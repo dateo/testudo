@@ -1,0 +1,3 @@
+DEFAULT
+	EAP-Message =* ANY,
+	Message-Authenticator =* ANY

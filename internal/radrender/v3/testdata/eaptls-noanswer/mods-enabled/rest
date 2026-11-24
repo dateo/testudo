@@ -1,0 +1,56 @@
+# Testudo decides: every call goes to its decision API over a UNIX socket.
+rest testudo {
+	connect_uri = "http://testudo"
+	connect_uri_socket = "/var/lib/testudo-radius/decide.sock"
+	connect_timeout = 0.1
+	authenticate {
+		uri = "${..connect_uri}/v1/authenticate"
+		method = 'post'
+		body = 'json'
+		timeout = 1.0
+	}
+	post-auth {
+		uri = "${..connect_uri}/v1/post-auth"
+		method = 'post'
+		body = 'json'
+		timeout = 1.0
+	}
+	accounting {
+		uri = "${..connect_uri}/v1/accounting"
+		method = 'post'
+		body = 'json'
+		timeout = 1.0
+	}
+	pool {
+		start = 0
+		min = 0
+		max = ${thread[pool].max_servers}
+		spare = 4
+		uses = 0
+		retry_delay = 1
+		lifetime = 0
+		idle_timeout = 60
+	}
+}
+
+rest testudo_cert {
+	connect_uri = "http://testudo"
+	connect_uri_socket = "/var/lib/testudo-radius/decide.sock"
+	connect_timeout = 0.1
+	authorize {
+		uri = "${..connect_uri}/v1/cert"
+		method = 'post'
+		body = 'json'
+		timeout = 1.0
+	}
+	pool {
+		start = 0
+		min = 0
+		max = ${thread[pool].max_servers}
+		spare = 4
+		uses = 0
+		retry_delay = 1
+		lifetime = 0
+		idle_timeout = 60
+	}
+}

@@ -51,7 +51,7 @@ SystemCallErrorNumber=EPERM
 # DHCPv6 server identifier), and nothing else. The interfaces' DHCP
 # clients run as units of their own (testudo-dhcp@.service).
 ProtectSystem=strict
-ReadWritePaths=-/etc/frr -/run/frr -/var/lib/kea
+ReadWritePaths=-/etc/frr -/run/frr -/var/lib/kea -/var/lib/testudo-radius
 ProtectHome=yes
 PrivateTmp=yes
 ProtectControlGroups=yes

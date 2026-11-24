@@ -1,0 +1,10 @@
+linelog testudo_log {
+	filename = ${logdir}/testudo.jsonl
+	permissions = 0640
+	escape_filenames = no
+	format = ""
+	reference = "messages.%{%{reply:Packet-Type}:-default}"
+	messages {
+		default = "{\"time\":\"%S\",\"event\":\"%{urlquote:%{reply:Packet-Type}}\",\"client\":\"%{urlquote:%{client:shortname}}\",\"user\":\"%{urlquote:%{User-Name}}\",\"mac\":\"%{urlquote:%{Calling-Station-Id}}\",\"port\":\"%{urlquote:%{NAS-Port-Id}}\",\"decision\":\"%{urlquote:%{control:Testudo-Decision}}\",\"fallback\":\"%{urlquote:%{control:Testudo-Fallback}}\",\"reason\":\"%{urlquote:%{control:Testudo-Reason}}\",\"module\":\"%{urlquote:%{Module-Failure-Message}}\"}"
+	}
+}

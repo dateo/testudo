@@ -792,6 +792,20 @@ func OpenAPI() ([]byte, error) {
 	}
 	paths["/api/v1/wlc"] = map[string]any{"get": op("wireless_controllers", "The wireless controllers' newest reads: each access point with its radios (channel, width, power, utilisation, clients), the wireless networks it sends with their VLAN, and its uplink; read only",
 		ok("Controllers", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
+	// Network access (docs/design/nac/adr-nac.md).
+	nacObj := map[string]any{"type": "object"}
+	macParam := map[string]any{"name": "mac", "in": "path", "required": true, "schema": map[string]any{"type": "string"}, "description": "The endpoint's MAC in any common form"}
+	paths["/api/v1/nac/sessions"] = map[string]any{"get": op("nac_sessions", "The network access sessions in force on this node, each with its request and its decision: role, VLAN, mode, scope, the policy that matched and every policy evaluated with its conditions (Why this role)",
+		ok("Sessions", map[string]any{"type": "array", "items": nacObj}))}
+	paths["/api/v1/nac/engine"] = map[string]any{"get": op("nac_engine", "FreeRADIUS on this node: whether it is the build shipped with Testudo (and why not), its version, whether it runs, the HA role it follows, the fail mode, and the findings of the network access plan",
+		ok("Engine", nacObj))}
+	for _, a := range []struct{ path, id, what string }{
+		{"reauthenticate", "nac_reauthenticate", "Asks the switch or access point to authenticate the endpoint's session again (a change of authorization, sent from the active node), audited; the answer is the switch's (acknowledged or refused)"},
+		{"disconnect", "nac_disconnect", "Asks the switch or access point to end the endpoint's session, audited; the answer is the switch's"},
+	} {
+		paths["/api/v1/nac/sessions/{mac}/"+a.path] = map[string]any{"parameters": []any{macParam},
+			"post": op(a.id, a.what, map[string]any{"200": resp("Result", nacObj), "404": rr("NotFound"), "409": rr("Conflict")})}
+	}
 	paths["/api/v1/infra-findings"] = map[string]any{"get": op("infra_findings", "Where the network devices and this firewall disagree, and what on a device needs a look: each finding with its severity, both sides, the consequence and its actions (a fix of Testudo's side, a command to copy for the device, Mark as intended); worst first; ?device= narrows them",
 		ok("Findings", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}),
 		map[string]any{"parameters": []any{map[string]any{"name": "device", "in": "query", "required": false, "schema": map[string]any{"type": "string"}}}})}

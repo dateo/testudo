@@ -1,0 +1,30 @@
+# Each client certificate is checked by Testudo during the handshake:
+# revoked serials, bindings and authorities it no longer trusts.
+server check-eap-tls {
+authorize {
+	testudo_client
+	testudo_cert {
+		reject = 1
+		fail = 2
+		notfound = 2
+		noop = 2
+		invalid = 2
+		userlock = 1
+		ok = 3
+		updated = 3
+	}
+	if (reject || userlock) {
+		update config {
+			&Auth-Type := Reject
+		}
+	}
+	elsif (ok || updated) {
+		update config {
+			&Auth-Type := Accept
+		}
+	}
+	else {
+		testudo_cert_no_decision
+	}
+}
+}

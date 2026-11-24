@@ -17707,6 +17707,1927 @@
       ]
     },
     {
+      "kind": "radius_client",
+      "plural": "radius-clients",
+      "title": "RADIUS client",
+      "menu": "nac/clients",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "device",
+          "label": "Network device",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "network_device",
+          "role": "authenticates",
+          "order": 10,
+          "help": "The switch or access point it is; its ports and VLANs come from there"
+        },
+        {
+          "name": "addresses",
+          "label": "Source addresses",
+          "type": "string",
+          "widget": "list",
+          "order": 20,
+          "fact": 1,
+          "help": "Where its requests come from: an address or a network",
+          "required": true,
+          "list": true,
+          "list_type": "address",
+          "item": "cidr_or_ip",
+          "max": 64,
+          "rules": [
+            "cidr_or_ip"
+          ]
+        },
+        {
+          "name": "secret",
+          "label": "Shared secret",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 30,
+          "required": true
+        },
+        {
+          "name": "vendor",
+          "label": "Vendor",
+          "type": "string",
+          "widget": "select",
+          "order": 40,
+          "fact": 2,
+          "help": "Which attributes it understands; generic sends RFC attributes only",
+          "required": true,
+          "enum": [
+            "generic",
+            "exos",
+            "voss",
+            "routeros",
+            "cisco",
+            "aruba-cx",
+            "unifi",
+            "hostapd"
+          ]
+        },
+        {
+          "name": "accounting_only",
+          "label": "Accounting only",
+          "type": "boolean",
+          "order": 45,
+          "help": "It reports who is behind an address and asks for no decisions (VPN concentrators and the like)"
+        },
+        {
+          "name": "group_attribute",
+          "label": "Group attribute",
+          "type": "string",
+          "widget": "select",
+          "group": "Accounting",
+          "order": 50,
+          "help": "Where its reports carry the user's groups",
+          "enum": [
+            "Class",
+            "Filter-Id"
+          ]
+        },
+        {
+          "name": "directory",
+          "label": "Group lookup",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "ldap_directory",
+          "role": "looks_up",
+          "group": "Accounting",
+          "order": 55,
+          "help": "A directory that finds the groups of users whose report carries none"
+        },
+        {
+          "name": "session_timeout",
+          "label": "Session timeout",
+          "type": "string",
+          "group": "Accounting",
+          "order": 60,
+          "help": "How long a session lives without an update; empty is 12h",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "accounting_port",
+          "label": "Accounting port",
+          "type": "integer",
+          "group": "Accounting",
+          "order": 65,
+          "help": "Empty is 1813; another port is an extra listener"
+        },
+        {
+          "name": "coa",
+          "label": "Change of authorization",
+          "type": "boolean",
+          "group": "Changes",
+          "order": 70,
+          "help": "Testudo re-authenticates and disconnects sessions on it when policy or quarantine changes"
+        },
+        {
+          "name": "coa_port",
+          "label": "CoA port",
+          "type": "integer",
+          "group": "Changes",
+          "order": 75,
+          "help": "Empty is 3799"
+        },
+        {
+          "name": "radsec",
+          "label": "RADIUS over TLS",
+          "type": "boolean",
+          "group": "Changes",
+          "order": 80,
+          "help": "It connects on 2083/TCP with a client certificate"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "nac_scope",
+      "plural": "nac-scopes",
+      "title": "Network access scope",
+      "menu": "nac/scopes",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "applies",
+          "label": "Applies to",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "fact": 1,
+          "help": "The most specific scope wins: ports then switch then Wi-Fi network then zone then site",
+          "required": true,
+          "enum": [
+            "site",
+            "zone",
+            "ssid",
+            "switch",
+            "ports"
+          ]
+        },
+        {
+          "name": "mode",
+          "label": "Mode",
+          "type": "string",
+          "widget": "select",
+          "order": 20,
+          "fact": 2,
+          "help": "Off: no checks. Monitor: allow and record what would happen. Enforce: policies and registration and quarantine",
+          "required": true,
+          "enum": [
+            "off",
+            "monitor",
+            "enforce"
+          ]
+        },
+        {
+          "name": "zone",
+          "label": "Zone",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "zone",
+          "role": "applies_to",
+          "order": 30
+        },
+        {
+          "name": "ssid",
+          "label": "Wi-Fi network",
+          "type": "string",
+          "order": 35
+        },
+        {
+          "name": "client",
+          "label": "Switch or access point",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "radius_client",
+          "role": "applies_to",
+          "order": 40
+        },
+        {
+          "name": "ports",
+          "label": "Ports",
+          "type": "string",
+          "order": 45,
+          "help": "Port names or ranges such as Gi1/0/1-24 or 1:1-1:48"
+        },
+        {
+          "name": "site",
+          "label": "Site",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "site",
+          "role": "applies_to",
+          "order": 50
+        },
+        {
+          "name": "default_role",
+          "label": "Default role",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "nac_role",
+          "role": "assigns",
+          "order": 60,
+          "help": "What Monitor hands out and what the fallback gives a valid certificate; empty keeps the port's own VLAN"
+        },
+        {
+          "name": "monitor_until",
+          "label": "Monitor until",
+          "type": "datetime",
+          "widget": "datetime",
+          "order": 70,
+          "help": "The planned end of a Monitor rollout; a reminder; nothing switches by itself"
+        },
+        {
+          "name": "note",
+          "label": "Note",
+          "type": "string",
+          "order": 80
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "nac_settings",
+      "plural": "nac-settings",
+      "title": "Network access settings",
+      "menu": "nac/settings",
+      "scopes": [
+        "global",
+        "site"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5,
+          "help": "FreeRADIUS answers access requests here"
+        },
+        {
+          "name": "eap_tls",
+          "label": "EAP-TLS",
+          "type": "boolean",
+          "group": "Methods",
+          "order": 10,
+          "help": "Certificates from a trusted authority; recommended"
+        },
+        {
+          "name": "mab",
+          "label": "MAC authentication (MAB)",
+          "type": "boolean",
+          "group": "Methods",
+          "order": 20,
+          "help": "For printers and phones and IoT that cannot do 802.1X"
+        },
+        {
+          "name": "peap",
+          "label": "PEAP-MSCHAPv2 (opt-in)",
+          "type": "boolean",
+          "group": "Methods",
+          "order": 30,
+          "help": "Password logins against Active Directory through ntlm_auth. MSCHAPv2 can be cracked offline if a client trusts the wrong server"
+        },
+        {
+          "name": "ttls",
+          "label": "EAP-TTLS with inner PAP",
+          "type": "boolean",
+          "group": "Methods",
+          "order": 40,
+          "help": "Passwords checked against the directory inside a TLS tunnel"
+        },
+        {
+          "name": "server_certificate",
+          "label": "Server certificate",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "certificate",
+          "role": "signs_with",
+          "group": "Certificates",
+          "order": 50
+        },
+        {
+          "name": "trusted_cas",
+          "label": "Trusted for client certificates",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "certificate_authority",
+          "role": "trusts",
+          "group": "Certificates",
+          "order": 60,
+          "list": true
+        },
+        {
+          "name": "tls_min_version",
+          "label": "Lowest TLS version",
+          "type": "string",
+          "widget": "select",
+          "group": "Certificates",
+          "order": 70,
+          "help": "Empty is 1.2",
+          "enum": [
+            "1.2",
+            "1.3"
+          ]
+        },
+        {
+          "name": "reauthenticate",
+          "label": "Re-authenticate every",
+          "type": "string",
+          "order": 80,
+          "help": "Sent as the session timeout when a role sets none; empty is 8h",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "fail_mode",
+          "label": "If Testudo cannot decide",
+          "type": "string",
+          "widget": "select",
+          "order": 90,
+          "help": "defaults: FreeRADIUS answers from its fallback table. reject: refuse. no_answer: switches use their own default such as a critical VLAN. Empty is defaults",
+          "enum": [
+            "defaults",
+            "reject",
+            "no_answer"
+          ]
+        },
+        {
+          "name": "default_mode",
+          "label": "Where no scope applies",
+          "type": "string",
+          "widget": "select",
+          "order": 95,
+          "help": "Empty is off",
+          "enum": [
+            "off",
+            "monitor",
+            "enforce"
+          ]
+        },
+        {
+          "name": "stale_groups",
+          "label": "Directory answers kept",
+          "type": "string",
+          "order": 100,
+          "help": "How long a user's last known groups are used while the directory cannot be asked; empty is 24h",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "nac_role",
+      "plural": "nac-roles",
+      "title": "Access role",
+      "menu": "nac/roles",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "zone",
+          "label": "Zone",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "zone",
+          "role": "assigns_zone",
+          "order": 10,
+          "fact": 1,
+          "help": "Sessions arrive in this zone; Testudo resolves its VLAN per site and switch",
+          "required": true
+        },
+        {
+          "name": "vlans",
+          "label": "VLAN choices",
+          "type": "object",
+          "widget": "table",
+          "order": 20,
+          "help": "Only where the zone has several VLANs on a switch",
+          "list": true,
+          "fields": [
+            {
+              "name": "site",
+              "label": "Site",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "site",
+              "role": "belongs_to",
+              "order": 10
+            },
+            {
+              "name": "client",
+              "label": "Switch or access point",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "radius_client",
+              "role": "applies_to",
+              "order": 20,
+              "help": "Empty: every one at the site"
+            },
+            {
+              "name": "vid",
+              "label": "VLAN ID",
+              "type": "integer",
+              "order": 30,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "session_timeout",
+          "label": "Session timeout",
+          "type": "string",
+          "order": 30,
+          "help": "Re-authentication after this; empty: the site's setting",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "idle_timeout",
+          "label": "Idle timeout",
+          "type": "string",
+          "order": 40,
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "filter",
+          "label": "Switch filter",
+          "type": "string",
+          "order": 50,
+          "help": "An ACL or role name the switch knows (Filter-Id and the vendor's own attribute)"
+        },
+        {
+          "name": "identity",
+          "label": "Use for user rules",
+          "type": "boolean",
+          "order": 60,
+          "help": "The session's user is known at its address to firewall rules for users and groups"
+        },
+        {
+          "name": "builtin",
+          "label": "Built in",
+          "type": "string",
+          "widget": "readonly",
+          "order": 70,
+          "enum": [
+            "registration",
+            "quarantine"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "nac_policy",
+      "plural": "nac-policies",
+      "title": "Network access policy",
+      "menu": "nac/policies",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "sequence",
+          "label": "Order",
+          "type": "integer",
+          "order": 10,
+          "fact": 1
+        },
+        {
+          "name": "when",
+          "label": "When",
+          "type": "object",
+          "widget": "group",
+          "order": 20,
+          "fields": [
+            {
+              "name": "methods",
+              "label": "Method",
+              "type": "string",
+              "widget": "list",
+              "order": 10,
+              "list": true,
+              "list_type": "text",
+              "max": 4,
+              "enum": [
+                "eap-tls",
+                "mab",
+                "peap",
+                "ttls"
+              ]
+            },
+            {
+              "name": "users",
+              "label": "Users",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "user",
+              "role": "matches_device",
+              "order": 20,
+              "list": true
+            },
+            {
+              "name": "groups",
+              "label": "Groups",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "group",
+              "role": "matches_device",
+              "order": 30,
+              "list": true
+            },
+            {
+              "name": "issuers",
+              "label": "Certificate issued by",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "certificate_authority",
+              "role": "matches_device",
+              "order": 40,
+              "list": true
+            },
+            {
+              "name": "cert_name",
+              "label": "Certificate name",
+              "type": "string",
+              "order": 45,
+              "help": "Subject CN or a SAN (UPN or DNS name); * matches any run of characters"
+            },
+            {
+              "name": "cert_template",
+              "label": "Certificate template",
+              "type": "string",
+              "order": 50,
+              "help": "The Microsoft template OID or name"
+            },
+            {
+              "name": "hosts",
+              "label": "Hosts or host groups",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "host|host_group",
+              "role": "matches_device",
+              "order": 60,
+              "list": true
+            },
+            {
+              "name": "device_kinds",
+              "label": "Device kind",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "device_class",
+              "role": "matches_device",
+              "order": 70,
+              "list": true
+            },
+            {
+              "name": "ouis",
+              "label": "Vendor prefix (OUI)",
+              "type": "string",
+              "widget": "list",
+              "order": 80,
+              "help": "Such as 00:1b:4f",
+              "list": true,
+              "list_type": "text",
+              "item_max": 8,
+              "max": 64
+            },
+            {
+              "name": "endpoint_state",
+              "label": "Endpoint is",
+              "type": "string",
+              "widget": "select",
+              "order": 90,
+              "enum": [
+                "quarantined",
+                "registered",
+                "unknown"
+              ]
+            },
+            {
+              "name": "clients",
+              "label": "Switch or access point",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "radius_client",
+              "role": "matches_device",
+              "order": 100,
+              "list": true
+            },
+            {
+              "name": "ports",
+              "label": "Ports",
+              "type": "string",
+              "order": 110
+            },
+            {
+              "name": "ssids",
+              "label": "Wi-Fi networks",
+              "type": "string",
+              "widget": "list",
+              "order": 120,
+              "list": true,
+              "list_type": "text",
+              "item_max": 32,
+              "max": 16
+            },
+            {
+              "name": "sites",
+              "label": "Sites",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "site",
+              "role": "matches_device",
+              "order": 130,
+              "list": true
+            },
+            {
+              "name": "schedule",
+              "label": "Schedule",
+              "type": "string",
+              "order": 140,
+              "help": "Such as Mon-Fri 07:00-19:00"
+            }
+          ]
+        },
+        {
+          "name": "result",
+          "label": "Then",
+          "type": "string",
+          "widget": "select",
+          "order": 30,
+          "fact": 2,
+          "required": true,
+          "enum": [
+            "role",
+            "reject",
+            "registration",
+            "quarantine"
+          ]
+        },
+        {
+          "name": "role",
+          "label": "Role",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "nac_role",
+          "role": "assigns",
+          "order": 40
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "nac_endpoint",
+      "plural": "nac-endpoints",
+      "title": "Endpoint",
+      "menu": "nac/endpoints",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "mac",
+          "label": "Hardware address",
+          "type": "string",
+          "order": 10,
+          "fact": 1,
+          "required": true,
+          "rules": [
+            "mac"
+          ]
+        },
+        {
+          "name": "owner",
+          "label": "Owner",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "user",
+          "role": "belongs_to",
+          "order": 20
+        },
+        {
+          "name": "host",
+          "label": "Host",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "host",
+          "role": "uses",
+          "order": 30
+        },
+        {
+          "name": "device_kind",
+          "label": "Device kind",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "device_class",
+          "role": "uses",
+          "order": 40
+        },
+        {
+          "name": "registered_by",
+          "label": "Registered by",
+          "type": "string",
+          "group": "Registration",
+          "order": 50
+        },
+        {
+          "name": "registered_at",
+          "label": "Registered",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Registration",
+          "order": 55
+        },
+        {
+          "name": "registered_until",
+          "label": "Registered until",
+          "type": "datetime",
+          "widget": "datetime",
+          "group": "Registration",
+          "order": 60,
+          "help": "Empty: until removed"
+        },
+        {
+          "name": "quarantined",
+          "label": "In quarantine",
+          "type": "boolean",
+          "group": "Quarantine",
+          "order": 70
+        },
+        {
+          "name": "quarantined_by",
+          "label": "Quarantined by",
+          "type": "string",
+          "group": "Quarantine",
+          "order": 75,
+          "help": "A person or what raised it such as an IPS alert"
+        },
+        {
+          "name": "quarantined_at",
+          "label": "Since",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Quarantine",
+          "order": 80
+        },
+        {
+          "name": "quarantine_reason",
+          "label": "Reason",
+          "type": "string",
+          "group": "Quarantine",
+          "order": 85
+        },
+        {
+          "name": "cert_issuer",
+          "label": "Issued by",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "certificate_authority",
+          "role": "trusts",
+          "group": "Certificate",
+          "order": 90
+        },
+        {
+          "name": "cert_serial",
+          "label": "Certificate serial",
+          "type": "string",
+          "group": "Certificate",
+          "order": 95,
+          "help": "Hexadecimal"
+        },
+        {
+          "name": "note",
+          "label": "Note",
+          "type": "string",
+          "order": 100
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "certificate_authority",
+      "plural": "certificate-authorities",
+      "title": "Certificate authority",
+      "menu": "system/authorities",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "source",
+          "label": "Source",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "fact": 1,
+          "help": "testudo: one of this appliance's authorities. external: an existing PKI such as AD CS",
+          "required": true,
+          "enum": [
+            "testudo",
+            "external"
+          ]
+        },
+        {
+          "name": "authority",
+          "label": "Authority",
+          "type": "string",
+          "order": 20,
+          "help": "For testudo: nac issues client certificates",
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "chain_pem",
+          "label": "Certificates (PEM)",
+          "type": "string",
+          "widget": "textarea",
+          "order": 30,
+          "help": "The issuing authority and those above it"
+        },
+        {
+          "name": "crl_urls",
+          "label": "CRL addresses",
+          "type": "string",
+          "widget": "list",
+          "group": "Revocation",
+          "order": 40,
+          "help": "Empty: the CRL distribution points in its certificates",
+          "list": true,
+          "list_type": "text",
+          "max": 8
+        },
+        {
+          "name": "ocsp_url",
+          "label": "OCSP responder",
+          "type": "string",
+          "group": "Revocation",
+          "order": 50,
+          "help": "Empty: the address in its certificates; none: OCSP is not asked"
+        },
+        {
+          "name": "ocsp",
+          "label": "Ask OCSP",
+          "type": "boolean",
+          "group": "Revocation",
+          "order": 55
+        },
+        {
+          "name": "crl_every",
+          "label": "Fetch the CRL every",
+          "type": "string",
+          "group": "Revocation",
+          "order": 60,
+          "help": "At most this long; sooner when the CRL says so. Empty is 1h",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "est_url",
+          "label": "EST service",
+          "type": "string",
+          "group": "Enrolment",
+          "order": 70,
+          "help": "Enrolments for this authority are passed on to its EST service"
+        },
+        {
+          "name": "est_credential",
+          "label": "EST account",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "group": "Enrolment",
+          "order": 80
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "host",
       "plural": "hosts",
       "title": "Host",
