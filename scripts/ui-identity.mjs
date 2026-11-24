@@ -106,7 +106,10 @@ await page.waitForSelector('.rule-id-line:not([hidden])');
 await page.waitForFunction(() => /Right now/.test(document.querySelector('.rule-id-line')?.textContent || ''));
 const line = await page.locator('.rule-id-line').innerText();
 check(/1 user on 1 device; 1 member has no device bound and cannot match \(idwalk-weber\)/.test(line), 'the editor says who matches now: ' + line);
-check((await page.locator('.rule-words-text').innerText()).startsWith('Allow traffic of idwalk-finance from idwalk-vpn'), 'the sentence names the group');
+// The sentence is drawn once the names it says are read (12 lists).
+await page.locator('.rule-words-text', { hasText: /^Allow traffic of idwalk-finance/ }).waitFor({ timeout: 30000 }).catch(() => {});
+const sentence = await page.locator('.rule-words-text').innerText();
+check(sentence.startsWith('Allow traffic of idwalk-finance from idwalk-vpn'), 'the sentence names the group: ' + sentence);
 await shot('editor-light');
 await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
 await shot('editor-dark');
