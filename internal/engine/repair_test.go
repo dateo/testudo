@@ -95,3 +95,36 @@ func TestInfraWaitsForCredentials(t *testing.T) {
 		t.Error("counted as run: the schedule would wait a whole interval")
 	}
 }
+
+// TestInfraV2CIsAnOptIn: a v2c profile is used only where the discovery
+// allows SNMPv2c (network devices ADR N2).
+func TestInfraV2CIsAnOptIn(t *testing.T) {
+	e := credEngine(t)
+	defer e.conf.store.Close()
+	ctx := context.Background()
+	cred := &model.Credential{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000d1", Name: "community"}, Type: "password"}
+	prof := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000d2", Name: "old-gear"}, Version: "v2c",
+		Community: model.Ref[model.Credential]{ID: cred.ID}}
+	for _, o := range []model.Entity{cred, prof} {
+		if _, err := e.conf.store.Create(ctx, "test", o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	testnetPut(t, e, cred.ID, "s3cret")
+	refs := []model.Ref[model.SNMPProfile]{{ID: prof.ID}}
+	st := e.conf.store.Current()
+	if _, err := e.snmpProfiles(st, refs, false); err == nil || !strings.Contains(err.Error(), "not allowed") {
+		t.Fatalf("a v2c profile was used without the opt-in: %v", err)
+	}
+	ps, err := e.snmpProfiles(st, refs, true)
+	if err != nil || len(ps) != 1 || ps[0].Community != "s3cret" {
+		t.Fatalf("with the opt-in: %+v %v", ps, err)
+	}
+}
+
+func testnetPut(t *testing.T, e *Engine, credID, value string) {
+	t.Helper()
+	if err := e.conf.secrets.Put(credName(credID), []byte(value)); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -19,20 +19,26 @@ type Profile struct {
 	SecurityLevel string // authPriv (default), authNoPriv
 	AuthProtocol  string // SHA (default), SHA-224, SHA-256, SHA-384, SHA-512
 	AuthPassword  string
-	PrivProtocol  string // AES (default), AES-192, AES-256
-	PrivPassword  string
-	Context       string
-	Community     string
-	Port          int
-	Timeout       time.Duration
-	Retries       int
+	// PrivProtocol: AES (default), AES-192 and AES-256 with the standard
+	// key extension (Blumenthal; net-snmp, most vendors), AES-192-C and
+	// AES-256-C with the one Cisco uses (Reeder).
+	PrivProtocol string
+	PrivPassword string
+	Context      string
+	Community    string
+	Port         int
+	Timeout      time.Duration
+	Retries      int
+	// RequestsPerSecond caps the requests to the device (20 when zero;
+	// network devices ADR N3: gentle on a switch's management CPU).
+	RequestsPerSecond int
 }
 
 var authProtocols = map[string]gosnmp.SnmpV3AuthProtocol{"": gosnmp.SHA, "SHA": gosnmp.SHA,
 	"SHA-224": gosnmp.SHA224, "SHA-256": gosnmp.SHA256, "SHA-384": gosnmp.SHA384, "SHA-512": gosnmp.SHA512}
 
 var privProtocols = map[string]gosnmp.SnmpV3PrivProtocol{"": gosnmp.AES, "AES": gosnmp.AES,
-	"AES-192": gosnmp.AES192C, "AES-256": gosnmp.AES256C}
+	"AES-192": gosnmp.AES192, "AES-256": gosnmp.AES256, "AES-192-C": gosnmp.AES192C, "AES-256-C": gosnmp.AES256C}
 
 // client is a gosnmp session for one device under one profile.
 type client struct{ g *gosnmp.GoSNMP }
@@ -53,6 +59,18 @@ func Dial(address string, p Profile) (Walker, error) {
 	}
 	if p.Retries > 0 {
 		g.Retries = p.Retries
+	}
+	rate := p.RequestsPerSecond
+	if rate <= 0 {
+		rate = 20
+	}
+	gap := time.Second / time.Duration(rate)
+	var last time.Time
+	g.PreSend = func(*gosnmp.GoSNMP) {
+		if wait := gap - time.Since(last); !last.IsZero() && wait > 0 {
+			time.Sleep(wait)
+		}
+		last = time.Now()
 	}
 	switch p.Version {
 	case "v2c":
@@ -105,7 +123,7 @@ func (c *client) Walk(ctx context.Context, root string) ([]Var, error) {
 }
 
 func toVar(pdu gosnmp.SnmpPDU) (Var, bool) {
-	v := Var{OID: strings.TrimPrefix(pdu.Name, ".")}
+	v := Var{OID: strings.TrimPrefix(pdu.Name, "."), Tag: byte(pdu.Type)}
 	switch pdu.Type {
 	case gosnmp.NoSuchObject, gosnmp.NoSuchInstance, gosnmp.EndOfMibView, gosnmp.Null:
 		return v, false

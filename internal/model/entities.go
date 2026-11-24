@@ -670,7 +670,7 @@ func (APIToken) Kind() Kind { return KindAPIToken }
 type WallDisplay struct {
 	Meta      `yaml:",inline"`
 	Site      Ref[Site] `json:"site,omitzero" yaml:"site,omitempty" validate:"-" ui:"label=Site,widget=ref-picker,ref=site,role=shows,order=10,help=Empty shows every site"`
-	Overviews []string  `json:"overviews" yaml:"overviews" validate:"required,min=1,max=24,dive,oneof=home sites firewall traffic threat interfaces vpn devices logs routing dhcp dns nat hosts services lists sessions lb users health certs integrations access guest" ui:"label=Overviews,widget=multi-select,order=20,help=Shown in this order; one stays without rotating"`
+	Overviews []string  `json:"overviews" yaml:"overviews" validate:"required,min=1,max=24,dive,oneof=home sites firewall traffic threat interfaces vpn devices netdev logs routing dhcp dns nat hosts services lists sessions lb users health certs integrations access guest" ui:"label=Overviews,widget=multi-select,order=20,help=Shown in this order; one stays without rotating"`
 	Rotate    int       `json:"rotate_seconds,omitempty" yaml:"rotate_seconds,omitempty" validate:"omitempty,min=15,max=3600" ui:"label=Seconds per overview,order=30,help=Default 60"`
 	Hash      string    `json:"hash" yaml:"hash" validate:"required,min=64,max=64" ui:"label=Secret hash,widget=readonly,order=40" secret:"true"`
 	PairedBy  string    `json:"paired_by,omitempty" yaml:"paired_by,omitempty" validate:"max=255" ui:"label=Paired by,widget=readonly,order=50"`
@@ -901,6 +901,9 @@ type NodeSettings struct {
 	// The sign-in page (docs/design/components/LoginPage).
 	LoginNotice       string `json:"login_notice,omitempty" yaml:"login_notice,omitempty" validate:"max=600" ui:"label=Sign-in notice,widget=textarea,group=Sign-in page,order=500,help=Shown beside the sign-in form; the first line is bold; at most four lines"`
 	LoginHideIdentity bool   `json:"login_hide_identity,omitempty" yaml:"login_hide_identity,omitempty" validate:"-" ui:"label=Hide this node's name and version before sign-in,group=Sign-in page,order=510"`
+	// The active scan's SNMPv2c probe (network devices ADR N2): off unless a
+	// community is named here.
+	ScanSNMPCommunity Ref[Credential] `json:"scan_snmp_community,omitzero" yaml:"scan_snmp_community,omitempty" validate:"-" ui:"label=SNMPv2c community for scans,widget=ref-picker,ref=credential,role=authenticates_with,group=Network scan,order=590,help=Active scans ask every host they find for its name with this community in clear text; empty: no SNMP. Switches are read with SNMPv3 profiles under Network devices"`
 	// The morning summary (docs/design/dashboards/adr-overviews.md): once a
 	// day what the Overview says, by mail, webhook or both. The cluster's
 	// leader sends it.

@@ -78,7 +78,7 @@
     built = true;
     const card = mk('section', 'card');
     const head = mk('div', 'card-head');
-    head.append(mk('h2', '', 'Infrastructure'), mk('span', 'muted', 'what the switches and firewalls report over SNMP'));
+    head.append(mk('h2', '', 'Physical links'), mk('span', 'muted', 'LLDP neighbours and MAC tables'));
     const hosts = mk('label', 'infra-toggle');
     const box = mk('input');
     box.type = 'checkbox';
@@ -87,13 +87,22 @@
     const fit = mk('button', '', 'Fit');
     fit.type = 'button';
     fit.onclick = () => cy?.fit(undefined, 30);
-    const arrange = mk('button', '', 'Arrange');
-    arrange.type = 'button';
-    arrange.title = 'Lay the map out afresh (forgets where nodes were dragged)';
-    arrange.onclick = () => {
-      try { localStorage.removeItem(POS); } catch { /* nothing kept */ }
-      if (cy) layout(cy.nodes(), true);
-    };
+    // Layers (Testudo on top, switches by distance, edge devices below)
+    // or Ring; either lays the map out afresh.
+    const arrange = mk('div', 'range-pick');
+    arrange.setAttribute('role', 'group');
+    arrange.setAttribute('aria-label', 'Layout');
+    for (const [k, label] of [['layers', 'Layers'], ['ring', 'Ring']]) {
+      const b = mk('button', '', label);
+      b.type = 'button';
+      b.title = 'Lay the map out afresh (forgets where nodes were dragged)';
+      b.onclick = () => {
+        try { localStorage.removeItem(POS); } catch { /* nothing kept */ }
+        for (const x of arrange.children) x.setAttribute('aria-pressed', String(x === b));
+        if (cy) shape(k);
+      };
+      arrange.append(b);
+    }
     poll = mk('button', 'primary', 'Poll now');
     poll.type = 'button';
     poll.onclick = () => Feedback.busy(poll, async () => {
@@ -119,7 +128,9 @@
     const ch = mk('div', 'card-head');
     ch.append(mk('h2', '', 'Changes'), mk('span', 'muted', 'between polls, the last 7 days'));
     changes.append(ch);
-    pane.append(card, devs, changes);
+    const top = mk('div', 'infra-top');
+    top.append(card, locator());
+    pane.append(top, devs, changes);
   }
 
   async function refresh() {
@@ -156,8 +167,11 @@
         icon: iconURL(d.class || 'other', fg), set: d.class_set ? 1 : 0 } });
     }
     for (const l of map.links) {
+      // Width = speed, dashed = down, dotted = blocked by spanning tree
+      // (network devices ADR N7).
+      const w = !l.speed_mbps ? 1.5 : l.speed_mbps >= 25000 ? 6 : l.speed_mbps >= 10000 ? 4.5 : l.speed_mbps >= 1000 ? 2.5 : 1.5;
       els.push({ group: 'edges', data: { id: 'l:' + [l.a, l.a_port, l.b, l.b_port].join('|'), source: 'd:' + l.a, target: 'd:' + l.b,
-        label: `${l.a_port || '?'} – ${l.b_port || '?'}`, both: l.both ? 1 : 0 } });
+        label: `${l.a_port || '?'} – ${l.b_port || '?'}`, both: l.both ? 1 : 0, w, down: l.down ? 1 : 0, blocked: l.blocked ? 1 : 0 } });
     }
     if (showHosts) {
       for (const h of map.hosts) {
@@ -168,6 +182,72 @@
       }
     }
     return els;
+  }
+
+  function shape(kind) {
+    const self = map.devices.find(d => d.class === 'firewall' && d.polled);
+    const l = kind === 'ring' ? cy.layout({ name: 'circle', animate: false, padding: 30 })
+      : cy.layout({ name: 'breadthfirst', directed: false, animate: false, padding: 30, spacingFactor: 1.2, roots: self ? '#' + CSS.escape('d:' + self.id) : undefined });
+    l.one('layoutstop', remember);
+    l.run();
+  }
+
+  // "Where is it plugged in?" (ADR N7): a MAC, address, host or device
+  // name, answered with its port and the path to the firewall, which the
+  // map lights up.
+  function locator() {
+    const box = mk('section', 'card infra-locate');
+    const head = mk('div', 'card-head');
+    head.append(mk('h2', '', 'Where is it plugged in?'), mk('span', 'muted', 'from MAC tables and LLDP'));
+    const form = mk('form', 'row');
+    const input = mk('input', 'input');
+    input.type = 'search';
+    input.placeholder = 'A MAC, an address, a host or a device';
+    input.setAttribute('aria-label', 'Where is it plugged in');
+    const go = mk('button', 'btn', 'Find');
+    go.type = 'submit';
+    form.append(input, go);
+    const out = mk('div', 'infra-locate-out');
+    out.setAttribute('aria-live', 'polite');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = input.value.trim();
+      if (!v) return;
+      const p = new URLSearchParams(location.hash.split('?')[1] || '');
+      p.set('q', v);
+      history.replaceState(history.state, '', '#/live/infrastructure?' + p);
+      await locate(v, out);
+    });
+    box.append(head, form, out);
+    const q0 = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
+    if (q0) { input.value = q0; locate(q0, out); }
+    return box;
+  }
+
+  async function locate(v, out) {
+    cy?.elements().removeClass('path');
+    const r = await get('/api/v1/infra-locate?q=' + encodeURIComponent(v));
+    if (!r.ok) return out.replaceChildren(mk('p', 'muted', r.status === 404 ? 'No switch has learned it: it is not plugged in where a polled switch sees it, or not active.' : 'The location could not be read.'));
+    const loc = r.data;
+    const parts = [window.NetDev.pathHops(loc)];
+    if (loc.others?.length) parts.push(mk('p', 'fp-note', 'Not certain: it could also be ' + loc.others.join(', ') + '.'));
+    if (loc.host === undefined && loc.mac) {
+      const save = mk('button', 'btn btn-sm', 'Save as host');
+      save.type = 'button';
+      save.onclick = () => window.convertToHosts?.([{ ip: loc.ip, mac: loc.mac }]);
+      parts.push(save);
+    }
+    const open = mk('a', 'btn btn-sm', 'Open the port');
+    open.href = `#/live/netdev-port?id=${encodeURIComponent(loc.device)}&port=${loc.if_index}`;
+    parts.push(open);
+    out.replaceChildren(...parts);
+    if (cy) {
+      const ids = [loc.device, ...(loc.path || []).map(h => h.device)];
+      for (const id of ids) cy.getElementById('d:' + id).addClass('path');
+      const self = map.devices.find(d => d.class === 'firewall' && d.polled);
+      if (self) ids.push(self.id);
+      for (let i = 0; i + 1 < ids.length; i++) cy.edges().filter(e => [e.source().id(), e.target().id()].sort().join() === ['d:' + ids[i], 'd:' + ids[i + 1]].sort().join()).addClass('path');
+    }
   }
 
   // Lays out nodes; with all, every node afresh, else only the given ones
@@ -186,7 +266,7 @@
   async function draw() {
     if (!map || graph.hidden) return;
     const els = elements();
-    const next = JSON.stringify(els.map(e => [e.data.id, e.data.label, e.data.cls, e.data.polled, e.data.set]));
+    const next = JSON.stringify(els.map(e => [e.data.id, e.data.label, e.data.cls, e.data.polled, e.data.set, e.data.down, e.data.blocked, e.data.w]));
     if (cy && next === sig) return; // nothing changed: the map stays as it is
     sig = next;
     try { await load(); } catch { graph.replaceChildren(Empty.failed('The map library could not be loaded.')); return; }
@@ -204,7 +284,11 @@
           { selector: 'node:selected', style: { 'border-width': 3, 'border-color': fg } },
           { selector: 'edge', style: { label: 'data(label)', 'font-size': 9, color: dim, width: 1.8, 'line-color': dim, 'curve-style': 'bezier',
             'text-background-color': bg, 'text-background-opacity': 0.85, 'text-background-padding': 2, 'text-rotation': 'autorotate' } },
-          { selector: 'edge[both = 0]', style: { 'line-style': 'dashed' } },
+          { selector: 'edge[w]', style: { width: 'data(w)' } },
+          { selector: 'edge[down = 1]', style: { 'line-style': 'dashed', 'line-color': color('--danger', '#c33') } },
+          { selector: 'edge[blocked = 1]', style: { 'line-style': 'dotted' } },
+          { selector: 'edge.path', style: { 'line-color': color('--brand', '#36c'), width: 4 } },
+          { selector: 'node.path', style: { 'border-color': color('--brand', '#36c'), 'border-width': 3 } },
           { selector: 'edge[hostlink = 1]', style: { width: 1, 'font-size': 8 } },
         ] });
       cy.on('tap', 'node', ev => {
@@ -251,7 +335,7 @@
       img.alt = '';
       item.append(img, ' ' + className(c));
       return item;
-    }), mk('span', 'dim', '· dashed: only named by neighbours · thick border: classified by hand'));
+    }), mk('span', 'dim', '· width: speed · dashed red: down · dotted: blocked by spanning tree · dashed border: only named by neighbours'));
   }
 
   function devices() {
@@ -347,8 +431,9 @@
     const r = await get('/api/v1/infra-devices/' + encodeURIComponent(id));
     const node = map?.devices.find(d => d.id === id);
     const title = node?.name || id;
-    const sh = Sheet.open({ label: title });
+    const sh = Sheet.open({ label: title, pageHref: r.ok ? '#/live/netdev-device?id=' + encodeURIComponent(id) : undefined });
     sh.head.append(el('h2', { text: title }));
+    if (r.ok) sh.head.append(el('a', { class: 'btn btn-sm', href: '#/live/netdev-device?id=' + encodeURIComponent(id), text: 'Open the device' }));
     if (!r.ok) {
       if (r.status === 404) {
         sh.body.append(Empty.node('infra.unpolled'));

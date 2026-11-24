@@ -37,6 +37,7 @@
     // Cluster
     'cluster.alone': ['off', 'This node runs alone', 'To make it part of a cluster, start it with --cluster-raft and --cluster-api, on addresses of the site mesh, never on a WAN interface.'],
     // Anomalies
+    'netdev.none': ['first', 'No network device yet', 'A discovery finds switches, access points and routers over SNMP and LLDP: add one under Network devices, Discovery.'],
     'anomalies.none': ['running', 'No open anomalies', 'Every watched figure is compared with its usual range for the weekday and hour; what leaves it for long enough shows here.'],
     'anomalies.state': ['running', 'No {state} anomalies', 'Anomalies move here when someone marks them so.'],
     // Changes

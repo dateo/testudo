@@ -245,6 +245,8 @@ func applyRules(s map[string]any, rules []rule, t reflect.Type) (required bool, 
 			s["pattern"] = "^" + r.param
 		case "uuid4":
 			s["format"] = "uuid"
+		case "hexadecimal":
+			s["pattern"] = "^[0-9a-fA-F]+$"
 		case "cidr":
 			s["format"] = "cidr"
 		case "ip":
@@ -669,7 +671,7 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"200": resp("Test", map[string]any{"type": "object"}), "400": rr("Invalid"), "403": rr("Forbidden")},
 		map[string]any{"requestBody": jsonBody(map[string]any{"type": "object", "properties": map[string]any{"name": map[string]any{"type": "string"}}})})}
 	logParams := []any{
-		map[string]any{"name": "category", "in": "query", "schema": map[string]any{"type": "string", "enum": []any{"traffic", "threat", "alert", "system", "audit"}}},
+		map[string]any{"name": "category", "in": "query", "schema": map[string]any{"type": "string", "enum": []any{"traffic", "threat", "alert", "system", "audit", "netdev"}}},
 		map[string]any{"name": "q", "in": "query", "description": "The table's terms: field:value, -field:value, a,b, networks, port ranges, free text", "schema": map[string]any{"type": "string"}},
 		map[string]any{"name": "from", "in": "query", "description": "Unix milliseconds", "schema": map[string]any{"type": "integer"}},
 		map[string]any{"name": "to", "in": "query", "description": "Unix milliseconds", "schema": map[string]any{"type": "integer"}},
@@ -704,8 +706,42 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/infra"] = map[string]any{"get": op("infra_map", "The infrastructure map (ADR 0018): the devices polled over SNMP and their neighbours, the links LLDP and CDP report, and the hosts on their switch ports; running names the poll in progress",
 		ok("Map", map[string]any{"type": "object"}))}
 	paths["/api/v1/infra-devices/{id}"] = map[string]any{"parameters": []any{pr("id")},
-		"get": op("infra_device", "One device's newest record: identity, chassis, ports with state and VLANs, neighbours, MAC and ARP tables",
+		"get": op("infra_device", "One device's newest record: identity, chassis, ports with state, counters, VLANs, spanning tree, PoE and LAG, neighbours, MAC and ARP tables, when each section was read, and how reading it goes (health)",
 			map[string]any{"200": resp("Device", map[string]any{"type": "object"}), "404": rr("NotFound")})}
+	qp := func(name, desc string) map[string]any {
+		return map[string]any{"name": name, "in": "query", "required": false, "schema": map[string]any{"type": "string"}, "description": desc}
+	}
+	for what, doc := range map[string][2]string{
+		"snapshots": {"infra_device_snapshots", "When the device's configuration snapshots were taken (on every change and daily, kept 90 days), oldest first"},
+		"config":    {"infra_device_config", "A configuration snapshot as the device reported it: ?at= (Unix seconds) or the newest"},
+		"diff":      {"infra_device_diff", "What changed between two snapshots: ?from= and ?to= (Unix seconds of snapshots; to empty is the newest), rows of setting, before and after"},
+		"macs":      {"infra_device_macs", "The MACs the device learned: MAC, VLAN, port, first and last seen (30 days)"},
+		"traffic":   {"infra_device_traffic", "Per-port traffic in and out (bit/s): ?port= (ifIndex), ?from= and ?to= (Unix seconds; the last 24 hours)"},
+	} {
+		params := []any{}
+		switch what {
+		case "config":
+			params = append(params, qp("at", "Unix seconds of a snapshot"))
+		case "diff":
+			params = append(params, qp("from", "Unix seconds of a snapshot"), qp("to", "Unix seconds of a snapshot"))
+		case "traffic":
+			params = append(params, qp("port", "ifIndex"), qp("from", "Unix seconds"), qp("to", "Unix seconds"))
+		}
+		paths["/api/v1/infra-devices/{id}/"+what] = map[string]any{"parameters": []any{pr("id")},
+			"get": op(doc[0], doc[1], map[string]any{"200": resp("Data", map[string]any{"type": "object"}), "400": rr("Invalid"), "404": rr("NotFound")},
+				map[string]any{"parameters": params})}
+	}
+	paths["/api/v1/wlc"] = map[string]any{"get": op("wireless_controllers", "The wireless controllers' newest reads: each access point with its radios (channel, width, power, utilisation, clients), the wireless networks it sends with their VLAN, and its uplink; read only",
+		ok("Controllers", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
+	paths["/api/v1/infra-findings"] = map[string]any{"get": op("infra_findings", "Where the network devices and this firewall disagree, and what on a device needs a look: each finding with its severity, both sides, the consequence and its actions (a fix of Testudo's side, a command to copy for the device, Mark as intended); worst first; ?device= narrows them",
+		ok("Findings", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}),
+		map[string]any{"parameters": []any{map[string]any{"name": "device", "in": "query", "required": false, "schema": map[string]any{"type": "string"}}}})}
+	paths["/api/v1/infra-locate"] = map[string]any{"get": op("infra_locate", "Where is it plugged in: a MAC, an address, a host or a device name resolved to its edge port (not an uplink, a blocked or aggregated link), the path to this firewall and the interface and zone its VLAN arrives in",
+		map[string]any{"200": resp("Location", map[string]any{"type": "object"}), "400": rr("Invalid"), "404": rr("NotFound")},
+		map[string]any{"parameters": []any{map[string]any{"name": "q", "in": "query", "required": true, "schema": map[string]any{"type": "string"}, "description": "A MAC, an address, a host or a device name"}}})}
+	paths["/api/v1/infra-devices/{id}/read"] = map[string]any{"parameters": []any{pr("id")},
+		"post": op("infra_device_read", "Read every section of a device this node reads now (state, addresses, configuration, inventory)",
+			map[string]any{"202": resp("Reading", map[string]any{"type": "object"}), "403": rr("Forbidden"), "404": rr("NotFound")})}
 	paths["/api/v1/infra-changes"] = map[string]any{"get": op("infra_changes", "What changed between polls (ports, VLANs, neighbours, MACs), newest first; ?days= (7, at most 30) and ?device=",
 		ok("Changes", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
 	paths["/api/v1/infra-poll"] = map[string]any{"post": op("infra_poll", "Poll every infrastructure discovery that applies to this node now, as a job",

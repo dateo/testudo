@@ -37,10 +37,48 @@ func TestInfraDevicesAndChanges(t *testing.T) {
 	if err != nil || len(ch) != 1 || ch[0].Detail != "eth1 went down (was up)" || ch[0].Name != "swtdo" {
 		t.Errorf("changes: %+v %v", ch, err)
 	}
-	if err := st.PruneInfra(ctx, now.Add(time.Hour)); err != nil {
+	if err := st.PruneInfra(ctx, now.Add(InfraRetention+time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := st.InfraDevice(ctx, d.ID); err != ErrNoInfraDevice {
 		t.Errorf("pruned device: %v", err)
+	}
+}
+
+// TestMACHistory (network devices ADR N5): first and last seen per device,
+// MAC and VLAN; a MAC on another port is a move; the switch's own MACs
+// are not kept; a MAC unseen for 30 days goes.
+func TestMACHistory(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	ctx := context.Background()
+	t0 := time.Date(2026, 11, 24, 7, 0, 0, 0, time.UTC)
+	fdb := []infra.FDBEntry{{MAC: "3c:7c:3f:12:9a:01", VLAN: 20, IfIndex: 14, Status: "learned"}, {MAC: "02:00:00:00:00:01", VLAN: 1, IfIndex: 1, Status: "self"}}
+	if moves, err := st.SeeMACs(ctx, "sw1", fdb, t0); err != nil || len(moves) != 0 {
+		t.Fatalf("first: %v %v", moves, err)
+	}
+	if moves, _ := st.SeeMACs(ctx, "sw1", fdb, t0.Add(5*time.Minute)); len(moves) != 0 {
+		t.Errorf("an unmoved MAC moved: %v", moves)
+	}
+	ms, _ := st.MACs(ctx, "sw1", "")
+	if len(ms) != 1 || !ms[0].FirstSeen.Equal(t0) || !ms[0].LastSeen.Equal(t0.Add(5*time.Minute)) {
+		t.Fatalf("seen: %+v", ms)
+	}
+	fdb[0].IfIndex = 21
+	moves, _ := st.SeeMACs(ctx, "sw1", fdb, t0.Add(10*time.Minute))
+	if len(moves) != 1 || moves[0] != (MACMove{MAC: "3c:7c:3f:12:9a:01", VLAN: 20, FromPort: 14, ToPort: 21}) {
+		t.Errorf("move: %+v", moves)
+	}
+	if ms, _ := st.MACs(ctx, "", "3c:7c:3f:12:9a:01"); len(ms) != 1 || ms[0].Port != 21 || !ms[0].FirstSeen.Equal(t0.Add(10*time.Minute)) {
+		t.Errorf("after the move: %+v", ms)
+	}
+	if err := st.PruneInfra(ctx, t0.Add(InfraDeviceRetention+time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if ms, _ := st.MACs(ctx, "sw1", ""); len(ms) != 0 {
+		t.Errorf("an old MAC stayed: %+v", ms)
 	}
 }

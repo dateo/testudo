@@ -30,7 +30,7 @@ import (
 )
 
 // Categories a record belongs to; each has its own files.
-var Categories = []string{"traffic", "threat", "alert", "system", "audit"}
+var Categories = []string{"traffic", "threat", "alert", "system", "audit", "netdev"}
 
 // Record is one log line.
 type Record struct {

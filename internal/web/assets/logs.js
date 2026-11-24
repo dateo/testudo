@@ -26,8 +26,9 @@
     alert: [['severity', 'Severity'], ['source', 'From'], ['message', 'Alert']],
     system: [['source', 'From'], ['message', 'Line']],
     audit: [['source', 'From'], ['action', 'Result'], ['message', 'What']],
+    netdev: [['source', 'Device'], ['action', 'What'], ['message', 'Detail']],
   };
-  const BY = { traffic: 'action', threat: 'severity', alert: 'severity', system: 'source', audit: 'source' };
+  const BY = { traffic: 'action', threat: 'severity', alert: 'severity', system: 'source', audit: 'source', netdev: 'source' };
   function history() {
     if (built) return;
     built = true;
@@ -35,7 +36,7 @@
     const range = Charts.range('logs');
     const cat = document.createElement('select');
     cat.setAttribute('aria-label', 'Category');
-    for (const [v, t] of [['traffic', 'Traffic'], ['threat', 'Threats'], ['alert', 'Alerts'], ['system', 'System'], ['audit', 'Configuration & audit']]) {
+    for (const [v, t] of [['traffic', 'Traffic'], ['threat', 'Threats'], ['alert', 'Alerts'], ['system', 'System'], ['audit', 'Configuration & audit'], ['netdev', 'Network devices']]) {
       const o = document.createElement('option');
       o.value = v;
       o.textContent = t;

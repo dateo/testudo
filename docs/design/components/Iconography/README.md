@@ -12,6 +12,8 @@ The rules for icons: Lucide only, one meaning per icon, always with a word unles
 
 **Colour.** Object and action icons use `fg-muted` (or the text colour of their control). Colour comes only from state: `success`, `warning`, `danger`, `brand` for selected or focused, and only together with a word or shape. Charts and topology may tint icons with the object's chart colour inside their legend.
 
+**Device kinds** (network devices): `network` switch, `router` router, `shield` firewall, `wifi` access point, `phone` IP phone, `printer` printer, `cctv` camera, `server` server, `circle-help` unknown; `zap` marks PoE delivering power and `cable` a link. The kind comes from LLDP capabilities, SNMP and the vendor; an operator's device class wins.
+
 **Meaning beats metaphor**: prefer the literal (`server` for a host) over clever metaphors; padlocks only for VPN and locked states, never as a "security" decoration.
 
 **Accessibility**: decorative icons `aria-hidden="true"`; icons that carry meaning alone have a text alternative; contrast 3:1 against their ground.

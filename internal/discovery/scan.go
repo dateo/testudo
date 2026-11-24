@@ -30,8 +30,11 @@ type Scanner struct {
 	MaxSubnetBits int
 
 	// SNMPCommunity is the read community used by the SNMPv2c probe.
-	// Empty disables SNMP probing entirely.
+	// Empty disables SNMP probing entirely; there is no default.
 	SNMPCommunity string
+	// SNMPCommunityFunc, when set, gives the community for each pass (the
+	// node settings' opt-in) instead of SNMPCommunity.
+	SNMPCommunityFunc func() string
 
 	// SNMPTimeout is the per-host UDP/161 deadline. Default 1s.
 	SNMPTimeout time.Duration
@@ -178,12 +181,16 @@ func (s *Scanner) pass(ctx context.Context, bus *events.Bus) {
 			s.UDPProbe(ctx, hosts, nil, prof.udpTimeout)
 		}
 	}
-	if s.SNMPCommunity != "" {
+	community := s.SNMPCommunity
+	if s.SNMPCommunityFunc != nil {
+		community = s.SNMPCommunityFunc()
+	}
+	if community != "" {
 		timeout := s.SNMPTimeout
 		if timeout <= 0 {
 			timeout = time.Second
 		}
-		s.snmpProbeAll(ctx, s.SNMPCommunity, timeout)
+		s.snmpProbeAll(ctx, community, timeout)
 	}
 	// Hostname fallbacks + classification run last, over everything the
 	// probes just discovered. Neither bumps LastSeen (see Inventory.SetHostname

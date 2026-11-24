@@ -101,6 +101,7 @@ No emoji anywhere in the interface.
 - **SideSheet**: details, quick edits and wizards; view mode first, Edit switches the same panel (states on **SideSheetStates**).
 - **LoginPage**: the sign-in screen: node identity and login notice on the brand pane, SSO first, two-factor as a second step.
 - **OverviewPage**: the template of every overview (header with scope and range, attention line, four KPIs, at most two panel rows, quiet rows), rendered from a definition.
+- **Network device components** (network-devices/, artboard NetDevice-Components): **PortTile**, **FrontPanel** (the device as printed, Colour by), **LinkBadge**, **VlanChip** and the VLAN cell (one colour per VLAN: `chart-((id mod 8)+1)`, the number always beside it), **PoeMeter**, **DataSourceChip** (method and age; stale is said), **NeighbourRow**, **PathHop**, **ConfigDiffRow**, **MismatchCallout** (both sides, the consequence, a Testudo-side fix, a command to copy, Mark as intended), and the device-kind icons of Iconography.
 - **OverviewGrid**, **KpiTile**, **ChartPanel**: every area Overview.
 - **Wizard**: guided tasks that create related objects in one change set: started where the task begins, steps in the SideSheet, a review of everything created, a clear end.
 - **TopologyView**: the live network map: zones as regions, the firewall at the centre, interfaces, hosts, groups, tunnels and sites, throughput and health drawn on top.

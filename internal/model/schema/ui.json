@@ -10980,6 +10980,7 @@
             "interfaces",
             "vpn",
             "devices",
+            "netdev",
             "logs",
             "routing",
             "dhcp",
@@ -15032,6 +15033,17 @@
           "order": 510
         },
         {
+          "name": "scan_snmp_community",
+          "label": "SNMPv2c community for scans",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "group": "Network scan",
+          "order": 590,
+          "help": "Active scans ask every host they find for its name with this community in clear text; empty: no SNMP. Switches are read with SNMPv3 profiles under Network devices"
+        },
+        {
           "name": "summary_at",
           "label": "Send at",
           "type": "string",
@@ -15788,11 +15800,13 @@
           "type": "string",
           "widget": "select",
           "order": 60,
-          "help": "Empty is AES; DES is not offered",
+          "help": "Empty is AES; -C is the key extension Cisco uses; DES is not offered",
           "enum": [
             "AES",
             "AES-192",
-            "AES-256"
+            "AES-256",
+            "AES-192-C",
+            "AES-256-C"
           ]
         },
         {
@@ -16062,6 +16076,873 @@
           "type": "integer",
           "order": 60,
           "help": "Empty is 256"
+        },
+        {
+          "name": "allow_v2c",
+          "label": "Allow SNMPv2c",
+          "type": "boolean",
+          "order": 70,
+          "help": "SNMPv2c sends its community in clear text; without this a v2c profile is never used here"
+        },
+        {
+          "name": "check_public",
+          "label": "Check for community public",
+          "type": "boolean",
+          "order": 80,
+          "help": "Once a day each device found is asked with the community public; an answer is a finding. Needs Allow SNMPv2c"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "network_device",
+      "plural": "network-devices",
+      "title": "Network device",
+      "menu": "discovery/network-devices",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "match",
+          "label": "Device",
+          "type": "string",
+          "order": 10,
+          "help": "Its LLDP chassis id (a MAC) or its management address",
+          "required": true
+        },
+        {
+          "name": "address",
+          "label": "Management address",
+          "type": "string",
+          "order": 20,
+          "required": true
+        },
+        {
+          "name": "site",
+          "label": "Site",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "site",
+          "role": "belongs_to",
+          "order": 30,
+          "help": "The node of this site reads it; empty is any node that has a discovery for it"
+        },
+        {
+          "name": "profile",
+          "label": "SNMP profile",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "snmp_profile",
+          "role": "authenticates_with",
+          "order": 40,
+          "required": true
+        },
+        {
+          "name": "allow_v2c",
+          "label": "Allow SNMPv2c",
+          "type": "boolean",
+          "order": 45,
+          "help": "SNMPv2c sends its community in clear text; without this a v2c profile is not used"
+        },
+        {
+          "name": "role",
+          "label": "Role",
+          "type": "string",
+          "widget": "select",
+          "order": 50,
+          "help": "What it is for; the checks use it",
+          "enum": [
+            "core",
+            "distribution",
+            "access",
+            "access-point",
+            "router",
+            "firewall",
+            "other"
+          ]
+        },
+        {
+          "name": "adapter",
+          "label": "Vendor adapter",
+          "type": "string",
+          "widget": "select",
+          "order": 60,
+          "help": "Empty: chosen by what the device reports",
+          "enum": [
+            "generic",
+            "cisco",
+            "aruba-cx"
+          ]
+        },
+        {
+          "name": "state_every",
+          "label": "Read the state every",
+          "type": "string",
+          "group": "Intervals",
+          "order": 70,
+          "help": "Default 1m",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "config_every",
+          "label": "Read the configuration every",
+          "type": "string",
+          "group": "Intervals",
+          "order": 80,
+          "help": "Default 15m",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "check_exception",
+      "plural": "check-exceptions",
+      "title": "Intended finding",
+      "menu": "discovery/check-exceptions",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "check",
+          "label": "Check",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "required": true,
+          "enum": [
+            "vlan-missing-on-trunk",
+            "vlan-only-on-switch",
+            "host-vlan-mismatch",
+            "wlan-vlan-unreachable",
+            "unknown-mac",
+            "several-macs",
+            "mac-moved",
+            "half-duplex",
+            "speed-below-capability",
+            "errors-rising",
+            "poe-budget",
+            "snmp-public",
+            "firmware-behind",
+            "firmware-end-of-support"
+          ]
+        },
+        {
+          "name": "subject",
+          "label": "About",
+          "type": "string",
+          "order": 20,
+          "help": "The finding's subject: a device or port or VLAN or MAC",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "label": "Why",
+          "type": "string",
+          "widget": "textarea",
+          "order": 30
+        },
+        {
+          "name": "until",
+          "label": "Until",
+          "type": "datetime",
+          "widget": "datetime",
+          "order": 40,
+          "help": "Empty: until removed"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "firmware_baseline",
+      "plural": "firmware-baselines",
+      "title": "Firmware baseline",
+      "menu": "discovery/firmware",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "vendor",
+          "label": "Vendor",
+          "type": "string",
+          "order": 10,
+          "help": "As the device reports it such as Cisco",
+          "required": true
+        },
+        {
+          "name": "models",
+          "label": "Models",
+          "type": "string",
+          "order": 20,
+          "help": "A pattern such as C9300-* (* is any text)",
+          "required": true
+        },
+        {
+          "name": "minimum_version",
+          "label": "At least version",
+          "type": "string",
+          "order": 30,
+          "help": "Older firmware is a finding"
+        },
+        {
+          "name": "end_of_support",
+          "label": "End of support",
+          "type": "string",
+          "order": 40,
+          "help": "After this date every such device is a finding"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "wireless_controller",
+      "plural": "wireless-controllers",
+      "title": "Wireless controller",
+      "menu": "discovery/wireless-controllers",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5
+        },
+        {
+          "name": "type",
+          "label": "Controller",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "help": "UniFi Network (a controller or a UniFi OS console)",
+          "required": true,
+          "enum": [
+            "unifi"
+          ]
+        },
+        {
+          "name": "url",
+          "label": "Address",
+          "type": "string",
+          "order": 20,
+          "help": "Such as https://unifi.example.org:8443",
+          "required": true
+        },
+        {
+          "name": "site",
+          "label": "Site",
+          "type": "string",
+          "order": 30,
+          "help": "The controller's short site name; empty is default"
+        },
+        {
+          "name": "username",
+          "label": "User",
+          "type": "string",
+          "order": 40,
+          "help": "A local account with read-only rights",
+          "required": true
+        },
+        {
+          "name": "password_credential",
+          "label": "Password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 50,
+          "required": true
+        },
+        {
+          "name": "tls_fingerprint",
+          "label": "Certificate fingerprint",
+          "type": "string",
+          "order": 60,
+          "help": "SHA-256 of a self-signed certificate; empty trusts the system's CAs"
+        },
+        {
+          "name": "every",
+          "label": "Every",
+          "type": "string",
+          "order": 70,
+          "help": "Default 1m",
+          "rules": [
+            "duration"
+          ]
         },
         {
           "name": "scope",

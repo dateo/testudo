@@ -58,3 +58,22 @@ export interface OverviewPanel {
   title: string; unit?: string; source: string; span: 3 | 4 | 6 | 8 | 12; height?: "chart" | "tall"; href?: string;
 }
 export interface OverviewPageProps { area: string; scope?: string; range: "1h" | "24h" | "7d" | "custom"; from?: number; to?: number; }
+
+/** Network device components (docs/design/network-devices,
+ *  NetDevice-Components). */
+export type PortState = "up" | "no-link" | "disabled" | "errors";
+export interface PortTileProps { number: string; state: PortState; vlan?: number; trunk?: boolean; poe?: boolean; lag?: boolean;
+  uplink?: boolean; selected?: boolean; label: string; onSelect(): void; }
+export interface FrontPanelProps { members: { label: string; ports: PortTileProps[]; uplinks: PortTileProps[] }[];
+  colourBy: "status" | "vlan" | "poe" | "speed" | "traffic"; order: "entity" | "name" | "index"; }
+export interface LinkBadgeProps { speedMbps?: number; duplex?: "full" | "half" | "unknown"; up: boolean; capableMbps?: number; }
+export interface VlanChipProps { id: number; name?: string; }
+export interface VlanCellProps { state: "untagged" | "tagged" | "missing" | "none"; vlan: number; port: string; onOpen(): void; }
+export interface PoeMeterProps { usedW: number; budgetW: number; thresholdPct?: number; }
+export interface DataSourceChipProps { method: "snmpv3" | "snmpv2c" | "lldp" | "arp" | "controller"; readAt?: string; stale?: boolean; }
+export interface NeighbourRowProps { name: string; kind: string; model?: string; localPort: string; remotePort: string;
+  down?: boolean; known: boolean; href?: string; }
+export interface PathHopProps { name: string; kind: string; place?: string; in?: string; out?: string; carries?: string; speedMbps?: number; last?: boolean; }
+export interface ConfigDiffRowProps { setting: string; before: string; after: string; at: string; effect?: string; }
+export interface MismatchCalloutProps { title: string; testudo: string; other: string; consequence: string;
+  actions: { label: string; kind: "testudo" | "copy" | "intended"; href?: string; command?: string }[]; tone: "warning" | "danger"; }

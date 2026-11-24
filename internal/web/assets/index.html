@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/static/datatable.css">
   <link rel="stylesheet" href="/static/feedback.css">
   <link rel="stylesheet" href="/static/overview.css">
+  <link rel="stylesheet" href="/static/netdev.css">
   <link rel="stylesheet" href="/static/pages.css">
   <script src="/static/shell.js"></script>
 </head>
@@ -79,6 +80,7 @@
         <div class="nav-group">
           <div class="nav-group-label nav-h">Inventory</div>
           <a class="nav-item" data-tab="devices" href="#/live/devices"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#radar"/></svg><span class="t">Devices</span></a>
+          <a class="nav-item" data-tab="netdev" href="#/live/netdev-overview"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#ethernet-port"/></svg><span class="t">Network devices</span></a>
           <a class="nav-item" data-tab="topology" href="#/live/topology"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#network"/></svg><span class="t">Topology</span></a>
         </div>
 
@@ -546,7 +548,12 @@
     <section data-pane="sessions-overview" class="pane" role="tabpanel" aria-label="Sessions overview"></section>
     <section data-pane="firewall-overview" class="pane" role="tabpanel" aria-label="Firewall overview"></section>
     <section data-pane="scans" class="pane" role="tabpanel" aria-label="Scans"></section>
-    <section data-pane="infrastructure" class="pane" role="tabpanel" aria-label="Infrastructure"></section>
+    <section data-pane="infrastructure" class="pane" role="tabpanel" aria-label="Physical topology"></section>
+    <!-- Network devices (docs/design/network-devices; netdev-pages.js). -->
+    <section data-pane="netdev-overview" class="pane" role="tabpanel" aria-label="Network devices overview"></section>
+    <section data-pane="netdev-devices" class="pane" role="tabpanel" aria-label="All network devices"></section>
+    <section data-pane="netdev-device" class="pane" role="tabpanel" aria-label="Network device"></section>
+    <section data-pane="netdev-port" class="pane" role="tabpanel" aria-label="Port"></section>
     <section data-pane="vpn-overview" class="pane" role="tabpanel" aria-label="VPN overview"></section>
     <section data-pane="ifaces-overview" class="pane" role="tabpanel" aria-label="Interfaces overview"></section>
     <section data-pane="routing-overview" class="pane" role="tabpanel" aria-label="Routing overview"></section>
@@ -739,6 +746,8 @@
   <script src="/static/anomalies.js" defer></script>
   <script src="/static/scans.js" defer></script>
   <script src="/static/infra.js" defer></script>
+  <script src="/static/netdev.js" defer></script>
+  <script src="/static/netdev-pages.js" defer></script>
   <script src="/static/convert.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script type="module" src="/static/components/stores.js"></script>

@@ -1,0 +1,106 @@
+/* Network device components (docs/design/components: PortTile, FrontPanel,
+   LinkBadge, VlanChip and the VLAN cell, PoeMeter, DataSourceChip,
+   NeighbourRow, PathHop, ConfigDiffRow, MismatchCallout). The pages that
+   use them are in pages.css. */
+@layer components {
+  /* VLAN colours: one per VLAN, chart-((id mod 8)+1); the number is
+     always printed beside it. */
+  .vl-1 { --vl: var(--chart-1); } .vl-2 { --vl: var(--chart-2); } .vl-3 { --vl: var(--chart-3); } .vl-4 { --vl: var(--chart-4); }
+  .vl-5 { --vl: var(--chart-5); } .vl-6 { --vl: var(--chart-6); } .vl-7 { --vl: var(--chart-7); } .vl-8 { --vl: var(--chart-8); }
+
+  /* FrontPanel */
+  .front-panel { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg-sunken); overflow-x: auto; }
+  .fp-member { display: flex; align-items: flex-start; gap: var(--space-4); }
+  .fp-member-label { font: var(--type-caption); color: var(--fg-subtle); min-width: 2ch; padding-top: var(--space-2); }
+  .fp-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 1), auto); gap: var(--space-1); }
+  .fp-uplinks { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 1), auto); gap: var(--space-1); padding-left: var(--space-3); }
+  .fp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font: var(--type-caption); color: var(--fg-muted); }
+  .fp-legend .port-tile { width: var(--space-4); height: var(--space-4); min-height: 0; padding: 0; }
+  .fp-note { font: var(--type-caption); color: var(--fg-subtle); }
+
+  /* PortTile */
+  .port-tile { position: relative; width: calc(var(--space-8) + var(--space-1)); min-height: calc(var(--space-8) + var(--space-1)); display: flex; flex-direction: column;
+    justify-content: space-between; padding: var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface);
+    font: var(--type-caption); font-variant-numeric: tabular-nums; color: var(--fg); text-align: left; cursor: pointer; }
+  .port-tile:hover { border-color: var(--brand); }
+  .port-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .port-tile.uplink { width: calc(var(--space-10) + var(--space-4)); font: var(--type-data); }
+  .port-tile.st-up { border-color: var(--success); background: var(--success-soft); }
+  .port-tile.st-disabled { border-style: dashed; background: transparent; color: var(--fg-subtle); }
+  .port-tile.st-errors { border-color: var(--danger); background: var(--danger-soft); }
+  .port-tile[aria-pressed="true"] { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .port-tile .pt-stripe { display: block; height: var(--space-1); border-radius: var(--radius-sm); background: var(--vl, transparent); }
+  .port-tile .pt-dot { position: absolute; top: var(--space-1); right: var(--space-1); width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--warning); }
+  .port-tile .pt-tag { position: absolute; top: 1px; right: 2px; font: var(--type-caption); color: var(--brand); transform: scale(.8); transform-origin: top right; }
+  /* Colour by speed or traffic: the tile's fill steps up with the value. */
+  .port-tile.lv-1 { background: var(--bg-subtle); } .port-tile.lv-2 { background: var(--brand-soft); } .port-tile.lv-3 { border-color: var(--brand); background: var(--brand-soft); }
+  .port-tile.lv-4 { border-color: var(--warning); background: var(--warning-soft); }
+
+  /* LinkBadge, VlanChip, VLAN cell */
+  .link-badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-sm);
+    font: var(--type-label); background: var(--success-soft); color: var(--success); white-space: nowrap; }
+  .link-badge.lb-warn { background: var(--warning-soft); color: var(--warning); }
+  .link-badge.lb-off { background: var(--bg-subtle); color: var(--fg-muted); }
+  .vlan-chip { display: inline-flex; align-items: center; gap: var(--space-1); font: var(--type-table); white-space: nowrap; }
+  .vlan-chip::before { content: ""; width: 10px; height: 10px; border-radius: var(--radius-sm); background: var(--vl, var(--fg-subtle)); }
+  .vlan-chip b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .vlan-cell { width: calc(var(--space-6) + var(--space-1)); height: calc(var(--space-6) + var(--space-1)); display: inline-grid; place-items: center; padding: 0;
+    border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-subtle); font: var(--type-label); color: var(--fg); cursor: pointer; }
+  .vlan-cell.vc-untagged { background: var(--vl); border-color: var(--vl); color: var(--bg-surface); }
+  .vlan-cell.vc-tagged { background: var(--bg-surface); border-color: var(--vl); color: var(--vl); }
+  .vlan-cell.vc-missing { background: var(--danger-soft); border: 1px dashed var(--danger); color: var(--danger); }
+  .vlan-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+  /* PoeMeter */
+  .poe-meter { display: inline-flex; align-items: center; gap: var(--space-3); font: var(--type-table); font-variant-numeric: tabular-nums; }
+  .poe-meter .pm-track { display: inline-block; width: calc(var(--space-10) * 4); height: var(--space-2); border-radius: var(--radius-pill); background: var(--bg-subtle); overflow: hidden; }
+  .poe-meter .pm-fill { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--brand); }
+  .poe-meter.pm-warn .pm-fill { background: var(--warning); }
+
+  /* DataSourceChip */
+  .src-chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-sm); font: var(--type-caption);
+    background: var(--bg-subtle); color: var(--fg-muted); white-space: nowrap; }
+  .src-chip .i { width: 14px; height: 14px; }
+  .src-chip.sc-good { background: var(--success-soft); color: var(--success); }
+  .src-chip.sc-warn { background: var(--warning-soft); color: var(--warning); }
+  .src-chip.sc-stale { background: var(--danger-soft); color: var(--danger); }
+  .src-chip.sc-api { background: var(--brand-soft); color: var(--brand); }
+
+  /* NeighbourRow, PathHop */
+  .nb-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--bg-surface); color: var(--fg); text-decoration: none; }
+  a.nb-row:hover { border-color: var(--border-strong); }
+  .nb-row > .i { width: 20px; height: 20px; color: var(--fg-muted); flex: none; }
+  .nb-row .nb-words { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .nb-row .nb-name { font: var(--type-body); font-weight: 600; }
+  .nb-row .nb-what { font: var(--type-caption); color: var(--fg-muted); }
+  .nb-row .nb-ports { font: var(--type-data); color: var(--fg-muted); }
+  .path { display: flex; flex-direction: column; }
+  .path-hop { display: grid; grid-template-columns: calc(var(--space-6) + var(--space-2)) 1fr; column-gap: var(--space-3); }
+  .path-hop .ph-icon { display: grid; place-items: center; width: calc(var(--space-6) + var(--space-2)); height: calc(var(--space-6) + var(--space-2));
+    border: 1px solid var(--brand); border-radius: var(--radius-pill); color: var(--brand); background: var(--bg-surface); }
+  .path-hop .ph-icon .i { width: 16px; height: 16px; }
+  .path-hop .ph-rule { grid-column: 1; justify-self: center; width: 2px; min-height: var(--space-6); background: var(--brand); }
+  .path-hop .ph-name { font: var(--type-body); font-weight: 600; align-self: center; }
+  .path-hop .ph-place { grid-column: 2; font: var(--type-caption); color: var(--fg-muted); }
+  .path-hop .ph-link { grid-column: 2; font: var(--type-data); color: var(--fg-muted); padding: var(--space-1) 0 var(--space-2); }
+
+  /* ConfigDiffRow, MismatchCallout */
+  .diff-rows { display: flex; flex-direction: column; }
+  .diff-row { display: grid; grid-template-columns: minmax(12em, 2fr) 1fr 1fr minmax(10em, 2fr); gap: var(--space-3); align-items: baseline;
+    padding: var(--space-2) 0; border-top: 1px solid var(--border); font: var(--type-table); }
+  .diff-row:first-child { border-top: 0; }
+  .diff-row .dr-setting { font: var(--type-data); }
+  .diff-row .dr-before { font: var(--type-data); color: var(--danger); }
+  .diff-row .dr-after { font: var(--type-data); color: var(--success); }
+  .diff-row .dr-when { font: var(--type-caption); color: var(--fg-muted); }
+  .mismatch { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+    background: var(--warning-soft); color: var(--fg); font: var(--type-body); }
+  .mismatch.mm-danger { background: var(--danger-soft); }
+  .mismatch .mm-sides { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); font: var(--type-table); }
+  .mismatch .mm-sides dt { color: var(--fg-muted); }
+  .mismatch .mm-sides dd { margin: 0; }
+  .mismatch .mm-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .mismatch .mm-command { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--bg-surface); font: var(--type-data); white-space: pre-wrap; }
+  .mismatch.mm-intended { background: var(--bg-subtle); color: var(--fg-muted); }
+}

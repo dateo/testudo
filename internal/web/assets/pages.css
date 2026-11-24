@@ -289,4 +289,25 @@ th.num, td.num { text-align: right; }
   /* Pair a display: the overviews as a grid of checkboxes. */
   .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--space-1) var(--space-4); }
   .check-grid legend { grid-column: 1 / -1; }
+
+  /* Network devices (netdev-pages.js, infra.js): the device page's head and
+     tabs, its sections, the VLAN matrix, the map beside the locator. */
+  .nd-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+  .nd-head .spacer, .card-head .spacer { flex: 1; }
+  .nd-tabs { margin-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+  .nd-body, .nd-port { display: flex; flex-direction: column; gap: var(--space-4); }
+  .nd-findings, .nd-list { display: flex; flex-direction: column; gap: var(--space-2); }
+  .nd-section { padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+  .nd-section:first-of-type { border-top: 0; }
+  .nd-section h3 { margin: 0; font: var(--type-label); text-transform: uppercase; letter-spacing: .04em; color: var(--fg-muted); }
+  .nd-config { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: var(--space-4); align-items: start; }
+  .nd-snaps li, .nd-history li { padding: var(--space-1) 0; }
+  .vlan-matrix th, .vlan-matrix td { padding: 2px; text-align: center; }
+  .vlan-matrix th:first-child { text-align: left; padding-right: var(--space-3); white-space: nowrap; }
+  .infra-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: var(--space-4); align-items: start; }
+  .infra-locate .row { gap: var(--space-2); margin-bottom: var(--space-3); }
+  .infra-locate .input { flex: 1; }
+  .infra-locate-out { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+  @media (max-width: 899px) { .nd-config, .infra-top { grid-template-columns: 1fr; } }
+  .nd-radios { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); }
 }

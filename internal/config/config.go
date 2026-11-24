@@ -408,7 +408,7 @@ func Default() Config {
 		DiscoveryMaxSubnetBits:        10,
 		DiscoveryIntensity:            "balanced",
 		LLDPEnabled:                   true,
-		SNMPCommunity:                 "public",
+		SNMPCommunity:                 "", // no default: an explicit opt-in (network devices ADR N2)
 		SNMPTimeout:                   time.Second,
 		TopTalkersEnabled:             true,
 		TopTalkersInterval:            30 * time.Second,

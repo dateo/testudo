@@ -99,6 +99,7 @@ type Engine struct {
 	logs      *logstore.Store
 	scans     scanState
 	infra     infraState
+	wlc       wlcState // wireless controllers (network devices N9)
 	maxmind   *maxmind.Enricher
 	wifi      *collectors.WiFiCollector
 	neigh     *collectors.NeighConntrackCollector
@@ -1000,14 +1001,15 @@ func (e *Engine) flushFlows(ctx context.Context) {
 // passive LLDP listener, and a periodic flush of the inventory to SQLite.
 func (e *Engine) startDiscovery(ctx context.Context) {
 	scanner := &discovery.Scanner{
-		Inventory:     e.inventory,
-		Open:          e.OpenPacket,
-		Interval:      e.cfg.DiscoveryInterval,
-		Active:        e.cfg.DiscoveryActive,
-		MaxSubnetBits: e.cfg.DiscoveryMaxSubnetBits,
-		SNMPCommunity: e.cfg.SNMPCommunity,
-		SNMPTimeout:   e.cfg.SNMPTimeout,
-		Intensity:     e.cfg.DiscoveryIntensity,
+		Inventory:         e.inventory,
+		Open:              e.OpenPacket,
+		Interval:          e.cfg.DiscoveryInterval,
+		Active:            e.cfg.DiscoveryActive,
+		MaxSubnetBits:     e.cfg.DiscoveryMaxSubnetBits,
+		SNMPCommunity:     e.cfg.SNMPCommunity,
+		SNMPCommunityFunc: e.scanCommunity,
+		SNMPTimeout:       e.cfg.SNMPTimeout,
+		Intensity:         e.cfg.DiscoveryIntensity,
 	}
 	e.wg.Add(1)
 	go func() {

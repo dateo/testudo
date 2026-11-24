@@ -115,3 +115,6 @@ sparkles             # Overview KPI or item
 ticket               # Overview KPI or item
 timer                # Overview KPI or item
 waves                # Overview KPI or item
+phone                # Network devices: IP phone
+zap                  # Network devices: PoE delivering power
+cable                # Network devices: a link between two ports

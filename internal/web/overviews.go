@@ -104,6 +104,8 @@ type ovCtx struct {
 	snap     snapshot
 	clOnce   sync.Once
 	cl       clusterView
+	ndOnce   sync.Once
+	nd       *netdevView
 }
 
 func (o *ovCtx) snapshot() *snapshot {
@@ -144,6 +146,7 @@ func (o *ovCtx) cluster() *clusterView {
 func (o *ovCtx) sources() overview.Sources {
 	src := o.namedSources()
 	o.areaSources(src)
+	o.netdevSources(src)
 	o.addGeneric(src)
 	return src
 }

@@ -18,7 +18,9 @@ import (
 	"github.com/noahzmr/testudo/internal/infra"
 	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/netcheck"
 	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/noahzmr/testudo/internal/tsdb"
 )
 
 // Infrastructure discovery (ADR 0018): the node polls the switches and
@@ -29,6 +31,14 @@ type infraState struct {
 	mu      sync.Mutex
 	running string               // the job of the run in progress
 	last    map[string]time.Time // discovery id -> when it last ran
+	public  map[string]time.Time // device address -> when it was last asked with public
+	sched   *infra.Scheduler     // reads known devices by section (N3)
+	// What the reads keep (N5): port traffic, configuration snapshots, and
+	// the counters of each port's last read.
+	ports    *tsdb.DB
+	snaps    *infra.SnapshotStore
+	counters map[string]portCounter
+	moves    []netcheck.Move // the last day's MAC moves (N8)
 }
 
 // ErrInfraBusy is a poll asked for while one runs.
@@ -61,15 +71,22 @@ func (e *Engine) infraDiscoveries(st *confstore.State) []*model.InfraDiscovery {
 	return out
 }
 
-// snmpProfiles are a discovery's profiles with their secrets.
-func (e *Engine) snmpProfiles(st *confstore.State, refs []model.Ref[model.SNMPProfile]) ([]infra.Profile, error) {
+// snmpProfiles are a discovery's profiles with their secrets. A v2c
+// profile is left out unless the discovery allows SNMPv2c (network
+// devices ADR N2).
+func (e *Engine) snmpProfiles(st *confstore.State, refs []model.Ref[model.SNMPProfile], allowV2C bool) ([]infra.Profile, error) {
 	var out []infra.Profile
+	skipped := 0
 	for _, r := range refs {
 		o, ok := st.Get(model.KindSNMPProfile, r.ID)
 		if !ok {
 			continue
 		}
 		p := o.(*model.SNMPProfile)
+		if p.Version == "v2c" && !allowV2C {
+			skipped++
+			continue
+		}
 		ip := infra.Profile{Name: p.Name, Version: p.Version, Username: p.Username, SecurityLevel: p.SecurityLevel,
 			AuthProtocol: p.AuthProtocol, PrivProtocol: p.PrivProtocol, Context: p.Context, Port: p.Port, Retries: p.Retries}
 		if p.Timeout != "" {
@@ -91,6 +108,9 @@ func (e *Engine) snmpProfiles(st *confstore.State, refs []model.Ref[model.SNMPPr
 			return nil, err
 		}
 		out = append(out, ip)
+	}
+	if len(out) == 0 && skipped > 0 {
+		return nil, errors.New("its only SNMP profiles are v2c, and SNMPv2c is not allowed here")
 	}
 	if len(out) == 0 {
 		return nil, errors.New("none of its SNMP profiles exists")
@@ -117,7 +137,7 @@ func (e *Engine) startInfra(ctx context.Context, actor string, ds []*model.Infra
 	st := e.conf.store.Current()
 	profiles := map[string][]infra.Profile{}
 	for _, d := range ds {
-		ps, err := e.snmpProfiles(st, d.Profiles)
+		ps, err := e.snmpProfiles(st, d.Profiles, d.AllowV2C)
 		if err != nil {
 			return "", fmt.Errorf("%w: %s: %v", ErrInfraNotReady, d.Name, err)
 		}
@@ -154,7 +174,7 @@ func (e *Engine) startInfra(ctx context.Context, actor string, ds []*model.Infra
 
 func (e *Engine) runInfra(ctx context.Context, h *jobs.Handle, ds []*model.InfraDiscovery, byID map[string][]infra.Profile) (jobs.Result, error) {
 	bg := context.WithoutCancel(ctx)
-	_ = e.store.PruneInfra(bg, time.Now().Add(-storage.InfraRetention))
+	_ = e.store.PruneInfra(bg, time.Now())
 	var found []infra.Device
 	failed := 0
 	for _, d := range ds {
@@ -165,11 +185,14 @@ func (e *Engine) runInfra(ctx context.Context, h *jobs.Handle, ds []*model.Infra
 				nets = append(nets, p.Masked())
 			}
 		}
-		c := infra.Crawl{Seeds: d.Seeds, Networks: nets, Profiles: profiles, Follow: d.FollowNeighbors, Max: d.MaxDevices,
+		c := infra.Crawl{Seeds: d.Seeds, Networks: nets, Profiles: profiles, Follow: d.FollowNeighbors, Max: d.MaxDevices, Known: e.knownDevice(ctx),
 			Progress: func(done, total int, addr string) { h.Progress(int64(done), int64(total), "addresses", addr) }}
 		res, err := c.Run(ctx)
 		if err != nil && ctx.Err() != nil {
 			return jobs.Result{}, err
+		}
+		if d.AllowV2C && d.CheckPublic {
+			e.checkPublic(ctx, res.Devices)
 		}
 		found = append(found, res.Devices...)
 		failed += len(res.Failed)
@@ -182,6 +205,12 @@ func (e *Engine) runInfra(ctx context.Context, h *jobs.Handle, ds []*model.Infra
 	}
 	changes := 0
 	for _, d := range found {
+		if d.PublicCheckedAt.IsZero() {
+			// Not checked this time: the last answer stays.
+			if old, err := e.store.InfraDevice(bg, d.ID); err == nil && old != nil {
+				d.PublicCommunity, d.PublicCheckedAt = old.PublicCommunity, old.PublicCheckedAt
+			}
+		}
 		prev, err := e.store.SaveInfraDevice(bg, d)
 		if err != nil {
 			return jobs.Result{}, err
@@ -362,4 +391,37 @@ func (e *Engine) InfraRunning() string {
 		return ""
 	}
 	return e.infra.running
+}
+
+// publicCheckEvery is how often a device is asked with the community
+// public, when its discovery opts in.
+const publicCheckEvery = 24 * time.Hour
+
+// checkPublic asks each device, at most once a day, for its sysObjectID
+// with the community public over SNMPv2c; each question is audited.
+func (e *Engine) checkPublic(ctx context.Context, devs []infra.Device) {
+	pub := infra.Profile{Name: "public", Version: "v2c", Community: "public", Timeout: 2 * time.Second, Retries: 1}
+	for i := range devs {
+		d := &devs[i]
+		e.infra.mu.Lock()
+		if e.infra.public == nil {
+			e.infra.public = map[string]time.Time{}
+		}
+		last := e.infra.public[d.Address]
+		due := time.Since(last) >= publicCheckEvery
+		if due {
+			e.infra.public[d.Address] = time.Now()
+		}
+		e.infra.mu.Unlock()
+		if !due {
+			continue
+		}
+		_, err := infra.Probe(ctx, d.Address, []infra.Profile{pub})
+		d.PublicCheckedAt = time.Now().UTC()
+		d.PublicCommunity = "closed"
+		if err == nil {
+			d.PublicCommunity = "open"
+		}
+		e.Audit("system", "snmp_public_check", d.Address+": "+d.PublicCommunity, nil)
+	}
 }
