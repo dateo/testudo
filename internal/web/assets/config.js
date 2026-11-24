@@ -1558,12 +1558,16 @@ function ruleEditor(ws, node, obj) {
     return [Sheet.icon('users'), el('span', {}, 'Right now this matches ', el('b', { text: `${people.size} ${people.size === 1 ? 'user' : 'users'} on ${hit.length} ${hit.length === 1 ? 'device' : 'devices'}` }),
       cannot.length ? ['; ', el('b', { text: String(cannot.length) }), ` ${cannot.length === 1 ? 'member has' : 'members have'} no device bound and cannot match (`, cannot.slice(0, 3).map(u => u.name).join(', '), ')'] : '', '.')];
   };
+  // The sentence waits for the names it says: before they are read it
+  // would show pieces of IDs.
+  let named = false;
   const say = () => {
     if (idw) {
       const ids = value('from_identities') || [];
       fill(idLine, ...matchLine(ids));
       idLine.hidden = !ids.length;
     }
+    if (!named) return;
     fill(words, ...ruleSentence({
     from_identities: value('from_identities'), action: value('action'), from_zones: value('from_zones'), to_zones: value('to_zones'), from_interfaces: value('from_interfaces'), to_interfaces: value('to_interfaces'),
     from_addresses: value('from_addresses'), to_addresses: value('to_addresses'), from_locations: value('from_locations'), to_locations: value('to_locations'),
@@ -1588,7 +1592,7 @@ function ruleEditor(ws, node, obj) {
   node.addEventListener('change', () => { say(); measure(); });
   say();
   measure();
-  loadRuleNames().then(say);
+  loadRuleNames().finally(() => { named = true; say(); });
   if (obj?.id) identityAliasOffer(obj, node);
 }
 
