@@ -184,19 +184,18 @@ func decode(raw []byte) (artifact, error) {
 
 // files writes everything Suricata reads for a into dir, and reports
 // which of them changed.
-func (s *Stage) files(a artifact, dir string) (conf, rules bool, err error) {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return false, false, err
-	}
+// rendered is every file of a's configuration for dir, by path; ruleFiles
+// are those whose change Suricata takes with a rule reload. Datasets are
+// loaded entry by entry (reload).
+func (s *Stage) rendered(a artifact, dir string) (files map[string][]byte, confFile string, ruleFiles []string, err error) {
+	files = map[string][]byte{}
 	c := a.Config
 	c.RunDir, c.LogDir = dir, dir
-	conf, err = writeIfChanged(filepath.Join(dir, ips.ConfFile), []byte(c.YAML()))
-	if err != nil {
-		return
-	}
+	confFile = filepath.Join(dir, ips.ConfFile)
+	files[confFile] = []byte(c.YAML())
 	pol, err := a.policy()
 	if err != nil {
-		return
+		return nil, "", nil, err
 	}
 	var buf bytes.Buffer
 	buf.WriteString("# Written by testudo from the rule sources; changes are overwritten.\n")
@@ -215,45 +214,77 @@ func (s *Stage) files(a artifact, dir string) (conf, rules bool, err error) {
 		_, err = pol.Apply(f, &buf)
 		f.Close()
 		if err != nil {
-			return conf, false, err
+			return nil, "", nil, err
 		}
 	}
-	r1, err := writeIfChanged(filepath.Join(dir, ips.RulesFile), buf.Bytes())
-	if err != nil {
-		return
-	}
-	r2, err := writeIfChanged(filepath.Join(dir, ips.IntelRules), []byte(ips.IntelRulesText(c.Categories, c.IPS)))
-	if err != nil {
-		return
+	rules := map[string][]byte{
+		filepath.Join(dir, ips.RulesFile):  buf.Bytes(),
+		filepath.Join(dir, ips.IntelRules): []byte(ips.IntelRulesText(c.Categories, c.IPS)),
 	}
 	apps, err := ips.AppRulesText(a.Apps, c.IPS)
 	if err != nil {
-		return
+		return nil, "", nil, err
 	}
-	r3, err := writeIfChanged(filepath.Join(dir, ips.AppsFile), []byte(apps))
-	if err != nil {
-		return
-	}
-	for _, cat := range c.Categories {
-		if _, err = writeIfChanged(c.DatasetFile(cat), []byte(ips.DatasetText(s.domains(cat)))); err != nil {
-			return
-		}
-	}
-	var r4, r5 bool
+	rules[filepath.Join(dir, ips.AppsFile)] = []byte(apps)
 	if len(a.AppSets) > 0 {
 		var content map[string][]string
 		if s.Elements != nil {
 			content = s.Elements()
 		}
-		if r4, err = writeIfChanged(filepath.Join(dir, ips.CategoriesFile), []byte(ips.CategoriesText(a.AppSets))); err != nil {
-			return
+		rules[filepath.Join(dir, ips.CategoriesFile)] = []byte(ips.CategoriesText(a.AppSets))
+		// The reputation is loaded again with the rules.
+		rules[filepath.Join(dir, ips.ReputationFile)] = []byte(ips.ReputationText(a.AppSets, content))
+	}
+	for path, b := range rules {
+		files[path] = b
+		ruleFiles = append(ruleFiles, path)
+	}
+	for _, cat := range c.Categories {
+		files[c.DatasetFile(cat)] = []byte(ips.DatasetText(s.domains(cat)))
+	}
+	return files, confFile, ruleFiles, nil
+}
+
+// files writes a's configuration into dir and reports whether Suricata's
+// configuration and its rules changed.
+func (s *Stage) files(a artifact, dir string) (conf, rules bool, err error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return false, false, err
+	}
+	all, confFile, ruleFiles, err := s.rendered(a, dir)
+	if err != nil {
+		return false, false, err
+	}
+	for path, b := range all {
+		changed, err := writeIfChanged(path, b)
+		if err != nil {
+			return conf, rules, err
 		}
-		if r5, err = writeIfChanged(filepath.Join(dir, ips.ReputationFile), []byte(ips.ReputationText(a.AppSets, content))); err != nil {
-			return
+		switch {
+		case !changed:
+		case path == confFile:
+			conf = true
+		case slices.Contains(ruleFiles, path):
+			rules = true
 		}
 	}
-	// The reputation is loaded again with the rules.
-	return conf, r1 || r2 || r3 || r4 || r5, nil
+	return conf, rules, nil
+}
+
+// unchanged reports whether a's configuration is the one in the stage's
+// directory, which a running Suricata was started with or reloaded to.
+func (s *Stage) unchanged(a artifact) bool {
+	all, _, _, err := s.rendered(a, s.Dir)
+	if err != nil {
+		return false
+	}
+	for path, b := range all {
+		old, err := os.ReadFile(path)
+		if err != nil || !bytes.Equal(old, b) {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Stage) domains(cat string) []string {
@@ -283,8 +314,16 @@ func (s *Stage) Check(ctx context.Context, raw []byte) error {
 	if s.Runner == nil {
 		return errors.New("the IPS is not available on this node (no network privileges)")
 	}
-	if st, err := s.Runner.DaemonState("suricata", s.Dir); err != nil || st == "missing" {
+	st, err := s.Runner.DaemonState("suricata", s.Dir)
+	if err != nil || st == "missing" {
 		return fmt.Errorf("the IPS needs Suricata, which is not installed (%v)", err)
+	}
+	// What runs already was checked when it was applied. With a full rule
+	// set "suricata -T" takes as long as a start (some 100 seconds on a
+	// small node) next to the running one: every change of the model, a
+	// host or a user, waited for it on every member.
+	if st == "running" && s.unchanged(a) {
+		return nil
 	}
 	tmp, err := os.MkdirTemp("", "testudo-ips-check-")
 	if err != nil {

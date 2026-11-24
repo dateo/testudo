@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -159,5 +160,36 @@ func TestAppRulesRender(t *testing.T) {
 	}
 	if _, err := s.Render(store.Current()); err == nil || !strings.Contains(err.Error(), "is a port alias") {
 		t.Errorf("a port alias: %v", err)
+	}
+}
+
+// TestAnUnchangedConfigurationIsNotCheckedAgain: a change of the model the
+// IPS does not read (a host, a user) leaves Suricata's configuration as it
+// is; Check then does not run "suricata -T", which with a full rule set
+// takes as long as a start (some 100 seconds on the scan lab's nodes, on
+// every member, for every change). A changed configuration is checked.
+func TestAnUnchangedConfigurationIsNotCheckedAgain(t *testing.T) {
+	r := &fakeRunner{state: "stopped"}
+	s := &Stage{Runner: r, Dir: t.TempDir(), Wait: time.Millisecond}
+	raw, _ := json.Marshal(artifact{Enabled: true, Config: ips.Config{IPS: true, Threads: 1, FailOpen: true}})
+	if err := s.Apply(context.Background(), raw); err != nil {
+		t.Fatal(err)
+	}
+	// Running with these files: nothing to check, and no Suricata here to
+	// check it with either.
+	if err := s.Check(context.Background(), raw); err != nil {
+		t.Errorf("the configuration that runs was checked again: %v", err)
+	}
+	if _, err := exec.LookPath(suricataBin()); err == nil {
+		t.Skip("Suricata is installed here: a changed configuration would pass its check")
+	}
+	changed, _ := json.Marshal(artifact{Enabled: true, Config: ips.Config{IPS: true, Threads: 1, FailOpen: true, HomeNet: []string{"10.1.0.0/16"}}})
+	if err := s.Check(context.Background(), changed); err == nil {
+		t.Error("a changed configuration was not checked")
+	}
+	// Stopped, the same files are checked again before Suricata starts.
+	r.state = "stopped"
+	if err := s.Check(context.Background(), raw); err == nil {
+		t.Error("the configuration of a stopped Suricata was not checked")
 	}
 }
