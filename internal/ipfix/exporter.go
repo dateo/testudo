@@ -131,9 +131,17 @@ func (e *Exporter) Close() error {
 	return e.conn.Close()
 }
 
-// Export builds one IPFIX message containing the data records for the
-// supplied flows. The template is re-emitted every cfg.TemplateEvery
-// calls. IPv6 flows are silently skipped.
+// maxMessage is the most an export message may take: one UDP datagram that
+// an Ethernet path carries unfragmented (1500 less the IP and UDP headers
+// and room for a tunnel). Fragments are lost at many NATs and firewalls,
+// RFC 7011 (10.3.3) asks for the path MTU, and the message length field
+// cannot count past 65535 anyway.
+const maxMessage = 1400
+
+// Export sends the data records for the supplied flows in as many messages
+// as they need, each at most maxMessage bytes. The template is re-emitted
+// every cfg.TemplateEvery calls, in the first message. IPv6 flows are
+// silently skipped.
 //
 // Returns nil when there is nothing to send (no v4 flows, no template due).
 func (e *Exporter) Export(flows []FlowRec) error {
@@ -151,25 +159,50 @@ func (e *Exporter) Export(flows []FlowRec) error {
 	if !sendTemplate && len(v4) == 0 {
 		return nil
 	}
+	per := e.perMessage()
+	for first := true; first || len(v4) > 0; first = false {
+		n := min(per, len(v4))
+		if err := e.send(v4[:n], sendTemplate && first); err != nil {
+			return err
+		}
+		v4 = v4[n:]
+	}
+	e.exports++
+	return nil
+}
 
+// perMessage is how many records fit into one message next to the
+// template.
+func (e *Exporter) perMessage() int {
 	if e.cfg.Protocol == "netflow9" {
-		msg := e.netflow9(v4, sendTemplate, time.Now())
+		// header, template flowset, data flowset header, padding
+		return (maxMessage - 20 - (8 + 4*len(netflowTemplate)) - 4 - 3) / netflowRecordLen
+	}
+	var tmpl bytes.Buffer
+	_ = writeTemplateSet(&tmpl)
+	return (maxMessage - 16 - tmpl.Len() - 4) / ipfixRecordLen
+}
+
+// send writes one message with these records, and the template first when
+// asked for.
+func (e *Exporter) send(recs []FlowRec, template bool) error {
+	if e.cfg.Protocol == "netflow9" {
+		msg := e.netflow9(recs, template, time.Now())
 		if _, err := e.conn.Write(msg); err != nil {
 			return fmt.Errorf("netflow write: %w", err)
 		}
 		e.seq++ // NetFlow v9 counts packets, IPFIX records
-		e.exports++
 		return nil
 	}
 
 	body := new(bytes.Buffer)
-	if sendTemplate {
+	if template {
 		if err := writeTemplateSet(body); err != nil {
 			return err
 		}
 	}
-	if len(v4) > 0 {
-		if err := writeDataSet(body, v4); err != nil {
+	if len(recs) > 0 {
+		if err := writeDataSet(body, recs); err != nil {
 			return err
 		}
 	}
@@ -182,6 +215,8 @@ func (e *Exporter) Export(flows []FlowRec) error {
 	binary.BigEndian.PutUint16(header[0:2], versionIPFIX)
 	binary.BigEndian.PutUint16(header[2:4], uint16(totalLen))
 	binary.BigEndian.PutUint32(header[4:8], uint32(time.Now().Unix()))
+	// The sequence number counts the data records sent before this
+	// message, in every message of an export.
 	binary.BigEndian.PutUint32(header[8:12], e.seq)
 	binary.BigEndian.PutUint32(header[12:16], e.cfg.DomainID)
 
@@ -189,8 +224,7 @@ func (e *Exporter) Export(flows []FlowRec) error {
 	if _, err := e.conn.Write(msg); err != nil {
 		return fmt.Errorf("ipfix write: %w", err)
 	}
-	e.seq += uint32(len(v4))
-	e.exports++
+	e.seq += uint32(len(recs))
 	return nil
 }
 
@@ -242,12 +276,14 @@ func writeTemplateSet(b *bytes.Buffer) error {
 	return nil
 }
 
+// ipfixRecordLen is one data record as writeTemplateSet declares it.
+const ipfixRecordLen = 4 + 4 + 2 + 2 + 1 + 8 + 8 + 8 + 8 + 4 + 4 + 2 + 2 // = 57 bytes
+
 // writeDataSet emits the data-set bytes onto b. Record layout MUST match
 // the order/widths declared in writeTemplateSet.
 func writeDataSet(b *bytes.Buffer, flows []FlowRec) error {
-	const recordLen = 4 + 4 + 2 + 2 + 1 + 8 + 8 + 8 + 8 + 4 + 4 + 2 + 2 // = 57 bytes
 	const setHdrLen = 4
-	setLen := setHdrLen + recordLen*len(flows)
+	setLen := setHdrLen + ipfixRecordLen*len(flows)
 	if err := binary.Write(b, binary.BigEndian, templateID); err != nil {
 		return err
 	}

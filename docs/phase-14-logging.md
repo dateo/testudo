@@ -70,6 +70,11 @@ node that does not hold them: poll each node on its own address.
 
 The flow exporter speaks NetFlow version 9 (RFC 3954) besides IPFIX, chosen
 in the node settings: the same fields, NAT included (225-228).
+Either way an export goes out in messages of at most 1400 bytes, each one
+unfragmented UDP datagram on an Ethernet path: fragments are lost at many
+NATs and firewalls on the way to a collector. The template is in the
+first message of an export; IPFIX sequence numbers count the records
+before each message, NetFlow's the packets.
 
 ## Tests
 

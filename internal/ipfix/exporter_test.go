@@ -137,3 +137,68 @@ func TestNetFlowV9(t *testing.T) {
 		t.Errorf("times: first %d last %d", first, last)
 	}
 }
+
+// TestLargeExportFitsInPackets: an export of many flows goes out in
+// messages that each fit one unfragmented packet (the scan lab sent 27 kB
+// datagrams, which never reached the collector), every record arrives,
+// and the sequence numbers count the records before each message.
+func TestLargeExportFitsInPackets(t *testing.T) {
+	for _, proto := range []string{"ipfix", "netflow9"} {
+		pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		exp, err := NewExporter(Config{Endpoint: pc.LocalAddr().String(), DomainID: 7, Protocol: proto})
+		if err != nil {
+			t.Fatal(err)
+		}
+		now := time.Now()
+		var recs []FlowRec
+		for i := 0; i < 1500; i++ {
+			recs = append(recs, FlowRec{SrcIP: net.IPv4(10, 0, byte(i>>8), byte(i)), DstIP: net.IPv4(192, 0, 2, 1),
+				SrcPort: uint16(i), DstPort: 443, Proto: 6, Bytes: 100, Packets: 1, Start: now, End: now})
+		}
+		if err := exp.Export(recs); err != nil {
+			t.Fatal(err)
+		}
+		records, msgs := 0, 0
+		buf := make([]byte, 65535)
+		for records < len(recs) {
+			pc.SetReadDeadline(time.Now().Add(2 * time.Second))
+			n, _, err := pc.ReadFrom(buf)
+			if err != nil {
+				t.Fatalf("%s: %d of %d records in %d messages: %v", proto, records, len(recs), msgs, err)
+			}
+			if n > maxMessage {
+				t.Fatalf("%s: message of %d bytes", proto, n)
+			}
+			seq := binary.BigEndian.Uint32(buf[8:12])
+			if proto == "netflow9" {
+				seq = binary.BigEndian.Uint32(buf[12:16])
+				if int(seq) != msgs {
+					t.Fatalf("netflow9 message %d has sequence %d", msgs, seq)
+				}
+			} else if int(seq) != records {
+				t.Fatalf("ipfix message %d has sequence %d after %d records", msgs, seq, records)
+			}
+			// Count the data records of the message.
+			hdr, rlen := 16, ipfixRecordLen
+			if proto == "netflow9" {
+				hdr, rlen = 20, netflowRecordLen
+			}
+			for off := hdr; off+4 <= n; {
+				id, l := binary.BigEndian.Uint16(buf[off:]), int(binary.BigEndian.Uint16(buf[off+2:]))
+				if id == templateID {
+					records += (l - 4) / rlen
+				}
+				off += l
+			}
+			msgs++
+		}
+		if msgs < 2 {
+			t.Errorf("%s: %d records in %d message", proto, records, msgs)
+		}
+		exp.Close()
+		pc.Close()
+	}
+}
