@@ -38,12 +38,12 @@ func newRemoteClient(baseURL string, timeout time.Duration) *remoteClient {
 // extra fields - operators can serve any .mmdb file (anonymity, ISP, etc.)
 // so the record body is intentionally open.
 type geolookupResponse struct {
-	IP          string                 `json:"ip"`
-	Country     map[string]any         `json:"country"`
-	CountryInfo map[string]string      `json:"country_info"`
-	Meta        map[string]any         `json:"meta"`
-	Extra       map[string]any         `json:"-"` // anything else
-	Raw         map[string]any         `json:"-"`
+	IP          string            `json:"ip"`
+	Country     map[string]any    `json:"country"`
+	CountryInfo map[string]string `json:"country_info"`
+	Meta        map[string]any    `json:"meta"`
+	Extra       map[string]any    `json:"-"` // anything else
+	Raw         map[string]any    `json:"-"`
 }
 
 // Lookup queries the mmdb-server for ip and folds every record in the

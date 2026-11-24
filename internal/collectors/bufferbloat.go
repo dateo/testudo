@@ -26,10 +26,11 @@ import (
 // default is disabled. Cadence is hours, not seconds.
 //
 // Severity:
-//   < 30 ms   silent
-//   30-100ms  INFO  ("mild bufferbloat")
-//   100-300ms WARN  ("significant bufferbloat")
-//   >= 300ms  ERROR ("severe bufferbloat - VoIP/gaming will suffer")
+//
+//	< 30 ms   silent
+//	30-100ms  INFO  ("mild bufferbloat")
+//	100-300ms WARN  ("significant bufferbloat")
+//	>= 300ms  ERROR ("severe bufferbloat - VoIP/gaming will suffer")
 type BufferbloatCollector struct {
 	Target   string        // ping target (during both phases)
 	LoadURL  string        // download URL; empty = cloudflare default

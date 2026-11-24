@@ -90,11 +90,11 @@ type FlowRec struct {
 
 // Exporter is the live UDP-bound exporter instance.
 type Exporter struct {
-	cfg     Config
-	conn    net.Conn
-	seq     uint32
+	cfg      Config
+	conn     net.Conn
+	seq      uint32
 	messages int // messages sent; every TemplateEvery-th carries the template
-	boot    time.Time
+	boot     time.Time
 }
 
 // NewExporter dials the collector and returns a ready exporter. Pass an
