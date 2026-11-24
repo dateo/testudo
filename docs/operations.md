@@ -16,6 +16,17 @@ apt install frr frr-pythontools keepalived conntrackd conntrack wireguard-tools 
 apt install -t bookworm-backports suricata   # for the IPS (Debian 12 has it in backports only)
 ```
 
+The load balancer's proxy mode (HTTP, TLS, SNI, ACME certificates) runs
+Traefik, which Debian does not package: put its release binary at
+`/usr/local/bin/traefik` (Testudo's tests run 3.3.4):
+
+```sh
+curl -fsSL https://github.com/traefik/traefik/releases/download/v3.3.4/traefik_v3.3.4_linux_amd64.tar.gz \
+  | tar -xz -C /usr/local/bin traefik
+```
+
+Kernel mode needs nothing beyond nftables.
+
 For BGP, OSPF and BFD, FRR runs only the daemons enabled in
 `/etc/frr/daemons`: set `bgpd`, `ospfd`, `ospf6d` and `bfdd` to `yes` as
 needed and `systemctl restart frr`. A change that needs a daemon that does
