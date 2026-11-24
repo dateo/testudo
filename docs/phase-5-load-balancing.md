@@ -97,6 +97,11 @@ Two sources are first-class:
   80), TLS-ALPN-01 (needs a service on port 443), DNS-01 (required for
   wildcards). The proxy obtains and renews the certificate and keeps the
   account and keys in `<storage>/proxy/acme.json`, mode 0600.
+* **A certificate that could not be obtained** (the ACME server, a route
+  or a name missing at that moment) is ordered again: the proxy orders a
+  missing certificate only when it starts and at its daily renewal check,
+  so Testudo starts it again after 5 minutes, then 10, 20, 40 and every
+  hour, until the certificate is there.
 * **On an HA pair** only the node holding the pair's addresses orders and
   renews, because ACME challenges reach that node alone; its partner
   serves a copy of each certificate from the secret store and takes over

@@ -33,10 +33,12 @@ func (e *Engine) pairRole(st *confstore.State) (inPair, active bool) {
 // obtained it copies into the secret store, which the cluster gives the
 // partner, and every node's proxy serves the copies. When a node becomes
 // or stops being the active one, or a copy arrives, its proxy is applied
-// again (lbstage.Stage.Refresh).
+// again (lbstage.Stage.Refresh). On every node that orders, a certificate
+// that is still missing is ordered again (acmeRetry).
 func (e *Engine) acmeShareLoop(ctx context.Context) {
 	tick := time.NewTicker(10 * time.Second)
 	defer tick.Stop()
+	retry := newACMERetry()
 	for {
 		select {
 		case <-ctx.Done():
@@ -56,6 +58,14 @@ func (e *Engine) acmeShareLoop(ctx context.Context) {
 		}
 		if err := c.proxy.Refresh(ctx, st); err != nil {
 			log.Printf("config: proxy after a role or certificate change: %v", err)
+		}
+		// A certificate the proxy could not obtain when it started is
+		// ordered again only at its daily renewal check: start it again.
+		if missing := c.proxy.MissingACME(); retry.due(len(missing) > 0, time.Now()) {
+			log.Printf("config: no certificate for %v yet; the proxy is started again to order it", missing)
+			if err := c.proxy.Restart(); err != nil {
+				log.Printf("config: proxy restart: %v", err)
+			}
 		}
 	}
 }

@@ -123,6 +123,62 @@ func equalFiles(a, b map[string]string) bool {
 	return true
 }
 
+// MissingACME names the domains of the certificates this node orders by
+// ACME that are not in their store yet: on the partner of an HA pair,
+// which orders nothing, there are none.
+func (s *Stage) MissingACME() []string {
+	s.mu.Lock()
+	res := s.applied
+	s.mu.Unlock()
+	if res.ACMEPassive {
+		return nil
+	}
+	var out []string
+	for _, c := range res.ACME {
+		if len(c.Domains) > 0 && !inStore(c) {
+			out = append(out, c.Domains[0])
+		}
+	}
+	return out
+}
+
+// inStore reports whether the resolver's store holds a certificate for the
+// certificate's first name.
+func inStore(c lbrender.ACMECert) bool {
+	raw, err := os.ReadFile(c.Store)
+	if err != nil || len(raw) == 0 {
+		return false
+	}
+	var store map[string]struct {
+		Certificates []struct {
+			Domain struct {
+				Main string `json:"main"`
+			} `json:"domain"`
+			Certificate string `json:"certificate"`
+		} `json:"Certificates"`
+	}
+	if json.Unmarshal(raw, &store) != nil {
+		return false
+	}
+	for _, x := range store[c.Resolver].Certificates {
+		if x.Domain.Main == c.Domains[0] && x.Certificate != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// Restart starts the running proxy again with the configuration it has:
+// it orders the certificates missing from its stores when it starts.
+func (s *Stage) Restart() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.Runner == nil || s.static == "" {
+		return nil
+	}
+	return s.Runner.ProxyControl(netops.ProxyRestart, filepath.Join(s.Dir, lbrender.StaticFile), filepath.Join(s.Dir, "traefik.log"))
+}
+
 // Applied is what the proxy runs.
 func (s *Stage) Applied() lbrender.Result {
 	s.mu.Lock()
