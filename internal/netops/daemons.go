@@ -158,7 +158,9 @@ var daemonSpecs = map[string]daemonSpec{
 	// net-snmp's agent; its configuration holds the users' passwords.
 	"snmpd": {paths: []string{"/usr/sbin/snmpd"}, conf: "snmpd.conf",
 		args: func(r DaemonRequest) []string {
-			return []string{"-f", "-Lo", "-C", "-c", r.ConfigFile, "-p", filepath.Join(r.RunDir, "snmpd.pid")}
+			// -m "": the agent needs no MIB files, and the distribution's
+			// half set fills its log with hundreds of lines at each start.
+			return []string{"-f", "-Lo", "-C", "-c", r.ConfigFile, "-m", "", "-p", filepath.Join(r.RunDir, "snmpd.pid")}
 		}},
 	// dnsmasq as a DHCP relay only; it reads its configuration only at a
 	// start.

@@ -233,7 +233,9 @@ cluster copy the leader's rule sources instead of downloading them.
 * `testudo config verify` checks the hash chain of the configuration log;
   every node also checks it hourly and alerts when it breaks.
 * Services → SNMP: an SNMPv3 agent (SHA-256/AES users, read-only) for the
-  monitoring networks; Services → SNMP users holds the users.
+  monitoring networks; Services → SNMP users holds the users. It answers
+  on the node's own addresses, on an HA pair not on the virtual ones:
+  poll each node.
 * Node settings → Flow export protocol: IPFIX or NetFlow v9.
 
 ## Node settings

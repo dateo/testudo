@@ -265,6 +265,18 @@ func TestSNMPAgent(t *testing.T) {
 	if strings.Join(res.Open.SNMP, " ") != "lan" || strings.Join(res.Open.SNMPFrom, " ") != "192.168.1.0/24" {
 		t.Errorf("openings: %+v", res.Open)
 	}
+	contains(t, "snmpd", res.Files[SNMPConf], "[snmp] persistentDir /")
+	// On an HA pair each node listens on its own addresses only: the
+	// virtual one cannot be bound by the node that does not hold it.
+	pair := &model.HAPair{Meta: atSite(meta(50, "edge")), Enabled: true, SyncInterface: model.Ref[model.Interface]{ID: "sync0"},
+		Nodes:     []model.Ref[model.ClusterNode]{{ID: id(fw1)}, {ID: id(fw2)}},
+		Instances: []model.VRRPInstance{{Interface: model.Ref[model.Interface]{ID: "lan"}, VRID: 7, VirtualIPs: []string{"192.168.1.1/24"}}}}
+	for _, node := range []int{fw1, fw2} {
+		conf := render(t, lan(t, user, agent, pair), node).Files[SNMPConf]
+		if strings.Contains(conf, "192.168.1.1:") || !strings.Contains(conf, "agentAddress udp:192.168.1.") {
+			t.Errorf("node %d on a pair: %s", node, strings.SplitN(strings.SplitN(conf, "agentAddress ", 2)[1], "\n", 2)[0])
+		}
+	}
 	bad := &model.SNMPUser{Meta: meta(70, "nms"), Username: "nms", AuthPassword: `auth"secret`, PrivPassword: "priv-secret-1"}
 	if _, err := Render(lan(t, bad, agent), Options{SiteID: id(site), NodeID: id(fw1)}); err == nil || !strings.Contains(err.Error(), "quotes") {
 		t.Errorf("a password with a quote: %v", err)

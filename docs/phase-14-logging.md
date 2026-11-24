@@ -62,7 +62,9 @@ community strings. net-snmp's `snmpd` runs as a managed service with an
 engine id derived from the node; its configuration holds the passwords and
 is written 0600; passwords that net-snmp's parser would misread are
 refused. snmpd serves the kernel's own MIBs (interfaces, addresses,
-routes).
+routes). It listens on the node's own addresses of the listed interfaces;
+on an HA pair not on the virtual ones, which net-snmp cannot bind on the
+node that does not hold them: poll each node on its own address.
 
 ## NetFlow v9
 

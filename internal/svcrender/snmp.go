@@ -12,8 +12,12 @@ import (
 
 // snmpd renders net-snmp's agent for SNMPv3 only: no community, one
 // read-only user each with SHA-256 and AES, a view of the whole tree,
-// listening on the interfaces' addresses. Its engine id comes from the
-// node, so it stays the same across restarts.
+// listening on the node's own addresses of the interfaces. Not on an HA
+// pair's virtual addresses: net-snmp cannot bind an address the node does
+// not hold yet (no freebind), and the standby node's agent would not
+// start; each node is polled on its own address, which also tells the
+// two apart. Its engine id comes from the node, so it stays the same
+// across restarts.
 func (r *renderer) snmpd(res *Result) string {
 	a := r.snmp
 	q := func(v string) string { return `"` + v + `"` }
@@ -24,24 +28,26 @@ func (r *renderer) snmpd(res *Result) string {
 	b.WriteString(header("net-snmp agent, SNMPv3 only"))
 	var listen []string
 	for _, iface := range model.IDs(a.Interfaces) {
-		for _, six := range []bool{false, true} {
-			if addr := r.addrOn(iface, six, nil); addr != "" {
-				if six {
-					listen = append(listen, "udp6:["+addr+"]:161")
-				} else {
-					listen = append(listen, "udp:"+addr+":161")
-				}
+		for _, n := range r.ifNets[iface] {
+			switch {
+			case n.IP.IsLinkLocalUnicast():
+			case n.IP.To4() != nil:
+				listen = append(listen, "udp:"+n.IP.String()+":161")
+			default:
+				listen = append(listen, "udp6:["+n.IP.String()+"]:161")
 			}
 		}
 	}
 	if len(listen) == 0 {
-		r.fail("snmp agent %q: none of its interfaces has an address in the model", a.Name)
+		r.fail("snmp agent %q: none of its interfaces has an address of this node in the model", a.Name)
 		return ""
 	}
 	fmt.Fprintf(&b, "agentAddress %s\n", strings.Join(listen, ","))
 	sum := sha256.Sum256([]byte(r.opt.NodeID))
 	fmt.Fprintf(&b, "exactEngineID 0x80001f8804%s\n", hex.EncodeToString(sum[:12]))
-	fmt.Fprintf(&b, "persistentDir %s\n", filepath.Join(r.opt.Dir, "snmp"))
+	// A token of the library's snmp.conf: in snmpd.conf only with its
+	// section, or snmpd ignores it and keeps its state in /var/lib/snmp.
+	fmt.Fprintf(&b, "[snmp] persistentDir %s\n", filepath.Join(r.opt.Dir, "snmp"))
 	b.WriteString("dontLogTCPWrappersConnects yes\nview all included .1\n")
 	if a.Location != "" && one(a.Location) {
 		fmt.Fprintf(&b, "sysLocation %s\n", a.Location)
