@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sync"
@@ -394,6 +395,12 @@ func (e *Engine) render(s *confstore.State) (map[string][]byte, error) {
 // Plan validates ops and renders every stage without committing or changing
 // anything. It returns the artifacts the change would produce.
 func (e *Engine) Plan(ctx context.Context, actor string, ops []confstore.Op) (map[string][]byte, []confstore.Change, error) {
+	return e.plan(ctx, actor, ops, nil)
+}
+
+// plan is Plan, checking only the stages need says yes to (all when need
+// is nil).
+func (e *Engine) plan(ctx context.Context, actor string, ops []confstore.Op, need func(stage string, art []byte) bool) (map[string][]byte, []confstore.Change, error) {
 	cand, changes, err := e.store.Preview(actor, ops)
 	if err != nil {
 		return nil, nil, err
@@ -403,11 +410,25 @@ func (e *Engine) Plan(ctx context.Context, actor string, ops []confstore.Op) (ma
 		return nil, nil, err
 	}
 	for _, st := range e.stages {
-		if err := st.Check(ctx, arts[st.Name()]); err != nil {
+		if need != nil && !need(st.Name(), arts[st.Name()]) {
+			continue
+		}
+		t0 := time.Now()
+		err := st.Check(ctx, arts[st.Name()])
+		slow(st.Name(), "check", t0)
+		if err != nil {
 			return nil, nil, &StageError{Stage: st.Name(), Phase: "check", Err: err}
 		}
 	}
 	return arts, changes, nil
+}
+
+// slow logs a stage's phase that took a second or more: where the time of
+// a change goes.
+func slow(stage, phase string, since time.Time) {
+	if d := time.Since(since); d >= time.Second {
+		log.Printf("config: stage %s: %s took %v", stage, phase, d.Round(10*time.Millisecond))
+	}
 }
 
 // Apply runs the whole pipeline for ops as one transaction. changeSets are
@@ -435,7 +456,12 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 	if err != nil {
 		return Pending{}, err
 	}
-	arts, _, err := e.Plan(ctx, actor, ops)
+	// Only the stages the change alters are checked: the others run what
+	// was checked when it was applied, and Apply leaves them alone. Each
+	// check is a dry run of its daemon (nft -c, Kea, Unbound, FRR,
+	// Traefik, charon, Suricata's rule set): all of them for every change
+	// took some 12 seconds on the scan lab's nodes, for a new zone.
+	arts, _, err := e.plan(ctx, actor, ops, func(stage string, art []byte) bool { return e.changes(stage, prev[stage], art) })
 	if err != nil {
 		return Pending{}, err
 	}
@@ -512,7 +538,10 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 		if !touched[st.Name()] {
 			continue
 		}
-		if err := st.Apply(ctx, arts[st.Name()]); err != nil {
+		t0 := time.Now()
+		err := st.Apply(ctx, arts[st.Name()])
+		slow(st.Name(), "apply", t0)
+		if err != nil {
 			return fail(st.Name(), "apply", err)
 		}
 		e.recordApplied(st.Name(), arts[st.Name()])
@@ -521,7 +550,10 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 		if !touched[st.Name()] {
 			continue
 		}
-		if err := st.Healthy(ctx); err != nil {
+		t0 := time.Now()
+		err := st.Healthy(ctx)
+		slow(st.Name(), "health", t0)
+		if err != nil {
 			return fail(st.Name(), "health", err)
 		}
 	}
