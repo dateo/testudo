@@ -270,3 +270,48 @@ func keys(m map[string]string) []string {
 	}
 	return out
 }
+
+// On an HA pair only the node with the pair's addresses orders by ACME:
+// challenges reach that node alone. Its partner's routers name no
+// resolver; both serve the copy of the certificate from the secret store.
+// Found in the scan lab: the partner's orders failed, and after a failover
+// the new active node served the proxy's default certificate.
+func TestACMEOnAPair(t *testing.T) {
+	https := service(31, "https", "https", 443)
+	objs := []model.Entity{https, service(30, "http", "http", 80),
+		&model.Certificate{Meta: meta(51, "own"), Source: "acme", Domains: []string{"a.example.com"}, Challenge: "http-01", Email: "o@example.com"},
+		&model.LBRouter{Meta: meta(70, "r"), Enabled: true, Service: svc(31), Hosts: []string{"a.example.com"}, TLS: "terminate",
+			Certificate: model.Ref[model.Certificate]{ID: id(51)}, Pool: pool(20)}}
+	o := opts()
+	o.SecretsDir = "/var/lib/testudo/secrets"
+	active, err := Render(build(t, objs...), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(active.Files[DynamicFile], "certResolver") || active.ACMEPassive {
+		t.Errorf("the active node orders:\n%s", active.Files[DynamicFile])
+	}
+	if len(active.ACME) != 1 || active.ACME[0].ID != id(51) || !strings.HasSuffix(active.ACME[0].Store, "acme.json") {
+		t.Errorf("certificates the proxy orders: %+v", active.ACME)
+	}
+	o.ACMEPassive = true
+	o.ACMECopies = map[string]bool{id(51): true}
+	passive, err := Render(build(t, objs...), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dyn := passive.Files[DynamicFile]
+	if strings.Contains(dyn, "certResolver") || !passive.ACMEPassive {
+		t.Errorf("the partner orders too:\n%s", dyn)
+	}
+	for _, want := range []string{"/var/lib/testudo/secrets/" + ACMECertRef(id(51)), "/var/lib/testudo/secrets/" + ACMEKeyRef(id(51))} {
+		if !strings.Contains(dyn, want) {
+			t.Errorf("the partner does not serve the copy (%s):\n%s", want, dyn)
+		}
+	}
+	// The static configuration is the same on both: a role change needs
+	// no restart of the proxy.
+	if passive.Static != active.Static {
+		t.Errorf("the static configuration differs between the roles")
+	}
+}

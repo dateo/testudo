@@ -6,6 +6,7 @@ package lbstage
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -43,6 +44,10 @@ type Stage struct {
 	APIAddr, AuthURL string
 	// Settle is how long the proxy gets to take over a new configuration.
 	Settle time.Duration
+	// Role says whether this node is in an HA pair and holds the pair's
+	// addresses; nil is a node on its own. ACME challenges reach the node
+	// with the addresses, so only that one orders certificates.
+	Role func(*confstore.State) (inPair, active bool)
 
 	mu      sync.Mutex
 	applied lbrender.Result
@@ -56,7 +61,134 @@ func (s *Stage) options(st *confstore.State) lbrender.Options {
 	if s.Locate != nil {
 		opt.SiteID, opt.NodeID = s.Locate(st)
 	}
+	if s.Role != nil {
+		pair, active := s.Role(st)
+		opt.ACMEPassive = pair && !active
+	}
+	opt.ACMECopies = s.copies()
 	return opt
+}
+
+// copies lists the ACME certificates (model ids) whose copy and key are in
+// the secret store.
+func (s *Stage) copies() map[string]bool {
+	out := map[string]bool{}
+	entries, err := os.ReadDir(s.SecretsDir)
+	if err != nil {
+		return out
+	}
+	have := map[string]bool{}
+	for _, e := range entries {
+		have[e.Name()] = true
+	}
+	for name := range have {
+		if id, ok := strings.CutPrefix(name, lbrender.ACMECertRef("")); ok && have[lbrender.ACMEKeyRef(id)] {
+			out[id] = true
+		}
+	}
+	return out
+}
+
+// Refresh renders the configuration again and applies it when it differs
+// from what runs: after this node became or stopped being the active node
+// of its pair, or a copy of a certificate arrived. No model change; the
+// configuration is the one already confirmed.
+func (s *Stage) Refresh(ctx context.Context, st *confstore.State) error {
+	raw, err := s.Render(st)
+	if err != nil {
+		return err
+	}
+	res, err := decode(raw)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	same := res.Static == s.static && equalFiles(res.Files, s.applied.Files) && res.ACMEPassive == s.applied.ACMEPassive
+	s.mu.Unlock()
+	if same {
+		return nil
+	}
+	return s.Apply(ctx, raw)
+}
+
+func equalFiles(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return true
+}
+
+// Applied is what the proxy runs.
+func (s *Stage) Applied() lbrender.Result {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.applied
+}
+
+// seedStores puts the copies of ACME certificates into the stores of the
+// resolvers that order them, where a store lacks them: a node that has
+// just become the active one of its pair then renews the certificate its
+// partner obtained instead of ordering a new one (Let's Encrypt limits
+// duplicate certificates). It reports whether a store changed; the proxy
+// reads its stores when it starts.
+func (s *Stage) seedStores(res lbrender.Result) (bool, error) {
+	changed := false
+	for _, c := range res.ACME {
+		if len(c.Domains) == 0 {
+			continue
+		}
+		cert, err1 := os.ReadFile(filepath.Join(s.SecretsDir, lbrender.ACMECertRef(c.ID)))
+		key, err2 := os.ReadFile(filepath.Join(s.SecretsDir, lbrender.ACMEKeyRef(c.ID)))
+		if err1 != nil || err2 != nil {
+			continue
+		}
+		store := map[string]map[string]any{}
+		if raw, err := os.ReadFile(c.Store); err == nil && len(raw) > 0 {
+			if err := json.Unmarshal(raw, &store); err != nil {
+				return changed, fmt.Errorf("ACME store %s: %w", c.Store, err)
+			}
+		}
+		resolver := store[c.Resolver]
+		if resolver == nil {
+			resolver = map[string]any{"Account": nil}
+		}
+		certs, _ := resolver["Certificates"].([]any)
+		present := false
+		for _, x := range certs {
+			if m, ok := x.(map[string]any); ok {
+				if d, ok := m["domain"].(map[string]any); ok && d["main"] == c.Domains[0] {
+					present = true
+				}
+			}
+		}
+		if present {
+			continue
+		}
+		domain := map[string]any{"main": c.Domains[0]}
+		if len(c.Domains) > 1 {
+			domain["sans"] = c.Domains[1:]
+		}
+		resolver["Certificates"] = append(certs, map[string]any{"domain": domain,
+			"certificate": base64.StdEncoding.EncodeToString(cert), "key": base64.StdEncoding.EncodeToString(key), "Store": "default"})
+		store[c.Resolver] = resolver
+		raw, err := json.MarshalIndent(store, "", "  ")
+		if err != nil {
+			return changed, err
+		}
+		if err := os.WriteFile(c.Store+".tmp", raw, 0o600); err != nil {
+			return changed, err
+		}
+		if err := os.Rename(c.Store+".tmp", c.Store); err != nil {
+			return changed, err
+		}
+		changed = true
+	}
+	return changed, nil
 }
 
 // Render builds the proxy configuration for this node.
@@ -164,8 +296,16 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 			}
 		}
 	}
+	// The active node of a pair: the copies its partner obtained into its
+	// own stores, read by the proxy when it (re)starts.
+	seeded := false
+	if !res.ACMEPassive {
+		if seeded, err = s.seedStores(res); err != nil {
+			return err
+		}
+	}
 	mode := netops.ProxyEnsure
-	if state, _ := s.Runner.ProxyState(); state != "running" || s.static != res.Static {
+	if state, _ := s.Runner.ProxyState(); state != "running" || s.static != res.Static || seeded {
 		// Entry points are static: a new or changed listener needs a
 		// restart. Routers, services and certificates do not.
 		mode = netops.ProxyRestart

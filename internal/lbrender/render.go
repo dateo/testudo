@@ -40,7 +40,21 @@ type Options struct {
 	// ACMEDirectory replaces the Let's Encrypt directory, for tests against
 	// a local ACME server.
 	ACMEDirectory string
+	// ACMEPassive is set on the node of an HA pair that does not hold the
+	// pair's addresses. ACME challenges reach the node that does, so only
+	// that one orders and renews; this one serves the copies of what it got
+	// (ACMECopies) and orders nothing.
+	ACMEPassive bool
+	// ACMECopies names the ACME certificates (model ids) whose copy is in
+	// the secret store, as ACMECertRef and ACMEKeyRef. Every node serves
+	// them, so the partner of an HA pair has them when it takes over.
+	ACMECopies map[string]bool
 }
+
+// ACMECertRef and ACMEKeyRef name the secret-store entries that hold the
+// copy of an ACME certificate (model id) and its key.
+func ACMECertRef(id string) string { return "acme-cert-" + id }
+func ACMEKeyRef(id string) string  { return "acme-key-" + id }
 
 // The ACME directories of Let's Encrypt.
 const (
@@ -63,6 +77,19 @@ type Result struct {
 	// its state and metrics can be reported per model object.
 	Routers map[string]string `json:"routers,omitempty"`
 	Pools   map[string]string `json:"pools,omitempty"`
+	// ACME lists the certificates the proxy orders itself: which resolver
+	// and which store file, for the copies a pair shares.
+	ACME []ACMECert `json:"acme,omitempty"`
+	// ACMEPassive repeats Options.ACMEPassive: this node orders nothing.
+	ACMEPassive bool `json:"acme_passive,omitempty"`
+}
+
+// ACMECert is a certificate the proxy obtains by ACME.
+type ACMECert struct {
+	ID       string   `json:"id"` // model id
+	Resolver string   `json:"resolver"`
+	Store    string   `json:"store"` // the resolver's storage file
+	Domains  []string `json:"domains"`
 }
 
 // Listener is one address the proxy binds.
@@ -217,6 +244,9 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	usedCerts := map[string]bool{}
 	resolvers := map[string]any{}
 	acmeCAs := map[string]string{} // file below Dir -> an ACME server's authority
+	acmeUsed := map[string]bool{}  // ACME certificates a router uses
+	acmeListed := map[string]bool{}
+	var acmeCerts []ACMECert
 
 	// pool renders a backend pool as a service of the given family and
 	// returns its name. A pool is rendered once per family it is used in.
@@ -347,6 +377,7 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 				usedCerts[c.ID] = true
 				return map[string]any{}
 			}
+			acmeUsed[c.ID] = true
 			// Certificates come from Let's Encrypt unless the certificate
 			// names another ACME server. The directory is named explicitly
 			// so that the proxy's own default cannot change it. Each
@@ -413,6 +444,14 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 				acme["dnsChallenge"] = map[string]any{"provider": c.DNSProvider}
 			}
 			resolvers[res] = map[string]any{"acme": acme}
+			if !acmeListed[c.ID] {
+				acmeListed[c.ID] = true
+				acmeCerts = append(acmeCerts, ACMECert{ID: c.ID, Resolver: res, Store: filepath.Join(r.opt.Dir, store), Domains: c.Domains})
+			}
+			if r.opt.ACMEPassive {
+				// The partner orders; this node serves its copy by name.
+				return map[string]any{}
+			}
 			domain := map[string]any{"main": c.Domains[0]}
 			if len(c.Domains) > 1 {
 				domain["sans"] = c.Domains[1:]
@@ -576,6 +615,13 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		// The key is used from the secret store, where it already is.
 		tlsCerts = append(tlsCerts, map[string]any{"certFile": filepath.Join(opt.Dir, file), "keyFile": filepath.Join(opt.SecretsDir, c.KeyRef)})
 	}
+	// Copies of ACME certificates the pair's active node obtained.
+	for _, id := range sortedIDs(certs) {
+		if acmeUsed[id] && opt.ACMECopies[id] {
+			tlsCerts = append(tlsCerts, map[string]any{"certFile": filepath.Join(opt.SecretsDir, ACMECertRef(id)),
+				"keyFile": filepath.Join(opt.SecretsDir, ACMEKeyRef(id))})
+		}
+	}
 	if len(tlsCerts) > 0 {
 		dynamic["tls"] = map[string]any{"certificates": tlsCerts}
 	}
@@ -596,6 +642,9 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	for f, pem := range acmeCAs {
 		res.Files[f] = pem
 	}
+	sort.Slice(acmeCerts, func(i, j int) bool { return acmeCerts[i].ID < acmeCerts[j].ID })
+	res.ACME = acmeCerts
+	res.ACMEPassive = opt.ACMEPassive
 	res.Static = marshal(static)
 	res.Files[StaticFile] = res.Static
 	res.Files[DynamicFile] = marshal(dynamic)

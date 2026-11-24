@@ -97,6 +97,10 @@ Two sources are first-class:
   80), TLS-ALPN-01 (needs a service on port 443), DNS-01 (required for
   wildcards). The proxy obtains and renews the certificate and keeps the
   account and keys in `<storage>/proxy/acme.json`, mode 0600.
+* **On an HA pair** only the node holding the pair's addresses orders and
+  renews, because ACME challenges reach that node alone; its partner
+  serves a copy of each certificate from the secret store and takes over
+  the renewals after a failover ([ADR 0019](adr/0019-acme-on-ha-pairs.md)).
 * **Local** (`source: internal_ca`). `internal/pki` is a certificate
   authority whose key lives in the node's secret store. `POST
   /api/v1/pki/issue` issues a server certificate; `GET /api/v1/pki/ca` hands

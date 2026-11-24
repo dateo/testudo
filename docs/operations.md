@@ -141,7 +141,9 @@ the sites from the model; keys fill in by themselves.
    whether keepalived and conntrackd run on each.
 
 Routes, NAT and services that clients reach should use the virtual
-addresses. Test a failover in a maintenance window: stop the active node
+addresses. Certificates the load balancer obtains by ACME are ordered by
+the node with the addresses and copied to its partner, so HTTPS stays
+valid through a failover. Test a failover in a maintenance window: stop the active node
 (`systemctl stop testudo`) and watch the addresses move; connections
 continue.
 
