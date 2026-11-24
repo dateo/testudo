@@ -94,7 +94,16 @@ type UITag struct {
 	// Literals names what may be typed into a match-picker beside the
 	// objects: "address" or "port".
 	Literals string
+	// List is the value type of a widget=list field (ADR P1 in
+	// docs/design/policy): how the console shows and normalises a value.
+	List string
+	// Ordered marks a list whose order the service uses.
+	Ordered bool
 }
+
+// ListTypes are the value types a list field may name.
+var ListTypes = map[string]bool{"port": true, "port-range": true, "address": true, "domain": true, "fqdn": true, "email": true,
+	"asn": true, "text": true, "server": true, "indicator": true, "alias": true, "kv": true}
 
 // ParseUITag parses "key=value,key=value". Values cannot contain commas.
 func ParseUITag(tag string) (UITag, error) {
@@ -133,6 +142,16 @@ func ParseUITag(tag string) (UITag, error) {
 				return t, fmt.Errorf("ui tag literals %q: address or port", v)
 			}
 			t.Literals = v
+		case "list":
+			if !ListTypes[v] {
+				return t, fmt.Errorf("ui tag list %q: not a list type", v)
+			}
+			t.List = v
+		case "ordered":
+			if v != "yes" {
+				return t, fmt.Errorf("ui tag ordered %q: yes or absent", v)
+			}
+			t.Ordered = true
 		case "fact":
 			n, err := strconv.Atoi(v)
 			if err != nil || n < 1 || n > 4 {
@@ -146,25 +165,39 @@ func ParseUITag(tag string) (UITag, error) {
 	if t.Label == "" {
 		return t, fmt.Errorf("ui tag has no label")
 	}
+	if t.Widget == "list" && t.List == "" {
+		return t, fmt.Errorf("ui tag widget=list needs list=<type> (docs/design/list-fields.md)")
+	}
+	if t.List != "" && t.Widget != "list" {
+		return t, fmt.Errorf("ui tag list=%s needs widget=list", t.List)
+	}
 	return t, nil
 }
 
 // Field is one form field in ui.json.
 type Field struct {
-	Name     string   `json:"name"`
-	Label    string   `json:"label"`
-	Type     string   `json:"type"`
-	Widget   string   `json:"widget,omitempty"`
-	Ref      string   `json:"ref,omitempty"`
-	Role     string   `json:"role,omitempty"`
-	Group    string   `json:"group,omitempty"`
-	Order    int      `json:"order"`
-	Fact     int      `json:"fact,omitempty"`
-	Literals string   `json:"literals,omitempty"`
-	Help     string   `json:"help,omitempty"`
-	Required bool     `json:"required,omitempty"`
-	Secret   bool     `json:"secret,omitempty"`
-	List     bool     `json:"list,omitempty"`
+	Name     string `json:"name"`
+	Label    string `json:"label"`
+	Type     string `json:"type"`
+	Widget   string `json:"widget,omitempty"`
+	Ref      string `json:"ref,omitempty"`
+	Role     string `json:"role,omitempty"`
+	Group    string `json:"group,omitempty"`
+	Order    int    `json:"order"`
+	Fact     int    `json:"fact,omitempty"`
+	Literals string `json:"literals,omitempty"`
+	Help     string `json:"help,omitempty"`
+	Required bool   `json:"required,omitempty"`
+	Secret   bool   `json:"secret,omitempty"`
+	List     bool   `json:"list,omitempty"`
+	// ListType, Ordered, Item and ItemMax describe a list field's values:
+	// its type, whether order counts, the server's rule for one value and
+	// its length limit (ADR P1).
+	ListType string   `json:"list_type,omitempty"`
+	Ordered  bool     `json:"ordered,omitempty"`
+	Item     string   `json:"item,omitempty"`
+	ItemMax  int      `json:"item_max,omitempty"`
+	Max      int      `json:"max,omitempty"`
 	Enum     []string `json:"enum,omitempty"`
 	Rules    []string `json:"rules,omitempty"`
 	Fields   []Field  `json:"fields,omitempty"`
@@ -184,6 +217,10 @@ type Form struct {
 
 // rule is one entry of a validate tag.
 type rule struct{ name, param string }
+
+// itemRules are the built-in validator rules a list value may name; the
+// console mirrors them (components/list-input.js).
+var itemRules = map[string]bool{"ip": true, "cidr": true, "email": true, "hostname_rfc1123": true}
 
 // splitRules separates a validate tag into the rules for the value itself
 // and the rules for its elements (after "dive"). Map key rules are dropped.
@@ -336,11 +373,33 @@ func build(t reflect.Type) (map[string]any, []Field, error) {
 		if it, ok := s["items"].(map[string]any); ok && it["x-ref"] == "" {
 			it["x-ref"] = ui.Ref
 		}
+		// A rule's From and To zones take This firewall too (ADR P2).
+		if it, ok := s["items"].(map[string]any); ok && it["x-ref"] == "zone" && (ui.Role == "matches_from" || ui.Role == "matches_to") {
+			delete(it, "format")
+			it["pattern"] = "^([0-9a-fA-F-]{36}|" + model.ThisFirewall + ")$"
+			it["description"] = "a zone's ID, or " + model.ThisFirewall + " for the firewall itself"
+		}
 		fld.Name, fld.Label, fld.Widget, fld.Ref, fld.Role = name, ui.Label, ui.Widget, ui.Ref, ui.Role
 		if ui.Role != "" {
 			s["x-role"] = ui.Role
 		}
 		fld.Group, fld.Order, fld.Help, fld.Fact, fld.Literals = ui.Group, ui.Order, ui.Help, ui.Fact, ui.Literals
+		if ui.List != "" {
+			fld.ListType, fld.Ordered = ui.List, ui.Ordered
+			for _, r := range elem {
+				switch {
+				case r.name == "max":
+					fld.ItemMax, _ = strconv.Atoi(r.param)
+				case itemRules[r.name] || model.CustomRules[r.name].Description != "":
+					fld.Item = r.name
+				}
+			}
+			for _, r := range self {
+				if r.name == "max" {
+					fld.Max, _ = strconv.Atoi(r.param)
+				}
+			}
+		}
 		if f.Tag.Get("secret") == "true" {
 			fld.Secret = true
 			s["format"] = "password"
@@ -891,6 +950,12 @@ func OpenAPI() ([]byte, error) {
 		"get":    op("get_changeset", "A change set with the diff it would produce now", map[string]any{"200": resp("Change set", obj(map[string]any{"changes": changes, "problem": map[string]any{"type": "string"}}, "changes")), "404": rr("NotFound")}),
 		"delete": op("delete_changeset", "Discard a change set", map[string]any{"204": resp("Discarded", nil), "404": rr("NotFound")}),
 	}
+	paths["/api/v1/rule-impact"] = map[string]any{"post": op("rule_impact", "A filter rule as an editor holds it against the connections of the last 24 hours: how many it meets as saved, would still meet, would newly meet, and where the others would go; nothing is committed",
+		ok("Rule impact", obj(map[string]any{"source": map[string]any{"type": "string", "enum": []any{"flows_24h", "tracked_now"}},
+			"checked": map[string]any{"type": "integer"}, "matched": map[string]any{"type": "integer"}, "still": map[string]any{"type": "integer"},
+			"newly": map[string]any{"type": "integer"}, "falls": map[string]any{"type": "integer"},
+			"falls_to": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "source", "checked", "matched", "still", "newly", "falls")),
+		map[string]any{"requestBody": jsonBody(ref("FilterRule"))})}
 	paths["/api/v1/impact"] = map[string]any{"post": op("impact", "Of the connections the node tracks now, those the change sets would stop and those they would let through; nothing is committed",
 		ok("Impact", obj(map[string]any{"checked": map[string]any{"type": "integer"}, "stopped_total": map[string]any{"type": "integer"},
 			"opened_total": map[string]any{"type": "integer"}, "stopped": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},

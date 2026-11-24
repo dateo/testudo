@@ -4882,7 +4882,7 @@
             "x-role": "fences"
           },
           "options": {
-            "description": "key=value such as lanplus=1 or plug=4",
+            "description": "The fence agent's options such as lanplus 1 or plug 4; stored as key=value",
             "items": {
               "maxLength": 256,
               "type": "string"
@@ -5027,10 +5027,12 @@
         "additionalProperties": false,
         "properties": {
           "action": {
+            "description": "inspect: accept and hand to the intrusion prevention while it runs",
             "enum": [
               "accept",
               "drop",
-              "reject"
+              "reject",
+              "inspect"
             ],
             "minLength": 1,
             "title": "Action",
@@ -5052,35 +5054,6 @@
             "title": "Description",
             "type": "string"
           },
-          "destination": {
-            "description": "Hosts and groups and lists or typed addresses and networks; empty is any",
-            "items": {
-              "format": "uuid",
-              "type": "string",
-              "x-ref": "alias|host|host_group"
-            },
-            "maxItems": 64,
-            "title": "Destination",
-            "type": "array",
-            "x-role": "matches_to"
-          },
-          "destination_zone": {
-            "format": "uuid",
-            "title": "Destination zone",
-            "type": "string",
-            "x-ref": "zone",
-            "x-role": "matches_to"
-          },
-          "direction": {
-            "enum": [
-              "in",
-              "out",
-              "forward"
-            ],
-            "minLength": 1,
-            "title": "Direction",
-            "type": "string"
-          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
@@ -5090,6 +5063,95 @@
             "format": "date-time",
             "title": "Ends",
             "type": "string"
+          },
+          "from_addresses": {
+            "description": "Hosts and groups and lists or typed addresses and networks; empty is any",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "alias|host|host_group"
+            },
+            "maxItems": 64,
+            "title": "From addresses",
+            "type": "array",
+            "x-role": "matches_from"
+          },
+          "from_interfaces": {
+            "description": "Narrow the zones they belong to: traffic arriving on these interfaces",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "interface|wg_tunnel"
+            },
+            "maxItems": 32,
+            "title": "From interfaces",
+            "type": "array",
+            "x-role": "arrives_on"
+          },
+          "from_locations": {
+            "additionalProperties": false,
+            "description": "Countries regions and autonomous systems of the source address",
+            "properties": {
+              "asns": {
+                "description": "Autonomous systems such as AS14061",
+                "items": {
+                  "description": "autonomous system such as AS14061",
+                  "pattern": "^AS[0-9]{1,10}$",
+                  "type": "string",
+                  "x-rule": "asn"
+                },
+                "maxItems": 256,
+                "title": "Networks (AS)",
+                "type": "array"
+              },
+              "countries": {
+                "description": "ISO 3166-1 codes such as DE",
+                "items": {
+                  "description": "ISO 3166-1 country code such as DE",
+                  "pattern": "^[A-Za-z]{2}$",
+                  "type": "string",
+                  "x-rule": "country"
+                },
+                "maxItems": 256,
+                "title": "Countries",
+                "type": "array"
+              },
+              "mode": {
+                "description": "include: only from or to these; exclude: not from or to these",
+                "enum": [
+                  "include",
+                  "exclude"
+                ],
+                "title": "Match",
+                "type": "string"
+              },
+              "regions": {
+                "items": {
+                  "format": "uuid",
+                  "type": "string",
+                  "x-ref": "geo_region"
+                },
+                "maxItems": 32,
+                "title": "Regions",
+                "type": "array",
+                "x-role": "located_in"
+              }
+            },
+            "title": "From locations",
+            "type": "object"
+          },
+          "from_zones": {
+            "description": "Empty is any zone; This firewall for traffic the firewall sends",
+            "items": {
+              "description": "a zone's ID, or this-firewall for the firewall itself",
+              "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
+              "type": "string",
+              "x-ref": "zone"
+            },
+            "maxItems": 32,
+            "title": "From zones",
+            "type": "array",
+            "x-role": "matches_from"
           },
           "id": {
             "format": "uuid",
@@ -5230,25 +5292,6 @@
             "type": "array",
             "x-role": "matches_ports"
           },
-          "source": {
-            "description": "Hosts and groups and lists or typed addresses and networks; empty is any",
-            "items": {
-              "format": "uuid",
-              "type": "string",
-              "x-ref": "alias|host|host_group"
-            },
-            "maxItems": 64,
-            "title": "Source",
-            "type": "array",
-            "x-role": "matches_from"
-          },
-          "source_zone": {
-            "format": "uuid",
-            "title": "Source zone",
-            "type": "string",
-            "x-ref": "zone",
-            "x-role": "matches_from"
-          },
           "states": {
             "items": {
               "enum": [
@@ -5286,6 +5329,95 @@
             "title": "Ticket",
             "type": "string"
           },
+          "to_addresses": {
+            "description": "Hosts and groups and lists or typed addresses and networks; empty is any",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "alias|host|host_group"
+            },
+            "maxItems": 64,
+            "title": "To addresses",
+            "type": "array",
+            "x-role": "matches_to"
+          },
+          "to_interfaces": {
+            "description": "Narrow the zones they belong to: traffic leaving on these interfaces",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "interface|wg_tunnel"
+            },
+            "maxItems": 32,
+            "title": "To interfaces",
+            "type": "array",
+            "x-role": "leaves_on"
+          },
+          "to_locations": {
+            "additionalProperties": false,
+            "description": "Countries regions and autonomous systems of the destination address",
+            "properties": {
+              "asns": {
+                "description": "Autonomous systems such as AS14061",
+                "items": {
+                  "description": "autonomous system such as AS14061",
+                  "pattern": "^AS[0-9]{1,10}$",
+                  "type": "string",
+                  "x-rule": "asn"
+                },
+                "maxItems": 256,
+                "title": "Networks (AS)",
+                "type": "array"
+              },
+              "countries": {
+                "description": "ISO 3166-1 codes such as DE",
+                "items": {
+                  "description": "ISO 3166-1 country code such as DE",
+                  "pattern": "^[A-Za-z]{2}$",
+                  "type": "string",
+                  "x-rule": "country"
+                },
+                "maxItems": 256,
+                "title": "Countries",
+                "type": "array"
+              },
+              "mode": {
+                "description": "include: only from or to these; exclude: not from or to these",
+                "enum": [
+                  "include",
+                  "exclude"
+                ],
+                "title": "Match",
+                "type": "string"
+              },
+              "regions": {
+                "items": {
+                  "format": "uuid",
+                  "type": "string",
+                  "x-ref": "geo_region"
+                },
+                "maxItems": 32,
+                "title": "Regions",
+                "type": "array",
+                "x-role": "located_in"
+              }
+            },
+            "title": "To locations",
+            "type": "object"
+          },
+          "to_zones": {
+            "description": "Empty is any zone; This firewall for traffic addressed to the firewall",
+            "items": {
+              "description": "a zone's ID, or this-firewall for the firewall itself",
+              "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
+              "type": "string",
+              "x-ref": "zone"
+            },
+            "maxItems": 32,
+            "title": "To zones",
+            "type": "array",
+            "x-role": "matches_to"
+          },
           "tunnel": {
             "format": "uuid",
             "title": "Only via tunnel",
@@ -5313,7 +5445,6 @@
         },
         "required": [
           "action",
-          "direction",
           "id",
           "name",
           "protocol",
@@ -5891,6 +6022,160 @@
         "x-scopes": [
           "site",
           "node"
+        ]
+      },
+      "GeoRegion": {
+        "additionalProperties": false,
+        "properties": {
+          "built_in": {
+            "description": "Written on first start; it may be changed like any region",
+            "readOnly": true,
+            "title": "Shipped with Testudo",
+            "type": "boolean"
+          },
+          "countries": {
+            "description": "ISO 3166-1 codes such as DE",
+            "items": {
+              "description": "ISO 3166-1 country code such as DE",
+              "pattern": "^[A-Za-z]{2}$",
+              "type": "string",
+              "x-rule": "country"
+            },
+            "maxItems": 256,
+            "minItems": 1,
+            "title": "Countries",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "global, site:<uuid> or node:<uuid>",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "scope": {
+            "description": "global or one site or one node",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "countries",
+          "id",
+          "name",
+          "scope"
+        ],
+        "type": "object",
+        "x-kind": "geo_region",
+        "x-menu": "firewall/aliases",
+        "x-scopes": [
+          "global"
         ]
       },
       "Group": {
@@ -11625,26 +11910,22 @@
             "type": "array",
             "x-role": "matches_to"
           },
-          "destination_zone": {
-            "format": "uuid",
-            "title": "Destination zone",
-            "type": "string",
-            "x-ref": "zone",
-            "x-role": "matches_to"
-          },
-          "direction": {
-            "enum": [
-              "in",
-              "out",
-              "forward"
-            ],
-            "minLength": 1,
-            "title": "Direction",
-            "type": "string"
-          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "from_zones": {
+            "description": "Empty is any zone; This firewall for traffic the firewall sends",
+            "items": {
+              "description": "a zone's ID, or this-firewall for the firewall itself",
+              "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
+              "type": "string",
+              "x-ref": "zone"
+            },
+            "maxItems": 32,
+            "title": "From zones",
+            "type": "array",
+            "x-role": "matches_from"
           },
           "id": {
             "format": "uuid",
@@ -11756,12 +12037,18 @@
             "type": "array",
             "x-role": "matches_from"
           },
-          "source_zone": {
-            "format": "uuid",
-            "title": "Source zone",
-            "type": "string",
-            "x-ref": "zone",
-            "x-role": "matches_from"
+          "to_zones": {
+            "description": "Empty is any zone; This firewall for traffic addressed to the firewall",
+            "items": {
+              "description": "a zone's ID, or this-firewall for the firewall itself",
+              "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
+              "type": "string",
+              "x-ref": "zone"
+            },
+            "maxItems": 32,
+            "title": "To zones",
+            "type": "array",
+            "x-role": "matches_to"
           },
           "updated_at": {
             "format": "date-time",
@@ -11782,7 +12069,6 @@
           }
         },
         "required": [
-          "direction",
           "id",
           "name",
           "scope",
@@ -29708,6 +29994,452 @@
         }
       ]
     },
+    "/api/v1/geo-regions": {
+      "get": {
+        "operationId": "list_geo_region",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GeoRegion"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Region objects",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "post": {
+        "operationId": "create_geo_region",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeoRegion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeoRegion"
+                }
+              }
+            },
+            "description": "Region",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Region",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/geo-regions/{id}": {
+      "delete": {
+        "operationId": "delete_geo_region",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Region",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "get": {
+        "operationId": "get_geo_region",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeoRegion"
+                }
+              }
+            },
+            "description": "Region",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Region",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_geo_region",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeoRegion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeoRegion"
+                }
+              }
+            },
+            "description": "Region",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Region",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/geo-regions/{id}/effective": {
+      "get": {
+        "operationId": "effective_geo_region",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/GeoRegion"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Region as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/geo-regions/{id}/references": {
+      "get": {
+        "operationId": "references_geo_region",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Region uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/geo-regions/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_geo_region",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Region",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/geo-regions/{id}/uses": {
+      "get": {
+        "operationId": "uses_geo_region",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Region references",
+        "tags": [
+          "firewall"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/groups": {
       "get": {
         "operationId": "list_group",
@@ -46408,6 +47140,74 @@
           "$ref": "#/components/parameters/id"
         }
       ]
+    },
+    "/api/v1/rule-impact": {
+      "post": {
+        "operationId": "rule_impact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilterRule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "checked": {
+                      "type": "integer"
+                    },
+                    "falls": {
+                      "type": "integer"
+                    },
+                    "falls_to": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "matched": {
+                      "type": "integer"
+                    },
+                    "newly": {
+                      "type": "integer"
+                    },
+                    "source": {
+                      "enum": [
+                        "flows_24h",
+                        "tracked_now"
+                      ],
+                      "type": "string"
+                    },
+                    "still": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "checked",
+                    "falls",
+                    "matched",
+                    "newly",
+                    "source",
+                    "still"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Rule impact"
+          }
+        },
+        "summary": "A filter rule as an editor holds it against the connections of the last 24 hours: how many it meets as saved, would still meet, would newly meet, and where the others would go; nothing is committed",
+        "tags": [
+          "changes"
+        ]
+      }
     },
     "/api/v1/rulebase": {
       "get": {

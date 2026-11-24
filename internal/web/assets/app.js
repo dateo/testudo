@@ -686,8 +686,9 @@
       ...(groups.data || []).map(g => ({ label: `Add to ${g.name}`, hint: `${(g.members || []).length} members`, run: () => add(g) }))],
       { label: `${addr} as a host` });
   }
-  const blockAddr = addr => window.draftRuleWith({ direction: 'forward', action: 'drop', protocol: 'any', log: true,
-    name: 'block-' + addr.replace(/[^\w]+/g, '-'), source_nets: [addr + (addr.includes(':') ? '/128' : '/32')] });
+  // Blocks the address's new connections through the firewall (any zones).
+  const blockAddr = addr => window.draftRuleWith({ from_zones: [], to_zones: [], action: 'drop', protocol: 'any', log: true,
+    name: 'block-' + addr.replace(/[^\w]+/g, '-'), from_addresses: [{ literal: addr + (addr.includes(':') ? '/128' : '/32') }] });
   // connActions are the actions of a row that is a connection.
   const connActions = c => [
     { label: 'Diagnose this connection', run: () => window.diagnoseConn(c) },
@@ -1156,9 +1157,11 @@
       a.textContent = r.rule || r.rule_id;
       return a;
     };
+    // A country as its code and name ("DE Germany"), empty when unknown.
+    const countryWords = c => c ? `${c} ${window.Testudo?.ui?.countryName?.(c) || ''}`.trim() : '';
     liveTable('fw-log-body', {
       id: 'firewall-log', url: '#/live/logs', rowKey: r => [r.time, r.src, r.src_port, r.dst, r.dst_port, r.proto].join(' '),
-      sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto'],
+      sort: [{ id: 'time', desc: true }], facets: ['action', 'rule', 'proto', 'src_country'],
       actions: r => connActions({ proto: r.proto, iface: r.in_iface, src: r.src, dst: r.dst, sport: r.src_port, dport: r.dst_port }),
       empty: { key: 'firewall.log' },
       columns: [
@@ -1167,6 +1170,8 @@
         { key: 'action', label: 'Action', type: 'exact' },
         { key: 'src', label: 'Source', type: 'address', aliases: ['addr', 'ip'], text: r => ep(r.src, r.src_port), copy: true },
         { key: 'dst', label: 'Destination', type: 'address', aliases: ['addr', 'ip'], text: r => ep(r.dst, r.dst_port), copy: true },
+        { key: 'src_country', label: 'From country', type: 'exact', aliases: ['country'], text: r => countryWords(r.src_country) },
+        { key: 'dst_country', label: 'To country', type: 'exact', aliases: ['country'], text: r => countryWords(r.dst_country) },
         { key: 'dst_port', label: 'Port', type: 'port', aliases: ['port'], hidden: true },
         { key: 'proto', label: 'Protocol', type: 'exact' },
         { key: 'in_iface', label: 'In', type: 'exact', aliases: ['in'] },

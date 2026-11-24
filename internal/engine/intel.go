@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/fwrender"
 	"io"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -203,6 +205,12 @@ func usesIntel(st *confstore.State) bool {
 			return true
 		}
 	}
+	// A rule's locations read the country and AS data too (ADR P3).
+	for _, o := range st.List(model.KindFilterRule) {
+		if r := o.(*model.FilterRule); r.Enabled && (!r.FromLocations.Empty() || !r.ToLocations.Empty()) {
+			return true
+		}
+	}
 	return false
 }
 
@@ -212,6 +220,26 @@ func (e *Engine) intelElements(st *confstore.State, out map[string][]string) {
 	x := e.IntelIndex()
 	if x == nil {
 		return
+	}
+	// The location sets of the rules (ADR P3): their countries and
+	// autonomous systems, from the default country and AS data.
+	site, node := e.locate(st)
+	for key, sel := range fwrender.LocationSelections(st, site, node) {
+		var filters []intel.Filter
+		for _, c := range sel.Countries {
+			filters = append(filters, intel.Filter{Country: c})
+		}
+		for _, a := range sel.ASNs {
+			if n, err := strconv.ParseUint(strings.TrimPrefix(a, "AS"), 10, 32); err == nil {
+				filters = append(filters, intel.Filter{ASN: uint32(n)})
+			}
+		}
+		nets := x.Networks(filters)
+		elems := make([]string, 0, len(nets))
+		for _, p := range nets {
+			elems = append(elems, p.String())
+		}
+		out[key] = elems
 	}
 	geo := x.HasKind(intel.KindGeo)
 	for _, o := range st.List(model.KindAlias) {

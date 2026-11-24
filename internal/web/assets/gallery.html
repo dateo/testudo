@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/static/netdev.css">
   <link rel="stylesheet" href="/static/gallery.css">
   <script type="module" src="/static/components/object-picker.js"></script>
+  <script type="module" src="/static/components/list-input.js"></script>
   <script src="/static/netdev.js" defer></script>
   <script type="module" src="/static/gallery.js"></script>
 </head>
@@ -73,6 +74,17 @@
       <div class="gal-grid2">
         <div class="field"><label for="gal-pick-src">Source</label><div data-fill="picker-multi"></div><span class="help">Hosts, groups and typed addresses; try “10.20.0.0 255.255.0.0”.</span></div>
         <div class="field"><label for="gal-pick-zone">From</label><div data-fill="picker-single"></div><span class="help">One value: a zone or this firewall.</span></div>
+      </div>
+    </section>
+
+    <section id="listinput" class="gal-sec"><h2>ListInput</h2>
+      <div class="gal-grid2">
+        <div class="field"><label for="gal-li-ports">Always-open UDP ports <span class="subtle">(optional)</span></label><div data-fill="li-ports"></div><span class="help">Type a port; Enter, comma, space or paste splits. 70000 shows how a bad value looks.</span></div>
+        <div class="field"><label for="gal-li-addr">Address list</label><div data-fill="li-addr"></div><span class="help">IPv4 and IPv6, CIDR, mask or range; shown canonical.</span></div>
+        <div class="field"><label for="gal-li-dom">Domains</label><div data-fill="li-dom"></div><span class="help">Lower case; an IDN shows its punycode.</span></div>
+        <div class="field"><label for="gal-li-dns">DNS servers</label><div data-fill="li-dns"></div><span class="help">Ordered: drag the handle or Alt+↑ ↓.</span></div>
+        <div class="field"><label>Agent options</label><div data-fill="li-kv"></div><span class="help">Key and value instead of key=value lines.</span></div>
+        <div class="field"><label for="gal-li-big">Alias entries</label><div data-fill="li-big"></div><span class="help">More than 20 values collapse into a summary; Edit list opens the editor.</span></div>
       </div>
     </section>
 

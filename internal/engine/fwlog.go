@@ -83,7 +83,9 @@ func (e *Engine) describe(p *events.FirewallLogPayload, prefix string) {
 	if o, ok := e.conf.store.Current().Get(model.KindFilterRule, id); ok {
 		r := o.(*model.FilterRule)
 		p.Rule, p.Action = r.Name, r.Action
-		p.Chain = map[string]string{"in": "input", "out": "output", "forward": "forward"}[r.Direction]
+		if cs := r.Chains(); len(cs) == 1 {
+			p.Chain = cs[0]
+		}
 	}
 }
 
@@ -119,6 +121,9 @@ func (e *Engine) startFirewallLog(ctx context.Context) {
 					Proto: en.ProtoName(), SrcPort: en.SrcPort, DstPort: en.DstPort, Length: en.Length}
 				if en.Src.IsValid() {
 					p.Src, p.Dst = en.Src.String(), en.Dst.String()
+					if x := e.IntelIndex(); x != nil {
+						p.SrcCountry, p.DstCountry = x.Lookup(en.Src).Country, x.Lookup(en.Dst).Country
+					}
 				}
 				e.describe(&p, en.Prefix)
 				e.fwlog.entries = append(e.fwlog.entries, p)

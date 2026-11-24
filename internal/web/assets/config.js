@@ -95,7 +95,7 @@ function toast(msg, kind = '', opts) {
 // LABEL is the name of its tab there. A section that also has a live view
 // keeps it as its "Running state" tab.
 const PANE = {
-  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', policy_set: 'firewall', policy_set_instance: 'firewall', host: 'objects', host_group: 'objects', alias: 'intel',
+  filter_rule: 'firewall', zone: 'firewall', firewall_policy: 'firewall', policy_set: 'firewall', policy_set_instance: 'firewall', host: 'objects', host_group: 'objects', alias: 'intel', geo_region: 'intel',
   service: 'svccat', service_group: 'svccat',
   ips_policy: 'ips', ips_rule_source: 'ips', app_rule: 'ips', xdp_filter: 'ips', intel_source: 'intel',
   nat_rule: 'nat', interface: 'ifaces', bond: 'ifaces', bridge: 'ifaces', vlan: 'ifaces', pppoe: 'ifaces', dhcpv6_client: 'ifaces',
@@ -112,7 +112,7 @@ const PANE = {
   network_device: 'netdev', check_exception: 'netdev', firmware_baseline: 'netdev', wireless_controller: 'netdev',
 };
 const LABEL = {
-  filter_rule: 'Rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Lists', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Default rules', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
+  filter_rule: 'Rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Lists', geo_region: 'Regions', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Default rules', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens', wall_display: 'Wall displays',
@@ -1144,10 +1144,33 @@ async function intelPanel(form, have) {
 // ---- form ----------------------------------------------------------------
 
 // Each widget returns { node, get(), mark(msg) }.
+// listSpec is how a typed list field's values are shown and checked
+// (ADR P1): the value type and the server's per-value rule; an alias's
+// entries follow the alias's type.
+const ALIAS_LIST = { host: ['address', 'cidr_or_ip'], network: ['address', 'cidr_or_ip'], port: ['port-range', 'portrange'],
+  geoip: ['country', 'country'], identity: ['text', ''], intel: ['text', ''], url_table: ['text', ''] };
+function listSpec(field, ctx) {
+  if (field.list_type === 'alias') {
+    const [type, rule] = ALIAS_LIST[ctx.aliasType] || ['text', ''];
+    return { type, rule };
+  }
+  // A list of countries (a rule's locations, a region) names them.
+  if (field.item === 'country') return { type: 'country', rule: 'country' };
+  return { type: field.list_type, rule: field.item || '' };
+}
+// portNames are the service catalogue's names by port, loaded once.
+let portNames = null;
+function loadPortNames() {
+  if (portNames) return;
+  portNames = new Map();
+  api('GET', '/services/catalog').then(r => {
+    for (const x of Array.isArray(r.data) ? r.data : []) if (x.port && !portNames.has(String(x.port))) portNames.set(String(x.port), x.name);
+  }).catch(() => {});
+}
+
 function widget(field, value, ctx) {
   const ro = field.widget === 'readonly' || !ctx.writable;
-  let input, get;
-  const lines = v => v.split('\n').map(s => s.trim()).filter(Boolean);
+  let input, get, invalid, markValue;
 
   if (field.type === 'object' && field.list) {
     const body = el('tbody');
@@ -1186,9 +1209,9 @@ function widget(field, value, ctx) {
   } else if (field.type === 'ref' && window.Testudo?.ui?.ObjectPicker) {
     const merge = ctx.merged?.[field.name];
     const sources = field.ref.split('|').filter(k => S.byKind[k]).map(pickerSource);
-    // A rule's From and To may be the firewall itself.
-    if (ctx.kind === 'filter_rule' && (field.name === 'source_zone' || field.name === 'destination_zone')) {
-      sources.unshift({ kind: '__self', title: 'This firewall', noun: 'firewall', icon: 'shield', load: async () => [{ id: '__self', name: 'This firewall' }] });
+    // A rule's From and To zones may be the firewall itself (ADR P2).
+    if ((ctx.kind === 'filter_rule' || ctx.kind === 'policy_set_instance') && (field.name === 'from_zones' || field.name === 'to_zones')) {
+      sources.unshift({ kind: 'this-firewall', title: 'This firewall', noun: 'firewall', icon: 'shield', load: async () => [{ id: THIS_FIREWALL, name: 'This firewall' }] });
     }
     const picker = window.Testudo.ui.ObjectPicker({
       label: field.label, sources, self: ctx.id,
@@ -1247,13 +1270,45 @@ function widget(field, value, ctx) {
     input = el('select', { disabled: ro }, field.required ? null : el('option', { value: '', text: '–' }),
       field.enum.map(v => el('option', { value: v, text: OPTION[v] || v, selected: v === value })));
     get = () => input.value || undefined;
-  } else if (field.list) {
-    input = el('textarea', { rows: 3, disabled: ro, placeholder: 'one per line', value: (value || []).join('\n') });
-    get = () => lines(input.value);
-  } else if (field.type === 'map' && field.widget === 'key-value') {
-    input = el('textarea', { rows: 3, disabled: ro, placeholder: 'key=value, one per line',
-      value: Object.entries(value || {}).map(([k, v]) => `${k}=${v}`).join('\n') });
-    get = () => { const o = Object.fromEntries(lines(input.value).map(l => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1)]; })); return Object.keys(o).length ? o : undefined; };
+  } else if (field.widget === 'catalog-picker' && window.Testudo?.ui?.ObjectPicker) {
+    // Names from the service catalogue are references, not text (P1).
+    let cat = null;
+    const load = async () => {
+      if (cat) return cat;
+      const r = await api('GET', '/services/catalog');
+      const seen = new Set();
+      cat = (Array.isArray(r.data) ? r.data : []).filter(x => !seen.has(x.name) && seen.add(x.name))
+        .map(x => ({ id: x.name, name: x.name, description: `${x.proto}/${x.port}${x.to && x.to !== x.port ? '-' + x.to : ''}` }));
+      return cat;
+    };
+    const picker = window.Testudo.ui.ObjectPicker({ label: field.label, readOnly: ro, value: value || [], multiple: true,
+      sources: [{ kind: 'catalog', title: 'Built-in services', icon: 'plug', load, value: o => o.description }] });
+    input = picker.node;
+    get = () => picker.get().refs;
+  } else if (field.list && field.list_type && window.Testudo?.ui?.ListInput) {
+    // A typed list (ADR P1): chips, an ordered list, or keys and values.
+    const UI = window.Testudo.ui;
+    const spec = listSpec(field, ctx);
+    if (spec.type === 'port-range' || spec.type === 'port') loadPortNames();
+    let li;
+    if (field.list_type === 'kv') {
+      const kv = Object.fromEntries((value || []).map(s => { const i = s.indexOf('='); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 1)]; }));
+      li = UI.KeyValue({ label: field.label, value: kv, readOnly: ro, keyLabel: 'Option', valueLabel: 'Value', addLabel: 'Add option', keyRule: /^[A-Za-z0-9_.-]+$/ });
+      get = () => { const m = li.get(); return m ? Object.entries(m).map(([k, v]) => v === '' ? k : `${k}=${v}`) : []; };
+    } else {
+      li = (field.ordered ? UI.OrderedList : UI.ListInput)({ id: 'f-' + field.name, label: field.label, type: spec.type, rule: spec.rule,
+        max: field.max || undefined, maxLen: field.item_max || undefined, readOnly: ro, value: value || [],
+        describe: v => portNames?.get(v) });
+      get = () => li.get();
+    }
+    input = li.node;
+    invalid = li.invalid;
+    markValue = li.markValue;
+  } else if (field.type === 'map' && field.widget === 'key-value' && window.Testudo?.ui?.KeyValue) {
+    const li = window.Testudo.ui.KeyValue({ label: field.label, value: value || {}, readOnly: ro, keyLabel: 'Key', valueLabel: 'Value', addLabel: 'Add' });
+    input = li.node;
+    get = li.get;
+    invalid = li.invalid;
   } else if (field.type === 'map' || field.widget === 'override-list') {
     input = el('textarea', { rows: 3, disabled: ro, placeholder: 'JSON', value: value ? JSON.stringify(value, null, 1) : '' });
     get = () => input.value.trim() ? JSON.parse(input.value) : undefined;
@@ -1284,33 +1339,28 @@ function widget(field, value, ctx) {
   // A field with several controls (the ObjectPicker's chips) is a group
   // whose label names its input; a label around it would forward every
   // click to the first chip's remove button.
-  const group = input?.classList?.contains('picker-wrap');
+  const group = input?.classList?.contains('picker-wrap') || input?.classList?.contains('li');
   const pickInput = group ? input.querySelector('input') : null;
   const node = el(group ? 'div' : 'label', { class: 'cfg-field', role: group ? 'group' : null },
     el(group ? 'label' : 'span', { class: 'lbl', for: pickInput?.id || null }, field.label, field.required || field.type === 'boolean' || field.widget === 'readonly' ? '' : el('span', { class: 'subtle', text: ' (optional)' }),
       origin ? el('span', { class: 'badge', title: 'The effective value comes from this scope', text: origin }) : null),
     input, field.help ? el('small', { text: field.help }) : null, msg);
-  return { node, input, get, field, mark: m => { msg.textContent = m || ''; node.classList.toggle('bad', !!m); } };
+  return { node, input, get, field, invalid, markValue, mark: m => { msg.textContent = m || ''; node.classList.toggle('bad', !!m); } };
 }
 
 function buildForm(form, obj, ctx) {
   const groups = {};
   const ws = [];
-  ctx = { ...ctx, kind: form.kind, id: obj?.id, merged: {} };
+  ctx = { ...ctx, kind: form.kind, id: obj?.id, merged: {}, aliasType: obj?.type ?? ctx.prefill?.type };
   for (const f of form.fields) {
     const m = MERGED[f.name];
     if (m && f.type === 'ref' && f.list && form.fields.some(x => x.name === m[0] && x.list)) {
       ctx.merged[f.name] = { field: m[0], kind: m[1], values: obj ? obj[m[0]] : ctx.prefill?.[m[0]] };
     }
   }
-  if (form.kind === 'filter_rule' && window.Testudo?.ui?.ObjectPicker) {
-    const dir = obj?.direction ?? ctx.prefill?.direction ?? 'in';
-    const self = dir === 'out' ? 'source_zone' : dir === 'in' ? 'destination_zone' : null;
-    if (self && !(obj?.[self] || ctx.prefill?.[self])) ctx.selfZone = self;
-  }
   for (const f of form.fields) {
     // A new object starts enabled: made to be used.
-    const w = widget(f, ctx.selfZone === f.name ? '__self' : obj ? obj[f.name] : (ctx.prefill?.[f.name] ?? (f.name === 'enabled' && f.type === 'boolean' ? true : undefined)), ctx);
+    const w = widget(f, obj ? obj[f.name] : (ctx.prefill?.[f.name] ?? (f.name === 'enabled' && f.type === 'boolean' ? true : undefined)), ctx);
     ws.push(w);
     // A secret that moved into a credential shows only while an old
     // object still has it.
@@ -1324,8 +1374,23 @@ function buildForm(form, obj, ctx) {
     const g = ctx.mergedGet?.[w.field.name];
     if (g) { w.get = g; w.node.hidden = true; }
   }
-  if (form.kind === 'filter_rule') zonesFirst(ws);
+  if (form.kind === 'filter_rule') { zonesFirst(ws); ruleEditor(ws, node, obj); }
+  if (form.kind === 'alias') {
+    const tw = ws.find(w => w.field.name === 'type'), ei = ws.findIndex(w => w.field.name === 'entries');
+    const redraw = () => {
+      const old = ws[ei];
+      const nw = widget(old.field, old.get(), { ...ctx, aliasType: tw.get() });
+      old.node.replaceWith(nw.node);
+      ws[ei] = nw;
+    };
+    tw?.input?.addEventListener('change', redraw);
+    // A new alias starts with the type the select shows.
+    if (tw && ei >= 0 && tw.get() !== ctx.aliasType) redraw();
+  }
   const collect = () => {
+    // A list with a bad value is not sent: its reasons are on the form.
+    const bad = ws.filter(w => !w.node.hidden && w.invalid?.()).map(w => `${w.field.label}: ${w.invalid()}`);
+    if (bad.length) throw new Error(bad.join('; '));
     const out = {};
     for (const w of ws) {
       if (w.field.widget === 'readonly') { if (obj?.[w.field.name] !== undefined) out[w.field.name] = obj[w.field.name]; continue; }
@@ -1339,6 +1404,9 @@ function buildForm(form, obj, ctx) {
     const rest = [];
     for (const fe of fields || []) {
       const w = ws.find(w => fe.field === w.field.name || fe.field.startsWith(w.field.name + '[') || fe.field.startsWith(w.field.name + '.'));
+      // One value of a list: marked on its chip (field[3] → the fourth).
+      const at = fe.field.match(/^[a-z_]+\[(\d+)\]$/);
+      if (w && at && w.markValue) { w.markValue(Number(at[1]), fe.message); continue; }
       if (w) w.mark(`${fe.field}: ${fe.message}`); else rest.push(`${fe.field}: ${fe.message}`);
     }
     return rest;
@@ -1346,66 +1414,206 @@ function buildForm(form, obj, ctx) {
   return { node, collect, mark, ws };
 }
 
-// zonesFirst makes a rule's form ask what operators think in, from which
-// zone to which, before anything else. "This firewall" as either end
-// stands for the traffic to or from the node itself; the direction (in,
-// out, forward) follows from the pair and is not asked.
+// THIS_FIREWALL is the reserved zone of the firewall itself (ADR P2):
+// usable on either side of a rule.
+const THIS_FIREWALL = 'this-firewall';
+
+// trafficKind says which traffic a rule's zones cover: to this firewall,
+// through it, from it (several when the zones say so).
+function trafficKind(from, to) {
+  const fw = l => (l || []).includes(THIS_FIREWALL);
+  const other = l => !(l || []).length || (l || []).some(z => z !== THIS_FIREWALL);
+  const out = [];
+  if (fw(to) && other(from)) out.push('to');
+  if (other(from) && other(to)) out.push('through');
+  if (fw(from) && other(to)) out.push('from');
+  return out;
+}
+const TRAFFIC_WORDS = { to: 'To this firewall', through: 'Through', from: 'From this firewall' };
+
+// zonesFirst puts a rule's From and To blocks first and says under To
+// which traffic the zones make it (ADR P4); the chain is never asked.
 function zonesFirst(ws) {
   const w = n => ws.find(x => x.field.name === n);
-  const dir = w('direction'), src = w('source_zone'), dst = w('destination_zone'), act = w('action');
-  if (!dir || !src || !dst || !act || dir.input.disabled) return;
-  if (src.input.picker && dst.input.picker) {
-    // From and To are pickers; "This firewall" on one side is the direction.
-    const raw = x => x.input.picker.get().refs[0] || '';
-    for (const [x, label] of [[src, 'From'], [dst, 'To']]) x.node.querySelector('.lbl').firstChild.textContent = label;
-    const hint = el('small', { class: 'derived' });
-    dst.node.append(hint);
-    const derived = () => raw(src) === '__self' ? 'out' : raw(dst) === '__self' ? 'in' : 'forward';
-    const say = () => { hint.textContent = { in: 'Traffic to this firewall', out: 'Traffic from this firewall', forward: 'Traffic through the firewall' }[derived()]; };
-    for (const x of [src, dst]) x.input.addEventListener('input', say);
-    say();
-    const zoneGet = x => () => { const v = raw(x); return v && v !== '__self' ? v : undefined; };
-    src.get = zoneGet(src);
-    dst.get = zoneGet(dst);
-    dir.get = derived;
-    dir.node.hidden = true;
-    act.node.before(src.node, dst.node);
-    return;
-  }
-  const sel = x => x.input.querySelector('select');
-  const initial = dir.get();
-  const self = (x, on) => {
-    const s = sel(x);
-    // The zone list fills in later; the choice is put back each time.
-    const put = () => {
-      // Only once the zones are there: alone, it would be the choice.
-      if (!s.options.length) return;
-      if (!s.querySelector('option[value="__self"]')) s.insertBefore(el('option', { value: '__self', text: 'This firewall' }), s.children[1] || null);
-      if (on && !s.dataset.touched && s.value !== '__self') {
-        s.value = '__self';
-        say();
-        // Whoever shows what the form says (the rule's place) reads again.
-        s.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    };
-    new MutationObserver(put).observe(s, { childList: true });
-    put();
-    s.addEventListener('change', () => { s.dataset.touched = '1'; say(); });
-  };
-  for (const [x, label] of [[src, 'From'], [dst, 'To']]) x.node.querySelector('.lbl').firstChild.textContent = label;
+  const from = w('from_zones'), to = w('to_zones');
+  if (!from || !to) return;
   const hint = el('small', { class: 'derived' });
-  dst.node.append(hint);
-  const derived = () => sel(src).value === '__self' ? 'out' : sel(dst).value === '__self' ? 'in' : 'forward';
-  function say() { hint.textContent = { in: 'Traffic to the firewall itself (direction in)', out: 'Traffic the firewall sends (direction out)', forward: 'Traffic through the firewall (direction forward)' }[derived()]; }
+  to.node.append(hint);
+  const say = () => {
+    const k = trafficKind(from.get() || [], to.get() || []);
+    hint.textContent = k.length ? k.map(x => TRAFFIC_WORDS[x]).join(' and ') : 'This firewall can be on one side only';
+  };
+  for (const x of [from, to]) x.input.addEventListener('input', say);
   say();
-  self(src, initial === 'out');
-  self(dst, initial === 'in');
-  const zoneGet = x => () => { const v = sel(x).value; return v && v !== '__self' ? v : undefined; };
-  src.get = zoneGet(src);
-  dst.get = zoneGet(dst);
-  dir.get = derived;
-  dir.node.hidden = true;
-  act.node.before(src.node, dst.node);
+}
+
+// ruleEditor lays a firewall rule's form out as the rule editor (ADR P6,
+// docs/design/policy/Rule-Editor): the rule in words at the top, the action
+// as a segmented control, From and To as two equal blocks, the service,
+// the impact on the last 24 hours' connections, and everything else under
+// one named disclosure.
+function ruleEditor(ws, node, obj) {
+  const w = n => ws.find(x => x.field.name === n);
+  const groupOf = name => [...node.querySelectorAll(':scope > details.cfg-group')].find(d => d.querySelector(':scope > summary')?.textContent === name);
+  // ---- the action ----
+  const act = w('action');
+  const sel = act?.input?.tagName === 'SELECT' ? act.input : null;
+  if (sel && !sel.disabled) {
+    const LABEL = { accept: ['Allow', 'circle-check-big'], inspect: ['Allow + inspect', 'shield-check'], drop: ['Block', 'ban'], reject: ['Reject', 'circle-x'] };
+    const seg = el('div', { class: 'seg rule-action', role: 'radiogroup', 'aria-label': 'Action' });
+    const paint = () => fill(seg, ...['accept', 'inspect', 'drop', 'reject'].map(v => el('button', { type: 'button', role: 'radio',
+      class: 'act-' + v, 'aria-checked': String(sel.value === v), 'aria-pressed': String(sel.value === v),
+      onclick: () => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); paint(); } }, Sheet.icon(LABEL[v][1]), LABEL[v][0])));
+    paint();
+    sel.hidden = true;
+    sel.after(seg);
+  }
+  // ---- From and To, side by side ----
+  const from = groupOf('From'), to = groupOf('To');
+  if (from && to) {
+    const block = (d, title, icon) => {
+      const b = el('section', { class: 'rule-block', 'aria-label': title }, el('h3', {}, Sheet.icon(icon), title), ...[...d.childNodes].filter(n => n.tagName !== 'SUMMARY'));
+      return b;
+    };
+    const blocks = el('div', { class: 'rule-blocks' }, block(from, 'From', 'log-in'), block(to, 'To', 'log-out'));
+    from.replaceWith(blocks);
+    to.remove();
+    // "Only from / Not from" for a side's locations, and what an unknown
+    // country does.
+    for (const [side, word] of [['from_locations', 'from'], ['to_locations', 'to']]) {
+      const lw = w(side);
+      const mode = lw?.node.querySelector('select');
+      if (!mode) continue;
+      if (!mode.value) mode.value = 'include';
+      const note = el('small', { class: 'derived' });
+      const seg = el('div', { class: 'seg seg-sm', role: 'radiogroup', 'aria-label': 'Location match' });
+      const paint = () => {
+        fill(seg, ...[['include', `Only ${word}`, 'map-pin'], ['exclude', `Not ${word}`, 'map-pin-off']].map(([v, t, i]) => el('button', { type: 'button', role: 'radio',
+          'aria-checked': String(mode.value === v), 'aria-pressed': String(mode.value === v),
+          onclick: () => { mode.value = v; mode.dispatchEvent(new Event('change', { bubbles: true })); paint(); } }, Sheet.icon(i), t)));
+        note.textContent = `Uses the ${word === 'from' ? 'source' : 'destination'} address's country. Addresses without a known country ${mode.value === 'exclude' ? 'do match' : 'do not match'}.`;
+      };
+      paint();
+      mode.closest('.cfg-field').hidden = true;
+      mode.closest('fieldset, .nested')?.prepend(seg);
+      lw.node.append(note);
+    }
+  }
+  // ---- everything else under one disclosure ----
+  const opts = groupOf('Options');
+  if (opts) {
+    opts.open = false;
+    opts.querySelector(':scope > summary').textContent = 'Schedule, logging, rate limit, connection states, tunnel, expiry';
+  }
+  const match = groupOf('Match');
+  if (match) match.querySelector(':scope > summary').textContent = 'Service';
+  // ---- the rule in words, and its impact ----
+  const words = el('p', { class: 'rule-words-text' });
+  node.prepend(el('div', { class: 'rule-words', role: 'status', 'aria-live': 'polite' }, el('div', { class: 'rule-words-label', text: 'In words' }), words));
+  const impact = el('div', { class: 'rule-impact', role: 'status', 'aria-live': 'polite' });
+  (match || node).after(impact);
+  // The draft's order: the words, the action, From and To, the service,
+  // the impact, then the rule's name and notes, then the disclosure.
+  const plainGroup = node.querySelector(':scope > div.cfg-group:not(.rule-blocks)');
+  if (act && plainGroup) {
+    node.querySelector('.rule-words').after(act.node);
+    impact.after(plainGroup);
+  }
+  const value = n => { try { return w(n)?.get(); } catch { return undefined; } };
+  const say = () => fill(words, ...ruleSentence({
+    action: value('action'), from_zones: value('from_zones'), to_zones: value('to_zones'), from_interfaces: value('from_interfaces'), to_interfaces: value('to_interfaces'),
+    from_addresses: value('from_addresses'), to_addresses: value('to_addresses'), from_locations: value('from_locations'), to_locations: value('to_locations'),
+    services: value('services'), protocol: value('protocol'), log: value('log'), states: value('states'), ends_at: value('ends_at'),
+  }));
+  let timer = 0, asked = 0;
+  const measure = () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const n = ++asked;
+      const body = {};
+      for (const x of ws) { try { const v = x.get(); if (v !== undefined && x.field.widget !== 'readonly') body[x.field.name] = v; } catch { /* half typed */ } }
+      if (obj?.id) body.id = obj.id;
+      body.name ||= obj?.name || 'draft';
+      const r = await api('POST', '/rule-impact', body);
+      if (n !== asked) return;
+      fill(impact, ...impactWords(r, obj));
+    }, 600);
+  };
+  node.addEventListener('input', () => { say(); measure(); });
+  node.addEventListener('change', () => { say(); measure(); });
+  say();
+  measure();
+  loadRuleNames().then(say);
+}
+
+// ruleSentence says a rule in words (ADR P6): "Allow and inspect traffic
+// from Internet on WAN 1 that comes from Germany or Austria, to web-01 in
+// DMZ on eth4, for HTTPS. New connections are logged."
+function ruleSentence(r) {
+  const b = t => el('b', { text: t });
+  const zn = id => id === THIS_FIREWALL ? 'this firewall' : nameOf(id);
+  const or = l => l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' or ' + l[l.length - 1];
+  const and = l => l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+  const addrs = l => (l || []).map(m => (m.negate ? 'not ' : '') + (m.literal || nameOf(m.ref)));
+  const locs = l => l && ((l.countries || []).length || (l.regions || []).length || (l.asns || []).length)
+    ? [...(l.countries || []).map(c => window.Testudo?.ui?.countryName?.(c) || c), ...(l.regions || []).map(id => 'region ' + nameOf(id)), ...(l.asns || [])] : [];
+  const VERB = { accept: 'Allow', inspect: 'Allow and inspect', drop: 'Block', reject: 'Reject' };
+  const out = [el('span', { class: 'rw-verb rw-' + (r.action || 'accept'), text: VERB[r.action] || 'Allow' }), ' traffic'];
+  const side = (zones, ifs, addresses, loc, dirWord, isFrom) => {
+    const z = (zones || []).map(zn), i = (ifs || []).map(nameOf), a = addrs(addresses), l = locs(loc);
+    const parts = [];
+    if (a.length) parts.push(b(or(a)), z.length ? [' in ', b(or(z))] : '');
+    else parts.push(b(z.length ? or(z) : 'any zone'));
+    if (i.length) parts.push(' on ', b(or(i)));
+    const neg = loc?.mode === 'exclude';
+    if (l.length) parts.push(isFrom ? (neg ? ' that does not come from ' : ' that comes from ') : (neg ? ' that does not go to ' : ' that goes to '), b(or(l)));
+    return [` ${dirWord} `, ...parts];
+  };
+  out.push(...side(r.from_zones, r.from_interfaces, r.from_addresses, r.from_locations, 'from', true));
+  out.push(',', ...side(r.to_zones, r.to_interfaces, r.to_addresses, r.to_locations, 'to', false));
+  const svc = (r.services || []).map(m => m.literal ? `${m.literal}/${(r.protocol || 'tcp').toUpperCase()}` : nameOf(m.ref));
+  out.push(svc.length ? [', for ', b(and(svc))] : r.protocol && r.protocol !== 'any' ? [', over ', b(r.protocol.toUpperCase())] : ', for any service');
+  out.push('.');
+  if (r.log) out.push(' New connections are logged.');
+  if (r.ends_at) out.push(` It ends ${new Date(r.ends_at).toLocaleString()}.`);
+  return out;
+}
+
+// RULE_NAMES are the names of what a rule can name, by ID, for its
+// sentence; loadRuleNames fills them once per editor.
+const RULE_NAMES = new Map();
+async function loadRuleNames() {
+  const plurals = ['zones', 'interfaces', 'wg-tunnels', 'hosts', 'host-groups', 'aliases', 'services', 'service-groups', 'geo-regions'];
+  const res = await Promise.all(plurals.map(p => api('GET', '/' + p).catch(() => ({}))));
+  for (const r of res) for (const o of Array.isArray(r.data) ? r.data : []) RULE_NAMES.set(o.id, o.name);
+}
+function nameOf(id) {
+  if (!id) return '';
+  return RULE_NAMES.get(id) || id.slice(0, 8);
+}
+
+// impactWords says what a rule as edited does to the connections of the
+// last 24 hours (POST /rule-impact).
+function impactWords(r, obj) {
+  if (!r.ok) return [Sheet.icon('activity'), el('span', { class: 'dim', text: 'The impact is worked out once the rule is complete.' })];
+  const x = r.data, n = v => v.toLocaleString();
+  const when = x.source === 'flows_24h' ? 'in the last 24 h' : 'tracked now';
+  const list = (cs, title) => cs?.length ? el('details', { class: 'rule-impact-list' }, el('summary', { text: title }),
+    el('ul', {}, cs.slice(0, 50).map(c => el('li', { class: 'mono', text: `${c.proto} ${c.src} → ${c.dst}${c.dst_port ? ':' + c.dst_port : ''}` })))) : null;
+  const to = (x.falls_to || []).map(t => t.rule ? `rule ${t.rule.name}` : `the default ${VERDICT[t.verdict]?.[2] || t.verdict}`);
+  const parts = [Sheet.icon('activity')];
+  if (!x.checked) return [Empty.node('firewall.impact', { compact: true })];
+  else if (obj?.id && !x.matched) {
+    parts.push(el('span', {}, `None of the ${n(x.checked)} connections ${when} met this rule as saved`,
+      x.newly ? ['; with these settings ', el('b', { text: n(x.newly) }), ' would'] : '; with these settings none would either', '.'));
+  } else if (obj?.id) {
+    parts.push(el('span', {}, 'With these settings, ', el('b', { text: `${n(x.still)} of ${n(x.matched)}` }), ` connections ${when} would still match`,
+      x.falls ? ['; ', el('b', { text: n(x.falls) }), ` would fall to ${to.slice(0, 2).join(' or ')}`] : '',
+      x.newly ? ['; ', el('b', { text: n(x.newly) }), ' would match it newly'] : '', '.'));
+  } else {
+    parts.push(el('span', {}, el('b', { text: n(x.newly) }), ` of ${n(x.checked)} connections ${when} would match this rule.`));
+  }
+  return [el('div', { class: 'row' }, parts), list(x.fall_examples, 'Show them'), list(x.new_examples, x.falls ? 'Show the new ones' : 'Show them')];
 }
 
 // save sends the form and explains every way the server can refuse it.
@@ -1440,7 +1648,7 @@ function conflictBox(form, obj, body, p, ui) {
 
 // kindIcon is the Iconography catalogue's icon for a kind, else the icon of
 // the sidebar entry the kind belongs to.
-const KIND_ICON = { filter_rule: 'shield', host: 'server', host_group: 'layers', service: 'plug', service_group: 'layers', zone: 'network',
+const KIND_ICON = { filter_rule: 'shield', geo_region: 'globe', host: 'server', host_group: 'layers', service: 'plug', service_group: 'layers', zone: 'network',
   interface: 'ethernet-port', nat_rule: 'arrow-right-left', wg_tunnel: 'lock-keyhole', wg_peer: 'lock-keyhole', ipsec_tunnel: 'lock-keyhole',
   dhcp_scope: 'router', dns_resolver: 'globe', dns_record: 'globe', lb_service: 'scale', user: 'users', group: 'users', alias: 'list-filter',
   intel_source: 'shield-alert', ips_policy: 'shield-alert', route: 'route', gateway: 'route', certificate: 'file-key', credential: 'file-key' };
@@ -1625,7 +1833,7 @@ async function editView(form, obj, origins, opts = {}) {
   const formEl = el('form', { id: formId, class: 'cfg-form', oninput: () => { dirty = true; }, onchange: () => { dirty = true; }, onsubmit: async ev => {
     ev.preventDefault();
     let body;
-    try { body = { ...f.collect(), ...extras }; } catch (e) { fill(status, el('p', { class: 'err', text: 'Invalid JSON in a field: ' + e.message })); return; }
+    try { body = { ...f.collect(), ...extras }; } catch (e) { fill(status, el('p', { class: 'err', text: e instanceof SyntaxError ? 'Invalid JSON in a field: ' + e.message : 'Not saved. ' + e.message })); return; }
     // A host, service or group that rules use shows what they will match
     // differently before the change is made (once; Apply again goes on).
     if (obj && OBJECT_KINDS.has(form.kind) && !ui.impactSeen) {

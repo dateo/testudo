@@ -66,7 +66,7 @@ the kernel's raw view is under System → Diagnostics.
 | Group | Page | Tabs: kinds and views |
 | --- | --- | --- |
 | — | Dashboard | attention, status tiles, charts |
-| Policy | Firewall rules | Overview (logged packets by verdict and drops over time, top blocked sources and ports from the log store, rules by hits, rules that never matched), `filter_rule` (the rule table, with how the firewall runs in its header), `zone`, `policy_set`, `policy_set_instance`, `firewall_policy` (Defaults) |
+| Policy | Firewall rules | Overview (logged packets by verdict and drops over time, top blocked sources and ports from the log store, rules by hits, rules that never matched), `filter_rule` (the one rule base, with how the firewall runs in its header), `zone`, `geo_region` (Regions: countries a rule's location may name), `policy_set`, `policy_set_instance`, `firewall_policy` (Defaults) |
 | | NAT | `nat_rule` |
 | | Threat prevention | `ips_policy`, `ips_rule_source` (signature sources), `app_rule`, `xdp_filter` |
 | | Zero-trust access | Grants (requested, approved, used here), `access_resource`, `access_policy` |
@@ -160,10 +160,33 @@ List                                              Detail (drawer or page)
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Rules are grouped by source and destination zone; a rule that never
-matched is flagged, a disabled one is greyed out, a rule a NAT rule leads
-to shows it. The policy lookup answers which rule a connection meets
-first.
+One rule base (ADR P4, docs/design/policy/adr-policy.md): one table in
+sections by a rule's exact From and To zones, where "This firewall" is a
+zone on either side, each section marked To this firewall, Through or From
+this firewall and closed by what its traffic falls to. A segmented filter
+(All traffic, Through, To this firewall, From this firewall) narrows the
+one table and is kept in the address. From and To show zones, interfaces,
+addresses, countries (ISO code and name), regions and AS numbers as pills,
+excluded ones dashed with "not". The search matches all of them;
+`country:germany`, `zone:dmz`, `interface:eth0`, `as:AS14061`, `tag:` and
+`ticket:` become filter chips. Order is one sequence per kernel chain:
+moving a rule into another section asks first and gives it that section's
+zones. A rule that never matched is flagged, a disabled one is greyed
+out, a rule a NAT rule leads to shows it. The policy lookup answers which
+rule a connection meets first and what of its interfaces and locations
+decided.
+
+The rule editor (ADR P6) opens in the SideSheet: the rule in words at the
+top, the action as a segmented control (Allow, Allow + inspect, Block,
+Reject), From and To as two equal blocks (zones, interfaces, addresses,
+locations with Only from / Not from), the service, a line on what the rule
+as edited does to the connections of the last 24 hours (POST
+/api/v1/rule-impact), then the rule's name and notes, and "Schedule,
+logging, rate limit, connection states, tunnel, expiry" folded away.
+
+Every list field is a ListInput (docs/design/components/ListInput): chips
+checked by the server's own rule, an ordered list where the order counts,
+a key-value editor for maps, a summary with Edit list above 20 values.
 
 ## Wizards
 
@@ -303,7 +326,8 @@ state of its own):
 | `firewall.kernel` | running | No engine rules visible | The engine shows no rules, or this process may not read them. |  |
 | `firewall.nat` | first | No NAT rules on this node | Publish a server to the internet with a port forward. | Open NAT rules |
 | `firewall.first` | first | No rules yet | Create rule makes the first one; it lands at the top. |  |
-| `firewall.similar` | running | No similar rule | No rule of this direction differs from it in only one part. |  |
+| `firewall.similar` | running | No similar rule | No rule for the same traffic differs from it in only one part. |  |
+| `firewall.impact` | running | Nothing to measure yet | No connections were seen to measure the rule against; the line fills in as traffic passes. |  |
 | `firewall.routes` | running | No routes in the routing table | Routes appear once an interface has an address. |  |
 | `access.grants` | first | No grants yet | Request access above; an access policy says who may ask and who approves. |  |
 | `access.events` | running | No access events yet | Requests, approvals and sessions are logged here. |  |

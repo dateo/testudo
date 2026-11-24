@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"strings"
 
 	"github.com/noahzmr/testudo/internal/confapi"
@@ -71,6 +72,11 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Issuer:            s.Issuer,
 		Prefs:             prefStore{s.shared},
 		Connections:       s.connections,
+		RecentConnections: s.recentConnections,
+		Locate: func(a netip.Addr) (string, uint32) {
+			i := s.Engine.IntelIndex().Lookup(a)
+			return i.Country, i.ASN
+		},
 		ProtectedTCPPorts: s.Engine.ProtectedTCPPorts,
 		Credentials:       s.Engine,
 		RuleBase: func() (confapi.RuleBaseInput, error) {

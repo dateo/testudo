@@ -982,7 +982,7 @@ func (o *ovCtx) hygiene() []overview.Item {
 			out = append(out, overview.Item{Severity: "info", Icon: "shield", Text: "Rule " + r.Name + " never matched", Context: "Since its counters started", Href: href,
 				Action: &overview.Link{Label: "Open the rule", Href: href}})
 		}
-		if r.Action == "accept" && len(r.Source) == 0 && len(r.Services) == 0 && (r.Protocol == "any" || r.Protocol == "") {
+		if r.Action == "accept" && len(r.FromAddresses) == 0 && r.FromLocations.Empty() && len(r.Services) == 0 && (r.Protocol == "any" || r.Protocol == "") {
 			out = append(out, overview.Item{Severity: "warn", Icon: "shield", Text: "Rule " + r.Name + " allows any service from anywhere", Context: "Name what it is for", Href: href,
 				Action: &overview.Link{Label: "Open the rule", Href: href}})
 		}

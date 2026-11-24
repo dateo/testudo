@@ -32,10 +32,10 @@ func TestLookup(t *testing.T) {
 		&model.Alias{Meta: m(5, "web"), Type: "host", Entries: []string{"10.1.0.10"}},
 		&model.Alias{Meta: m(6, "bad-feed"), Type: "url_table", URL: "https://lists.example/bad.txt"},
 		&model.FirewallPolicy{Meta: m(7, "default"), DefaultDeny: true},
-		&model.FilterRule{Meta: m(10, "block-feed"), Enabled: true, Sequence: 10, Action: "drop", Direction: "forward", Protocol: "any", Source: model.RefMatches(model.ObjIDs(model.AliasObjs(ar(6)))...)},
-		&model.FilterRule{Meta: m(11, "web-in"), Enabled: true, Sequence: 20, Action: "accept", Direction: "forward", Protocol: "tcp",
-			SourceZone: zr(2), DestinationZone: zr(1), Destination: model.RefMatches(model.ObjIDs(model.AliasObjs(ar(5)))...), Services: model.LiteralMatches("443", "8000-8100")},
-		&model.FilterRule{Meta: m(12, "lan-out"), Enabled: true, Sequence: 30, Action: "accept", Direction: "forward", Protocol: "any", SourceZone: zr(1)},
+		&model.FilterRule{Meta: m(10, "block-feed"), Enabled: true, Sequence: 10, Action: "drop", Protocol: "any", FromAddresses: model.RefMatches(model.ObjIDs(model.AliasObjs(ar(6)))...)},
+		&model.FilterRule{Meta: m(11, "web-in"), Enabled: true, Sequence: 20, Action: "accept", FromZones: []model.Ref[model.Zone]{zr(2)}, ToZones: []model.Ref[model.Zone]{zr(1)}, Protocol: "tcp",
+			ToAddresses: model.RefMatches(model.ObjIDs(model.AliasObjs(ar(5)))...), Services: model.LiteralMatches("443", "8000-8100")},
+		&model.FilterRule{Meta: m(12, "lan-out"), Enabled: true, Sequence: 30, Action: "accept", FromZones: []model.Ref[model.Zone]{zr(1)}, Protocol: "any"},
 		&model.NATRule{Meta: m(13, "publish"), Enabled: true, Type: "dnat", Protocol: "tcp", Destination: "198.51.100.2", Port: "443", TranslateTo: "10.1.0.10"},
 	} {
 		if _, err := st.Create(context.Background(), "test", e); err != nil {
@@ -91,7 +91,7 @@ func TestLookupHonoursNot(t *testing.T) {
 	}
 	defer store.Close()
 	if _, err := store.Create(context.Background(), "test", &model.FilterRule{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000a1", Name: "lan-not-lab"}, Enabled: true, Sequence: 1, Action: "drop",
-		Direction: "forward", Protocol: "any", Source: []model.Match{{Literal: "10.0.0.0/8"}, {Literal: "10.9.0.0/16", Negate: true}}}); err != nil {
+		Protocol: "any", FromAddresses: []model.Match{{Literal: "10.0.0.0/8"}, {Literal: "10.9.0.0/16", Negate: true}}}); err != nil {
 		t.Fatal(err)
 	}
 	st := store.Current()

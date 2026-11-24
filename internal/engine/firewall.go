@@ -18,6 +18,7 @@ import (
 	"github.com/noahzmr/testudo/internal/fwstage"
 	"github.com/noahzmr/testudo/internal/health"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/policylookup"
 	"github.com/noahzmr/testudo/internal/netops"
 )
 
@@ -175,7 +176,7 @@ type RuleView struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Enabled   bool   `json:"enabled"`
-	Direction string `json:"direction"` // in, out, forward; dnat, snat, masquerade, one_to_one
+	Direction string `json:"direction"` // in, out, forward (joined by + when several); dnat, snat, masquerade, one_to_one
 	Action    string `json:"action"`
 	Match     string `json:"match"`
 	Owner     string `json:"owner,omitempty"`
@@ -204,10 +205,33 @@ func (e *Engine) FirewallView() FirewallView {
 		v.Policy = p.Name
 	}
 	zone := func(r model.Ref[model.Zone]) string {
+		if r.ID == model.ThisFirewall {
+			return "this firewall"
+		}
 		if o, ok := st.Get(model.KindZone, r.ID); ok {
 			return o.GetMeta().Name
 		}
 		return ""
+	}
+	zones := func(rs []model.Ref[model.Zone]) string {
+		var out []string
+		for _, r := range rs {
+			if z := zone(r); z != "" {
+				out = append(out, z)
+			}
+		}
+		return strings.Join(out, ",")
+	}
+	ifaces := func(rs []model.ObjRef) string {
+		var out []string
+		for _, r := range rs {
+			for _, k := range []model.Kind{model.KindInterface, model.KindWGTunnel} {
+				if o, ok := st.Get(k, r.ID); ok {
+					out = append(out, o.GetMeta().Name)
+				}
+			}
+		}
+		return strings.Join(out, ",")
 	}
 	// The names of what a rule references: aliases, hosts, services and
 	// their groups.
@@ -237,8 +261,14 @@ func (e *Engine) FirewallView() FirewallView {
 		}
 		r := eff.(*model.FilterRule)
 		var m []string
-		if z := zone(r.SourceZone); z != "" {
+		if z := zones(r.FromZones); z != "" {
 			m = append(m, "from "+z)
+		}
+		if i := ifaces(r.FromInterfaces); i != "" {
+			m = append(m, "on "+i)
+		}
+		if l := r.FromLocations; !l.Empty() {
+			m = append(m, "src "+policylookup.LocationWords(l))
 		}
 		if s := alias(r.SourceParts()); s != "" {
 			m = append(m, "src "+s)
@@ -246,8 +276,14 @@ func (e *Engine) FirewallView() FirewallView {
 		if s := alias(r.SourceNegated()); s != "" {
 			m = append(m, "src not "+s)
 		}
-		if z := zone(r.DestinationZone); z != "" {
+		if z := zones(r.ToZones); z != "" {
 			m = append(m, "to "+z)
+		}
+		if i := ifaces(r.ToInterfaces); i != "" {
+			m = append(m, "out "+i)
+		}
+		if l := r.ToLocations; !l.Empty() {
+			m = append(m, "dst "+policylookup.LocationWords(l))
 		}
 		if d := alias(r.DestinationParts()); d != "" {
 			m = append(m, "dst "+d)
@@ -265,7 +301,7 @@ func (e *Engine) FirewallView() FirewallView {
 			m = append(m, "ct "+strings.Join(r.States, ","))
 		}
 		c := counters[r.ID]
-		v.Rules = append(v.Rules, RuleView{ID: r.ID, Name: r.Name, Enabled: r.Enabled, Direction: r.Direction, Action: r.Action,
+		v.Rules = append(v.Rules, RuleView{ID: r.ID, Name: r.Name, Enabled: r.Enabled, Direction: r.Direction(), Action: r.Action,
 			Match: strings.Join(m, " "), Owner: r.Owner, Packets: c.Packets, Bytes: c.Bytes})
 	}
 	sort.SliceStable(v.Rules, func(i, j int) bool { return v.Rules[i].Name < v.Rules[j].Name })

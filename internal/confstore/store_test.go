@@ -96,19 +96,19 @@ func TestRenameKeepsReferencesAndDeleteIsBlocked(t *testing.T) {
 	s := open(t)
 	a := mustCreate(t, s, "alice", alias("web", "192.0.2.1"))
 	rule := mustCreate(t, s, "alice", &model.FilterRule{Meta: model.Meta{Name: "allow-web"}, Enabled: true,
-		Action: "accept", Direction: "forward", Protocol: "tcp", Destination: model.RefMatches(a.ID)})
+		Action: "accept", Protocol: "tcp", ToAddresses: model.RefMatches(a.ID)})
 
 	a.Name = "web-servers"
 	if _, err := s.Update(ctx, "alice", a, a.Version); err != nil {
 		t.Fatalf("rename: %v", err)
 	}
 	got, _ := s.Current().Get(model.KindFilterRule, rule.ID)
-	if got.(*model.FilterRule).Destination[0].Ref != a.ID {
+	if got.(*model.FilterRule).ToAddresses[0].Ref != a.ID {
 		t.Fatal("reference changed by a rename")
 	}
 
 	use := s.Current().UsedBy(model.KindAlias, a.ID)
-	want := []Use{{Kind: model.KindFilterRule, ID: rule.ID, Name: "allow-web", Field: "destination[0]", Role: "matches_to"}}
+	want := []Use{{Kind: model.KindFilterRule, ID: rule.ID, Name: "allow-web", Field: "to_addresses[0]", Role: "matches_to"}}
 	if len(use) != 1 || use[0] != want[0] {
 		t.Fatalf("UsedBy = %+v", use)
 	}
@@ -119,7 +119,7 @@ func TestRenameKeepsReferencesAndDeleteIsBlocked(t *testing.T) {
 	if !errors.As(err, &ref) || len(ref.UsedBy) != 1 || ref.UsedBy[0] != want[0] {
 		t.Fatalf("delete of a referenced alias: %v", err)
 	}
-	if !strings.Contains(err.Error(), `filter_rule "allow-web" (destination[0])`) {
+	if !strings.Contains(err.Error(), `filter_rule "allow-web" (to_addresses[0])`) {
 		t.Errorf("error does not name the user: %v", err)
 	}
 
@@ -137,9 +137,9 @@ func TestIntegrityAndValidation(t *testing.T) {
 	ghost := "99999999-9999-4999-8999-999999999999"
 
 	_, err := s.Create(ctx, "a", &model.FilterRule{Meta: model.Meta{Name: "r"}, Action: "accept",
-		Direction: "in", Protocol: "tcp", SourceZone: model.Ref[model.Zone]{ID: ghost}})
+		FromZones: []model.Ref[model.Zone]{model.Ref[model.Zone]{ID: ghost}}, ToZones: []model.Ref[model.Zone]{{ID: model.ThisFirewall}}, Protocol: "tcp"})
 	var ie *IntegrityError
-	if !errors.As(err, &ie) || ie.Problems[0].Field != "source_zone" {
+	if !errors.As(err, &ie) || ie.Problems[0].Field != "from_zones[0]" {
 		t.Fatalf("dangling reference: %v", err)
 	}
 
@@ -212,7 +212,7 @@ func TestSemanticChecks(t *testing.T) {
 		Device: "wg0", Mode: "road_warrior", ListenPort: 51820, Addresses: []string{"10.8.0.1/24"},
 		PublicKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", Zone: model.Ref[model.Zone]{ID: zone.ID}})
 	_, err = s.Create(ctx, "a", &model.FilterRule{Meta: model.Meta{Name: "vpn"}, Enabled: true, Action: "accept",
-		Direction: "forward", Protocol: "any", Tunnel: model.Ref[model.WGTunnel]{ID: tun.ID}})
+		Protocol: "any", Tunnel: model.Ref[model.WGTunnel]{ID: tun.ID}})
 	if got := problem(err); !strings.Contains(got, "disabled") {
 		t.Errorf("disabled tunnel: %s", got)
 	}

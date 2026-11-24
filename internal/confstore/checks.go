@@ -87,10 +87,39 @@ func runChecks(s *State) []Problem {
 				add(r, fmt.Sprintf("services[%d]", i), "alias %q is of type %s, not port", al.Name, al.Type)
 			}
 		}
-		for field, list := range map[string][]model.Match{"source": r.Source, "destination": r.Destination} {
+		for field, list := range map[string][]model.Match{"from_addresses": r.FromAddresses, "to_addresses": r.ToAddresses} {
 			for i, a := range list {
 				if al, ok := s.peek(model.KindAlias, a.Ref).(*model.Alias); ok && a.Ref != "" && al.Type == "port" {
 					add(r, fmt.Sprintf("%s[%d]", field, i), "alias %q is a port alias and cannot match addresses", al.Name)
+				}
+			}
+		}
+		// An interface narrows a zone of its side (ADR P2): it belongs to
+		// one of the side's zones, or the side names no zone.
+		for _, side := range []struct {
+			field string
+			zones []model.Ref[model.Zone]
+			ifs   []model.ObjRef
+		}{{"from_interfaces", r.FromZones, r.FromInterfaces}, {"to_interfaces", r.ToZones, r.ToInterfaces}} {
+			if len(side.zones) == 0 {
+				continue
+			}
+			in := map[string]bool{}
+			for _, z := range side.zones {
+				in[z.ID] = true
+			}
+			for i, ref := range side.ifs {
+				zone, name := "", ref.ID
+				switch o := s.peekAny(ref.ID).(type) {
+				case *model.Interface:
+					zone, name = o.Zone.ID, o.Name
+				case *model.WGTunnel:
+					zone, name = o.Zone.ID, o.Name
+				default:
+					continue // a missing reference is the reference check's
+				}
+				if !in[zone] {
+					add(r, fmt.Sprintf("%s[%d]", side.field, i), "interface %q is in none of the zones on this side", name)
 				}
 			}
 		}

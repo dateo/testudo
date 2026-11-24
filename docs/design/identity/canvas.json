@@ -1,0 +1,35 @@
+{
+ "v": 3,
+ "title": "Testudo identity drafts",
+ "boards": {
+  "Rule-Users.dc.html": {
+   "x": 0,
+   "y": 15880,
+   "w": 1440,
+   "h": 1100,
+   "title": "42 \u00b7 Rules for users and groups",
+   "expand": "fill"
+  },
+  "User-Access.dc.html": {
+   "x": 1520,
+   "y": 15880,
+   "w": 1440,
+   "h": 1150,
+   "title": "43 \u00b7 User: what this person can reach",
+   "expand": "fill"
+  },
+  "Identity-Map.dc.html": {
+   "x": 3040,
+   "y": 15880,
+   "w": 1440,
+   "h": 1000,
+   "title": "44 \u00b7 Who is at which address",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Rule-Users.dc.html",
+  "User-Access.dc.html",
+  "Identity-Map.dc.html"
+ ]
+}

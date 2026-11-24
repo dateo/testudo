@@ -83,6 +83,10 @@ type FirewallLogPayload struct {
 	SrcPort  uint16 `json:"src_port,omitempty"`
 	DstPort  uint16 `json:"dst_port,omitempty"`
 	Length   int    `json:"length,omitempty"`
+	// SrcCountry and DstCountry are the sides' countries (ISO code) from
+	// the country data, when known (ADR P6).
+	SrcCountry string `json:"src_country,omitempty"`
+	DstCountry string `json:"dst_country,omitempty"`
 }
 
 // Severity is the canonical 4-level alert ladder defined in the project specification.

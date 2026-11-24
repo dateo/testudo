@@ -61,7 +61,8 @@
     'firewall.kernel': ['running', 'No engine rules visible', 'The engine shows no rules, or this process may not read them.'],
     'firewall.nat': ['first', 'No NAT rules on this node', 'Publish a server to the internet with a port forward.', { label: 'Open NAT rules', href: '#/nat-rules' }],
     'firewall.first': ['first', 'No rules yet', 'Create rule makes the first one; it lands at the top.'],
-    'firewall.similar': ['running', 'No similar rule', 'No rule of this direction differs from it in only one part.'],
+    'firewall.similar': ['running', 'No similar rule', 'No rule for the same traffic differs from it in only one part.'],
+    'firewall.impact': ['running', 'Nothing to measure yet', 'No connections were seen to measure the rule against; the line fills in as traffic passes.'],
     'firewall.routes': ['running', 'No routes in the routing table', 'Routes appear once an interface has an address.'],
     // Access
     'access.grants': ['first', 'No grants yet', 'Request access above; an access policy says who may ask and who approves.'],

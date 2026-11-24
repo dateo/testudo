@@ -1,0 +1,529 @@
+{
+ "schema": 3,
+ "index": 31,
+ "objects": {
+  "alias": [
+   {
+    "id": "00000000-0000-4000-8000-000000000033",
+    "name": "blocklist",
+    "version": 16,
+    "created_at": "2026-11-24T12:59:04.418957983Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.418957983Z",
+    "updated_by": "test",
+    "scope": "global",
+    "type": "url_table",
+    "url": "https://example.net/list.txt",
+    "refresh": "1h"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000036",
+    "name": "branch-nets",
+    "version": 13,
+    "created_at": "2026-11-24T12:59:04.418746095Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.418746095Z",
+    "updated_by": "test",
+    "scope": "global",
+    "type": "network",
+    "entries": [
+     "10.20.0.0/16",
+     "2001:db8:20::/48"
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000031",
+    "name": "internal",
+    "version": 14,
+    "created_at": "2026-11-24T12:59:04.418808863Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.418808863Z",
+    "updated_by": "test",
+    "scope": "global",
+    "type": "network",
+    "entries": [
+     "10.0.0.0/8"
+    ],
+    "members": [
+     "00000000-0000-4000-8000-000000000036"
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000034",
+    "name": "v4-only",
+    "version": 17,
+    "created_at": "2026-11-24T12:59:04.419012606Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.419012606Z",
+    "updated_by": "test",
+    "scope": "global",
+    "type": "host",
+    "entries": [
+     "198.51.100.7"
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000032",
+    "name": "web-ports",
+    "version": 15,
+    "created_at": "2026-11-24T12:59:04.41890286Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.41890286Z",
+    "updated_by": "test",
+    "scope": "global",
+    "type": "port",
+    "entries": [
+     "80",
+     "443",
+     "8000-8099"
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000030",
+    "name": "web-servers",
+    "version": 12,
+    "created_at": "2026-11-24T12:59:04.418635838Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.418635838Z",
+    "updated_by": "test",
+    "scope": "global",
+    "type": "host",
+    "entries": [
+     "192.0.2.10",
+     "2001:db8::10"
+    ]
+   }
+  ],
+  "cluster_node": [
+   {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "name": "fw1",
+    "version": 2,
+    "created_at": "2026-11-24T12:59:04.417193207Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.417193207Z",
+    "updated_by": "test",
+    "scope": "global",
+    "site": "00000000-0000-4000-8000-000000000001",
+    "hostname": "fw1",
+    "address": "10.0.0.1"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "name": "fw2",
+    "version": 3,
+    "created_at": "2026-11-24T12:59:04.417601794Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.417601794Z",
+    "updated_by": "test",
+    "scope": "global",
+    "site": "00000000-0000-4000-8000-000000000001",
+    "hostname": "fw2",
+    "address": "10.0.0.2"
+   }
+  ],
+  "filter_rule": [
+   {
+    "id": "00000000-0000-4000-8000-000000000310",
+    "name": "disabled",
+    "version": 29,
+    "created_at": "2026-11-24T12:59:04.420745453Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420745453Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 110,
+    "enabled": false,
+    "action": "accept",
+    "direction": "in",
+    "protocol": "any"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000307",
+    "name": "fwd-any-any",
+    "version": 26,
+    "created_at": "2026-11-24T12:59:04.420566356Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420566356Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 80,
+    "enabled": true,
+    "action": "drop",
+    "direction": "forward",
+    "protocol": "icmp"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000306",
+    "name": "fwd-lan-wan",
+    "version": 25,
+    "created_at": "2026-11-24T12:59:04.420465096Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420465096Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 70,
+    "enabled": true,
+    "action": "accept",
+    "direction": "forward",
+    "source_zone": "00000000-0000-4000-8000-000000000010",
+    "destination_zone": "00000000-0000-4000-8000-000000000011",
+    "protocol": "tcp",
+    "source": [
+     {
+      "ref": "00000000-0000-4000-8000-000000000031"
+     }
+    ],
+    "destination": [
+     {
+      "literal": "192.0.2.0/24"
+     },
+     {
+      "literal": "192.0.2.9",
+      "negate": true
+     }
+    ],
+    "services": [
+     {
+      "ref": "00000000-0000-4000-8000-000000000032"
+     }
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000309",
+    "name": "fwd-only-dst",
+    "version": 28,
+    "created_at": "2026-11-24T12:59:04.420688145Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420688145Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 100,
+    "enabled": true,
+    "action": "reject",
+    "direction": "forward",
+    "destination_zone": "00000000-0000-4000-8000-000000000012",
+    "protocol": "udp",
+    "rate_limit": "10/second"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000308",
+    "name": "fwd-vpn-only-src",
+    "version": 27,
+    "created_at": "2026-11-24T12:59:04.420622893Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420622893Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 90,
+    "enabled": true,
+    "action": "accept",
+    "direction": "forward",
+    "source_zone": "00000000-0000-4000-8000-000000000012",
+    "protocol": "any",
+    "states": [
+     "new"
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000300",
+    "name": "in-any",
+    "version": 19,
+    "created_at": "2026-11-24T12:59:04.419637751Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.419637751Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 10,
+    "enabled": true,
+    "action": "accept",
+    "direction": "in",
+    "protocol": "tcp",
+    "services": [
+     {
+      "literal": "443"
+     }
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000301",
+    "name": "in-from-lan",
+    "version": 20,
+    "created_at": "2026-11-24T12:59:04.420108526Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420108526Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 20,
+    "enabled": true,
+    "action": "accept",
+    "direction": "in",
+    "source_zone": "00000000-0000-4000-8000-000000000010",
+    "protocol": "udp",
+    "services": [
+     {
+      "literal": "53"
+     }
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000302",
+    "name": "in-with-ignored-dst",
+    "version": 21,
+    "created_at": "2026-11-24T12:59:04.420182986Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420182986Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 30,
+    "enabled": true,
+    "action": "drop",
+    "direction": "in",
+    "source_zone": "00000000-0000-4000-8000-000000000011",
+    "destination_zone": "00000000-0000-4000-8000-000000000010",
+    "protocol": "any",
+    "log": true
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000303",
+    "name": "out-any",
+    "version": 22,
+    "created_at": "2026-11-24T12:59:04.420250543Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420250543Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 40,
+    "enabled": true,
+    "action": "accept",
+    "direction": "out",
+    "protocol": "udp",
+    "services": [
+     {
+      "literal": "123"
+     }
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000304",
+    "name": "out-to-wan",
+    "version": 23,
+    "created_at": "2026-11-24T12:59:04.420328229Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420328229Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 50,
+    "enabled": true,
+    "action": "accept",
+    "direction": "out",
+    "destination_zone": "00000000-0000-4000-8000-000000000011",
+    "protocol": "tcp",
+    "services": [
+     {
+      "literal": "443"
+     }
+    ]
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000305",
+    "name": "out-with-ignored-src",
+    "version": 24,
+    "created_at": "2026-11-24T12:59:04.420396758Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420396758Z",
+    "updated_by": "test",
+    "scope": "global",
+    "sequence": 60,
+    "enabled": true,
+    "action": "reject",
+    "direction": "out",
+    "source_zone": "00000000-0000-4000-8000-000000000010",
+    "destination_zone": "00000000-0000-4000-8000-000000000012",
+    "protocol": "tcp"
+   }
+  ],
+  "firewall_policy": [
+   {
+    "id": "00000000-0000-4000-8000-000000000040",
+    "name": "default",
+    "version": 18,
+    "created_at": "2026-11-24T12:59:04.419096905Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.419096905Z",
+    "updated_by": "test",
+    "scope": "global",
+    "default_deny": true,
+    "allow_established": true,
+    "drop_invalid": true,
+    "allow_loopback": false,
+    "allow_icmp": true
+   }
+  ],
+  "interface": [
+   {
+    "id": "00000000-0000-4000-8000-000000000020",
+    "name": "lan0",
+    "version": 7,
+    "created_at": "2026-11-24T12:59:04.418043835Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.418043835Z",
+    "updated_by": "test",
+    "scope": "node:00000000-0000-4000-8000-000000000002",
+    "device": "lan0",
+    "zone": "00000000-0000-4000-8000-000000000010",
+    "enabled": true
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000021",
+    "name": "lan1",
+    "version": 8,
+    "created_at": "2026-11-24T12:59:04.41816353Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.41816353Z",
+    "updated_by": "test",
+    "scope": "node:00000000-0000-4000-8000-000000000002",
+    "device": "lan1",
+    "zone": "00000000-0000-4000-8000-000000000010",
+    "enabled": true
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000023",
+    "name": "other-node",
+    "version": 10,
+    "created_at": "2026-11-24T12:59:04.418346083Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.418346083Z",
+    "updated_by": "test",
+    "scope": "node:00000000-0000-4000-8000-000000000003",
+    "device": "eth9",
+    "zone": "00000000-0000-4000-8000-000000000011",
+    "enabled": true
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000022",
+    "name": "wan0",
+    "version": 9,
+    "created_at": "2026-11-24T12:59:04.418263739Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.418263739Z",
+    "updated_by": "test",
+    "scope": "node:00000000-0000-4000-8000-000000000002",
+    "device": "wan0",
+    "zone": "00000000-0000-4000-8000-000000000011",
+    "enabled": true
+   }
+  ],
+  "policy_set": [
+   {
+    "id": "00000000-0000-4000-8000-000000000320",
+    "name": "web-basics",
+    "version": 30,
+    "created_at": "2026-11-24T12:59:04.420832066Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420832066Z",
+    "updated_by": "test",
+    "scope": "global",
+    "rules": [
+     {
+      "name": "https",
+      "action": "accept",
+      "protocol": "tcp",
+      "ports": [
+       "443"
+      ]
+     }
+    ]
+   }
+  ],
+  "policy_set_instance": [
+   {
+    "id": "00000000-0000-4000-8000-000000000321",
+    "name": "web-basics-at-lan",
+    "version": 31,
+    "created_at": "2026-11-24T12:59:04.420923107Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.420923107Z",
+    "updated_by": "test",
+    "scope": "global",
+    "set": "00000000-0000-4000-8000-000000000320",
+    "enabled": true,
+    "direction": "forward",
+    "source_zone": "00000000-0000-4000-8000-000000000010",
+    "destination_zone": "00000000-0000-4000-8000-000000000011",
+    "sequence": 200
+   }
+  ],
+  "site": [
+   {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "hq",
+    "version": 1,
+    "created_at": "2026-11-24T12:59:04.416821017Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.416821017Z",
+    "updated_by": "test",
+    "scope": "global"
+   }
+  ],
+  "wg_tunnel": [
+   {
+    "id": "00000000-0000-4000-8000-000000000024",
+    "name": "wg0",
+    "version": 11,
+    "created_at": "2026-11-24T12:59:04.418485916Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.418485916Z",
+    "updated_by": "test",
+    "scope": "node:00000000-0000-4000-8000-000000000002",
+    "enabled": true,
+    "device": "wg0",
+    "mode": "road_warrior",
+    "listen_port": 51820,
+    "addresses": [
+     "10.8.0.1/24"
+    ],
+    "public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "zone": "00000000-0000-4000-8000-000000000012"
+   }
+  ],
+  "zone": [
+   {
+    "id": "00000000-0000-4000-8000-000000000010",
+    "name": "lan",
+    "version": 4,
+    "created_at": "2026-11-24T12:59:04.417728763Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.417728763Z",
+    "updated_by": "test",
+    "scope": "global",
+    "default_action": "drop",
+    "intra_zone": true
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000012",
+    "name": "vpn",
+    "version": 6,
+    "created_at": "2026-11-24T12:59:04.417922467Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.417922467Z",
+    "updated_by": "test",
+    "scope": "global",
+    "default_action": "reject"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000011",
+    "name": "wan",
+    "version": 5,
+    "created_at": "2026-11-24T12:59:04.417837317Z",
+    "created_by": "test",
+    "updated_at": "2026-11-24T12:59:04.417837317Z",
+    "updated_by": "test",
+    "scope": "global",
+    "default_action": "drop",
+    "anti_spoof": true
+   }
+  ]
+ },
+ "hash": "d54ef46b38a5b00e7936f093f082c0f75fac5ec5bcf9658118817cd29f755688"
+}

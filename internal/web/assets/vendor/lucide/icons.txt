@@ -118,3 +118,6 @@ waves                # Overview KPI or item
 phone                # Network devices: IP phone
 zap                  # Network devices: PoE delivering power
 cable                # Network devices: a link between two ports
+log-in               # A rule's From block
+map-pin              # Location: only from
+map-pin-off          # Location: not from

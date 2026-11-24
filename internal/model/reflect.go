@@ -52,7 +52,7 @@ func Refs(e Entity) []RefUse {
 func walkRefs(v reflect.Value, path, role string, kinds []Kind, out *[]RefUse) {
 	if v.Type().Implements(anyRefType) {
 		r := v.Interface().(AnyRef)
-		if r.TargetID() != "" {
+		if r.TargetID() != "" && r.TargetID() != ThisFirewall {
 			u := RefUse{Field: path, Target: r.TargetKind(), ID: r.TargetID(), Role: role}
 			if u.Target == "" {
 				u.Kinds = kinds

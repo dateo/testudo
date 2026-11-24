@@ -135,6 +135,11 @@ type renderer struct {
 	services      map[string]*model.Service
 	serviceGroups map[string]*model.ServiceGroup
 	zoneIfs       map[string][]string // zone id -> device names
+	// locSets are the location selections the rules use, by key.
+	locSets map[string]bool
+	// ifDev and ifZone are each interface's and tunnel's device and zone,
+	// by ID: what a rule's From and To interfaces narrow (ADR P2).
+	ifDev, ifZone map[string]string
 
 	// The SYN proxy's lines: by chain, and before connection tracking.
 	proxy map[string][]string
@@ -207,7 +212,7 @@ func Render(st *confstore.State, opt Options) ([]byte, error) {
 // Build renders the model's fragments for one node.
 func Build(st *confstore.State, opt Options) (Fragments, error) {
 	r := &renderer{st: st, opt: opt, zones: map[string]*model.Zone{}, aliases: map[string]*model.Alias{},
-		zoneIfs: map[string][]string{}}
+		zoneIfs: map[string][]string{}, ifDev: map[string]string{}, ifZone: map[string]string{}}
 	f := Fragments{Chains: map[string]Chain{}}
 	for _, z := range effective[*model.Zone](r, model.KindZone) {
 		r.zones[z.ID] = z
@@ -220,10 +225,14 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		if i.Enabled && i.Zone.ID != "" {
 			r.zoneIfs[i.Zone.ID] = append(r.zoneIfs[i.Zone.ID], i.Device)
 		}
+		if i.Enabled {
+			r.ifDev[i.ID], r.ifZone[i.ID] = i.Device, i.Zone.ID
+		}
 	}
 	for _, t := range effective[*model.WGTunnel](r, model.KindWGTunnel) {
 		if t.Enabled {
 			r.zoneIfs[t.Zone.ID] = append(r.zoneIfs[t.Zone.ID], t.Device)
+			r.ifDev[t.ID], r.ifZone[t.ID] = t.Device, t.Zone.ID
 		}
 	}
 	// The fabric's tunnels are in the fabric's zone, so rules about traffic
@@ -241,6 +250,14 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	// The services answer on their interfaces whatever the policy says;
 	// a service that does not render opens nothing.
 	svc, _ := svcrender.Render(r.st, svcrender.Options{SiteID: opt.SiteID, NodeID: opt.NodeID})
+	// The location sets the rules will use are declared with the others.
+	for _, fr := range effective[*model.FilterRule](r, model.KindFilterRule) {
+		for _, l := range []*model.Locations{fr.FromLocations, fr.ToLocations} {
+			if fr.Enabled && !l.Empty() {
+				r.locationSets(l)
+			}
+		}
+	}
 	f.Dynamic = r.sets()
 	f.Sets = r.take()
 
@@ -261,10 +278,10 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		in, fwd, pre := r.portal(p)
 		portalIn, portalFwd, portalPre = append(portalIn, in...), append(portalFwd, fwd...), append(portalPre, pre...)
 	}
-	for chain, direction := range map[string]string{"input": "in", "forward": "forward", "output": "out"} {
+	for _, chain := range []string{model.ChainInput, model.ChainForward, model.ChainOutput} {
 		var c Chain
 		for _, fr := range rules {
-			if fr.Enabled && fr.Direction == direction && !Ended(fr, opt.Now) {
+			if fr.Enabled && fr.InChain(chain) && !Ended(fr, opt.Now) {
 				r.rule(fr, chain)
 			}
 		}
@@ -833,7 +850,59 @@ func (r *renderer) sets() map[string][]string {
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
 	r.hostSetsDecl(dyn)
+	// The location sets the rules use (rendered before the sets, so they
+	// are known here), filled at run time from the country and AS data.
+	for _, key := range sortedKeys(r.locSets, func(k string) string { return k }) {
+		n4, n6 := locNames(key)
+		r.set(n4, "ipv4_addr", true, nil, false)
+		r.set(n6, "ipv6_addr", true, nil, false)
+		var v4, v6 []string
+		for _, e := range r.opt.Elements[key] {
+			if isV6(e) {
+				v6 = append(v6, e)
+			} else {
+				v4 = append(v4, e)
+			}
+		}
+		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
+	}
 	return dyn
+}
+
+// locationSets names the sets of one location selection and notes the
+// selection for sets(): one pair per distinct selection, whatever rules
+// share it.
+func (r *renderer) locationSets(l *model.Locations) (n4, n6 string) {
+	key := LocationKey(r.selection(l))
+	if r.locSets == nil {
+		r.locSets = map[string]bool{}
+	}
+	r.locSets[key] = true
+	return locNames(key)
+}
+
+// selection resolves a location's regions into their countries.
+func (r *renderer) selection(l *model.Locations) Selection {
+	sel := Selection{ASNs: append([]string(nil), l.ASNs...)}
+	for _, c := range l.Countries {
+		sel.Countries = append(sel.Countries, strings.ToUpper(c))
+	}
+	for _, ref := range l.Regions {
+		found := false
+		for _, g := range effective[*model.GeoRegion](r, model.KindGeoRegion) {
+			if g.ID == ref.ID {
+				for _, c := range g.Countries {
+					sel.Countries = append(sel.Countries, strings.ToUpper(c))
+				}
+				found = true
+			}
+		}
+		if !found {
+			r.errs = append(r.errs, fmt.Sprintf("region %s is not there", ref.ID))
+		}
+	}
+	sel.Countries, sel.ASNs = uniq(sel.Countries), uniq(sel.ASNs)
+	return sel
 }
 
 // portals are the enabled captive portals of the node.
@@ -983,6 +1052,61 @@ func (r *renderer) zoneMatch(dir string, z model.Ref[model.Zone]) string {
 	return ""
 }
 
+// sideMatch is one side's interface match (ADR P2): one zone is its named
+// set as before; several zones, or zones narrowed by interfaces, are the
+// devices they leave (an interface narrows only the zone it is in; the
+// side's other zones stay whole); interfaces alone are their devices.
+func (r *renderer) sideMatch(dir string, zones []model.Ref[model.Zone], ifs []model.ObjRef) string {
+	if len(ifs) == 0 && len(zones) <= 1 {
+		if len(zones) == 0 {
+			return ""
+		}
+		return r.zoneMatch(dir, zones[0])
+	}
+	narrowed := map[string][]string{} // zone id -> the listed devices in it
+	var loose []string                // listed devices whose zone is not on the side
+	inSide := map[string]bool{}
+	for _, z := range zones {
+		inSide[z.ID] = true
+	}
+	for _, ref := range ifs {
+		dev, ok := r.ifDev[ref.ID]
+		if !ok {
+			continue // disabled, or not on this node
+		}
+		if z := r.ifZone[ref.ID]; inSide[z] {
+			narrowed[z] = append(narrowed[z], dev)
+		} else {
+			loose = append(loose, dev)
+		}
+	}
+	devs := loose
+	for _, z := range zones {
+		if n, ok := narrowed[z.ID]; ok {
+			devs = append(devs, n...)
+		} else {
+			devs = append(devs, r.zoneIfs[z.ID]...)
+		}
+	}
+	devs = uniq(devs)
+	switch {
+	case len(devs) == 0 && len(zones) > 0:
+		// No interface here: the first zone's (empty) set, which matches
+		// nothing, as one zone without interfaces always did.
+		return r.zoneMatch(dir, zones[0])
+	case len(devs) == 0:
+		// Interfaces that are not on this node: nothing arrives on them.
+		return dir + ` "-"`
+	case len(devs) == 1:
+		return fmt.Sprintf("%s %s", dir, quote(devs[0]))
+	}
+	q := make([]string, len(devs))
+	for i, d := range devs {
+		q[i] = quote(d)
+	}
+	return fmt.Sprintf("%s { %s }", dir, strings.Join(q, ", "))
+}
+
 func protoMatch(proto string, hasPorts bool) string {
 	switch proto {
 	case "tcp", "udp", "icmp":
@@ -1002,13 +1126,14 @@ func protoMatch(proto string, hasPorts bool) string {
 func (r *renderer) rule(fr *model.FilterRule, chain string) {
 	// in: what the kernel knows when a packet arrives; out: after routing.
 	var in, out []string
-	if chain != "output" {
-		if m := r.zoneMatch("iifname", fr.SourceZone); m != "" {
+	fromZones, toZones := fr.ZonesIn(chain)
+	if chain != model.ChainOutput {
+		if m := r.sideMatch("iifname", fromZones, fr.FromInterfaces); m != "" {
 			in = append(in, m)
 		}
 	}
-	if chain != "input" {
-		if m := r.zoneMatch("oifname", fr.DestinationZone); m != "" {
+	if chain != model.ChainInput {
+		if m := r.sideMatch("oifname", toZones, fr.ToInterfaces); m != "" {
 			out = append(out, m)
 		}
 	}
@@ -1055,7 +1180,7 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 	if fr.Log {
 		tail = append(tail, fmt.Sprintf("log prefix %s group %d", quote(LogRulePrefix+fr.ID), LogGroup))
 	}
-	tail = append(tail, "counter", fr.Action, "comment "+quote(fr.ID))
+	tail = append(tail, "counter", r.verdict(fr, chain), "comment "+quote(fr.ID))
 
 	srcRefs, srcNets := fr.SourceParts()
 	dstRefs, dstNets := fr.DestinationParts()
@@ -1071,7 +1196,29 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 		n4, n6 := r.negTerms(side.dir, model.ObjIDs(refs), nets)
 		neg[0], neg[1] = append(neg[0], n4...), append(neg[1], n6...)
 	}
+	// Locations (ADR P3) are conditions of every line of their family too:
+	// the address is in (or not in) the selection's set. An address
+	// without a known country is in no set.
+	for _, side := range []struct {
+		dir string
+		loc *model.Locations
+	}{{"saddr", fr.FromLocations}, {"daddr", fr.ToLocations}} {
+		if side.loc.Empty() {
+			continue
+		}
+		n4, n6 := r.locationSets(side.loc)
+		op := ""
+		if side.loc.Exclude() {
+			op = "!= "
+		}
+		neg[0] = append(neg[0], fmt.Sprintf("ip %s %s@%s", side.dir, op, n4))
+		neg[1] = append(neg[1], fmt.Sprintf("ip6 %s %s@%s", side.dir, op, n6))
+	}
 	if fr.SynProxy {
+		if !fr.FromLocations.Empty() || !fr.ToLocations.Empty() {
+			r.errs = append(r.errs, fmt.Sprintf("filter rule %q: the SYN proxy does not take locations", fr.Name))
+			return
+		}
 		if fr.Negates() {
 			r.errs = append(r.errs, fmt.Sprintf("filter rule %q: the SYN proxy does not take \"not\" entries", fr.Name))
 			return
@@ -1602,18 +1749,32 @@ func (r *renderer) wireguardInput() []string {
 	return out
 }
 
-// ips queues the forwarded traffic of the IPS policy's zones to
-// Suricata, when it runs inline on this node.
-func (r *renderer) ips() []string {
+// verdict is a rule's action as the kernel's verdict. inspect (ADR P2)
+// hands the forwarded connection to the IPS when it runs inline here, and
+// accepts it otherwise (the rule says so in Diagnose and the rule table).
+func (r *renderer) verdict(fr *model.FilterRule, chain string) string {
+	if fr.Action != "inspect" {
+		return fr.Action
+	}
+	if pol := r.ipsPolicy(); pol != nil && chain == model.ChainForward {
+		return ipsQueue(pol)
+	}
+	return "accept"
+}
+
+// ipsPolicy is the enabled inline IPS policy of this node, if any.
+func (r *renderer) ipsPolicy() *model.IPSPolicy {
 	var pol *model.IPSPolicy
 	for _, p := range effective[*model.IPSPolicy](r, model.KindIPSPolicy) {
 		if p.Enabled && p.Mode == "ips" {
 			pol = p
 		}
 	}
-	if pol == nil {
-		return nil
-	}
+	return pol
+}
+
+// ipsQueue is the verdict that queues to the IPS.
+func ipsQueue(pol *model.IPSPolicy) string {
 	flags := []string{}
 	if !pol.FailClosed {
 		flags = append(flags, "bypass")
@@ -1623,10 +1784,20 @@ func (r *renderer) ips() []string {
 		flags = append(flags, "fanout")
 		to = fmt.Sprintf("%d-%d", pol.Queue, pol.Queue+pol.Threads-1)
 	}
-	verdict := "queue to " + to
 	if len(flags) > 0 {
-		verdict = "queue flags " + strings.Join(flags, ",") + " to " + to
+		return "queue flags " + strings.Join(flags, ",") + " to " + to
 	}
+	return "queue to " + to
+}
+
+// ips queues the forwarded traffic of the IPS policy's zones to
+// Suricata, when it runs inline on this node.
+func (r *renderer) ips() []string {
+	pol := r.ipsPolicy()
+	if pol == nil {
+		return nil
+	}
+	verdict := ipsQueue(pol)
 	var out []string
 	for _, z := range pol.Zones {
 		zone := r.zones[z.ID]

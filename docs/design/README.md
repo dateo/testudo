@@ -97,6 +97,7 @@ No emoji anywhere in the interface.
 - **AppShell**: sidebar groups Dashboard, Policy, Objects, Logs & monitoring, Network, Inventory, System; top bar with scope, command palette, change set, activity.
 - **DataTable**: every list. Rows are links; right-click, double-click, Delete and Ctrl+C work as on Windows; filters and columns persist per user.
 - **ObjectPicker**: every field that refers to something. One searchable field over hosts, groups, networks, zones, interfaces, users, dynamic lists and discovered devices, plus typed addresses, with inline "Create host". Never a native multi-select, never a separate free-text field.
+- **ListInput**: every field that holds a list of typed values (ports, addresses, domains, servers, email addresses). Chips checked and normalised by the server's own rule, names for known values, bad values red with the reason, duplicates removed with a note; OrderedList for lists whose order counts, KeyValue for maps, a summary with Edit list above 20 values. Never a "one per line" text box.
 - **ObjectPill**: every reference, everywhere.
 - **SideSheet**: details, quick edits and wizards; view mode first, Edit switches the same panel (states on **SideSheetStates**).
 - **LoginPage**: the sign-in screen: node identity and login notice on the brand pane, SSO first, two-factor as a second step.

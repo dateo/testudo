@@ -32,7 +32,7 @@ func (s *Server) policyLookup(w http.ResponseWriter, r *http.Request) {
 		}
 		port = n
 	}
-	res, err := policylookup.Lookup(s.Store.Current(), policylookup.Query{Src: src, Dst: dst, Port: port, Proto: v.Get("proto"),
+	res, err := policylookup.Lookup(s.Store.Current(), policylookup.Query{Locate: s.Locate, Src: src, Dst: dst, Port: port, Proto: v.Get("proto"),
 		Direction: v.Get("direction"), SrcZone: v.Get("src_zone"), DstZone: v.Get("dst_zone"), SiteID: v.Get("site"), NodeID: v.Get("node"),
 		ProtectedTCPPorts: s.protected()})
 	if err != nil {

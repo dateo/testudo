@@ -77,3 +77,32 @@ export interface PathHopProps { name: string; kind: string; place?: string; in?:
 export interface ConfigDiffRowProps { setting: string; before: string; after: string; at: string; effect?: string; }
 export interface MismatchCalloutProps { title: string; testudo: string; other: string; consequence: string;
   actions: { label: string; kind: "testudo" | "copy" | "intended"; href?: string; command?: string }[]; tone: "warning" | "danger"; }
+
+// ListInput (components/ListInput): typed list values as chips.
+export type ListType = "port" | "port-range" | "address" | "domain" | "fqdn" | "email" | "asn" | "text" | "server" | "indicator";
+export interface ListInputProps {
+  type: ListType;
+  /** The server's per-value rule (the validate tag after dive), e.g. "portrange". */
+  rule?: string;
+  value: string[];
+  max?: number;
+  maxLen?: number;
+  label?: string;
+  readOnly?: boolean;
+  /** A name for a known value: the service of a port, the host of an address. */
+  describe?(value: string): string | undefined;
+  suggest?(typed: string): { value: string; label?: string; hint?: string }[];
+  onChange?(): void;
+}
+export interface ListInputHandle { node: HTMLElement; get(): string[]; invalid(): string; markValue(index: number, message: string): void; }
+/** OrderedList takes the same props; rows carry their rank (Primary, Second…). */
+export type OrderedListProps = ListInputProps;
+export interface KeyValueProps {
+  value: Record<string, string>;
+  keyLabel?: string;
+  valueLabel?: string;
+  addLabel?: string;
+  keyRule?: RegExp;
+  readOnly?: boolean;
+  onChange?(): void;
+}

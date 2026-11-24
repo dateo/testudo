@@ -166,3 +166,29 @@
     .cfg-field small, .cfg-field .err, .cfg-field .derived { grid-column: 1; }
   }
 }
+/* The rule editor (ADR P6, docs/design/policy/Rule-Editor). */
+@layer components {
+  .rule-words { background: var(--bg-subtle); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+  .rule-words-label { font: var(--type-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-subtle); margin-bottom: var(--space-1); }
+  .rule-words-text { margin: 0; font: var(--type-body); }
+  .rule-words .rw-verb { font-weight: 600; }
+  .rule-words .rw-accept { color: var(--verdict-allow); } .rule-words .rw-inspect { color: var(--verdict-inspect); }
+  .rule-words .rw-drop { color: var(--verdict-block); } .rule-words .rw-reject { color: var(--verdict-reject); }
+  .rule-action button[aria-pressed="true"].act-accept { color: var(--verdict-allow); }
+  .rule-action button[aria-pressed="true"].act-inspect { color: var(--verdict-inspect); }
+  .rule-action button[aria-pressed="true"].act-drop { color: var(--verdict-block); }
+  .rule-action button[aria-pressed="true"].act-reject { color: var(--verdict-reject); }
+  .rule-action button .i, .seg-sm button .i { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+  .rule-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); margin: var(--space-3) 0; }
+  .rule-block { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); min-width: 0; }
+  .rule-block h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); font: var(--type-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-muted); }
+  .rule-block h3 .i { width: 16px; height: 16px; }
+  .rule-block fieldset.nested { border: 0; padding: 0; margin: 0; }
+  .seg-sm button { height: var(--control-h-sm); font: var(--type-caption); font-weight: 500; }
+  .rule-block .seg { margin-bottom: var(--space-2); }
+  .rule-impact { display: flex; flex-direction: column; gap: var(--space-1); background: var(--brand-soft); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); margin: var(--space-3) 0; font: var(--type-body); }
+  .rule-impact .row { display: flex; gap: var(--space-2); align-items: flex-start; }
+  .rule-impact .i { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--brand); }
+  .rule-impact-list summary { color: var(--brand); cursor: pointer; font: var(--type-label); }
+  .rule-impact-list ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); font: var(--type-data); max-height: 200px; overflow: auto; }
+}

@@ -71,7 +71,7 @@ func (s *Server) impact(w http.ResponseWriter, r *http.Request) {
 		if err1 != nil || err2 != nil {
 			continue
 		}
-		q := policylookup.Query{Src: src, Dst: dst, Proto: c.Proto, Port: c.DstPort, Direction: c.Direction}
+		q := policylookup.Query{Locate: s.Locate, Src: src, Dst: dst, Proto: c.Proto, Port: c.DstPort, Direction: c.Direction}
 		v0, r0 := verdict(before, q)
 		v1, r1 := verdict(after, q)
 		if v0 == "" || v1 == "" || (v0 == "accept") == (v1 == "accept") {

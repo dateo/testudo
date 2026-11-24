@@ -252,11 +252,30 @@
   .rule-mode a.badge { text-decoration: none; }
   .rule-mode .banner .mono { overflow-wrap: anywhere; }
   /* Segmented controls: the rule views, the time range of charts. */
-  .rule-views, .range-pick { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
-  .rule-views button, .range-pick button { height: var(--control-h); padding: 0 var(--space-3); border: 0; border-right: 1px solid var(--border-strong); background: var(--bg-surface);
+  .rule-views, .range-pick, .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
+  .rule-views button, .range-pick button, .seg button { height: var(--control-h); padding: 0 var(--space-3); border: 0; border-right: 1px solid var(--border-strong); background: var(--bg-surface);
     color: var(--fg); font: var(--type-label); cursor: pointer; }
-  .rule-views button:last-child, .range-pick button:last-child { border-right: 0; }
-  .rule-views button.active, .rule-views button[aria-pressed="true"], .range-pick button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand); }
+  .rule-views button:last-child, .range-pick button:last-child, .seg button:last-child { border-right: 0; }
+  .rule-views button.active, .rule-views button[aria-pressed="true"], .range-pick button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand); }
+  /* The one rule base (ADR P4): sections by zone pair, what traffic each
+     is, the note, pills of zones, interfaces and locations. */
+  .rule-table .rule-note td { padding: var(--space-2) var(--space-3); font: var(--type-caption); color: var(--fg-muted); background: var(--bg-subtle); }
+  .rule-table .rule-note .i { width: 14px; height: 14px; vertical-align: -2px; }
+  .rule-table .rule-group .rule-pair { font-weight: 600; }
+  .rule-kind { margin-left: var(--space-2); font: var(--type-caption); font-weight: 500; }
+  .rule-kind-to { background: var(--brand-soft); color: var(--brand); }
+  .rule-kind-through, .rule-kind-from { background: var(--bg-subtle); color: var(--fg-muted); }
+  .rule-table .rule-side { min-width: 160px; }
+  .rule-table .rule-pills { display: flex; flex-wrap: wrap; gap: 2px var(--space-1); align-items: center; }
+  .rule-table .rule-pills .pill { margin: 0; }
+  .pill-fw { background: var(--fg); color: var(--bg-surface); border-color: var(--fg); }
+  .pill-fw .i { color: var(--bg-surface); }
+  .pill-loc .pill-code { color: var(--fg-subtle); font: var(--type-caption); }
+  .rule-owner { font: var(--type-caption); color: var(--fg-subtle); display: block; }
+  .rule-tools .seg { flex: none; }
+  .rule-chips { display: inline-flex; gap: var(--space-1); flex-wrap: wrap; }
+  .rule-chips .chip { border: 0; cursor: pointer; }
+  .rule-chips .chip .i { width: 12px; height: 12px; }
 }
 @layer components {
   .dt-foot { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-1); font: var(--type-caption); color: var(--fg-subtle); }

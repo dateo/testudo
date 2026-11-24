@@ -1,0 +1,39 @@
+{
+  "_doc": "Good and bad values per rule of a list field (ADR P1, docs/design/policy). The Go validators (model.TestListValues) and the console's ListInput (scripts/listvalues.mjs) must both agree with every line. normalise: what the console stores for what was typed, which the Go rule must accept.",
+  "rules": {
+    "portrange": {"good": ["1", "53", "443", "8000-8100", "65535", "5182-5189"], "bad": ["0", "65536", "70000", "20-10", "http", "1-", "-1", "80 443"]},
+    "ip": {"good": ["10.0.0.1", "192.168.1.255", "2001:db8::1", "::1", "fe80::1"], "bad": ["", "10.0.0", "10.0.0.256", "010.0.0.1", "10.0.0.0/24", "host", "2001:db8:::1"]},
+    "cidr": {"good": ["10.0.0.0/24", "10.0.0.5/24", "0.0.0.0/0", "2001:db8::/32", "::/0", "10.0.0.1/32"], "bad": ["10.0.0.1", "10.0.0.0/33", "2001:db8::/129", "10.0.0.0/x", "net"]},
+    "cidr_or_ip": {"good": ["10.0.0.1", "10.0.0.0/8", "2001:db8::/32", "::1"], "bad": ["10.0.0", "10.0.0.0/33", "host"]},
+    "iprange": {"good": ["10.0.0.100-10.0.0.199", "10.0.0.5-10.0.0.5", "2001:db8::100-2001:db8::1ff", "10.0.1.0/26"], "bad": ["10.0.0.9-10.0.0.1", "10.0.0.1-2001:db8::1", "10.0.0.1", "a-b"]},
+    "hostaddr": {"good": ["10.0.0.10", "10.0.0.0/24", "10.0.0.10-10.0.0.20", "2001:db8::1", "2001:db8::/64"], "bad": ["", "nas.example", "10.0.0.20-10.0.0.10", "10.0.0.300"]},
+    "fqdn_or_wildcard": {"good": ["example.com", "*.example.com", "a-b.example", "xn--mnchen-3ya.de", "corp_internal.example"], "bad": ["", "*.", "a..b", "-x.com", "ex*mple.com", "münchen.de"]},
+    "hostname_rfc1123": {"good": ["example.com", "host", "a-b.example", "2.debian.pool.ntp.org"], "bad": ["", "-x.com", "a..b", "*.example.com", "ex ample.com"]},
+    "hostorip": {"good": ["ntp.example.org", "192.0.2.1", "2001:db8::1"], "bad": ["", "*.example.org", "a..b"]},
+    "ntpserver": {"good": ["ntp.example.org", "192.0.2.1", "nts:time.cloudflare.com"], "bad": ["", "nts:", "nts:*.example.org", "tls:time.example"]},
+    "hostport": {"good": ["example.com:443", "10.0.0.2:80", "[2001:db8::1]:8080", "backend-1:9000"], "bad": ["", "example.com", "10.0.0.2", "2001:db8::1:80", "[10.0.0.2]:80", "host:0", "host:70000", "*.x.com:80"]},
+    "dnsupstream": {"good": ["9.9.9.9", "9.9.9.9@853#dns.quad9.net", "2620:fe::fe#dns.quad9.net", "10.0.0.53@5353"], "bad": ["", "dns.quad9.net", "9.9.9.9@0", "9.9.9.9#", "9.9.9.9@x"]},
+    "email": {"good": ["netops@example.com", "a.b+c@sub.example.org"], "bad": ["", "netops", "netops@", "@example.com", "a b@example.com"]},
+    "objname": {"good": ["a", "web-servers_1.x", "pci"], "bad": ["", "-a", "a b"]},
+    "community": {"good": ["65000:100", "65000:1:2", "no-export"], "bad": ["65000", "a:b"]}
+  },
+  "normalise": [
+    {"type": "port-range", "rule": "portrange", "in": "8000:8100", "out": "8000-8100"},
+    {"type": "port-range", "rule": "portrange", "in": "8000 - 8100", "out": "8000-8100"},
+    {"type": "port-range", "rule": "portrange", "in": "0443", "out": "443"},
+    {"type": "address", "rule": "cidr", "in": "192.168.10.0 255.255.255.0", "out": "192.168.10.0/24"},
+    {"type": "address", "rule": "cidr", "in": "10.0.0.1", "out": "10.0.0.1/32"},
+    {"type": "address", "rule": "cidr", "in": "2001:DB8::/32", "out": "2001:db8::/32"},
+    {"type": "address", "rule": "hostaddr", "in": "10.0.0.10 - 10.0.0.20", "out": "10.0.0.10-10.0.0.20"},
+    {"type": "domain", "rule": "fqdn_or_wildcard", "in": "München.de", "out": "xn--mnchen-3ya.de"},
+    {"type": "domain", "rule": "fqdn_or_wildcard", "in": "Example.COM.", "out": "example.com"},
+    {"type": "domain", "rule": "fqdn_or_wildcard", "in": "*.Corp.Example", "out": "*.corp.example"},
+    {"type": "email", "rule": "email", "in": "NetOps@Example.COM", "out": "NetOps@example.com"},
+    {"type": "server", "rule": "ntpserver", "in": "NTS:Time.Cloudflare.com", "out": "nts:time.cloudflare.com"}
+  ],
+  "split": [
+    {"type": "port-range", "in": "53, 123, 500, 4500, 70000", "out": ["53", "123", "500", "4500", "70000"]},
+    {"type": "port-range", "in": "53\n123;500 4500", "out": ["53", "123", "500", "4500"]},
+    {"type": "address", "in": "10.0.0.0 255.0.0.0, 192.168.1.1\n10.0.0.10 - 10.0.0.20", "out": ["10.0.0.0 255.0.0.0", "192.168.1.1", "10.0.0.10-10.0.0.20"]}
+  ]
+}

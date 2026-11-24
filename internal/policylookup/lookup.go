@@ -35,6 +35,10 @@ type Query struct {
 	// addresses, and with what a rule needs of the protocol, the port or
 	// the addresses as conditions (Maybe).
 	ZoneOnly bool
+	// Locate tells an address's country (ISO code, empty when unknown)
+	// and autonomous system (0 when unknown), from the country and AS data
+	// (ADR P3). Without it a rule's locations are conditions (Maybe).
+	Locate func(netip.Addr) (country string, asn uint32)
 }
 
 // RuleRef names a rule.
@@ -57,6 +61,9 @@ type Result struct {
 	// of the default when none does.
 	Verdict string   `json:"verdict"`
 	Rule    *RuleRef `json:"rule,omitempty"`
+	// Because says what of the rule's interfaces and locations the
+	// connection met, in words.
+	Because []string `json:"because,omitempty"`
 	Default string   `json:"default,omitempty"` // why the default applies
 	// Maybe are the rules before it that may match.
 	Maybe   []Maybe `json:"maybe,omitempty"`
@@ -116,28 +123,43 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		}
 		return ""
 	}
-	// The zones of the addresses, from the interfaces' networks.
-	ifaceZone := func(a netip.Addr) string {
-		best, bits := "", -1
+	// The interfaces and tunnels by ID with their zones, and which one an
+	// address is on (from the interfaces' networks).
+	ifZone, ifName := map[string]string{}, map[string]string{}
+	for _, i := range effective[*model.Interface](s, model.KindInterface) {
+		if i.Enabled {
+			ifZone[i.ID], ifName[i.ID] = i.Zone.ID, i.Name
+		}
+	}
+	for _, t := range effective[*model.WGTunnel](s, model.KindWGTunnel) {
+		if t.Enabled {
+			ifZone[t.ID], ifName[t.ID] = t.Zone.ID, t.Name
+		}
+	}
+	ifaceOf := func(a netip.Addr) (iface, zone string) {
+		bits := -1
 		for _, i := range effective[*model.Interface](s, model.KindInterface) {
 			if !i.Enabled || i.Zone.ID == "" {
 				continue
 			}
 			for _, cidr := range i.Addresses {
 				if p, err := netip.ParsePrefix(cidr); err == nil && p.Masked().Contains(a) && p.Bits() > bits {
-					best, bits = i.Zone.ID, p.Bits()
+					iface, zone, bits = i.ID, i.Zone.ID, p.Bits()
 				}
 			}
 		}
-		return best
+		return iface, zone
 	}
+	ifaceZone := func(a netip.Addr) string { _, z := ifaceOf(a); return z }
 	srcZone, dstZone := resolve(q.SrcZone), resolve(q.DstZone)
+	var srcIf, dstIf string
 	if q.SrcZone == "" && !q.ZoneOnly {
-		srcZone = ifaceZone(q.Src)
+		srcIf, srcZone = ifaceOf(q.Src)
 	}
 	if q.DstZone == "" && !q.ZoneOnly {
-		dstZone = ifaceZone(q.Dst)
+		dstIf, dstZone = ifaceOf(q.Dst)
 	}
+	_ = ifaceZone
 	res := Result{}
 	if z := zones[srcZone]; z != nil {
 		res.SrcZone = z.Name
@@ -205,8 +227,12 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 	}
 	rules := effective[*model.FilterRule](s, model.KindFilterRule)
 	sort.SliceStable(rules, func(i, j int) bool { return rules[i].Sequence < rules[j].Sequence })
+	chain := map[string]string{"in": model.ChainInput, "out": model.ChainOutput}[q.Direction]
+	if chain == "" {
+		chain = model.ChainForward
+	}
 	for _, r := range rules {
-		if !r.Enabled || r.Direction != q.Direction {
+		if !r.Enabled || !r.InChain(chain) {
 			continue
 		}
 		if len(r.States) > 0 && !slices.Contains(r.States, "new") {
@@ -214,26 +240,97 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		}
 		var ifs []string
 		match := true
-		zoneOK := func(want model.Ref[model.Zone], have, side string) {
-			if want.ID == "" || !match {
+		// A side's zones (empty: any) and the interfaces that narrow them
+		// (ADR P2: an interface narrows only the zone it is in).
+		sideOK := func(want []model.Ref[model.Zone], listed []model.ObjRef, haveZone, haveIf, side, onto string) {
+			if !match {
 				return
 			}
-			switch {
-			case have == "":
-				name := want.ID
-				if z := zones[want.ID]; z != nil {
-					name = z.Name
+			if len(want) > 0 {
+				names, in := make([]string, 0, len(want)), false
+				for _, z := range want {
+					name := z.ID
+					if zz := zones[z.ID]; zz != nil {
+						name = zz.Name
+					}
+					names = append(names, name)
+					in = in || z.ID == haveZone
 				}
-				ifs = append(ifs, fmt.Sprintf("the connection %s zone %s", side, name))
-			case have != want.ID:
+				switch {
+				case haveZone == "":
+					ifs = append(ifs, fmt.Sprintf("the connection %s zone %s", side, strings.Join(names, " or ")))
+				case !in:
+					match = false
+					return
+				}
+			}
+			if len(listed) == 0 {
+				return
+			}
+			var here []string // the listed interfaces that narrow haveZone (or all, without zones)
+			narrows := false
+			for _, ref := range listed {
+				if len(want) == 0 || ifZone[ref.ID] == haveZone || haveZone == "" {
+					here = append(here, ref.ID)
+				}
+				narrows = narrows || ifZone[ref.ID] == haveZone
+			}
+			if len(want) > 0 && haveZone != "" && !narrows {
+				return // this zone is not narrowed: all of it counts
+			}
+			switch {
+			case haveIf == "":
+				names := make([]string, 0, len(here))
+				for _, id := range here {
+					names = append(names, ifName[id])
+				}
+				ifs = append(ifs, fmt.Sprintf("the connection %s %s", onto, strings.Join(names, " or ")))
+			case !slices.Contains(here, haveIf):
 				match = false
 			}
 		}
-		if q.Direction != "out" {
-			zoneOK(r.SourceZone, srcZone, "comes from")
+		fromZones, toZones := r.ZonesIn(chain)
+		if chain != model.ChainOutput {
+			sideOK(fromZones, r.FromInterfaces, srcZone, srcIf, "comes from", "arrives on")
 		}
-		if q.Direction != "in" {
-			zoneOK(r.DestinationZone, dstZone, "goes to")
+		if chain != model.ChainInput {
+			sideOK(toZones, r.ToInterfaces, dstZone, dstIf, "goes to", "leaves on")
+		}
+		// Locations (ADR P3): decided from the country and AS data when the
+		// query can locate the address, a condition otherwise.
+		var because []string
+		if chain != model.ChainOutput && len(r.FromInterfaces) > 0 && srcIf != "" {
+			because = append(because, "the connection arrives on "+ifName[srcIf])
+		}
+		if chain != model.ChainInput && len(r.ToInterfaces) > 0 && dstIf != "" {
+			because = append(because, "the connection leaves on "+ifName[dstIf])
+		}
+		for _, l := range []struct {
+			loc  *model.Locations
+			side string
+			addr netip.Addr
+		}{{r.FromLocations, "the source", q.Src}, {r.ToLocations, "the destination", q.Dst}} {
+			if !match || l.loc.Empty() {
+				continue
+			}
+			if q.Locate == nil || q.ZoneOnly {
+				ifs = append(ifs, l.side+" "+LocationWords(l.loc))
+				continue
+			}
+			cc, asn := q.Locate(l.addr)
+			in := locatedIn(st, l.loc, cc, asn)
+			if in == l.loc.Exclude() {
+				match = false
+				continue
+			}
+			where := "an unknown country"
+			if cc != "" {
+				where = cc
+			}
+			if asn != 0 {
+				where += fmt.Sprintf(" (AS%d)", asn)
+			}
+			because = append(because, fmt.Sprintf("%s is in %s, which the rule %s", l.side, where, map[bool]string{true: "does not exclude", false: "names"}[l.loc.Exclude()]))
 		}
 		switch {
 		case !match:
@@ -338,7 +435,7 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 			res.Maybe = append(res.Maybe, Maybe{Rule: ref, If: strings.Join(ifs, " and ")})
 			continue
 		}
-		res.Rule, res.Verdict = &ref, r.Action
+		res.Rule, res.Verdict, res.Because = &ref, verdictOf(r.Action), because
 		return res, nil
 	}
 	// No rule: the policy's default, then the source zone's.
@@ -515,4 +612,59 @@ func sideOf(parts func() ([]model.ObjRef, []string), addr netip.Addr, name strin
 		addr netip.Addr
 		name string
 	}{refs, nets, addr, name}
+}
+
+// verdictOf is what an action does to a new connection: inspect accepts
+// it (and hands it to the IPS).
+func verdictOf(action string) string {
+	if action == "inspect" {
+		return "accept"
+	}
+	return action
+}
+
+// LocationWords says a location match in words: "is in DE, AT", "is not in
+// region EU", "is in AS14061".
+func LocationWords(l *model.Locations) string {
+	var parts []string
+	parts = append(parts, l.Countries...)
+	for _, r := range l.Regions {
+		parts = append(parts, "region "+r.ID)
+	}
+	parts = append(parts, l.ASNs...)
+	verb := "is in "
+	if l.Exclude() {
+		verb = "is not in "
+	}
+	return verb + strings.Join(parts, ", ")
+}
+
+// locatedIn reports whether a country or AS is in a location selection,
+// its regions read from the model.
+func locatedIn(st *confstore.State, l *model.Locations, cc string, asn uint32) bool {
+	if asn != 0 {
+		for _, a := range l.ASNs {
+			if a == fmt.Sprintf("AS%d", asn) {
+				return true
+			}
+		}
+	}
+	if cc == "" {
+		return false
+	}
+	for _, c := range l.Countries {
+		if strings.EqualFold(c, cc) {
+			return true
+		}
+	}
+	for _, ref := range l.Regions {
+		if o, ok := st.Get(model.KindGeoRegion, ref.ID); ok {
+			for _, c := range o.(*model.GeoRegion).Countries {
+				if strings.EqualFold(c, cc) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }

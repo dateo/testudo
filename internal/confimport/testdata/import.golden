@@ -52,7 +52,9 @@
   "sequence": 10,
   "enabled": true,
   "action": "accept",
-  "direction": "in",
+  "to_zones": [
+    "this-firewall"
+  ],
   "protocol": "tcp",
   "services": [
     {
@@ -71,7 +73,9 @@
   "sequence": 40,
   "enabled": true,
   "action": "reject",
-  "direction": "in",
+  "to_zones": [
+    "this-firewall"
+  ],
   "protocol": "tcp",
   "services": [
     {
@@ -91,13 +95,15 @@
   "sequence": 70,
   "enabled": true,
   "action": "reject",
-  "direction": "out",
-  "protocol": "udp",
-  "destination": [
+  "from_zones": [
+    "this-firewall"
+  ],
+  "to_addresses": [
     {
       "literal": "2001:db8::1"
     }
   ],
+  "protocol": "udp",
   "services": [
     {
       "literal": "53"

@@ -48,8 +48,8 @@ const api = (path, body) => page.evaluate(async ([p, b]) => {
 }, [path, body]);
 const lan = await api('/zones', { name: 'smoke-lan', default_action: 'accept' });
 const web = await api('/hosts', { name: 'smoke-web', addresses: ['10.9.0.10'] });
-await api('/filter-rules', { name: 'smoke-to-web', enabled: true, action: 'accept', direction: 'forward', protocol: 'tcp', ports: ['443'],
-  destination_zone: lan.id, destination: [web.id] });
+await api('/filter-rules', { name: 'smoke-to-web', enabled: true, action: 'accept', protocol: 'tcp', services: [{ literal: '443' }],
+  to_zones: [lan.id], to_addresses: [{ ref: web.id }] });
 
 // Old addresses keep working: each lands on the view that took its place,
 // with its sidebar entry marked and the query kept.

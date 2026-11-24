@@ -2,6 +2,7 @@
 // guide in every state, drawn from fixtures, to compare with the guide's
 // previews in light and dark. Nothing here talks to the API.
 import { ObjectPicker } from './components/object-picker.js';
+import { ListInput, OrderedList, KeyValue } from './components/list-input.js';
 
 const SPRITE = '/static/vendor/lucide/sprite.svg#';
 function h(tag, attrs = {}, ...kids) {
@@ -61,6 +62,20 @@ const single = ObjectPicker({ id: 'gal-pick-zone', label: 'From', multiple: fals
     { kind: 'zone', title: 'Zones', icon: 'network', load: async () => zones }] });
 fill('picker-multi', multi.node);
 fill('picker-single', single.node);
+
+// ListInput and its variants, each with values that show its states.
+fill('li-ports', ListInput({ id: 'gal-li-ports', type: 'port-range', rule: 'portrange', label: 'Always-open UDP ports', value: ['53', '123', '500', '4500', '70000'] }).node);
+fill('li-addr', ListInput({ id: 'gal-li-addr', type: 'address', rule: 'hostaddr', label: 'Address list', value: ['10.20.0.0/24', '192.168.10.0 255.255.255.0', 'FD00:20::/64'] }).node);
+fill('li-dom', ListInput({ id: 'gal-li-dom', type: 'domain', rule: 'fqdn_or_wildcard', label: 'Domains', value: ['example.com', '*.corp.example', 'münchen.de'] }).node);
+fill('li-dns', OrderedList({ id: 'gal-li-dns', type: 'server', rule: 'dnsupstream', label: 'DNS servers', value: ['1.1.1.1', '9.9.9.9#dns.quad9.net'], max: 8,
+  describe: v => v.startsWith('1.1.1.1') ? '14 ms' : '180 ms · slow' }).node);
+fill('li-kv', KeyValue({ label: 'Agent options', keyLabel: 'Option', valueLabel: 'Value', addLabel: 'Add option', value: { lanplus: '1', plug: '4' } }).node);
+{
+  const big = [];
+  for (let i = 0; i < 4212; i++) big.push(`10.${(i >> 8) & 255}.${i & 255}.0/24`);
+  big.push('10.0.0.300', '10.1.2.0/33', 'nas.example', '10.0.1.0/24', '10.0.2.0/24');
+  fill('li-big', ListInput({ id: 'gal-li-big', type: 'address', rule: 'cidr', label: 'Alias entries', value: big, max: 65536 }).node);
+}
 
 // ---- EmptyState: the six variants ----
 const empty = (ic, title, text, act, primary) => h('div', { class: 'card empty' }, h('div', { class: 'ico' }, icon(ic)), h('h4', { text: title }), h('p', { text }),

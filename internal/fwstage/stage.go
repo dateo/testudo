@@ -523,6 +523,7 @@ func (s *Stage) Kinds() []model.Kind {
 		model.KindDHCPv6Client,
 		model.KindFilterRule,
 		model.KindFirewallPolicy,
+		model.KindGeoRegion,
 		model.KindHost,
 		model.KindHostGroup,
 		model.KindInterface,

@@ -150,7 +150,7 @@ func Run(ctx context.Context, d Deps, q Query) (Report, error) {
 		if rep.Direction == "forward" && route.Iface != "" {
 			dstZone = zoneOfDevice(d, route.Iface)
 		}
-		res, err := policylookup.Lookup(d.State, policylookup.Query{Src: src, Dst: dst, Proto: q.Proto, Port: q.Port, Direction: rep.Direction,
+		res, err := policylookup.Lookup(d.State, policylookup.Query{Locate: locator(d.Intel), Src: src, Dst: dst, Proto: q.Proto, Port: q.Port, Direction: rep.Direction,
 			SrcZone: srcZone, DstZone: dstZone, SiteID: d.SiteID, NodeID: d.NodeID, ProtectedTCPPorts: d.Protected})
 		if err != nil {
 			add(Step{ID: "rules", Title: "Rule base", State: Unknown, Text: err.Error()})
@@ -174,6 +174,10 @@ func Run(ctx context.Context, d Deps, q Query) (Report, error) {
 			case res.Rule != nil:
 				rs.Text = fmt.Sprintf("Rule %s (%d) %s it.", res.Rule.Name, res.Rule.Sequence, verb(res.Verdict))
 				rs.Link = "#/filter-rules/" + res.Rule.ID
+				// The interfaces and locations that decided (ADR P6).
+				for _, why := range res.Because {
+					rs.Items = append(rs.Items, "It matches because "+why+".")
+				}
 			default:
 				rs.Text = "No rule matches: " + orDash(res.Default, "the default applies") + ", so it is " + done(res.Verdict) + "."
 			}
@@ -425,4 +429,16 @@ func inspection(d Deps, srcZone, dstZone string) *Step {
 		}
 	}
 	return &Step{ID: "ips", Title: "Inspection", State: Info, Text: "No IPS policy covers these zones."}
+}
+
+// locator locates an address from the intelligence index (its country
+// and AS data) for the policy lookup's location matches.
+func locator(x *intel.Index) func(netip.Addr) (string, uint32) {
+	if x == nil {
+		return nil
+	}
+	return func(a netip.Addr) (string, uint32) {
+		i := x.Lookup(a)
+		return i.Country, i.ASN
+	}
 }

@@ -1,6 +1,7 @@
 package lbrender
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,7 +28,7 @@ type Hint struct {
 func FirewallHints(st *confstore.State) []Hint {
 	var rules []*model.FilterRule
 	for _, e := range st.List(model.KindFilterRule) {
-		if r := e.(*model.FilterRule); r.Enabled && r.Action == "accept" && r.Direction == "in" {
+		if r := e.(*model.FilterRule); r.Enabled && r.Action == "accept" && r.InChain(model.ChainInput) {
 			rules = append(rules, r)
 		}
 	}
@@ -41,12 +42,13 @@ func FirewallHints(st *confstore.State) []Hint {
 		if r.Protocol != "any" && r.Protocol != l4 {
 			return false
 		}
-		if r.SourceZone.ID != "" && r.SourceZone.ID != s.Zone.ID {
+		// From the listener's zone (or any zone), on any of its interfaces.
+		if from, _ := r.ZonesIn(model.ChainInput); len(from) > 0 && !slices.ContainsFunc(from, func(z model.Ref[model.Zone]) bool { return z.ID == s.Zone.ID }) {
 			return false
 		}
-		// A rule narrowed by address, tunnel or scope may leave clients
-		// out; only an unrestricted one counts.
-		if len(r.Source)+len(r.Destination) > 0 || r.Tunnel.ID != "" || r.RateLimit != "" {
+		// A rule narrowed by address, interface, location, tunnel or scope
+		// may leave clients out; only an unrestricted one counts.
+		if len(r.FromAddresses)+len(r.ToAddresses)+len(r.FromInterfaces) > 0 || !r.FromLocations.Empty() || r.Tunnel.ID != "" || r.RateLimit != "" {
 			return false
 		}
 		if r.Scope != "" && r.Scope != model.ScopeGlobal && r.Scope != s.Scope {
@@ -98,10 +100,10 @@ func FirewallHints(st *confstore.State) []Hint {
 			}
 			rule := &model.FilterRule{Meta: model.Meta{Name: name, Scope: s.Scope,
 				Description: "Lets clients reach the load-balancer service " + s.Name},
-				Sequence: 500, Enabled: true, Action: "accept", Direction: "in", SourceZone: s.Zone,
+				Sequence: 500, Enabled: true, Action: "accept", FromZones: []model.Ref[model.Zone]{s.Zone}, ToZones: []model.Ref[model.Zone]{{ID: model.ThisFirewall}},
 				Protocol: l4, Services: model.LiteralMatches(strconv.Itoa(s.Port))}
 			if s.Address != "" {
-				rule.Destination = model.LiteralMatches(s.Address)
+				rule.ToAddresses = model.LiteralMatches(s.Address)
 			}
 			h.Rule = rule
 		}

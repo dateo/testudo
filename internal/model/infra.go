@@ -56,8 +56,8 @@ func (p *SNMPProfile) Rules() []FieldError {
 type InfraDiscovery struct {
 	Meta            `yaml:",inline"`
 	Enabled         bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Seeds           []string           `json:"seeds" yaml:"seeds" validate:"required,min=1,max=64,dive,cidr_or_ip" ui:"label=Start at,widget=list,order=10,help=Addresses or networks of at most a /22 whose devices are asked first"`
-	Networks        []string           `json:"networks,omitempty" yaml:"networks,omitempty" validate:"max=64,dive,cidr" ui:"label=Only within,widget=list,order=20,help=The networks a poll may go to; a neighbour elsewhere is drawn but not asked. Empty: the seeds"`
+	Seeds           []string           `json:"seeds" yaml:"seeds" validate:"required,min=1,max=64,dive,cidr_or_ip" ui:"label=Start at,widget=list,list=address,order=10,help=Addresses or networks of at most a /22 whose devices are asked first"`
+	Networks        []string           `json:"networks,omitempty" yaml:"networks,omitempty" validate:"max=64,dive,cidr" ui:"label=Only within,widget=list,list=address,order=20,help=The networks a poll may go to; a neighbour elsewhere is drawn but not asked. Empty: the seeds"`
 	Profiles        []Ref[SNMPProfile] `json:"profiles" yaml:"profiles" validate:"required,min=1,max=8" ui:"label=SNMP profiles,widget=ref-picker,ref=snmp_profile,role=authenticates_with,order=30,help=Tried in order; the first that answers is kept for the device"`
 	Every           string             `json:"every" yaml:"every" validate:"required,duration" ui:"label=Every,order=40,help=Such as 15m; at least 5m"`
 	FollowNeighbors bool               `json:"follow_neighbors,omitempty" yaml:"follow_neighbors,omitempty" validate:"-" ui:"label=Follow neighbours,order=50,help=Also ask the management addresses LLDP and CDP name"`

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -157,6 +158,12 @@ type Server struct {
 	// Connections lists the connections the node tracks now, for the
 	// impact of a change; nil answers 503.
 	Connections func() []Conn
+	// Locate tells an address's country and AS (the intelligence index)
+	// for the policy lookup's location matches; nil leaves them conditions.
+	Locate func(netip.Addr) (string, uint32)
+	// RecentConnections are the flows of the last 24 hours as connections,
+	// at most limit (a rule's impact line); nil falls back to Connections.
+	RecentConnections func(limit int) []Conn
 	// AuditWrite records an operation in the audit log.
 	AuditWrite func(actor, op, args string, err error)
 	// DHCPLeases lists the node's DHCP leases; nil disables it.
@@ -412,6 +419,7 @@ func (s *Server) routes() {
 	m.HandleFunc("DELETE /api/v1/changesets/{id}", s.deleteChangeSet)
 	m.HandleFunc("POST /api/v1/plan", s.plan)
 	m.HandleFunc("POST /api/v1/impact", s.impact)
+	m.HandleFunc("POST /api/v1/rule-impact", s.ruleImpact)
 	m.HandleFunc("GET /api/v1/apply", s.applyStatus)
 	m.HandleFunc("POST /api/v1/apply", s.apply)
 	m.HandleFunc("POST /api/v1/apply/confirm", s.confirm)
@@ -766,6 +774,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, info model.KindI
 	if info.Kind == model.KindCredential {
 		body, value = splitValue(body)
 	}
+	deprecatedFields(w, info.Kind, body)
 	e, err := model.Decode(info.Kind, body)
 	if err != nil {
 		s.writeErr(w, bad("%v", err))
@@ -810,6 +819,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, info model.KindI
 		s.writeErr(w, err)
 		return
 	}
+	deprecatedFields(w, info.Kind, body)
 	e, err := model.Decode(info.Kind, body)
 	if err != nil {
 		s.writeErr(w, bad("%v", err))
@@ -975,4 +985,16 @@ func (s *Server) dhcpLeases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, leases)
+}
+
+// deprecatedFields tells a client that wrote a rule in the schema-3 form
+// (ADR P2: accepted for one release) which fields to use instead.
+func deprecatedFields(w http.ResponseWriter, kind model.Kind, body []byte) {
+	if kind != model.KindFilterRule && kind != model.KindPolicySetInstance {
+		return
+	}
+	if old := model.DeprecatedRuleFields(body); len(old) > 0 {
+		w.Header().Set("Deprecation", "true")
+		w.Header().Add("Warning", `299 testudo "`+strings.Join(old, ", ")+` are deprecated: use from_zones, to_zones, from_addresses and to_addresses (This firewall is the zone this-firewall)"`)
+	}
 }

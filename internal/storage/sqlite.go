@@ -640,6 +640,39 @@ func (s *Store) FlowsBySession(ctx context.Context, sessionID string, limit int)
 	return out, rows.Err()
 }
 
+// FlowsSince are the flows of every session last seen at or after since,
+// newest first, at most limit.
+func (s *Store) FlowsSince(ctx context.Context, since time.Time, limit int) ([]FlowRow, error) {
+	if limit <= 0 {
+		limit = 1000
+	}
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT iface, a_ip, a_port, b_ip, b_port, proto, packets, bytes,
+		       bytes_a_to_b, bytes_b_to_a, first_seen, last_seen, process, dns_name, attrs
+		  FROM flows
+		 WHERE last_seen >= ?
+		 ORDER BY last_seen DESC
+		 LIMIT ?`, since.UnixMilli(), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []FlowRow
+	for rows.Next() {
+		var f FlowRow
+		var firstMs, lastMs int64
+		if err := rows.Scan(&f.Iface, &f.AIP, &f.APort, &f.BIP, &f.BPort, &f.Proto,
+			&f.Packets, &f.Bytes, &f.BytesAtoB, &f.BytesBtoA,
+			&firstMs, &lastMs, &f.Process, &f.DNSName, &f.Attrs); err != nil {
+			return nil, err
+		}
+		f.FirstSeen = time.UnixMilli(firstMs)
+		f.LastSeen = time.UnixMilli(lastMs)
+		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
 // IncidentRow mirrors a row in the incidents table.
 type IncidentRow struct {
 	ID         string

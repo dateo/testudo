@@ -26,8 +26,8 @@ func TestLookupKnowsHostsAndServices(t *testing.T) {
 		&model.HostGroup{Meta: m(3, "servers"), Members: []model.ObjRef{{ID: id(2)}}},
 		&model.Service{Meta: m(4, "smb"), Protocol: "tcp", Ports: []string{"445"}},
 		&model.ServiceGroup{Meta: m(5, "files"), Members: []model.ObjRef{{ID: id(4)}}, Catalog: []string{"DNS"}},
-		&model.FilterRule{Meta: m(6, "files"), Enabled: true, Sequence: 10, Action: "accept", Direction: "forward", Protocol: "any",
-			Destination: model.RefMatches(id(3)), Services: model.RefMatches(id(5))},
+		&model.FilterRule{Meta: m(6, "files"), Enabled: true, Sequence: 10, Action: "accept", Protocol: "any",
+			ToAddresses: model.RefMatches(id(3)), Services: model.RefMatches(id(5))},
 	} {
 		if _, err := st.Create(context.Background(), "t", e); err != nil {
 			t.Fatalf("%s: %v", e.GetMeta().Name, err)
