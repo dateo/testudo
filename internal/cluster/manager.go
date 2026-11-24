@@ -681,7 +681,10 @@ func (m *Manager) send(ctx context.Context, path string, in, out any) error {
 }
 
 // propose gets a command agreed on: directly when this member leads,
-// through the leader otherwise.
+// through the leader otherwise. Either way it returns once this member has
+// applied the command, so what it wrote is readable here right after: a
+// session made at a login on a member that does not lead was refused on
+// the next request often enough to fail one check in twenty-five.
 func (m *Manager) propose(ctx context.Context, c Command) error {
 	node := m.Node()
 	if node == nil {
@@ -690,7 +693,23 @@ func (m *Manager) propose(ctx context.Context, c Command) error {
 	if node.IsLeader() {
 		return node.Propose(ctx, c)
 	}
-	return m.send(ctx, "/cluster/v1/propose", c, nil)
+	var ack proposeAck
+	if err := m.send(ctx, "/cluster/v1/propose", c, &ack); err != nil {
+		return err
+	}
+	// A leader before this answer said nothing (index 0): no wait. The
+	// command is agreed on either way; a member that lags behind longer
+	// than the wait still gets it.
+	if ack.Index > 0 {
+		node.WaitApplied(ack.Index, 5*time.Second)
+	}
+	return nil
+}
+
+// proposeAck is the leader's answer to a member's command: its log index
+// once the command was agreed on.
+type proposeAck struct {
+	Index uint64 `json:"index"`
 }
 
 // SendResult delivers an apply report to the leader.
@@ -787,7 +806,7 @@ type indexWriter struct {
 func (w *indexWriter) WriteHeader(code int) {
 	if !w.done {
 		w.done = true
-		w.Header().Set(IndexHeader, strconv.FormatUint(w.node.LastIndex(), 10))
+		w.Header().Set(IndexHeader, strconv.FormatUint(w.node.AppliedCommand(), 10))
 	}
 	w.ResponseWriter.WriteHeader(code)
 }
@@ -1024,7 +1043,10 @@ func (m *Manager) handlePropose(w http.ResponseWriter, r *http.Request, from str
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	w.Header().Set("Content-Type", "application/json")
+	// The leader's state machine has applied the command when Propose
+	// returns, so this index is a command every member's reaches.
+	_ = json.NewEncoder(w).Encode(proposeAck{Index: node.AppliedCommand()})
 }
 
 type renewal struct {

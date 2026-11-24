@@ -600,11 +600,25 @@ func (n *Node) Barrier(timeout time.Duration) error {
 // LastIndex is the index of the newest entry in this member's log.
 func (n *Node) LastIndex() uint64 { return n.raft.LastIndex() }
 
-// WaitApplied returns once this member has applied the log up to index,
-// or after timeout; it reports whether it got there.
+// AppliedCommand is the index of the last command this member's state
+// machine has finished applying: what it wrote (the model, a secret) is
+// readable here. Raft's own applied index runs ahead of it (it counts
+// entries handed to the state machine, not done) and also counts entries
+// the state machine never sees (elections, membership).
+func (n *Node) AppliedCommand() uint64 {
+	n.fsm.mu.RLock()
+	defer n.fsm.mu.RUnlock()
+	return n.fsm.applied
+}
+
+// WaitApplied returns once this member's state machine has applied the
+// command at index (an AppliedCommand of the leader), or after timeout; it
+// reports whether it got there. Right after this member was restored from
+// a snapshot its count is behind until the next command, so a wait then
+// may take the whole timeout; it is never cut short.
 func (n *Node) WaitApplied(index uint64, timeout time.Duration) bool {
 	for deadline := time.Now().Add(timeout); ; time.Sleep(5 * time.Millisecond) {
-		if n.raft.AppliedIndex() >= index {
+		if n.AppliedCommand() >= index {
 			return true
 		}
 		if time.Now().After(deadline) {

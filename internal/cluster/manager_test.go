@@ -537,7 +537,7 @@ func TestAForwardedChangeIsReadableOnTheMemberRightAfter(t *testing.T) {
 				if err := l.mgr.PutSecret(name, []byte("v"), false); err != nil {
 					t.Error(err)
 				}
-				want = l.mgr.Node().LastIndex()
+				want = l.mgr.Node().AppliedCommand()
 			}
 			rec := httptest.NewRecorder()
 			follower.mgr.Forward(rec, httptest.NewRequest("PUT", "/api/v1/credentials/x/value", strings.NewReader("{}")), "{}")
@@ -547,11 +547,33 @@ func TestAForwardedChangeIsReadableOnTheMemberRightAfter(t *testing.T) {
 			if rec.Header().Get(IndexHeader) != "" {
 				t.Error("the leader's index leaked into the member's answer")
 			}
-			if got := follower.mgr.Node().Stats().Applied; got < want {
+			if got := follower.mgr.Node().AppliedCommand(); got < want {
 				t.Fatalf("%s answered at applied index %d, before the change at %d reached it", follower.id, got, want)
 			}
 			if v, _ := follower.sec.Get(name); string(v) != "v" {
 				t.Fatalf("%s answered before it had the secret %s", follower.id, name)
+			}
+		}
+	}
+}
+
+// A secret a member that does not lead writes (a session at a login there)
+// is readable on that member as soon as the write returns.
+func TestAMemberReadsTheSecretItJustWrote(t *testing.T) {
+	a, b, c := trio(t)
+	l := leaderOf(t, a, b, c)
+	for _, follower := range []*box{a, b, c} {
+		if follower == l {
+			continue
+		}
+		for i := 0; i < 20; i++ {
+			name := fmt.Sprintf("session-%s-%d", follower.id, i)
+			if err := follower.mgr.PutSecret(name, []byte("s"), false); err != nil {
+				t.Fatal(err)
+			}
+			if v, _ := follower.sec.Get(name); string(v) != "s" {
+				t.Fatalf("%s: the secret %s it wrote is not there right after (applied %d, leader at %d)",
+					follower.id, name, follower.mgr.Node().AppliedCommand(), l.mgr.Node().AppliedCommand())
 			}
 		}
 	}
