@@ -213,16 +213,25 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if len(a.Conns) == 0 && !s.running {
-		// Nothing to run, and nothing this run started. A charon left from
-		// before still gets its Testudo connections unloaded if it runs.
+	if len(a.Conns) == 0 {
+		// No tunnels: charon's Testudo connections are unloaded where it
+		// answers, and it is stopped whenever it runs or this stage started
+		// it. A charon that never opened its socket (it did not start, or
+		// keeps failing to) has nothing loaded, so the unload may fail;
+		// the stop must not, or the rollback of the change that brought
+		// the first tunnel would leave it restarting.
 		if s.Runner != nil {
-			if st, _ := s.Runner.DaemonState("charon", s.RunDir); st == "running" {
+			st, _ := s.Runner.DaemonState("charon", s.RunDir)
+			if st == "running" {
 				_ = s.Runner.SyncIPsec(netops.IPsecSpec{Socket: s.socket()})
-				_ = s.Runner.DaemonControl(s.request(netops.DaemonStop))
+			}
+			if st == "running" || s.running {
+				if err := s.Runner.DaemonControl(s.request(netops.DaemonStop)); err != nil {
+					return err
+				}
 			}
 		}
-		s.applied = nil
+		s.running, s.applied = false, nil
 		return nil
 	}
 	if s.Runner == nil {
@@ -259,12 +268,6 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 	}
 	if err != nil {
 		return err
-	}
-	if len(a.Conns) == 0 {
-		if err := s.Runner.DaemonControl(s.request(netops.DaemonStop)); err != nil {
-			return err
-		}
-		s.running = false
 	}
 	s.applied = a.Conns
 	return nil

@@ -3,11 +3,14 @@ package ipsecstage
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/netops"
 )
 
 func state(t *testing.T, tunnels ...*model.IPsecTunnel) (*confstore.State, *Stage) {
@@ -101,5 +104,63 @@ func TestKeyFromACredential(t *testing.T) {
 	}
 	if plain, _ := s.Render(store.Current()); strings.Contains(string(plain), key) {
 		t.Error("the key reached a render without the secret store")
+	}
+}
+
+// brokenCharon is a privileged side whose charon starts but never opens
+// its control socket, as when the distribution's own charon holds the IKE
+// ports and the pid file (Ubuntu's strongswan-starter).
+type brokenCharon struct {
+	state string
+	ops   []string
+}
+
+func (b *brokenCharon) DaemonControl(req netops.DaemonRequest) error {
+	b.ops = append(b.ops, string(req.Mode))
+	switch req.Mode {
+	case netops.DaemonStop:
+		b.state = "stopped"
+	default:
+		b.state = "running" // systemd: activating, restarting on failure
+	}
+	return nil
+}
+func (b *brokenCharon) DaemonState(string, string) (string, error) { return b.state, nil }
+func (b *brokenCharon) SyncIPsec(spec netops.IPsecSpec) error {
+	return errors.New("ipsec: charon's control socket " + spec.Socket + ": connect: no such file or directory")
+}
+func (b *brokenCharon) IPsecStatus(string) ([]netops.IPsecSA, error) { return nil, nil }
+
+// The first tunnel fails to apply when charon never answers; the rollback
+// to no tunnels must succeed and stop charon, not ask it to unload first
+// and leave it restarting (the scan lab, 2026-11-24).
+func TestRollbackStopsACharonThatNeverAnswered(t *testing.T) {
+	st, s := state(t, &model.IPsecTunnel{Meta: model.Meta{Name: "branch"}, Enabled: true, Device: "ipsec0",
+		InterfaceID: 85, RemoteAddress: "198.51.100.10", PSK: key, RemoteNetworks: []string{"10.66.85.0/24"}})
+	b := &brokenCharon{state: "stopped"}
+	s.Runner, s.Wait = b, 300*time.Millisecond
+	raw, err := s.Render(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Apply(context.Background(), raw); err == nil {
+		t.Fatal("a tunnel applied although charon never answered")
+	}
+	none, err := json.Marshal(artifact{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Apply(context.Background(), none); err != nil {
+		t.Fatalf("rollback to no tunnels: %v", err)
+	}
+	if b.state != "stopped" || b.ops[len(b.ops)-1] != string(netops.DaemonStop) {
+		t.Fatalf("charon %s after the rollback (%v), want it stopped", b.state, b.ops)
+	}
+	// A charon that keeps restarting after Testudo itself restarted (this
+	// stage did not start it) is stopped as well.
+	b.state = "running"
+	s2 := &Stage{Runner: b, RunDir: s.RunDir, Dir: s.Dir}
+	if err := s2.Apply(context.Background(), none); err != nil || b.state != "stopped" {
+		t.Fatalf("a running charon without tunnels: %v, %s", err, b.state)
 	}
 }
