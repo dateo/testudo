@@ -51,7 +51,12 @@ filter follows their content as the packet filter does.
   change is rendered: a list of a million networks is not part of the
   configuration's history. A hash of the aliases' own entries is, so a
   change of a static list is a change of the filter.
-* The service unit grants `CAP_BPF` for it.
+* The service unit grants `CAP_BPF` for it, and `CAP_PERFMON`: the
+  program steps over IPv6 extension headers of variable length, pointer
+  arithmetic the kernel's verifier allows only to a loader that holds it
+  (without, the kernel refuses the program: "pointer arithmetic with it
+  prohibited for !root"). A test loads it with exactly the unit's
+  capabilities.
 
 ## Lists into their sets alone
 

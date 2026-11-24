@@ -30,8 +30,10 @@ RuntimeDirectoryMode=0755
 # What the process may do. Network administration and capture; switching
 # user for the daemons it starts; reading other processes' sockets to name
 # the program behind a flow; PAM's audit record; setting the clock (the NTP
-# service); loading the early-drop XDP program.
-CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_FOWNER CAP_KILL CAP_SYS_PTRACE CAP_AUDIT_WRITE CAP_SYS_TIME CAP_BPF
+# service); loading the early-drop XDP program (CAP_BPF, and CAP_PERFMON:
+# the program steps over IPv6 extension headers of variable length, which
+# the kernel's verifier allows only to a loader that holds it).
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_FOWNER CAP_KILL CAP_SYS_PTRACE CAP_AUDIT_WRITE CAP_SYS_TIME CAP_BPF CAP_PERFMON
 NoNewPrivileges=yes
 RestrictSUIDSGID=yes
 # Netlink for the kernel's tables, packet sockets for capture.
