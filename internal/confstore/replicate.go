@@ -132,7 +132,10 @@ func (s *Store) RestoreSnapshot(snap Snapshot) error {
 	s.log.Close()
 	s.log = nf
 	s.state.Store(st)
-	s.publish(Record{Index: st.index, Time: s.now().UTC(), Actor: "cluster", Type: "restore"})
+	// The event names no changes: every subscriber has to read the state
+	// again, or one that waits for its kinds never sees what came with
+	// the snapshot (a member that joined kept its log exports off).
+	s.publishEvent(Record{Index: st.index, Time: s.now().UTC(), Actor: "cluster", Type: "restore"}, true)
 	return nil
 }
 

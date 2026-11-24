@@ -22,8 +22,10 @@ type Event struct {
 	Actor   string   `json:"actor"`
 	Type    string   `json:"type"`
 	Changes []Change `json:"changes,omitempty"` // Before/After stripped
-	// Resync is set when earlier events were dropped because the subscriber
-	// was slow; it should reload instead of patching its view.
+	// Resync is set when the subscriber cannot follow the changes: earlier
+	// events were dropped because it was slow, or the whole state was
+	// replaced (a cluster member restored the leader's snapshot). It
+	// should reload instead of patching its view.
 	Resync bool `json:"resync,omitempty"`
 }
 
@@ -433,7 +435,11 @@ func (s *Store) Subscribe(buf int) (<-chan Event, func()) {
 	}
 }
 
-func (s *Store) publish(r Record) {
+func (s *Store) publish(r Record) { s.publishEvent(r, false) }
+
+// publishEvent delivers a record's event; resync marks it a resync for
+// every subscriber.
+func (s *Store) publishEvent(r Record, resync bool) {
 	ev := Event{Index: r.Index, Time: r.Time.Format(time.RFC3339Nano), Actor: r.Actor, Type: r.Type}
 	for _, c := range r.Changes {
 		ev.Changes = append(ev.Changes, Change{Type: c.Type, Kind: c.Kind, ID: c.ID, Name: c.Name})
@@ -442,7 +448,7 @@ func (s *Store) publish(r Record) {
 	defer s.subMu.Unlock()
 	for sub := range s.subs {
 		e := ev
-		e.Resync = sub.dropped
+		e.Resync = resync || sub.dropped
 		select {
 		case sub.ch <- e:
 			sub.dropped = false

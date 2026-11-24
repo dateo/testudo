@@ -154,8 +154,20 @@ func TestRestoreSnapshot(t *testing.T) {
 		mustCreate(t, a, "alice", alias(n, "10.0.0.1"))
 	}
 	mustCreate(t, b, "bob", alias("stale", "10.1.1.1"))
+	events, cancel := b.Subscribe(4)
+	defer cancel()
 	if err := b.RestoreSnapshot(a.Snapshot()); err != nil {
 		t.Fatal(err)
+	}
+	// Subscribers learn that everything may have changed: the event names
+	// no change, so it has to say resync.
+	select {
+	case ev := <-events:
+		if !ev.Resync || ev.Type != "restore" {
+			t.Errorf("restore event %+v, want a resync", ev)
+		}
+	default:
+		t.Error("no event for the restore")
 	}
 	st := b.Current()
 	if st.Index() != 3 || len(st.List(model.KindAlias)) != 3 {
