@@ -672,7 +672,7 @@ func TestFirewallHintsProposeAndCreateNothing(t *testing.T) {
 		t.Errorf("web is covered by the existing rule: %v", web)
 	}
 	rule, _ := dns["rule"].(map[string]any)
-	if dns["covered"] != false || rule == nil || rule["protocol"] != "udp" || fmt.Sprint(rule["ports"]) != "[53]" || rule["direction"] != "in" {
+	if dns["covered"] != false || rule == nil || rule["protocol"] != "udp" || fmt.Sprint(rule["services"]) != "[map[literal:53]]" || rule["direction"] != "in" {
 		t.Fatalf("dns needs a rule: %v", dns)
 	}
 	// Asking created nothing; creating the proposal is an ordinary write.

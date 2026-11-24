@@ -1,0 +1,54 @@
+{
+  "area": "integrations",
+  "title": "Integrations",
+  "group": "System",
+  "question": "Are exports and connections delivering?",
+  "href": "#/integrations-overview",
+  "attention": [
+    "logs.exports_failing"
+  ],
+  "normal": "Every export delivers",
+  "kpis": [
+    {
+      "id": "count",
+      "label": "Integrations",
+      "icon": "blocks",
+      "source": "integ.count",
+      "href": "#/integrations-overview"
+    },
+    {
+      "id": "healthy",
+      "label": "Healthy",
+      "icon": "circle-check",
+      "source": "integ.healthy",
+      "href": "#/integrations-overview"
+    },
+    {
+      "id": "backlog",
+      "label": "Backlog",
+      "icon": "inbox",
+      "source": "notyet:backlog",
+      "href": "#/integrations-overview"
+    },
+    {
+      "id": "exports",
+      "label": "Log exports",
+      "icon": "send",
+      "source": "logs.exports",
+      "href": "#/log-exports"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-status",
+        "kind": "table",
+        "title": "Integration status",
+        "source": "integ.table",
+        "span": 12,
+        "href": "#/integrations-overview"
+      }
+    ]
+  ],
+  "order": 200
+}

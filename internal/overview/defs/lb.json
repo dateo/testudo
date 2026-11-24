@@ -1,0 +1,71 @@
+{
+  "area": "lb",
+  "title": "Load balancing",
+  "group": "Network",
+  "question": "Are published apps healthy and fast?",
+  "href": "#/lb-services",
+  "attention": [],
+  "normal": "Every published app answers",
+  "kpis": [
+    {
+      "id": "services",
+      "label": "Services up",
+      "icon": "app-window",
+      "source": "lb.services",
+      "href": "#/lb-services"
+    },
+    {
+      "id": "backends",
+      "label": "Backends healthy",
+      "icon": "server",
+      "source": "lb.backends",
+      "href": "#/lb-backend-pools"
+    },
+    {
+      "id": "rps",
+      "label": "Requests per second",
+      "icon": "activity",
+      "source": "notyet:lb_metrics",
+      "href": "#/lb-services"
+    },
+    {
+      "id": "errors",
+      "label": "Errors",
+      "icon": "triangle-alert",
+      "source": "notyet:lb_metrics",
+      "href": "#/lb-services"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-health",
+        "kind": "table",
+        "title": "Service health",
+        "source": "objects:lb_service",
+        "span": 8,
+        "href": "#/lb-services"
+      },
+      {
+        "id": "p-p95",
+        "kind": "timeseries",
+        "title": "Latency p95",
+        "source": "notyet:lb_metrics",
+        "span": 4,
+        "href": "#/lb-services"
+      }
+    ],
+    [
+      {
+        "id": "p-backends",
+        "kind": "timeseries",
+        "title": "Backends up",
+        "source": "metric:lb_backend_up:num:per",
+        "span": 12,
+        "unit": "1 up, 0 down",
+        "href": "#/lb-backend-pools"
+      }
+    ]
+  ],
+  "order": 160
+}

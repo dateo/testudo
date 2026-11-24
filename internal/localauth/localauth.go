@@ -90,6 +90,13 @@ func Authenticate(st *confstore.State, sec Secrets, username, password, code str
 	return u, nil
 }
 
+// VerifyCode checks a user's one-time code only: the second step of a
+// sign-in whose password was checked in the first.
+func VerifyCode(sec Secrets, userID, code string, now time.Time) bool {
+	secret, err := sec.Get(TOTPEntry(userID))
+	return err == nil && len(secret) > 0 && auth.ValidateTOTP(string(secret), strings.TrimSpace(code), now)
+}
+
 // Verify checks a user's password only.
 func Verify(sec Secrets, userID, password string) bool {
 	h, err := sec.Get(PasswordEntry(userID))

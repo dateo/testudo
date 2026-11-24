@@ -1,0 +1,75 @@
+/* Wall mode (/console/wall, ADR O6): one overview at a time, dark, read
+   from across a room. The page loads this sheet first: it sets the layer
+   order (as app.css does in the console) and brings uPlot's sheet into
+   the lowest layer. Type comes from the guide's wall styles (audit D7):
+   nothing on a wall is smaller than wall-caption (18 px). */
+@layer vendor, markup, components, pages;
+@import url("/static/vendor/uPlot.min.css") layer(vendor);
+
+@layer pages {
+  /* The console's base sheet (app.css) is not loaded here: hidden stays hidden. */
+  [hidden] { display: none !important; }
+  /* Chart axes (chart.js reads it from the root). */
+  :root { --chart-axis-size: var(--font-size-wall-caption); }
+  body.wall { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg-page); color: var(--fg); font: var(--type-wall-body); }
+
+  .wall-bar { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-8); border-bottom: 1px solid var(--border); }
+  .wall-bar img { height: var(--space-8); width: auto; }
+  .wall-bar .spacer { flex: 1; }
+  .wall-name { font: var(--type-wall-caption); color: var(--fg-muted); }
+  .wall-clock { font: var(--type-wall-title); font-variant-numeric: tabular-nums; }
+  .wall-dots { display: flex; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .wall-dots[hidden] { display: none; }
+  .wall-dot { width: var(--space-3); height: var(--space-3); border-radius: var(--radius-pill); background: var(--border-strong); }
+  .wall-dot[aria-current] { background: var(--brand); }
+
+  .wall-main { flex: 1; display: flex; flex-direction: column; padding: var(--space-6) var(--space-8); }
+  .wall-pane { flex: 1; }
+  .wall-pane[hidden] { display: none; }
+
+  /* Pairing and the other messages: in the middle of the screen. */
+  .wall-notice { margin: auto; max-width: 44ch; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; }
+  .wall-notice > .i { width: var(--space-10); height: var(--space-10); color: var(--fg-muted); }
+  .wall-notice h1 { margin: 0; font: var(--type-wall-title); }
+  .wall-notice p { margin: 0; font: var(--type-wall-body); color: var(--fg-muted); }
+  .wall-notice .wall-sub { font: var(--type-wall-caption); color: var(--fg-subtle); }
+  .wall-notice .wall-code { font: var(--type-wall-kpi); font-family: var(--font-mono); letter-spacing: .12em; color: var(--fg); padding: var(--space-4) var(--space-8);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-surface); }
+  .wall-notice .btn { font: var(--type-wall-body); }
+
+  /* The OverviewPage, larger. */
+  .ovp.ovp-wall { max-width: none; gap: var(--space-6); }
+  .ovp-wall .ovp-title h2 { font: var(--type-wall-title); }
+  .ovp-wall .ovp-crumb { display: none; }
+  .ovp-wall .ovp-updated { font: var(--type-wall-caption); }
+  .ovp-wall .ovp-updated.stale { color: var(--warning); font-weight: 600; }
+  .ovp-wall .ovp-attention { font: var(--type-wall-body); min-height: calc(var(--space-10) + var(--space-4)); }
+  .ovp-wall .ovp-att .i, .ovp-wall .ovp-normal .i { width: 1.2em; height: 1.2em; }
+  .ovp-wall .kpi { min-height: 0; gap: var(--space-2); }
+  .ovp-wall .kpi-label { font: var(--type-wall-body); }
+  .ovp-wall .kpi-label .i { width: 1.1em; height: 1.1em; }
+  .ovp-wall .kpi-value { font: var(--type-wall-kpi); }
+  .ovp-wall .kpi-value small { font: var(--type-wall-caption); }
+  .ovp-wall .kpi-foot { font: var(--type-wall-caption); }
+  .ovp-wall .h-chart { height: 34vh; }
+  .ovp-wall .h-tall { height: 42vh; }
+  .ovp-wall .chart-panel .chart-head h3 { font: var(--type-wall-body); font-weight: 600; }
+  .ovp-wall .chart-panel .chart-head h3 .muted,
+  .ovp-wall .chart-panel .chart-note,
+  .ovp-wall .chart-panel .legend,
+  .ovp-wall .chart-bars li,
+  .ovp-wall .chart-grid-tiles .tile-line,
+  .ovp-wall .ovp-item-context,
+  .ovp-wall .ovp-empty-line,
+  .ovp-wall .ovp-state { font: var(--type-wall-caption); }
+  .ovp-wall .chart-panel .chart-tools { display: none; }
+  .ovp-wall .ovp-item-words strong,
+  .ovp-wall .chart-grid-tiles .tile-name,
+  .ovp-wall .ovp-status { font: var(--type-wall-body); font-weight: 600; }
+  .ovp-wall .ovp-item-icon .i { width: 1.2em; height: 1.2em; }
+  .ovp-wall .chart-tile .tile-num { font: var(--type-wall-kpi); }
+  .ovp-wall .chart-gauge .gauge-share { font: var(--type-wall-title); }
+  .ovp-wall .ovp-seen, .ovp-wall .ovp-item .btn { display: none; }
+
+  @media (prefers-reduced-motion: reduce) { .wall * { animation: none !important; } }
+}

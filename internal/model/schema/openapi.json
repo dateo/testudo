@@ -4864,6 +4864,7 @@
             "type": "string"
           },
           "destination": {
+            "description": "Hosts and groups and lists or typed addresses and networks; empty is any",
             "items": {
               "format": "uuid",
               "type": "string",
@@ -4873,16 +4874,6 @@
             "title": "Destination",
             "type": "array",
             "x-role": "matches_to"
-          },
-          "destination_nets": {
-            "items": {
-              "description": "IP address or network in CIDR form",
-              "type": "string",
-              "x-rule": "cidr_or_ip"
-            },
-            "maxItems": 64,
-            "title": "Destination networks",
-            "type": "array"
           },
           "destination_zone": {
             "format": "uuid",
@@ -4904,6 +4895,12 @@
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "ends_at": {
+            "description": "A temporary rule stops matching at this time and stays here marked Ended",
+            "format": "date-time",
+            "title": "Ends",
+            "type": "string"
           },
           "id": {
             "format": "uuid",
@@ -4998,28 +4995,6 @@
             "title": "Owner",
             "type": "string"
           },
-          "port_aliases": {
-            "items": {
-              "format": "uuid",
-              "type": "string",
-              "x-ref": "service|service_group|alias"
-            },
-            "maxItems": 16,
-            "title": "Services",
-            "type": "array",
-            "x-role": "matches_ports"
-          },
-          "ports": {
-            "items": {
-              "description": "port or port range, 1-65535",
-              "pattern": "^[0-9]{1,5}(-[0-9]{1,5})?$",
-              "type": "string",
-              "x-rule": "portrange"
-            },
-            "maxItems": 64,
-            "title": "Destination ports",
-            "type": "array"
-          },
           "protocol": {
             "enum": [
               "any",
@@ -5054,7 +5029,20 @@
             "title": "Order",
             "type": "integer"
           },
+          "services": {
+            "description": "Services and service groups or typed ports and ranges such as 8000-8100 with the rule's protocol",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "service|service_group|alias"
+            },
+            "maxItems": 64,
+            "title": "Services",
+            "type": "array",
+            "x-role": "matches_ports"
+          },
           "source": {
+            "description": "Hosts and groups and lists or typed addresses and networks; empty is any",
             "items": {
               "format": "uuid",
               "type": "string",
@@ -5064,16 +5052,6 @@
             "title": "Source",
             "type": "array",
             "x-role": "matches_from"
-          },
-          "source_nets": {
-            "items": {
-              "description": "IP address or network in CIDR form",
-              "type": "string",
-              "x-rule": "cidr_or_ip"
-            },
-            "maxItems": 64,
-            "title": "Source networks",
-            "type": "array"
           },
           "source_zone": {
             "format": "uuid",
@@ -9564,6 +9542,16 @@
             "title": "Labels",
             "type": "object"
           },
+          "login_hide_identity": {
+            "title": "Hide this node's name and version before sign-in",
+            "type": "boolean"
+          },
+          "login_notice": {
+            "description": "Shown beside the sign-in form; the first line is bold; at most four lines",
+            "maxLength": 600,
+            "title": "Sign-in notice",
+            "type": "string"
+          },
           "made_with": {
             "additionalProperties": false,
             "properties": {
@@ -9743,6 +9731,60 @@
             "title": "Sentry DSN (moved)",
             "type": "string",
             "x-secret": true
+          },
+          "summary_at": {
+            "description": "Local time such as 07:30; empty sends none",
+            "title": "Send at",
+            "type": "string",
+            "x-datetime": "15:04"
+          },
+          "summary_mail_credential": {
+            "format": "uuid",
+            "title": "Mail password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
+          "summary_mail_from": {
+            "format": "email",
+            "title": "Sender",
+            "type": "string",
+            "x-required-with": "SummaryMailTo"
+          },
+          "summary_mail_server": {
+            "description": "host:port (STARTTLS when offered)",
+            "title": "Mail server",
+            "type": "string",
+            "x-required-with": "SummaryMailTo",
+            "x-rule": "hostport"
+          },
+          "summary_mail_to": {
+            "items": {
+              "format": "email",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Mail to",
+            "type": "array"
+          },
+          "summary_mail_user": {
+            "maxLength": 256,
+            "title": "Mail user",
+            "type": "string"
+          },
+          "summary_webhook": {
+            "description": "Receives a JSON POST whose text field Slack and Mattermost show; a secret in the address belongs in a credential of type query",
+            "format": "uri",
+            "maxLength": 512,
+            "title": "Webhook",
+            "type": "string"
+          },
+          "summary_webhook_credential": {
+            "format": "uuid",
+            "title": "Webhook credential",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
           },
           "time_zone": {
             "description": "For the console and logs such as Europe/Berlin; empty is the operating system's",
@@ -15139,6 +15181,213 @@
         "x-scopes": [
           "site",
           "node"
+        ]
+      },
+      "WallDisplay": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "disabled": {
+            "description": "Signs the screen out until enabled again",
+            "title": "Disabled",
+            "type": "boolean"
+          },
+          "hash": {
+            "format": "password",
+            "maxLength": 64,
+            "minLength": 64,
+            "readOnly": true,
+            "title": "Secret hash",
+            "type": "string",
+            "x-secret": true
+          },
+          "id": {
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "global, site:<uuid> or node:<uuid>",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "overviews": {
+            "description": "Shown in this order; one stays without rotating",
+            "items": {
+              "enum": [
+                "home",
+                "sites",
+                "firewall",
+                "traffic",
+                "threat",
+                "interfaces",
+                "vpn",
+                "devices",
+                "logs",
+                "routing",
+                "dhcp",
+                "dns",
+                "nat",
+                "hosts",
+                "services",
+                "lists",
+                "sessions",
+                "lb",
+                "users",
+                "health",
+                "certs",
+                "integrations",
+                "access",
+                "guest"
+              ],
+              "type": "string"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Overviews",
+            "type": "array"
+          },
+          "paired_by": {
+            "maxLength": 255,
+            "readOnly": true,
+            "title": "Paired by",
+            "type": "string"
+          },
+          "rotate_seconds": {
+            "description": "Default 60",
+            "maximum": 3600,
+            "minimum": 15,
+            "title": "Seconds per overview",
+            "type": "integer"
+          },
+          "scope": {
+            "description": "global or one site or one node",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "site": {
+            "description": "Empty shows every site",
+            "format": "uuid",
+            "title": "Site",
+            "type": "string",
+            "x-ref": "site",
+            "x-role": "shows"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hash",
+          "id",
+          "name",
+          "overviews",
+          "scope"
+        ],
+        "type": "object",
+        "x-kind": "wall_display",
+        "x-menu": "system/walls",
+        "x-scopes": [
+          "global"
         ]
       },
       "XDPFilter": {
@@ -44978,6 +45227,52 @@
         ]
       }
     },
+    "/api/v1/search": {
+      "get": {
+        "operationId": "search",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Kinds or plurals, comma-separated",
+            "in": "query",
+            "name": "sources",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One group per readable source with its best matches and how many matched"
+          }
+        },
+        "summary": "Objects for the console's picker and palette: names, descriptions and identifying values; an address finds the networks around it, a network the objects in it; a typed literal comes back in canonical form",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/service-groups": {
       "get": {
         "operationId": "list_service_group",
@@ -50240,6 +50535,452 @@
         "summary": "List the objects this VRF references",
         "tags": [
           "routing"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/wall-displays": {
+      "get": {
+        "operationId": "list_wall_display",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WallDisplay"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Wall display objects",
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "create_wall_display",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WallDisplay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallDisplay"
+                }
+              }
+            },
+            "description": "Wall display",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Wall display",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/wall-displays/{id}": {
+      "delete": {
+        "operationId": "delete_wall_display",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Wall display",
+        "tags": [
+          "system"
+        ]
+      },
+      "get": {
+        "operationId": "get_wall_display",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallDisplay"
+                }
+              }
+            },
+            "description": "Wall display",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Wall display",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_wall_display",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WallDisplay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallDisplay"
+                }
+              }
+            },
+            "description": "Wall display",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Wall display",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/wall-displays/{id}/effective": {
+      "get": {
+        "operationId": "effective_wall_display",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/WallDisplay"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Wall display as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/wall-displays/{id}/references": {
+      "get": {
+        "operationId": "references_wall_display",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Wall display uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/wall-displays/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_wall_display",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Wall display",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/wall-displays/{id}/uses": {
+      "get": {
+        "operationId": "uses_wall_display",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Wall display references",
+        "tags": [
+          "system"
         ]
       },
       "parameters": [

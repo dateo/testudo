@@ -5,7 +5,7 @@
   'use strict';
 
   // ---- Tab switching ----
-  const tabs = document.querySelectorAll('.tab');
+  const tabs = document.querySelectorAll('.nav-item[data-tab]');
   const panes = document.querySelectorAll('.pane');
   const viewTitle = document.getElementById('view-title');
   // showPane shows one view. Its sidebar entry is the section it belongs
@@ -24,7 +24,9 @@
     });
     panes.forEach(p => p.classList.toggle('active', p.dataset.pane === target));
     // Reflect the active view in the content topbar (label = nav text).
-    if (viewTitle && btn) viewTitle.textContent = btn.textContent.trim();
+    // A view without an entry of its own (Sites) is named by its pane.
+    const paneEl = [...panes].find(p => p.dataset.pane === target);
+    if (viewTitle) viewTitle.textContent = btn ? btn.textContent.trim() : (paneEl?.getAttribute('aria-label') || viewTitle.textContent);
     // On the mobile drawer, picking a destination closes the nav.
     closeNav();
     // History is opt-in: its query is not part of the live stream.
@@ -38,7 +40,14 @@
     document.dispatchEvent(new CustomEvent('testudo:pane', { detail: target }));
   }
   window.showPane = showPane;
-  tabs.forEach(btn => btn.addEventListener('click', () => showPane(btn.dataset.tab)));
+  // Entries are links: a plain click switches the view in place; Ctrl,
+  // Shift or Cmd leave it to the browser, which opens the address in a new
+  // tab or window (the other handlers on the entry do not run then).
+  tabs.forEach(a => a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) { e.stopImmediatePropagation(); return; }
+    e.preventDefault();
+    showPane(a.dataset.tab);
+  }));
 
   // ---- Mobile nav drawer (sidebar collapses below 1080px) ----
   const navToggle = document.getElementById('nav-toggle');
@@ -55,6 +64,13 @@
   }
   if (scrim) scrim.addEventListener('click', closeNav);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNav(); });
+
+  // toLogin goes to the sign-in page when the session ended, and keeps the
+  // address the admin was on: the console reopens it after sign-in.
+  window.toLogin = () => {
+    try { sessionStorage.setItem('testudo.return', location.hash); } catch { /* storage off */ }
+    window.location.href = '/login?reason=expired';
+  };
 
   // ---- Toast ----
   // A note leaves by itself; an error stays until dismissed (feedback.js).
@@ -75,7 +91,7 @@
     }
     const res = await fetch(path, init);
     if (res.status === 401) {
-      window.location.href = '/login';
+      window.toLogin();
       return null;
     }
     if (!res.ok) {
@@ -233,7 +249,7 @@
         const f = JSON.parse(btn.dataset.flow);
         if (!await Feedback.confirm({ title: 'End this connection?', danger: true, confirmLabel: 'End connection',
           body: `${f.proto.toUpperCase()} ${f.orig_src}:${f.orig_sport} → ${f.orig_dst}:${f.orig_dport}`,
-          impact: ['The kernel forgets it; the next packet must pass the rules again', 'An application may reconnect at once'] })) return;
+          impact: ['The firewall forgets the session; the next packet must pass the rules again', 'An application may reconnect at once'] })) return;
         await post('/api/conntrack/flush', {
           proto: f.proto,
           orig_src: f.orig_src,
@@ -242,7 +258,7 @@
           orig_dport: f.orig_dport,
           natted: f.natted,
         });
-        showToast('conntrack flow flushed');
+        showToast('Session ended');
         break;
       }
       case 'td-start':
@@ -350,22 +366,6 @@
     while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
     return v.toFixed(i === 0 ? 0 : 1) + ' ' + u[i];
   }
-  function fmtUs(us) {
-    // A negative latency is a "no sample" sentinel from the probe layer
-    // (e.g. math.MinInt64), never a measurement.
-    if (!us || us < 0) return '-';
-    if (us < 1000) return us + 'µs';
-    return (us / 1000).toFixed(1) + 'ms';
-  }
-  // Negotiated link speed (decimal, like ethtool / sysfs).
-  function fmtMbps(mbps) {
-    if (!mbps || mbps <= 0) return '-';
-    if (mbps >= 1000) {
-      const g = mbps / 1000;
-      return (g % 1 === 0 ? g.toFixed(0) : g.toFixed(1)) + ' Gbps';
-    }
-    return mbps + ' Mbps';
-  }
 
   // ---- On-demand libraries ----
   // index.html lists each library's vendored files as
@@ -468,21 +468,6 @@
     if (/^(\[[^\]]+\]|[^:]+):\d+$/.test(name)) return 'tcp';
     return 'icmp';
   }
-  const KIND_ORDER = { icmp: 0, tcp: 1, http: 2 };
-  // Alert threshold per probe kind, in ms. HTTP uses the TTFB comfort level
-  // the grade scores against.
-  function targetThreshold(kind) {
-    if (kind === 'http') return 500;
-    return Number(lastThresholds.rtt_ms) || 150;
-  }
-
-  function gradeLetter(score) {
-    if (score >= 85) return 'A';
-    if (score >= 70) return 'B';
-    if (score >= 60) return 'C';
-    if (score >= 50) return 'D';
-    return 'F';
-  }
 
   // ---- Renderers (one per pane) ----
   // GRADE_HELP describes each Network Quality sub-score: what it measures and
@@ -494,82 +479,14 @@
     DNS:        'Resolver health. Blends DNS query latency with the failure/timeout rate across probed resolvers, so timeouts count even when nothing resolves. Threshold: DNS-latency setting + 5% failures.',
     LAN:        'LAN reachability. Blends loss and RTT to LAN hosts (50 ms comfort) and hard-penalises any active duplicate-IP (ARP) conflict.',
     HTTP:       'Service health of configured HTTP endpoints. Blends time-to-first-byte (500 ms comfort) with the request failure/timeout rate (2% comfort).',
-    Stab:       'Interface stability. Kernel error/drop ratio, unreachable-neighbour ratio, and link-flap / default-route churn from the netlink watcher (2/min comfort).',
+    Stab:       'Interface stability. Error and drop ratio of the interfaces, unreachable neighbours, link changes and default-route changes (2 per minute is fine).',
     WiFi:       'Wireless link quality across associated radios. Blends RSSI (−60 dBm great, −90 unusable), signal-to-noise ratio, and the TX-failure rate - so a strong signal that keeps failing still scores low.',
-    NAT:        'Connection-tracking pressure. Live conntrack entries ÷ nf_conntrack_max; near saturation new connections fail host-wide (70% comfort).',
-    Congestion: 'Per-flow TCP retransmission rate from tcp_info (INET_DIAG/eBPF), byte-weighted so busy flows dominate. Threshold: your Retransmissions setting.',
+    NAT:        'Session table use. Open sessions against the session limit; near the limit new connections fail on the whole firewall (70% is fine).',
+    Congestion: 'TCP retransmissions per flow, weighted by bytes so busy flows count most. Threshold: your Retransmissions setting.',
     Throughput: 'Achievable speed. The best download/upload observed recently (while transferring) vs your configured expected link speed; reaching ~90% of the rated speed scores 100. Set Expected down/up in Settings - left unset or idle, this dimension shows no data. (Firewall DROP velocity is intentionally not part of the grade - a blocked packet is policy, not quality.)',
   };
   // GRADE_SCORING is appended to every tooltip: the shared 0–100 mapping.
   const GRADE_SCORING = ' - Scored 100 at zero, 50 at the comfort threshold, 0 at twice the threshold. Dimensions with no measurements yet are excluded from the overall grade.';
-
-  function renderGrade(g) {
-    const badge = document.getElementById('grade-badge');
-    const hasData = g.has_data !== false;
-    badge.textContent = hasData ? (g.letter || '-') : '?';
-    badge.className = 'grade-badge ' + (hasData ? gradeLetter(g.score || 0) : 'nodata');
-    document.getElementById('grade-score').textContent = hasData ? (g.score || 0) : 'no data';
-    document.getElementById('grade-verdict').textContent = g.verdict || '-';
-    const bars = document.getElementById('grade-bars');
-    // Sub-scores listed in g.no_data produced no measurements yet -
-    // render them as an empty hatched track so the operator can see they
-    // were excluded from the overall grade instead of contributing a fake 100.
-    const noData = new Set(g.no_data || []);
-    const rows = [
-      ['Loss',       g.loss_score],
-      ['RTT',        g.rtt_score],
-      ['Throughput', g.throughput_score],
-      ['Congestion', g.congestion_score],
-      ['DNS',        g.dns_score],
-      ['LAN',        g.lan_score],
-      ['Stab',       g.stab_score],
-      ['Jitter',     g.jitter_score],
-      ['HTTP',       g.http_score],
-      ['WiFi',       g.wifi_score],
-      ['NAT',        g.nat_score],
-    ];
-    setHTML(bars, rows.map(([label, score]) => {
-      let tip = escape(GRADE_HELP[label] || '') + GRADE_SCORING;
-      if (label === 'Loss' && g.loss_has_tcp) {
-        tip += escape(' - now: ICMP ' + (g.loss_icmp_pct || 0).toFixed(1) + '%, TCP retrans '
-          + (g.loss_tcp_pct || 0).toFixed(1) + '%, conn-fail ' + (g.loss_conn_fail_rate || 0).toFixed(1) + '/s.');
-      }
-      const attrs = ' data-tip="' + tip + '" tabindex="0"';
-      if (noData.has(label)) {
-        return '<div class="grade-bar is-nodata"' + attrs + '>'
-          + '<span>' + escape(label) + '</span>'
-          + '<div class="grade-bar-track"></div>'
-          + '<span class="grade-bar-value">no data</span>'
-          + '</div>';
-      }
-      // A healthy dimension stays graphite; colour is for the ones to look at.
-      const color = score >= 85 ? 'var(--fg-dim)'
-                 : score >= 70 ? 'var(--accent-yellow)'
-                 : score >= 60 ? 'var(--accent-orange)'
-                 :              'var(--accent-red)';
-      return '<div class="grade-bar"' + attrs + '>'
-        + '<span>' + escape(label) + '</span>'
-        + '<div class="grade-bar-track"><div class="grade-bar-fill" style="width:' + (score || 0) + '%;background:' + color + '"></div></div>'
-        + '<span class="grade-bar-value">' + (score || 0) + '</span>'
-        + '</div>';
-    }).join(''));
-    renderQualityContext(g);
-    // Self-health badge: a degraded core signal collector means the grade is
-    // measured with reduced coverage - flag it so an A isn't read as "all good".
-    const sh = document.getElementById('grade-selfhealth');
-    if (sh) {
-      if (g.self_health_degraded) {
-        sh.textContent = '⚠ measuring with reduced coverage';
-        sh.className = 'grade-selfhealth warn';
-      } else if (g.self_health_state && g.self_health_state !== 'ok') {
-        sh.textContent = 'some subsystems degraded';
-        sh.className = 'grade-selfhealth muted';
-      } else {
-        sh.textContent = '';
-        sh.className = 'grade-selfhealth';
-      }
-    }
-  }
 
   // renderHealth renders the subsystem-status table, the privilege-separation
   // posture, and the read-only audit log of privileged mutations (mirrors the
@@ -582,6 +499,7 @@
     // Subsystems that are not fine first; the healthy ones are quiet.
     const rank = st => st === 'failed' ? 0 : st === 'ok' ? 2 : 1;
     liveTable('subsystems-body', {
+      url: '#/live/health',
       id: 'subsystems', rowKey: x => x.name, sort: [{ id: 'state', desc: false }, { id: 'name', desc: false }], facets: ['state'],
       rowClass: x => x.state === 'failed' ? 'bad' : x.state === 'ok' ? 'dim' : '',
       empty: { key: 'status.subsystems' },
@@ -613,256 +531,6 @@
     })?.set(audit || []);
   }
 
-  // renderQualityContext renders the baseline early-warning, bufferbloat letter,
-  // and ISP-isolation verdict beneath the grade bars (mirrors the TUI card).
-  function renderQualityContext(g) {
-    const el = document.getElementById('grade-context');
-    if (!el) return;
-    const lines = [];
-    if (g.has_baseline) {
-      const r = (g.baseline_ratio || 0).toFixed(1);
-      if (g.baseline_penalty > 0) {
-        lines.push('<div class="grade-ctx warn">Baseline: ' + r + '× normal &#9650; (grade &minus;' + g.baseline_penalty + ', early warning)</div>');
-      } else if (g.baseline_ratio <= 0.66) {
-        lines.push('<div class="grade-ctx ok">Baseline: ' + r + '× normal &#9660; (better than usual)</div>');
-      } else {
-        lines.push('<div class="grade-ctx muted">Baseline: ' + r + '× normal (&#8776; usual for this hour)</div>');
-      }
-    }
-    if (g.has_bufferbloat) {
-      const cls = bufferbloatClass(g.bufferbloat_grade);
-      lines.push('<div class="grade-ctx">Bufferbloat: <span class="bb-grade ' + cls + '">' + escape(g.bufferbloat_grade) + '</span> <span class="muted">(idle-vs-loaded latency)</span></div>');
-    }
-    if (g.has_fault) {
-      const cls = (g.fault_layer && g.fault_layer !== 'none') ? 'warn' : 'ok';
-      lines.push('<div class="grade-ctx ' + cls + '">' + escape(g.fault_verdict || '') + '</div>');
-    }
-    // Active-traffic connection faults (mirror the TUI dashboard penalty lines).
-    if (g.pmtu_blackhole) {
-      lines.push('<div class="grade-ctx bad">&#9888; PMTU black-hole detected (&minus;' + (g.pmtu_penalty || 0) + ') &mdash; a flow is retransmitting without progress</div>');
-    }
-    if (g.connect_stall) {
-      lines.push('<div class="grade-ctx bad">&#9888; ' + (g.stalled_connects || 0) + ' connection(s) failing to establish (&minus;' + (g.connect_penalty || 0) + ') &mdash; stuck in TCP handshake (SYN_SENT)</div>');
-    }
-    if (g.conn_reset_spike) {
-      lines.push('<div class="grade-ctx bad">&#9888; connections dropping at ' + (g.conn_reset_rate || 0).toFixed(1) + '/s (&minus;' + (g.reset_penalty || 0) + ') &mdash; refused/failed connects + resets</div>');
-    }
-    if (g.send_stall) {
-      lines.push('<div class="grade-ctx warn">&#9888; ' + (g.send_stalls || 0) + ' connection(s) send-stalled (&minus;' + (g.stall_penalty || 0) + ') &mdash; peer zero-window or path blocked</div>');
-    }
-    if (g.ephemeral_exhaustion) {
-      lines.push('<div class="grade-ctx bad">&#9888; ephemeral ports ' + ((g.ephemeral_util || 0) * 100).toFixed(0) + '% used (&minus;' + (g.ephemeral_penalty || 0) + ') &mdash; new outbound connections may start failing</div>');
-    }
-    el.innerHTML = lines.join('');
-  }
-
-  function bufferbloatClass(letter) {
-    if (letter === 'A' || letter === 'A+' || letter === 'A-') return 'ok';
-    if (letter === 'B' || letter === 'B+') return 'warn';
-    if (letter === 'C') return 'warn';
-    return 'bad';
-  }
-
-  // ---- Dashboard KPI strip --------------------------------------------
-  // Aggregates snapshot fields into four compact rows of headline metrics.
-  // Each tile picks its own ok/warn/err state so degradation is visible
-  // without reading the numbers.
-  function kpiTile(label, value, opts) {
-    opts = opts || {};
-    // A zero or "none" is drawn quiet, so the figures that matter stand out.
-    const state = (opts.state ? ' ' + opts.state : '') + (/^(0|0 %|0 B|none|-|n\/a)$/i.test(String(value).trim()) ? ' quiet' : '');
-    const arrow = opts.arrow
-      ? '<span class="kpi-arrow ' + opts.arrow + '">' + (opts.arrow === 'down' ? '&darr;' : '&uarr;') + '</span>'
-      : '';
-    const sub = opts.sub ? '<div class="kpi-sub">' + opts.sub + '</div>' : '';
-    return ''
-      + '<div class="kpi-tile' + state + '">'
-      +   '<div class="kpi-label">' + arrow + escape(label) + '</div>'
-      +   '<div class="kpi-value">' + value + '</div>'
-      +   sub
-      + '</div>';
-  }
-
-  function renderKpis(snap) {
-    const thr = snap.thresholds || {};
-
-    // --- Network: aggregate Rx/Tx across non-loopback interfaces -------
-    const bw = (snap.bandwidth || []).filter(b => b.iface !== 'lo');
-    let curRx = 0, curTx = 0, peakRx = 0, peakTx = 0;
-    for (const b of bw) {
-      curRx  += (b.current_rx || 0);
-      curTx  += (b.current_tx || 0);
-      peakRx += (b.peak_rx    || 0);
-      peakTx += (b.peak_tx    || 0);
-    }
-    // Negotiated link capacity of the upstream interface (the one carrying
-    // the lowest-metric IPv4 default route). Summing every NIC would
-    // double-count secondary NICs, USB adapters, bridges, etc.
-    let uplinkIface = '';
-    let uplinkMetric = Infinity;
-    for (const r of (snap.routes || [])) {
-      if (r.dst !== 'default') continue;
-      if ((r.family || '').indexOf('6') !== -1) continue; // prefer v4
-      const m = r.metric == null ? 0 : r.metric;
-      if (m < uplinkMetric) { uplinkMetric = m; uplinkIface = r.iface; }
-    }
-    let linkMbps = 0;
-    if (uplinkIface) {
-      const i = (snap.ifaces || []).find(x => x.name === uplinkIface);
-      if (i && (i.speed_mbps || 0) > 0) linkMbps = i.speed_mbps;
-    }
-    const linkSub = linkMbps > 0
-      ? ' · ' + uplinkIface + ' link ' + fmtMbps(linkMbps)
-      : '';
-    document.getElementById('kpi-network').innerHTML = ''
-      + kpiTile('Download', fmtBytes(curRx) + '/s', {
-          arrow: 'down', sub: 'peak ' + fmtBytes(peakRx) + '/s' + linkSub })
-      + kpiTile('Upload', fmtBytes(curTx) + '/s', {
-          arrow: 'up', sub: 'peak ' + fmtBytes(peakTx) + '/s' + linkSub });
-
-    // --- Health: live observability ------------------------------------
-    const tel = snap.telemetry || {};
-    const rttMs = tel.worst_rtt_ms || 0;
-    const rttThr = thr.rtt_ms || 150;
-    const rttState = rttMs <= 0 ? '' : (rttMs > rttThr * 2 ? 'err' : (rttMs > rttThr ? 'warn' : 'ok'));
-    const rtx = tel.worst_rtx || 0;
-    const rtxThr = thr.retransmissions_pct || 5;
-    const rtxState = rtx <= 0 ? '' : (rtx > rtxThr * 2 ? 'err' : (rtx > rtxThr ? 'warn' : 'ok'));
-    const ct = snap.conntrack || {};
-    const ctUtil = (ct.max && ct.count) ? (ct.count / ct.max * 100) : 0;
-    const ctState = ctUtil > 90 ? 'err' : (ctUtil > 70 ? 'warn' : '');
-
-    // Connection-establishment / teardown health from the TCP telemetry source.
-    let connVal = 'OK', connState = 'ok', connSub = 'connects healthy';
-    if (tel.connect_stall) {
-      connVal = (tel.stalled_conn || 0) + ' stalled'; connState = 'err'; connSub = 'stuck in handshake (SYN_SENT)';
-    } else if (tel.conn_reset_spike) {
-      connVal = (tel.conn_fail_rate || 0).toFixed(1) + '/s'; connState = 'err'; connSub = 'refused/failed + resets';
-    } else if (tel.send_stall) {
-      connVal = (tel.send_stalls || 0) + ' frozen'; connState = 'warn'; connSub = 'zero-window / path blocked';
-    } else if (tel.ephemeral_exhaust) {
-      connVal = (tel.ephemeral_util * 100).toFixed(0) + '% ports'; connState = 'err'; connSub = 'ephemeral near-exhaustion';
-    } else if (!tel.source) {
-      connVal = '-'; connState = ''; connSub = 'no telemetry';
-    }
-
-    // System clock (NTP discipline).
-    const clk = snap.clock || {};
-    let clkVal = '-', clkState = '', clkSub = 'disabled';
-    if (clk.enabled) {
-      if (!clk.synchronised) {
-        clkVal = 'unsynced'; clkState = 'err'; clkSub = 'no NTP discipline';
-      } else {
-        const off = Math.abs(clk.offset_ms || 0);
-        clkVal = (clk.offset_ms || 0).toFixed(1) + ' ms';
-        clkState = off >= 100 ? 'warn' : 'ok';
-        clkSub = 'offset · synced';
-      }
-    }
-
-    document.getElementById('kpi-health').innerHTML = ''
-      + kpiTile('Active flows', String(tel.flows || 0), {
-          sub: (tel.source || '-') + (tel.ebpf_available ? ' · eBPF' : '') })
-      + kpiTile('Worst RTT', rttMs > 0 ? rttMs.toFixed(1) + ' ms' : '-', {
-          state: rttState, sub: 'threshold ' + rttThr + ' ms' })
-      + kpiTile('Worst retrans', rtx > 0 ? rtx.toFixed(2) + ' %' : '-', {
-          state: rtxState, sub: 'threshold ' + rtxThr + ' %' })
-      + kpiTile('Connections', connVal, { state: connState, sub: connSub })
-      + kpiTile('Conntrack', ct.max ? (ct.count || 0) + ' / ' + ct.max : '-', {
-          state: ctState, sub: ct.max ? ctUtil.toFixed(1) + ' % used' : 'no data' })
-      + kpiTile('System clock', clkVal, { state: clkState, sub: clkSub });
-
-    // --- Security: blocked traffic + structural faults -----------------
-    const anomalies = snap.anomalies || [];
-    const sev = { CRITICAL: 0, ERROR: 0, WARN: 0, INFO: 0 };
-    for (const a of anomalies) if (sev[a.severity] !== undefined) sev[a.severity]++;
-    const alertState = sev.CRITICAL ? 'err' : ((sev.ERROR || sev.WARN) ? 'warn' : (anomalies.length ? '' : 'ok'));
-    const alertSub = sev.CRITICAL + ' crit · ' + sev.ERROR + ' err · ' + sev.WARN + ' warn';
-
-    let fwDropPkts = 0, fwDropBytes = 0;
-    for (const r of (snap.firewall_rules || [])) {
-      if (r.blocking && r.has_counter) { fwDropPkts += (r.packets || 0); fwDropBytes += (r.bytes || 0); }
-    }
-    const conflicts = (snap.ip_conflicts || []).length;
-    const conflictState = conflicts > 0 ? 'err' : '';
-
-    document.getElementById('kpi-security').innerHTML = ''
-      + kpiTile('Open alerts', String(anomalies.length), {
-          state: alertState, sub: alertSub })
-      + kpiTile('Firewall drops', fmtCount(fwDropPkts), {
-          state: fwDropPkts > 0 ? 'warn' : '', sub: fmtBytes(fwDropBytes) + ' blocked' })
-      + kpiTile('IP conflicts', String(conflicts), {
-          state: conflictState, sub: conflicts > 0 ? 'duplicate L2 owners' : 'L2 clean' })
-      + kpiTile('Port forwards', String((snap.model_nat || []).filter(n => n.direction === 'dnat').length), {
-          sub: 'active DNAT rules' });
-
-    // --- Infrastructure: inventory & link health -----------------------
-    const ifaces = (snap.ifaces || []).filter(i => i.name !== 'lo');
-    let ifErr = 0, ifDrop = 0;
-    for (const i of ifaces) {
-      ifErr  += (i.rx_errors  || 0) + (i.tx_errors  || 0);
-      ifDrop += (i.rx_dropped || 0) + (i.tx_dropped || 0);
-    }
-    const ifErrState = ifErr > 0 ? 'warn' : 'ok';
-
-    let worstSig = null;
-    for (const w of (snap.wifi || [])) {
-      if (!w.associated || !w.signal_dbm) continue;
-      if (worstSig === null || w.signal_dbm < worstSig) worstSig = w.signal_dbm;
-    }
-    const sigState = worstSig === null ? '' : (worstSig < -80 ? 'err' : (worstSig < -70 ? 'warn' : 'ok'));
-
-    const subs = snap.subsystems || [];
-    const degraded = subs.filter(s => s.state && s.state !== 'running' && s.state !== 'ok').length;
-    const subState = degraded > 0 ? (subs.some(s => s.core && s.state !== 'running' && s.state !== 'ok') ? 'err' : 'warn') : 'ok';
-
-    document.getElementById('kpi-infra').innerHTML = ''
-      + kpiTile('Devices online', String((snap.devices || []).length), {
-          sub: 'discovered hosts' })
-      + kpiTile('Iface errors', fmtCount(ifErr), {
-          state: ifErrState, sub: fmtCount(ifDrop) + ' drops · ' + ifaces.length + ' iface' + (ifaces.length === 1 ? '' : 's') })
-      + kpiTile('WiFi signal', worstSig === null ? '-' : worstSig.toFixed(0) + ' dBm', {
-          state: sigState, sub: worstSig === null ? 'no associated radio' : 'worst of associated' })
-      + kpiTile('Subsystems', (subs.length - degraded) + ' / ' + subs.length, {
-          state: subState, sub: degraded === 0 ? 'all running' : degraded + ' degraded' });
-  }
-
-  // One row per interface with rx and tx on a shared scale, busiest first.
-  // Interfaces that moved no bytes in the whole window (idle bridges, veths,
-  // libvirt) collapse into one line instead of a wall of flat sparklines.
-  function renderBandwidth(rows) {
-    const el = document.getElementById('bandwidth-list');
-    if (!rows || rows.length === 0) {
-      setHTML(el, '<div class="muted">…awaiting first sample</div>');
-      return;
-    }
-    const moved = b => (b.rx || []).some(v => v > 0) || (b.tx || []).some(v => v > 0)
-      || (b.current_rx || 0) > 0 || (b.current_tx || 0) > 0;
-    const load = b => (b.current_rx || 0) + (b.current_tx || 0);
-    const peak = b => (b.peak_rx || 0) + (b.peak_tx || 0);
-    const active = rows.filter(moved).sort((a, b) => (load(b) - load(a)) || (peak(b) - peak(a)));
-    const idle = rows.filter(b => !moved(b)).map(b => b.iface).sort();
-    let html = active.map(b => {
-      const rx = fmtBytes(b.current_rx || 0) + '/s';
-      const tx = fmtBytes(b.current_tx || 0) + '/s';
-      const tip = escape(b.iface) + ' · rx ' + rx + ' (peak ' + fmtBytes(b.peak_rx || 0) + '/s) · tx '
-        + tx + ' (peak ' + fmtBytes(b.peak_tx || 0) + '/s)';
-      return '<div class="spark" title="' + tip + '">'
-        + '<span class="spark-label">' + escape(b.iface) + '</span>'
-        + sparkLines([{ values: b.rx, color: cssVar('--accent-blue') }, { values: b.tx, color: cssVar('--fg-dim') }])
-        + '<span class="spark-value spark-pair"><span class="rx">&darr; ' + rx + '</span>'
-        + '<span class="tx">&uarr; ' + tx + '</span></span>'
-        + '</div>';
-    }).join('');
-    if (!active.length) html = '<div class="muted">no traffic in the last 120 s</div>';
-    if (idle.length) {
-      html += '<div class="spark-idle" title="' + escape(idle.join(', ')) + '">'
-        + idle.length + ' idle: ' + escape(idle.slice(0, 6).join(', ')) + (idle.length > 6 ? ', …' : '')
-        + '</div>';
-    }
-    setHTML(el, html);
-  }
-
   // Talkers: who moves the most bytes, by host, process and service.
   function renderTalkers(hosts, procs, services) {
     const counts = [
@@ -871,6 +539,7 @@
       { key: 'flows', label: 'Flows', type: 'number' },
     ];
     liveTable('talkers-hosts-body', {
+      url: '#/live/talkers',
       id: 'talkers-hosts', rowKey: h => h.host, sort: [{ id: 'bytes', desc: true }], facets: ['side'], actions: h => addrActions(h.host),
       empty: { key: 'traffic.hosts' },
       columns: [
@@ -881,11 +550,13 @@
       ],
     })?.set(hosts || []);
     liveTable('talkers-procs-body', {
+      url: '#/live/talkers', urlKey: 'procs',
       id: 'talkers-processes', rowKey: x => x.process, sort: [{ id: 'bytes', desc: true }],
       empty: { key: 'traffic.processes' },
       columns: [{ key: 'process', label: 'Process', type: 'exact', aliases: ['proc'] }, ...counts],
     })?.set(procs || []);
     liveTable('talkers-services-body', {
+      url: '#/live/talkers', urlKey: 'services',
       id: 'talkers-services', rowKey: x => [x.service, x.proto, x.port].join(' '), sort: [{ id: 'bytes', desc: true }], facets: ['proto'],
       empty: { key: 'traffic.services' },
       columns: [
@@ -909,56 +580,6 @@
     span.innerHTML = sparkLines([{ values, color: 'currentColor' }], { threshold: thr });
     return span;
   }
-  const msCell = (us, warn) => {
-    const s = document.createElement('span');
-    s.textContent = fmtUs(us);
-    if (warn) s.className = 'loss-warn';
-    return s;
-  };
-
-  // Probe targets: the trend against the threshold, then the figures.
-  function renderTargets(rows, series) {
-    series = series || {};
-    const list = (rows || []).map(t => Object.assign({}, t, { kind: t.kind || targetKind(t.target) })).filter(t => t.kind !== 'internal');
-    liveTable('targets-body', {
-      id: 'probe-targets', rowKey: t => t.target, sort: [{ id: 'target', desc: false }], facets: ['kind'],
-      empty: { key: 'quality.probes' },
-      columns: [
-        { key: 'target', label: 'Target', type: 'exact', sortValue: t => (KIND_ORDER[t.kind] ?? 9) + ' ' + t.target,
-          cell: t => { const x = document.createElement('span'); const k = document.createElement('span'); k.className = 'probe-kind'; k.textContent = t.kind; x.append(k, t.target); return x; } },
-        { key: 'kind', label: 'Kind', type: 'exact', hidden: true },
-        { key: 'trend', label: 'Trend', filter: false, value: t => (series[t.target] || []).join(','), cell: t => trendCell(series[t.target], targetThreshold(t.kind)) },
-        { key: 'last', label: 'Last', type: 'number', value: t => t.last_rtt_us, cell: t => msCell(t.last_rtt_us, t.last_rtt_us / 1000 > targetThreshold(t.kind)) },
-        { key: 'avg', label: 'Average', type: 'number', value: t => t.avg_rtt_us, text: t => fmtUs(t.avg_rtt_us) },
-        { key: 'p95', label: 'P95', type: 'number', value: t => t.p95_rtt_us, text: t => fmtUs(t.p95_rtt_us) },
-        { key: 'p99', label: 'P99', type: 'number', value: t => t.p99_rtt_us, text: t => fmtUs(t.p99_rtt_us), hidden: true },
-        { key: 'loss', label: 'Loss', type: 'number', value: t => t.loss_pct, text: t => t.loss_pct.toFixed(1) + ' %',
-          cell: t => { const x = document.createElement('span'); x.textContent = t.loss_pct.toFixed(1) + ' %'; if (t.loss_pct >= 2) x.className = t.loss_pct >= 8 ? 'loss-err' : 'loss-warn'; return x; } },
-        { key: 'jitter', label: 'Jitter', type: 'number', value: t => t.jitter_ms, text: t => t.jitter_ms.toFixed(1) + ' ms' },
-        { key: 'baseline', label: 'Against normal', value: t => t.has_baseline ? (t.baseline_descr || '') : 'learning',
-          cell: t => { const x = document.createElement('span'); x.textContent = t.has_baseline ? (t.baseline_descr || '') : 'learning';
-            if (t.has_baseline) x.title = 'normal: p50 ' + Math.round(t.baseline_p50_ms) + ' ms, p95 ' + Math.round(t.baseline_p95_ms) + ' ms, ' + t.baseline_samples + ' samples';
-            const d = t.baseline_descr || ''; if (d.includes('▲')) x.className = 'loss-warn'; return x; } },
-      ],
-    })?.set(list);
-  }
-
-  function renderDNS(rows, series) {
-    series = series || {};
-    const thr = Number(lastThresholds.dns_latency_ms) || 120;
-    liveTable('dns-body', {
-      id: 'dns-resolvers', rowKey: d => d.name, sort: [{ id: 'name', desc: false }],
-      empty: { key: 'quality.dns' },
-      columns: [
-        { key: 'name', label: 'Resolver', type: 'exact' },
-        { key: 'trend', label: 'Trend', filter: false, value: d => (series[d.name] || []).join(','), cell: d => trendCell(series[d.name], thr) },
-        { key: 'last', label: 'Last', type: 'number', value: d => d.last_us, cell: d => msCell(d.last_us, d.last_us / 1000 > thr) },
-        { key: 'avg', label: 'Average', type: 'number', value: d => d.avg_us, text: d => fmtUs(d.avg_us) },
-        { key: 'queries', label: 'Queries', type: 'number' },
-        { key: 'failures', label: 'Failures', type: 'number', cell: d => { const x = document.createElement('span'); x.textContent = String(d.failures || 0); if (d.failures > 0) x.className = 'loss-warn'; return x; } },
-      ],
-    })?.set(rows || []);
-  }
 
   // cssVar reads a colour of the theme, for what is drawn in SVG.
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -976,14 +597,35 @@
     liveTables[bodyId] = t;
     return t;
   }
-  // stateCell is a state word with its LED: cls is on, off or warn.
+  // StatusBadge, link and health form (docs/design/components/StatusBadge):
+  // a dot and a word. state is on (fine), warn, off (down or failed) or
+  // nothing (neutral); STATUS_CLASS is the class for markup built as text.
+  const STATUS_CLASS = { on: 'status status-ok', warn: 'status status-warn', off: 'status status-bad' };
+  const statusClass = cls => STATUS_CLASS[cls] || 'status';
   function stateCell(text, cls) {
     const s = document.createElement('span');
-    s.className = 'status-pill' + (cls ? ' ' + cls : '');
+    s.className = statusClass(cls);
     s.textContent = text;
     return s;
   }
+  const statusHTML = (cls, text) => '<span class="' + statusClass(cls) + '">' + escape(text) + '</span>';
   const SEV_RANK = { CRITICAL: 4, ERROR: 3, WARN: 2, INFO: 1 };
+  // severityBadge is an alert's severity as a StatusBadge: its icon and
+  // word; colour repeats them.
+  const SEV_BADGE = { INFO: ['badge', 'info', 'Info'], WARN: ['badge badge-warning', 'triangle-alert', 'Warning'],
+    ERROR: ['badge badge-danger', 'circle-alert', 'Error'], CRITICAL: ['badge badge-danger badge-strong', 'circle-x', 'Critical'] };
+  function severityBadge(sev) {
+    const [cls, icon, word] = SEV_BADGE[sev] || ['badge', 'info', sev || ''];
+    const b = document.createElement('span');
+    b.className = cls;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'i'); svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '/static/vendor/lucide/sprite.svg#' + icon);
+    svg.append(use);
+    b.append(svg, word);
+    return b;
+  }
   // addrCell is an address with its scope beside it (public, private…).
   function addrCell(addr, l) {
     const span = document.createElement('span');
@@ -1129,12 +771,12 @@
     host: ['proc', 'iface', 'svc', 'dst'],
   };
   const SANKEY_COLS = {
-    in: { label: 'Zone / interface', color: '--accent-orange', of: f => f.attrs?.zone || f.iface || (f.tcp_source ? '(this host)' : '(no interface)') },
-    iface: { label: 'Interface', color: '--accent-orange', of: f => f.iface || '(no interface)' },
-    proc: { label: 'Process', color: '--accent-blue', of: f => f.process || '(forwarded)' },
-    svc: { label: 'Service', color: '--accent-pink', of: f => f.service || (f.port ? f.port + '/' + f.proto : (f.proto || '?').toUpperCase()) },
-    dst: { label: 'Destination', color: '--fg-dim', of: f => serverEnd(f) || '?' },
-    country: { label: 'Country', color: '--fg-dim', of: f => f.attrs?.country || (f.attrs?.asn ? 'AS' + f.attrs.asn : '(unknown)') },
+    in: { label: 'Zone / interface', color: '--warning', of: f => f.attrs?.zone || f.iface || (f.tcp_source ? '(this host)' : '(no interface)') },
+    iface: { label: 'Interface', color: '--warning', of: f => f.iface || '(no interface)' },
+    proc: { label: 'Process', color: '--brand', of: f => f.process || '(forwarded)' },
+    svc: { label: 'Service', color: '--chart-4', of: f => f.service || (f.port ? f.port + '/' + f.proto : (f.proto || '?').toUpperCase()) },
+    dst: { label: 'Destination', color: '--fg-muted', of: f => serverEnd(f) || '?' },
+    country: { label: 'Country', color: '--fg-muted', of: f => f.attrs?.country || (f.attrs?.asn ? 'AS' + f.attrs.asn : '(unknown)') },
   };
   // A connection of the kernel's table in the shape of a flow.
   const connAsFlow = c => ({ proto: c.proto, a: c.orig_src, b: c.orig_dst, port: c.orig_dport, bytes: c.bytes || 0, packets: c.packets || 0, conn: true });
@@ -1177,7 +819,7 @@
     data = data.filter(f => weightOf(f) > 0);
     const cols = SANKEY_VIEWS[view].map(k => ({ key: k, ...SANKEY_COLS[k] }))
       .filter(c => !(fromConns && c.key === 'in'));
-    if (fromConns) cols.unshift({ key: 'src', label: 'Source', color: '--accent-orange', of: f => f.a || '?' });
+    if (fromConns) cols.unshift({ key: 'src', label: 'Source', color: '--warning', of: f => f.a || '?' });
     if (sub) sub.textContent = [cols.map(c => c.label.toLowerCase()).join(' → '),
       fromConns ? 'from the connection table' : `${data.length.toLocaleString()} flows`,
       counted ? '' : 'by sessions: byte counts need the capture',
@@ -1285,6 +927,8 @@
   // dismissable pill next to the Sankey title. Called from renderFlows so
   // it stays in sync whether the filter was set by typing, by clicking a
   // Sankey node/link, or by clicking the pill itself to clear.
+  // The Traffic Overview draws the same Sankey in its own row (overview.js).
+  window.renderTrafficSankey = s => renderFlowsSankey(s.flows, s.conntrack);
   function syncSankeyFilterPill(raw) {
     const pill = document.getElementById('sankey-filter-pill');
     const text = document.getElementById('sankey-filter-pill-text');
@@ -1310,6 +954,7 @@
   // Devices found on the networks; Scan and Connect are row actions.
   function renderDevices(rows) {
     liveTable('devices-body', {
+      url: '#/live/devices',
       id: 'devices', rowKey: d => d.ip, sort: [{ id: 'ip', desc: false }], facets: ['vendor'],
       empty: { key: 'inventory.devices' },
       bulk: [{ label: 'Make hosts…', run: rows => window.convertToHosts(rows.map(deviceForHost)) }],
@@ -1335,7 +980,7 @@
     })?.set(rows || []);
   }
 
-  // neighStateClass maps a NUD state to a status-pill colour. FAILED /
+  // neighStateClass maps a NUD state to a StatusBadge state. FAILED /
   // INCOMPLETE are the operationally bad states (gateway loss precursor).
   function neighStateClass(state) {
     if (state === 'REACHABLE' || state === 'PERMANENT' || state === 'NOARP') return 'on';
@@ -1350,7 +995,7 @@
       if ((conflicts || []).length) {
         banner.style.display = '';
         banner.innerHTML = (conflicts || []).map(c =>
-          '<span class="status-pill off">DUPLICATE ' + escape(c.ip) + '</span> answered by '
+          statusHTML('off', 'Duplicate address ' + c.ip) + ' answered by '
           + escape((c.macs || []).join(', ')) + ' on ' + escape((c.devs || []).join(', '))
         ).join('<br>');
       } else {
@@ -1361,6 +1006,7 @@
     // Hosts that answer first; multicast and broadcast entries only on
     // request (state:NOARP), since they are not hosts.
     liveTable('neigh-body', {
+      url: '#/live/neighbours',
       id: 'neighbours', rowKey: n => n.dev + ' ' + n.ip,
       sort: [{ id: 'conflict', desc: true }, { id: 'state', desc: false }, { id: 'ip', desc: false }], facets: ['state', 'dev'],
       rowClass: n => n.conflict ? 'bad' : '',
@@ -1397,77 +1043,6 @@
     // Fallback: any port that's open and not strictly mapped - empty so
     // the connect builder uses its protocol default.
     return '';
-  }
-
-  function fmtCount(n) {
-    return n > 0 ? '<b class="warn">' + n + '</b>' : String(n || 0);
-  }
-
-
-  // renderWiFi renders one card per wireless interface on the
-  // Dashboard. Empty when the host has no wifi NICs, otherwise the
-  // operator sees SSID / BSSID / channel / signal / bitrate /
-  // station-level counters for every radio the collector reports.
-  function renderWiFi(rows) {
-    const host = document.getElementById('wifi-list');
-    if (!host) return;
-    if (!rows || rows.length === 0) {
-      host.innerHTML = '<div class="muted">no wireless interfaces detected (no NICs under /sys/class/net/*/wireless)</div>';
-      return;
-    }
-    host.innerHTML = rows.map(w => {
-      const headerClass = w.associated ? 'wifi-card' : 'wifi-card idle';
-      const sigClass = !w.associated || w.signal_dbm === 0 ? 'muted'
-        : (w.signal_dbm < -85 ? 'err' : (w.signal_dbm < -75 ? 'warn' : 'ok'));
-      const lines = [];
-      lines.push('<div class="wifi-head"><b>' + escape(w.iface) + '</b> '
-        + (w.associated
-            ? '<span class="status-pill on">associated</span>'
-            : '<span class="status-pill warn">unassociated</span>')
-        + ' <span class="muted">' + escape(w.hw_addr || '-') + '</span>'
-        + (w.source ? ' <span class="muted">(' + escape(w.source) + ')</span>' : '')
-        + '</div>');
-      if (!w.associated) {
-        lines.push('<div class="muted">radio is up but not joined to an AP - no SSID / channel / bitrate data</div>');
-        return '<div class="' + headerClass + '">' + lines.join('') + '</div>';
-      }
-      lines.push('<dl class="wifi-grid">');
-      lines.push('<dt>SSID</dt><dd>' + escape(w.ssid || '(unknown)') + '</dd>');
-      lines.push('<dt>BSSID</dt><dd class="mono">' + escape(w.bssid || '-') + '</dd>');
-      if (w.frequency_mhz > 0) {
-        const ch = w.channel_width_mhz > 0
-          ? (w.channel + ' (' + w.channel_width_mhz + ' MHz wide)')
-          : String(w.channel);
-        lines.push('<dt>Channel</dt><dd>' + escape(ch) + ' · ' + w.frequency_mhz + ' MHz · ' + escape(w.band) + '</dd>');
-      }
-      const sigParts = [];
-      if (w.signal_dbm) sigParts.push('<span class="' + sigClass + '">' + Math.round(w.signal_dbm) + ' dBm</span>');
-      if (w.signal_avg_dbm && w.signal_avg_dbm !== w.signal_dbm) sigParts.push('avg ' + Math.round(w.signal_avg_dbm));
-      if (w.noise_dbm) sigParts.push('noise ' + Math.round(w.noise_dbm) + ' · SNR ' + Math.round(w.signal_dbm - w.noise_dbm) + ' dB');
-      lines.push('<dt>Signal</dt><dd>' + sigParts.join(' · ') + '</dd>');
-      if (w.tx_bitrate_mbps > 0 || w.rx_bitrate_mbps > 0) {
-        lines.push('<dt>Bitrate</dt><dd>tx ' + w.tx_bitrate_mbps.toFixed(1) + ' Mbit/s · rx ' + w.rx_bitrate_mbps.toFixed(1) + ' Mbit/s</dd>');
-      }
-      if (w.tx_power_dbm > 0) {
-        lines.push('<dt>TX power</dt><dd>' + w.tx_power_dbm.toFixed(1) + ' dBm</dd>');
-      }
-      if (w.link_quality > 0) {
-        const max = w.link_quality_max || 70;
-        const pct = Math.round(w.link_quality / max * 100);
-        lines.push('<dt>Quality</dt><dd>' + w.link_quality + '/' + max + ' (' + pct + '%)</dd>');
-      }
-      lines.push('<dt>Counters</dt><dd>retries ' + (w.retries || 0)
-        + ' · tx-failed ' + fmtCount(w.tx_failed)
-        + ' · beacon-loss ' + fmtCount(w.beacon_loss) + '</dd>');
-      if (w.rx_bytes + w.tx_bytes > 0) {
-        lines.push('<dt>Station</dt><dd>rx ' + fmtBytes(w.rx_bytes) + ' (' + w.rx_packets + ' pkts) · tx ' + fmtBytes(w.tx_bytes) + ' (' + w.tx_packets + ' pkts)</dd>');
-      }
-      if (w.connected_for) {
-        lines.push('<dt>Up since</dt><dd>' + escape(w.connected_for) + ' ago</dd>');
-      }
-      lines.push('</dl>');
-      return '<div class="' + headerClass + '">' + lines.join('') + '</div>';
-    }).join('');
   }
 
   // wifiQualityScore mirrors the Go grade's scoreWiFi: blend RSSI with SNR and
@@ -1515,8 +1090,7 @@
         : (w.signal_dbm < -85 ? 'err' : (w.signal_dbm < -75 ? 'warn' : 'ok'));
       const lines = [];
       lines.push('<div class="wifi-head"><b>' + escape(w.iface) + '</b> '
-        + (assoc ? '<span class="status-pill on">associated</span>'
-                 : '<span class="status-pill warn">unassociated</span>')
+        + (assoc ? statusHTML('on', 'Associated') : statusHTML('warn', 'Not associated'))
         + ' ' + badge
         + ' <span class="muted">' + escape(w.hw_addr || '-') + '</span>'
         + (w.source ? ' <span class="muted">(' + escape(w.source) + ')</span>' : '')
@@ -1559,6 +1133,7 @@
   // Who is behind which address, as RADIUS accounting and peers report.
   function renderIdentities(rows) {
     liveTable('identities-body', {
+      url: '#/live/devices', urlKey: 'identities',
       id: 'identities', rowKey: x => x.address, sort: [{ id: 'user', desc: false }], facets: ['source'],
       empty: { key: 'users.sessions' },
       columns: [
@@ -1570,8 +1145,6 @@
       ],
     })?.set(rows || []);
   }
-
-
 
   // Logged packets, newest first; each names the rule that logged it.
   function renderFirewallLog(rows) {
@@ -1629,11 +1202,11 @@
       const churn = (w.flap_rate || w.route_churn)
         ? ' · ' + Math.round(w.flap_rate || 0) + ' flaps/min, ' + Math.round(w.route_churn || 0) + ' route chg/min'
         : '';
-      html = '<span class="status-pill on">● live</span>'
+      html = statusHTML('on', 'Live')
         + '<span class="muted"> push (sub-second)' + churn + '</span>';
     } else if (w.mode === 'polled') {
-      html = '<span class="status-pill warn">● polled</span>'
-        + '<span class="muted"> ' + escape(w.detail || 'netlink subscribe unavailable') + '</span>';
+      html = statusHTML('warn', 'Polled')
+        + '<span class="muted"> ' + escape(w.detail || 'Route changes are not watched: the routing table is read on each refresh') + '</span>';
     }
     ['ifaces-watcher', 'routes-watcher'].forEach(id => {
       const el = document.getElementById(id);
@@ -1694,7 +1267,7 @@
     // A button the page's click handler acts on (data-action).
     const act = (label, action, id, cls, title) => {
       const b = document.createElement('button');
-      b.className = 'btn btn-small' + (cls ? ' ' + cls : '');
+      b.className = 'btn btn-sm' + (cls ? ' ' + cls : '');
       b.textContent = label;
       if (title) b.title = title;
       Object.assign(b.dataset, { action, id });
@@ -1703,16 +1276,17 @@
     const grantActions = g => {
       const res = resById[g.resource_id], mine = g.user === d.me, span = document.createElement('span');
       span.className = 'row-actions';
-      if (g.state === 'pending' && d.can_approve && !mine) span.append(act('Approve', 'pam-approve', g.id, 'btn-go'), act('Deny', 'pam-deny', g.id));
+      if (g.state === 'pending' && d.can_approve && !mine) span.append(act('Approve', 'pam-approve', g.id, 'btn-primary'), act('Deny', 'pam-deny', g.id));
       if (g.state === 'active' && mine) {
         const url = (d.launch_urls || {})[g.id];
-        if (url) { const l = document.createElement('a'); l.className = 'btn btn-small btn-go'; l.href = url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Open session'; span.append(l); }
+        if (url) { const l = document.createElement('a'); l.className = 'btn btn-sm btn-primary'; l.href = url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Open session'; span.append(l); }
         if (res && res.kind === 'ssh') span.append(act('Sign SSH key', 'pam-ssh-cert', g.id, '', 'Sign your SSH public key for this grant window'));
       }
-      if ((g.state === 'active' || g.state === 'pending') && (mine || d.can_approve)) span.append(act(g.state === 'active' ? 'Revoke' : 'Withdraw', 'pam-revoke', g.id, 'btn-danger'));
+      if ((g.state === 'active' || g.state === 'pending') && (mine || d.can_approve)) span.append(act(g.state === 'active' ? 'Revoke' : 'Withdraw', 'pam-revoke', g.id, 'btn-danger-outline'));
       return span;
     };
     liveTable('pam-grants-body', {
+      url: '#/live/access', urlKey: 'grants',
       id: 'grants', rowKey: g => g.id, sort: [{ id: 'state', desc: false }, { id: 'id', desc: true }], facets: ['state', 'user'],
       rowClass: g => g.break_glass ? 'bad' : '',
       empty: { key: 'access.grants' },
@@ -1737,8 +1311,8 @@
         : [{ member: '', checked: ov.chain_checked, broken_at: ov.chain_broken_at }];
       const bad = chains.some(c => c.broken_at || c.error);
       chain.textContent = chains.map(c => (c.member ? c.member + ': ' : '')
-        + (c.error ? 'not checked (' + c.error + ')' : c.broken_at ? 'BROKEN at row ' + c.broken_at : c.checked + ' events verified')).join(' · ');
-      chain.className = bad ? 'status-pill off' : 'status-pill on';
+        + (c.error ? 'not checked (' + c.error + ')' : c.broken_at ? 'broken at row ' + c.broken_at : c.checked + ' events verified')).join(' · ');
+      chain.className = statusClass(bad ? 'off' : 'on');
     }
     const caEl = document.getElementById('pam-ssh-ca');
     if (caEl) {
@@ -1773,6 +1347,16 @@
     if (badge) {
       badge.textContent = me ? (me.user + ' (' + me.role + ')') : '';
       badge.title = me && !me.tls ? 'plain HTTP - enable --tls-auto before exposing this UI' : (me && me.mfa_enrolled ? 'Signed in with MFA' : 'Signed in without MFA');
+    }
+    // The scope (AppShell): node, its role in a cluster, a health dot.
+    const scope = document.getElementById('ctx-scope');
+    if (scope && me?.node) {
+      const n = me.node;
+      scope.replaceChildren(Object.assign(document.createElement('i'), { className: 'dot ' + (n.Healthy ? 'dot-success' : 'dot-warning') }),
+        Object.assign(document.createElement('span'), { className: 'scope-node', textContent: n.Node, translate: false }),
+        Object.assign(document.createElement('span'), { className: 'subtle', textContent: '· ' + n.Role + (n.Healthy ? '' : ' · degraded') }));
+      scope.title = `${n.Node}: ${n.Role}, ${n.Healthy ? 'healthy' : 'degraded'}, Testudo ${n.Version}`;
+      scope.hidden = false;
     }
     const sum = document.getElementById('me-summary');
     if (sum && me) sum.textContent = me.user + ' (' + me.role + ')' + (me.mfa_enrolled ? ', MFA enrolled' : ', no MFA');
@@ -1809,13 +1393,13 @@
       mode.textContent = 'no firewall policy in the model: nothing is filtered';
       mode.className = '';
     } else {
-      mode.textContent = p.enforce ? 'DEFAULT-DENY (enforcing)' : 'default-accept (permissive)';
-      mode.className = p.enforce ? 'status-pill on' : '';
+      mode.textContent = p.enforce ? 'Default deny: only what the rules allow passes' : 'Default allow: what no rule blocks passes';
+      mode.className = p.enforce ? statusClass('on') : statusClass('warn');
     }
     const bits = [];
     bits.push(p.rule_count + ' rule' + (p.rule_count === 1 ? '' : 's'));
-    bits.push(p.in_sync ? "the kernel holds the model's rules" : 'the kernel differs from the model (loaded again by itself)');
-    if (!p.writes_allowed) bits.push('kernel writes are off on this node (read-only)');
+    bits.push(p.in_sync ? 'Applied' : 'Not applied: the firewall differs from the configuration and is being applied again');
+    if (!p.writes_allowed) bits.push('Changes are off on this node (read-only)');
     if (p.policy) bits.push('policy ' + p.policy);
     if (p.error) bits.push('error: ' + p.error);
     summary.textContent = bits.join(' · ');
@@ -1833,6 +1417,7 @@
   // kernel's tables and chains, every kernel rule with its counter.
   function renderFirewall(rules, system, ruleCounters) {
     liveTable('fw-rules-body', {
+      url: '#/live/diagnostics',
       id: 'fw-running-rules', rowKey: r => r.id, sort: [{ id: 'packets', desc: true }], facets: ['action', 'direction', 'owner'],
       href: r => '#/filter-rules/' + encodeURIComponent(r.id),
       rowClass: r => r.enabled ? '' : 'dim',
@@ -1851,6 +1436,7 @@
     const chains = [];
     (system || []).forEach(t => (t.chains || []).forEach(c => chains.push({ family: t.family, table: t.name, ...c })));
     liveTable('fw-system-body', {
+      url: '#/live/diagnostics', urlKey: 'system',
       id: 'fw-chains', rowKey: c => [c.family, c.table, c.name].join(' '), sort: [{ id: 'table', desc: false }, { id: 'name', desc: false }],
       facets: ['family', 'table'], empty: { key: 'firewall.tables' },
       columns: [
@@ -1873,12 +1459,13 @@
         return s;
       }
       const b = document.createElement('button');
-      b.className = 'btn btn-small';
+      b.className = 'btn btn-sm';
       b.textContent = 'Reset';
       Object.assign(b.dataset, { action: 'fw-reset', family: r.family, table: r.table, chain: r.chain, handle: String(r.handle) });
       return b;
     };
     liveTable('fw-rules-counter-body', {
+      url: '#/live/diagnostics', urlKey: 'counters',
       id: 'fw-kernel-rules', rowKey: r => [r.family, r.table, r.chain, r.handle].join(' '),
       sort: [{ id: 'blocking', desc: true }, { id: 'packets', desc: true }], facets: ['chain', 'verdict'],
       empty: { key: 'firewall.kernel' },
@@ -1897,6 +1484,7 @@
 
   function renderNAT(rows) {
     liveTable('nat-body', {
+      url: '#/live/diagnostics', urlKey: 'nat',
       id: 'nat-running', rowKey: n => n.id, sort: [{ id: 'packets', desc: true }], facets: ['direction'],
       href: n => '#/nat-rules/' + encodeURIComponent(n.id), rowClass: n => n.enabled ? '' : 'dim',
       empty: { key: 'firewall.nat' },
@@ -1910,57 +1498,6 @@
     })?.set(rows || []);
   }
 
-
-
-
-
-  // renderWGDashboard fills the dashboard's WireGuard section: an overall
-  // "healthy/degraded" line + KPI tiles (D2) and a per-interface summary (D1).
-  function renderWGDashboard(devices) {
-    const card = document.getElementById('wg-dash-card');
-    if (!card) return;
-    const devs = devices || [];
-    if (!devs.length) { card.hidden = true; return; }
-    card.hidden = false;
-
-    let ifaces = devs.length, peers = 0, active = 0, stale = 0, drift = 0, rx = 0, tx = 0, down = 0;
-    for (const d of devs) {
-      if (!d.up) down++;
-      drift += (d.drift_count || 0);
-      rx += (d.rx_bytes || 0); tx += (d.tx_bytes || 0);
-      for (const p of (d.peers || [])) {
-        peers++;
-        if (p.severity === 'OK') active++;
-        else if (p.severity === 'WARN' || p.severity === 'ERROR') stale++;
-      }
-    }
-    const bad = down > 0 || stale > 0 || drift > 0;
-    const overall = document.getElementById('wg-dash-overall');
-    if (overall) {
-      overall.innerHTML = bad
-        ? '<span class="severity severity-WARN">degraded</span>'
-        : '<span class="severity severity-INFO">healthy</span>';
-    }
-    document.getElementById('wg-dash-kpis').innerHTML = ''
-      + kpiTile('Tunnels', String(ifaces), { state: down ? 'err' : 'ok', sub: down + ' down' })
-      + kpiTile('Peers', active + '/' + peers, { state: stale ? 'warn' : 'ok', sub: 'active / total' })
-      + kpiTile('Stale', String(stale), { state: stale ? 'warn' : '', sub: 'handshake stale/down' })
-      + kpiTile('Drift', String(drift), { state: drift ? 'warn' : '', sub: 'live ≠ netplan' })
-      + kpiTile('RX', fmtBytes(rx), { arrow: 'down', sub: 'total' })
-      + kpiTile('TX', fmtBytes(tx), { arrow: 'up', sub: 'total' });
-
-    document.getElementById('wg-dash-ifaces').innerHTML = devs.map(d => {
-      const a = (d.peers || []).filter(p => p.severity === 'OK').length;
-      const link = d.up ? '<span class="status-pill on">up</span>' : '<span class="status-pill off">down</span>';
-      const dr = d.drift_count > 0 ? ' <span class="status-pill warn">drift ' + d.drift_count + '</span>' : '';
-      const nm = d.label ? escape(d.label) + ' (' + escape(d.name) + ')' : escape(d.name);
-      return '<div class="wg-dash-row"><b>' + nm + '</b> ' + link + dr
-        + ' <span class="muted">:' + d.listen_port + ' · ' + a + '/' + (d.peers || []).length + ' peers · '
-        + fmtBytes(d.rx_bytes) + '↓ ' + fmtBytes(d.tx_bytes) + '↑</span></div>';
-    }).join('');
-  }
-
-
   function renderConntrack(ct, allowWrite) {
     ct = ct || {};
     // Utilisation gauge: live entries / nf_conntrack_max.
@@ -1969,16 +1506,16 @@
       if (ct.max > 0) {
         const pct = Math.min(100, Math.round((ct.count / ct.max) * 100));
         const cls = pct >= 95 ? 'off' : pct >= 80 ? 'warn' : 'on';
-        gauge.innerHTML = '<span class="status-pill ' + cls + '">' + pct + '% full</span> '
+        gauge.innerHTML = statusHTML(cls, pct + ' % full') + ' '
           + '<span class="muted">' + ct.count + ' / ' + ct.max + ' entries</span>';
       } else {
-        gauge.innerHTML = '<span class="muted">conntrack not loaded</span>';
+        gauge.innerHTML = '<span class="muted">The session table is not available on this node</span>';
       }
     }
     // actButton is a button the page's click handler acts on (data-action).
     const actButton = (label, data, opts) => {
       const b = document.createElement('button');
-      b.className = 'btn btn-small' + (opts && opts.danger ? ' btn-danger' : '');
+      b.className = 'btn btn-sm' + (opts && opts.danger ? ' btn-danger-outline' : '');
       b.textContent = label;
       if (opts && opts.disabled) { b.disabled = true; b.title = opts.disabled; }
       Object.assign(b.dataset, data);
@@ -1998,9 +1535,9 @@
         { key: 'state', label: 'State', type: 'exact' },
         { key: 'bytes', label: 'Bytes', type: 'bytes' },
         { key: 'timeout_sec', label: 'Expires in', type: 'duration', text: f => f.timeout_sec + ' s' },
-        { key: 'flush', label: 'Connection', value: () => '', filter: false,
-          cell: f => actButton('End', { action: 'ct-flush', flow: JSON.stringify(f) },
-            allowWrite ? { danger: true } : { disabled: 'Allow kernel writes under Settings, This node, to end connections' }) },
+        { key: 'flush', label: 'Session', value: () => '', filter: false,
+          cell: f => actButton('Kill session', { action: 'ct-flush', flow: JSON.stringify(f) },
+            allowWrite ? { danger: true } : { disabled: 'Allow changes on this node (Settings, This node) to end sessions' }) },
       ],
     })?.set(ct.flows || []);
   }
@@ -2008,12 +1545,13 @@
   function renderTCPDump(rows) {
     const b = (label, action, id, danger) => {
       const x = document.createElement('button');
-      x.className = 'btn btn-small' + (danger ? ' btn-danger' : '');
+      x.className = 'btn btn-sm' + (danger ? ' btn-danger-outline' : '');
       x.textContent = label;
       Object.assign(x.dataset, { action, id });
       return x;
     };
     liveTable('td-body', {
+      url: '#/live/tcpdump',
       id: 'captures', rowKey: j => j.id, sort: [{ id: 'state', desc: false }, { id: 'id', desc: true }], facets: ['state', 'iface'],
       empty: { key: 'traffic.captures' },
       columns: [
@@ -2038,7 +1576,7 @@
       empty: { key: 'status.alerts' },
       columns: [
         { key: 'severity', label: 'Severity', type: 'exact', aliases: ['sev'], sortValue: a => SEV_RANK[a.severity] || 0,
-          cell: a => { const s = document.createElement('span'); s.className = 'severity severity-' + a.severity; s.textContent = a.severity; return s; } },
+          cell: a => severityBadge(a.severity) },
         { key: 'ts', label: 'When', type: 'time', aliases: ['time', 'since'] },
         { key: 'message', label: 'What', truncate: 160 },
       ],
@@ -2047,21 +1585,20 @@
 
   function renderCapture(c) {
     const pill = document.getElementById('capture-pill');
-    pill.textContent = c.running ? 'capture ON' : 'capture OFF';
-    pill.classList.toggle('on', c.running);
-    pill.classList.toggle('off', !c.running);
+    pill.textContent = c.running ? 'Capture on' : 'Capture off';
+    pill.className = statusClass(c.running ? 'on' : '');
     document.getElementById('capture-ifaces').textContent =
       c.running ? (c.ifaces && c.ifaces.length ? c.ifaces.join(', ') : 'auto-discover') : '';
   }
 
   function renderIPFIX(view) {
     const el = document.getElementById('ipfix-status');
-    if (!view) { el.textContent = 'status: -'; return; }
-    let line = view.enabled ? 'enabled' : 'disabled';
+    if (!view) { el.textContent = 'IPFIX export: –'; return; }
+    let line = view.enabled ? 'on' : 'off';
     if (view.dialed) line += ' · dialed ' + view.endpoint;
     if (view.last_send) line += ' · last send ' + view.last_send;
-    if (view.last_err) line += ' · ERROR: ' + view.last_err;
-    el.textContent = 'status: ' + line;
+    if (view.last_err) line += ' · failed: ' + view.last_err;
+    el.textContent = 'IPFIX export: ' + line;
   }
 
   let settingsLoaded = false;
@@ -2089,6 +1626,7 @@
   // Past sessions: a row opens the session's timeline below.
   async function loadHistory() {
     const t = liveTable('history-body', {
+      url: '#/live/history',
       id: 'sessions', live: false, rowKey: x => x.id, sort: [{ id: 'started_at', desc: true }],
       href: x => '#/live/history?open=' + encodeURIComponent(x.id), onOpen: x => openHistorySession(x.id),
       empty: { key: 'replay.sessions' },
@@ -2122,17 +1660,19 @@
     title.textContent = 'Session ' + id;
     meta.textContent = '';
     const anomalies = liveTable('history-anomalies-body', {
+      url: '#/live/history', urlKey: 'anomalies',
       id: 'session-anomalies', live: false, rowKey: a => [a.ts, a.severity, a.message].join(' '),
       sort: [{ id: 'ts', desc: false }], facets: ['severity'],
       empty: { key: 'replay.anomalies' },
       columns: [
         { key: 'ts', label: 'When', type: 'time' },
         { key: 'severity', label: 'Severity', type: 'exact', sortValue: a => SEV_RANK[a.severity] || 0,
-          cell: a => { const x = document.createElement('span'); x.className = 'severity severity-' + (a.severity || ''); x.textContent = a.severity || ''; return x; } },
+          cell: a => severityBadge(a.severity) },
         { key: 'message', label: 'What', truncate: 160 },
       ],
     });
     const snapshots = liveTable('history-snapshots-body', {
+      url: '#/live/history', urlKey: 'snapshots',
       id: 'session-snapshots', live: false, rowKey: e => String(e.id), sort: [{ id: 'ts', desc: false }], facets: ['kind'],
       empty: { key: 'replay.snapshots' },
       columns: [
@@ -2141,7 +1681,7 @@
         { key: 'ts', label: 'When', type: 'time' },
         { key: 'inspect', label: '', value: () => '', filter: false, cell: e => {
           const b = document.createElement('button');
-          b.className = 'btn btn-small';
+          b.className = 'btn btn-sm';
           b.textContent = 'Inspect';
           Object.assign(b.dataset, { action: 'history-snapshot', id: String(e.id) });
           return b;
@@ -2194,15 +1734,6 @@
   let lastThresholds = {};
   let lastSnap = null;
   const PANE_RENDERERS = {
-    dashboard: s => {
-      renderGrade(s.grade || {});
-      renderKpis(s);
-      renderWGDashboard(s.wireguard);
-      renderBandwidth(s.bandwidth || []);
-      renderWiFi(s.wifi);
-      renderTargets(s.targets, s.latency_series);
-      renderDNS(s.dns, s.dns_series);
-    },
     flows: s => {
       renderCapture(s.capture || { running: false, ifaces: [] });
       renderFlows(s.flows);
@@ -2257,11 +1788,9 @@
     renderFirewallPolicy(snap.firewall_policy);
     renderSettings(snap.thresholds);
     lastWG = snap.wireguard || [];
-    // The object pages read the newest snapshot for their live columns.
-    window.liveSnap = snap;
     renderActive();
-    // The dashboard's attention strip and charts read every push.
-    document.dispatchEvent(new CustomEvent('testudo:snapshot', { detail: snap }));
+    // Every other live view reads it from the live store (D4).
+    window.Testudo.storesReady.then(st => st.live.set(snap));
   }
   function markStale() {
     // Say so instead of silently showing the last snapshot as if live.
@@ -2305,7 +1834,7 @@
       showSnap();
       if ('access_rev' in p && isPaneActive('access')) loadAccess();
     });
-    es.addEventListener('end', () => { disconnectLive(); window.location.href = '/login'; });
+    es.addEventListener('end', () => { disconnectLive(); window.toLogin(); });
     es.onerror = () => {
       markStale();
       // The browser retries a dropped connection by itself; a refused one
@@ -2315,7 +1844,7 @@
       clearTimeout(liveRetry);
       liveRetry = setTimeout(async () => {
         const res = await fetch('/api/me').catch(() => null);
-        if (res && res.status === 401) { window.location.href = '/login'; return; }
+        if (res && res.status === 401) { window.toLogin(); return; }
         connectLive();
       }, 3000);
     };

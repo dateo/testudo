@@ -1,0 +1,62 @@
+{
+  "area": "lists",
+  "title": "Dynamic lists",
+  "group": "Objects",
+  "question": "Are my threat, geo and cloud lists healthy?",
+  "href": "#/intel-sources",
+  "attention": [
+    "threat.feeds_stale"
+  ],
+  "normal": "Every list updates",
+  "kpis": [
+    {
+      "id": "sources",
+      "label": "Sources",
+      "icon": "list-filter",
+      "source": "count:intel_source:enabled",
+      "href": "#/intel-sources"
+    },
+    {
+      "id": "healthy",
+      "label": "Healthy",
+      "icon": "circle-check",
+      "source": "lists.healthy",
+      "href": "#/intel-sources"
+    },
+    {
+      "id": "records",
+      "label": "Records",
+      "icon": "database",
+      "source": "lists.records",
+      "href": "#/intel-sources"
+    },
+    {
+      "id": "matches",
+      "label": "Matches",
+      "icon": "activity",
+      "source": "notyet:intel_matches",
+      "href": "#/live/logs"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-health",
+        "kind": "table",
+        "title": "Source health",
+        "source": "lists.health_table",
+        "span": 8,
+        "href": "#/intel-sources"
+      },
+      {
+        "id": "p-matches",
+        "kind": "bars",
+        "title": "Matches by list",
+        "source": "notyet:intel_matches",
+        "span": 4,
+        "href": "#/live/logs"
+      }
+    ]
+  ],
+  "order": 140
+}

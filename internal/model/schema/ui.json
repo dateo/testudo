@@ -487,6 +487,7 @@
           "label": "Device",
           "type": "string",
           "order": 10,
+          "fact": 1,
           "help": "Kernel device name such as eth0",
           "required": true,
           "rules": [
@@ -500,7 +501,8 @@
           "widget": "ref-picker",
           "ref": "zone",
           "role": "in_zone",
-          "order": 20
+          "order": 20,
+          "fact": 2
         },
         {
           "name": "addresses",
@@ -508,6 +510,7 @@
           "type": "string",
           "widget": "list",
           "order": 30,
+          "fact": 3,
           "help": "IPv4 or IPv6 in CIDR form",
           "list": true
         },
@@ -663,6 +666,14 @@
               "required": true
             }
           ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "show-logs",
+          "label": "Show logs",
+          "icon": "scroll-text",
+          "href": "#/live/logs?q=iface:{name}"
         }
       ]
     },
@@ -2064,6 +2075,7 @@
           "type": "string",
           "widget": "select",
           "order": 10,
+          "fact": 1,
           "help": "Applied to traffic entering from this zone that no rule matches",
           "required": true,
           "enum": [
@@ -2207,6 +2219,14 @@
               "required": true
             }
           ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "show-rules",
+          "label": "Show rules",
+          "icon": "shield",
+          "href": "#/filter-rules?q=zone:{name}"
         }
       ]
     },
@@ -2485,6 +2505,7 @@
           "type": "string",
           "widget": "select",
           "order": 20,
+          "fact": 1,
           "required": true,
           "enum": [
             "accept",
@@ -2513,7 +2534,8 @@
           "ref": "zone",
           "role": "matches_from",
           "group": "Match",
-          "order": 40
+          "order": 40,
+          "fact": 2
         },
         {
           "name": "destination_zone",
@@ -2523,7 +2545,8 @@
           "ref": "zone",
           "role": "matches_to",
           "group": "Match",
-          "order": 50
+          "order": 50,
+          "fact": 3
         },
         {
           "name": "protocol",
@@ -2545,69 +2568,40 @@
           "name": "source",
           "label": "Source",
           "type": "ref",
-          "widget": "ref-picker",
+          "widget": "match-picker",
           "ref": "alias|host|host_group",
           "role": "matches_from",
           "group": "Match",
           "order": 70,
+          "literals": "address",
+          "help": "Hosts and groups and lists or typed addresses and networks; empty is any",
           "list": true
-        },
-        {
-          "name": "source_nets",
-          "label": "Source networks",
-          "type": "string",
-          "widget": "list",
-          "group": "Match",
-          "order": 71,
-          "list": true,
-          "rules": [
-            "cidr_or_ip"
-          ]
         },
         {
           "name": "destination",
           "label": "Destination",
           "type": "ref",
-          "widget": "ref-picker",
+          "widget": "match-picker",
           "ref": "alias|host|host_group",
           "role": "matches_to",
           "group": "Match",
           "order": 80,
+          "literals": "address",
+          "help": "Hosts and groups and lists or typed addresses and networks; empty is any",
           "list": true
         },
         {
-          "name": "destination_nets",
-          "label": "Destination networks",
-          "type": "string",
-          "widget": "list",
-          "group": "Match",
-          "order": 81,
-          "list": true,
-          "rules": [
-            "cidr_or_ip"
-          ]
-        },
-        {
-          "name": "ports",
-          "label": "Destination ports",
-          "type": "string",
-          "widget": "list",
-          "group": "Match",
-          "order": 90,
-          "list": true,
-          "rules": [
-            "portrange"
-          ]
-        },
-        {
-          "name": "port_aliases",
+          "name": "services",
           "label": "Services",
           "type": "ref",
-          "widget": "ref-picker",
+          "widget": "match-picker",
           "ref": "service|service_group|alias",
           "role": "matches_ports",
           "group": "Match",
-          "order": 91,
+          "order": 90,
+          "fact": 4,
+          "literals": "port",
+          "help": "Services and service groups or typed ports and ranges such as 8000-8100 with the rule's protocol",
           "list": true
         },
         {
@@ -2668,6 +2662,15 @@
           "group": "Options",
           "order": 145,
           "help": "The firewall completes the TCP handshake itself and connects to the server only for clients that complete it: against floods from spoofed addresses; for accept rules over tcp with destination addresses and ports; while a rule uses it the kernel no longer picks up TCP connections it did not see begin"
+        },
+        {
+          "name": "ends_at",
+          "label": "Ends",
+          "type": "datetime",
+          "widget": "datetime",
+          "group": "Options",
+          "order": 150,
+          "help": "A temporary rule stops matching at this time and stays here marked Ended"
         },
         {
           "name": "owner",
@@ -2801,6 +2804,20 @@
             }
           ]
         }
+      ],
+      "actions": [
+        {
+          "id": "show-logs",
+          "label": "Show logs",
+          "icon": "scroll-text",
+          "href": "#/live/logs?q=rule:{name}"
+        },
+        {
+          "id": "diagnose",
+          "label": "Diagnose",
+          "icon": "stethoscope",
+          "href": "#/live/diagnose"
+        }
       ]
     },
     {
@@ -2850,6 +2867,7 @@
           "type": "string",
           "widget": "select",
           "order": 20,
+          "fact": 1,
           "required": true,
           "enum": [
             "dnat",
@@ -2865,7 +2883,8 @@
           "widget": "ref-picker",
           "ref": "interface",
           "role": "translates_on",
-          "order": 30
+          "order": 30,
+          "fact": 2
         },
         {
           "name": "zone",
@@ -2905,6 +2924,7 @@
           "label": "Original destination",
           "type": "string",
           "order": 60,
+          "fact": 3,
           "rules": [
             "cidr_or_ip"
           ]
@@ -2923,6 +2943,7 @@
           "label": "Translate to",
           "type": "string",
           "order": 80,
+          "fact": 4,
           "rules": [
             "cidr_or_ip"
           ]
@@ -3067,6 +3088,14 @@
             }
           ]
         }
+      ],
+      "actions": [
+        {
+          "id": "diagnose",
+          "label": "Diagnose",
+          "icon": "stethoscope",
+          "href": "#/live/diagnose"
+        }
       ]
     },
     {
@@ -3111,6 +3140,7 @@
           "ref": "interface",
           "role": "reached_on",
           "order": 10,
+          "fact": 2,
           "required": true
         },
         {
@@ -3118,6 +3148,7 @@
           "label": "Address",
           "type": "string",
           "order": 20,
+          "fact": 1,
           "required": true
         },
         {
@@ -3324,6 +3355,7 @@
           "label": "Destination",
           "type": "string",
           "order": 10,
+          "fact": 1,
           "required": true
         },
         {
@@ -3333,7 +3365,8 @@
           "widget": "ref-picker",
           "ref": "gateway",
           "role": "routes_via",
-          "order": 20
+          "order": 20,
+          "fact": 2
         },
         {
           "name": "gateway_group",
@@ -4177,6 +4210,7 @@
           "label": "Device",
           "type": "string",
           "order": 10,
+          "fact": 1,
           "required": true,
           "rules": [
             "ifname"
@@ -4199,6 +4233,7 @@
           "label": "Listen port",
           "type": "integer",
           "order": 30,
+          "fact": 2,
           "required": true
         },
         {
@@ -4207,6 +4242,7 @@
           "type": "string",
           "widget": "list",
           "order": 40,
+          "fact": 3,
           "required": true,
           "list": true
         },
@@ -4443,6 +4479,7 @@
           "ref": "wg_tunnel",
           "role": "belongs_to",
           "order": 10,
+          "fact": 1,
           "required": true
         },
         {
@@ -4472,6 +4509,7 @@
           "type": "string",
           "widget": "list",
           "order": 40,
+          "fact": 2,
           "required": true,
           "list": true
         },
@@ -4480,6 +4518,7 @@
           "label": "Endpoint",
           "type": "string",
           "order": 50,
+          "fact": 3,
           "rules": [
             "hostport"
           ]
@@ -4504,7 +4543,8 @@
           "ref": "user",
           "role": "belongs_to",
           "group": "Identity",
-          "order": 80
+          "order": 80,
+          "fact": 4
         },
         {
           "name": "groups",
@@ -4647,6 +4687,14 @@
               "required": true
             }
           ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "show-tunnel",
+          "label": "Show the tunnel",
+          "icon": "lock-keyhole",
+          "href": "#/live/vpn-overview"
         }
       ]
     },
@@ -10863,6 +10911,235 @@
       ]
     },
     {
+      "kind": "wall_display",
+      "plural": "wall-displays",
+      "title": "Wall display",
+      "menu": "system/walls",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2
+        },
+        {
+          "name": "site",
+          "label": "Site",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "site",
+          "role": "shows",
+          "order": 10,
+          "help": "Empty shows every site"
+        },
+        {
+          "name": "overviews",
+          "label": "Overviews",
+          "type": "string",
+          "widget": "multi-select",
+          "order": 20,
+          "help": "Shown in this order; one stays without rotating",
+          "required": true,
+          "list": true,
+          "enum": [
+            "home",
+            "sites",
+            "firewall",
+            "traffic",
+            "threat",
+            "interfaces",
+            "vpn",
+            "devices",
+            "logs",
+            "routing",
+            "dhcp",
+            "dns",
+            "nat",
+            "hosts",
+            "services",
+            "lists",
+            "sessions",
+            "lb",
+            "users",
+            "health",
+            "certs",
+            "integrations",
+            "access",
+            "guest"
+          ]
+        },
+        {
+          "name": "rotate_seconds",
+          "label": "Seconds per overview",
+          "type": "integer",
+          "order": 30,
+          "help": "Default 60"
+        },
+        {
+          "name": "hash",
+          "label": "Secret hash",
+          "type": "string",
+          "widget": "readonly",
+          "order": 40,
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "paired_by",
+          "label": "Paired by",
+          "type": "string",
+          "widget": "readonly",
+          "order": 50
+        },
+        {
+          "name": "disabled",
+          "label": "Disabled",
+          "type": "boolean",
+          "order": 60,
+          "help": "Signs the screen out until enabled again"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "fabric",
       "plural": "fabrics",
       "title": "Fabric",
@@ -14724,6 +15001,92 @@
           ]
         },
         {
+          "name": "login_notice",
+          "label": "Sign-in notice",
+          "type": "string",
+          "widget": "textarea",
+          "group": "Sign-in page",
+          "order": 500,
+          "help": "Shown beside the sign-in form; the first line is bold; at most four lines"
+        },
+        {
+          "name": "login_hide_identity",
+          "label": "Hide this node's name and version before sign-in",
+          "type": "boolean",
+          "group": "Sign-in page",
+          "order": 510
+        },
+        {
+          "name": "summary_at",
+          "label": "Send at",
+          "type": "string",
+          "group": "Morning summary",
+          "order": 600,
+          "help": "Local time such as 07:30; empty sends none"
+        },
+        {
+          "name": "summary_mail_to",
+          "label": "Mail to",
+          "type": "string",
+          "widget": "list",
+          "group": "Morning summary",
+          "order": 610,
+          "list": true
+        },
+        {
+          "name": "summary_mail_server",
+          "label": "Mail server",
+          "type": "string",
+          "group": "Morning summary",
+          "order": 620,
+          "help": "host:port (STARTTLS when offered)",
+          "rules": [
+            "hostport"
+          ]
+        },
+        {
+          "name": "summary_mail_user",
+          "label": "Mail user",
+          "type": "string",
+          "group": "Morning summary",
+          "order": 630
+        },
+        {
+          "name": "summary_mail_credential",
+          "label": "Mail password",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "group": "Morning summary",
+          "order": 640
+        },
+        {
+          "name": "summary_mail_from",
+          "label": "Sender",
+          "type": "string",
+          "group": "Morning summary",
+          "order": 650
+        },
+        {
+          "name": "summary_webhook",
+          "label": "Webhook",
+          "type": "string",
+          "group": "Morning summary",
+          "order": 660,
+          "help": "Receives a JSON POST whose text field Slack and Mattermost show; a secret in the address belongs in a credential of type query"
+        },
+        {
+          "name": "summary_webhook_credential",
+          "label": "Webhook credential",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "group": "Morning summary",
+          "order": 670
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
@@ -15846,6 +16209,7 @@
           "type": "string",
           "widget": "list",
           "order": 10,
+          "fact": 1,
           "help": "Addresses or networks or ranges such as 10.0.0.10-10.0.0.20; IPv4 and IPv6",
           "list": true,
           "rules": [
@@ -15858,6 +16222,7 @@
           "type": "string",
           "widget": "list",
           "order": 20,
+          "fact": 2,
           "help": "Resolved through the node's resolver and followed as the answers change; a name with a wildcard is not supported",
           "list": true
         },
@@ -15866,6 +16231,7 @@
           "label": "Hardware address",
           "type": "string",
           "order": 30,
+          "fact": 3,
           "rules": [
             "mac"
           ]
@@ -16005,6 +16371,20 @@
             }
           ]
         }
+      ],
+      "actions": [
+        {
+          "id": "create-rule",
+          "label": "Create rule",
+          "icon": "shield",
+          "href": "#/filter-rules/new?destination={id}"
+        },
+        {
+          "id": "show-logs",
+          "label": "Show logs",
+          "icon": "scroll-text",
+          "href": "#/live/logs?q={address}"
+        }
       ]
     },
     {
@@ -16044,6 +16424,7 @@
           "ref": "host|host_group",
           "role": "includes",
           "order": 10,
+          "fact": 1,
           "list": true
         },
         {
@@ -16181,6 +16562,14 @@
             }
           ]
         }
+      ],
+      "actions": [
+        {
+          "id": "create-rule",
+          "label": "Create rule",
+          "icon": "shield",
+          "href": "#/filter-rules/new?destination={id}"
+        }
       ]
     },
     {
@@ -16218,6 +16607,7 @@
           "type": "string",
           "widget": "select",
           "order": 10,
+          "fact": 1,
           "required": true,
           "enum": [
             "tcp",
@@ -16235,6 +16625,7 @@
           "type": "string",
           "widget": "list",
           "order": 20,
+          "fact": 2,
           "help": "Destination ports and ranges such as 8000-8100",
           "list": true,
           "rules": [
@@ -16404,6 +16795,14 @@
               "required": true
             }
           ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "create-rule",
+          "label": "Create rule",
+          "icon": "shield",
+          "href": "#/filter-rules/new?services={id}"
         }
       ]
     },

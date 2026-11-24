@@ -113,7 +113,7 @@ type Pending struct {
 // confirmation, whatever it renders (ADR 0017): who may sign in and what
 // they may do, the cluster, HA and the node settings.
 var AccessKinds = map[model.Kind]bool{
-	model.KindUser: true, model.KindGroup: true, model.KindRole: true, model.KindAPIToken: true,
+	model.KindUser: true, model.KindGroup: true, model.KindRole: true, model.KindAPIToken: true, model.KindWallDisplay: true,
 	model.KindOIDCProvider: true, model.KindSAMLProvider: true, model.KindLDAPDirectory: true,
 	model.KindRADIUSServer: true, model.KindTACACSServer: true,
 	model.KindSite: true, model.KindClusterNode: true, model.KindHAPair: true, model.KindNodeSettings: true,

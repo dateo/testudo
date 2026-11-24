@@ -1,0 +1,74 @@
+{
+  "area": "sessions",
+  "title": "Sessions",
+  "group": "Logs & monitoring",
+  "question": "Is the session table healthy?",
+  "href": "#/live/sessions-overview",
+  "attention": [
+    "anomalies:sessions"
+  ],
+  "normal": "The session table has room",
+  "kpis": [
+    {
+      "id": "sessions",
+      "label": "Sessions",
+      "icon": "arrow-up-down",
+      "source": "metric:conntrack:num",
+      "href": "#/live/sessions"
+    },
+    {
+      "id": "rate",
+      "label": "New per second",
+      "icon": "activity",
+      "source": "notyet:setup_rate",
+      "href": "#/live/sessions"
+    },
+    {
+      "id": "use",
+      "label": "Table use",
+      "icon": "gauge",
+      "source": "metric:conntrack_pct:pct",
+      "href": "#/live/sessions"
+    },
+    {
+      "id": "flows",
+      "label": "Flows",
+      "icon": "waves",
+      "source": "metric:flows_active:num",
+      "href": "#/live/flows"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-over-time",
+        "kind": "timeseries",
+        "title": "Sessions over time",
+        "source": "metric:conntrack:num:sum",
+        "span": 8,
+        "unit": "sessions",
+        "href": "#/live/sessions"
+      },
+      {
+        "id": "p-by-proto",
+        "kind": "bars",
+        "title": "By protocol",
+        "source": "sessions.by_proto",
+        "span": 4,
+        "unit": "flows now",
+        "href": "#/live/sessions"
+      }
+    ],
+    [
+      {
+        "id": "p-biggest",
+        "kind": "table",
+        "title": "Biggest sessions",
+        "source": "sessions.biggest",
+        "span": 12,
+        "href": "#/live/flows"
+      }
+    ]
+  ],
+  "order": 150
+}

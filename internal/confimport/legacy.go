@@ -266,8 +266,8 @@ func (b *builder) firewall(p *firewall.Policy) {
 			Meta:     model.Meta{Name: fmt.Sprintf("rule-%03d", i+1), Description: r.Comment},
 			Sequence: (i + 1) * 10, Enabled: true, Action: action, Direction: dir, Protocol: proto,
 			SourceZone: b.zone(r.InIface), DestinationZone: b.zone(r.OutIface),
-			SourceNets: nets(r.SrcCIDR), DestinationNets: nets(r.DstCIDR),
-			Ports: ports(r.Port, r.PortEnd), Log: r.Log, Owner: r.Owner,
+			Source: model.LiteralMatches(nets(r.SrcCIDR)...), Destination: model.LiteralMatches(nets(r.DstCIDR)...),
+			Services: model.LiteralMatches(ports(r.Port, r.PortEnd)...), Log: r.Log, Owner: r.Owner,
 		}
 		for _, st := range strings.Split(r.CtState, ",") {
 			if st = strings.TrimSpace(st); st != "" {

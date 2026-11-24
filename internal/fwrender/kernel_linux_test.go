@@ -43,6 +43,35 @@ func TestGoldenRulesetLoadsIntoAKernel(t *testing.T) {
 	}
 }
 
+// TestNegatedRulesLoadIntoAKernel: rules with "not" entries (conditions
+// with !=, lines pinned to their family) load, and the kernel keeps them.
+func TestNegatedRulesLoadIntoAKernel(t *testing.T) {
+	if testnet.Isolate(t) {
+		return
+	}
+	if _, err := exec.LookPath("nft"); err != nil {
+		t.Skip("nft is not installed")
+	}
+	path := filepath.Join(t.TempDir(), "negated.nft")
+	if err := os.WriteFile(path, []byte(negationFixture(t)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"-c", "-f", path}, {"-f", path}} {
+		if out, err := exec.Command("nft", args...).CombinedOutput(); err != nil {
+			t.Fatalf("nft %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+	}
+	out, _ := exec.Command("nft", "list", "table", "inet", "testudo").CombinedOutput()
+	for _, want := range []string{"ip saddr != 10.9.0.0/16", "meta nfproto ipv6", "ip daddr != 192.0.2.10"} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("the loaded table lacks %q", want)
+		}
+	}
+	if t.Failed() {
+		t.Logf("%s", out)
+	}
+}
+
 // TestObjectsLoadIntoAKernel: rules over hosts (ranges, a DNS-named host's
 // set), host groups and services load.
 func TestObjectsLoadIntoAKernel(t *testing.T) {

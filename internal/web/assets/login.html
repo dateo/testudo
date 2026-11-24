@@ -2,125 +2,90 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Testudo · sign in</title>
+  <title>Sign in · Testudo</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preload" href="/static/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/ibm-plex-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#121615" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f3f4f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d121c" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
-  <link rel="stylesheet" href="/static/app.css">
-  <style>
-    body {
-      display: grid;
-      place-items: center;
-      min-height: 100vh;
-      padding: var(--sp-4);
-      background: var(--bg);
-    }
-    /* The banner, then the form under a rule, the way the TUI starts. */
-    .login-card {
-      width: min(46rem, 100%);
-      padding: 0;
-    }
-    .login-card form { max-width: 22rem; margin: 0 auto; }
-    /* The CLI boot banner as a vector wordmark. Each line carries its exact
-       column count as textLength, so the 85-column ASCII grid stays aligned
-       in whatever mono font is available and scales crisply with the card -
-       no tiny <pre> type, no glow smear. */
-    .login-banner {
-      display: block;
-      width: 100%;
-      height: auto;
-      margin: 0 0 var(--sp-4);
-      color: var(--fg);
-    }
-    .login-banner text {
-      font: 600 20px var(--font-mono);
-      fill: currentColor;
-      white-space: pre;
-    }
-    /* Terminal boot: the six lines print top to bottom, then hold. */
-    .login-banner .l {
-      opacity: 0;
-      animation: boot 0.42s ease-out forwards;
-      animation-delay: calc(var(--i) * 70ms);
-    }
-    @keyframes boot {
-      from { opacity: 0; transform: translateX(-6px); }
-      to   { opacity: 1; transform: none; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .login-banner .l { animation: none; opacity: 1; }
-    }
-    .login-alt { margin: var(--sp-5) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--border); text-align: center; }
-    .login-sub {
-      margin: 0 0 var(--sp-6);
-      padding-bottom: var(--sp-4);
-      border-bottom: 1px solid var(--border);
-      text-align: center;
-      color: var(--fg-dim);
-      font: 500 15px var(--font-cond);
-    }
-    .login-sub .mono { color: var(--fg-faint); }
-    .login-card form { display: grid; gap: var(--sp-4); }
-    .login-card label {
-      display: grid;
-      gap: var(--sp-1);
-      font-size: var(--fs-xs);
-      font-weight: 500;
-      color: var(--fg-dim);
-    }
-    .login-card label .hint { color: var(--fg-faint); font-weight: 400; }
-    .login-card input { font-size: var(--fs-base); min-height: 38px; padding: 0 10px; }
-    .login-card input[name="code"] {
-      font-family: var(--font-mono);
-      letter-spacing: 0.18em;
-      max-width: 14ch;
-    }
-    .login-card button {
-      margin-top: var(--sp-1);
-      height: 40px;
-      font-size: var(--fs-base);
-    }
-    .err-line {
-      min-height: 1.4em;
-      text-align: center;
-      font-size: var(--fs-md);
-      color: var(--accent-red);
-    }
-    .err-line:empty { display: none; }
-    @media (max-width: 640px) {
-      .login-card { padding: var(--sp-6) var(--sp-5) var(--sp-5); }
-    }
-  </style>
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+  <link rel="stylesheet" href="/static/icons.css">
+  <link rel="stylesheet" href="/static/login.css">
+  <script src="/static/login.js" defer></script>
 </head>
-<body>
-  <main class="login-card">
-    <svg class="login-banner" viewBox="0 0 1020 144" role="img" aria-label="Testudo">
-      <text class="l" style="--i:0" x="0" y="18" textLength="984" lengthAdjust="spacing" xml:space="preserve">      ___    __________ ________   ______ __________  __   __   _______     ______</text>
-      <text class="l" style="--i:1" x="0" y="42" textLength="1008" lengthAdjust="spacing" xml:space="preserve"> ,,  // \\   \__    __/ |  ____/  /  ___/ \__    __/ |  | |  | |   ___  \  /  __   \</text>
-      <text class="l" style="--i:2" x="0" y="66" textLength="1020" lengthAdjust="spacing" xml:space="preserve">(_,\/ \_/ \     |  |    |  |___   \  \       |  |    |  | |  | |  |   \  \ |  |  |  |</text>
-      <text class="l" style="--i:3" x="0" y="90" textLength="1020" lengthAdjust="spacing" xml:space="preserve">  \ \_/_\_/&gt;    |  |    |   ___|   \  \      |  |    |  | |  | |  |   |  | |  |  |  |</text>
-      <text class="l" style="--i:4" x="0" y="114" textLength="1020" lengthAdjust="spacing" xml:space="preserve">  /_/  /_/      |  |    |  |_____  /  /      |  |    |  |_|  | |  |___/  / |  |__|  |</text>
-      <text class="l" style="--i:5" x="0" y="138" textLength="1008" lengthAdjust="spacing" xml:space="preserve">                |__|    |_______/ /__/       |__|     \_____/  |________/   \______/</text>
-    </svg>
-    <p class="login-sub">Network observability &amp; operations console</p>
-    <form method="post" action="/login">
-      <label>Username
-        <input name="username" autocomplete="username" spellcheck="false" value="{{.Username}}" {{if not .NeedCode}}autofocus{{end}}>
-      </label>
-      <label>Password
-        <input name="password" type="password" autocomplete="current-password">
-      </label>
-      <label><span>One-time code <span class="hint">(only with MFA)</span></span>
-        <input name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" placeholder="000 000" {{if .NeedCode}}autofocus{{end}}>
-      </label>
-      <button type="submit" class="btn btn-go">Sign in</button>
-      <div class="err-line" role="alert">{{.Error}}</div>
-    </form>
-    {{if .Provider}}<p class="login-alt"><a class="btn" href="/auth/oidc/login">Sign in with {{.Provider}}</a></p>{{end}}
-    {{if .SAML}}<p class="login-alt"><a class="btn" href="/auth/saml/login">Sign in with {{.SAML}}</a></p>{{end}}
+<body class="login">
+  <aside class="login-brand" aria-label="This node">
+    <img class="login-logo" src="/static/brand/testudo-horizontal-by-dateo-reversed.svg" alt="Testudo by dateo" width="300" height="64">
+    {{if not .Node.Hidden}}
+    <dl class="login-node">
+      <dt>Node</dt><dd translate="no">{{.Node.Node}}</dd>
+      <dt>Role</dt><dd><i class="dot {{if .Node.Healthy}}dot-success{{else}}dot-warning{{end}}" aria-hidden="true"></i>{{.Node.Role}}{{if not .Node.Healthy}} · degraded{{end}}</dd>
+      <dt>Version</dt><dd class="mono" translate="no">{{.Node.Version}}</dd>
+    </dl>
+    {{end}}
+    {{if .NoticeTitle}}
+    <div class="login-notice"><b>{{.NoticeTitle}}</b>{{range .NoticeText}}<span>{{.}}</span>{{end}}</div>
+    {{end}}
+  </aside>
+
+  <main class="login-form">
+    <div class="login-inner">
+      {{if eq .Step "code"}}
+      <span class="login-tag">Step 2 · two-factor</span>
+      <h1>Enter your code</h1>
+      <p class="login-sub">From your authenticator app for <span translate="no">{{.Username}}</span>.</p>
+      {{if .Error}}{{template "error" .Error}}{{end}}
+      <form method="post" action="/login" class="stack" id="code-form">
+        <input type="hidden" name="step" value="code">
+        <div class="field">
+          <label for="code">One-time code</label>
+          <input class="input login-code" id="code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
+            autocomplete="one-time-code" spellcheck="false" placeholder="123 456…" autofocus required>
+        </div>
+        <button type="submit" class="btn btn-primary login-go" data-busy="Verifying…">Verify</button>
+      </form>
+      <div class="row login-links"><a class="lnk-muted" href="/login">Back</a></div>
+      {{else}}
+      <h1>Sign in</h1>
+      {{if not .Node.Hidden}}<p class="login-sub">to <span translate="no">{{.Node.Node}}</span></p>{{end}}
+      {{if .Expired}}{{template "info" "Your session ended. Sign in again to continue; your unsaved changes are kept."}}{{end}}
+      {{if .Error}}{{template "error" .Error}}{{end}}
+      {{if or .Provider .SAML}}
+      <div class="login-sso">
+        {{if .Provider}}<a class="btn" href="/auth/oidc/login"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#key-round"/></svg>Continue with {{.Provider}}</a>{{end}}
+        {{if .SAML}}<a class="btn" href="/auth/saml/login"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#building-2"/></svg>Continue with {{.SAML}}</a>{{end}}
+      </div>
+      <div class="login-or">or with a local account</div>
+      {{end}}
+      <form method="post" action="/login" class="stack" id="pw-form">
+        <div class="field">
+          <label for="username">Username</label>
+          <input class="input" id="username" name="username" autocomplete="username" spellcheck="false" autocapitalize="none"
+            value="{{.Username}}" required {{if not .Username}}autofocus{{end}}>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="login-pw">
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password" required {{if .Username}}autofocus{{end}}>
+            <button type="button" class="btn btn-sm btn-ghost btn-icon" id="pw-toggle" aria-label="Show password" title="Show password" hidden><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#eye"/></svg></button>
+          </div>
+          <span class="login-caps" id="caps" hidden><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#triangle-alert"/></svg>Caps Lock is on</span>
+        </div>
+        {{if .NeedCode}}
+        <div class="field">
+          <label for="code">One-time code</label>
+          <input class="input login-code" id="code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" spellcheck="false" placeholder="123 456…" autofocus>
+        </div>
+        {{end}}
+        <button type="submit" class="btn btn-primary login-go" data-busy="Signing in…">Sign in</button>
+      </form>
+      {{end}}
+      <div class="login-foot"><span translate="no">{{if not .Node.Hidden}}Testudo {{.Node.Version}}{{else}}Testudo{{end}}</span></div>
+    </div>
   </main>
 </body>
 </html>
+{{define "error"}}<div class="banner banner-danger" role="alert"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#circle-x"/></svg><div>{{.}}</div></div>{{end}}
+{{define "info"}}<div class="banner banner-info" role="status"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#info"/></svg><div>{{.}}</div></div>{{end}}

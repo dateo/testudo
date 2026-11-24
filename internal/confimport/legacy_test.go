@@ -149,7 +149,7 @@ func TestTranslateIntoAModel(t *testing.T) {
 	wan := mk(&model.Zone{Meta: model.Meta{Name: "wan"}, DefaultAction: "drop"})
 	mk(&model.Interface{Meta: model.Meta{Name: "eth0", Scope: model.NodeScope(node)}, Device: "eth0", Zone: model.Ref[model.Zone]{ID: wan}, Enabled: true})
 	mk(&model.FirewallPolicy{Meta: model.Meta{Name: "default"}, DefaultDeny: true})
-	mk(&model.FilterRule{Meta: model.Meta{Name: "rule-001"}, Enabled: true, Action: "accept", Direction: "in", Protocol: "tcp", Ports: []string{"22"}})
+	mk(&model.FilterRule{Meta: model.Meta{Name: "rule-001"}, Enabled: true, Action: "accept", Direction: "in", Protocol: "tcp", Services: model.LiteralMatches("22")})
 
 	res := TranslateFirewall(Into{State: store.Current(), NodeID: node}, sample().Firewall, nil)
 	if _, err := store.Commit(ctx, "system", "import", res.Ops); err != nil {

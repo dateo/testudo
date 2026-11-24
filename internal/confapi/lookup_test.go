@@ -16,7 +16,7 @@ func TestReferencesLookupAndCatalog(t *testing.T) {
 	ctx := context.Background()
 	web := &model.Alias{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000001", Name: "web"}, Type: "host", Entries: []string{"10.0.0.10"}}
 	rule := &model.FilterRule{Meta: model.Meta{ID: "00000000-0000-4000-8000-000000000002", Name: "to-web"}, Enabled: true, Action: "accept",
-		Direction: "forward", Protocol: "tcp", Ports: []string{"443"}, Destination: []model.ObjRef{{ID: web.ID}}}
+		Direction: "forward", Protocol: "tcp", Services: model.LiteralMatches("443"), Destination: model.RefMatches(web.ID)}
 	for _, e := range []model.Entity{web, rule} {
 		if _, err := r.store.Create(ctx, "test", e); err != nil {
 			t.Fatal(err)

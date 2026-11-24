@@ -33,11 +33,15 @@
     'traffic.history': ['running', 'Nothing recorded in the last {range}', 'Lines appear as samples come in; pick a longer range to look further back.'],
     'objects.usedBy': ['running', 'Nothing uses this {kind}', 'Rules, groups and settings that refer to it are listed here.'],
     'objects.uses': ['running', 'This {kind} uses nothing else', 'Objects it refers to are listed here.'],
-    'traffic.unlisted': ['off', 'The sessions are counted, not listed', 'Listing the connection table needs CAP_NET_ADMIN; the count is read without it.'],
     'traffic.cluster': ['off', 'No connection seen at more than one member', 'Flow capture has to run on the members; start it under Flows on each.'],
+    // Cluster
+    'cluster.alone': ['off', 'This node runs alone', 'To make it part of a cluster, start it with --cluster-raft and --cluster-api, on addresses of the site mesh, never on a WAN interface.'],
+    // Anomalies
+    'anomalies.none': ['running', 'No open anomalies', 'Every watched figure is compared with its usual range for the weekday and hour; what leaves it for long enough shows here.'],
+    'anomalies.state': ['running', 'No {state} anomalies', 'Anomalies move here when someone marks them so.'],
+    // Changes
+    'changes.sets': ['first', 'No change sets', 'Name one above, then add changes to it from any form; they are applied together when you apply the set.'],
     // Quality
-    'quality.probes': ['running', 'Waiting for the first probe', 'Results come in every few seconds.'],
-    'quality.dns': ['running', 'Waiting for the first query', 'DNS timings come in every few seconds.'],
     // Inventory
     'inventory.devices': ['first', 'No devices yet', 'Scan a network with the form above to find the devices on it.'],
     'inventory.nmap': ['off', 'nmap is not installed on this node', 'Install it (apt install nmap), then scan; devices seen in traffic are listed without it.'],
@@ -52,14 +56,12 @@
     'logs.stored': ['running', 'No stored records in this range', 'Records are kept as they come: traffic from rules that log, alerts, system lines and changes.'],
     'firewall.log': ['off', 'Nothing logged yet', "Switch logging on for a rule, or for the policy's drops."],
     'firewall.rules': ['first', 'No rules on this node', 'Filter rules are made under Policy.', { label: 'Open filter rules', href: '#/filter-rules' }],
-    'firewall.tables': ['running', 'No nftables tables loaded', 'Tables appear once rules are loaded into the kernel.'],
-    'firewall.kernel': ['running', 'No kernel rules visible', 'The kernel shows no rules, or this process may not read them.'],
+    'firewall.tables': ['running', 'No engine rule set', 'The engine rule set appears once the firewall is applied.'],
+    'firewall.kernel': ['running', 'No engine rules visible', 'The engine shows no rules, or this process may not read them.'],
     'firewall.nat': ['first', 'No NAT rules on this node', 'Publish a server to the internet with a port forward.', { label: 'Open NAT rules', href: '#/nat-rules' }],
     'firewall.first': ['first', 'No rules yet', 'Create rule makes the first one; it lands at the top.'],
     'firewall.similar': ['running', 'No similar rule', 'No rule of this direction differs from it in only one part.'],
-    'firewall.dropped': ['running', 'Nothing dropped', 'Sources the policy drops are counted here once logging is on.'],
-    'firewall.hits': ['running', 'No rule has matched yet', 'Rules are counted as traffic passes them.'],
-    'firewall.routes': ['running', 'No routes in the kernel', 'Routes appear once an interface has an address.'],
+    'firewall.routes': ['running', 'No routes in the routing table', 'Routes appear once an interface has an address.'],
     // Access
     'access.grants': ['first', 'No grants yet', 'Request access above; an access policy says who may ask and who approves.'],
     'access.events': ['running', 'No access events yet', 'Requests, approvals and sessions are logged here.'],
@@ -72,18 +74,13 @@
     'services.dns': ['first', 'No DNS resolver yet', 'A resolver answers names for the clients of the interfaces it listens on, and can filter them.', { label: 'Create resolver' }],
     'services.ntp': ['first', 'No time service yet', 'A time service keeps this node\'s clock and can serve time on interfaces.', { label: 'Create time service' }],
     // Charts
-    'vpn.none': ['first', 'No WireGuard tunnel on this node', 'A tunnel lets remote users and sites in; the Remote access wizard makes one.'],
-    'vpn.unreadable': ['off', 'The tunnels are not readable here', 'Reading WireGuard needs CAP_NET_ADMIN; the traffic of the tunnels is counted without it.'],
-    'routing.nogateway': ['first', 'No gateway yet', 'A gateway is a next hop that routes point to; it can be watched so a route fails over.'],
-    'routing.nofrr': ['off', 'The routing daemon does not run here', 'BGP and OSPF run in FRR; it starts when a neighbour or an area is set up.'],
-    'routing.nobgp': ['first', 'No BGP session', 'A BGP neighbour exchanges routes with this node.'],
+    'topology.none': ['first', 'No interfaces yet', 'The map shows zones, interfaces and tunnels once an interface is set up.', { label: 'Add an interface', href: '#/interfaces/new' }],
     'infra.none': ['first', 'No infrastructure discovery yet', 'Name the switches and firewalls to ask, and an SNMP profile to ask them with: Devices, Infrastructure discovery.'],
     'infra.notyet': ['running', 'Not polled yet', 'The first poll runs within a minute of the discovery being enabled, or now with Poll now.'],
     'infra.devices': ['first', 'No devices yet', 'Devices appear here once a poll has found them.'],
     'infra.changes': ['running', 'Nothing changed', 'No port, VLAN, neighbour or MAC changed between polls in the last 7 days.'],
     'infra.ports': ['running', 'No ports reported', 'The device reported no interface table.'],
     'infra.unpolled': ['off', 'Not polled', 'Only its neighbours name this device: it is outside the networks a poll may go to, or it did not answer any profile.'],
-    'interfaces.clean': ['running', 'No errors or drops', 'No interface counted a receive or send error or a dropped packet since it came up.'],
     'charts.none': ['running', 'Nothing to show yet', 'Values appear as they are counted.'],
     // Activity
     'activity.none': ['running', 'Nothing running', 'Scans, imports and other long tasks show here while they run, and for a day after.'],
@@ -98,7 +95,7 @@
   // here say "Create the first one."
   const PURPOSE = {
     filter_rule: 'Filter rules say which traffic passes between zones.',
-    nat_rule: 'Publish a server to the internet with a port forward, or masquerade a network.',
+    nat_rule: 'Publish a server to the internet with a port forward, or give a network source NAT to the interface address.',
     host: 'A host names an address, so rules and logs show the name.',
     host_group: 'A group lets one rule cover several hosts.',
     service: 'A service names ports and protocols, such as HTTPS on 443/tcp.',
@@ -125,14 +122,8 @@
     scan_schedule: 'A schedule scans a network from one node at an interval, such as every night; each run is compared with the one before.',
   };
   const purpose = kind => PURPOSE[kind] || 'Create the first one.';
-  const ICON = {
-    first: 'M12 5v14M5 12h14',
-    running: 'M3 12h4l3-7 4 14 3-7h4',
-    off: 'M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0',
-    filtered: 'M3 5h18l-7 8v6l-4 2v-8z',
-    denied: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
-    error: 'M12 3 2 21h20zM12 10v5M12 18v.5',
-  };
+  // One Lucide icon per variant (docs/design/components/EmptyState).
+  const ICON = { first: 'plus', running: 'clock', off: 'circle-alert', filtered: 'list-filter', denied: 'lock-keyhole', error: 'circle-x' };
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (_, k) => vars?.[k] ?? '');
   const mk = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -143,28 +134,32 @@
   function icon(variant) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('class', 'fb-empty-icon');
-    const p = document.createElementNS(ns, 'path');
-    p.setAttribute('d', ICON[variant] || ICON.running);
-    svg.append(p);
-    return svg;
+    svg.setAttribute('class', 'i');
+    const u = document.createElementNS(ns, 'use');
+    u.setAttribute('href', '/static/vendor/lucide/sprite.svg#' + (ICON[variant] || ICON.running));
+    svg.append(u);
+    const box = mk('div', 'ico');
+    box.append(svg);
+    return box;
   }
   function build(variant, title, text, action, compact) {
-    const box = mk('div', `fb-empty fb-empty-${variant}${compact ? ' fb-empty-compact' : ''}`);
+    const box = mk('div', `empty fb-empty fb-empty-${variant}${compact ? ' fb-empty-compact' : ''}`);
     box.dataset.variant = variant;
     if (!compact) box.append(icon(variant));
     const words = mk('div', 'fb-empty-words');
-    words.append(mk('strong', 'fb-empty-title', title));
+    words.append(mk(compact ? 'strong' : 'h4', 'fb-empty-title', title));
     // A compact one is one line; the space is text, so it is read out too.
-    if (text) words.append(compact ? ' ' : '', mk('span', 'fb-empty-text', text));
+    if (text) words.append(compact ? ' ' : '', mk(compact ? 'span' : 'p', 'fb-empty-text', text));
     box.append(words);
     if (action?.label && (action.href || action.run)) {
-      const a = action.href ? mk('a', 'fb-empty-act', action.label) : mk('button', 'fb-empty-act', action.label);
+      const a = action.href ? mk('a', 'btn fb-empty-act', action.label) : mk('button', 'btn fb-empty-act', action.label);
       if (action.href) a.href = action.href;
       else { a.type = 'button'; a.onclick = action.run; }
-      box.append(a);
+      if (variant === 'first') a.classList.add('btn-primary');
+      const row = mk('div', 'row');
+      row.append(a);
+      box.append(row);
     }
     return box;
   }

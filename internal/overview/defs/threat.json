@@ -1,0 +1,85 @@
+{
+  "area": "threat",
+  "title": "Threat prevention",
+  "group": "Policy",
+  "question": "What attacks were stopped, and are signatures current?",
+  "href": "#/ips-policies",
+  "attention": [
+    "anomalies:threat",
+    "threat.feeds_stale"
+  ],
+  "normal": "No attack spike and every list is current",
+  "kpis": [
+    {
+      "id": "threats",
+      "label": "Threats blocked",
+      "icon": "shield-alert",
+      "source": "logcount:threat",
+      "href": "#/live/logs"
+    },
+    {
+      "id": "lists",
+      "label": "Lists in use",
+      "icon": "list-filter",
+      "source": "count:intel_source:enabled",
+      "href": "#/intel-sources"
+    },
+    {
+      "id": "sig-age",
+      "label": "Lists updated",
+      "icon": "clock",
+      "source": "threat.sig_age",
+      "href": "#/intel-sources"
+    },
+    {
+      "id": "ips",
+      "label": "IPS policies",
+      "icon": "shield",
+      "source": "count:ips_policy:enabled",
+      "href": "#/ips-policies"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-over-time",
+        "kind": "timeseries",
+        "title": "Threats over time",
+        "source": "loghist:threat:severity",
+        "span": 8,
+        "unit": "per second, by severity",
+        "href": "#/live/logs"
+      },
+      {
+        "id": "p-top-sigs",
+        "kind": "bars",
+        "title": "Top rules",
+        "source": "logtop:threat:rule",
+        "span": 4,
+        "unit": "alerts",
+        "href": "#/live/logs"
+      }
+    ],
+    [
+      {
+        "id": "p-attacked",
+        "kind": "bars",
+        "title": "Attacked hosts",
+        "source": "logtop:threat:dst",
+        "span": 6,
+        "unit": "alerts",
+        "href": "#/live/logs"
+      },
+      {
+        "id": "p-origins",
+        "kind": "bars",
+        "title": "Origins",
+        "source": "logtop:threat:src",
+        "span": 6,
+        "unit": "alerts",
+        "href": "#/live/logs"
+      }
+    ]
+  ],
+  "order": 30
+}

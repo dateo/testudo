@@ -1,0 +1,19 @@
+<!-- @dsCard group="Inputs" height=360 width=640 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Preview</title><style>html,body{margin:0;height:100%;} body{padding:16px;} </style></head>
+<body>
+
+<div class="stack" style="max-width:560px;gap:16px">
+ <div class="field"><label for="n">Name</label><input id="n" class="input" value="Windows clients to domain controllers"></div>
+ <div class="row" style="gap:12px;flex-wrap:nowrap">
+  <div class="field" style="flex:1"><span class="lbl">Verdict</span><div class="input select"><span class="verdict verdict-allow"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335" /> <path d="m9 11 3 3L22 4" /></svg>Allow</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></div></div>
+  <div class="field" style="flex:1"><span class="lbl">Logging</span><div class="input select"><span>Log new connections</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></div></div>
+ </div>
+ <div class="field"><label for="ip">Address</label><input id="ip" class="input invalid mono" value="10.20.0.300"><span class="err"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <line x1="12" x2="12" y1="8" y2="12" /> <line x1="12" x2="12.01" y1="16" y2="16" /></svg>10.20.0.300 is not an IPv4 address. The last part must be 0–255.</span></div>
+ <div class="field"><label for="d">Description <span class="subtle">(optional)</span></label><input id="d" class="input" placeholder="Why this rule exists, ticket number"><span class="help">Shown in the rule table and in logs.</span></div>
+ <button class="btn btn-ghost" style="align-self:flex-start;padding-left:0"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>Advanced: schedule, connection limits, TCP options</button>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!-- @dsCard group="Patterns" height=680 width=1300 -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Preview</title>
+<style>html,body{margin:0} body{padding:16px;background:var(--bg-page)} .lab{display:block;margin-bottom:8px;font:600 11px/16px var(--font-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--fg-subtle)} .g{display:grid;grid-template-columns:300px 1fr 1fr;gap:16px;align-items:start}
+.menu{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-md);padding:6px;margin-top:6px;width:280px}
+.mi{display:grid;grid-template-columns:18px 1fr;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);font-size:13px}
+.mi:hover,.mi.a{background:var(--bg-hover)} .mi .i{color:var(--fg-subtle);margin-top:2px} .mi b{font-weight:500;display:block} .mi span.d{color:var(--fg-subtle);font-size:12px}
+.sep{height:1px;background:var(--border);margin:6px 0}
+.sh{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;height:600px;overflow:hidden}
+.hd{padding:14px 18px 12px;border-bottom:1px solid var(--border)} .hd h2{margin:0 0 10px;font:600 18px/26px var(--font-sans)}
+.stp{display:flex;gap:0;align-items:center} .stp div{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-subtle);white-space:nowrap}
+.stp .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--border-strong);font-size:11px;font-weight:600}
+.stp .done{color:var(--fg-muted)} .stp .done .n{background:var(--success);border-color:var(--success);color:#fff}
+.stp .cur{color:var(--fg);font-weight:600} .stp .cur .n{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.stp .ln{flex:1;height:1px;background:var(--border);margin:0 8px;min-width:12px}
+.bd{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px;font-size:13px}
+.ft{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--border);background:var(--bg-subtle)}
+.obj{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border)} .obj:last-child{border-bottom:0}
+.obj .i{color:var(--fg-subtle);margin-top:2px} .obj b{font-weight:600} .obj .k{color:var(--fg-subtle);font-size:12px}
+.new{font:600 11px/16px var(--font-sans);color:var(--success);background:var(--success-soft);padding:1px 6px;border-radius:var(--radius-sm)}
+.reuse{font:600 11px/16px var(--font-sans);color:var(--fg-muted);background:var(--bg-subtle);padding:1px 6px;border-radius:var(--radius-sm)}
+.diff{font:12px/18px var(--font-mono);background:var(--bg-sunken);border-radius:var(--radius-md);padding:8px 10px;color:var(--fg-muted)} .diff .p{color:var(--success)}
+.ok{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:28px 12px}
+.ok .c{width:48px;height:48px;border-radius:50%;background:var(--success-soft);color:var(--success);display:grid;place-items:center}
+.ok h3{margin:0;font:600 16px/22px var(--font-sans)} .links{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:8px}
+.links a{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-md);color:var(--fg);text-decoration:none;font-size:13px} .links a .i{color:var(--fg-subtle)} .links a span{margin-left:auto;color:var(--fg-subtle)}</style></head><body>
+<div class="g">
+<div><span class="lab">1 · Starts where the task is</span>
+ <span class="btn-split"><button class="btn btn-primary"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="M12 5v14" /></svg>New port forward</button><button class="btn btn-primary" aria-label="Guided"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button></span>
+ <div class="menu">
+  <div class="mi"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M9 15h6" /> <path d="M12 18v-6" /></svg><div><b>Blank port forward</b><span class="d">Fill in every field yourself</span></div></div>
+  <div class="sep"></div>
+  <div class="mi a"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></svg><div><b>Publish a server</b><span class="d">Port forward, rule, certificate</span></div></div>
+  <div class="mi"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18" /> <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" /> <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" /> <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" /> <path d="M7 21h10" /></svg><div><b>Publish behind the load balancer</b><span class="d">Pool, health check, rule</span></div></div>
+ </div>
+ <span class="lab" style="margin-top:20px">Also offered from</span>
+ <div class="stack" style="gap:6px;font-size:13px;color:var(--fg-muted)"><span><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="5" r="1" /> <circle cx="12" cy="19" r="1" /></svg> Row menu of a host: "Publish this server"</span><span><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></svg> Empty state: "No port forwards · Publish a server"</span><span><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg> Ctrl K: "Publish a server…"</span></div>
+</div>
+<div><span class="lab">2 · Review step: everything it will create</span><aside class="sh">
+ <div class="hd"><h2>Publish web-01</h2><div class="stp"><div class="done"><span class="n">✓</span>Server</div><span class="ln"></span><div class="done"><span class="n">✓</span>Access</div><span class="ln"></span><div class="done"><span class="n">✓</span>Certificate</div><span class="ln"></span><div class="cur"><span class="n">4</span>Review</div></div></div>
+ <div class="bd">
+  <span class="muted">One change set, applied together. Nothing changes until you confirm.</span>
+  <div>
+   <div class="obj"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4" /> <path d="M20 7H4" /> <path d="m8 21-4-4 4-4" /> <path d="M4 17h16" /></svg><div><b>Port forward</b> HTTPS to web-01<div class="k">WAN 1:443/TCP › 10.20.0.15:443</div></div><span class="new">New</span></div>
+   <div class="obj"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg><div><b>Firewall rule</b> Internet to web-01<div class="k">Position 3 in Internet › DMZ · logged · not Feodo C2 list</div></div><span class="new">New</span></div>
+   <div class="obj"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M4 12v6" /> <path d="M4 14h2" /> <path d="M9.65 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v4" /> <circle cx="4" cy="20" r="2" /></svg><div><b>Certificate</b> web-01.example.com<div class="k">ACME, renews 30 days before expiry</div></div><span class="new">New</span></div>
+   <div class="obj"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /> <rect width="20" height="8" x="2" y="14" rx="2" ry="2" /> <line x1="6" x2="6.01" y1="6" y2="6" /> <line x1="6" x2="6.01" y1="18" y2="18" /></svg><div><b>Host</b> web-01<div class="k">10.20.0.15 · DMZ</div></div><span class="reuse">Reused</span></div>
+  </div>
+  <div class="diff"><span class="p">+ nat_rule</span> "HTTPS to web-01"<br><span class="p">+ filter_rule</span> "Internet to web-01"<br><span class="p">+ certificate</span> "web-01.example.com"</div>
+ </div>
+ <div class="ft"><button class="btn">Back</button><span class="spacer"></span><span class="subtle" style="font-size:12px">3 new · 1 reused</span><button class="btn btn-primary">Create and apply</button></div>
+</aside></div>
+<div><span class="lab">3 · The end is clear</span><aside class="sh">
+ <div class="hd"><h2>Publish web-01</h2><div class="stp"><div class="done"><span class="n">✓</span>Server</div><span class="ln"></span><div class="done"><span class="n">✓</span>Access</div><span class="ln"></span><div class="done"><span class="n">✓</span>Certificate</div><span class="ln"></span><div class="done"><span class="n">✓</span>Review</div></div></div>
+ <div class="bd"><div class="ok"><span class="c"><svg class="i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span><h3>web-01 is reachable from the internet</h3><span class="muted">Applied on fw-fra-01 and fw-fra-02 at 14:02. Rolled back automatically if you do not confirm in 4:52.</span>
+  <div class="links"><a href="#"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4" /> <path d="M20 7H4" /> <path d="m8 21-4-4 4-4" /> <path d="M4 17h16" /></svg>HTTPS to web-01<span>Port forward</span></a><a href="#"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg>Internet to web-01<span>Rule 3</span></a><a href="#"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></svg>Test from the internet<span>Diagnose</span></a></div></div></div>
+ <div class="ft"><button class="btn">Close</button><span class="spacer"></span><button class="btn btn-primary">Confirm changes</button></div>
+</aside></div>
+</div>
+
+</body></html>

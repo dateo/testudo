@@ -1,0 +1,9 @@
+/* Iconography (docs/design/components/Iconography): Lucide from the sprite,
+   16 px by default; 14 px in pills and badges, 18 px in the sidebar,
+   20 px in picker options, 24 px in empty states. */
+@layer components {
+  svg.i { width: 16px; height: 16px; flex: none; vertical-align: middle; }
+  .pill svg.i, .badge svg.i { width: 14px; height: 14px; }
+  .opt svg.i { width: 20px; height: 20px; }
+  .empty svg.i { width: 24px; height: 24px; }
+}

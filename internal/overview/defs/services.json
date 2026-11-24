@@ -1,0 +1,61 @@
+{
+  "area": "services",
+  "title": "Services & groups",
+  "group": "Objects",
+  "question": "What runs on my network that I have not defined?",
+  "href": "#/services",
+  "attention": [],
+  "normal": "Every service seen in traffic is defined",
+  "kpis": [
+    {
+      "id": "services",
+      "label": "Services",
+      "icon": "plug",
+      "source": "count:service",
+      "href": "#/services"
+    },
+    {
+      "id": "custom",
+      "label": "Custom",
+      "icon": "pencil",
+      "source": "services.custom",
+      "href": "#/services"
+    },
+    {
+      "id": "undefined",
+      "label": "Seen, not defined",
+      "icon": "eye",
+      "source": "services.undefined",
+      "href": "#/live/talkers"
+    },
+    {
+      "id": "unused",
+      "label": "Unused",
+      "icon": "trash-2",
+      "source": "services.unused",
+      "href": "#/services"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-undefined",
+        "kind": "list",
+        "title": "Seen in traffic, not defined",
+        "source": "services.undefined_list",
+        "span": 8,
+        "href": "#/live/talkers"
+      },
+      {
+        "id": "p-most-used",
+        "kind": "bars",
+        "title": "Most used",
+        "source": "traffic.services",
+        "span": 4,
+        "unit": "bytes, flows now",
+        "href": "#/live/talkers"
+      }
+    ]
+  ],
+  "order": 130
+}

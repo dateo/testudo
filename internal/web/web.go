@@ -15,6 +15,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/invsnap"
+	"github.com/noahzmr/testudo/internal/overview"
 	"html/template"
 	"io/fs"
 	"log"
@@ -29,15 +31,24 @@ import (
 	"github.com/noahzmr/testudo/internal/engine"
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/localauth"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/samlauth"
 )
+
+//go:generate go run ./designtokens/cmd
 
 //go:embed assets
 var assetsFS embed.FS
 
 // Server is the HTTP UI. Build one per process and call ListenAndServe.
 type Server struct {
+	// inv keeps the hourly inventory snapshots (changes.go).
+	inv *invsnap.Store
+	// ovDefs are the overview definitions (overviews.go), loaded once.
+	ovOnce sync.Once
+	ovDefs map[string]overview.Def
+	ovErr  error
 	Engine *engine.Engine
 	Addr   string
 	// TLS selects HTTPS (operator cert or auto self-signed). Zero = plain HTTP.
@@ -49,6 +60,9 @@ type Server struct {
 	mux       *http.ServeMux
 	static    *staticSet
 	index     *staticAsset // index.html with versioned asset URLs
+	gallery   *staticAsset // gallery.html (the component gallery)
+	wallPage  *staticAsset // wall.html (wall mode, ADR O6)
+	wallPairs wallPairs    // codes screens show until they are paired
 
 	mu sync.RWMutex
 	// sessions caches the sessions this member has seen; shared holds them
@@ -66,6 +80,8 @@ type Server struct {
 
 	// logins counts failed logins per address.
 	logins loginLimiter
+	// steps holds sign-ins between their password and their code.
+	steps loginSteps
 
 	// oidc is the identity-provider integration; OIDCHTTPClient replaces
 	// the HTTP client used towards the provider (tests, private CAs).
@@ -167,6 +183,16 @@ func (s *Server) buildMux() error {
 		return fmt.Errorf("read index.html: %w", err)
 	}
 	s.index = &staticAsset{body: s.static.Version(indexBytes), ctype: "text/html; charset=utf-8"}
+	galleryBytes, err := assetsFS.ReadFile("assets/gallery.html")
+	if err != nil {
+		return fmt.Errorf("read gallery.html: %w", err)
+	}
+	s.gallery = &staticAsset{body: s.static.Version(galleryBytes), ctype: "text/html; charset=utf-8"}
+	wallBytes, err := assetsFS.ReadFile("assets/wall.html")
+	if err != nil {
+		return fmt.Errorf("read wall.html: %w", err)
+	}
+	s.wallPage = &staticAsset{body: s.static.Version(wallBytes), ctype: "text/html; charset=utf-8"}
 	sum := sha256.Sum256(s.index.body)
 	s.index.hash = hex.EncodeToString(sum[:])[:12]
 	if s.index.gz, err = gzipBytes(s.index.body); err != nil {
@@ -220,6 +246,20 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/baseline/reset", s.protect(s.handleBaselineReset))
 	mux.HandleFunc("/api/probe", s.protect(s.handleProbe))
 	mux.HandleFunc("/api/series", s.protect(s.handleSeries))
+	mux.HandleFunc("GET /api/v1/metrics", s.protect(s.handleMetricSeries))
+	mux.HandleFunc("GET /api/v1/overviews", s.protect(s.handleOverviewList))
+	mux.HandleFunc("GET /api/v1/overviews/{area}", s.protectWall(s.handleOverview))
+	mux.HandleFunc("GET /console/wall", s.handleWall)
+	mux.HandleFunc("GET /console/wall/state", s.handleWallState)
+	mux.HandleFunc("GET /console/wall/pair", s.handleWallPair)
+	mux.HandleFunc("POST /api/v1/wall-displays/pair", s.protect(s.handleWallPairAPI))
+	mux.HandleFunc("GET /api/v1/summary", s.protect(s.handleSummary))
+	mux.HandleFunc("POST /api/v1/summary/send", s.protect(s.handleSummary))
+	mux.HandleFunc("GET /api/v1/anomalies", s.protect(s.handleAnomalies))
+	mux.HandleFunc("GET /api/v1/changes/since", s.protect(s.handleChangesSince))
+	mux.HandleFunc("POST /api/v1/changes/seen", s.protect(s.handleChangesSeen))
+	mux.HandleFunc("GET /api/v1/anomalies/{id}", s.protect(s.handleAnomaly))
+	mux.HandleFunc("POST /api/v1/anomalies/{id}/{action}", s.protect(s.handleAnomalyDecide))
 	mux.HandleFunc("/api/sessions", s.protect(s.handleSessions))
 	mux.HandleFunc("/api/session/detail", s.protect(s.handleSessionDetail))
 	mux.HandleFunc("/api/session/snapshot", s.protect(s.handleSnapshotPayload))
@@ -256,6 +296,7 @@ func (s *Server) buildMux() error {
 		return err
 	}
 
+	mux.HandleFunc("/console/_gallery", s.protect(s.handleGallery))
 	mux.HandleFunc("/", s.protect(s.handleRoot))
 
 	s.mux = mux
@@ -281,6 +322,8 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("tls: %w", err)
 	}
+	// Stores the handlers read are open before the first request.
+	s.openInventory()
 	errCh := make(chan error, 1)
 	if cert != "" {
 		if fp := certFingerprint(cert); fp != "" {
@@ -293,6 +336,8 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 
 	go s.gcSessionsLoop(ctx)
 	go s.recordSeries(ctx)
+	go s.inventoryLoop(ctx)
+	go s.summaryLoop(ctx)
 	s.startPortals(ctx)
 	if s.ControlSocket != "" {
 		go s.serveControl(ctx, s.ControlSocket)
@@ -428,11 +473,22 @@ func (s *Server) authed(r *http.Request) bool { return s.session(r) != nil }
 type loginView struct {
 	Error    string
 	Username string
+	// NeedCode asks for a one-time code beside the password (the host's
+	// PAM stack asks for both at once); Step is "code" on the second step
+	// of a local sign-in, which asks for the code alone.
 	NeedCode bool
+	Step     string
 	// Provider is the name of the identity provider when one is enabled;
 	// SAML that of the SAML identity provider.
 	Provider string
 	SAML     string
+	// Expired says the console sent the admin here because the session
+	// ended.
+	Expired bool
+	// The brand pane: who this node is, and the sign-in notice.
+	Node        engine.LoginIdentity
+	NoticeTitle string
+	NoticeText  []string
 }
 
 // loginView fills in what every rendering of the login page shows.
@@ -443,27 +499,41 @@ func (s *Server) loginView(v loginView) loginView {
 	if p := s.samlProvider(); p != nil {
 		v.SAML = p.Name
 	}
+	if s.Engine != nil {
+		v.Node = s.Engine.LoginIdentity()
+		if lines := strings.Split(strings.TrimSpace(strings.ReplaceAll(v.Node.Notice, "\r", "")), "\n"); len(lines) > 0 && lines[0] != "" {
+			v.NoticeTitle = lines[0]
+			if len(lines) > 4 {
+				lines = lines[:4]
+			}
+			v.NoticeText = lines[1:]
+		}
+	}
 	return v
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		_ = s.loginTmpl.Execute(w, s.loginView(loginView{}))
+		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Expired: r.URL.Query().Get("reason") == "expired"}))
 		return
 	case http.MethodPost:
 		if err := r.ParseForm(); err != nil {
 			http.Error(w, "bad form", http.StatusBadRequest)
 			return
 		}
+		from := clientIP(r)
+		if r.FormValue("step") == "code" {
+			s.loginCode(w, r, from)
+			return
+		}
 		user := strings.TrimSpace(r.FormValue("username"))
 		pass := r.FormValue("password")
 		code := r.FormValue("code")
-		from := clientIP(r)
 		if !s.loginAllowed(from) {
 			s.Engine.Audit(user, "login", fmt.Sprintf(`{"result":"throttled","from":%q}`, from), errors.New("too many failed logins"))
 			w.WriteHeader(http.StatusTooManyRequests)
-			_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: "too many failed attempts; wait a few minutes", Username: user}))
+			_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msgThrottled, Username: user}))
 			return
 		}
 		// A local user of the model logs in with the password Testudo
@@ -481,38 +551,86 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		}
 		sec := s.Engine.LocalSecrets()
 		u, err := localauth.Authenticate(st, sec, user, pass, code, time.Now())
-		var p identity.Principal
-		login := identity.Login{Source: identity.SourceLocal, Username: user}
-		if err == nil {
-			p, err = identity.Resolve(st, login)
-			if err == nil && !consoleAccess(p) {
-				err = identity.ErrNoRole
-			}
-		}
-		if err != nil {
-			if !errors.Is(err, localauth.ErrTOTPRequired) {
-				s.loginFailed(from)
-			}
-			s.Engine.Audit(user, "login", fmt.Sprintf(`{"source":"local","result":"denied","from":%q}`, from), err)
-			status, view := http.StatusUnauthorized, loginView{Error: "invalid credentials", Username: user}
-			switch {
-			case errors.Is(err, localauth.ErrTOTPRequired):
-				view.Error, view.NeedCode = "enter the one-time code from your authenticator", true
-			case errors.Is(err, localauth.ErrDisabled), errors.Is(err, identity.ErrDisabled):
-				view.Error = "account disabled"
-			case errors.Is(err, identity.ErrNoRole):
-				status, view.Error = http.StatusForbidden, "your account has no role on this system; ask an administrator"
-			}
-			w.WriteHeader(status)
-			_ = s.loginTmpl.Execute(w, s.loginView(view))
+		if errors.Is(err, localauth.ErrTOTPRequired) {
+			// The password was right: the second step asks for the code.
+			setLoginStepCookie(w, r, s.steps.start(user, from, time.Now()))
+			_ = s.loginTmpl.Execute(w, s.loginView(loginView{Step: "code", Username: user}))
 			return
 		}
-		s.startSession(w, p, &login, nil)
-		s.Engine.Audit(u.Username, "login", fmt.Sprintf(`{"source":"local","role":%q,"mfa":%v,"from":%q}`, p.LegacyRole(), localauth.MFAEnrolled(sec, u.ID), from), nil)
-		http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
+		s.finishLocalLogin(w, r, u, user, from, err)
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	}
+}
+
+// loginCode is the second step of a local sign-in: the code alone, for
+// the user whose password the first step checked.
+func (s *Server) loginCode(w http.ResponseWriter, r *http.Request, from string) {
+	c, err := r.Cookie(loginStepCookie)
+	var user string
+	ok := err == nil
+	if ok {
+		user, ok = s.steps.user(c.Value, from, time.Now())
+	}
+	if !ok {
+		setLoginStepCookie(w, r, "")
+		w.WriteHeader(http.StatusUnauthorized)
+		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msgStepExpired}))
+		return
+	}
+	st, sec := s.modelState(), s.Engine.LocalSecrets()
+	u := localauth.Find(st, user)
+	if u == nil || !localauth.VerifyCode(sec, u.ID, r.FormValue("code"), time.Now()) {
+		s.loginFailed(from)
+		s.Engine.Audit(user, "login", fmt.Sprintf(`{"source":"local","result":"denied","step":"code","from":%q}`, from), localauth.ErrInvalid)
+		if !s.steps.failed(c.Value) || !s.loginAllowed(from) {
+			setLoginStepCookie(w, r, "")
+			w.WriteHeader(http.StatusUnauthorized)
+			_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msgThrottled, Username: user}))
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Step: "code", Username: user, Error: msgCodeWrong}))
+		return
+	}
+	s.steps.end(c.Value)
+	setLoginStepCookie(w, r, "")
+	var lerr error
+	if u.Disabled {
+		lerr = localauth.ErrDisabled
+	}
+	s.finishLocalLogin(w, r, u, user, from, lerr)
+}
+
+// finishLocalLogin ends a local sign-in: a session, or the page with what
+// went wrong.
+func (s *Server) finishLocalLogin(w http.ResponseWriter, r *http.Request, u *model.User, user, from string, err error) {
+	st, sec := s.modelState(), s.Engine.LocalSecrets()
+	var p identity.Principal
+	login := identity.Login{Source: identity.SourceLocal, Username: user}
+	if err == nil {
+		p, err = identity.Resolve(st, login)
+		if err == nil && !consoleAccess(p) {
+			err = identity.ErrNoRole
+		}
+	}
+	if err != nil {
+		s.loginFailed(from)
+		s.Engine.Audit(user, "login", fmt.Sprintf(`{"source":"local","result":"denied","from":%q}`, from), err)
+		status, view := http.StatusUnauthorized, loginView{Error: s.invalidWithAttempts(from), Username: user}
+		switch {
+		case errors.Is(err, localauth.ErrDisabled), errors.Is(err, identity.ErrDisabled):
+			view.Error = msgDisabled
+		case errors.Is(err, identity.ErrNoRole):
+			status, view.Error = http.StatusForbidden, msgNoRole
+		}
+		w.WriteHeader(status)
+		_ = s.loginTmpl.Execute(w, s.loginView(view))
+		return
+	}
+	s.startSession(w, p, &login, nil)
+	s.Engine.Audit(u.Username, "login", fmt.Sprintf(`{"source":"local","role":%q,"mfa":%v,"from":%q}`, p.LegacyRole(), localauth.MFAEnrolled(sec, u.ID), from), nil)
+	http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
 }
 
 // handleMe tells the page who is logged in and what they may do.
@@ -534,6 +652,8 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		"mfa_enrolled": mfa,
 		"can_approve":  rec.role.CanApprove(),
 		"tls":          s.TLS.Enabled(),
+		// The top bar's scope: which node, its role in a cluster, health.
+		"node": s.Engine.LoginIdentity(),
 	})
 }
 
@@ -585,6 +705,19 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	// by ETag so a new build's asset hashes are picked up on the next load.
 	w.Header().Set("Cache-Control", "private, no-cache")
 	s.index.write(w, r)
+}
+
+// handleGallery serves the component gallery (docs/design/adr-rollout.md,
+// D10): every component of the design guide in every state, drawn from
+// fixtures, to compare with the guide's previews. Administrators only;
+// nothing links to it.
+func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
+	if roleFrom(r) != auth.RoleAdmin {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-cache")
+	s.gallery.write(w, r)
 }
 
 // ---- snapshot ----

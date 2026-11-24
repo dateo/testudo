@@ -27,6 +27,7 @@ var RefRoles = map[string]RefRole{
 	"speaks_from":        {"speaks from", "is the source address of"},
 	"runs_on":            {"runs on", "runs"},
 	"belongs_to":         {"belongs to", "has"},
+	"shows":              {"shows", "is shown on"},
 	"member_of":          {"is a member of", "has as member"},
 	"has_role":           {"has role", "is the role of"},
 	"includes":           {"includes", "is included in"},

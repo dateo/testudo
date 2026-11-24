@@ -1,0 +1,184 @@
+{
+  "v": 3,
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "testudo-symbol.svg",
+        "testudo-symbol-small.svg",
+        "testudo-horizontal.svg",
+        "testudo-horizontal-reversed.svg",
+        "testudo-horizontal-by-dateo.svg",
+        "testudo-horizontal-by-dateo-reversed.svg",
+        "testudo-stacked.svg",
+        "testudo-stacked-by-dateo.svg",
+        "testudo-wordmark.svg",
+        "testudo-symbol-app-icon.svg"
+      ],
+      "files": {
+        "testudo-symbol.svg": {
+          "name": "testudo-symbol.svg",
+          "blob": "cee5e88d102822228b3650da1e868ccc",
+          "size": 659,
+          "type": "image/svg+xml"
+        },
+        "testudo-symbol-small.svg": {
+          "name": "testudo-symbol-small.svg",
+          "blob": "e9d6342b0237636a7ecc6509fd6ed957",
+          "size": 495,
+          "type": "image/svg+xml"
+        },
+        "testudo-horizontal.svg": {
+          "name": "testudo-horizontal.svg",
+          "blob": "0716d4b3d6630020db096ca3aa3a03cd",
+          "size": 9056,
+          "type": "image/svg+xml"
+        },
+        "testudo-horizontal-reversed.svg": {
+          "name": "testudo-horizontal-reversed.svg",
+          "blob": "41eb3e645cb93e3d399eb23917573549",
+          "size": 9056,
+          "type": "image/svg+xml"
+        },
+        "testudo-horizontal-by-dateo.svg": {
+          "name": "testudo-horizontal-by-dateo.svg",
+          "blob": "ce55bf8204dc82454fcc1ccb51fcb4fd",
+          "size": 26206,
+          "type": "image/svg+xml"
+        },
+        "testudo-horizontal-by-dateo-reversed.svg": {
+          "name": "testudo-horizontal-by-dateo-reversed.svg",
+          "blob": "5850494434417e484307828c177eee8f",
+          "size": 26206,
+          "type": "image/svg+xml"
+        },
+        "testudo-stacked.svg": {
+          "name": "testudo-stacked.svg",
+          "blob": "fd70b69b042d347438b307d71ec33f2f",
+          "size": 16392,
+          "type": "image/svg+xml"
+        },
+        "testudo-stacked-by-dateo.svg": {
+          "name": "testudo-stacked-by-dateo.svg",
+          "blob": "afd3e63b0c274ffa8716bcb340d40990",
+          "size": 25951,
+          "type": "image/svg+xml"
+        },
+        "testudo-wordmark.svg": {
+          "name": "testudo-wordmark.svg",
+          "blob": "7501f9f9990cac9054e1604f4a928cca",
+          "size": 16348,
+          "type": "image/svg+xml"
+        },
+        "testudo-symbol-app-icon.svg": {
+          "name": "testudo-symbol-app-icon.svg",
+          "blob": "d71f02e0bff662b24044cec049cb8379",
+          "size": 8389,
+          "type": "image/svg+xml"
+        }
+      }
+    },
+    "Terminal": {
+      "name": "Terminal",
+      "tile": "m",
+      "order": [],
+      "files": {}
+    },
+    "dateo-proposed": {
+      "name": "dateo-proposed",
+      "tile": "m",
+      "order": [
+        "dateo-datum-d.svg",
+        "dateo-banded-d.svg",
+        "dateo-plated-o.svg"
+      ],
+      "files": {
+        "dateo-datum-d.svg": {
+          "name": "dateo-datum-d.svg",
+          "blob": "f98b6a2e4facae43882e1c54062ff8bb",
+          "size": 23769,
+          "type": "image/svg+xml"
+        },
+        "dateo-banded-d.svg": {
+          "name": "dateo-banded-d.svg",
+          "blob": "02792537f063ca1a68b7aec0ce789cda",
+          "size": 17934,
+          "type": "image/svg+xml"
+        },
+        "dateo-plated-o.svg": {
+          "name": "dateo-plated-o.svg",
+          "blob": "aad3ea9314dc4b1585bfd700ebf1883f",
+          "size": 21265,
+          "type": "image/svg+xml"
+        }
+      }
+    },
+    "dateo": {
+      "name": "dateo",
+      "tile": "l",
+      "order": [
+        "dateo-symbol.svg",
+        "dateo-horizontal.svg",
+        "dateo-horizontal-reversed.svg",
+        "dateo-stacked.svg",
+        "dateo-app-icon.svg"
+      ],
+      "files": {
+        "dateo-symbol.svg": {
+          "name": "dateo-symbol.svg",
+          "blob": "f83f9814833c229e2f4c0dfc8ffdca1e",
+          "size": 397,
+          "type": "image/svg+xml"
+        },
+        "dateo-horizontal.svg": {
+          "name": "dateo-horizontal.svg",
+          "blob": "aa4e2105dfd159bc2b6e4ec1135e4609",
+          "size": 7904,
+          "type": "image/svg+xml"
+        },
+        "dateo-horizontal-reversed.svg": {
+          "name": "dateo-horizontal-reversed.svg",
+          "blob": "a4dec4b9a4b2b1b70d2e3e54c1b57782",
+          "size": 7904,
+          "type": "image/svg+xml"
+        },
+        "dateo-stacked.svg": {
+          "name": "dateo-stacked.svg",
+          "blob": "1e71bfd83a35f4d3aa7215d5577dc805",
+          "size": 7359,
+          "type": "image/svg+xml"
+        },
+        "dateo-app-icon.svg": {
+          "name": "dateo-app-icon.svg",
+          "blob": "07e56f30392c244ae6e6fb3f382edbdc",
+          "size": 499,
+          "type": "image/svg+xml"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "createdOnFiles": {
+    "at": "2026-11-23T17:36:20Z",
+    "v": 1
+  },
+  "docs": {
+    "sections": []
+  },
+  "groups": [
+    "Logos",
+    "dateo",
+    "Terminal",
+    "dateo-proposed"
+  ],
+  "lastChange": {
+    "at": "2026-11-23T18:34:00Z",
+    "note": "Interface rules (Vercel web-design-guidelines), Component architecture and index.d.ts (Vercel composition patterns), UI/UX Pro Max priorities, chart rules and touch targets"
+  },
+  "layout": "files",
+  "libraries": [],
+  "namespace": "Testudo",
+  "sections": {},
+  "title": "Testudo Console Design System"
+}

@@ -1,0 +1,28 @@
+<!-- @dsCard group="Data display" height=360 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Preview</title><style>html,body{margin:0;height:100%;} body{padding:16px;} </style></head>
+<body>
+
+<div class="ov">
+ <section class="card panel s8 h-chart">
+  <div class="card-head"><h3>Allowed vs blocked</h3><span class="meta">connections / min · last 24 h</span><span class="spacer"></span><button class="btn btn-sm btn-ghost btn-icon" aria-label="Panel menu"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="5" r="1" /> <circle cx="12" cy="19" r="1" /></svg></button></div>
+  <div class="plot"><div class="legend"><span><i style="background:var(--verdict-allow)"></i>Allow</span><span><i style="background:var(--verdict-block)"></i>Block</span><span class="subtle"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /> <line x1="3" x2="9" y1="12" y2="12" /> <line x1="15" x2="21" y1="12" y2="12" /></svg> Change 14:02 · by a.meyer</span></div><svg class="chart" viewBox="0 0 520 200" preserveAspectRatio="none" role="img" aria-label="Allowed and blocked connections, last 24 hours">
+ <g stroke="var(--chart-grid)" stroke-width="1"><line x1="0" y1="40" x2="520" y2="40"/><line x1="0" y1="90" x2="520" y2="90"/><line x1="0" y1="140" x2="520" y2="140"/><line x1="0" y1="190" x2="520" y2="190"/></g>
+ <path d="M0,150 C40,140 70,120 110,118 S180,95 220,100 S300,70 340,78 S420,60 460,66 S500,58 520,55 L520,190 L0,190Z" fill="var(--verdict-allow)" fill-opacity=".14"/>
+ <path d="M0,150 C40,140 70,120 110,118 S180,95 220,100 S300,70 340,78 S420,60 460,66 S500,58 520,55" fill="none" stroke="var(--verdict-allow)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+ <path d="M0,182 C50,180 90,176 130,178 S200,170 240,172 S300,150 330,120 S380,168 420,172 S490,175 520,174" fill="none" stroke="var(--verdict-block)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+ <line x1="330" y1="10" x2="330" y2="190" stroke="var(--fg-subtle)" stroke-dasharray="3 3"/>
+ <line x1="330" y1="4" x2="330" y2="18" stroke="var(--fg-muted)" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+</svg></div>
+ </section>
+ <section class="card panel s4 h-chart">
+  <div class="card-head"><h3>Top blocked sources</h3><span class="meta">last 24 h</span></div>
+  <div class="plot">
+   <div class="state"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6" /> <path d="M12 21V3" /> <path d="M19 21V9" /></svg><strong>Logging is off for blocked traffic</strong><span>Turn on logging for the default Block rule to fill this panel.</span><button class="btn btn-sm">Turn on logging</button></div>
+  </div>
+ </section>
+</div>
+
+</body>
+</html>

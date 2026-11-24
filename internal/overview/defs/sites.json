@@ -1,0 +1,25 @@
+{
+  "area": "sites",
+  "title": "Compare sites",
+  "group": "",
+  "question": "Which site needs me, and are they consistent?",
+  "href": "#/live/sites",
+  "attention": ["sites.down", "sites.drift", "sites.rollout"],
+  "normal": "All sites normal",
+  "kpis": [
+    { "id": "sites", "label": "Sites healthy", "icon": "building-2", "source": "sites.healthy", "href": "#/sites" },
+    { "id": "firewalls", "label": "Firewalls up", "icon": "server", "source": "sites.members_up", "href": "#/cluster-nodes" },
+    { "id": "anomalies", "label": "Open anomalies", "icon": "triangle-alert", "source": "anomalies.count", "href": "#/live/alerts" },
+    { "id": "rollouts", "label": "Rollouts waiting", "icon": "git-compare-arrows", "source": "sites.rollouts", "href": "#/live/cluster" }
+  ],
+  "rows": [
+    [
+      { "id": "compare", "kind": "table", "title": "Compare sites", "unit": "worst first", "source": "sites.compare", "span": 12, "href": "#/sites" }
+    ],
+    [
+      { "id": "drift", "kind": "list", "title": "Configuration drift", "source": "sites.drift_list", "span": 6, "href": "#/live/cluster" },
+      { "id": "members", "kind": "table", "title": "Members side by side", "source": "sites.members", "span": 6, "href": "#/cluster-nodes" }
+    ]
+  ],
+  "order": 1
+}

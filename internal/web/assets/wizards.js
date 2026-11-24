@@ -15,14 +15,6 @@ const WIZARDS = [
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
 ];
 
-// onEscape closes a dialog on Escape wherever the focus is; the returned
-// function stops listening.
-function onEscape(fn) {
-  const h = e => { if (e.key === 'Escape') fn(); };
-  document.addEventListener('keydown', h);
-  return () => document.removeEventListener('keydown', h);
-}
-
 // Each wizard starts where its task starts (docs/webui-concept-3.md §7):
 // on the pages of the kinds it makes, and from the search (Ctrl K).
 const WIZARD_AT = {
@@ -40,50 +32,61 @@ function wizardButtons(kind, writable = true) {
 }
 window.Wizards = { list: WIZARDS };
 
-// wizard runs steps over one state object; build(state, create) makes the
-// objects through create(plural, body), which returns the new ID.
+// wizard runs a guided task in the SideSheet (docs/design/components/
+// Wizard): its steps as a stepper in the header (done steps go back),
+// one question per step, Back · "Step 2 of 4" · Next in the footer, a
+// review of every object it makes (New or Changed) with the impact, then
+// one change applied and a clear end that links what was made.
+// build(state, create) makes the objects through create(plural, body),
+// which returns the new ID.
 function wizard(title, steps, build) {
   const state = {};
-  let at = 0;
+  let at = 0, cs = null, done = false;
+  const all = [...steps, { title: 'Review' }];
+  // Leaving drops the change set the review prepared.
+  const drop = () => { if (cs && !done) api('DELETE', '/changesets/' + cs); cs = null; };
+  const sh = Sheet.open({ label: title, kind: 'Guided', icon: 'plus', onClose: drop,
+    dirty: () => !done && (at > 0 || Object.keys(state).length > 0) });
+  sh.root.classList.add('wizard', 'wizard-sheet');
   const body = el('div', { class: 'wizard-body' });
-  const err = el('p', { class: 'err', role: 'alert' });
-  const prog = el('ol', { class: 'wizard-steps' });
-  const back = el('button', { type: 'button', text: 'Back' });
-  const next = el('button', { type: 'button', class: 'primary', text: 'Next' });
-  const close = () => { stop(); box.remove(); };
-  // Leaving drops the change set the summary prepared.
-  const leave = () => { if (cs) api('DELETE', '/changesets/' + cs); close(); };
-  const stop = onEscape(leave);
-  const box = el('div', { class: 'palette-backdrop' },
-    el('div', { class: 'palette wizard', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      el('header', {}, el('h2', { text: title }), el('button', { type: 'button', class: 'link', text: 'Close', onclick: leave })),
-      prog, body, err, el('div', { class: 'actions' }, back, next)));
-  const all = [...steps, { title: 'Summary' }];
-  let cs = null;
+  const err = el('div', { class: 'wizard-err', role: 'alert' });
+  const prog = el('ol', { class: 'wizard-steps', 'aria-label': 'Steps' });
+  const back = el('button', { type: 'button', class: 'btn', text: 'Back' });
+  const count = el('span', { class: 'wizard-count subtle' });
+  const next = el('button', { type: 'button', class: 'btn btn-primary primary', text: 'Next' });
+  fill(sh.head, el('div', { class: 'sheet-title' }, el('h2', { text: title })), prog);
+  fill(sh.body, err, body);
+  sh.foot.hidden = false;
+  fill(sh.foot, back, el('span', { class: 'spacer' }), count, next);
+  const fail = text => { fill(err, el('div', { class: 'banner banner-danger' }, Sheet.icon('circle-x'), el('div', { text }))); err.scrollIntoView?.({ block: 'nearest' }); };
+  const go = i => { if (i < at) { at = i; show(); } };
   const show = async () => {
-    fill(prog, all.map((s, i) => el('li', { class: i === at ? 'on' : i < at ? 'done' : '', 'aria-current': i === at ? 'step' : null, text: s.title })));
-    err.textContent = '';
+    fill(prog, all.map((st, i) => el('li', { class: i === at ? 'on' : i < at ? 'done' : '', 'aria-current': i === at ? 'step' : null },
+      i < at ? el('button', { type: 'button', onclick: () => go(i) }, Sheet.icon('check'), st.title) : el('span', {}, el('span', { class: 'n', text: String(i + 1) }), st.title))));
+    err.replaceChildren();
     back.disabled = at === 0;
+    count.textContent = `Step ${at + 1} of ${all.length}`;
     if (at < steps.length) {
       next.textContent = 'Next';
+      next.disabled = false;
       fill(body, await steps[at].render(state));
-      body.querySelector('input, select')?.focus();
+      body.querySelector('input:not([type=hidden]), select')?.focus();
       return;
     }
-    // The summary: the objects go into a change set, the plan shows them.
-    next.textContent = 'Apply as one change';
+    // The review: the objects go into a change set, the plan shows them.
+    next.textContent = 'Create and apply';
     next.disabled = true;
-    fill(body, el('p', { class: 'dim', text: 'Preparing the change…' }));
+    fill(body, el('div', { class: 'fb-skeleton', 'aria-busy': 'true' }, el('p', { class: 'subtle', text: 'Preparing the change…' })));
     if (cs) await api('DELETE', '/changesets/' + cs);
     const c = await api('POST', '/changesets', { name: 'wizard: ' + title });
-    if (!c.ok) { err.textContent = c.data?.message || 'Could not start the change'; return; }
+    if (!c.ok) return fail(c.data?.message ? `The change could not be started. ${c.data.message}` : 'The change could not be started.');
     cs = c.data.id;
-    const made = [];
     // Every object of a run carries the wizard's name, and all but the
     // first say they were made with the first, so each shows the others
     // among its references.
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     let main = null;
+    made.length = 0;
     const create = async (plural, obj) => {
       // The ID is made here: objects of one change set refer to each other
       // before any of them exists.
@@ -92,36 +95,56 @@ function wizard(title, steps, build) {
       else main = { kind: S.forms.find(f => f.plural === plural)?.kind, id: obj.id };
       const r = await api('POST', `/${plural}?changeset=${cs}`, obj);
       if (!r.ok) throw new Error(`${obj.name}: ${r.data?.message || r.status}` + ((r.data?.fields || []).map(f => ` ${f.field} ${f.message}`).join(';')));
-      made.push({ plural, name: obj.name });
+      made.push({ plural, kind: S.forms.find(f => f.plural === plural)?.kind, id: r.data?.id || obj.id, name: obj.name });
       return r.data?.id || obj.id;
     };
-    try { await build(state, create); } catch (e) { err.textContent = e.message; return; }
+    try { await build(state, create); } catch (e) { return fail(e.message); }
     const plan = await api('POST', '/plan', { changesets: [cs] });
-    if (!plan.ok) { err.textContent = plan.data?.message || 'The model refuses the change'; return; }
-    fill(body, el('p', { text: `${made.length} objects, applied together.` }), impactLine(plan.data.impact),
-      el('table', { class: 'cfg-table' }, el('thead', {}, el('tr', {}, ['', 'Kind', 'Name'].map(t => el('th', { text: t })))),
-        el('tbody', {}, (plan.data.changes || []).map(ch => el('tr', {}, el('td', { text: ch.type }), el('td', { text: ch.kind }), el('td', { text: ch.name }))))),
+    if (!plan.ok) return fail(plan.data?.message ? `The model refuses the change. ${plan.data.message}` : 'The model refuses the change.');
+    const changes = plan.data.changes || [];
+    const fresh = changes.filter(ch => ch.type === 'create').length;
+    count.textContent = `${fresh} new · ${changes.length - fresh} changed`;
+    const kindTitle = k => S.byKind[k]?.title || k;
+    fill(body, el('p', { class: 'wizard-q', text: 'Everything this creates or changes, applied as one change:' }), impactLine(plan.data.impact),
+      el('ul', { class: 'wizard-review' }, changes.map(ch => el('li', {},
+        Sheet.icon(kindIcon(ch.kind)), el('span', { class: 'wr-kind subtle', text: kindTitle(ch.kind) }), el('span', { class: 'wr-name', text: ch.name }),
+        el('span', { class: 'badge ' + (ch.type === 'create' ? 'badge-success' : 'badge-info'), text: ch.type === 'create' ? 'New' : ch.type === 'delete' ? 'Removed' : 'Changed' })))),
       el('details', {}, el('summary', { text: 'The objects as they will be' }),
-        el('pre', { text: JSON.stringify((plan.data.changes || []).map(ch => ch.after), null, 2) })));
+        el('pre', { class: 'mono', text: JSON.stringify(changes.map(ch => ch.after), null, 2) })));
     next.disabled = false;
   };
+  const made = [];
   back.addEventListener('click', () => { if (at > 0) { at--; show(); } });
   next.addEventListener('click', async () => {
+    if (done) return Sheet.closeNow();
     if (at < steps.length) {
       const problem = steps[at].check?.(state);
-      if (problem) { err.textContent = problem; return; }
+      if (problem) return fail(problem);
       at++;
       return show();
     }
     const r = await Feedback.busy(next, () => api('POST', '/apply', { changesets: [cs], note: 'wizard: ' + title }));
     if (!r) return;
-    if (!r.ok) { err.textContent = r.data?.message || 'The change could not be applied; nothing changed.'; return; }
+    if (!r.ok) return fail(r.data?.message ? `The change was not applied; nothing changed. ${r.data.message}` : 'The change was not applied; nothing changed.');
+    done = true;
     cs = null;
-    close();
     afterWrite(r);
-    toast(`${title}: applied; confirm the change`);
+    // The page under the sheet shows the new objects once the sheet closes.
+    S.stale = true;
+    // The end (Peak-End): what is now true, and links to what was made.
+    const direct = r.headers?.get?.('Testudo-Applied-Directly');
+    fill(prog, all.map(st => el('li', { class: 'done' }, el('span', {}, Sheet.icon('check'), st.title))));
+    fill(body, el('div', { class: 'empty wizard-done' }, el('div', { class: 'ico' }, Sheet.icon('circle-check-big')),
+      el('h4', { text: `${title}: applied` }),
+      el('p', { text: direct ? `${made.length} objects are applied on this firewall.` : `${made.length} objects are applied. Confirm the change in the bar at the top, or it rolls back by itself.` })),
+      el('ul', { class: 'wizard-review' }, made.map(m => el('li', {}, Sheet.icon(kindIcon(m.kind)), el('span', { class: 'wr-kind subtle', text: S.byKind[m.kind]?.title || m.kind }),
+        el('a', { class: 'wr-name', href: `#/${m.plural}?open=${m.id}`, text: m.name, onclick: () => Sheet.closeNow() })))),
+      el('p', {}, el('a', { href: '#/live/diagnose', onclick: () => Sheet.closeNow() }, 'Check it with Diagnose')));
+    back.hidden = true;
+    count.textContent = '';
+    next.textContent = 'Done';
+    next.disabled = false;
   });
-  document.body.append(box);
   show();
 }
 
@@ -137,8 +160,21 @@ function uuid() {
 
 // field is a labelled input bound to state[key].
 function field(state, key, label, attrs = {}, help) {
+  // Several choices: the ObjectPicker (docs/design/components/ObjectPicker),
+  // never a native multi-select. attrs.literalKey takes typed addresses
+  // into state[literalKey] beside the objects.
+  if (attrs.multiple && window.Testudo?.ui?.ObjectPicker) {
+    const items = attrs.options.map(([id, name]) => ({ id, name }));
+    const lits = attrs.literalKey ? [].concat(state[attrs.literalKey] || []).flatMap(v => String(v).split(/[\s,]+/)).filter(Boolean) : [];
+    const p = window.Testudo.ui.ObjectPicker({ label, multiple: true, value: state[key] || [], literals: lits, literal: attrs.literalKey ? 'address' : null,
+      sources: [{ kind: key, title: attrs.sourceTitle || label, icon: attrs.icon || { zones: 'network', out: 'network', lists: 'shield-alert', cats: 'shield-alert' }[key] || 'hash', load: async () => items }],
+      onChange: () => { const v = p.get(); state[key] = v.refs; if (attrs.literalKey) state[attrs.literalKey] = v.literals; } });
+    state[key] = state[key] || [];
+    const lab = el('label', { for: p.input.id, text: label });
+    return el('div', { class: 'wizard-field', role: 'group' }, lab, p.node, help ? el('small', { class: 'dim', text: help }) : null);
+  }
   const input = attrs.options
-    ? el('select', { 'aria-label': label, multiple: attrs.multiple || null }, attrs.options.map(([v, t]) => el('option', { value: v, text: t,
+    ? el('select', { 'aria-label': label }, attrs.options.map(([v, t]) => el('option', { value: v, text: t,
       selected: (attrs.multiple ? (state[key] || []).includes(v) : state[key] === v) || null })))
     : el('input', { 'aria-label': label, value: state[key] ?? attrs.value ?? '', placeholder: attrs.placeholder || '', inputmode: attrs.inputmode || null });
   if (state[key] === undefined && attrs.value !== undefined) state[key] = attrs.value;
@@ -171,8 +207,7 @@ async function portForward() {
       field(s, 'ext', 'Address outside', { placeholder: 'any address of the zone' }, 'Leave empty to forward the port on every address of the zone.')),
       check: s => !s.zone ? 'Pick the zone the connections come from.' : s.ext && !isIP(s.ext) ? 'The address outside is an address.' : null },
     { title: 'Who may', render: s => el('div', {},
-      field(s, 'sources', 'Hosts, host groups or lists', { options: as, multiple: true }, 'Reuse what is there: hold Ctrl to pick several.'),
-      field(s, 'nets', 'Or networks', { placeholder: '203.0.113.0/24, 198.51.100.7' }, 'Empty and none picked: anyone.'),
+      field(s, 'sources', 'Who may connect', { options: as, multiple: true, literalKey: 'nets', sourceTitle: 'Hosts, groups and lists', icon: 'server' }, 'Hosts, host groups, lists or typed addresses; empty: anyone.'),
       field(s, 'rule', 'Make the filter rule too', { options: [['yes', 'Yes, let these sources in'], ['no', 'No, only the NAT rule']] })) },
   ], async (s, create) => {
     const toPort = s.toPort || s.port;
@@ -181,7 +216,7 @@ async function portForward() {
     if (s.rule !== 'no') {
       await create('filter-rules', { name: s.name + '-in', enabled: true, sequence: 100, action: 'accept', direction: 'forward',
         source_zone: s.zone, protocol: s.proto, destination_nets: [s.to], ports: [toPort], source: s.sources || [],
-        source_nets: (s.nets || '').split(/[\s,]+/).filter(Boolean) });
+        source_nets: [].concat(s.nets || []).flatMap(v => String(v).split(/[\s,]+/)).filter(Boolean) });
     }
   });
 }
@@ -290,7 +325,7 @@ async function egress() {
       field(s, 'to', 'Through the zone of the uplink', { options: zs, value: wan })),
       check: s => !s.from || !s.to ? 'Pick both zones.' : s.from === s.to ? 'The zones differ.' : null },
     { title: 'What', render: s => el('div', {}, field(s, 'what', 'May reach', { options: [['all', 'Everything'], ['web', 'The web and DNS only (80, 443, 53)']] }),
-      field(s, 'nat', 'Translate the addresses', { options: [['yes', 'Yes, behind the uplink\'s address (masquerade)'], ['no', 'No, the addresses are public']] })) },
+      field(s, 'nat', 'Translate the addresses', { options: [['yes', 'Yes, behind the uplink\'s address (source NAT)'], ['no', 'No, the addresses are public']] })) },
   ], async (s, create) => {
     const name = `${zs.find(z => z[0] === s.from)?.[1] || 'zone'}-out`;
     if (s.nat !== 'no') await create('nat-rules', { name: name + '-nat', enabled: true, type: 'masquerade', zone: s.to, protocol: 'any' });

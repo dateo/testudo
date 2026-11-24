@@ -1,0 +1,60 @@
+{
+  "area": "dhcp",
+  "title": "DHCP",
+  "group": "Network",
+  "question": "Do scopes have room and are leases clean?",
+  "href": "#/dhcp-overview",
+  "attention": [],
+  "normal": "Every scope has room",
+  "kpis": [
+    {
+      "id": "scopes",
+      "label": "Scopes",
+      "icon": "network",
+      "source": "count:dhcp_scope:enabled",
+      "href": "#/dhcp-scopes"
+    },
+    {
+      "id": "leases",
+      "label": "Leases",
+      "icon": "list",
+      "source": "metric:dhcp_leases_active:num",
+      "href": "#/dhcp-leases"
+    },
+    {
+      "id": "fullest",
+      "label": "Fullest pool",
+      "icon": "gauge",
+      "source": "notyet:dhcp_pools",
+      "href": "#/dhcp-scopes"
+    },
+    {
+      "id": "conflicts",
+      "label": "Conflicts",
+      "icon": "triangle-alert",
+      "source": "dhcp.conflicts",
+      "href": "#/live/neighbours"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-pools",
+        "kind": "bars",
+        "title": "Pool use per scope",
+        "source": "notyet:dhcp_pools",
+        "span": 8,
+        "href": "#/dhcp-scopes"
+      },
+      {
+        "id": "p-clients",
+        "kind": "list",
+        "title": "New clients",
+        "source": "devices.newgone",
+        "span": 4,
+        "href": "#/live/devices"
+      }
+    ]
+  ],
+  "order": 90
+}

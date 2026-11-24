@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <title>Component gallery · Testudo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+  <link rel="stylesheet" href="/static/icons.css">
+  <link rel="stylesheet" href="/static/sheet.css">
+  <link rel="stylesheet" href="/static/forms.css">
+  <link rel="stylesheet" href="/static/datatable.css">
+  <link rel="stylesheet" href="/static/feedback.css">
+  <link rel="stylesheet" href="/static/overview.css">
+  <link rel="stylesheet" href="/static/gallery.css">
+  <script type="module" src="/static/components/object-picker.js"></script>
+  <script type="module" src="/static/gallery.js"></script>
+</head>
+<body class="gallery">
+  <a href="#main" class="visually-hidden">Skip to content</a>
+  <header class="gal-head">
+    <img src="/static/brand/testudo-horizontal.svg" alt="Testudo" width="150" height="32" class="gal-logo-light">
+    <img src="/static/brand/testudo-horizontal-reversed.svg" alt="Testudo" width="150" height="32" class="gal-logo-dark">
+    <h1>Component gallery</h1>
+    <span class="spacer"></span>
+    <div class="rule-views" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+    </div>
+    <a class="btn" href="/">Back to the console</a>
+  </header>
+  <main id="main" class="gal-main">
+    <nav class="gal-toc" aria-label="Components"></nav>
+
+    <section id="button" class="gal-sec"><h2>Button</h2>
+      <div class="row">
+        <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#plus"/></svg>Create rule</button>
+        <button class="btn" type="button">Export</button>
+        <button class="btn btn-ghost" type="button">Columns</button>
+        <button class="btn btn-danger-outline" type="button">Delete</button>
+        <button class="btn btn-danger" type="button">Delete 3 rules</button>
+        <button class="btn btn-icon" type="button" aria-label="More actions" title="More actions"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#ellipsis"/></svg></button>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm" type="button">Small</button>
+        <button class="btn btn-primary" type="button" disabled><svg class="i spin" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#loader-circle"/></svg>Saving…</button>
+        <button class="btn" type="button" aria-disabled="true" title="Needs firewall:write">No permission</button>
+        <span class="btn-split"><button class="btn btn-primary" type="button">New rule</button><button class="btn btn-primary" type="button" aria-label="Guided ways to make a rule"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#chevron-down"/></svg></button></span>
+      </div>
+    </section>
+
+    <section id="status" class="gal-sec"><h2>StatusBadge</h2>
+      <div class="row" data-fill="badges"></div>
+      <div class="row" data-fill="verdicts"></div>
+      <div class="row">
+        <span class="row"><i class="dot dot-success"></i>Up · 1 Gbit/s</span>
+        <span class="row"><i class="dot dot-warning"></i>Degraded · since 10:42</span>
+        <span class="row"><i class="dot dot-danger"></i>Down · since 09:12</span>
+        <span class="row"><i class="dot"></i>Not connected</span>
+      </div>
+    </section>
+
+    <section id="pill" class="gal-sec"><h2>ObjectPill</h2>
+      <div class="row" data-fill="pills"></div>
+    </section>
+
+    <section id="picker" class="gal-sec"><h2>ObjectPicker</h2>
+      <div class="gal-grid2">
+        <div class="field"><label for="gal-pick-src">Source</label><div data-fill="picker-multi"></div><span class="help">Hosts, groups and typed addresses; try “10.20.0.0 255.255.0.0”.</span></div>
+        <div class="field"><label for="gal-pick-zone">From</label><div data-fill="picker-single"></div><span class="help">One value: a zone or this firewall.</span></div>
+      </div>
+    </section>
+
+    <section id="field" class="gal-sec"><h2>FormField</h2>
+      <div class="gal-grid2">
+        <div class="field"><label for="g-name">Name</label><input class="input" id="g-name" name="name" autocomplete="off" spellcheck="false" placeholder="web-01…"><span class="help">Unique per type.</span></div>
+        <div class="field"><label for="g-desc">Description <span class="subtle">(optional)</span></label><input class="input" id="g-desc" name="description" autocomplete="off"></div>
+        <div class="field"><label for="g-port">Port</label><input class="input invalid" id="g-port" name="port" inputmode="numeric" value="70000" aria-invalid="true" aria-describedby="g-port-err"><span class="err" id="g-port-err"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#circle-alert"/></svg>A port is 1 to 65535.</span></div>
+        <div class="field"><label for="g-ro">Owner</label><input class="input" id="g-ro" value="Generated by: Publish web-01" readonly></div>
+      </div>
+    </section>
+
+    <section id="empty" class="gal-sec"><h2>EmptyState</h2>
+      <div class="gal-grid3" data-fill="empties"></div>
+    </section>
+
+    <section id="feedback" class="gal-sec"><h2>Feedback</h2>
+      <div class="stack">
+        <div class="banner banner-info"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#info"/></svg><div><b>2 changes wait for confirmation.</b> They roll back by themselves at 10:47 unless confirmed.</div></div>
+        <div class="banner banner-warning"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#triangle-alert"/></svg><div><b>Threat list “Feodo C2” failed to update.</b> The download returned 403. The last good list from 09:00 stays active.</div></div>
+        <div class="banner banner-danger"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#circle-x"/></svg><div><b>The rules are not applied on this node.</b> The last applied rules stay active.</div></div>
+        <div class="toast" role="status">Host web-01 deleted. <button type="button" class="link">Undo</button></div>
+      </div>
+    </section>
+
+    <section id="loading" class="gal-sec"><h2>LoadingStates</h2>
+      <div class="gal-grid2">
+        <div class="card" aria-busy="true"><div class="card-head"><h3>Skeleton in the final shape</h3></div><div class="card-body stack">
+          <div class="skel" style="height: 14px; width: 60%"></div><div class="skel" style="height: 14px; width: 85%"></div><div class="skel" style="height: 14px; width: 40%"></div></div></div>
+        <div class="card"><div class="card-head"><h3>Progress with named steps</h3></div><div class="card-body stack">
+          <span class="subtle">Applied on fw-fra-01 · Applying on fw-fra-02 · Health check</span><div class="progress"><div style="width: 55%"></div></div></div></div>
+      </div>
+    </section>
+
+    <section id="kpi" class="gal-sec"><h2>OverviewGrid, KpiTile, ChartPanel</h2>
+      <div class="ov" data-fill="overview"></div>
+    </section>
+
+    <section id="table" class="gal-sec"><h2>DataTable (firewall rules)</h2>
+      <div class="card tbl-wrap" data-fill="table"></div>
+    </section>
+
+    <section id="sheet" class="gal-sec"><h2>SideSheet and SideSheetStates</h2>
+      <div class="gal-grid3" data-fill="sheets"></div>
+    </section>
+
+    <section id="wizard" class="gal-sec"><h2>Wizard</h2>
+      <div class="gal-sheet-frame" data-fill="wizard"></div>
+    </section>
+
+    <section id="brand" class="gal-sec"><h2>Logo and DateoMark</h2>
+      <div class="gal-grid3">
+        <div class="card gal-logo-tile"><img src="/static/brand/testudo-horizontal.svg" alt="Testudo" width="180" height="38"></div>
+        <div class="card gal-logo-tile gal-nav"><img src="/static/brand/testudo-horizontal-by-dateo-reversed.svg" alt="Testudo by dateo" width="200" height="43"></div>
+        <div class="card gal-logo-tile"><img src="/static/brand/dateo-horizontal.svg" alt="dateo" width="140" height="40"></div>
+      </div>
+    </section>
+
+    <section id="icons" class="gal-sec"><h2>Iconography</h2>
+      <div class="gal-icons" data-fill="icons"></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,72 @@
+{
+  "area": "users",
+  "title": "Users & authentication",
+  "group": "System",
+  "question": "Who signs in, from where, and is it secure?",
+  "href": "#/users",
+  "attention": [],
+  "normal": "Every administrator has a second factor",
+  "kpis": [
+    {
+      "id": "users",
+      "label": "Users",
+      "icon": "users",
+      "source": "count:user",
+      "href": "#/users"
+    },
+    {
+      "id": "mfa",
+      "label": "Second factor",
+      "icon": "key-round",
+      "source": "users.mfa",
+      "href": "#/users"
+    },
+    {
+      "id": "admins",
+      "label": "Administrators",
+      "icon": "shield",
+      "source": "users.admins",
+      "href": "#/users"
+    },
+    {
+      "id": "audit",
+      "label": "Audit records",
+      "icon": "logs",
+      "source": "logcount:audit",
+      "href": "#/live/changes"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-audit",
+        "kind": "timeseries",
+        "title": "Audit records over time",
+        "source": "loghist:audit:source",
+        "span": 8,
+        "unit": "per second",
+        "href": "#/live/changes"
+      },
+      {
+        "id": "p-sources",
+        "kind": "bars",
+        "title": "By source",
+        "source": "logtop:audit:source",
+        "span": 4,
+        "unit": "records",
+        "href": "#/live/changes"
+      }
+    ],
+    [
+      {
+        "id": "p-no-mfa",
+        "kind": "list",
+        "title": "Administrators without a second factor",
+        "source": "users.no_mfa",
+        "span": 12,
+        "href": "#/users"
+      }
+    ]
+  ],
+  "order": 170
+}

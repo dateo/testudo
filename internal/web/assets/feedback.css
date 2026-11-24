@@ -1,0 +1,90 @@
+/* Feedback and EmptyState (docs/design/components/Feedback, EmptyState)
+   on the console's feedback layer (feedback.js, empty.js): toasts dark on
+   light at the bottom left, errors as danger banners that stay until
+   dismissed, banners on soft grounds, empty states centred with their
+   icon, title, sentence and action. */
+/* Feedback and EmptyState: toasts, error notices, dialogs, banners, skeletons and the empty states. (moved from the old shell sheet; the rules after this block
+   are the component's own and win where both speak). */
+@layer components {
+/* ============================================================================
+   FEEDBACK (feedback.js): toasts, error notices, dialogs, banners
+   ========================================================================== */
+.fb-stack { position: fixed; right: var(--space-4); bottom: var(--space-4); display: flex; flex-direction: column; align-items: flex-end;
+  gap: var(--space-2); z-index: 70; max-width: min(480px, calc(100vw - 2 * var(--space-4))); }
+.fb-toast, .fb-error { display: flex; align-items: flex-start; gap: var(--space-3); background: var(--fg); color: var(--bg-surface);
+  border-left: 4px solid var(--success); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); box-shadow: var(--shadow-md);
+  font-size: var(--font-size-table); animation: fb-in 160ms var(--ease-ui); }
+.fb-error { border-left-color: var(--danger); }
+.fb-error.fb-again { animation: fb-again 300ms var(--ease-ui); }
+.fb-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fb-acts { display: flex; gap: var(--space-2); align-items: center; flex: none; }
+.fb-act, .fb-close { background: transparent; color: inherit; border: 1px solid currentColor; border-radius: var(--radius-sm);
+  font: inherit; font-size: var(--font-size-data); padding: 1px 8px; cursor: pointer; opacity: .85; }
+.fb-close { border: 0; font-size: var(--font-size-object-title); line-height: 1; padding: 0 4px; }
+.fb-act:hover, .fb-close:hover { opacity: 1; }
+.fb-act:focus-visible, .fb-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fb-dialog { width: min(520px, 92vw); }
+.fb-dialog .fb-title { margin: 0 0 var(--space-3); font: 600 var(--font-size-section-title) var(--font-sans); }
+.fb-dialog .fb-impact { margin: 0 0 var(--space-3); padding-left: 1.2em; color: var(--fg-muted); }
+.fb-dialog .fb-type { display: grid; gap: 4px; margin: 0 0 var(--space-3); }
+.fb-dialog .actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+.fb-banner { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); margin: 0 0 var(--space-3);
+  border-left: 3px solid var(--brand); background: var(--bg-sunken); }
+.fb-banner.fb-warn { border-left-color: var(--warning); }
+.fb-banner.fb-error { border-left-color: var(--danger); background: var(--bg-sunken); color: var(--fg); box-shadow: none; animation: none; }
+.fb-skeleton { padding: var(--space-2) 0; }
+/* Empty states (empty.js): icon, title, one sentence, one action. The
+   icon's colour says why it is empty. */
+.fb-empty { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; color: var(--fg-muted); max-width: 72ch; }
+.fb-empty-icon { flex: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fb-empty-words { display: grid; gap: 2px; min-width: 0; }
+.fb-empty-title { color: var(--fg); font: 600 var(--font-size-table) var(--font-sans); }
+.fb-empty-text { font-size: var(--font-size-data); overflow-wrap: anywhere; }
+.fb-empty-act { flex: none; margin-left: var(--space-2); }
+a.fb-empty-act { color: var(--brand); }
+button.fb-empty-act { font: inherit; font-size: var(--font-size-data); padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-surface); color: var(--fg); cursor: pointer; }
+button.fb-empty-act:hover { border-color: var(--success); }
+.fb-empty-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fb-empty-off .fb-empty-icon { color: var(--warning); }
+.fb-empty-denied .fb-empty-icon, .fb-empty-error .fb-empty-icon { color: var(--danger); }
+.fb-empty-first .fb-empty-icon { color: var(--success); }
+.fb-empty-compact { padding: var(--space-1) 0; }
+.fb-empty-compact .fb-empty-words { display: block; }
+@media (max-width: 640px) { .fb-empty { flex-wrap: wrap; } .fb-empty-act { margin-left: 0; } }
+.fb-updating { opacity: .72; transition: opacity var(--duration-panel) var(--ease-ui); }
+.fb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+button.fb-done { box-shadow: inset 0 calc(0px - var(--marker-w)) 0 var(--success); }
+@keyframes fb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fb-again { 50% { transform: translateX(-4px); } }
+}
+
+@layer components {
+  /* Toasts sit bottom-left of the page, beside the sidebar, not over it. */
+  .fb-stack { left: calc(var(--sidebar-w) + var(--space-4)); right: auto; align-items: flex-start; }
+  :root[data-nav="rail"] .fb-stack { left: calc(56px + var(--space-4)); }
+  @media (max-width: 1099px) { .fb-stack { left: calc(56px + var(--space-4)); } }
+  @media (max-width: 899px) { .fb-stack { left: var(--space-4); } }
+  .fb-toast { background: var(--fg); color: var(--bg-surface); border: 0; border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+    padding: 10px var(--space-3) 10px var(--space-4); font: var(--type-table); max-width: 420px; }
+  .fb-stack .fb-error { background: var(--danger-soft); color: var(--fg); border: 1px solid var(--danger); border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md); padding: var(--space-3) var(--space-4); font: var(--type-table); max-width: 480px; }
+  .fb-stack .fb-error .fb-act, .fb-stack .fb-error .fb-close { color: var(--fg); }
+  .fb-act { border-radius: var(--radius-md); font: var(--type-label); height: var(--control-h-sm); padding: 0 var(--space-2); }
+  .fb-close { width: var(--control-h-sm); height: var(--control-h-sm); display: inline-grid; place-items: center; font: var(--type-section-title); }
+  .fb-banner { border: 1px solid var(--brand-soft); border-left: 1px solid var(--brand-soft); border-radius: var(--radius-md); background: var(--brand-soft);
+    color: var(--fg); font: var(--type-table); padding: var(--space-3) var(--space-4); box-shadow: none; }
+  .fb-banner.fb-warn { background: var(--warning-soft); border-color: var(--warning-soft); }
+  .fb-banner.fb-error { background: var(--danger-soft); border-color: var(--danger-soft); }
+  .fb-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2); padding: var(--space-8) var(--space-6); max-width: none; color: var(--fg-muted); }
+  .fb-empty .ico svg.i { width: 24px; height: 24px; }
+  .fb-empty-words { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+  .fb-empty-title { margin: 0; color: var(--fg); font: var(--type-section-title); }
+  .fb-empty-text { margin: 0; max-width: 420px; font: var(--type-table); color: var(--fg-muted); text-wrap: pretty; }
+  .fb-empty a.btn { text-decoration: none; }
+  .fb-empty-off .ico { color: var(--warning); }
+  .fb-empty-denied .ico, .fb-empty-error .ico { color: var(--danger); }
+  .fb-empty-compact { flex-direction: row; text-align: left; padding: var(--space-1) 0; gap: var(--space-2); }
+  .fb-empty-compact .fb-empty-words { flex-direction: row; align-items: baseline; gap: var(--space-1); }
+  .fb-empty-compact .fb-empty-title { font: var(--type-label); }
+}

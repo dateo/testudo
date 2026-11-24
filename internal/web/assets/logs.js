@@ -88,7 +88,7 @@
     if (!b) return;
     show(b.dataset.cat);
     const want = '#/live/logs?cat=' + b.dataset.cat;
-    if (location.hash !== want) history.replaceState(null, '', want);
+    if (location.hash !== want) window.history.replaceState(null, '', want);
   });
   const fromHash = () => {
     if (location.hash.startsWith('#/live/logs')) show(new URLSearchParams(location.hash.split('?')[1] || '').get('cat') || '');

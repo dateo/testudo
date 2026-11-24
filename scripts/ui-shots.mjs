@@ -49,9 +49,9 @@ const extras = [
 
 for (const theme of ['light', 'dark']) {
   await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-  const tabs = await page.$$eval('.tab[data-tab]', t => t.map(x => x.dataset.tab));
+  const tabs = await page.$$eval('.nav-item[data-tab]', t => t.map(x => x.dataset.tab));
   for (const t of tabs) {
-    await page.click(`.tab[data-tab="${t}"]`);
+    await page.click(`.nav-item[data-tab="${t}"]`);
     await settle();
     await shot(t, theme);
   }

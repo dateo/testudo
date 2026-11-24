@@ -183,19 +183,19 @@ func (s *Server) pamLogin(w http.ResponseWriter, r *http.Request, user, pass, co
 	}
 	res, err := s.Engine.PAMLogin(user, pass, code, from)
 	if err != nil {
-		deny(http.StatusBadGateway, loginView{Error: "the login service of this host cannot be reached"}, err)
+		deny(http.StatusBadGateway, loginView{Error: msgHostLogin}, err)
 		return
 	}
 	if !res.OK {
 		switch res.Reason {
 		case netops.PAMNeedCode:
-			deny(http.StatusUnauthorized, loginView{Error: "enter your one-time code", NeedCode: true}, errors.New("one-time code required"))
+			deny(http.StatusUnauthorized, loginView{Error: msgCodeNeeded, NeedCode: true}, errors.New("one-time code required"))
 		case netops.PAMAccount:
 			s.loginFailed(from)
-			deny(http.StatusForbidden, loginView{Error: "this account cannot log in: " + res.Detail}, errors.New(res.Detail))
+			deny(http.StatusForbidden, loginView{Error: "This account cannot sign in: " + res.Detail}, errors.New(res.Detail))
 		default:
 			s.loginFailed(from)
-			deny(http.StatusUnauthorized, loginView{Error: "invalid credentials"}, errors.New("invalid credentials"))
+			deny(http.StatusUnauthorized, loginView{Error: s.invalidWithAttempts(from)}, errors.New("invalid credentials"))
 		}
 		return
 	}
@@ -205,9 +205,9 @@ func (s *Server) pamLogin(w http.ResponseWriter, r *http.Request, user, pass, co
 		err = identity.ErrNoRole
 	}
 	if err != nil {
-		msg := "your account has no role on this system; ask an administrator"
+		msg := msgNoRole
 		if errors.Is(err, identity.ErrDisabled) {
-			msg = "account disabled"
+			msg = msgDisabled
 		}
 		deny(http.StatusForbidden, loginView{Error: msg}, err)
 		return

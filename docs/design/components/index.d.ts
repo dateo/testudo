@@ -1,0 +1,60 @@
+// Testudo console components: the public API, as documentation.
+// Composition over configuration: regions are sub-components, modes are explicit variants.
+
+type Verdict = "allow" | "block" | "reject" | "inspect";
+type ObjectState = "applied" | "pending" | "applying" | "failed" | "disabled";
+type Density = "comfortable" | "compact";
+type Node = HTMLElement | string;
+
+interface StoreMeta { loading: boolean; error?: string; updatedAt?: Date; stale: boolean; }
+/** Every data area exposes one store; components never call the API directly. */
+interface Store<S, A> { state: S; actions: A; meta: StoreMeta; subscribe(fn: () => void): () => void; }
+
+export interface ButtonProps { label: string; variant?: "primary" | "default" | "ghost" | "danger" | "danger-outline"; size?: "md" | "sm"; icon?: string; busyLabel?: string; disabledReason?: string; }
+export interface StatusBadgeProps { state?: ObjectState | "default" | "generated"; verdict?: Verdict; }
+export interface ObjectPillProps { kind: string; name: string; href: string; detail?: string; negated?: boolean; removable?: boolean; }
+
+/** One searchable field for every reference. */
+export interface ObjectPickerProps {
+  field: string;                       // "filter_rule.source": the schema decides the sources
+  sources: Array<"host" | "host_group" | "network" | "zone" | "interface" | "identity" | "dynamic_list" | "device" | "service" | "service_group">;
+  literals?: Array<"ip" | "cidr" | "range" | "fqdn" | "port">;
+  multiple?: boolean; negatable?: boolean;
+  value: Array<{ ref?: string; literal?: string; negate?: boolean }>;
+  onChange(value: ObjectPickerProps["value"]): void;
+}
+
+/** Compound: DataTable.Toolbar, .BulkBar, .Table, .Footer. */
+export interface DataTableProps<Row> { store: Store<{ rows: Row[]; total: number }, { sort(col: string): void; filter(q: string): void }>; columns: Array<{ key: string; label: string; numeric?: boolean }>; rowHref(row: Row): string; density?: Density; live?: boolean; }
+
+/** Explicit variants instead of modes: ViewSheet, EditSheet, WizardSheet.
+ *  Compound regions: SideSheet.Nav, .Header, .Tabs, .Body, .Footer. */
+export interface SideSheetFrameProps { label: string; kind: string; position?: { index: number; total: number }; onStep?(delta: 1 | -1): void; onClose(): void; }
+export interface ViewSheetProps extends SideSheetFrameProps { facts: Node[]; actions: ButtonProps[]; overflow: ButtonProps[]; tabs: Array<"overview" | "references" | "activity" | "history" | string>; }
+export interface EditSheetProps extends SideSheetFrameProps { dirtyCount(): number; onSave(): Promise<void>; onCancel(): void; }
+export interface WizardSheetProps extends SideSheetFrameProps { steps: string[]; current: number; onBack(): void; onNext(): Promise<void>; finishLabel: string; }
+
+export interface KpiTileProps { label: string; icon: string; value: string; unit?: string; baseline?: string; limit?: { used: number; max: number }; href?: string; }
+export interface ChartPanelProps { title: string; unit: string; range: string; span: 3 | 4 | 6 | 8 | 12; height: "chart" | "tall"; store: Store<unknown, unknown>; emptyAction?: ButtonProps; }
+export interface EmptyStateProps { variant: "first-use" | "nothing-yet" | "not-enabled" | "filtered" | "no-permission" | "error"; title: string; text: string; actions?: ButtonProps[]; }
+export interface BannerProps { tone: "info" | "warning" | "danger"; title: string; text: string; actions?: ButtonProps[]; }
+export interface TopologyViewProps { view: "zone" | "interface" | "sites"; overlay: "throughput" | "sessions" | "loss" | "blocks"; store: Store<unknown, unknown>; onSelect(id: string): void; }
+
+/** OverviewPage: one template for every overview, rendered from its
+ *  definition (internal/overview/defs/<area>.json) and one answer
+ *  (GET /api/v1/overviews/<area>?scope=&range=). Exactly four KPIs, at
+ *  most two panel rows whose spans add up to 12; quiet rows replace the
+ *  rows when the attention line is empty. */
+export interface OverviewDefinition {
+  area: string; title: string; group: string; question: string; href: string;
+  action?: { label: string; href: string };
+  attention: string[]; normal: string;
+  kpis: [OverviewKpi, OverviewKpi, OverviewKpi, OverviewKpi];
+  rows: OverviewPanel[][]; quiet?: OverviewPanel[][];
+}
+export interface OverviewKpi { id: string; label: string; icon: string; source: string; href: string; }
+export interface OverviewPanel {
+  id: string; kind: "timeseries" | "bars" | "table" | "list" | "matrix" | "sankey" | "map" | "grid" | "tabs" | "status" | "sites";
+  title: string; unit?: string; source: string; span: 3 | 4 | 6 | 8 | 12; height?: "chart" | "tall"; href?: string;
+}
+export interface OverviewPageProps { area: string; scope?: string; range: "1h" | "24h" | "7d" | "custom"; from?: number; to?: number; }

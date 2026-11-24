@@ -17,14 +17,16 @@ app.js loads them on demand (`loadLib`), in the order index.html lists them.
 | qrcode.js | qrcode-generator | 1.4.4 | MIT (header) | TOTP and WireGuard QR codes |
 | cytoscape.min.js | cytoscape | 3.30.2 | MIT (`LICENSE-cytoscape.txt`) | Topology graph (ADR 0005) |
 | uPlot.iife.min.js, uPlot.min.css | uplot | 1.6.31 | MIT (`LICENSE-uplot.txt`) | Live time series (ADR 0005) |
+| lucide/sprite.svg | lucide-static | 1.70.0 (`icons/*.svg`, only the names in `lucide/icons.txt`, built by `scripts/lucide-sprite.mjs`) | ISC (`lucide/LICENSE`) | Every interface icon (docs/design, Iconography) |
 | table-core.min.js | @tanstack/table-core | 8.21.3 (`build/umd/index.production.js`, unmodified) | MIT (`LICENSE-table-core.txt`) | Row models of every console table: sort, filter, facets, selection, column state (ADR 0006) |
 
-Fonts in `../fonts/` are IBM Plex Sans 5.0.20, IBM Plex Sans Condensed 5.3.0
-and IBM Plex Mono 5.2.7 latin subsets from Fontsource, SIL Open Font License
-1.1 (`LICENSE-ibm-plex.txt`).
+Fonts in `../fonts/` are the design guide's files (`docs/design/fonts/`):
+IBM Plex Sans as the Fontsource variable font (`@fontsource-variable/ibm-plex-sans`,
+Latin, Latin Extended and italic) and IBM Plex Mono 400 and 500
+(`@fontsource/ibm-plex-mono`), SIL Open Font License 1.1 (`LICENSE-ibm-plex.txt`).
 
 Fetched from `https://cdn.jsdelivr.net/npm/<package>@<version>/…`; cytoscape,
-uplot, table-core and the condensed font from the npm registry's tarballs, checked against the registry's
+uplot, table-core from the npm registry's tarballs, checked against the registry's
 sha512 integrity. To update,
 replace the file, update this table, and rebuild: asset URLs carry a content
 hash, so browsers pick up the new file on the next page load.

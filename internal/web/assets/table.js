@@ -195,14 +195,16 @@ const TQ = (() => {
   // The table's view lives in the hash's query: q (the terms), sort
   // ("-hits,name": descending hits, then name) and open (the row shown
   // beside the list).
-  function readState(search) {
+  // prefix keeps the state of several tables of one page apart in its
+  // address ("procs.q=…"); the page's first table has none.
+  function readState(search, prefix = '') {
     const p = new URLSearchParams(search);
-    const sort = (p.get('sort') || '').split(',').filter(Boolean).map(s => ({ id: s.replace(/^-/, ''), desc: s.startsWith('-') }));
-    return { q: p.get('q') || '', sort, open: p.get('open') || '' };
+    const sort = (p.get(prefix + 'sort') || '').split(',').filter(Boolean).map(s => ({ id: s.replace(/^-/, ''), desc: s.startsWith('-') }));
+    return { q: p.get(prefix + 'q') || '', sort, open: p.get(prefix + 'open') || '' };
   }
-  function writeState(search, st) {
+  function writeState(search, st, prefix = '') {
     const p = new URLSearchParams(search);
-    const set = (k, v) => { if (v) p.set(k, v); else p.delete(k); };
+    const set = (k, v) => { if (v) p.set(prefix + k, v); else p.delete(prefix + k); };
     set('q', st.q);
     set('sort', (st.sort || []).map(s => (s.desc ? '-' : '') + s.id).join(','));
     set('open', st.open);
@@ -287,6 +289,18 @@ function mk(tag, attrs = {}, ...kids) {
   return n;
 }
 
+// kebabIcon is the row menu's Lucide icon.
+function kebabIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', '/static/vendor/lucide/sprite.svg#ellipsis');
+  svg.append(use);
+  return svg;
+}
+
 // copyText puts text on the clipboard; plain HTTP has no clipboard API, so
 // it falls back to a selected text area.
 async function copyText(text) {
@@ -359,6 +373,7 @@ function download(name, type, text) {
 //   o.empty      { key, vars, run }: the empty.js entry when there are no rows
 //   o.live       rows come and go: freeze while the operator works, pause
 //   o.url        keep filters, sort and the open row in the address
+//   o.urlKey     the keys' prefix when a page has several tables ("procs")
 //   o.selected   key of the row shown as open
 //   o.remote     (q, sort) -> { rows, total }: a list too large for the
 //                browser; the server filters and sorts, the table shows
@@ -386,7 +401,9 @@ function dataTable(o) {
   // is shown, so two tables of one page never write over each other.
   const urlPath = typeof o.url === 'string' ? o.url : o.url ? location.hash.split('?')[0] : '';
   const mine = () => !!urlPath && location.hash.split('?')[0] === urlPath;
-  const fromURL = () => mine() ? TQ.readState(location.hash.split('?')[1] || '') : { q: '', sort: [], open: '' };
+  // o.urlKey names this table's keys when its page holds several tables.
+  const urlPrefix = o.urlKey ? o.urlKey + '.' : '';
+  const fromURL = () => mine() ? TQ.readState(location.hash.split('?')[1] || '', urlPrefix) : { q: '', sort: [], open: '' };
 
   // What the user sees: terms, sort, columns, selection, and for live
   // tables the order of rows on screen.
@@ -448,13 +465,17 @@ function dataTable(o) {
   const colBtn = mk('button', { type: 'button', class: 'dt-tool', 'aria-haspopup': 'menu', title: 'Columns', onclick: e => columnMenu(e.currentTarget) }, 'Columns');
   const expBtn = mk('button', { type: 'button', class: 'dt-tool', 'aria-haspopup': 'menu', onclick: e => exportMenu(e.currentTarget) }, 'Export');
   const createBtn = o.create ? mk('button', { type: 'button', class: 'dt-primary', onclick: () => o.create.run() }, o.create.label) : null;
-  const tools = mk('div', { class: 'dt-tools' }, filterBox, facetBtns, count, newRows, mk('span', { class: 'dt-spacer' }), liveState, pause, colBtn, expBtn, createBtn);
+  // The toolbar in the guide's order (DataTable): the filter, the quick
+  // filters, then Columns, Export and the primary "New …" at its end; the
+  // count, the last update and Pause sit in the footer.
+  const tools = mk('div', { class: 'dt-tools' }, filterBox, facetBtns, newRows, mk('span', { class: 'dt-spacer' }), colBtn, expBtn, createBtn);
+  const foot = mk('div', { class: 'dt-foot tbl-foot' }, count, liveState, mk('span', { class: 'dt-spacer' }), pause);
   const bulkBar = mk('div', { class: 'dt-bulk', hidden: true });
   const thead = mk('thead');
   const tbody = mk('tbody');
   const tbl = mk('table', { class: 'dt-table' }, thead, tbody);
   const scroll = mk('div', { class: 'dt-scroll' }, tbl);
-  const root = mk('div', { class: 'dt' + (o.live ? ' dt-livetable' : '') }, tools, bulkBar, scroll);
+  const root = mk('div', { class: 'dt' + (o.live ? ' dt-livetable' : '') }, tools, bulkBar, scroll, foot);
 
   // ---- terms ----
   function paintChips() {
@@ -586,7 +607,7 @@ function dataTable(o) {
   function saveURL() {
     if (!mine()) return;
     const [path, search = ''] = location.hash.split('?');
-    const q = TQ.writeState(search, { q: TQ.format(allTerms()), sort: st.sorting, open: st.open });
+    const q = TQ.writeState(search, { q: TQ.format(allTerms()), sort: st.sorting, open: st.open }, urlPrefix);
     history.replaceState(history.state, '', path + (q ? '?' + q : ''));
   }
 
@@ -757,7 +778,7 @@ function dataTable(o) {
       onchange: e => { e.target.checked ? st.selected.add(k) : st.selected.delete(k); selectionChanged(); } })));
     shown.forEach((c, i) => tr.append(cellNode(c, row, i)));
     if (o.actions) tr.append(mk('td', { class: 'dt-act' }, mk('button', { type: 'button', class: 'dt-kebab', 'aria-label': 'Actions', 'aria-haspopup': 'menu',
-      onclick: e => popup(e.currentTarget, o.actions(st.byKey.get(k) || row), { label: 'Row actions' }) }, '⋮')));
+      title: 'Actions', onclick: e => popup(e.currentTarget, o.actions(st.byKey.get(k) || row), { label: 'Row actions' }) }, kebabIcon())));
     return { tr, sig: shown.map(c => sigOf(c, row)), cols: shown.map(c => c.key) };
   }
   function updateRow(r, row, shown) {
@@ -857,6 +878,44 @@ function dataTable(o) {
   root.addEventListener('keydown', e => {
     if (e.key === '/' && !e.target.matches('input, select, textarea')) { e.preventDefault(); input.focus(); }
   });
+  // Windows habits (docs/design/components/DataTable): right-click opens
+  // the row's menu, double-click opens the row, Delete asks to delete it,
+  // Ctrl+C copies the selected rows (or the focused one) as text.
+  const rowOf = tr => tr && st.byKey.get(tr.dataset.key);
+  const rowMenu = row => [
+    ...(o.href ? [{ label: 'Open', run: () => { location.hash = o.href(row); } }] : []),
+    ...(o.actions ? o.actions(row) : []),
+    { label: 'Copy row', run: () => copyText(rowsText([row])) },
+  ];
+  const rowsText = rows => {
+    const cs = visibleCols();
+    return [cs.map(c => c.label).join('\t'), ...rows.map(r => cs.map(c => String(textOf(c, r) ?? '').replace(/\s+/g, ' ')).join('\t'))].join('\n') + '\n';
+  };
+  scroll.addEventListener('contextmenu', e => {
+    const tr = e.target.closest('tbody tr[data-key]');
+    const row = rowOf(tr);
+    if (!row || e.target.closest('input, textarea, select') || selectingText()) return;
+    e.preventDefault();
+    popup(e.target.closest('td') || tr, rowMenu(row), { label: 'Row actions' });
+  });
+  scroll.addEventListener('dblclick', e => {
+    const tr = e.target.closest('tbody tr[data-key]');
+    if (!tr || e.target.closest('a, button, input, select, label')) return;
+    tr.querySelector('a.dt-link')?.click();
+  });
+  scroll.addEventListener('keydown', e => {
+    const tr = e.target.closest?.('tbody tr[data-key]');
+    if (e.target.matches?.('input, select, textarea')) return;
+    if (e.key === 'Delete' && tr && o.actions) {
+      const del = o.actions(rowOf(tr)).find(a => a.danger && /delete/i.test(a.label));
+      if (del) { e.preventDefault(); del.run(); }
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !selectingText()) {
+      const rows = st.selected.size ? [...st.selected].map(k => st.byKey.get(k)).filter(Boolean) : tr ? [rowOf(tr)] : [];
+      if (!rows.length) return;
+      e.preventDefault();
+      copyText(rowsText(rows)).then(ok => Feedback?.announce?.(ok ? `${rows.length} ${rows.length === 1 ? 'row' : 'rows'} copied` : 'Copy failed'));
+    }
+  });
   // ---- live: hold, pause, "updated" ----
   // Listeners on the document end when the table has left the page.
   let attached = false;
@@ -933,6 +992,8 @@ function dataTable(o) {
     // shown (d < 0: before), and link the element that opens a row, for
     // the side sheet's previous and next.
     next(k, d) { const i = st.order.indexOf(k); return i < 0 ? null : st.byKey.get(st.order[i + d]) || null; },
+    // position is a row's place among the rows shown: { index (from 1), total }.
+    position(k) { const i = st.order.indexOf(k); return i < 0 ? null : { index: i + 1, total: st.order.length }; },
     link: k => rowEls.get(k)?.tr.querySelector('a.dt-link') || rowEls.get(k)?.tr || null,
     // text and setText read and set the free text of the filter, for
     // another view that filters this table (the flows' Sankey).
@@ -941,7 +1002,7 @@ function dataTable(o) {
     // shows reports whether the table shows what an address's query asks
     // for, apart from the open row.
     shows(search) {
-      const want = TQ.readState(search);
+      const want = TQ.readState(search, urlPrefix);
       return TQ.format(TQ.parse(want.q)) === TQ.format(allTerms())
         && JSON.stringify(want.sort) === JSON.stringify(want.sort.length ? st.sorting : want.sort);
     },

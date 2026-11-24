@@ -1,0 +1,33 @@
+/* FormField and ObjectPicker glue (docs/design/components/FormField,
+   ObjectPicker) beside the guide's .field, .input, .picker, .pop and .opt. */
+@layer components {
+  /* FormField: the label above its control, help and errors below, in
+     the page form as in the SideSheet. */
+  .cfg-form .cfg-field { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0 0 var(--space-3); max-width: 640px; }
+  .cfg-form .cfg-field .lbl { padding-top: 0; font: var(--type-label); color: var(--fg); }
+  .cfg-form .cfg-field small, .cfg-form .cfg-field .err, .cfg-form .cfg-field .derived { grid-column: 1; }
+  .cfg-form .cfg-field .lbl .subtle { color: var(--fg-subtle); font-weight: 400; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .picker-wrap { position: relative; min-width: 0; width: 100%; }
+  .picker { cursor: text; transition: border-color var(--duration-out) var(--ease-ui); }
+  .picker:hover { border-color: var(--fg-subtle); }
+  .picker:focus-within { border-color: var(--brand); outline: 3px solid var(--brand-soft); outline-offset: 0; }
+  .picker-chips { display: contents; }
+  .picker input:focus-visible { outline: none; }
+  .picker .pill .pill-x svg.i { width: 14px; height: 14px; }
+  .picker .pill-x:hover { color: var(--danger); }
+  .picker-pop { position: absolute; left: 0; right: 0; top: calc(100% + var(--space-1)); z-index: 30; display: flex; flex-direction: column; max-height: 360px; }
+  .picker-pop[hidden] { display: none; }
+  .picker-list { overflow: auto; min-height: 0; flex: 1; padding-bottom: var(--space-1); }
+  .picker-list .opt { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .picker-list .opt .opt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker-list .opt .d { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker-list .opt.chosen .opt-name { font-weight: 600; }
+  .picker-list .opt.chosen::after { content: ""; }
+  .picker-none { padding: var(--space-3); color: var(--fg-muted); font: var(--type-table); }
+  .pop-foot kbd { margin: 0 2px; }
+}
+@layer components {
+  .picker .pill-toggle { cursor: pointer; }
+  .picker .pill-toggle:hover { border-color: var(--border-strong); }
+}

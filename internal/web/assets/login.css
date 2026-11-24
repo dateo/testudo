@@ -1,0 +1,48 @@
+/* LoginPage (docs/design/components/LoginPage): a brand pane with the node's
+   identity and the sign-in notice, and the form. Two panes from 1024 px;
+   below, a 96 px band with the lockup above the form. */
+@layer pages {
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body.login { display: grid; grid-template-columns: 5fr 7fr; min-height: 100dvh; background: var(--bg-surface); }
+  .login-brand { background: var(--nav-bg); color: var(--nav-fg); display: flex; flex-direction: column; padding: var(--space-10); min-width: 0; }
+  .login-logo { height: 64px; width: auto; align-self: flex-start; }
+  .login-node { margin: auto 0 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); font: var(--type-table); }
+  .login-node dt { color: var(--nav-section); }
+  .login-node dd { margin: 0; color: var(--nav-fg-active); display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+  .login-node dd.mono { color: var(--nav-fg); }
+  .login-notice { margin-top: var(--space-6); padding: var(--space-3) var(--space-4); border: 1px solid var(--nav-hover); border-radius: var(--radius-md);
+    font: var(--type-table); font-size: var(--font-size-data); color: var(--nav-fg); display: flex; flex-direction: column; text-wrap: pretty; }
+  .login-notice b { color: var(--nav-fg-active); font-weight: 600; margin-bottom: var(--space-1); }
+  .login-form { display: flex; flex-direction: column; justify-content: center; padding: var(--space-10) var(--space-8); min-width: 0; }
+  .login-inner { width: 100%; max-width: 380px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+  .login-inner h1 { margin: 0; font: var(--type-page-title); letter-spacing: -0.01em; }
+  .login-sub { margin: calc(-1 * var(--space-3)) 0 var(--space-1); color: var(--fg-muted); font: var(--type-body); }
+  .login-tag { font: var(--type-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-subtle); }
+  .login-sso { display: flex; flex-direction: column; gap: var(--space-2); }
+  .login-sso .btn { height: 40px; justify-content: flex-start; padding: 0 var(--space-3); font: var(--type-body); font-weight: 500; text-decoration: none; }
+  .login-sso .btn .i { width: 18px; height: 18px; color: var(--fg-muted); }
+  .login-or { display: flex; align-items: center; gap: var(--space-3); color: var(--fg-subtle); font: var(--type-caption); }
+  .login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .login .input { height: 40px; font: var(--type-body); }
+  .login-pw { position: relative; }
+  .login-pw .input { padding-right: 40px; }
+  .login-pw .btn { position: absolute; right: var(--space-1); top: var(--space-1); }
+  .login-caps { display: flex; align-items: center; gap: 6px; font: var(--type-caption); color: var(--warning); }
+  .login-caps .i, .banner .i { width: 16px; height: 16px; flex: none; }
+  .login-code { font: var(--type-data); font-size: var(--font-size-section-title); letter-spacing: .3em; }
+  .login-go { height: 40px; width: 100%; font: var(--type-body); font-weight: 500; }
+  .login-links { justify-content: space-between; }
+  .lnk-muted { color: var(--fg-muted); font: var(--type-table); text-decoration: none; }
+  .lnk-muted:hover { color: var(--brand); text-decoration: underline; }
+  .login-foot { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); font: var(--type-caption); color: var(--fg-subtle); }
+  .login .banner { font: var(--type-table); }
+  @media (max-width: 1023px) {
+    body.login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .login-brand { padding: var(--space-4); min-height: 96px; justify-content: center; }
+    .login-logo { height: 40px; }
+    .login-node { display: none; }
+    .login-notice { margin-top: var(--space-3); }
+    .login-form { justify-content: flex-start; padding: var(--space-6) var(--space-4); }
+  }
+}

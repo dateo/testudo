@@ -97,19 +97,19 @@ func full(t *testing.T) *fixture {
 			AllowLoopback: true, AllowICMP: true, AllowTCPPorts: []string{"443"}, AllowUDPPorts: []string{"51820"},
 			SynFloodGuard: true, LogDrops: true, TCPEstablished: "2h", UDPTimeout: "90s"},
 		&model.FilterRule{Meta: meta(50, "block-listed"), Sequence: 10, Enabled: true, Action: "drop", Direction: "forward",
-			Protocol: "any", Source: []model.ObjRef{model.ObjRef{ID: alias(33).ID}}, Log: true},
+			Protocol: "any", Source: model.RefMatches(alias(33).ID), Log: true},
 		&model.FilterRule{Meta: meta(51, "lan-to-web"), Sequence: 20, Enabled: true, Action: "accept", Direction: "forward",
 			Protocol: "tcp", SourceZone: zone(lan), DestinationZone: zone(wan),
-			Destination: []model.ObjRef{model.ObjRef{ID: alias(30).ID}}, PortAliases: []model.ObjRef{model.ObjRef{ID: alias(32).ID}}, States: []string{"new"}},
+			Destination: model.RefMatches(alias(30).ID), Services: model.RefMatches(alias(32).ID), States: []string{"new"}},
 		&model.FilterRule{Meta: meta(52, "vpn-dns"), Sequence: 30, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "any", SourceZone: zone(vpn), SourceNets: []string{"10.8.0.0/24"}, DestinationNets: []string{"10.0.0.53"},
-			Ports: []string{"53"}, RateLimit: "100/second"},
+			Protocol: "any", SourceZone: zone(vpn), Source: model.LiteralMatches("10.8.0.0/24"), Destination: model.LiteralMatches("10.0.0.53"),
+			Services: model.LiteralMatches("53"), RateLimit: "100/second"},
 		&model.FilterRule{Meta: meta(53, "mixed-families"), Sequence: 40, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "tcp", Source: []model.ObjRef{model.ObjRef{ID: alias(34).ID}}, Destination: []model.ObjRef{model.ObjRef{ID: alias(31).ID}}, Ports: []string{"22"}},
+			Protocol: "tcp", Source: model.RefMatches(alias(34).ID), Destination: model.RefMatches(alias(31).ID), Services: model.LiteralMatches("22")},
 		&model.FilterRule{Meta: meta(54, "mgmt-from-lan"), Sequence: 50, Enabled: true, Action: "accept", Direction: "in",
-			Protocol: "tcp", SourceZone: zone(lan), Ports: []string{"9090"}, Mark: 0x10},
+			Protocol: "tcp", SourceZone: zone(lan), Services: model.LiteralMatches("9090"), Mark: 0x10},
 		&model.FilterRule{Meta: meta(55, "no-smtp-out"), Sequence: 60, Enabled: true, Action: "reject", Direction: "out",
-			Protocol: "tcp", DestinationZone: zone(wan), Ports: []string{"25"}},
+			Protocol: "tcp", DestinationZone: zone(wan), Services: model.LiteralMatches("25")},
 		&model.FilterRule{Meta: meta(56, "disabled"), Sequence: 70, Enabled: false, Action: "accept", Direction: "forward", Protocol: "any"},
 		&model.NATRule{Meta: meta(60, "publish-web"), Enabled: true, Sequence: 10, Type: "dnat", Zone: zone(wan), Protocol: "tcp",
 			Destination: "203.0.113.5", Port: "443", TranslateTo: "192.0.2.10", TranslatePort: "8443", Reflection: true},
@@ -200,7 +200,7 @@ func TestPolicyScopeAndOverrides(t *testing.T) {
 	a.Overrides = []model.Override{{Scope: model.NodeScope(id(node2)), Values: map[string]any{"entries": []any{"198.51.100.53"}}}}
 	f.add(global, nodePol, a,
 		&model.FilterRule{Meta: meta(50, "to-dns"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "udp",
-			Destination: []model.ObjRef{model.ObjRef{ID: alias(35).ID}}, Ports: []string{"53"}})
+			Destination: model.RefMatches(alias(35).ID), Services: model.LiteralMatches("53")})
 
 	fw1 := f.render(opts())
 	if !strings.Contains(fw1, "hook forward priority filter; policy drop;") || !strings.Contains(fw1, "ip daddr { 192.0.2.53 }") {
@@ -458,7 +458,7 @@ func TestIdentityAlias(t *testing.T) {
 		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
 		&model.Alias{Meta: meta(37, "admins"), Type: "identity", Entries: []string{"alice", "group:ops"}},
 		&model.FilterRule{Meta: meta(57, "admins-to-wan"), Sequence: 10, Enabled: true, Action: "accept", Direction: "forward",
-			Protocol: "tcp", Source: []model.ObjRef{model.ObjRef{ID: alias(37).ID}}, Ports: []string{"22"}},
+			Protocol: "tcp", Source: model.RefMatches(alias(37).ID), Services: model.LiteralMatches("22")},
 	)
 	o := opts()
 	o.Elements = map[string][]string{id(37): {"10.0.0.5", "2001:db8::5"}}
@@ -492,7 +492,7 @@ func TestIntelAlias(t *testing.T) {
 		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
 		&model.Alias{Meta: meta(38, "bad-guys"), Type: "intel", Entries: []string{"category:c2", "country:KP"}},
 		&model.FilterRule{Meta: meta(58, "drop-bad"), Sequence: 5, Enabled: true, Action: "drop", Direction: "forward",
-			Protocol: "any", Destination: []model.ObjRef{{ID: alias(38).ID}}},
+			Protocol: "any", Destination: model.RefMatches(alias(38).ID)},
 	)
 	o := opts()
 	o.Elements = map[string][]string{id(38): {"175.45.176.0/22", "192.0.2.66"}}
@@ -567,7 +567,7 @@ func TestSynProxy(t *testing.T) {
 	f := base(t)
 	f.add(&model.FirewallPolicy{Meta: meta(95, "default"), AllowEstablished: true})
 	f.add(&model.FilterRule{Meta: meta(90, "web"), Enabled: true, Action: "accept", Direction: "forward", SourceZone: zone(wan),
-		DestinationZone: zone(lan), Protocol: "tcp", Ports: []string{"443"}, DestinationNets: []string{"192.0.2.10", "2001:db8::10"}, SynProxy: true})
+		DestinationZone: zone(lan), Protocol: "tcp", Services: model.LiteralMatches("443"), Destination: model.LiteralMatches("192.0.2.10", "2001:db8::10"), SynProxy: true})
 	frags, err := Build(f.store.Current(), opts())
 	if err != nil {
 		t.Fatal(err)
@@ -591,10 +591,10 @@ func TestSynProxy(t *testing.T) {
 	}
 
 	for name, r := range map[string]*model.FilterRule{
-		"drop":            {Action: "drop", Protocol: "tcp", Ports: []string{"443"}, DestinationNets: []string{"192.0.2.10"}},
-		"udp":             {Action: "accept", Protocol: "udp", Ports: []string{"443"}, DestinationNets: []string{"192.0.2.10"}},
-		"no ports":        {Action: "accept", Protocol: "tcp", DestinationNets: []string{"192.0.2.10"}},
-		"no destinations": {Action: "accept", Protocol: "tcp", Ports: []string{"443"}},
+		"drop":            {Action: "drop", Protocol: "tcp", Services: model.LiteralMatches("443"), Destination: model.LiteralMatches("192.0.2.10")},
+		"udp":             {Action: "accept", Protocol: "udp", Services: model.LiteralMatches("443"), Destination: model.LiteralMatches("192.0.2.10")},
+		"no ports":        {Action: "accept", Protocol: "tcp", Destination: model.LiteralMatches("192.0.2.10")},
+		"no destinations": {Action: "accept", Protocol: "tcp", Services: model.LiteralMatches("443")},
 	} {
 		g := base(t)
 		r.Meta, r.Enabled, r.Direction, r.SynProxy = meta(91, "bad"), true, "forward", true
@@ -705,9 +705,9 @@ func objectsFixture(t *testing.T) (Fragments, error) {
 		&model.Service{Meta: g(124, "web-on-nas"), Protocol: "tcp", Ports: []string{"8443"}, Hosts: []model.ObjRef{{ID: id(120)}}},
 		&model.ServiceGroup{Meta: g(125, "files"), Members: []model.ObjRef{{ID: id(123)}}, Catalog: []string{"DNS"}},
 		&model.FilterRule{Meta: g(126, "to-servers"), Enabled: true, Sequence: 90, Action: "accept", Direction: "forward", Protocol: "any",
-			Destination: []model.ObjRef{{ID: id(122)}}, PortAliases: []model.ObjRef{{ID: id(125)}}},
+			Destination: model.RefMatches(id(122)), Services: model.RefMatches(id(125))},
 		&model.FilterRule{Meta: g(127, "web-on-nas"), Enabled: true, Sequence: 91, Action: "accept", Direction: "forward", Protocol: "any",
-			PortAliases: []model.ObjRef{{ID: id(124)}}},
+			Services: model.RefMatches(id(124))},
 	)
 	opt := opts()
 	opt.Elements = map[string][]string{id(121): {"198.51.100.7", "2001:db8::7"}}
@@ -751,3 +751,79 @@ func TestGoldenSiteAfterTheAliasMigration(t *testing.T) {
 }
 
 func uuidLike(s string) bool { return len(s) == 36 && s[8] == '-' }
+
+// TestNegatedMatches: a "not" entry is a condition on every line of its
+// family; a line without an address term of its own is pinned to its
+// family so it cannot let the other family past; a negated object
+// expands to its addresses.
+func TestNegatedMatches(t *testing.T) {
+	text := negationFixture(t)
+	lines := func(id string) []string {
+		var out []string
+		for _, l := range strings.Split(text, "\n") {
+			if strings.Contains(l, `comment "`+id+`"`) {
+				out = append(out, strings.TrimSpace(l))
+			}
+		}
+		return out
+	}
+	notLab := lines(id(81))
+	if len(notLab) != 2 || !strings.Contains(notLab[0], "ip saddr != { 10.9.0.0/16 }") || !strings.Contains(notLab[1], "meta nfproto ipv6") ||
+		strings.Contains(notLab[1], "saddr") {
+		t.Errorf("only a not entry: one IPv4 line with the condition, one IPv6 line pinned to its family:\n%s", strings.Join(notLab, "\n"))
+	}
+	lan := lines(id(82))
+	if len(lan) != 1 || !strings.Contains(lan[0], "ip saddr { 10.0.0.0/16 }") || !strings.Contains(lan[0], "ip saddr != { 10.0.9.0/24 }") ||
+		!strings.Contains(lan[0], "ip daddr != { 192.0.2.10 }") {
+		t.Errorf("a network but not a part of it nor a destination:\n%s", strings.Join(lan, "\n"))
+	}
+}
+
+// negationFixture renders rules with "not" entries (TestNegatedMatches,
+// TestNegatedRulesLoadIntoAKernel).
+func negationFixture(t *testing.T) string {
+	t.Helper()
+	f := base(t)
+	f.add(&model.FirewallPolicy{Meta: meta(79, "default"), AllowEstablished: true},
+		&model.Alias{Meta: meta(80, "printers"), Type: "network", Entries: []string{"10.0.9.0/24", "2001:db8:9::/48"}},
+		// Only a "not" entry: everything but 10.9.0.0/16.
+		&model.FilterRule{Meta: meta(81, "not-lab"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "tcp",
+			Source: []model.Match{{Literal: "10.9.0.0/16", Negate: true}}, Services: model.LiteralMatches("443")},
+		// A network but not a part of it, and not an object.
+		&model.FilterRule{Meta: meta(82, "lan-not-printers"), Enabled: true, Action: "drop", Direction: "forward", Protocol: "any",
+			Source:      append(model.LiteralMatches("10.0.0.0/16"), model.Match{Ref: alias(80).ID, Negate: true}),
+			Destination: []model.Match{{Literal: "192.0.2.10", Negate: true}}})
+	frags, err := Build(f.store.Current(), opts())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Assemble(frags, nil)
+}
+
+// A temporary rule stops matching at its end (ADR O7): rendered before,
+// left out after; a rule without an end is always rendered.
+func TestTemporaryRuleEnds(t *testing.T) {
+	end := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
+	f := base(t)
+	f.add(&model.FirewallPolicy{Meta: meta(90, "default"), AllowEstablished: true},
+		&model.FilterRule{Meta: meta(91, "vendor-access"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "tcp",
+			Services: model.LiteralMatches("22"), EndsAt: &end},
+		&model.FilterRule{Meta: meta(92, "always"), Enabled: true, Action: "accept", Direction: "forward", Protocol: "tcp",
+			Services: model.LiteralMatches("443")})
+	render := func(now time.Time) string {
+		o := opts()
+		o.Now = now
+		frags, err := Build(f.store.Current(), o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return Assemble(frags, nil)
+	}
+	before, after := render(end.Add(-time.Minute)), render(end)
+	if !strings.Contains(before, `comment "`+id(91)+`"`) || !strings.Contains(before, `comment "`+id(92)+`"`) {
+		t.Fatal("before its end the temporary rule is rendered")
+	}
+	if strings.Contains(after, `comment "`+id(91)+`"`) || !strings.Contains(after, `comment "`+id(92)+`"`) {
+		t.Fatal("at its end the temporary rule is left out, the other stays")
+	}
+}

@@ -4,14 +4,36 @@
 // the head: the theme is set before the page paints.
 (function () {
   'use strict';
+  // ?wall=1 on the Overview is wall mode (ADR O6), which has its own page.
+  if (new URLSearchParams(location.search).get('wall') === '1') { location.replace('/console/wall'); return; }
   const root = document.documentElement;
   const store = {
     get(k) { try { return localStorage.getItem('testudo.' + k); } catch { return null; } },
     set(k, v) { try { if (v == null) localStorage.removeItem('testudo.' + k); else localStorage.setItem('testudo.' + k, v); } catch { /* private mode */ } },
   };
+  // Light is the default (design guide); "system" follows the browser.
   const theme = store.get('theme');
-  if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+  if (theme !== 'system') root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+  // theme-color follows the page ground of the theme in use.
+  const paintThemeColor = () => {
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = getComputedStyle(root).getPropertyValue('--bg-page').trim() || m.content;
+  };
   if (store.get('density') === 'compact') root.dataset.density = 'compact';
+
+  // The stores (components/stores.js, D4) are a module and run after the
+  // classic scripts start; Testudo.storesReady resolves with them. The
+  // live snapshot is read through them only: Testudo.onLive(fn) calls fn
+  // with every snapshot and answers a function that stops it;
+  // Testudo.liveState() is the newest one, or null before the first.
+  const T = window.Testudo = window.Testudo || {};
+  T.storesReady = new Promise(resolve => { T.resolveStores = resolve; });
+  T.liveState = () => T.stores?.live?.state || null;
+  T.onLive = fn => {
+    let off = null, gone = false;
+    T.storesReady.then(s => { if (!gone) off = s.live.subscribe(st => { if (st.state) fn(st.state); }); });
+    return () => { gone = true; if (off) off(); };
+  };
 
   document.addEventListener('DOMContentLoaded', () => {
     const $ = s => document.querySelector(s);
@@ -29,14 +51,15 @@
     // ---- theme and density ----
     const themeBtn = $('#ctx-theme'), densityBtn = $('#ctx-density');
     const themeLabel = () => {
-      const t = root.dataset.theme || 'auto';
+      const t = { light: 'Light', dark: 'Dark' }[root.dataset.theme] || 'System';
       themeBtn?.setAttribute('aria-label', `Theme: ${t}. Switch theme`);
       themeBtn?.setAttribute('title', `Theme: ${t}`);
+      paintThemeColor();
     };
     themeBtn?.addEventListener('click', () => {
-      const next = { auto: 'light', light: 'dark', dark: 'auto' }[root.dataset.theme || 'auto'];
-      if (next === 'auto') delete root.dataset.theme; else root.dataset.theme = next;
-      store.set('theme', next === 'auto' ? null : next);
+      const next = { system: 'light', light: 'dark', dark: 'system' }[root.dataset.theme || 'system'];
+      if (next === 'system') delete root.dataset.theme; else root.dataset.theme = next;
+      store.set('theme', next === 'light' ? null : next);
       themeLabel();
     });
     const densityLabel = () => {
@@ -53,88 +76,125 @@
     themeLabel();
     densityLabel();
 
-    // ---- the search palette ----
-    let objects = null, loadedAt = 0;
-    async function loadObjects() {
-      if (objects && Date.now() - loadedAt < 60000) return objects;
+    // ---- the command palette (AppShell: Ctrl K finds pages, objects,
+    // addresses and actions) ----
+    let forms = null;
+    async function loadForms() {
+      if (forms) return forms;
       const res = await fetch('/api/v1/schema/ui.json', { credentials: 'same-origin' });
-      if (!res.ok) return (objects = []);
-      const forms = (await res.json()).forms || [];
-      const lists = await Promise.all(forms.map(async f => {
-        try {
-          const r = await fetch('/api/v1/' + f.plural, { credentials: 'same-origin' });
-          const list = r.ok ? await r.json() : null;
-          if (!Array.isArray(list)) return [];
-          return list.map(o => ({ kind: f.title, plural: f.plural, id: o.id, name: o.name || '',
-            text: (o.name + ' ' + JSON.stringify(o)).toLowerCase() }));
-        } catch { return []; }
-      }));
-      objects = lists.flat();
-      loadedAt = Date.now();
-      return objects;
+      forms = res.ok ? (await res.json()).forms || [] : [];
+      return forms;
     }
+    // Objects come from the server's search (GET /api/v1/search) over every
+    // kind: names, descriptions and addresses, best matches first.
+    async function searchObjects(q) {
+      const fs = await loadForms();
+      if (!q || !fs.length) return [];
+      const r = await fetch(`/api/v1/search?limit=4&sources=${encodeURIComponent(fs.map(f => f.kind).join(','))}&q=${encodeURIComponent(q)}`, { credentials: 'same-origin' });
+      if (!r.ok) return [];
+      const byKind = Object.fromEntries(fs.map(f => [f.kind, f]));
+      const out = (await r.json()).groups.flatMap(g => g.items.map(it => ({ kind: byKind[g.source]?.title || g.source, plural: byKind[g.source]?.plural,
+        icon: window.kindIcon?.(g.source) || 'hash', id: it.id, name: it.name, hint: it.value || '', text: it.name.toLowerCase() })));
+      return out;
+    }
+    // Typed addresses become actions: diagnose them, find them in the logs.
+    const ADDR = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$|^[0-9a-f:]+:[0-9a-f:]*$/i;
+    const actionsFor = q => !ADDR.test(q) ? [] : [
+      { kind: 'Action', icon: 'stethoscope', name: `Diagnose a connection to ${q}`, href: `#/live/diagnose?dst=${encodeURIComponent(q)}` },
+      { kind: 'Action', icon: 'scroll-text', name: `Show logs for ${q}`, href: `#/live/logs?q=${encodeURIComponent(q)}` }];
     // Every sidebar entry, and every tab of one ("Top talkers · Traffic").
     const pages = () => {
-      const entry = sec => document.querySelector(`.tab[data-tab="${sec}"]`)?.textContent.trim() || '';
+      const entry = sec => document.querySelector(`.nav-item[data-tab="${sec}"]`)?.textContent.trim() || '';
+      const iconOf = sec => (document.querySelector(`.nav-item[data-tab="${sec}"] use`)?.getAttribute('href') || '#hash').split('#')[1];
       const tabs = [...document.querySelectorAll('.cfg-bar[data-section] button')].map(b => {
-        const name = `${b.textContent.trim()} · ${entry(b.closest('.cfg-bar').dataset.section)}`;
-        return { kind: 'Page', name, button: b, text: name.toLowerCase() };
+        const sec = b.closest('.cfg-bar').dataset.section;
+        const name = `${b.textContent.trim()} · ${entry(sec)}`;
+        return { kind: 'Page', icon: iconOf(sec), name, button: b, text: name.toLowerCase() };
       });
       // The wizards are actions: "Port forward", "New network segment".
-      const guided = (window.Wizards?.list || []).map(w => ({ kind: 'Guided', name: w.title, run: w.run, text: (w.title + ' ' + w.text).toLowerCase() }));
-      return [...document.querySelectorAll('.tab[data-tab]')].map(b => ({
-        kind: 'Page', name: b.textContent.trim(), tab: b.dataset.tab, text: b.textContent.trim().toLowerCase() })).concat(tabs, guided);
+      const guided = (window.Wizards?.list || []).map(w => ({ kind: 'Guided', icon: 'plus', name: w.title, run: w.run, text: (w.title + ' ' + w.text).toLowerCase() }));
+      return [...document.querySelectorAll('.nav-item[data-tab]')].map(b => ({
+        kind: 'Page', icon: iconOf(b.dataset.tab), name: b.textContent.trim(), tab: b.dataset.tab, text: b.textContent.trim().toLowerCase() })).concat(tabs, guided);
+    };
+    const svg = name => {
+      const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true');
+      const u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      u.setAttribute('href', '/static/vendor/lucide/sprite.svg#' + name);
+      s.append(u);
+      return s;
     };
 
-    let palette = null;
+    let palette = null, opener = null;
     function closePalette() {
       palette?.remove();
       palette = null;
+      if (opener?.isConnected) opener.focus();
     }
     async function openPalette() {
       if (palette) return;
-      const input = h('input', { type: 'search', placeholder: 'Search pages, objects, addresses…', 'aria-label': 'Search',
-        'aria-controls': 'palette-results', autocomplete: 'off', spellcheck: 'false' });
+      opener = document.activeElement;
+      const input = h('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-results', 'aria-autocomplete': 'list',
+        placeholder: 'Search pages, objects, addresses…', 'aria-label': 'Search pages, objects, addresses and actions', autocomplete: 'off', spellcheck: 'false' });
       const list = h('ul', { id: 'palette-results', role: 'listbox', 'aria-label': 'Results' });
-      const dialog = h('div', { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search' },
-        input, list, h('footer', {}, h('kbd', {}, '↑↓'), ' move  ', h('kbd', {}, 'Enter'), ' open  ', h('kbd', {}, 'Esc'), ' close'));
+      const live = h('span', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite' });
+      const dialog = h('div', { class: 'palette pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search' },
+        h('div', { class: 'palette-input' }, svg('search'), input), list, live,
+        h('footer', { class: 'pop-foot' }, h('span', {}, h('kbd', {}, '↑↓'), ' move · ', h('kbd', {}, 'Enter'), ' open · ', h('kbd', {}, 'Esc'), ' close')));
       palette = h('div', { class: 'palette-backdrop', onclick: e => { if (e.target === palette) closePalette(); } }, dialog);
       document.body.append(palette);
       input.focus();
+      // Focus stays in the dialog while it is open.
+      dialog.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); input.focus(); } });
       let results = [], sel = 0;
       const open = item => {
         closePalette();
         if (item.run) item.run();
+        else if (item.href) location.hash = item.href;
         else if (item.button) item.button.click(); // the tab sets the address
-        else if (item.tab) document.querySelector(`.tab[data-tab="${item.tab}"]`)?.click();
-        else location.hash = `#/${item.plural}/${item.id}`;
+        else if (item.tab) document.querySelector(`.nav-item[data-tab="${item.tab}"]`)?.click();
+        else location.hash = `#/${item.plural}?open=${item.id}`;
       };
       const paint = () => {
-        list.replaceChildren(...(results.length ? results.map((r, i) => h('li', { role: 'option', 'aria-selected': i === sel ? 'true' : 'false',
-          onclick: () => open(r) }, h('span', { class: 'pal-kind', text: r.kind }), h('span', { class: 'pal-name', text: r.name }),
-          r.id ? h('span', { class: 'pal-hint', text: r.plural }) : null)) : [h('li', { class: 'pal-empty', text: input.value ? 'Nothing found' : 'Type to search' })]));
+        list.replaceChildren(...(results.length ? results.map((r, i) => h('li', { role: 'option', id: 'pal-' + i, 'aria-selected': i === sel ? 'true' : 'false', class: 'opt' + (i === sel ? ' active' : ''),
+          onclick: () => open(r), onmousedown: e => e.preventDefault() }, svg(r.icon || 'hash'),
+          h('span', { class: 'pal-name', text: r.name }), h('span', { class: 'd' }, r.hint ? h('span', { class: 'mono', translate: 'no', text: r.hint + ' · ' }) : null, r.kind))) :
+          [h('li', { class: 'picker-none', text: !input.value ? 'Type to search.' : pending ? 'Searching…' : `Nothing matches “${input.value.trim()}”.` })]));
+        if (results.length) input.setAttribute('aria-activedescendant', 'pal-' + sel); else input.removeAttribute('aria-activedescendant');
         list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
       };
-      let asked = 0;
-      const search = async () => {
-        const q = input.value.trim().toLowerCase();
+      let asked = 0, timer = 0, pending = false;
+      // Pages and actions filter at once; the server's object search
+      // follows after a short pause in typing.
+      const search = () => {
+        const raw = input.value.trim(), q = raw.toLowerCase();
         const mine = ++asked;
-        let found = [];
-        try { found = q ? await loadObjects() : []; } catch { found = []; }
-        if (mine !== asked) return; // a newer query is on its way
-        const all = [...pages(), ...found];
-        results = q ? all.filter(x => x.text.includes(q)).slice(0, 50) : pages().slice(0, 12);
-        // Names that start with the query first.
-        results.sort((a, b) => (b.name.toLowerCase().startsWith(q) ? 1 : 0) - (a.name.toLowerCase().startsWith(q) ? 1 : 0));
+        const local = q ? pages().filter(x => x.text.includes(q)) : pages().slice(0, 12);
+        local.sort((a, b) => (b.name.toLowerCase().startsWith(q) ? 1 : 0) - (a.name.toLowerCase().startsWith(q) ? 1 : 0));
+        results = [...actionsFor(raw), ...local.slice(0, 12)];
         sel = 0;
+        pending = !!q;
         paint();
+        clearTimeout(timer);
+        if (!q) return;
+        timer = setTimeout(async () => {
+          let found = [];
+          try { found = await searchObjects(raw); } catch { found = []; }
+          if (mine !== asked) return; // a newer query is on its way
+          pending = false;
+          const keep = results[sel];
+          results = [...actionsFor(raw), ...local.slice(0, 8), ...found].slice(0, 40);
+          sel = Math.max(0, results.indexOf(keep));
+          live.textContent = `${results.length} results`;
+          paint();
+        }, 120);
       };
       input.addEventListener('input', search);
       input.addEventListener('keydown', e => {
         if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, results.length - 1); paint(); e.preventDefault(); }
         else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); paint(); e.preventDefault(); }
-        else if (e.key === 'Enter' && results[sel]) open(results[sel]);
-        else if (e.key === 'Escape') closePalette();
+        else if (e.key === 'Enter' && results[sel]) { e.preventDefault(); open(results[sel]); }
+        else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
       });
       search();
     }
@@ -201,13 +261,11 @@
       const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
       time.textContent = `rolls back in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     };
-    async function poll() {
+    // The change waiting for confirmation comes from the apply store
+    // (components/stores.js), which the Dashboard shares: one poll.
+    const applyStore = window.Testudo?.stores?.apply;
+    function paint(p) {
       if (!bar) return;
-      let p = null;
-      try {
-        const r = await fetch('/api/v1/apply', { credentials: 'same-origin' });
-        if (r.ok) p = (await r.json()).pending;
-      } catch { /* offline for a moment */ }
       if (!p) {
         // A change that waited is settled (confirmed or rolled back):
         // what was held for it may go on.
@@ -218,13 +276,21 @@
         return;
       }
       deadline = new Date(p.deadline).getTime();
-      what.textContent = `Change ${p.index} by ${p.actor} is live and waits for confirmation`;
-      msg.textContent = '';
+      what.textContent = `Change ${p.index} by ${p.actor} is applied and waits for confirmation`;
       bar.hidden = false;
       tick();
       ticker ||= setInterval(tick, 1000);
     }
-    poll();
-    setInterval(poll, 5000);
+    async function poll() {
+      if (applyStore) { await applyStore.refresh(); return; }
+      let p = null;
+      try {
+        const r = await fetch('/api/v1/apply', { credentials: 'same-origin' });
+        if (r.ok) p = (await r.json()).pending;
+      } catch { /* offline for a moment */ }
+      paint(p);
+    }
+    if (applyStore) applyStore.subscribe(s => { if (!s.meta.loading) paint(s.state?.pending || null); });
+    else { poll(); setInterval(poll, 5000); }
   });
 })();

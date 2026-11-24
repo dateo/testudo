@@ -120,13 +120,13 @@
         for (const line of [].concat(impact)) ul.append(mk('li', '', line));
         d.append(ul);
       }
-      const yes = mk('button', danger ? 'danger' : 'primary', confirmLabel);
+      const yes = mk('button', danger ? 'btn btn-danger' : 'btn btn-primary', confirmLabel);
       yes.type = 'button';
       let input = null;
       if (typeToConfirm) {
         const lbl = mk('label', 'fb-type');
         lbl.append(mk('span', '', `Type ${typeToConfirm} to confirm`));
-        input = mk('input');
+        input = mk('input', 'input');
         input.autocomplete = 'off';
         input.spellcheck = false;
         lbl.append(input);
@@ -134,10 +134,11 @@
         yes.disabled = true;
         input.addEventListener('input', () => { yes.disabled = input.value.trim() !== typeToConfirm; });
       }
-      const no = mk('button', '', cancelLabel);
+      const no = mk('button', 'btn', cancelLabel);
       no.type = 'button';
       const row = mk('div', 'actions');
-      row.append(yes, no);
+      // The safe answer first, the action last (Dialog).
+      row.append(no, yes);
       d.append(row);
       let answer = false;
       const done = v => { answer = v; d.close(); };
@@ -181,12 +182,13 @@
       }
       const msg = mk('p', 'err');
       msg.hidden = true;
-      const yes = mk('button', danger ? 'danger' : 'primary', confirmLabel);
+      const yes = mk('button', danger ? 'btn btn-danger' : 'btn btn-primary', confirmLabel);
       yes.type = 'submit';
-      const no = mk('button', '', 'Cancel');
+      const no = mk('button', 'btn', 'Cancel');
       no.type = 'button';
       const row = mk('div', 'actions');
-      row.append(yes, no);
+      // The safe answer first, the action last (Dialog).
+      row.append(no, yes);
       form.append(msg, row);
       d.append(form);
       let answer = null;

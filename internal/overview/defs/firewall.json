@@ -1,0 +1,90 @@
+{
+  "area": "firewall",
+  "title": "Firewall rules",
+  "group": "Policy",
+  "question": "What is allowed, what is blocked, is the rule base clean?",
+  "href": "#/live/firewall-overview",
+  "attention": [
+    "firewall.not_applied",
+    "anomalies:firewall",
+    "firewall.temporary",
+    "firewall.unused"
+  ],
+  "normal": "The rules are applied and nothing unusual is blocked",
+  "kpis": [
+    {
+      "id": "allowed",
+      "label": "Allowed",
+      "icon": "circle-check",
+      "source": "logcount:traffic:action:accept",
+      "href": "#/live/logs?q=action%3Aaccept"
+    },
+    {
+      "id": "blocked",
+      "label": "Blocked",
+      "icon": "ban",
+      "source": "logcount:traffic:action:drop",
+      "href": "#/live/logs?q=action%3Adrop"
+    },
+    {
+      "id": "applied",
+      "label": "Rules applied",
+      "icon": "shield",
+      "source": "firewall.applied",
+      "href": "#/filter-rules"
+    },
+    {
+      "id": "hygiene",
+      "label": "Rule hygiene",
+      "icon": "list-checks",
+      "source": "firewall.hygiene",
+      "href": "#/filter-rules"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-allowed-blocked",
+        "kind": "timeseries",
+        "title": "Allowed vs blocked",
+        "source": "loghist:traffic:action",
+        "span": 8,
+        "unit": "logged connections per second",
+        "href": "#/live/logs"
+      },
+      {
+        "id": "p-top-blocked",
+        "kind": "bars",
+        "title": "Top blocked sources",
+        "source": "logtop:traffic:src:action:drop",
+        "span": 4,
+        "unit": "connections",
+        "href": "#/live/logs?q=action%3Adrop"
+      }
+    ],
+    [
+      {
+        "id": "p-top-rules",
+        "kind": "bars",
+        "title": "Top rules",
+        "source": "firewall.top_rules",
+        "span": 6,
+        "unit": "packets matched",
+        "href": "#/filter-rules"
+      },
+      {
+        "id": "p-hygiene-list",
+        "kind": "list",
+        "title": "Rules worth a look",
+        "source": "firewall.hygiene_list",
+        "span": 6,
+        "href": "#/filter-rules"
+      }
+    ]
+  ],
+  "order": 10,
+  "action": {
+    "label": "Create rule",
+    "href": "#/filter-rules?new=1"
+  }
+}

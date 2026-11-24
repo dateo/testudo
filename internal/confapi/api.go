@@ -422,6 +422,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/export", s.export)
 	m.HandleFunc("POST /api/v1/import", s.importSnapshot)
 
+	m.HandleFunc("GET /api/v1/search", s.search)
 	m.HandleFunc("GET /api/v1/{plural}", s.kind(s.list, "read"))
 	m.HandleFunc("POST /api/v1/{plural}", s.kind(s.create, "write"))
 	m.HandleFunc("GET /api/v1/{plural}/{id}", s.kind(s.get, "read"))

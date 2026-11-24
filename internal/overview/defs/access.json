@@ -1,0 +1,72 @@
+{
+  "area": "access",
+  "title": "Zero-trust access",
+  "group": "Policy",
+  "question": "Who has access right now, and who is waiting?",
+  "href": "#/live/access",
+  "attention": [
+    "access.waiting"
+  ],
+  "normal": "No request waits and no break-glass grant is in force",
+  "kpis": [
+    {
+      "id": "active",
+      "label": "Active grants",
+      "icon": "key-round",
+      "source": "access.active",
+      "href": "#/live/access"
+    },
+    {
+      "id": "pending",
+      "label": "Pending requests",
+      "icon": "clock",
+      "source": "access.pending",
+      "href": "#/live/access"
+    },
+    {
+      "id": "resources",
+      "label": "Resources",
+      "icon": "server",
+      "source": "count:access_resource",
+      "href": "#/access-resources"
+    },
+    {
+      "id": "breakglass",
+      "label": "Break-glass",
+      "icon": "siren",
+      "source": "access.breakglass",
+      "href": "#/live/access"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-queue",
+        "kind": "list",
+        "title": "Request queue",
+        "source": "access.queue",
+        "span": 8,
+        "href": "#/live/access"
+      },
+      {
+        "id": "p-expiring",
+        "kind": "list",
+        "title": "Ending in 24 hours",
+        "source": "access.expiring",
+        "span": 4,
+        "href": "#/live/access"
+      }
+    ],
+    [
+      {
+        "id": "p-denied",
+        "kind": "bars",
+        "title": "Denied by reason",
+        "source": "notyet:denied_reasons",
+        "span": 12,
+        "href": "#/live/access"
+      }
+    ]
+  ],
+  "order": 210
+}

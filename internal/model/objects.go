@@ -22,9 +22,9 @@ func init() {
 // its addresses follow the answers.
 type Host struct {
 	Meta      `yaml:",inline"`
-	Addresses []string `json:"addresses,omitempty" yaml:"addresses,omitempty" validate:"max=256,dive,hostaddr" ui:"label=Addresses,widget=list,order=10,help=Addresses or networks or ranges such as 10.0.0.10-10.0.0.20; IPv4 and IPv6"`
-	FQDNs     []string `json:"fqdns,omitempty" yaml:"fqdns,omitempty" validate:"max=16,dive,hostname_rfc1123" ui:"label=DNS names,widget=list,order=20,help=Resolved through the node's resolver and followed as the answers change; a name with a wildcard is not supported"`
-	MAC       string   `json:"mac,omitempty" yaml:"mac,omitempty" validate:"omitempty,mac" ui:"label=Hardware address,order=30"`
+	Addresses []string `json:"addresses,omitempty" yaml:"addresses,omitempty" validate:"max=256,dive,hostaddr" ui:"label=Addresses,widget=list,order=10,help=Addresses or networks or ranges such as 10.0.0.10-10.0.0.20; IPv4 and IPv6,fact=1"`
+	FQDNs     []string `json:"fqdns,omitempty" yaml:"fqdns,omitempty" validate:"max=16,dive,hostname_rfc1123" ui:"label=DNS names,widget=list,order=20,help=Resolved through the node's resolver and followed as the answers change; a name with a wildcard is not supported,fact=2"`
+	MAC       string   `json:"mac,omitempty" yaml:"mac,omitempty" validate:"omitempty,mac" ui:"label=Hardware address,order=30,fact=3"`
 	Tags      []string `json:"tags,omitempty" yaml:"tags,omitempty" validate:"max=32,dive,objname" ui:"label=Tags,widget=list,order=40"`
 }
 
@@ -33,7 +33,7 @@ func (Host) Kind() Kind { return KindHost }
 // HostGroup is a named set of hosts and host groups.
 type HostGroup struct {
 	Meta    `yaml:",inline"`
-	Members []ObjRef `json:"members,omitempty" yaml:"members,omitempty" validate:"max=256" ui:"label=Members,widget=ref-picker,ref=host|host_group,role=includes,order=10"`
+	Members []ObjRef `json:"members,omitempty" yaml:"members,omitempty" validate:"max=256" ui:"label=Members,widget=ref-picker,ref=host|host_group,role=includes,order=10,fact=1"`
 	Tags    []string `json:"tags,omitempty" yaml:"tags,omitempty" validate:"max=32,dive,objname" ui:"label=Tags,widget=list,order=40"`
 }
 
@@ -43,8 +43,8 @@ func (HostGroup) Kind() Kind { return KindHostGroup }
 // application on those servers ("web-1 HTTPS 8443/tcp").
 type Service struct {
 	Meta        `yaml:",inline"`
-	Protocol    string   `json:"protocol" yaml:"protocol" validate:"required,oneof=tcp udp tcp+udp sctp icmp icmpv6 any" ui:"label=Protocol,widget=select,order=10"`
-	Ports       []string `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64,dive,portrange" ui:"label=Ports,widget=list,order=20,help=Destination ports and ranges such as 8000-8100"`
+	Protocol    string   `json:"protocol" yaml:"protocol" validate:"required,oneof=tcp udp tcp+udp sctp icmp icmpv6 any" ui:"label=Protocol,widget=select,order=10,fact=1"`
+	Ports       []string `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64,dive,portrange" ui:"label=Ports,widget=list,order=20,help=Destination ports and ranges such as 8000-8100,fact=2"`
 	SourcePorts []string `json:"source_ports,omitempty" yaml:"source_ports,omitempty" validate:"max=16,dive,portrange" ui:"label=Source ports,widget=list,order=30"`
 	ICMPType    string   `json:"icmp_type,omitempty" yaml:"icmp_type,omitempty" validate:"omitempty,max=32" ui:"label=ICMP type,order=40,help=For ICMP: a name such as echo-request or a number"`
 	Hosts       []ObjRef `json:"hosts,omitempty" yaml:"hosts,omitempty" validate:"max=64" ui:"label=On hosts,widget=ref-picker,ref=host|host_group,role=runs_on,order=50,help=Bound to hosts it is this application on these servers"`

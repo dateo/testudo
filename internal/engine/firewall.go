@@ -240,19 +240,25 @@ func (e *Engine) FirewallView() FirewallView {
 		if z := zone(r.SourceZone); z != "" {
 			m = append(m, "from "+z)
 		}
-		if s := alias(r.Source, r.SourceNets); s != "" {
+		if s := alias(r.SourceParts()); s != "" {
 			m = append(m, "src "+s)
+		}
+		if s := alias(r.SourceNegated()); s != "" {
+			m = append(m, "src not "+s)
 		}
 		if z := zone(r.DestinationZone); z != "" {
 			m = append(m, "to "+z)
 		}
-		if d := alias(r.Destination, r.DestinationNets); d != "" {
+		if d := alias(r.DestinationParts()); d != "" {
 			m = append(m, "dst "+d)
+		}
+		if d := alias(r.DestinationNegated()); d != "" {
+			m = append(m, "dst not "+d)
 		}
 		if r.Protocol != "any" {
 			m = append(m, r.Protocol)
 		}
-		if p := alias(r.PortAliases, r.Ports); p != "" {
+		if p := alias(r.ServiceRefs(), r.PortList()); p != "" {
 			m = append(m, "port "+p)
 		}
 		if len(r.States) > 0 {

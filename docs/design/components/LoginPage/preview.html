@@ -1,0 +1,79 @@
+<!-- @dsCard group="Pages" height=1080 width=1280 -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Login</title>
+<style>
+html,body{margin:0} body{padding:16px;background:var(--bg-page)}
+.screen{display:grid;grid-template-columns:5fr 7fr;height:720px;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-surface)}
+.brand{background:var(--nav-bg);color:var(--nav-fg);display:flex;flex-direction:column;padding:40px}
+.brand img{height:64px;align-self:flex-start}
+.node{margin-top:auto;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+.node dt{color:var(--nav-section)} .node dd{margin:0;color:#fff;display:flex;align-items:center;gap:8px}
+.node .mono{color:var(--nav-fg)}
+.notice{margin-top:28px;padding:14px 16px;border:1px solid #2a3547;border-radius:var(--radius-md);font-size:12.5px;line-height:18px;color:var(--nav-fg)}
+.notice b{color:#fff;font-weight:600;display:block;margin-bottom:4px}
+.form{display:flex;flex-direction:column;justify-content:center;padding:48px 72px}
+.inner{width:100%;max-width:380px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font:600 24px/32px var(--font-sans);letter-spacing:-.01em}
+.sub{margin:-10px 0 4px;color:var(--fg-muted);font-size:14px}
+.sso{display:flex;flex-direction:column;gap:8px}
+.sso .btn{height:40px;justify-content:flex-start;padding:0 14px;font-size:14px}
+.sso .btn .i{color:var(--fg-muted)}
+.or{display:flex;align-items:center;gap:12px;color:var(--fg-subtle);font-size:12px} .or::before,.or::after{content:"";flex:1;height:1px;background:var(--border)}
+.input{height:40px;font-size:14px}
+.pw{position:relative} .pw .input{padding-right:40px} .pw button{position:absolute;right:4px;top:4px}
+.caps{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--warning)}
+.go{height:40px;font-size:14px;width:100%}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:12px;color:var(--fg-subtle)}
+.foot a{color:var(--fg-muted);text-decoration:none} .foot a:hover{color:var(--brand);text-decoration:underline}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.st{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-surface);padding:32px 40px;display:flex;flex-direction:column;gap:14px}
+.st h2{margin:0;font:600 20px/28px var(--font-sans)}
+.tag{font:600 11px/16px var(--font-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--fg-subtle)}
+.otp{display:flex;gap:8px} .otp span{width:44px;height:48px;border:1px solid var(--border-strong);border-radius:var(--radius-md);display:grid;place-items:center;font:500 20px var(--font-mono)}
+.otp span.f{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.otp i{width:10px}
+a.lnk{color:var(--brand);font-size:13px;text-decoration:none}
+</style></head><body>
+<div class="screen">
+ <aside class="brand">
+  <img src="/_blob/5850494434417e484307828c177eee8f" alt="Testudo by dateo">
+  <dl class="node">
+   <dt>Node</dt><dd>fw-fra-01</dd>
+   <dt>Site</dt><dd>Frankfurt</dd>
+   <dt>Role</dt><dd><i class="dot dot-success"></i>Active · HA pair fra</dd>
+   <dt>Version</dt><dd class="mono">1.4.0</dd>
+  </dl>
+  <div class="notice"><b>Authorized use only</b>This system is the property of Example GmbH. Access is logged and monitored. Disconnect now if you are not authorized.</div>
+ </aside>
+ <main class="form"><div class="inner">
+  <h1>Sign in</h1>
+  <p class="sub">to fw-fra-01</p>
+  <div class="sso">
+   <button class="btn"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></svg>Continue with Microsoft Entra ID</button>
+   <button class="btn"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg>Continue with Okta</button>
+  </div>
+  <div class="or">or with a local account</div>
+  <div class="field"><label for="u">Username</label><input id="u" class="input" value="a.meyer" autocomplete="username"></div>
+  <div class="field"><label for="p">Password</label><div class="pw"><input id="p" class="input" type="password" value="secretpass" autocomplete="current-password"><button class="btn btn-sm btn-ghost btn-icon" aria-label="Show password"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></svg></button></div><span class="caps"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg>Caps Lock is on</span></div>
+  <button class="btn btn-primary go">Sign in</button>
+  <div class="foot"><span>Testudo 1.4.0</span><span><a href="#">Forgot password?</a> · <a href="#">Docs</a></span></div>
+ </div></main>
+</div>
+<div class="row2">
+ <section class="st">
+  <span class="tag">Step 2 · two-factor</span>
+  <h2>Enter your code</h2>
+  <p class="muted" style="margin:0;font-size:14px">From your authenticator app for a.meyer.</p>
+  <div class="otp"><span>4</span><span>8</span><span>1</span><i></i><span class="f"></span><span></span><span></span></div>
+  <button class="btn btn-primary go" disabled>Verify</button>
+  <div class="row" style="justify-content:space-between"><a class="lnk" href="#">Use a recovery code</a><a class="lnk" href="#" style="color:var(--fg-muted)">Back</a></div>
+ </section>
+ <section class="st">
+  <span class="tag">Error state</span>
+  <div class="banner banner-danger"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m15 9-6 6" /> <path d="m9 9 6 6" /></svg><div style="flex:1"><b>Username or password is incorrect.</b> 2 attempts left before sign-in is paused for 5 minutes.</div></div>
+  <div class="field"><label>Username</label><input class="input" value="a.meyer"></div>
+  <div class="field"><label>Password</label><input class="input invalid" type="password" value="xxxxxxxx" autofocus></div>
+  <button class="btn btn-primary go">Sign in</button>
+ </section>
+</div>
+</body></html>

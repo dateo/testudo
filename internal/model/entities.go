@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"bytes"
+	"encoding/json"
+	"time"
+)
 
 // Kind names. They are part of the wire format; never rename one without a
 // migration.
@@ -34,6 +38,7 @@ const (
 	KindPolicyRoute    Kind = "policy_route"
 	KindOIDCProvider   Kind = "oidc_provider"
 	KindAPIToken       Kind = "api_token"
+	KindWallDisplay    Kind = "wall_display"
 	KindFabric         Kind = "fabric"
 	KindPathPolicy     Kind = "path_policy"
 	KindHAPair         Kind = "ha_pair"
@@ -116,6 +121,7 @@ func init() {
 	register("tacacs-servers", "TACACS+ server", "system/tacacs", globalOny, func() Entity { return &TACACSServer{} })
 	register("saml-providers", "SAML identity provider", "system/saml", globalOny, func() Entity { return &SAMLProvider{} })
 	register("api-tokens", "API token", "system/tokens", globalOny, func() Entity { return &APIToken{} })
+	register("wall-displays", "Wall display", "system/walls", globalOny, func() Entity { return &WallDisplay{} })
 	register("fabrics", "Fabric", "cluster/fabric", globalOny, func() Entity { return &Fabric{} })
 	register("path-policies", "Path policy", "routing/paths", allLevels, func() Entity { return &PathPolicy{} })
 	register("ha-pairs", "HA pair", "cluster/ha", []string{"site"}, func() Entity { return &HAPair{} })
@@ -141,9 +147,9 @@ func init() {
 // configured by Testudo at all.
 type Interface struct {
 	Meta      `yaml:",inline"`
-	Device    string    `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Kernel device name such as eth0"`
-	Zone      Ref[Zone] `json:"zone,omitzero" yaml:"zone,omitempty" validate:"-" ui:"label=Zone,widget=ref-picker,ref=zone,role=in_zone,order=20"`
-	Addresses []string  `json:"addresses,omitempty" yaml:"addresses,omitempty" validate:"max=64,dive,cidr" ui:"label=Addresses,widget=list,order=30,help=IPv4 or IPv6 in CIDR form"`
+	Device    string    `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,help=Kernel device name such as eth0,fact=1"`
+	Zone      Ref[Zone] `json:"zone,omitzero" yaml:"zone,omitempty" validate:"-" ui:"label=Zone,widget=ref-picker,ref=zone,role=in_zone,order=20,fact=2"`
+	Addresses []string  `json:"addresses,omitempty" yaml:"addresses,omitempty" validate:"max=64,dive,cidr" ui:"label=Addresses,widget=list,order=30,help=IPv4 or IPv6 in CIDR form,fact=3"`
 	DHCP      bool      `json:"dhcp,omitempty" yaml:"dhcp,omitempty" validate:"-" ui:"label=DHCP client,order=40,help=Gets an IPv4 address and routes from the network"`
 	Down      bool      `json:"down,omitempty" yaml:"down,omitempty" validate:"-" ui:"label=Link down,order=45,help=Takes the link down"`
 	MTU       int       `json:"mtu,omitempty" yaml:"mtu,omitempty" validate:"omitempty,min=576,max=65535" ui:"label=MTU,order=50"`
@@ -156,7 +162,7 @@ func (Interface) Kind() Kind { return KindInterface }
 // Zone groups interfaces and tunnels that share a trust level.
 type Zone struct {
 	Meta          `yaml:",inline"`
-	DefaultAction string `json:"default_action" yaml:"default_action" validate:"required,oneof=accept drop reject" ui:"label=Default action,widget=select,order=10,help=Applied to traffic entering from this zone that no rule matches"`
+	DefaultAction string `json:"default_action" yaml:"default_action" validate:"required,oneof=accept drop reject" ui:"label=Default action,widget=select,order=10,help=Applied to traffic entering from this zone that no rule matches,fact=1"`
 	IntraZone     bool   `json:"intra_zone,omitempty" yaml:"intra_zone,omitempty" validate:"-" ui:"label=Allow traffic inside the zone,order=20"`
 	AntiSpoof     bool   `json:"anti_spoof,omitempty" yaml:"anti_spoof,omitempty" validate:"-" ui:"label=Reverse-path check,order=30"`
 }
@@ -182,43 +188,81 @@ type FilterRule struct {
 	Meta            `yaml:",inline"`
 	Sequence        int           `json:"sequence" yaml:"sequence" validate:"min=0,max=1000000" ui:"label=Order,order=10,help=Rules are evaluated from low to high"`
 	Enabled         bool          `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Action          string        `json:"action" yaml:"action" validate:"required,oneof=accept drop reject" ui:"label=Action,widget=select,order=20"`
+	Action          string        `json:"action" yaml:"action" validate:"required,oneof=accept drop reject" ui:"label=Action,widget=select,order=20,fact=1"`
 	Direction       string        `json:"direction" yaml:"direction" validate:"required,oneof=in out forward" ui:"label=Direction,widget=select,order=30"`
-	SourceZone      Ref[Zone]     `json:"source_zone,omitzero" yaml:"source_zone,omitempty" validate:"-" ui:"label=Source zone,widget=ref-picker,ref=zone,role=matches_from,group=Match,order=40"`
-	DestinationZone Ref[Zone]     `json:"destination_zone,omitzero" yaml:"destination_zone,omitempty" validate:"-" ui:"label=Destination zone,widget=ref-picker,ref=zone,role=matches_to,group=Match,order=50"`
+	SourceZone      Ref[Zone]     `json:"source_zone,omitzero" yaml:"source_zone,omitempty" validate:"-" ui:"label=Source zone,widget=ref-picker,ref=zone,role=matches_from,group=Match,order=40,fact=2"`
+	DestinationZone Ref[Zone]     `json:"destination_zone,omitzero" yaml:"destination_zone,omitempty" validate:"-" ui:"label=Destination zone,widget=ref-picker,ref=zone,role=matches_to,group=Match,order=50,fact=3"`
 	Protocol        string        `json:"protocol" yaml:"protocol" validate:"required,oneof=any tcp udp icmp icmpv6" ui:"label=Protocol,widget=select,group=Match,order=60"`
-	Source          []ObjRef      `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=ref-picker,ref=alias|host|host_group,role=matches_from,group=Match,order=70"`
-	SourceNets      []string      `json:"source_nets,omitempty" yaml:"source_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Source networks,widget=list,group=Match,order=71"`
-	Destination     []ObjRef      `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=ref-picker,ref=alias|host|host_group,role=matches_to,group=Match,order=80"`
-	DestinationNets []string      `json:"destination_nets,omitempty" yaml:"destination_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Destination networks,widget=list,group=Match,order=81"`
-	Ports           []string      `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64,dive,portrange" ui:"label=Destination ports,widget=list,group=Match,order=90"`
-	PortAliases     []ObjRef      `json:"port_aliases,omitempty" yaml:"port_aliases,omitempty" validate:"max=16" ui:"label=Services,widget=ref-picker,ref=service|service_group|alias,role=matches_ports,group=Match,order=91"`
+	Source          []Match       `json:"source,omitempty" yaml:"source,omitempty" validate:"max=64" ui:"label=Source,widget=match-picker,ref=alias|host|host_group,literals=address,role=matches_from,group=Match,order=70,help=Hosts and groups and lists or typed addresses and networks; empty is any"`
+	Destination     []Match       `json:"destination,omitempty" yaml:"destination,omitempty" validate:"max=64" ui:"label=Destination,widget=match-picker,ref=alias|host|host_group,literals=address,role=matches_to,group=Match,order=80,help=Hosts and groups and lists or typed addresses and networks; empty is any"`
+	Services        []Match       `json:"services,omitempty" yaml:"services,omitempty" validate:"max=64" ui:"label=Services,widget=match-picker,ref=service|service_group|alias,literals=port,role=matches_ports,group=Match,order=90,fact=4,help=Services and service groups or typed ports and ranges such as 8000-8100 with the rule's protocol"`
 	States          []string      `json:"states,omitempty" yaml:"states,omitempty" validate:"max=4,dive,oneof=new established related invalid" ui:"label=Connection states,widget=multi-select,group=Match,order=100"`
 	Tunnel          Ref[WGTunnel] `json:"tunnel,omitzero" yaml:"tunnel,omitempty" validate:"-" ui:"label=Only via tunnel,widget=ref-picker,ref=wg_tunnel,role=through,group=Match,order=110"`
 	Log             bool          `json:"log,omitempty" yaml:"log,omitempty" validate:"-" ui:"label=Log matches,group=Options,order=120"`
 	RateLimit       string        `json:"rate_limit,omitempty" yaml:"rate_limit,omitempty" validate:"omitempty,ratelimit" ui:"label=Rate limit,group=Options,order=130,help=For example 10/second"`
 	Mark            uint32        `json:"mark,omitempty" yaml:"mark,omitempty" validate:"-" ui:"label=Firewall mark,group=Options,order=140,help=Used by policy routing"`
-	SynProxy        bool          `json:"syn_proxy,omitempty" yaml:"syn_proxy,omitempty" validate:"-" ui:"label=SYN proxy,group=Options,order=145,help=The firewall completes the TCP handshake itself and connects to the server only for clients that complete it: against floods from spoofed addresses; for accept rules over tcp with destination addresses and ports; while a rule uses it the kernel no longer picks up TCP connections it did not see begin"`
-	Owner           string        `json:"owner,omitempty" yaml:"owner,omitempty" validate:"max=128" ui:"label=Owner,widget=readonly,group=Options,order=150"`
-	Tags            []string      `json:"tags,omitempty" yaml:"tags,omitempty" validate:"max=16,dive,objname" ui:"label=Purpose tags,widget=list,order=8,help=What the rule is for such as pci or backup; the rule table filters by them"`
-	Ticket          string        `json:"ticket,omitempty" yaml:"ticket,omitempty" validate:"max=128" ui:"label=Ticket,order=9,help=The change request or ticket the rule answers"`
+	// EndsAt makes the rule temporary (ADR O7): it stops matching at this
+	// time and stays in the model, marked Ended, until it is deleted or
+	// extended.
+	EndsAt   *time.Time `json:"ends_at,omitempty" yaml:"ends_at,omitempty" validate:"-" ui:"label=Ends,widget=datetime,group=Options,order=150,help=A temporary rule stops matching at this time and stays here marked Ended"`
+	SynProxy bool       `json:"syn_proxy,omitempty" yaml:"syn_proxy,omitempty" validate:"-" ui:"label=SYN proxy,group=Options,order=145,help=The firewall completes the TCP handshake itself and connects to the server only for clients that complete it: against floods from spoofed addresses; for accept rules over tcp with destination addresses and ports; while a rule uses it the kernel no longer picks up TCP connections it did not see begin"`
+	Owner    string     `json:"owner,omitempty" yaml:"owner,omitempty" validate:"max=128" ui:"label=Owner,widget=readonly,group=Options,order=150"`
+	Tags     []string   `json:"tags,omitempty" yaml:"tags,omitempty" validate:"max=16,dive,objname" ui:"label=Purpose tags,widget=list,order=8,help=What the rule is for such as pci or backup; the rule table filters by them"`
+	Ticket   string     `json:"ticket,omitempty" yaml:"ticket,omitempty" validate:"max=128" ui:"label=Ticket,order=9,help=The change request or ticket the rule answers"`
 }
 
 func (FilterRule) Kind() Kind { return KindFilterRule }
+
+// UnmarshalJSON also reads a rule written before schema 2, whose objects
+// and typed values were separate fields (source and source_nets,
+// destination and destination_nets, port_aliases and ports): the API
+// takes that form for one release, and stored records of schema 1 load.
+func (r *FilterRule) UnmarshalJSON(b []byte) error {
+	type plain FilterRule
+	var aux struct {
+		plain
+		SourceNets      []string `json:"source_nets"`
+		DestinationNets []string `json:"destination_nets"`
+		Ports           []string `json:"ports"`
+		PortAliases     []Match  `json:"port_aliases"`
+	}
+	// Strict like Decode: an unknown field is a typo, not data.
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&aux); err != nil {
+		return err
+	}
+	*r = FilterRule(aux.plain)
+	r.Source = append(r.Source, LiteralMatches(aux.SourceNets...)...)
+	r.Destination = append(r.Destination, LiteralMatches(aux.DestinationNets...)...)
+	r.Services = append(append(r.Services, aux.PortAliases...), LiteralMatches(aux.Ports...)...)
+	return nil
+}
+
+// Rules checks the entries of the rule's sides (model.Validate).
+func (r *FilterRule) Rules() []FieldError {
+	out := checkMatches("source", r.Source, false)
+	out = append(out, checkMatches("destination", r.Destination, false)...)
+	out = append(out, checkMatches("services", r.Services, true)...)
+	if r.SynProxy && r.Negates() {
+		out = append(out, FieldError{Field: "syn_proxy", Rule: "negate", Message: "the SYN proxy needs the destinations named; it does not take \"not\" entries"})
+	}
+	return out
+}
 
 // NATRule is a destination, source, masquerade or one-to-one translation.
 type NATRule struct {
 	Meta          `yaml:",inline"`
 	Enabled       bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
 	Sequence      int            `json:"sequence" yaml:"sequence" validate:"min=0,max=1000000" ui:"label=Order,order=10"`
-	Type          string         `json:"type" yaml:"type" validate:"required,oneof=dnat snat masquerade one_to_one" ui:"label=Type,widget=select,order=20"`
-	Interface     Ref[Interface] `json:"interface,omitzero" yaml:"interface,omitempty" validate:"-" ui:"label=Interface,widget=ref-picker,ref=interface,role=translates_on,order=30"`
+	Type          string         `json:"type" yaml:"type" validate:"required,oneof=dnat snat masquerade one_to_one" ui:"label=Type,widget=select,order=20,fact=1"`
+	Interface     Ref[Interface] `json:"interface,omitzero" yaml:"interface,omitempty" validate:"-" ui:"label=Interface,widget=ref-picker,ref=interface,role=translates_on,order=30,fact=2"`
 	Zone          Ref[Zone]      `json:"zone,omitzero" yaml:"zone,omitempty" validate:"-" ui:"label=Zone,widget=ref-picker,ref=zone,role=translates_on,order=31"`
 	Protocol      string         `json:"protocol" yaml:"protocol" validate:"required,oneof=any tcp udp" ui:"label=Protocol,widget=select,order=40"`
 	SourceNets    []string       `json:"source_nets,omitempty" yaml:"source_nets,omitempty" validate:"max=64,dive,cidr_or_ip" ui:"label=Source networks,widget=list,order=50"`
-	Destination   string         `json:"destination,omitempty" yaml:"destination,omitempty" validate:"omitempty,cidr_or_ip" ui:"label=Original destination,order=60"`
+	Destination   string         `json:"destination,omitempty" yaml:"destination,omitempty" validate:"omitempty,cidr_or_ip" ui:"label=Original destination,order=60,fact=3"`
 	Port          string         `json:"port,omitempty" yaml:"port,omitempty" validate:"omitempty,portrange" ui:"label=Original port,order=70"`
-	TranslateTo   string         `json:"translate_to,omitempty" yaml:"translate_to,omitempty" validate:"required_unless=Type masquerade,omitempty,cidr_or_ip" ui:"label=Translate to,order=80"`
+	TranslateTo   string         `json:"translate_to,omitempty" yaml:"translate_to,omitempty" validate:"required_unless=Type masquerade,omitempty,cidr_or_ip" ui:"label=Translate to,order=80,fact=4"`
 	TranslatePort string         `json:"translate_port,omitempty" yaml:"translate_port,omitempty" validate:"omitempty,portrange" ui:"label=Translated port,order=90"`
 	Reflection    bool           `json:"reflection,omitempty" yaml:"reflection,omitempty" validate:"-" ui:"label=NAT reflection,order=100,help=Make the forward reachable from inside"`
 }
@@ -229,8 +273,8 @@ func (NATRule) Kind() Kind { return KindNATRule }
 type Gateway struct {
 	Meta      `yaml:",inline"`
 	Enabled   bool           `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Interface Ref[Interface] `json:"interface" yaml:"interface" validate:"required" ui:"label=Interface,widget=ref-picker,ref=interface,role=reached_on,order=10"`
-	Address   string         `json:"address" yaml:"address" validate:"required,ip" ui:"label=Address,order=20"`
+	Interface Ref[Interface] `json:"interface" yaml:"interface" validate:"required" ui:"label=Interface,widget=ref-picker,ref=interface,role=reached_on,order=10,fact=2"`
+	Address   string         `json:"address" yaml:"address" validate:"required,ip" ui:"label=Address,order=20,fact=1"`
 	VRF       Ref[VRF]       `json:"vrf,omitzero" yaml:"vrf,omitempty" validate:"-" ui:"label=VRF,widget=ref-picker,ref=vrf,role=in_vrf,order=30"`
 	Monitor   string         `json:"monitor,omitempty" yaml:"monitor,omitempty" validate:"omitempty,ip" ui:"label=Monitor address,order=40,help=Probed to decide whether the gateway is up"`
 	Group     string         `json:"group,omitempty" yaml:"group,omitempty" validate:"omitempty,objname" ui:"label=Gateway group,order=50"`
@@ -244,8 +288,8 @@ func (Gateway) Kind() Kind { return KindGateway }
 type Route struct {
 	Meta         `yaml:",inline"`
 	Enabled      bool         `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Destination  string       `json:"destination" yaml:"destination" validate:"required,cidr" ui:"label=Destination,order=10"`
-	Gateway      Ref[Gateway] `json:"gateway,omitzero" yaml:"gateway,omitempty" validate:"required_without=GatewayGroup" ui:"label=Gateway,widget=ref-picker,ref=gateway,role=routes_via,order=20"`
+	Destination  string       `json:"destination" yaml:"destination" validate:"required,cidr" ui:"label=Destination,order=10,fact=1"`
+	Gateway      Ref[Gateway] `json:"gateway,omitzero" yaml:"gateway,omitempty" validate:"required_without=GatewayGroup" ui:"label=Gateway,widget=ref-picker,ref=gateway,role=routes_via,order=20,fact=2"`
 	GatewayGroup string       `json:"gateway_group,omitempty" yaml:"gateway_group,omitempty" validate:"omitempty,objname,excluded_with=Gateway" ui:"label=Gateway group,order=25,help=Use the healthy gateways of this group instead of one gateway; the lowest tier wins and equal tiers share the load"`
 	VRF          Ref[VRF]     `json:"vrf,omitzero" yaml:"vrf,omitempty" validate:"-" ui:"label=VRF,widget=ref-picker,ref=vrf,role=in_vrf,order=30"`
 	Metric       int          `json:"metric,omitempty" yaml:"metric,omitempty" validate:"min=0,max=65535" ui:"label=Metric,order=40"`
@@ -305,10 +349,10 @@ func (VRF) Kind() Kind { return KindVRF }
 type WGTunnel struct {
 	Meta         `yaml:",inline"`
 	Enabled      bool      `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Device       string    `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10"`
+	Device       string    `json:"device" yaml:"device" validate:"required,ifname" ui:"label=Device,order=10,fact=1"`
 	Mode         string    `json:"mode" yaml:"mode" validate:"required,oneof=road_warrior site_to_site" ui:"label=Mode,widget=select,order=20"`
-	ListenPort   int       `json:"listen_port" yaml:"listen_port" validate:"required,min=1,max=65535" ui:"label=Listen port,order=30"`
-	Addresses    []string  `json:"addresses" yaml:"addresses" validate:"required,min=1,max=8,dive,cidr" ui:"label=Tunnel addresses,widget=list,order=40"`
+	ListenPort   int       `json:"listen_port" yaml:"listen_port" validate:"required,min=1,max=65535" ui:"label=Listen port,order=30,fact=2"`
+	Addresses    []string  `json:"addresses" yaml:"addresses" validate:"required,min=1,max=8,dive,cidr" ui:"label=Tunnel addresses,widget=list,order=40,fact=3"`
 	PublicKey    string    `json:"public_key" yaml:"public_key" validate:"required,wgkey" ui:"label=Public key,order=50"`
 	KeyRef       string    `json:"key_ref,omitempty" yaml:"key_ref,omitempty" validate:"omitempty,objname" ui:"label=Private key entry,widget=readonly,order=60" secret:"true"`
 	Zone         Ref[Zone] `json:"zone" yaml:"zone" validate:"required" ui:"label=Zone,widget=ref-picker,ref=zone,role=in_zone,order=70"`
@@ -324,14 +368,14 @@ func (WGTunnel) Kind() Kind { return KindWGTunnel }
 type WGPeer struct {
 	Meta         `yaml:",inline"`
 	Enabled      bool          `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5"`
-	Tunnel       Ref[WGTunnel] `json:"tunnel" yaml:"tunnel" validate:"required" ui:"label=Tunnel,widget=ref-picker,ref=wg_tunnel,role=belongs_to,order=10"`
+	Tunnel       Ref[WGTunnel] `json:"tunnel" yaml:"tunnel" validate:"required" ui:"label=Tunnel,widget=ref-picker,ref=wg_tunnel,role=belongs_to,order=10,fact=1"`
 	PublicKey    string        `json:"public_key" yaml:"public_key" validate:"required,wgkey" ui:"label=Public key,order=20"`
 	PresharedRef string        `json:"preshared_ref,omitempty" yaml:"preshared_ref,omitempty" validate:"omitempty,objname" ui:"label=Preshared key entry,widget=readonly,order=30" secret:"true"`
-	AllowedIPs   []string      `json:"allowed_ips" yaml:"allowed_ips" validate:"required,min=1,max=64,dive,cidr" ui:"label=Allowed IPs,widget=list,order=40"`
-	Endpoint     string        `json:"endpoint,omitempty" yaml:"endpoint,omitempty" validate:"omitempty,hostport" ui:"label=Endpoint,order=50"`
+	AllowedIPs   []string      `json:"allowed_ips" yaml:"allowed_ips" validate:"required,min=1,max=64,dive,cidr" ui:"label=Allowed IPs,widget=list,order=40,fact=2"`
+	Endpoint     string        `json:"endpoint,omitempty" yaml:"endpoint,omitempty" validate:"omitempty,hostport" ui:"label=Endpoint,order=50,fact=3"`
 	Keepalive    int           `json:"keepalive,omitempty" yaml:"keepalive,omitempty" validate:"min=0,max=65535" ui:"label=Persistent keepalive (s),order=60"`
 	FullTunnel   bool          `json:"full_tunnel,omitempty" yaml:"full_tunnel,omitempty" validate:"-" ui:"label=Full tunnel,order=70"`
-	User         Ref[User]     `json:"user,omitzero" yaml:"user,omitempty" validate:"-" ui:"label=User,widget=ref-picker,ref=user,role=belongs_to,group=Identity,order=80"`
+	User         Ref[User]     `json:"user,omitzero" yaml:"user,omitempty" validate:"-" ui:"label=User,widget=ref-picker,ref=user,role=belongs_to,group=Identity,order=80,fact=4"`
 	Groups       []Ref[Group]  `json:"groups,omitempty" yaml:"groups,omitempty" validate:"max=64" ui:"label=Groups,widget=ref-picker,ref=group,role=member_of,group=Identity,order=90"`
 	ExpiresAt    *time.Time    `json:"expires_at,omitempty" yaml:"expires_at,omitempty" validate:"-" ui:"label=Expires,widget=datetime,order=100"`
 }
@@ -613,6 +657,23 @@ type APIToken struct {
 
 func (APIToken) Kind() Kind { return KindAPIToken }
 
+// WallDisplay is a screen that shows overviews in wall mode (ADR O6,
+// docs/design/dashboards/adr-overviews.md): paired once with a code the
+// screen shows, it may read the overviews it rotates through for its
+// scope and nothing else. The secret it holds is stored as a hash;
+// deleting or disabling the object signs the screen out.
+type WallDisplay struct {
+	Meta      `yaml:",inline"`
+	Site      Ref[Site] `json:"site,omitzero" yaml:"site,omitempty" validate:"-" ui:"label=Site,widget=ref-picker,ref=site,role=shows,order=10,help=Empty shows every site"`
+	Overviews []string  `json:"overviews" yaml:"overviews" validate:"required,min=1,max=24,dive,oneof=home sites firewall traffic threat interfaces vpn devices logs routing dhcp dns nat hosts services lists sessions lb users health certs integrations access guest" ui:"label=Overviews,widget=multi-select,order=20,help=Shown in this order; one stays without rotating"`
+	Rotate    int       `json:"rotate_seconds,omitempty" yaml:"rotate_seconds,omitempty" validate:"omitempty,min=15,max=3600" ui:"label=Seconds per overview,order=30,help=Default 60"`
+	Hash      string    `json:"hash" yaml:"hash" validate:"required,min=64,max=64" ui:"label=Secret hash,widget=readonly,order=40" secret:"true"`
+	PairedBy  string    `json:"paired_by,omitempty" yaml:"paired_by,omitempty" validate:"max=255" ui:"label=Paired by,widget=readonly,order=50"`
+	Disabled  bool      `json:"disabled,omitempty" yaml:"disabled,omitempty" validate:"-" ui:"label=Disabled,order=60,help=Signs the screen out until enabled again"`
+}
+
+func (WallDisplay) Kind() Kind { return KindWallDisplay }
+
 // Fabric is the network between the sites: a WireGuard tunnel for every
 // pair of nodes at different sites (or between every spoke and every hub)
 // and every color they share, with BGP over the tunnels. There is one.
@@ -832,6 +893,20 @@ type NodeSettings struct {
 	DHCPDefaultNTP        string   `json:"dhcp_default_ntp,omitempty" yaml:"dhcp_default_ntp,omitempty" validate:"omitempty,oneof=this_firewall global" ui:"label=DHCP hands out as NTP,widget=select,group=Name resolution & time,order=480"`
 	DHCPDefaultDomain     string   `json:"dhcp_default_domain,omitempty" yaml:"dhcp_default_domain,omitempty" validate:"omitempty,fqdn_or_wildcard" ui:"label=DHCP domain,group=Name resolution & time,order=490"`
 	DHCPDefaultLease      string   `json:"dhcp_default_lease,omitempty" yaml:"dhcp_default_lease,omitempty" validate:"omitempty,duration" ui:"label=DHCP lease,group=Name resolution & time,order=495,help=Such as 12h; empty is 1h"`
+	// The sign-in page (docs/design/components/LoginPage).
+	LoginNotice       string `json:"login_notice,omitempty" yaml:"login_notice,omitempty" validate:"max=600" ui:"label=Sign-in notice,widget=textarea,group=Sign-in page,order=500,help=Shown beside the sign-in form; the first line is bold; at most four lines"`
+	LoginHideIdentity bool   `json:"login_hide_identity,omitempty" yaml:"login_hide_identity,omitempty" validate:"-" ui:"label=Hide this node's name and version before sign-in,group=Sign-in page,order=510"`
+	// The morning summary (docs/design/dashboards/adr-overviews.md): once a
+	// day what the Overview says, by mail, webhook or both. The cluster's
+	// leader sends it.
+	SummaryAt                string          `json:"summary_at,omitempty" yaml:"summary_at,omitempty" validate:"omitempty,datetime=15:04" ui:"label=Send at,group=Morning summary,order=600,help=Local time such as 07:30; empty sends none"`
+	SummaryMailTo            []string        `json:"summary_mail_to,omitempty" yaml:"summary_mail_to,omitempty" validate:"max=16,dive,email" ui:"label=Mail to,widget=list,group=Morning summary,order=610"`
+	SummaryMailServer        string          `json:"summary_mail_server,omitempty" yaml:"summary_mail_server,omitempty" validate:"required_with=SummaryMailTo,omitempty,hostport" ui:"label=Mail server,group=Morning summary,order=620,help=host:port (STARTTLS when offered)"`
+	SummaryMailUser          string          `json:"summary_mail_user,omitempty" yaml:"summary_mail_user,omitempty" validate:"max=256" ui:"label=Mail user,group=Morning summary,order=630"`
+	SummaryMailCredential    Ref[Credential] `json:"summary_mail_credential,omitzero" yaml:"summary_mail_credential,omitempty" validate:"-" ui:"label=Mail password,widget=ref-picker,ref=credential,role=authenticates_with,group=Morning summary,order=640"`
+	SummaryMailFrom          string          `json:"summary_mail_from,omitempty" yaml:"summary_mail_from,omitempty" validate:"required_with=SummaryMailTo,omitempty,email" ui:"label=Sender,group=Morning summary,order=650"`
+	SummaryWebhook           string          `json:"summary_webhook,omitempty" yaml:"summary_webhook,omitempty" validate:"omitempty,url,max=512" ui:"label=Webhook,group=Morning summary,order=660,help=Receives a JSON POST whose text field Slack and Mattermost show; a secret in the address belongs in a credential of type query"`
+	SummaryWebhookCredential Ref[Credential] `json:"summary_webhook_credential,omitzero" yaml:"summary_webhook_credential,omitempty" validate:"-" ui:"label=Webhook credential,widget=ref-picker,ref=credential,role=authenticates_with,group=Morning summary,order=670"`
 }
 
 func (NodeSettings) Kind() Kind { return KindNodeSettings }

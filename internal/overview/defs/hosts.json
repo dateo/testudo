@@ -1,0 +1,70 @@
+{
+  "area": "hosts",
+  "title": "Hosts & groups",
+  "group": "Objects",
+  "question": "Do my objects still match the network?",
+  "href": "#/hosts",
+  "attention": [],
+  "normal": "Every host is seen at its address",
+  "kpis": [
+    {
+      "id": "hosts",
+      "label": "Hosts",
+      "icon": "server",
+      "source": "count:host",
+      "href": "#/hosts"
+    },
+    {
+      "id": "managed",
+      "label": "Seen now",
+      "icon": "eye",
+      "source": "hosts.managed",
+      "href": "#/hosts"
+    },
+    {
+      "id": "drift",
+      "label": "Drift findings",
+      "icon": "git-compare-arrows",
+      "source": "hosts.drift",
+      "href": "#/hosts"
+    },
+    {
+      "id": "unused",
+      "label": "Unused",
+      "icon": "trash-2",
+      "source": "hosts.unused",
+      "href": "#/hosts"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-drift",
+        "kind": "list",
+        "title": "Drift",
+        "source": "hosts.drift_list",
+        "span": 8,
+        "href": "#/hosts"
+      },
+      {
+        "id": "p-groups",
+        "kind": "table",
+        "title": "Groups",
+        "source": "objects:host_group",
+        "span": 4,
+        "href": "#/host-groups"
+      }
+    ],
+    [
+      {
+        "id": "p-unused",
+        "kind": "list",
+        "title": "Unused hosts and groups",
+        "source": "hosts.unused_list",
+        "span": 12,
+        "href": "#/hosts"
+      }
+    ]
+  ],
+  "order": 120
+}

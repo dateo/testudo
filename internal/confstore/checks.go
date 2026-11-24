@@ -82,14 +82,14 @@ func runChecks(s *State) []Problem {
 		if tun, ok := s.peek(model.KindWGTunnel, r.Tunnel.ID).(*model.WGTunnel); ok && r.Enabled && !tun.Enabled {
 			add(r, "tunnel", "tunnel %q is disabled", tun.Name)
 		}
-		for i, a := range r.PortAliases {
-			if al, ok := s.peek(model.KindAlias, a.ID).(*model.Alias); ok && al.Type != "port" {
-				add(r, fmt.Sprintf("port_aliases[%d]", i), "alias %q is of type %s, not port", al.Name, al.Type)
+		for i, a := range r.Services {
+			if al, ok := s.peek(model.KindAlias, a.Ref).(*model.Alias); ok && a.Ref != "" && al.Type != "port" {
+				add(r, fmt.Sprintf("services[%d]", i), "alias %q is of type %s, not port", al.Name, al.Type)
 			}
 		}
-		for field, list := range map[string][]model.ObjRef{"source": r.Source, "destination": r.Destination} {
+		for field, list := range map[string][]model.Match{"source": r.Source, "destination": r.Destination} {
 			for i, a := range list {
-				if al, ok := s.peek(model.KindAlias, a.ID).(*model.Alias); ok && al.Type == "port" {
+				if al, ok := s.peek(model.KindAlias, a.Ref).(*model.Alias); ok && a.Ref != "" && al.Type == "port" {
 					add(r, fmt.Sprintf("%s[%d]", field, i), "alias %q is a port alias and cannot match addresses", al.Name)
 				}
 			}

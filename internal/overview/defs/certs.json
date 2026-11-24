@@ -1,0 +1,60 @@
+{
+  "area": "certs",
+  "title": "Certificates & credentials",
+  "group": "System",
+  "question": "What expires or fails soon?",
+  "href": "#/certificates",
+  "attention": [],
+  "normal": "Nothing expires or fails soon",
+  "kpis": [
+    {
+      "id": "certs",
+      "label": "Certificates",
+      "icon": "file-key",
+      "source": "count:certificate",
+      "href": "#/certificates"
+    },
+    {
+      "id": "expiring",
+      "label": "Expiring 30 d",
+      "icon": "clock",
+      "source": "certs.expiring",
+      "href": "#/certificates"
+    },
+    {
+      "id": "creds",
+      "label": "Credentials",
+      "icon": "key-round",
+      "source": "count:credential",
+      "href": "#/credentials"
+    },
+    {
+      "id": "failing",
+      "label": "Failing",
+      "icon": "triangle-alert",
+      "source": "certs.cred_failing",
+      "href": "#/credentials"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-calendar",
+        "kind": "table",
+        "title": "Expiry calendar",
+        "source": "certs.calendar",
+        "span": 8,
+        "href": "#/certificates"
+      },
+      {
+        "id": "p-failed",
+        "kind": "list",
+        "title": "Failed renewals and credentials",
+        "source": "certs.failed",
+        "span": 4,
+        "href": "#/certificates"
+      }
+    ]
+  ],
+  "order": 190
+}

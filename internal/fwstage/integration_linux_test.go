@@ -204,10 +204,10 @@ func TestRulesetOnARealKernel(t *testing.T) {
 		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true, DropInvalid: true,
 			AllowLoopback: true, AllowICMP: true, SynFloodGuard: true, LogDrops: true, TCPEstablished: "2h", UDPTimeout: "90s"},
 		&model.FilterRule{Meta: meta(49, "blocked-sources"), Sequence: 5, Enabled: true, Action: "drop", Direction: "forward",
-			Protocol: "any", Source: []model.ObjRef{model.ObjRef{ID: alias(33).ID}}},
+			Protocol: "any", Source: model.RefMatches(alias(33).ID)},
 		&model.FilterRule{Meta: meta(50, "lan-to-servers"), Sequence: 10, Enabled: true, Action: "accept", Direction: "forward",
 			Protocol: "tcp", SourceZone: zone(lan), DestinationZone: zone(wan),
-			Destination: []model.ObjRef{model.ObjRef{ID: alias(30).ID}}, PortAliases: []model.ObjRef{model.ObjRef{ID: alias(31).ID}}},
+			Destination: model.RefMatches(alias(30).ID), Services: model.RefMatches(alias(31).ID)},
 		&model.NATRule{Meta: meta(60, "outbound"), Enabled: true, Sequence: 100, Type: "masquerade", Zone: zone(wan), Protocol: "any",
 			SourceNets: []string{"10.77.1.0/24"}},
 	))

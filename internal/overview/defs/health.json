@@ -1,0 +1,74 @@
+{
+  "area": "health",
+  "title": "Health",
+  "group": "System",
+  "question": "Is the appliance itself fine?",
+  "href": "#/live/health-overview",
+  "attention": [
+    "sites.down",
+    "anomalies:health"
+  ],
+  "normal": "Every subsystem works",
+  "kpis": [
+    {
+      "id": "cpu",
+      "label": "CPU",
+      "icon": "cpu",
+      "source": "metric:host_cpu_pct:pct",
+      "href": "#/live/health"
+    },
+    {
+      "id": "mem",
+      "label": "Memory",
+      "icon": "memory-stick",
+      "source": "metric:host_mem_pct:pct",
+      "href": "#/live/health"
+    },
+    {
+      "id": "disk",
+      "label": "Disk",
+      "icon": "hard-drive",
+      "source": "metric:host_disk_pct:pct",
+      "href": "#/live/health"
+    },
+    {
+      "id": "services",
+      "label": "Services",
+      "icon": "heart-pulse",
+      "source": "health.services",
+      "href": "#/live/health"
+    }
+  ],
+  "rows": [
+    [
+      {
+        "id": "p-resources",
+        "kind": "timeseries",
+        "title": "Resources",
+        "source": "health.resources",
+        "span": 8,
+        "unit": "% used",
+        "href": "#/live/health"
+      },
+      {
+        "id": "p-subsystems",
+        "kind": "list",
+        "title": "Subsystems",
+        "source": "health.subsystems",
+        "span": 4,
+        "href": "#/live/health"
+      }
+    ],
+    [
+      {
+        "id": "p-cluster",
+        "kind": "table",
+        "title": "HA and cluster",
+        "source": "sites.members",
+        "span": 12,
+        "href": "#/live/cluster"
+      }
+    ]
+  ],
+  "order": 180
+}

@@ -82,3 +82,8 @@ The Web UI vendors d3-sankey (BSD-3-Clause), a QR code library (MIT),
 Cytoscape.js 3.30.2 (MIT) for the topology and uPlot 1.6.31 (MIT) for live
 time series under `internal/web/assets/vendor/`, each with its licence; see
 the README in that directory and [ADR 0005](adr/0005-console-libraries.md).
+Its icons are Lucide 1.70.0 (ISC; `vendor/lucide/`, a sprite of the icons
+the design guide's catalogue names), and its type is IBM Plex Sans and IBM
+Plex Mono from Fontsource (SIL Open Font License 1.1; `assets/fonts/`). The
+Testudo and dateo logos in `assets/brand/` are the project's own, from the
+design guide (`docs/design/`).
