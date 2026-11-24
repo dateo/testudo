@@ -61,8 +61,10 @@ for (const theme of ['light', 'dark']) {
     await settle();
     await shot(name, theme);
   }
-  await page.click('#ctx-wizards');
-  await page.click('.wizard-list button >> nth=0');
+  // Wizards open from their kinds' pages and the search; the first one
+  // stands for all.
+  await page.evaluate(() => window.Wizards.list[0].run());
+  await page.waitForSelector('.wizard-sheet');
   await settle();
   await shot('wizard', theme);
   await page.keyboard.press('Escape');
