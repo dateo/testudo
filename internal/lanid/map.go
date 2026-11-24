@@ -36,7 +36,16 @@ type Entry struct {
 	// Via names the HA partner that reported the entry to it; empty for
 	// what this node learned itself.
 	Via string `json:"via,omitempty"`
+	// Ended marks a session that ended here (a sign-out): it goes to the
+	// HA partner, which drops what it holds of the address from before.
+	// It lets nobody through, and has expired already, so a partner that
+	// does not know the mark drops it at its next expiry.
+	Ended bool `json:"ended,omitempty"`
 }
+
+// endedKeep is how long an ended session is handed to the HA partner:
+// longer than a session lasts, so a partner that comes back drops its own.
+const endedKeep = 24 * time.Hour
 
 // Normalize is the form user names are compared in: lower case, without a
 // Windows domain (CORP\alice) or a realm (alice@corp.example).
@@ -59,12 +68,13 @@ type Map struct {
 
 	mu      sync.Mutex
 	byAddr  map[netip.Addr]Entry
+	ended   map[netip.Addr]Entry // sessions that ended here, for the partner
 	changed chan struct{}
 }
 
 // New loads the map kept at path.
 func New(path string) *Map {
-	m := &Map{Path: path, byAddr: map[netip.Addr]Entry{}, changed: make(chan struct{}, 1)}
+	m := &Map{Path: path, byAddr: map[netip.Addr]Entry{}, ended: map[netip.Addr]Entry{}, changed: make(chan struct{}, 1)}
 	if raw, err := os.ReadFile(path); err == nil && path != "" {
 		var list []Entry
 		if json.Unmarshal(raw, &list) == nil {
@@ -131,6 +141,7 @@ func (m *Map) Put(e Entry) {
 		e.Since = e.Updated
 	}
 	m.byAddr[a] = e
+	delete(m.ended, a) // a new session after one that ended here
 	if !ok || !same(old, e) {
 		m.changedLocked()
 	}
@@ -147,6 +158,15 @@ func (m *Map) Local() []Entry {
 			out = append(out, e)
 		}
 	}
+	now := m.now()
+	for a, e := range m.ended {
+		if now.Sub(e.Updated) > endedKeep {
+			delete(m.ended, a)
+			continue
+		}
+		out = append(out, e)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Address < out[j].Address })
 	return out
 }
 
@@ -167,6 +187,18 @@ func (m *Map) Merge(from string, entries []Entry) {
 		e.Address, e.Via = a.String(), from
 		sort.Strings(e.Groups)
 		old, ok := m.byAddr[a]
+		if e.Ended {
+			// The session ended on the partner: what this node holds of
+			// the address from before goes, its own entry too.
+			if ok && old.Updated.Before(e.Updated) {
+				delete(m.byAddr, a)
+				n++
+			}
+			continue
+		}
+		if t, gone := m.ended[a]; gone && !e.Updated.After(t.Updated) {
+			continue // it ended here after the partner learned it
+		}
 		if ok && old.Via == "" && !old.Updated.Before(e.Updated) {
 			continue
 		}
@@ -200,6 +232,28 @@ func (m *Map) Remove(addr, user string) {
 		delete(m.byAddr, a.Unmap())
 		m.changedLocked()
 	}
+}
+
+// End ends the session of addr when it is still user's, wherever it was
+// learned: it goes here, and the HA partner, which may hold an entry of
+// its own for the address (the device signed in there before a failover),
+// drops that one when it gets the end.
+func (m *Map) End(addr, user string) {
+	a, err := netip.ParseAddr(addr)
+	if err != nil {
+		return
+	}
+	a = a.Unmap()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	e, ok := m.byAddr[a]
+	if !ok || Normalize(e.User) != Normalize(user) {
+		return
+	}
+	delete(m.byAddr, a)
+	now := m.now()
+	m.ended[a] = Entry{Address: a.String(), User: e.User, Source: e.Source, NAS: e.NAS, Updated: now, Expires: now, Ended: true}
+	m.changedLocked()
 }
 
 // RemoveNAS drops what one reporter said: it restarted or went away.

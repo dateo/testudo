@@ -41,8 +41,10 @@ func (e *Engine) PortalSignIn(portalID, addr, user string, groups []string, d ti
 
 // PortalSignOut ends the session of the device at addr at a portal.
 func (e *Engine) PortalSignOut(portalID, addr string) {
+	// End, not Remove: the HA partner may hold a session of its own for
+	// the device, from a sign-in while it held the addresses.
 	if en, ok := e.PortalSession(portalID, addr); ok {
-		e.lan.m.Remove(en.Address, en.User)
+		e.lan.m.End(en.Address, en.User)
 	}
 }
 
