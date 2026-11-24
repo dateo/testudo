@@ -161,7 +161,7 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy']);
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'signed-in': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', infrastructure: 'netdev', 'netdev-overview': 'netdev', 'netdev-devices': 'netdev', 'netdev-device': 'netdev', 'netdev-port': 'netdev', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'signed-in': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', 'netdev-overview': 'netdev', 'netdev-devices': 'netdev', 'netdev-device': 'netdev', 'netdev-port': 'netdev', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
 const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview', ips: 'ov-threat', nat: 'ov-nat', objects: 'ov-hosts', svccat: 'ov-services', intel: 'ov-lists', logs: 'ov-logs', dhcp: 'ov-dhcp', dns: 'ov-dns', lb: 'ov-lb', identity: 'ov-users', certs: 'ov-certs', access: 'ov-access', guests: 'ov-guest', netdev: 'netdev-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
@@ -171,7 +171,7 @@ const LIVE_VIEWS = {
   sessions: { before: [['sessions-overview', 'Overview'], ['sessions', 'Sessions']] },
   firewall: { before: [['firewall-overview', 'Overview']] },
   devices: { before: [['devices-overview', 'Overview'], ['devices', 'Devices'], ['scans', 'Scans']] },
-  netdev: { before: [['netdev-overview', 'Overview'], ['netdev-devices', 'All devices'], ['infrastructure', 'Physical topology']] },
+  netdev: { before: [['netdev-overview', 'Overview'], ['netdev-devices', 'All devices'], ['topology?view=physical', 'Physical topology']] },
   logs: { before: [['ov-logs', 'Overview'], ['logs', 'Logs'], ['alerts', 'Alerts'], ['anomalies', 'Anomalies']] },
   routes: { before: [['routing-overview', 'Overview']], after: [['kroutes', 'Routing table'], ['neighbours', 'Neighbours']] },
   health: { before: [['health-overview', 'Overview'], ['health', 'Subsystems']] },
@@ -197,6 +197,8 @@ const MOVED = {
   'live/nat': 'live/sessions', 'live/connections': 'live/sessions', 'live/firewall': 'live/logs', 'live/routes': 'live/kroutes',
   'live/wireguard': 'wg-tunnels', vpn: 'wg-tunnels', 'live/vpn': 'wg-tunnels', 'live/creds': 'credentials', 'live/identity': 'users',
   'live/objects': 'hosts', 'live/intel': 'intel-sources', 'services-overview': 'dhcp-overview', 'live/services': 'dhcp-overview',
+  // The physical map is the topology's Physical view (docs/design/topology, T1); ?q= is kept.
+  'live/infrastructure': 'live/topology?view=physical',
 };
 
 // buildBars gives every section its row of tabs: its live views and the
@@ -222,8 +224,11 @@ function buildBars() {
     const host = paneEl(sec);
     if (!host || bars[sec]) continue;
     const forms = (byPane[sec] || []).filter(f => !NO_TAB.has(f.kind));
-    const live = ([pane, label]) => paneEl(pane) ? el('button', { type: 'button', 'data-seg': 'live:' + pane, text: label,
-      onclick: () => showLive(pane) }) : null;
+    // A view with a query is another page's view (Physical topology): the tab goes there.
+    const live = ([pane, label]) => pane.includes('?')
+      ? (paneEl(pane.split('?')[0]) ? el('button', { type: 'button', 'data-seg': 'link:' + pane, text: label, onclick: () => { location.hash = '#/live/' + pane; } }) : null)
+      : paneEl(pane) ? el('button', { type: 'button', 'data-seg': 'live:' + pane, text: label,
+        onclick: () => showLive(pane) }) : null;
     const tabs = [...(LIVE_VIEWS[sec]?.before || []).map(live), ...forms.map(f => el('button', { type: 'button', 'data-seg': f.plural,
       text: f.label || LABEL[f.kind] || f.title, onclick: () => { location.hash = '#/' + f.plural; } })), ...(LIVE_VIEWS[sec]?.after || []).map(live)].filter(Boolean);
     if (tabs.length < 2 && !forms.length) continue;
@@ -325,7 +330,7 @@ async function route(ev) {
   if (!location.hash.startsWith('#/')) return;
   // An old address leads to where its view is now.
   const [path, q] = location.hash.slice(2).split('?');
-  if (MOVED[path]) { history.replaceState(null, '', '#/' + MOVED[path] + (q ? '?' + q : '')); return route(ev); }
+  if (MOVED[path]) { const to = MOVED[path]; history.replaceState(null, '', '#/' + to + (q ? (to.includes('?') ? '&' : '?') + q : '')); return route(ev); }
   const { seg, id, query } = hashParts();
   // Back and forward between a list with and without its detail open move
   // the panel only; the list keeps its scroll and selection.

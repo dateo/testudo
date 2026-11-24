@@ -181,6 +181,9 @@ type Server struct {
 	Scanner Scanner
 	// Infra is the infrastructure discovery (ADR 0018), or nil.
 	Infra Infra
+	// Topology builds the topology's graph (docs/design/topology); nil
+	// answers 503.
+	Topology Topology
 	// Logs is the node's log store (ADR 0011); nil answers 503.
 	Logs *logstore.Store
 	// Jobs runs the node's long tasks; nil lists none.
@@ -356,6 +359,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/enforcement", s.enforcement)
 	m.HandleFunc("POST /api/v1/diagnose", s.diagnoseConn)
 	s.infraRoutes(m)
+	s.topologyRoutes(m)
 	m.HandleFunc("GET /api/v1/scan-profiles", s.scanProfiles)
 	m.HandleFunc("POST /api/v1/scans", s.scanStart)
 	m.HandleFunc("GET /api/v1/scans", s.scanList)

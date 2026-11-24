@@ -16926,6 +16926,20 @@
           ]
         },
         {
+          "name": "building",
+          "label": "Building",
+          "type": "string",
+          "order": 52,
+          "help": "Groups it on the topology; empty: from its sysLocation such as Building B / Floor 2"
+        },
+        {
+          "name": "floor",
+          "label": "Floor",
+          "type": "string",
+          "order": 54,
+          "help": "Empty: from its sysLocation"
+        },
+        {
           "name": "adapter",
           "label": "Vendor adapter",
           "type": "string",

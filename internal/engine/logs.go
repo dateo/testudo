@@ -33,7 +33,7 @@ var logRetention = map[string]struct {
 	"audit":   {365 * 24 * time.Hour, 1 << 30},
 	// What the network devices did: links, VLANs, MAC moves, PoE,
 	// firmware, configuration (network devices ADR N5).
-	"netdev": {90 * 24 * time.Hour, 256 << 20},
+	"netdev":   {90 * 24 * time.Hour, 256 << 20},
 	"identity": {90 * 24 * time.Hour, 128 << 20},
 }
 

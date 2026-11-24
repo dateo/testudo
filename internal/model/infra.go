@@ -123,6 +123,11 @@ type NetworkDevice struct {
 	// AllowV2C is needed for a v2c profile, as on a discovery (N2).
 	AllowV2C bool   `json:"allow_v2c,omitempty" yaml:"allow_v2c,omitempty" validate:"-" ui:"label=Allow SNMPv2c,order=45,help=SNMPv2c sends its community in clear text; without this a v2c profile is not used"`
 	Role     string `json:"role,omitempty" yaml:"role,omitempty" validate:"omitempty,oneof=core distribution access access-point router firewall other" ui:"label=Role,widget=select,order=50,help=What it is for; the checks use it"`
+	// Where the device is (ADR T6 in docs/design/topology): the topology
+	// groups switches by building and floor, from these when they are set,
+	// else from the device's sysLocation.
+	Building string `json:"building,omitempty" yaml:"building,omitempty" validate:"max=64" ui:"label=Building,order=52,help=Groups it on the topology; empty: from its sysLocation such as Building B / Floor 2"`
+	Floor    string `json:"floor,omitempty" yaml:"floor,omitempty" validate:"max=64" ui:"label=Floor,order=54,help=Empty: from its sysLocation"`
 	Adapter  string `json:"adapter,omitempty" yaml:"adapter,omitempty" validate:"omitempty,oneof=generic cisco aruba-cx" ui:"label=Vendor adapter,widget=select,order=60,help=Empty: chosen by what the device reports"`
 	// Interval overrides (N3): a slow agent may need longer.
 	StateEvery  string `json:"state_every,omitempty" yaml:"state_every,omitempty" validate:"omitempty,duration" ui:"label=Read the state every,group=Intervals,order=70,help=Default 1m"`

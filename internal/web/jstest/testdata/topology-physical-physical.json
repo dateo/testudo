@@ -1,0 +1,428 @@
+{
+ "view": "physical",
+ "ranks": [
+  "Firewalls",
+  "Core",
+  "Distribution",
+  "Access",
+  "Edge"
+ ],
+ "nodes": [
+  {
+   "id": "ha:00000000-0000-4000-9000-000000000042",
+   "kind": "firewall",
+   "label": "fw-fra-01 · 02",
+   "sub": "HA pair · state shared",
+   "rank": 0,
+   "state": "ok",
+   "object": {
+    "kind": "ha_pair",
+    "id": "00000000-0000-4000-9000-000000000042"
+   },
+   "detail": {
+    "members": "fw-fra-01, fw-fra-02",
+    "role": "a firewall: an HA pair of the model"
+   },
+   "match": [
+    "fw-fra-01",
+    "fw-fra-02",
+    "fw-fra-01",
+    "10.0.0.10",
+    "fw-fra-01",
+    "fw-fra-02",
+    "10.0.0.11",
+    "fw-fra-02"
+   ]
+  },
+  {
+   "id": "d:sw-core-01",
+   "kind": "switch",
+   "label": "sw-core-01",
+   "sub": "C9300 · stack of 2 · 40/48 ports",
+   "rank": 1,
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-core-01"
+   },
+   "detail": {
+    "address": "10.0.0.12",
+    "firmware": "",
+    "location": "Building B / Floor 0 / Server room",
+    "model": "C9300 · stack of 2",
+    "role": "core: its uplinks go to the firewall"
+   },
+   "match": [
+    "sw-core-01",
+    "10.0.0.12",
+    "sw-core-01"
+   ]
+  },
+  {
+   "id": "d:sw-dc-01",
+   "kind": "switch",
+   "label": "sw-dc-01",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 0",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-dc-01"
+   },
+   "detail": {
+    "address": "10.0.0.33",
+    "firmware": "",
+    "location": "Building B / Floor 0 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-dc-01",
+    "10.0.0.33",
+    "sw-dc-01"
+   ]
+  },
+  {
+   "id": "d:sw-floor1",
+   "kind": "switch",
+   "label": "sw-floor1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-floor1"
+   },
+   "detail": {
+    "address": "10.0.0.13",
+    "firmware": "",
+    "location": "Building B / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-floor1",
+    "10.0.0.13",
+    "sw-floor1"
+   ]
+  },
+  {
+   "id": "d:sw-floor2",
+   "kind": "switch",
+   "label": "sw-floor2",
+   "sub": "uplink down",
+   "rank": 3,
+   "group": "b:building b/floor 2",
+   "state": "degraded",
+   "why": "uplink down",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-floor2"
+   },
+   "detail": {
+    "address": "10.0.0.20",
+    "firmware": "",
+    "location": "Building B / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-floor2",
+    "10.0.0.20",
+    "sw-floor2"
+   ]
+  },
+  {
+   "id": "d:sw-floor3",
+   "kind": "switch",
+   "label": "sw-floor3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-floor3"
+   },
+   "detail": {
+    "address": "10.0.0.25",
+    "firmware": "",
+    "location": "Building B / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-floor3",
+    "10.0.0.25",
+    "sw-floor3"
+   ]
+  },
+  {
+   "id": "d:sw-lab-01",
+   "kind": "switch",
+   "label": "sw-lab-01",
+   "sub": "no SNMP",
+   "rank": 3,
+   "state": "partial",
+   "why": "no SNMP: only named by its neighbours",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-lab-01"
+   },
+   "detail": {
+    "address": "10.0.0.34",
+    "firmware": "",
+    "location": "",
+    "model": "",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-lab-01",
+    "10.0.0.34",
+    "sw-lab-01"
+   ]
+  },
+  {
+   "id": "edge:sw-dc-01",
+   "kind": "edge-group",
+   "label": "34 clients",
+   "sub": "floor 0",
+   "rank": 4,
+   "group": "b:building b/floor 0",
+   "state": "ok",
+   "counts": {
+    "clients": 34
+   }
+  },
+  {
+   "id": "edge:sw-floor1",
+   "kind": "edge-group",
+   "label": "6 APs · 58 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 6,
+    "clients": 58
+   }
+  },
+  {
+   "id": "edge:sw-floor2",
+   "kind": "edge-group",
+   "label": "4 APs · 46 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 4,
+    "clients": 46
+   }
+  },
+  {
+   "id": "edge:sw-floor3",
+   "kind": "edge-group",
+   "label": "7 APs · 71 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 7,
+    "clients": 71
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e:edge:sw-dc-01",
+   "from": "d:sw-dc-01",
+   "to": "edge:sw-dc-01",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-floor1",
+   "from": "d:sw-floor1",
+   "to": "edge:sw-floor1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-floor2",
+   "from": "d:sw-floor2",
+   "to": "edge:sw-floor2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-floor3",
+   "from": "d:sw-floor3",
+   "to": "edge:sw-floor3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:fw-fra-01|eth2|sw-core-01|Te1/1/1",
+   "from": "ha:00000000-0000-4000-9000-000000000042",
+   "to": "d:sw-core-01",
+   "from_port": "eth2",
+   "to_port": "Te1/1/1",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 10000
+  },
+  {
+   "id": "e:fw-fra-02|eth2|sw-core-01|Te2/1/1",
+   "from": "ha:00000000-0000-4000-9000-000000000042",
+   "to": "d:sw-core-01",
+   "from_port": "eth2",
+   "to_port": "Te2/1/1",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 10000
+  },
+  {
+   "id": "e:sw-core-01|Gi1/0/30|sw-lab-01|",
+   "from": "d:sw-core-01",
+   "to": "d:sw-lab-01",
+   "from_port": "Gi1/0/30",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/3|sw-floor1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-floor1",
+   "from_port": "Te1/1/3",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/4|sw-floor2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-floor2",
+   "from_port": "Te1/1/4",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "down",
+   "speed_mbps": 1000,
+   "why": "link down"
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/5|sw-floor3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-floor3",
+   "from_port": "Te1/1/5",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/6|sw-dc-01|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-dc-01",
+   "from_port": "Te1/1/6",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-floor1|Gi1/0/47|sw-floor2|Gi1/0/50",
+   "from": "d:sw-floor1",
+   "to": "d:sw-floor2",
+   "from_port": "Gi1/0/47",
+   "to_port": "Gi1/0/50",
+   "kind": "link",
+   "state": "backup",
+   "speed_mbps": 1000,
+   "why": "the backup path while the uplink is down"
+  }
+ ],
+ "groups": [
+  {
+   "id": "b:building b",
+   "kind": "building",
+   "label": "Building B",
+   "rank": 3,
+   "problems": 1,
+   "counts": {
+    "aps": 17,
+    "clients": 209,
+    "floors": 4,
+    "switches": 4
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building b/floor 0",
+   "kind": "floor",
+   "label": "Floor 0",
+   "parent": "b:building b",
+   "rank": 3,
+   "counts": {
+    "clients": 34,
+    "switches": 1
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building b/floor 1",
+   "kind": "floor",
+   "label": "Floor 1",
+   "parent": "b:building b",
+   "rank": 3,
+   "counts": {
+    "aps": 6,
+    "clients": 58,
+    "switches": 1
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building b/floor 2",
+   "kind": "floor",
+   "label": "Floor 2",
+   "parent": "b:building b",
+   "rank": 3,
+   "problems": 1,
+   "counts": {
+    "aps": 4,
+    "clients": 46,
+    "switches": 1
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building b/floor 3",
+   "kind": "floor",
+   "label": "Floor 3",
+   "parent": "b:building b",
+   "rank": 3,
+   "counts": {
+    "aps": 7,
+    "clients": 71,
+    "switches": 1
+   },
+   "collapsible": true
+  }
+ ],
+ "problems": [
+  {
+   "severity": "error",
+   "text": "sw-floor2 uplink to the core down",
+   "node": "d:sw-floor2",
+   "icon": "unplug"
+  }
+ ],
+ "updated_at": "2026-11-24T14:06:12Z",
+ "fixture": "physical"
+}

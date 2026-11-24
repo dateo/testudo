@@ -277,7 +277,7 @@
   // The port in the SideSheet.
   async function openPort(ifIndex) {
     const d = cur.dev;
-    const p = d.ports.find(x => String(x.if_index) === String(ifIndex));
+    const p = d.ports.find(x => String(x.if_index) === String(ifIndex) || x.name === ifIndex);
     if (!p) return;
     const pq = q();
     pq.set('tab', 'ports');
@@ -633,8 +633,10 @@
     if (!cur) return portPane.replaceChildren(mk('p', 'err', 'This device is not known.'));
     const d = cur.dev;
     const ps = physical(d).sort(byPosition);
-    const i = ps.findIndex(x => String(x.if_index) === String(idx));
-    const port = ps[i] || d.ports.find(x => String(x.if_index) === String(idx));
+    // The port by ifIndex, or by its name (the topology's search links by name).
+    const same = x => String(x.if_index) === String(idx) || x.name === idx;
+    const i = ps.findIndex(same);
+    const port = ps[i] || d.ports.find(same);
     if (!port) return portPane.replaceChildren(mk('p', 'err', 'No such port.'));
     const t = document.getElementById('view-title');
     if (t) t.textContent = portLabel(port);

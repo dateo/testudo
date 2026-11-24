@@ -130,7 +130,7 @@ func TestLookupIdentities(t *testing.T) {
 		because string
 		maybe   bool
 	}{
-		"a member's address":  {Query{Src: a("10.200.0.14"), Identify: identify}, "accept", "through the group finance", false},
+		"a member's address":   {Query{Src: a("10.200.0.14"), Identify: identify}, "accept", "through the group finance", false},
 		"nobody known there":   {Query{Src: a("10.200.0.99"), Identify: identify}, "drop", "", false},
 		"as Bob":               {Query{Src: a("10.200.0.99"), As: id(5)}, "drop", "", false},
 		"as Jane":              {Query{Src: a("10.200.0.99"), As: id(4)}, "accept", "the source is jane", false},

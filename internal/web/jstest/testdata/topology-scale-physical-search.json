@@ -1,0 +1,2443 @@
+{
+ "view": "physical",
+ "ranks": [
+  "Firewalls",
+  "Core",
+  "Distribution",
+  "Access",
+  "Edge"
+ ],
+ "nodes": [
+  {
+   "id": "ha:00000000-0000-4000-9000-000000000042",
+   "kind": "firewall",
+   "label": "fw-fra-01 · 02",
+   "sub": "HA pair · state shared",
+   "rank": 0,
+   "state": "ok",
+   "object": {
+    "kind": "ha_pair",
+    "id": "00000000-0000-4000-9000-000000000042"
+   },
+   "detail": {
+    "members": "fw-fra-01, fw-fra-02",
+    "role": "a firewall: an HA pair of the model"
+   },
+   "match": [
+    "fw-fra-01",
+    "fw-fra-02",
+    "fw-fra-01",
+    "10.0.0.10",
+    "fw-fra-01",
+    "fw-fra-02",
+    "10.0.0.11",
+    "fw-fra-02"
+   ]
+  },
+  {
+   "id": "d:sw-core-01",
+   "kind": "switch",
+   "label": "sw-core-01",
+   "sub": "C9300 · stack of 2 · 40/48 ports",
+   "rank": 1,
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-core-01"
+   },
+   "detail": {
+    "address": "10.0.0.12",
+    "firmware": "",
+    "location": "Building B / Floor 0 / Server room",
+    "model": "C9300 · stack of 2",
+    "role": "core: its uplinks go to the firewall"
+   },
+   "match": [
+    "sw-core-01",
+    "10.0.0.12",
+    "sw-core-01"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor1-1",
+   "kind": "switch",
+   "label": "sw-a-floor1-1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor1-1"
+   },
+   "detail": {
+    "address": "10.0.0.13",
+    "firmware": "",
+    "location": "Building A / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor1-1",
+    "10.0.0.13",
+    "sw-a-floor1-1"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor1-2",
+   "kind": "switch",
+   "label": "sw-a-floor1-2",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor1-2"
+   },
+   "detail": {
+    "address": "10.0.0.15",
+    "firmware": "",
+    "location": "Building A / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor1-2",
+    "10.0.0.15",
+    "sw-a-floor1-2"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor1-3",
+   "kind": "switch",
+   "label": "sw-a-floor1-3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor1-3"
+   },
+   "detail": {
+    "address": "10.0.0.17",
+    "firmware": "",
+    "location": "Building A / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor1-3",
+    "10.0.0.17",
+    "sw-a-floor1-3"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor2-1",
+   "kind": "switch",
+   "label": "sw-a-floor2-1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 2",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor2-1"
+   },
+   "detail": {
+    "address": "10.0.0.19",
+    "firmware": "",
+    "location": "Building A / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor2-1",
+    "10.0.0.19",
+    "sw-a-floor2-1"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor2-2",
+   "kind": "switch",
+   "label": "sw-a-floor2-2",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 2",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor2-2"
+   },
+   "detail": {
+    "address": "10.0.0.21",
+    "firmware": "",
+    "location": "Building A / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor2-2",
+    "10.0.0.21",
+    "sw-a-floor2-2"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor2-3",
+   "kind": "switch",
+   "label": "sw-a-floor2-3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 2",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor2-3"
+   },
+   "detail": {
+    "address": "10.0.0.23",
+    "firmware": "",
+    "location": "Building A / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor2-3",
+    "10.0.0.23",
+    "sw-a-floor2-3"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor3-1",
+   "kind": "switch",
+   "label": "sw-a-floor3-1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor3-1"
+   },
+   "detail": {
+    "address": "10.0.0.25",
+    "firmware": "",
+    "location": "Building A / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor3-1",
+    "10.0.0.25",
+    "sw-a-floor3-1"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor3-2",
+   "kind": "switch",
+   "label": "sw-a-floor3-2",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor3-2"
+   },
+   "detail": {
+    "address": "10.0.0.27",
+    "firmware": "",
+    "location": "Building A / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor3-2",
+    "10.0.0.27",
+    "sw-a-floor3-2"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor3-3",
+   "kind": "switch",
+   "label": "sw-a-floor3-3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor3-3"
+   },
+   "detail": {
+    "address": "10.0.0.29",
+    "firmware": "",
+    "location": "Building A / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor3-3",
+    "10.0.0.29",
+    "sw-a-floor3-3"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor4-1",
+   "kind": "switch",
+   "label": "sw-a-floor4-1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 4",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor4-1"
+   },
+   "detail": {
+    "address": "10.0.0.31",
+    "firmware": "",
+    "location": "Building A / Floor 4 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor4-1",
+    "10.0.0.31",
+    "sw-a-floor4-1"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor4-2",
+   "kind": "switch",
+   "label": "sw-a-floor4-2",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 4",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor4-2"
+   },
+   "detail": {
+    "address": "10.0.0.33",
+    "firmware": "",
+    "location": "Building A / Floor 4 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor4-2",
+    "10.0.0.33",
+    "sw-a-floor4-2"
+   ]
+  },
+  {
+   "id": "d:sw-a-floor4-3",
+   "kind": "switch",
+   "label": "sw-a-floor4-3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building a/floor 4",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-a-floor4-3"
+   },
+   "detail": {
+    "address": "10.0.0.35",
+    "firmware": "",
+    "location": "Building A / Floor 4 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-a-floor4-3",
+    "10.0.0.35",
+    "sw-a-floor4-3"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor1-1",
+   "kind": "switch",
+   "label": "sw-b-floor1-1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor1-1"
+   },
+   "detail": {
+    "address": "10.0.0.37",
+    "firmware": "",
+    "location": "Building B / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor1-1",
+    "10.0.0.37",
+    "sw-b-floor1-1"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor1-2",
+   "kind": "switch",
+   "label": "sw-b-floor1-2",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor1-2"
+   },
+   "detail": {
+    "address": "10.0.0.39",
+    "firmware": "",
+    "location": "Building B / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor1-2",
+    "10.0.0.39",
+    "sw-b-floor1-2"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor1-3",
+   "kind": "switch",
+   "label": "sw-b-floor1-3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor1-3"
+   },
+   "detail": {
+    "address": "10.0.0.41",
+    "firmware": "",
+    "location": "Building B / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor1-3",
+    "10.0.0.41",
+    "sw-b-floor1-3"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor1-4",
+   "kind": "switch",
+   "label": "sw-b-floor1-4",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor1-4"
+   },
+   "detail": {
+    "address": "10.0.0.43",
+    "firmware": "",
+    "location": "Building B / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor1-4",
+    "10.0.0.43",
+    "sw-b-floor1-4"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor1-5",
+   "kind": "switch",
+   "label": "sw-b-floor1-5",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor1-5"
+   },
+   "detail": {
+    "address": "10.0.0.45",
+    "firmware": "",
+    "location": "Building B / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor1-5",
+    "10.0.0.45",
+    "sw-b-floor1-5"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor2-1",
+   "kind": "switch",
+   "label": "sw-b-floor2-1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor2-1"
+   },
+   "detail": {
+    "address": "10.0.0.47",
+    "firmware": "",
+    "location": "Building B / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor2-1",
+    "10.0.0.47",
+    "sw-b-floor2-1"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor2-2",
+   "kind": "switch",
+   "label": "sw-b-floor2-2",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor2-2"
+   },
+   "detail": {
+    "address": "10.0.0.49",
+    "firmware": "",
+    "location": "Building B / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor2-2",
+    "10.0.0.49",
+    "sw-b-floor2-2"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor2-3",
+   "kind": "switch",
+   "label": "sw-b-floor2-3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor2-3"
+   },
+   "detail": {
+    "address": "10.0.0.51",
+    "firmware": "",
+    "location": "Building B / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor2-3",
+    "10.0.0.51",
+    "sw-b-floor2-3"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor2-4",
+   "kind": "switch",
+   "label": "sw-b-floor2-4",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor2-4"
+   },
+   "detail": {
+    "address": "10.0.0.53",
+    "firmware": "",
+    "location": "Building B / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor2-4",
+    "10.0.0.53",
+    "sw-b-floor2-4"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor2-5",
+   "kind": "switch",
+   "label": "sw-b-floor2-5",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor2-5"
+   },
+   "detail": {
+    "address": "10.0.0.55",
+    "firmware": "",
+    "location": "Building B / Floor 2 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor2-5",
+    "10.0.0.55",
+    "sw-b-floor2-5"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor3-1",
+   "kind": "switch",
+   "label": "sw-b-floor3-1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor3-1"
+   },
+   "detail": {
+    "address": "10.0.0.57",
+    "firmware": "",
+    "location": "Building B / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor3-1",
+    "10.0.0.57",
+    "sw-b-floor3-1"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor3-2",
+   "kind": "switch",
+   "label": "sw-b-floor3-2",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor3-2"
+   },
+   "detail": {
+    "address": "10.0.0.59",
+    "firmware": "",
+    "location": "Building B / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor3-2",
+    "10.0.0.59",
+    "sw-b-floor3-2"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor3-3",
+   "kind": "switch",
+   "label": "sw-b-floor3-3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor3-3"
+   },
+   "detail": {
+    "address": "10.0.0.61",
+    "firmware": "",
+    "location": "Building B / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor3-3",
+    "10.0.0.61",
+    "sw-b-floor3-3"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor3-4",
+   "kind": "switch",
+   "label": "sw-b-floor3-4",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor3-4"
+   },
+   "detail": {
+    "address": "10.0.0.63",
+    "firmware": "",
+    "location": "Building B / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor3-4",
+    "10.0.0.63",
+    "sw-b-floor3-4"
+   ]
+  },
+  {
+   "id": "d:sw-b-floor3-5",
+   "kind": "switch",
+   "label": "sw-b-floor3-5",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-b-floor3-5"
+   },
+   "detail": {
+    "address": "10.0.0.65",
+    "firmware": "",
+    "location": "Building B / Floor 3 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-b-floor3-5",
+    "10.0.0.65",
+    "sw-b-floor3-5"
+   ]
+  },
+  {
+   "id": "d:sw-c-floor1-1",
+   "kind": "switch",
+   "label": "sw-c-floor1-1",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-floor1-1"
+   },
+   "detail": {
+    "address": "10.0.0.67",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-floor1-1",
+    "10.0.0.67",
+    "sw-c-floor1-1"
+   ]
+  },
+  {
+   "id": "d:sw-c-floor1-2",
+   "kind": "switch",
+   "label": "sw-c-floor1-2",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-floor1-2"
+   },
+   "detail": {
+    "address": "10.0.0.69",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-floor1-2",
+    "10.0.0.69",
+    "sw-c-floor1-2"
+   ]
+  },
+  {
+   "id": "d:sw-c-floor1-3",
+   "kind": "switch",
+   "label": "sw-c-floor1-3",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-floor1-3"
+   },
+   "detail": {
+    "address": "10.0.0.71",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-floor1-3",
+    "10.0.0.71",
+    "sw-c-floor1-3"
+   ]
+  },
+  {
+   "id": "d:sw-c-floor1-4",
+   "kind": "switch",
+   "label": "sw-c-floor1-4",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-floor1-4"
+   },
+   "detail": {
+    "address": "10.0.0.73",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-floor1-4",
+    "10.0.0.73",
+    "sw-c-floor1-4"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-31",
+   "kind": "switch",
+   "label": "sw-c-rack-31",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-31"
+   },
+   "detail": {
+    "address": "10.0.0.75",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-31",
+    "10.0.0.75",
+    "sw-c-rack-31"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-32",
+   "kind": "switch",
+   "label": "sw-c-rack-32",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-32"
+   },
+   "detail": {
+    "address": "10.0.0.76",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-32",
+    "10.0.0.76",
+    "sw-c-rack-32"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-33",
+   "kind": "switch",
+   "label": "sw-c-rack-33",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-33"
+   },
+   "detail": {
+    "address": "10.0.0.77",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-33",
+    "10.0.0.77",
+    "sw-c-rack-33"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-34",
+   "kind": "switch",
+   "label": "sw-c-rack-34",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-34"
+   },
+   "detail": {
+    "address": "10.0.0.78",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-34",
+    "10.0.0.78",
+    "sw-c-rack-34"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-35",
+   "kind": "switch",
+   "label": "sw-c-rack-35",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-35"
+   },
+   "detail": {
+    "address": "10.0.0.79",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-35",
+    "10.0.0.79",
+    "sw-c-rack-35"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-36",
+   "kind": "switch",
+   "label": "sw-c-rack-36",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-36"
+   },
+   "detail": {
+    "address": "10.0.0.80",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-36",
+    "10.0.0.80",
+    "sw-c-rack-36"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-37",
+   "kind": "switch",
+   "label": "sw-c-rack-37",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-37"
+   },
+   "detail": {
+    "address": "10.0.0.81",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-37",
+    "10.0.0.81",
+    "sw-c-rack-37"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-38",
+   "kind": "switch",
+   "label": "sw-c-rack-38",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-38"
+   },
+   "detail": {
+    "address": "10.0.0.82",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-38",
+    "10.0.0.82",
+    "sw-c-rack-38"
+   ]
+  },
+  {
+   "id": "d:sw-c-rack-39",
+   "kind": "switch",
+   "label": "sw-c-rack-39",
+   "sub": "2930F · 38/52 ports",
+   "rank": 3,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "object": {
+    "kind": "infra_device",
+    "id": "sw-c-rack-39"
+   },
+   "detail": {
+    "address": "10.0.0.83",
+    "firmware": "",
+    "location": "Data centre / Floor 1 / IDF",
+    "model": "2930F",
+    "role": "access: its uplinks go to the core or distribution"
+   },
+   "match": [
+    "sw-c-rack-39",
+    "10.0.0.83",
+    "sw-c-rack-39"
+   ]
+  },
+  {
+   "id": "edge:sw-a-floor1-1",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building a/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor1-2",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building a/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor1-3",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building a/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor2-1",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building a/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor2-2",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building a/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor2-3",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building a/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor3-1",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building a/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor3-2",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building a/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor3-3",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building a/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor4-1",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 4",
+   "rank": 4,
+   "group": "b:building a/floor 4",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor4-2",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 4",
+   "rank": 4,
+   "group": "b:building a/floor 4",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-a-floor4-3",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 4",
+   "rank": 4,
+   "group": "b:building a/floor 4",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor1-1",
+   "kind": "edge-group",
+   "label": "1 AP · 11 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 11
+   }
+  },
+  {
+   "id": "edge:sw-b-floor1-2",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor1-3",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor1-4",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor1-5",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:building b/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor2-1",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor2-2",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor2-3",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor2-4",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor2-5",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 2",
+   "rank": 4,
+   "group": "b:building b/floor 2",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor3-1",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor3-2",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor3-3",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor3-4",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-b-floor3-5",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 3",
+   "rank": 4,
+   "group": "b:building b/floor 3",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-floor1-1",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-floor1-2",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-floor1-3",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-floor1-4",
+   "kind": "edge-group",
+   "label": "1 AP · 10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "aps": 1,
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-31",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-32",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-33",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-34",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-35",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-36",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-37",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-38",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  },
+  {
+   "id": "edge:sw-c-rack-39",
+   "kind": "edge-group",
+   "label": "10 clients",
+   "sub": "floor 1",
+   "rank": 4,
+   "group": "b:data centre/floor 1",
+   "state": "ok",
+   "counts": {
+    "clients": 10
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e:edge:sw-a-floor1-1",
+   "from": "d:sw-a-floor1-1",
+   "to": "edge:sw-a-floor1-1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor1-2",
+   "from": "d:sw-a-floor1-2",
+   "to": "edge:sw-a-floor1-2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor1-3",
+   "from": "d:sw-a-floor1-3",
+   "to": "edge:sw-a-floor1-3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor2-1",
+   "from": "d:sw-a-floor2-1",
+   "to": "edge:sw-a-floor2-1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor2-2",
+   "from": "d:sw-a-floor2-2",
+   "to": "edge:sw-a-floor2-2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor2-3",
+   "from": "d:sw-a-floor2-3",
+   "to": "edge:sw-a-floor2-3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor3-1",
+   "from": "d:sw-a-floor3-1",
+   "to": "edge:sw-a-floor3-1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor3-2",
+   "from": "d:sw-a-floor3-2",
+   "to": "edge:sw-a-floor3-2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor3-3",
+   "from": "d:sw-a-floor3-3",
+   "to": "edge:sw-a-floor3-3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor4-1",
+   "from": "d:sw-a-floor4-1",
+   "to": "edge:sw-a-floor4-1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor4-2",
+   "from": "d:sw-a-floor4-2",
+   "to": "edge:sw-a-floor4-2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-a-floor4-3",
+   "from": "d:sw-a-floor4-3",
+   "to": "edge:sw-a-floor4-3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor1-1",
+   "from": "d:sw-b-floor1-1",
+   "to": "edge:sw-b-floor1-1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor1-2",
+   "from": "d:sw-b-floor1-2",
+   "to": "edge:sw-b-floor1-2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor1-3",
+   "from": "d:sw-b-floor1-3",
+   "to": "edge:sw-b-floor1-3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor1-4",
+   "from": "d:sw-b-floor1-4",
+   "to": "edge:sw-b-floor1-4",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor1-5",
+   "from": "d:sw-b-floor1-5",
+   "to": "edge:sw-b-floor1-5",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor2-1",
+   "from": "d:sw-b-floor2-1",
+   "to": "edge:sw-b-floor2-1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor2-2",
+   "from": "d:sw-b-floor2-2",
+   "to": "edge:sw-b-floor2-2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor2-3",
+   "from": "d:sw-b-floor2-3",
+   "to": "edge:sw-b-floor2-3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor2-4",
+   "from": "d:sw-b-floor2-4",
+   "to": "edge:sw-b-floor2-4",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor2-5",
+   "from": "d:sw-b-floor2-5",
+   "to": "edge:sw-b-floor2-5",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor3-1",
+   "from": "d:sw-b-floor3-1",
+   "to": "edge:sw-b-floor3-1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor3-2",
+   "from": "d:sw-b-floor3-2",
+   "to": "edge:sw-b-floor3-2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor3-3",
+   "from": "d:sw-b-floor3-3",
+   "to": "edge:sw-b-floor3-3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor3-4",
+   "from": "d:sw-b-floor3-4",
+   "to": "edge:sw-b-floor3-4",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-b-floor3-5",
+   "from": "d:sw-b-floor3-5",
+   "to": "edge:sw-b-floor3-5",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-floor1-1",
+   "from": "d:sw-c-floor1-1",
+   "to": "edge:sw-c-floor1-1",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-floor1-2",
+   "from": "d:sw-c-floor1-2",
+   "to": "edge:sw-c-floor1-2",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-floor1-3",
+   "from": "d:sw-c-floor1-3",
+   "to": "edge:sw-c-floor1-3",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-floor1-4",
+   "from": "d:sw-c-floor1-4",
+   "to": "edge:sw-c-floor1-4",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-31",
+   "from": "d:sw-c-rack-31",
+   "to": "edge:sw-c-rack-31",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-32",
+   "from": "d:sw-c-rack-32",
+   "to": "edge:sw-c-rack-32",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-33",
+   "from": "d:sw-c-rack-33",
+   "to": "edge:sw-c-rack-33",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-34",
+   "from": "d:sw-c-rack-34",
+   "to": "edge:sw-c-rack-34",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-35",
+   "from": "d:sw-c-rack-35",
+   "to": "edge:sw-c-rack-35",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-36",
+   "from": "d:sw-c-rack-36",
+   "to": "edge:sw-c-rack-36",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-37",
+   "from": "d:sw-c-rack-37",
+   "to": "edge:sw-c-rack-37",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-38",
+   "from": "d:sw-c-rack-38",
+   "to": "edge:sw-c-rack-38",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:edge:sw-c-rack-39",
+   "from": "d:sw-c-rack-39",
+   "to": "edge:sw-c-rack-39",
+   "kind": "link",
+   "state": "ok"
+  },
+  {
+   "id": "e:fw-fra-01|eth2|sw-core-01|Te1/1/1",
+   "from": "ha:00000000-0000-4000-9000-000000000042",
+   "to": "d:sw-core-01",
+   "from_port": "eth2",
+   "to_port": "Te1/1/1",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 10000
+  },
+  {
+   "id": "e:fw-fra-02|eth2|sw-core-01|Te2/1/1",
+   "from": "ha:00000000-0000-4000-9000-000000000042",
+   "to": "d:sw-core-01",
+   "from_port": "eth2",
+   "to_port": "Te2/1/1",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 10000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/10|sw-a-floor3-2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor3-2",
+   "from_port": "Te1/1/10",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/11|sw-a-floor3-3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor3-3",
+   "from_port": "Te1/1/11",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/12|sw-a-floor4-1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor4-1",
+   "from_port": "Te1/1/12",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/13|sw-a-floor4-2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor4-2",
+   "from_port": "Te1/1/13",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/14|sw-a-floor4-3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor4-3",
+   "from_port": "Te1/1/14",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/15|sw-b-floor1-1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor1-1",
+   "from_port": "Te1/1/15",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/16|sw-b-floor1-2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor1-2",
+   "from_port": "Te1/1/16",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/17|sw-b-floor1-3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor1-3",
+   "from_port": "Te1/1/17",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/18|sw-b-floor1-4|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor1-4",
+   "from_port": "Te1/1/18",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/19|sw-b-floor1-5|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor1-5",
+   "from_port": "Te1/1/19",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/20|sw-b-floor2-1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor2-1",
+   "from_port": "Te1/1/20",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/21|sw-b-floor2-2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor2-2",
+   "from_port": "Te1/1/21",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/22|sw-b-floor2-3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor2-3",
+   "from_port": "Te1/1/22",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/23|sw-b-floor2-4|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor2-4",
+   "from_port": "Te1/1/23",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/24|sw-b-floor2-5|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor2-5",
+   "from_port": "Te1/1/24",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/25|sw-b-floor3-1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor3-1",
+   "from_port": "Te1/1/25",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/26|sw-b-floor3-2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor3-2",
+   "from_port": "Te1/1/26",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/27|sw-b-floor3-3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor3-3",
+   "from_port": "Te1/1/27",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/28|sw-b-floor3-4|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor3-4",
+   "from_port": "Te1/1/28",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/29|sw-b-floor3-5|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-b-floor3-5",
+   "from_port": "Te1/1/29",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/30|sw-c-floor1-1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-floor1-1",
+   "from_port": "Te1/1/30",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/31|sw-c-floor1-2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-floor1-2",
+   "from_port": "Te1/1/31",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/32|sw-c-floor1-3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-floor1-3",
+   "from_port": "Te1/1/32",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/33|sw-c-floor1-4|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-floor1-4",
+   "from_port": "Te1/1/33",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/34|sw-c-rack-31|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-31",
+   "from_port": "Te1/1/34",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/35|sw-c-rack-32|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-32",
+   "from_port": "Te1/1/35",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/36|sw-c-rack-33|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-33",
+   "from_port": "Te1/1/36",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/37|sw-c-rack-34|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-34",
+   "from_port": "Te1/1/37",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/38|sw-c-rack-35|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-35",
+   "from_port": "Te1/1/38",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/39|sw-c-rack-36|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-36",
+   "from_port": "Te1/1/39",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/3|sw-a-floor1-1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor1-1",
+   "from_port": "Te1/1/3",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/40|sw-c-rack-37|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-37",
+   "from_port": "Te1/1/40",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/41|sw-c-rack-38|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-38",
+   "from_port": "Te1/1/41",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/42|sw-c-rack-39|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-c-rack-39",
+   "from_port": "Te1/1/42",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/4|sw-a-floor1-2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor1-2",
+   "from_port": "Te1/1/4",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/5|sw-a-floor1-3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor1-3",
+   "from_port": "Te1/1/5",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/6|sw-a-floor2-1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor2-1",
+   "from_port": "Te1/1/6",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/7|sw-a-floor2-2|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor2-2",
+   "from_port": "Te1/1/7",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/8|sw-a-floor2-3|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor2-3",
+   "from_port": "Te1/1/8",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  },
+  {
+   "id": "e:sw-core-01|Te1/1/9|sw-a-floor3-1|Gi1/0/49",
+   "from": "d:sw-core-01",
+   "to": "d:sw-a-floor3-1",
+   "from_port": "Te1/1/9",
+   "to_port": "Gi1/0/49",
+   "kind": "link",
+   "state": "ok",
+   "speed_mbps": 1000
+  }
+ ],
+ "groups": [
+  {
+   "id": "b:building a",
+   "kind": "building",
+   "label": "Building A",
+   "rank": 3,
+   "counts": {
+    "aps": 12,
+    "clients": 120,
+    "floors": 4,
+    "switches": 12
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building b",
+   "kind": "building",
+   "label": "Building B",
+   "rank": 3,
+   "counts": {
+    "aps": 15,
+    "clients": 151,
+    "floors": 3,
+    "switches": 15
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:data centre",
+   "kind": "building",
+   "label": "Data centre",
+   "rank": 3,
+   "counts": {
+    "aps": 4,
+    "clients": 130,
+    "floors": 1,
+    "switches": 13
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building a/floor 1",
+   "kind": "floor",
+   "label": "Floor 1",
+   "parent": "b:building a",
+   "rank": 3,
+   "counts": {
+    "aps": 3,
+    "clients": 30,
+    "switches": 3
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building a/floor 2",
+   "kind": "floor",
+   "label": "Floor 2",
+   "parent": "b:building a",
+   "rank": 3,
+   "counts": {
+    "aps": 3,
+    "clients": 30,
+    "switches": 3
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building a/floor 3",
+   "kind": "floor",
+   "label": "Floor 3",
+   "parent": "b:building a",
+   "rank": 3,
+   "counts": {
+    "aps": 3,
+    "clients": 30,
+    "switches": 3
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building a/floor 4",
+   "kind": "floor",
+   "label": "Floor 4",
+   "parent": "b:building a",
+   "rank": 3,
+   "counts": {
+    "aps": 3,
+    "clients": 30,
+    "switches": 3
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building b/floor 1",
+   "kind": "floor",
+   "label": "Floor 1",
+   "parent": "b:building b",
+   "rank": 3,
+   "counts": {
+    "aps": 5,
+    "clients": 51,
+    "switches": 5
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building b/floor 2",
+   "kind": "floor",
+   "label": "Floor 2",
+   "parent": "b:building b",
+   "rank": 3,
+   "counts": {
+    "aps": 5,
+    "clients": 50,
+    "switches": 5
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:building b/floor 3",
+   "kind": "floor",
+   "label": "Floor 3",
+   "parent": "b:building b",
+   "rank": 3,
+   "counts": {
+    "aps": 5,
+    "clients": 50,
+    "switches": 5
+   },
+   "collapsible": true
+  },
+  {
+   "id": "b:data centre/floor 1",
+   "kind": "floor",
+   "label": "Floor 1",
+   "parent": "b:data centre",
+   "rank": 3,
+   "counts": {
+    "aps": 4,
+    "clients": 130,
+    "switches": 13
+   },
+   "collapsible": true
+  }
+ ],
+ "problems": [],
+ "updated_at": "2026-11-24T14:06:12Z",
+ "fixture": "scale",
+ "path": {
+  "query": "3c:7c:3f:12:9a:01",
+  "node": "edge:sw-b-floor1-1",
+  "nodes": [
+   "edge:sw-b-floor1-1",
+   "d:sw-b-floor1-1",
+   "d:sw-core-01",
+   "ha:00000000-0000-4000-9000-000000000042"
+  ],
+  "edges": [
+   "e:edge:sw-b-floor1-1",
+   "e:sw-core-01|Te1/1/15|sw-b-floor1-1|Gi1/0/49",
+   "e:fw-fra-01|eth2|sw-core-01|Te1/1/1"
+  ],
+  "mac": "3c:7c:3f:12:9a:01",
+  "ip": "10.30.0.41",
+  "device": "sw-b-floor1-1",
+  "port": "Gi1/0/14",
+  "vlan": 30
+ }
+}

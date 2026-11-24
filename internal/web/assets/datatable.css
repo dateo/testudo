@@ -69,13 +69,6 @@
 .lookup-out { flex-basis: 100%; }
 .lookup-out p { margin: var(--space-1) 0; }
 
-.topo-graph { height: min(70vh, 720px); background: var(--bg-surface); }
-.infra-graph { height: min(60vh, 560px); background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.infra-toggle { display: inline-flex; gap: 4px; align-items: center; font-size: var(--font-size-table); }
-.infra-tools { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
-.infra-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 8px; font-size: var(--font-size-caption); }
-.infra-legend-item { display: inline-flex; align-items: center; gap: 4px; }
-.infra-legend-item img { width: 18px; height: 18px; }
 
 /* ---- the rule table: open rule, a new rule's place ---- */
 .rule-table .rule-row.open td { background: var(--bg-hover); }
