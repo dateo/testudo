@@ -18,8 +18,8 @@ import (
 	"github.com/noahzmr/testudo/internal/fwstage"
 	"github.com/noahzmr/testudo/internal/health"
 	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/policylookup"
 	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/noahzmr/testudo/internal/policylookup"
 )
 
 // The packet filter is the model's: internal/fwrender renders it, the

@@ -216,7 +216,6 @@ func f3Dyn(t *testing.T, f *fixture, opt Options) Fragments {
 	return fr
 }
 
-
 // TestIdentitySets (ADR I3, I4): a rule's users and groups are one set per
 // selection, a condition of each family's line; nobody signed in is an
 // empty set (the rule matches nothing); new bindings change only the

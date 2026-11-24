@@ -45,7 +45,7 @@
     "log_export": "3af5dbf3c7ff4e1d9185e5035625b1f9a709b17fa64c5e9644bc191fe7f32247",
     "middleware": "70f87486b519c5bf4b06f0c247ef823541fa80fb88a59c76773f08185305202b",
     "nat_rule": "094c79ce8b9440fc2994c26a28d10c715321bbb10a6836abf484699793f8774e",
-    "network_device": "d37eac66a472e6f9e4cdd78c7b6f0d51e3ad95781ab332e6a423ff42844c9e2d",
+    "network_device": "8b3c57fdfbac3936cf975d8651e293e069c97e23feec761f17438d2374bafca0",
     "node_settings": "b0568705b0d2b0cc1c0ed18d7d54530be8ea5951280babdcc36b08b98d8dec8f",
     "ntp_service": "ff7e903affd309e60951c37ec3a4c836a0e247227766c8bd8f1dc36c8a0087b7",
     "oidc_provider": "31c01d3f308930a8a470c9b6e5f66228c5f9b8adb0981080b8f7595edbab0abb",

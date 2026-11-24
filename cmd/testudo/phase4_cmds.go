@@ -57,6 +57,7 @@ func cmdWeb(args []string) error {
 	publicURL := fs.String("public-url", "", "address people reach this console at (https://fw.example.com); used to send visitors of published services here to log in")
 	tlsAuto := fs.Bool("tls-auto", false, "serve HTTPS with a self-signed certificate generated into <storage>/tls on first use")
 	logJSON := fs.Bool("log-json", false, "write the log as JSON lines on stderr, for journald or a log shipper")
+	topoFixtures := fs.Bool("topology-fixtures", false, "let the topology answer ?fixture=logical|physical|scale from scenarios built into the binary (screen checks and demos)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -137,6 +138,7 @@ func cmdWeb(args []string) error {
 
 	srv := web.New(eng, cfg.WebListen)
 	srv.PublicURL = *publicURL
+	srv.TopologyFixtures = *topoFixtures
 	srv.ControlSocket = controlSocketPath(cfg.StorageDir)
 	srv.TLS = web.TLSConfig{
 		CertFile: *tlsCert, KeyFile: *tlsKey, Auto: *tlsAuto,

@@ -297,7 +297,9 @@ func (o *ovCtx) hasBaselines() bool {
 
 func nameOf(d infra.Device) string { return firstNonEmptyStr(d.System.Name, d.Address, d.ID) }
 
-func firmwareOf(d infra.Device) string { return firstNonEmptyStr(d.Chassis.Software, d.Chassis.Firmware) }
+func firmwareOf(d infra.Device) string {
+	return firstNonEmptyStr(d.Chassis.Software, d.Chassis.Firmware)
+}
 
 func kindWords(c string) string {
 	if w, ok := map[string]string{"switch": "Switch", "access-point": "Access point", "router": "Router", "firewall": "Firewall",
@@ -333,4 +335,3 @@ func firstNonEmptyStr(ss ...string) string {
 	}
 	return ""
 }
-

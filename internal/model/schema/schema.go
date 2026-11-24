@@ -798,6 +798,28 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/infra-locate"] = map[string]any{"get": op("infra_locate", "Where is it plugged in: a MAC, an address, a host or a device name resolved to its edge port (not an uplink, a blocked or aggregated link), the path to this firewall and the interface and zone its VLAN arrives in",
 		map[string]any{"200": resp("Location", map[string]any{"type": "object"}), "400": rr("Invalid"), "404": rr("NotFound")},
 		map[string]any{"parameters": []any{map[string]any{"name": "q", "in": "query", "required": true, "schema": map[string]any{"type": "string"}, "description": "A MAC, an address, a host or a device name"}}})}
+	topoObj := func(props map[string]any) map[string]any {
+		return map[string]any{"type": "object", "properties": props}
+	}
+	str, num := map[string]any{"type": "string"}, map[string]any{"type": "number"}
+	arr := func(it map[string]any) map[string]any { return map[string]any{"type": "array", "items": it} }
+	topoState := map[string]any{"type": "string", "enum": []any{"ok", "degraded", "down", "partial", "blocked", "backup"}}
+	paths["/api/v1/topology"] = map[string]any{"get": op("topology", "The topology's graph of a view, built from the model and what this node observes: nodes with their semantic rank (Logical: WAN, firewalls, zones; Physical: firewall, core, distribution, access, edge; Sites), their group (HA pair, zone, building, floor, site), state with why and counts; edges with both ends and ports, state, throughput and speed; the problems; laid out by the browser",
+		map[string]any{"200": resp("Graph", topoObj(map[string]any{
+			"view": str, "ranks": arr(str), "fixture": str, "updated_at": str, "stale": map[string]any{"type": "boolean"},
+			"nodes": arr(topoObj(map[string]any{"id": str, "kind": str, "label": str, "sub": str, "rank": map[string]any{"type": "integer"}, "group": str, "state": topoState, "why": str,
+				"object": topoObj(map[string]any{"kind": str, "id": str}), "counts": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "integer"}},
+				"detail": map[string]any{"type": "object", "additionalProperties": str}, "match": arr(str)})),
+			"groups": arr(topoObj(map[string]any{"id": str, "kind": str, "label": str, "sub": str, "parent": str, "color": str, "rank": map[string]any{"type": "integer"}, "problems": map[string]any{"type": "integer"},
+				"counts": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "integer"}}, "collapsible": map[string]any{"type": "boolean"}})),
+			"edges":    arr(topoObj(map[string]any{"id": str, "from": str, "to": str, "from_port": str, "to_port": str, "kind": str, "state": topoState, "mbps": num, "speed_mbps": num, "since": str, "why": str})),
+			"problems": arr(topoObj(map[string]any{"severity": str, "text": str, "node": str, "icon": str})),
+			"path":     topoObj(map[string]any{"query": str, "node": str, "nodes": arr(str), "edges": arr(str), "mac": str, "ip": str, "name": str, "device": str, "port": str, "vlan": map[string]any{"type": "integer"}}),
+		})), "400": rr("Invalid"), "403": rr("Forbidden"), "404": rr("NotFound")},
+		map[string]any{"parameters": []any{
+			map[string]any{"name": "view", "in": "query", "required": false, "schema": map[string]any{"type": "string", "enum": []any{"logical", "physical", "sites"}, "default": "logical"}},
+			map[string]any{"name": "fixture", "in": "query", "required": false, "schema": map[string]any{"type": "string", "enum": []any{"logical", "physical", "scale"}}, "description": "Answer from a scenario built into the binary; only a console started with --topology-fixtures serves it (404 otherwise)"},
+			map[string]any{"name": "q", "in": "query", "required": false, "schema": map[string]any{"type": "string"}, "description": "Search: a name, an address or a MAC; the answer's path is the node it is at and the way up to the firewall, empty when nothing has it"}}})}
 	paths["/api/v1/infra-devices/{id}/read"] = map[string]any{"parameters": []any{pr("id")},
 		"post": op("infra_device_read", "Read every section of a device this node reads now (state, addresses, configuration, inventory)",
 			map[string]any{"202": resp("Reading", map[string]any{"type": "object"}), "403": rr("Forbidden"), "404": rr("NotFound")})}
@@ -952,7 +974,7 @@ func OpenAPI() ([]byte, error) {
 	}
 	paths["/api/v1/identity-bindings"] = map[string]any{"get": op("identity_bindings", "Who is at which address now: each binding's user, groups, device, source and confidence, the conflicting claims, and the WireGuard peers bound to nobody; ?address=, ?user=, ?group= and ?source= narrow it",
 		ok("Identity bindings", obj(map[string]any{"bindings": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
-			"conflicts": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"conflicts":     map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
 			"unbound_peers": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "bindings", "conflicts", "unbound_peers")))}
 	paths["/api/v1/rule-impact"] = map[string]any{"post": op("rule_impact", "A filter rule as an editor holds it against the connections of the last 24 hours: how many it meets as saved, would still meet, would newly meet, and where the others would go; nothing is committed",
 		ok("Rule impact", obj(map[string]any{"source": map[string]any{"type": "string", "enum": []any{"flows_24h", "tracked_now"}},

@@ -548,7 +548,6 @@
     <section data-pane="sessions-overview" class="pane" role="tabpanel" aria-label="Sessions overview"></section>
     <section data-pane="firewall-overview" class="pane" role="tabpanel" aria-label="Firewall overview"></section>
     <section data-pane="scans" class="pane" role="tabpanel" aria-label="Scans"></section>
-    <section data-pane="infrastructure" class="pane" role="tabpanel" aria-label="Physical topology"></section>
     <!-- Network devices (docs/design/network-devices; netdev-pages.js). -->
     <section data-pane="netdev-overview" class="pane" role="tabpanel" aria-label="Network devices overview"></section>
     <section data-pane="netdev-devices" class="pane" role="tabpanel" aria-label="All network devices"></section>
@@ -644,27 +643,46 @@
     <section data-pane="ntp" class="pane" role="tabpanel" aria-label="NTP"></section>
     <section data-pane="cluster" class="pane" role="tabpanel" aria-label="Cluster"></section>
     <section data-pane="changes" class="pane" role="tabpanel" aria-label="Changes"></section>
+    <!-- Inventory › Topology (docs/design/topology): one map, three views, everything in the address. -->
     <section data-pane="topology" class="pane" role="tabpanel" aria-label="Topology">
-      <div class="ph topo-head">
-        <h2>Topology</h2>
-        <span class="spacer"></span>
-        <label class="topo-site-label">Site <select id="topo-site" class="input"><option value="">All sites</option></select></label>
-        <div class="rule-views" role="group" aria-label="Show">
-          <button type="button" id="topo-as-map" aria-pressed="true">Map</button>
-          <button type="button" id="topo-as-table" aria-pressed="false">View as table</button>
-        </div>
-        <button type="button" class="btn" id="topo-pause" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#pause"/></svg><span>Pause</span></button>
-      </div>
+      <div class="topo-problems" id="topo-problems" role="status" hidden></div>
       <div class="card topo-card">
-        <div id="topo-graph" class="topo-graph" role="img" aria-label="Topology of sites, nodes, zones and tunnels"></div>
-        <div class="topo-table" id="topo-table" hidden></div>
-        <div class="topo-legend" id="topo-legend" aria-label="Legend"></div>
-        <div class="topo-zoom" role="group" aria-label="Zoom">
-          <button type="button" class="btn btn-icon btn-sm" id="topo-in" aria-label="Zoom in" title="Zoom in"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#plus"/></svg></button>
-          <button type="button" class="btn btn-icon btn-sm" id="topo-out" aria-label="Zoom out" title="Zoom out"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#chevron-down"/></svg></button>
-          <button type="button" class="btn btn-sm" id="topo-fit">Fit</button>
+        <div class="topo-toolbar">
+          <div class="seg" role="group" aria-label="View">
+            <button type="button" data-view="logical" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#layers"/></svg><span>Logical</span></button>
+            <button type="button" data-view="physical" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#network"/></svg><span>Physical</span></button>
+            <button type="button" data-view="sites" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#building-2"/></svg><span>Sites</span></button>
+          </div>
+          <div class="topo-show" role="group" aria-label="Show">
+            <span class="subtle">Show</span>
+            <button type="button" class="btn btn-sm" data-show="traffic" aria-pressed="true">Traffic</button>
+            <button type="button" class="btn btn-sm" data-show="problems" aria-pressed="true">Problems</button>
+            <button type="button" class="btn btn-sm" data-show="ports" aria-pressed="false">Port names</button>
+          </div>
+          <span class="spacer"></span>
+          <form class="topo-search" id="topo-search" role="search">
+            <svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#search"/></svg><input type="search" class="input" id="topo-q" placeholder="Find device, host, address, port…" aria-label="Find on the map">
+          </form>
+          <button type="button" class="btn btn-sm" id="topo-as-table" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#table"/></svg><span>As table</span></button>
         </div>
-        <p class="topo-live subtle" id="topo-live" role="status" aria-live="polite"></p>
+        <div class="topo-result" id="topo-result" role="status" aria-live="polite" hidden></div>
+        <div class="topo-stage" id="topo-stage">
+          <div id="topo-graph" class="topo-graph" tabindex="0" role="application" aria-roledescription="map" aria-label="Topology. Tab walks the nodes in rank order, Enter selects or opens a group, Escape leaves focus."></div>
+          <canvas class="topo-mini" id="topo-mini" width="180" height="112" aria-label="Minimap: click to move the view"></canvas>
+          <div class="topo-zoom" role="group" aria-label="Zoom">
+            <button type="button" class="btn btn-icon btn-sm" id="topo-in" aria-label="Zoom in" title="Zoom in"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#plus"/></svg></button>
+            <button type="button" class="btn btn-icon btn-sm" id="topo-out" aria-label="Zoom out" title="Zoom out"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#minus"/></svg></button>
+            <button type="button" class="btn btn-icon btn-sm" id="topo-fit" aria-label="Fit the map" title="Fit the map"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#maximize"/></svg></button>
+          </div>
+          <p class="topo-sr" id="topo-announce" aria-live="polite"></p>
+        </div>
+        <div class="topo-table" id="topo-table" hidden></div>
+        <div class="topo-foot">
+          <div class="topo-legend" id="topo-legend" aria-label="Legend"></div>
+          <span class="spacer"></span>
+          <span class="subtle" id="topo-live" role="status"></span>
+          <button type="button" class="btn btn-sm btn-ghost" id="topo-pause" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#pause"/></svg><span>Pause</span></button>
+        </div>
       </div>
     </section>
     <section data-pane="objects" class="pane" role="tabpanel" aria-label="Hosts"></section>
@@ -757,6 +775,7 @@
   <script type="module" src="/static/components/list-input.js"></script>
   <script src="/static/config.js" defer></script>
   <script src="/static/rules.js" defer></script>
+  <script src="/static/topolayout.js" defer></script>
   <script src="/static/topology.js" defer></script>
   <script src="/static/wizards.js" defer></script>
   <script src="/static/logs.js" defer></script>

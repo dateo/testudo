@@ -1,0 +1,35 @@
+{
+ "v": 3,
+ "title": "Testudo topology drafts",
+ "boards": {
+  "Topology-Logical.dc.html": {
+   "x": 0,
+   "y": 17550,
+   "w": 1440,
+   "h": 1000,
+   "title": "45 \u00b7 Topology: Logical (one page, three views)",
+   "expand": "fill"
+  },
+  "Topology-Physical.dc.html": {
+   "x": 1520,
+   "y": 17550,
+   "w": 1440,
+   "h": 1100,
+   "title": "46 \u00b7 Topology: Physical, focus on a device",
+   "expand": "fill"
+  },
+  "Topology-Scale.dc.html": {
+   "x": 3040,
+   "y": 17550,
+   "w": 1440,
+   "h": 1000,
+   "title": "47 \u00b7 Topology at scale: groups, search, minimap",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Topology-Logical.dc.html",
+  "Topology-Physical.dc.html",
+  "Topology-Scale.dc.html"
+ ]
+}

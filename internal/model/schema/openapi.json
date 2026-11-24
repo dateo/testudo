@@ -10061,6 +10061,12 @@
             "title": "Allow SNMPv2c",
             "type": "boolean"
           },
+          "building": {
+            "description": "Groups it on the topology; empty: from its sysLocation such as Building B / Floor 2",
+            "maxLength": 64,
+            "title": "Building",
+            "type": "string"
+          },
           "config_every": {
             "description": "Default 15m",
             "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
@@ -10082,6 +10088,12 @@
           "description": {
             "maxLength": 512,
             "title": "Description",
+            "type": "string"
+          },
+          "floor": {
+            "description": "Empty: from its sysLocation",
+            "maxLength": 64,
+            "title": "Floor",
             "type": "string"
           },
           "id": {
@@ -51964,6 +51976,315 @@
         "summary": "Create an API token for the caller with some of the caller's own permissions; the token is returned this one time",
         "tags": [
           "identity"
+        ]
+      }
+    },
+    "/api/v1/topology": {
+      "get": {
+        "operationId": "topology",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "logical",
+              "enum": [
+                "logical",
+                "physical",
+                "sites"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Answer from a scenario built into the binary; only a console started with --topology-fixtures serves it (404 otherwise)",
+            "in": "query",
+            "name": "fixture",
+            "required": false,
+            "schema": {
+              "enum": [
+                "logical",
+                "physical",
+                "scale"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search: a name, an address or a MAC; the answer's path is the node it is at and the way up to the firewall, empty when nothing has it",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "edges": {
+                      "items": {
+                        "properties": {
+                          "from": {
+                            "type": "string"
+                          },
+                          "from_port": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "mbps": {
+                            "type": "number"
+                          },
+                          "since": {
+                            "type": "string"
+                          },
+                          "speed_mbps": {
+                            "type": "number"
+                          },
+                          "state": {
+                            "enum": [
+                              "ok",
+                              "degraded",
+                              "down",
+                              "partial",
+                              "blocked",
+                              "backup"
+                            ],
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "to_port": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "fixture": {
+                      "type": "string"
+                    },
+                    "groups": {
+                      "items": {
+                        "properties": {
+                          "collapsible": {
+                            "type": "boolean"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "counts": {
+                            "additionalProperties": {
+                              "type": "integer"
+                            },
+                            "type": "object"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "parent": {
+                            "type": "string"
+                          },
+                          "problems": {
+                            "type": "integer"
+                          },
+                          "rank": {
+                            "type": "integer"
+                          },
+                          "sub": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nodes": {
+                      "items": {
+                        "properties": {
+                          "counts": {
+                            "additionalProperties": {
+                              "type": "integer"
+                            },
+                            "type": "object"
+                          },
+                          "detail": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "group": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "match": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "object": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "rank": {
+                            "type": "integer"
+                          },
+                          "state": {
+                            "enum": [
+                              "ok",
+                              "degraded",
+                              "down",
+                              "partial",
+                              "blocked",
+                              "backup"
+                            ],
+                            "type": "string"
+                          },
+                          "sub": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "path": {
+                      "properties": {
+                        "device": {
+                          "type": "string"
+                        },
+                        "edges": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "ip": {
+                          "type": "string"
+                        },
+                        "mac": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "node": {
+                          "type": "string"
+                        },
+                        "nodes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "port": {
+                          "type": "string"
+                        },
+                        "query": {
+                          "type": "string"
+                        },
+                        "vlan": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "problems": {
+                      "items": {
+                        "properties": {
+                          "icon": {
+                            "type": "string"
+                          },
+                          "node": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "ranks": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "stale": {
+                      "type": "boolean"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    },
+                    "view": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Graph"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The topology's graph of a view, built from the model and what this node observes: nodes with their semantic rank (Logical: WAN, firewalls, zones; Physical: firewall, core, distribution, access, edge; Sites), their group (HA pair, zone, building, floor, site), state with why and counts; edges with both ends and ports, state, throughput and speed; the problems; laid out by the browser",
+        "tags": [
+          "changes"
         ]
       }
     },

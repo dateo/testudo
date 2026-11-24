@@ -123,3 +123,9 @@ map-pin              # Location: only from
 map-pin-off          # Location: not from
 laptop               # A user's device (WireGuard peer)
 link                 # A group's mapping from an identity provider
+# Topology (docs/design/topology)
+minus
+maximize
+unplug
+refresh-cw-off
+table

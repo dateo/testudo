@@ -74,6 +74,10 @@ type Server struct {
 	// visitors of published services here to log in. Empty uses the
 	// address the identity provider redirects to.
 	PublicURL string
+	// TopologyFixtures lets GET /api/v1/topology answer ?fixture= from the
+	// scenarios built into the binary (--topology-fixtures).
+	TopologyFixtures bool
+	fixtures         topoFixtures
 	// ControlSocket is the path of the control socket for the command line;
 	// "" serves none.
 	ControlSocket string

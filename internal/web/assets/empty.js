@@ -84,8 +84,6 @@
     'topology.none': ['first', 'No interfaces yet', 'The map shows zones, interfaces and tunnels once an interface is set up.', { label: 'Add an interface', href: '#/interfaces/new' }],
     'infra.none': ['first', 'No infrastructure discovery yet', 'Name the switches and firewalls to ask, and an SNMP profile to ask them with: Devices, Infrastructure discovery.'],
     'infra.notyet': ['running', 'Not polled yet', 'The first poll runs within a minute of the discovery being enabled, or now with Poll now.'],
-    'infra.devices': ['first', 'No devices yet', 'Devices appear here once a poll has found them.'],
-    'infra.changes': ['running', 'Nothing changed', 'No port, VLAN, neighbour or MAC changed between polls in the last 7 days.'],
     'infra.ports': ['running', 'No ports reported', 'The device reported no interface table.'],
     'infra.unpolled': ['off', 'Not polled', 'Only its neighbours name this device: it is outside the networks a poll may go to, or it did not answer any profile.'],
     'charts.none': ['running', 'Nothing to show yet', 'Values appear as they are counted.'],
