@@ -20,7 +20,8 @@ if (!pass) { console.error('set TESTUDO_PASSWORD'); process.exit(2); }
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch(process.env.TESTUDO_CHROMIUM ? { executablePath: process.env.TESTUDO_CHROMIUM } : {});
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// TESTUDO_INSECURE=1 accepts the console's own (self-signed) certificate.
+const page = await browser.newPage({ ignoreHTTPSErrors: !!process.env.TESTUDO_INSECURE, viewport: { width: 1440, height: 900 } });
 page.on('dialog', d => d.dismiss());
 await page.goto(base + '/');
 await page.fill('input[name="username"]', user);

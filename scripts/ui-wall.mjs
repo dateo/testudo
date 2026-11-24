@@ -8,7 +8,9 @@
 //     node <repo>/scripts/ui-wall.mjs
 //
 // Screenshots go to ./ui-wall/ (or $TESTUDO_SHOTS). It exits non-zero on a
-// failed check or a script error in the page.
+// failed check or a script error in the page. TESTUDO_INSECURE=1 accepts
+// the console's own (self-signed) certificate, TESTUDO_USER signs in as
+// another administrator than testudo.
 import { createRequire } from 'node:module';
 const pw = await import(createRequire(process.cwd() + '/').resolve('playwright'));
 const { chromium } = pw.chromium ? pw : pw.default;
@@ -19,9 +21,10 @@ const out = process.env.TESTUDO_SHOTS || 'ui-wall';
 if (!process.env.TESTUDO_PASSWORD) { console.error('set TESTUDO_PASSWORD'); process.exit(2); }
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch(process.env.TESTUDO_CHROMIUM ? { executablePath: process.env.TESTUDO_CHROMIUM } : {});
+const tls = { ignoreHTTPSErrors: !!process.env.TESTUDO_INSECURE };
 const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) process.exitCode = 1; };
 // The screen.
-const screen = await b.newContext({ viewport: { width: 1920, height: 1080 }, colorScheme: 'dark' });
+const screen = await b.newContext({ ...tls, viewport: { width: 1920, height: 1080 }, colorScheme: 'dark' });
 const wall = await screen.newPage();
 const errs = []; wall.on('pageerror', e => errs.push(e.message));
 await wall.goto(base + '/console/wall');
@@ -30,9 +33,9 @@ const code = (await wall.textContent('.wall-code')).trim();
 check(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), 'the screen shows a code ' + code);
 await wall.screenshot({ path: out + '/wall-pair.png' });
 // The admin.
-const admin = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const admin = await (await b.newContext({ ...tls, viewport: { width: 1440, height: 900 } })).newPage();
 await admin.goto(base + '/');
-await admin.fill('input[name="username"]', 'testudo'); await admin.fill('input[type="password"]', process.env.TESTUDO_PASSWORD);
+await admin.fill('input[name="username"]', process.env.TESTUDO_USER || 'testudo'); await admin.fill('input[type="password"]', process.env.TESTUDO_PASSWORD);
 await admin.keyboard.press('Enter'); await admin.waitForSelector('.nav-group-label');
 await admin.goto(base + '/console/wall');
 await admin.waitForSelector('.wall-notice h1');
