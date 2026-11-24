@@ -89,7 +89,12 @@ func (e *Engine) SetCluster(c Cluster, maxFailed int) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.cluster, e.maxFailed = c, maxFailed
+	e.clusterRead.Store(&clusterRef{c})
 }
+
+// clusterRef holds the member's cluster for readers that must not wait
+// for an apply.
+type clusterRef struct{ c Cluster }
 
 // Sync brings this member in line with the cluster. It applies the model
 // when the rollout lets this member apply, reports the result, and does

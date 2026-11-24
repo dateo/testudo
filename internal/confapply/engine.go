@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/confstore"
@@ -211,8 +212,10 @@ type Engine struct {
 
 	// Cluster membership (see cluster.go). applied is the model index this
 	// member last put into effect, failed the one it last failed at.
-	cluster   Cluster
-	maxFailed int
+	cluster Cluster
+	// clusterRead is cluster for Pending, which reads it without mu.
+	clusterRead atomic.Pointer[clusterRef]
+	maxFailed   int
 	// canaryPolicy chooses a change's canary; nil is the leader.
 	canaryPolicy CanaryPolicy
 	applied      int64
@@ -287,15 +290,19 @@ func New(store *confstore.Store, opts Options, stages ...Stage) (*Engine, error)
 
 // Pending returns the change that awaits confirmation, if any.
 func (e *Engine) Pending() (Pending, bool) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.cluster != nil {
-		// The same answer on every member.
-		if p := e.cluster.View().Pending; p != nil {
+	// A member answers from the cluster's view, the same on every member,
+	// without the engine's lock: an apply holds that for as long as its
+	// stages take (Suricata's start with a full rule set, a minute and
+	// more), and the console, a confirmation and the operator's tools ask
+	// for the pending change all the while.
+	if r := e.clusterRead.Load(); r != nil && r.c != nil {
+		if p := r.c.View().Pending; p != nil {
 			return *p, true
 		}
 		return Pending{}, false
 	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	if e.pending == nil {
 		return Pending{}, false
 	}
