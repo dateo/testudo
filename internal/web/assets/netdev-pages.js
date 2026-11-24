@@ -5,6 +5,9 @@
 // topology is infra.js. Built from the components of netdev.js.
 (function () {
   'use strict';
+  // put fills a page and keeps the section's tab bar on top (config.js
+  // places it there when the page shows).
+  const put = (p, ...kids) => p.replaceChildren(...[p.querySelector(':scope > .cfg-bar'), ...kids].filter(Boolean));
   const N = window.NetDev;
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const get = async u => { const r = await fetch(u, { credentials: 'same-origin' }); const b = await r.json().catch(() => null); return { ok: r.ok, status: r.status, data: b }; };
@@ -71,7 +74,7 @@
     const wrap = mk('div', 'tbl-wrap');
     wrap.append(t);
     const body = rows.length ? wrap : (window.Empty?.node?.('netdev.none') || mk('p', 'muted', 'No network device found yet. A discovery (Discovery, under Network devices) finds them over SNMP and LLDP.'));
-    devPane.replaceChildren(card(cardHead('All devices', kind ? N.kindName(kind) + ' · the newest read of each' : 'the newest read of each, worst first'), body));
+    put(devPane, card(cardHead('All devices', kind ? N.kindName(kind) + ' · the newest read of each' : 'the newest read of each, worst first'), body));
   }
 
   // ---- the device page
@@ -115,12 +118,12 @@
 
   async function renderDevice() {
     const id = q().get('id');
-    if (!id) return pane.replaceChildren(mk('p', 'muted', 'Choose a device under All devices.'));
+    if (!id) return put(pane, mk('p', 'muted', 'Choose a device under All devices.'));
     if (!cur || cur.id !== id) {
-      pane.replaceChildren(mk('p', 'muted', 'Reading the device…'));
+      put(pane, mk('p', 'muted', 'Reading the device…'));
       cur = await loadDevice(id);
     }
-    if (!cur) return pane.replaceChildren(window.Empty?.failed?.('This device is not known (any more).') || mk('p', 'err', 'This device is not known.'));
+    if (!cur) return put(pane, window.Empty?.failed?.('This device is not known (any more).') || mk('p', 'err', 'This device is not known.'));
     const { dev } = cur;
     const kind = cur.ap ? 'access-point' : kindOf(dev, cur.map);
     const tabs = kind === 'access-point' ? AP_TABS : SWITCH_TABS;
@@ -158,7 +161,7 @@
       nav.append(b);
     }
     const body = mk('div', 'nd-body');
-    pane.replaceChildren(head, nav, body);
+    put(pane, head, nav, body);
     const apTabs = cur.ap ? { overview: apOverview, radios: apRadios, clients: apClients } : { radios: needController, clients: needController };
     const draw = { overview, ports, neighbours, vlans, addresses, configuration, history, ...apTabs }[tab] || overview;
     await draw(body, cur);
@@ -630,14 +633,14 @@
     const p = q();
     const id = p.get('id'), idx = p.get('port');
     if (!cur || cur.id !== id) cur = await loadDevice(id);
-    if (!cur) return portPane.replaceChildren(mk('p', 'err', 'This device is not known.'));
+    if (!cur) return put(portPane, mk('p', 'err', 'This device is not known.'));
     const d = cur.dev;
     const ps = physical(d).sort(byPosition);
     // The port by ifIndex, or by its name (the topology's search links by name).
     const same = x => String(x.if_index) === String(idx) || x.name === idx;
     const i = ps.findIndex(same);
     const port = ps[i] || d.ports.find(same);
-    if (!port) return portPane.replaceChildren(mk('p', 'err', 'No such port.'));
+    if (!port) return put(portPane, mk('p', 'err', 'No such port.'));
     const t = document.getElementById('view-title');
     if (t) t.textContent = portLabel(port);
     const nav = mk('div', 'row nd-head');
@@ -650,7 +653,7 @@
     const errorPorts = new Set(cur.findings.filter(f => ['errors-rising', 'half-duplex'].includes(f.check) && !f.intended).map(f => f.port));
     const fp = N.frontPanel(ps, { selected: port.if_index, errorPorts, onSelect: x => { location.hash = `#/live/netdev-port?id=${esc(d.id)}&port=${x.if_index}`; } });
     const body = mk('div', 'nd-port');
-    portPane.replaceChildren(nav, card(cardHead('Position on the device', nameOf(d)), fp.el), body);
+    put(portPane, nav, card(cardHead('Position on the device', nameOf(d)), fp.el), body);
     await portBody(body, d, port, true);
   }
 
