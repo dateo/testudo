@@ -6,13 +6,19 @@
 # quarantined one). Needs Docker, the image (scripts/netns-image/build.sh)
 # and Playwright as for the other walks (TESTUDO_CHROMIUM, run from a
 # directory with playwright in node_modules: TESTUDO_PLAYWRIGHT_DIR).
+#
+# The switch's device pages need a polled switch: with an snmpsim image
+# that holds recordings of real devices (TESTUDO_SNMPSIM_IMAGE, default the
+# scan lab's), a recorded ArubaOS-CX 6300M answers SNMP beside the console
+# and is the RADIUS client's network device; its port 1/1/7 carries the
+# sessions. Without the image the device page checks are skipped.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 port=${TESTUDO_NAC_PORT:-18490}
 name=testudo-nac-walk
 tmp=$(mktemp -d)
-trap 'docker rm -f "$name" >/dev/null 2>&1; rm -rf "$tmp"' EXIT
+trap 'docker rm -f "$name" "$name-sim" >/dev/null 2>&1; rm -rf "$tmp"' EXIT
 (cd "$root" && CGO_ENABLED=0 go build -o "$tmp/testudo" ./cmd/testudo)
 chmod -R a+rX "$tmp"
 docker rm -f "$name" >/dev/null 2>&1 || true
@@ -25,10 +31,21 @@ for i in $(seq 1 30); do
 	sleep 1
 done
 [ -n "$pw" ] || { echo "the console did not start" >&2; exit 1; }
+sim=${TESTUDO_SNMPSIM_IMAGE:-harbor.test.internal.exanio.net/exanio/scan-lab/snmpsim:1.0}
+recorded=
+if docker image inspect "$sim" >/dev/null 2>&1; then
+	# snmpsim serves each recording to the v2c community named after it.
+	docker rm -f "$name-sim" >/dev/null 2>&1 || true
+	docker run -d --name "$name-sim" --network "container:$name" "$sim" snmpsim-command-responder --data-dir=/recordings \
+		--agent-udpv4-endpoint=127.0.0.2:1161 --process-user=nobody --process-group=nogroup --cache-dir=/tmp/cache >/dev/null
+	recorded=arubaos-cx_6300m
+else
+	echo "ui-walk: no snmpsim image ($sim): the device page checks are skipped" >&2
+fi
 # A switch on the loopback, the drafts' roles and policies, then sessions.
-python3 -I - "http://127.0.0.1:$port" "$pw" <<'EOF'
+python3 -I - "http://127.0.0.1:$port" "$pw" "$recorded" <<'EOF'
 import http.cookiejar, json, sys, time, urllib.parse, urllib.request
-base, pw = sys.argv[1], sys.argv[2]
+base, pw, recorded = sys.argv[1], sys.argv[2], sys.argv[3]
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 for _ in range(30):
     try:
@@ -45,7 +62,14 @@ def make(path, body):
     except urllib.error.HTTPError: pass
     return o["id"]
 secret = make("credentials", {"name": "walk-secret", "type": "psk", "value": "walk-secret-0123456789"})
-sw = make("radius-clients", {"name": "sw-core-01", "enabled": True, "addresses": ["127.0.0.1"], "secret": secret, "vendor": "voss", "coa": True})
+client = {"name": "sw-core-01", "enabled": True, "addresses": ["127.0.0.1"], "secret": secret, "vendor": "voss", "coa": True}
+if recorded:
+    # The recorded switch is the client's network device.
+    comm = make("credentials", {"name": "sim-community", "type": "password", "value": recorded})
+    prof = make("snmp-profiles", {"name": "sim-v2c", "version": "v2c", "community_credential": comm, "port": 1161})
+    client["device"] = make("network-devices", {"name": "core-6300", "match": "127.0.0.2", "address": "127.0.0.2", "profile": prof,
+                                                "allow_v2c": True, "role": "access"})
+sw = make("radius-clients", client)
 z = {n: make("zones", {"name": n, "default_action": "drop"}) for n in ["printers", "registration", "quarantine"]}
 prn = make("nac-roles", {"name": "Printers", "zone": z["printers"], "vlans": [{"vid": 30}], "filter": "printing-only"})
 make("nac-roles", {"name": "Registration", "zone": z["registration"], "vlans": [{"vid": 900}], "builtin": "registration"})
@@ -64,4 +88,4 @@ echo "User-Name = \"$u\", User-Password = \"$u\", Calling-Station-Id = \"$m\", N
 	/usr/lib/testudo/freeradius/bin/radclient -t 2 -r 3 127.0.0.1:1812 auth walk-secret-0123456789 >/dev/null
 done'
 cd "${TESTUDO_PLAYWRIGHT_DIR:-.}"
-TESTUDO_URL="http://127.0.0.1:$port" TESTUDO_PASSWORD="$pw" TESTUDO_SHOTS="${TESTUDO_SHOTS:-$root/docs/design/nac/screenshots}" node "$root/scripts/ui-nac.mjs"
+TESTUDO_RECORDED="$recorded" TESTUDO_URL="http://127.0.0.1:$port" TESTUDO_PASSWORD="$pw" TESTUDO_SHOTS="${TESTUDO_SHOTS:-$root/docs/design/nac/screenshots}" node "$root/scripts/ui-nac.mjs"

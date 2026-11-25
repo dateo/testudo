@@ -51,6 +51,8 @@ type nacState struct {
 	// id); polled says a switch's configuration was read.
 	switches atomic.Pointer[map[string]nac.SwitchData]
 	polled   chan struct{}
+	// checks are the quarantine page's requests for a check.
+	checks nacChecks
 
 	mu sync.Mutex
 	// sessions are the decisions in force, by MAC: what accounting reports

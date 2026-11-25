@@ -155,7 +155,29 @@ func Compile(st *confstore.State, site, node string) (*Plan, error) {
 	})
 	p.zoneVLANs(st)
 	p.check()
+	p.checkRemediation(st)
 	return p, nil
+}
+
+// checkRemediation: quarantined devices see why and what to do on a
+// captive portal of the quarantine role's zone ("remediation page only");
+// without one they see nothing.
+func (p *Plan) checkRemediation(st *confstore.State) {
+	q := p.builtin("quarantine")
+	if q == nil || !p.AccessEnabled() {
+		return
+	}
+	for _, o := range st.List(model.KindCaptivePortal) {
+		if cp := o.(*model.CaptivePortal); cp.Enabled {
+			for _, z := range cp.Zones {
+				if z.ID == q.Zone.ID {
+					return
+				}
+			}
+		}
+	}
+	p.Findings = append(p.Findings, Finding{Kind: model.KindNACRole, ID: q.ID,
+		Message: "quarantined devices see no page: add the zone " + p.name(q.Zone.ID) + " to a captive portal, which then shows them why and what to do"})
 }
 
 // Specificity orders scopes: ports, switch, Wi-Fi network, zone, site.

@@ -79,3 +79,28 @@ func TestPortalMail(t *testing.T) {
 		t.Error("a header was injected through the title")
 	}
 }
+
+// TestPortalQuarantinePage: a device in quarantine sees why, since when,
+// what to do and the button to ask for a check, and no way to sign in,
+// even with every method on and a session of its own.
+func TestPortalQuarantinePage(t *testing.T) {
+	var b strings.Builder
+	v := portalView{Title: "Lobby", Terms: "Be nice.", Vouchers: true, Directory: true, Accept: true, Register: true, SignedIn: true,
+		Quarantine: &portalQuarantine{MAC: "3c:7c:3f:12:aa:91", Reason: "malware <found>", Since: "Wed 25 Nov 09:12",
+			Remediation: "Run the scanner.\nThen ask for a check."}}
+	if err := portalTmpl.Execute(&b, v); err != nil {
+		t.Fatal(err)
+	}
+	page := b.String()
+	for _, want := range []string{"This device is in quarantine", "malware &lt;found&gt;", "Wed 25 Nov 09:12", "3c:7c:3f:12:aa:91",
+		"Run the scanner.", `action="/portal/check"`, "Ask for a check"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	for _, not := range []string{"/portal/voucher", "/portal/login", "/portal/register", "/portal/accept", "/portal/logout", "You are online"} {
+		if strings.Contains(page, not) {
+			t.Errorf("a quarantined device is offered %q", not)
+		}
+	}
+}

@@ -661,6 +661,31 @@ Branch `feat/nac`.
   `radiusd.conf` before each HUP and paces HUPs 7 s apart (one that comes
   sooner waits, several are one); the stage's Docker test sends real HUPs
   (quarantine and a port leaving its zone, answered by the fallback alone).
+* The captive portal's quarantine page ("Quarantine · remediation page
+  only"): a device whose endpoint is in quarantine (its MAC from the
+  node's neighbour table) is shown why, since when, its MAC and the
+  portal's "What to do in quarantine" text, and a button to ask for a
+  check (a line in Logs › Network access and an alert, at most every ten
+  minutes per device); it is offered no sign-in, and every sign-in it
+  sends is refused. A finding names the quarantine role when no captive
+  portal serves its zone.
+* Tested end to end in the real-kernel suite (`TestNACPortalEndToEnd`,
+  Testudo's FreeRADIUS, MAB with a Message-Authenticator): unknown →
+  registration VLAN; a voucher at the portal registers the endpoint →
+  the registered devices' role; quarantined → the page, a refused
+  sign-in, one request for a check in the log, the quarantine VLAN.
+* Device pages with a recorded switch: `scripts/freeradius/ui-walk.sh`
+  starts the scan lab's snmpsim image beside the console as a recorded
+  ArubaOS-CX 6300M, the RADIUS client's network device; the walk checks
+  the device's Network access card, Colour by Access role and port
+  1/1/7's session with Re-authenticate and Disconnect (35 checks). The
+  recordings stay in that image (not in this repository).
+* **Found by these tests:** the logs API refused the categories `nac`,
+  `netdev` and `identity` (no permission area for them), so the Logs
+  viewer's Network access, Network devices and Identity tabs were empty;
+  and the device pages' History tab was `function history`, which hid
+  `window.history`, so every tab switch, Colour by, port selection and
+  filter on a device page threw. Both fixed, each with a test.
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in
@@ -680,6 +705,4 @@ Branch `feat/nac`.
 
 **Not built yet:** CI job and advisory watch; AppArmor profile; PEAP against a real Active Directory (the
 lab's dc1; tested against a standalone Samba); HA session hand-over to the partner and a failover test; the
-captive portal's quarantine (remediation) page; tests of registration at
-the portal and of the device pages with recorded switches; the lab
-stage.
+lab stage.

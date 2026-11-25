@@ -166,6 +166,51 @@ if (ep) {
   await page.keyboard.press('Escape');
 }
 
+// ---- a recorded switch's pages (ui-walk.sh: snmpsim answers as a
+// recorded ArubaOS-CX 6300M, the RADIUS client's network device) ----
+if (process.env.TESTUDO_RECORDED) {
+  const dev = await page.evaluate(async () => {
+    for (let i = 0; i < 90; i++) {
+      const r = await (await fetch('/api/v1/infra')).json().catch(() => null);
+      const d = (r?.map?.devices || []).find(n => (n.address === '127.0.0.2' || n.id === '127.0.0.2') && n.polled);
+      if (d) {
+        const full = await (await fetch('/api/v1/infra-devices/' + encodeURIComponent(d.id))).json().catch(() => null);
+        if (full?.ports?.length) return { id: d.id, port: full.ports.find(p => p.name === '1/1/7')?.if_index };
+      }
+      await new Promise(res => setTimeout(res, 1000));
+    }
+    return null;
+  });
+  check(!!dev, 'the recorded switch was polled');
+  if (dev) {
+    await page.goto(base + '#/live/netdev-device?id=' + encodeURIComponent(dev.id));
+    await page.waitForTimeout(2500);
+    const na = page.locator('.pane[data-pane="netdev-device"]').getByText('RADIUS client sw-core-01');
+    check(await na.count() > 0, 'device page: Network access card names its RADIUS client');
+    check(await page.locator('.pane[data-pane="netdev-device"]').getByText(/\d+ (Printers|Registration|Quarantine)/).count() > 0, 'device page: its sessions by role');
+    await shot('device');
+    await page.goto(base + '#/live/netdev-device?id=' + encodeURIComponent(dev.id) + '&tab=ports');
+    await page.waitForTimeout(2500);
+    const byRole = page.locator('.pane[data-pane="netdev-device"] button[data-by="role"]');
+    check(await byRole.count() > 0, 'ports: Colour by Access role');
+    if (await byRole.count()) {
+      await byRole.first().click();
+      await page.waitForTimeout(800);
+      await shot('device-roles');
+    }
+    check(!!dev.port, 'the recording has port 1/1/7');
+    if (dev.port) {
+      await page.goto(base + `#/live/netdev-port?id=${encodeURIComponent(dev.id)}&port=${dev.port}`);
+      await page.waitForTimeout(2500);
+      const pane = page.locator('.pane[data-pane="netdev-port"]');
+      check(await pane.getByRole('heading', { name: 'Network access' }).count() > 0, 'port 1/1/7: a Network access block');
+      check(await pane.locator('.nac-port').getByText(/Printers|Registration|Quarantine/).count() > 0, 'port 1/1/7: its session with the role');
+      check(await pane.getByRole('button', { name: 'Re-authenticate' }).count() > 0 && await pane.getByRole('button', { name: 'Disconnect' }).count() > 0, 'port 1/1/7: Re-authenticate and Disconnect');
+      await shot('port');
+    }
+  }
+}
+
 // ---- wizard ----
 await page.goto(base + '#/live/nac-settings');
 await page.waitForTimeout(1200);

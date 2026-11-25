@@ -160,6 +160,13 @@ type portalView struct {
 	SignedIn                              bool
 	User                                  string
 	Until                                 string
+	// Quarantine is set for a device in network access quarantine: the page
+	// says why and what to do, and offers no sign-in.
+	Quarantine *portalQuarantine
+}
+
+type portalQuarantine struct {
+	MAC, Reason, Since, Remediation string
 }
 
 var portalTmpl = template.Must(template.New("portal").Parse(`<!doctype html>
@@ -169,7 +176,15 @@ var portalTmpl = template.Must(template.New("portal").Parse(`<!doctype html>
 <h1>{{.Title}}</h1>
 {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
 {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
-{{if .SignedIn}}
+{{with .Quarantine}}<section class="quarantine"><h2>This device is in quarantine</h2>
+<p>It cannot go online until the IT team lets it out.</p>
+<dl><dt>Why</dt><dd>{{if .Reason}}{{.Reason}}{{else}}No reason was given.{{end}}</dd>
+{{if .Since}}<dt>Since</dt><dd>{{.Since}}</dd>{{end}}
+<dt>Device</dt><dd><code>{{.MAC}}</code></dd></dl>
+{{if .Remediation}}<h2>What to do</h2><pre>{{.Remediation}}</pre>{{end}}
+</section>
+<form method="post" action="/portal/check"><p>Done what was asked? The IT team can check this device again.</p><button>Ask for a check</button></form>
+{{else}}{{if .SignedIn}}
 <p>You are online{{if .User}} as {{.User}}{{end}} until {{.Until}}.</p>
 <form method="post" action="/portal/logout"><button>Sign out</button></form>
 {{else}}
@@ -193,7 +208,7 @@ var portalTmpl = template.Must(template.New("portal").Parse(`<!doctype html>
 {{if .Accept}}<form method="post" action="/portal/accept">
 <label class="check"><input type="checkbox" name="accept" value="1" required> I accept the terms of use</label>
 <button>Go online</button></form>{{end}}
-{{end}}
+{{end}}{{end}}
 </main></body></html>
 `))
 
@@ -206,7 +221,9 @@ form,.terms{background:var(--card);border:1px solid var(--line);border-radius:8p
 label{display:block;margin:.5rem 0}input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;padding:.5rem;margin-top:.25rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .check input{margin-right:.5rem}button{margin-top:.5rem;padding:.6rem 1.2rem;border:0;border-radius:6px;background:var(--accent);color:#fff;font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-pre{white-space:pre-wrap;font:inherit;max-height:12rem;overflow:auto}.error{color:var(--err)}`
+pre{white-space:pre-wrap;font:inherit;max-height:12rem;overflow:auto}.error{color:var(--err)}
+.quarantine{background:var(--card);border:1px solid var(--err);border-radius:8px;padding:1rem;margin:1rem 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;margin:.5rem 0}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}`
 
 // portalHandler serves one portal's page and sign-ins.
 func (s *Server) portalHandler(id string) http.Handler {
@@ -246,8 +263,15 @@ func (s *Server) portalHandler(id string) http.Handler {
 				v.Register = true
 			}
 		}
+		q, quarantined := s.Engine.NACQuarantineOf(addr)
+		if quarantined {
+			v.Quarantine = &portalQuarantine{MAC: q.MAC, Reason: q.Reason, Remediation: p.Remediation}
+			if !q.Since.IsZero() {
+				v.Quarantine.Since = q.Since.Local().Format("Mon 2 Jan 15:04")
+			}
+		}
 		show := func(status int) {
-			if en, ok := s.Engine.PortalSession(p.ID, addr); ok {
+			if en, ok := s.Engine.PortalSession(p.ID, addr); ok && !quarantined {
 				v.SignedIn, v.Until = true, en.Expires.Local().Format("Mon 15:04")
 				if !strings.HasPrefix(en.User, "voucher:") && !strings.HasPrefix(en.User, "guest:") {
 					v.User = en.User
@@ -267,6 +291,22 @@ func (s *Server) portalHandler(id string) http.Handler {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<16)
 		_ = r.ParseForm()
+		if quarantined {
+			// Remediation page only: no sign-in, a check at most every ten
+			// minutes.
+			if r.URL.Path != "/portal/check" {
+				v.Error = "This device is in quarantine: it cannot go online here."
+				show(http.StatusForbidden)
+				return
+			}
+			if s.Engine.NACAskCheck(q, addr) {
+				v.Notice = "The IT team has your request. This page changes once the device is let out."
+			} else {
+				v.Notice = "Your request is already with the IT team."
+			}
+			show(http.StatusOK)
+			return
+		}
 		if r.URL.Path == "/portal/logout" {
 			s.Engine.PortalSignOut(p.ID, addr)
 			v.Notice = "You are signed out."

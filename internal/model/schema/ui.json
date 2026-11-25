@@ -12553,6 +12553,14 @@
           "help": "Shown on the page; every guest accepts them when set"
         },
         {
+          "name": "remediation",
+          "label": "What to do in quarantine",
+          "type": "string",
+          "widget": "textarea",
+          "order": 55,
+          "help": "Shown to a device in network access quarantine with the reason. Such a device cannot sign in here"
+        },
+        {
           "name": "duration",
           "label": "Session length",
           "type": "string",
