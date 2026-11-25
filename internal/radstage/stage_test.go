@@ -39,6 +39,18 @@ func (f *fakeRunner) DaemonControl(r netops.DaemonRequest) error {
 	return nil
 }
 func (f *fakeRunner) DaemonStateOf(netops.DaemonRequest) (string, error) { return "running", nil }
+func (f *fakeRunner) count(m netops.DaemonMode) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	n := 0
+	for _, x := range f.modes {
+		if x == m {
+			n++
+		}
+	}
+	return n
+}
+
 func (f *fakeRunner) last() netops.DaemonMode {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -175,12 +187,35 @@ func TestRenderCheckApplyRefresh(t *testing.T) {
 	if string(raw3) != string(raw) {
 		t.Error("a quarantine changed the artifact: it would start a countdown")
 	}
+	confPath := filepath.Join(s.dir(), "active", "radiusd.conf")
+	before, _ := os.Stat(confPath)
 	if err := s.Refresh(ctx, store.Current()); err != nil {
 		t.Fatal(err)
 	}
 	q, _ := os.ReadFile(filepath.Join(s.dir(), "active", "fallback", "quarantine"))
-	if !strings.Contains(string(q), `"b8:27:eb:44:10:c2"`) || run.last() != netops.DaemonReload {
-		t.Errorf("refresh: %s, last %s", q, run.last())
+	if !strings.Contains(string(q), `"b8:27:eb:44:10:c2"`) {
+		t.Errorf("refresh: %s", q)
+	}
+	// The apply restarted FreeRADIUS just now: the reload waits out the
+	// time in which FreeRADIUS ignores a HUP, and a second refresh in that
+	// time is the same reload.
+	if run.last() == netops.DaemonReload {
+		t.Error("reloaded right after the restart: FreeRADIUS ignores that")
+	}
+	s.reload()
+	deadline := time.Now().Add(hupGap + 3*time.Second)
+	for run.last() != netops.DaemonReload && time.Now().Before(deadline) {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if run.last() != netops.DaemonReload {
+		t.Fatalf("no reload after the gap: last %s", run.last())
+	}
+	if n := run.count(netops.DaemonReload); n != 1 {
+		t.Errorf("%d reloads for two refreshes within the gap", n)
+	}
+	// FreeRADIUS acts on a HUP only when a file its parser read changed.
+	if after, _ := os.Stat(confPath); !after.ModTime().After(before.ModTime()) {
+		t.Error("radiusd.conf was not touched before the HUP")
 	}
 
 	// A mode change is a change of the stage (ADR 0017).

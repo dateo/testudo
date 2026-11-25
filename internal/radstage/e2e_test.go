@@ -22,6 +22,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/nac"
+	"github.com/noahzmr/testudo/internal/netops"
 )
 
 type e2ePKI struct {
@@ -106,6 +107,8 @@ func TestEndToEnd(t *testing.T) {
 		&model.NACRole{Meta: meta(61, "Registration", ""), Zone: model.Ref[model.Zone]{ID: id(11)}, Builtin: "registration"},
 		&model.NACRole{Meta: meta(62, "Quarantine", ""), Zone: model.Ref[model.Zone]{ID: id(12)}, Builtin: "quarantine"},
 		&model.NACScope{Meta: meta(70, "Frankfurt", ""), Applies: "site", Mode: "enforce", Site: model.Ref[model.Site]{ID: id(1)}},
+		&model.NACScope{Meta: meta(71, "clients-zone", ""), Applies: "zone", Mode: "monitor", Zone: model.Ref[model.Zone]{ID: id(10)},
+			Default: model.Ref[model.NACRole]{ID: id(60)}},
 		&model.NACPolicy{Meta: meta(80, "Quarantined", ""), Enabled: true, Sequence: 1, When: model.NACCondition{State: "quarantined"}, Result: "quarantine"},
 		&model.NACPolicy{Meta: meta(81, "staff-laptops", ""), Enabled: true, Sequence: 2, Result: "role", Role: model.Ref[model.NACRole]{ID: id(60)},
 			When: model.NACCondition{Methods: []string{"eap-tls"}, Issuers: []model.Ref[model.CertificateAuthority]{{ID: id(33)}},
@@ -125,7 +128,12 @@ func TestEndToEnd(t *testing.T) {
 	dir := t.TempDir()
 	os.Chmod(dir, 0o755)
 	run := &fakeRunner{}
-	s := &Stage{Runner: run, Dir: dir, LogDir: filepath.Join(dir, "log"), Verify: func() error { return nil },
+	// The switch's last poll: port 1:7 is an access port in VLAN 20 (the
+	// clients zone).
+	var swMu sync.Mutex
+	sw := nac.SwitchData{Ports: []nac.SwitchPort{{Names: []string{"1:7"}, VID: 20}}}
+	s := &Stage{Runner: run,
+		Switch: func(string) (nac.SwitchData, bool) { swMu.Lock(); defer swMu.Unlock(); return sw, true }, Dir: dir, LogDir: filepath.Join(dir, "log"), Verify: func() error { return nil },
 		CheckConfig: func(context.Context, string) error { return nil },
 		Locate:      func(*confstore.State) (string, string) { return id(1), id(2) },
 		Listen:      func(*confstore.State) []string { return []string{"*"} },
@@ -173,10 +181,12 @@ func TestEndToEnd(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 	os.Chmod(s.DecisionSocket(), 0o666)
 
+	// -f -l stdout as the unit runs it: in debug mode (-X) FreeRADIUS
+	// ignores a HUP, and the run-time files below need one.
 	name := fmt.Sprintf("testudo-nac-e2e-%d", time.Now().UnixNano())
 	out, err := exec.Command("docker", "run", "-d", "--rm", "--name", name, "--network", "none",
 		"-v", dir+":"+dir, "--tmpfs", RunDir, image,
-		"/usr/lib/testudo/freeradius/sbin/radiusd", "-X", "-d", filepath.Join(dir, "active")).CombinedOutput()
+		"/usr/lib/testudo/freeradius/sbin/radiusd", "-f", "-l", "stdout", "-d", filepath.Join(dir, "active")).CombinedOutput()
 	if err != nil {
 		t.Fatalf("docker run: %v %s", err, out)
 	}
@@ -237,4 +247,80 @@ func TestEndToEnd(t *testing.T) {
 			t.Errorf("MAB %s: want VLAN %s:\n%s", mac, vlan, out)
 		}
 	}
+
+	// Testudo cannot be asked now: FreeRADIUS answers from its fallback
+	// table, which the stage changes at run time with a HUP. The runner
+	// sends the HUP to this FreeRADIUS from here on.
+	cancel()
+	time.Sleep(200 * time.Millisecond)
+	s.Runner = hupRunner{name}
+	mab := func(mac, port string) string {
+		t.Helper()
+		user := strings.ToLower(strings.ReplaceAll(mac, "-", ""))
+		req := fmt.Sprintf(`User-Name = "%s", User-Password = "%s", Calling-Station-Id = "%s", NAS-Port-Id = "%s", Message-Authenticator = 0x00`, user, user, mac, port)
+		out, _ := exec.Command("docker", "exec", name, "sh", "-c",
+			"echo '"+req+"' | /usr/lib/testudo/freeradius/bin/radclient -x -t 3 -r 1 127.0.0.1:1812 auth switch-secret").CombinedOutput()
+		for _, line := range strings.Split(string(out), "\n") {
+			if l := strings.TrimSpace(line); strings.HasPrefix(l, "Tunnel-Private-Group-Id") {
+				_, v, _ := strings.Cut(l, "=")
+				v = strings.Trim(strings.TrimSpace(v), `"`)
+				if i := strings.Index(v, ":"); i >= 0 {
+					v = v[i+1:]
+				}
+				return v
+			}
+		}
+		return "none: " + lastLines(string(out), 4)
+	}
+	waitFor := func(what, mac, port, want string) {
+		t.Helper()
+		deadline := time.Now().Add(hupGap + 10*time.Second)
+		got := ""
+		for time.Now().Before(deadline) {
+			if got = mab(mac, port); got == want {
+				return
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
+		t.Errorf("%s: VLAN %s, want %s", what, got, want)
+	}
+	if got := mab("AA-BB-CC-00-00-07", "1:7"); got != "20" {
+		t.Errorf("fallback, a port in the clients zone: VLAN %s, want 20 (monitor, Corporate)", got)
+	}
+	if got := mab("AA-BB-CC-00-00-77", "1:8"); got != "900" {
+		t.Errorf("fallback, an unknown device elsewhere: VLAN %s, want 900", got)
+	}
+	// A quarantine while Testudo cannot be asked reaches FreeRADIUS.
+	ep := &model.NACEndpoint{Meta: meta(91, "late", ""), MAC: "aa:bb:cc:00:00:77", Quarantined: true}
+	obj, _ := json.Marshal(ep)
+	if _, err := store.Commit(ctx, "test", "quarantine", []confstore.Op{{Type: confstore.OpCreate, Kind: ep.Kind(), ID: ep.ID, Object: obj}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Refresh(ctx, store.Current()); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("fallback after a quarantine", "AA-BB-CC-00-00-77", "1:8", "999")
+	// The switch's next poll moved port 1:7 to VLAN 900: out of the zone.
+	swMu.Lock()
+	sw = nac.SwitchData{Ports: []nac.SwitchPort{{Names: []string{"1:7"}, VID: 900}}}
+	swMu.Unlock()
+	if err := s.Refresh(ctx, store.Current()); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("fallback after the port left the zone", "AA-BB-CC-00-00-07", "1:7", "900")
 }
+
+// hupRunner controls the FreeRADIUS in a container: a reload is a HUP.
+type hupRunner struct{ name string }
+
+func (hupRunner) WritesAllowed() bool { return true }
+func (h hupRunner) DaemonControl(r netops.DaemonRequest) error {
+	if r.Mode != netops.DaemonReload {
+		return fmt.Errorf("the test runner only reloads, not %s", r.Mode)
+	}
+	if out, err := exec.Command("docker", "kill", "-s", "HUP", h.name).CombinedOutput(); err != nil {
+		return fmt.Errorf("HUP: %v %s", err, out)
+	}
+	return nil
+}
+func (hupRunner) DaemonStateOf(netops.DaemonRequest) (string, error) { return "running", nil }

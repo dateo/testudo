@@ -1,0 +1,5 @@
+# The fallback table (fail mode defaults): switch ports in zone scopes.
+files testudo_zones {
+	key = "%{client:shortname}|%{NAS-Port-Id}"
+	postauth_usersfile = ${confdir}/fallback/zone-ports
+}

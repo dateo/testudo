@@ -6,3 +6,4 @@ ATTRIBUTE	Testudo-Inner-User	3003	string
 ATTRIBUTE	Testudo-Decision	3004	string
 ATTRIBUTE	Testudo-Reason		3005	string
 ATTRIBUTE	Testudo-Client		3006	string
+ATTRIBUTE	Testudo-Fallback-Zone	3007	string

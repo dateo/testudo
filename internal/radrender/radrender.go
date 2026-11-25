@@ -140,6 +140,10 @@ type Fallback struct {
 	Registration *Reply
 	// Scopes in precedence order (most specific first).
 	Scopes []FallbackScope
+	// ZonePorts name the zone scope of a switch port ("client|NAS-Port-Id"
+	// → scope name), from the switches' last polls: a run-time file,
+	// reloaded without a commit.
+	ZonePorts map[string]string
 }
 
 // FallbackScope is a scope decidable from the request alone.
@@ -151,6 +155,8 @@ type FallbackScope struct {
 	Ports []string
 	// SSID matches the end of Called-Station-Id; empty: any.
 	SSID string
+	// Zone: the scope covers the ports ZonePorts names for it.
+	Zone bool
 	Mode string // off, monitor, enforce
 	// Default is the role a valid certificate (and Monitor) gets; nil keeps
 	// the port's own VLAN.

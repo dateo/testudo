@@ -23,6 +23,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -59,7 +60,7 @@ const (
 // comment): the quarantine list, the server certificate and its key (an
 // ACME renewal), the trusted authorities with their CRLs (refreshed on
 // their own schedule). Changing them starts no countdown.
-var runtimeFiles = map[string]bool{"fallback/quarantine": true, "certs/server.pem": true, "certs/server.key": true, "certs/ca.pem": true}
+var runtimeFiles = map[string]bool{"fallback/quarantine": true, "fallback/zone-ports": true, "certs/server.pem": true, "certs/server.key": true, "certs/ca.pem": true}
 
 // restartFiles are run-time files FreeRADIUS reads only when it starts.
 var restartFiles = map[string]bool{"certs/server.pem": true, "certs/server.key": true, "certs/ca.pem": true}
@@ -81,7 +82,7 @@ type Stage struct {
 	Secret     func(credID string) (string, error)
 	ServerCert func(certID string) (chain, key string, err error)
 	Authority  func(ca *model.CertificateAuthority) (chain, crl string, err error)
-	Carried    func(clientID string) []int
+	Switch     func(clientID string) (nac.SwitchData, bool)
 	// Verify checks the installed build; nil: radbuild.Verify(Prefix).
 	Verify func() error
 	// CheckConfig runs "radiusd -XC" on a configuration directory; nil:
@@ -99,7 +100,19 @@ type Stage struct {
 	runtime map[string]map[string][]byte
 	// plan is the last applied plan; the decision API and Refresh read it.
 	plan *nac.Plan
+	// hupMu guards the reload pacing: lastLoad is when FreeRADIUS last
+	// (re)loaded its modules, hupTimer a reload waiting for hupGap.
+	hupMu    sync.Mutex
+	lastLoad time.Time
+	hupTimer *time.Timer
 }
+
+// hupGap: FreeRADIUS 3.2 ignores a HUP less than five seconds after the
+// last one ("Ignoring HUP"), and silently does not reload a module within
+// two seconds of its last load; lastLoad is when the restart or HUP was
+// asked for, a little before the modules load. A reload sooner than this
+// waits.
+const hupGap = 7 * time.Second
 
 func (s *Stage) Name() string { return "nac" }
 
@@ -154,7 +167,7 @@ type artifact struct {
 
 func (s *Stage) deps(st *confstore.State, confDir string) nac.Deps {
 	d := nac.Deps{Prefix: s.prefix(), ConfDir: confDir, StateDir: filepath.Join(s.dir(), "state"), LogDir: s.logDir(),
-		Decision: s.DecisionSocket(), Secret: s.Secret, ServerCert: s.ServerCert, Authority: s.Authority, Carried: s.Carried}
+		Decision: s.DecisionSocket(), Secret: s.Secret, ServerCert: s.ServerCert, Authority: s.Authority, Switch: s.Switch}
 	if s.Listen != nil {
 		d.Listen = s.Listen(st)
 	}
@@ -202,6 +215,9 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 	for i := range model.TLS.Authorities {
 		model.TLS.Authorities[i].ChainPEM, model.TLS.Authorities[i].CRLPEM = placeholder, ""
 	}
+	// The zone scopes' ports follow the switches' polls: a run-time file,
+	// not part of what names the generation.
+	model.Fallback.ZonePorts = nil
 	raw, _ := json.Marshal(model)
 	sum := sha256.Sum256(append(raw, []byte(s.renderer().Version())...))
 	gen := hex.EncodeToString(sum[:8])
@@ -436,6 +452,9 @@ func (s *Stage) Apply(ctx context.Context, raw []byte) error {
 	if err := s.Runner.DaemonControl(s.request(mode)); err != nil {
 		return err
 	}
+	if mode == netops.DaemonRestart {
+		s.loaded()
+	}
 	s.applied = &a
 	s.prune(filepath.Base(dir))
 	return nil
@@ -537,10 +556,64 @@ func (s *Stage) Refresh(ctx context.Context, st *confstore.State) error {
 	}
 	switch {
 	case restart:
-		return s.Runner.DaemonControl(s.request(netops.DaemonRestart))
+		if err := s.Runner.DaemonControl(s.request(netops.DaemonRestart)); err != nil {
+			return err
+		}
+		s.loaded()
+		return nil
 	case reload:
-		return s.Runner.DaemonControl(s.request(netops.DaemonReload))
+		return s.reload()
 	}
+	return nil
+}
+
+// loaded notes that FreeRADIUS (re)loaded its modules now.
+func (s *Stage) loaded() {
+	s.hupMu.Lock()
+	s.lastLoad = time.Now()
+	s.hupMu.Unlock()
+}
+
+// reload makes FreeRADIUS read its run-time files again (the quarantine
+// list, the zone ports). FreeRADIUS 3.2 acts on a HUP only when a file its
+// parser read changed, and not soon after the last load or HUP (hupGap):
+// radiusd.conf is touched, and a reload that comes too soon waits (several
+// within the gap are one). In debug mode (-X) it ignores HUPs altogether.
+func (s *Stage) reload() error {
+	s.hupMu.Lock()
+	defer s.hupMu.Unlock()
+	if s.hupTimer != nil {
+		return nil // one is waiting; it reads the files as they are then
+	}
+	if wait := time.Until(s.lastLoad.Add(hupGap)); wait > 0 {
+		s.hupTimer = time.AfterFunc(wait, func() {
+			s.hupMu.Lock()
+			s.hupTimer = nil
+			err := s.hup()
+			s.hupMu.Unlock()
+			if err != nil {
+				log.Printf("network access: reload: %v", err)
+			}
+		})
+		return nil
+	}
+	return s.hup()
+}
+
+// hup touches radiusd.conf and sends the HUP (hupMu held).
+func (s *Stage) hup() error {
+	conf := filepath.Join(s.active(), "radiusd.conf")
+	now := time.Now()
+	if fi, err := os.Stat(conf); err == nil && !now.After(fi.ModTime().Add(time.Second)) {
+		now = fi.ModTime().Add(time.Second) // the parser compares whole seconds
+	}
+	if err := os.Chtimes(conf, now, now); err != nil {
+		return err
+	}
+	if err := s.Runner.DaemonControl(s.request(netops.DaemonReload)); err != nil {
+		return err
+	}
+	s.lastLoad = time.Now()
 	return nil
 }
 

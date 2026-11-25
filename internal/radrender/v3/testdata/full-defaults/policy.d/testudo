@@ -36,6 +36,15 @@ testudo_fallback {
 		&Testudo-Decision := "fallback"
 	}
 	testudo_quarantine
+	testudo_zones
+	if (&reply:Testudo-Fallback-Zone) {
+		update control {
+			&Testudo-Fallback-Zone := &reply:Testudo-Fallback-Zone
+		}
+		update reply {
+			&Testudo-Fallback-Zone !* ANY
+		}
+	}
 	if (&reply:Testudo-Fallback-Role == "quarantine") {
 		update reply {
 			&Testudo-Fallback-Role !* ANY
@@ -77,6 +86,14 @@ testudo_fallback {
 			testudo_reply_registration
 			ok
 		}
+	}
+	elsif (&control:Testudo-Fallback-Zone == "Clients zone") {
+		# scope Clients zone (monitor)
+		update control {
+			&Testudo-Fallback := "monitor"
+		}
+		testudo_reply_corporate
+		ok
 	}
 	else {
 		# scope Frankfurt (enforce)

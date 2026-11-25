@@ -72,8 +72,10 @@ func cases() map[string]radrender.Input {
 			{Name: "Building B, floor 3", Clients: []string{"sw-voss"}, Ports: []string{"1/3", "1/4"}, Mode: "monitor", Default: corp},
 			{Name: "Lab switch", Clients: []string{"chr"}, Mode: "off"},
 			{Name: "Corp Wi-Fi", SSID: "Corp (5 GHz)", Mode: "enforce", Default: corp},
+			{Name: "Clients zone", Zone: true, Mode: "monitor", Default: corp},
 			{Name: "Frankfurt", Mode: "enforce", Default: corp},
 		},
+		ZonePorts: map[string]string{"sw-exos|1:7": "Clients zone", "sw-voss|1/9": "Clients zone", "sw-voss|Port 1/9": "Clients zone"},
 	}
 	out["full-defaults"] = full
 

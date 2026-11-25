@@ -637,6 +637,30 @@ Branch `feat/nac`.
   condition of that policy is met; a failed lookup is not repeated for
   30 s; EAP-TLS starts the lookup at the handshake check. A change to a
   directory empties the cache.
+* Zone scopes from the switches' polls: each RADIUS client's switch is
+  the network device it names (LLDP chassis id or address), else the
+  polled device with one of its addresses; its ports' access VLANs (PVID,
+  else the one untagged VLAN) and its VLANs are indexed after every model
+  change and every configuration poll. Decisions: a request's
+  NAS-Port-Id is matched to a port by any of its names (ifName, ifDescr,
+  ifAlias), else by the part vendors agree on (`1/0/13`) when that is
+  unambiguous; the zone scope applies when the port's VLAN is one of the
+  zone's. The VLANs a switch carries now reach decisions too (R3a; they
+  were never set). The fallback: the ports of each zone scope go to a
+  run-time file (`fallback/zone-ports`, `files testudo_zones` keyed by
+  client and NAS-Port-Id); the scope's condition in the artifact names
+  the scope, so a poll changes no generation and starts no countdown. The
+  fallback's replies still assume every VLAN is carried: the artifact
+  must not follow polls.
+* **Found with the real FreeRADIUS: run-time files did not reload.**
+  FreeRADIUS 3.2 acts on a HUP only when a file its parser read changed
+  ("HUP - No files changed. Ignoring"), ignores a HUP within 5 s of the
+  last, silently skips a module loaded less than 2 s before, and ignores
+  HUPs in debug mode (-X). The quarantine list written while Testudo is
+  down therefore never reached the fallback. The stage now touches
+  `radiusd.conf` before each HUP and paces HUPs 7 s apart (one that comes
+  sooner waits, several are one); the stage's Docker test sends real HUPs
+  (quarantine and a port leaving its zone, answered by the fallback alone).
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in
@@ -654,8 +678,7 @@ Branch `feat/nac`.
   Corporate role, the package trigger. Directory groups against an LDAPS
   server (gldap) in `TestNACDirectoryGroups`. Walk: 27 checks.
 
-**Not built yet:** CI job and advisory watch; AppArmor profile; zone
-scopes from switch port data; PEAP against a real Active Directory (the
+**Not built yet:** CI job and advisory watch; AppArmor profile; PEAP against a real Active Directory (the
 lab's dc1; tested against a standalone Samba); HA session hand-over to the partner and a failover test; the
 captive portal's quarantine (remediation) page; tests of registration at
 the portal and of the device pages with recorded switches; the lab

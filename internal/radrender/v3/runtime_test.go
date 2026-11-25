@@ -164,7 +164,80 @@ func TestMABFlows(t *testing.T) {
 	}
 }
 
+// TestZoneFallback: while Testudo cannot decide, FreeRADIUS finds a
+// port's zone scope in the run-time port table, and takes a new table at
+// a HUP (a switch's poll changed it; no commit, no restart).
+func TestZoneFallback(t *testing.T) {
+	image := os.Getenv("TESTUDO_FREERADIUS_IMAGE")
+	if image == "" {
+		t.Skip("TESTUDO_FREERADIUS_IMAGE is not set")
+	}
+	vlan := func(v string) []radrender.Attr {
+		return []radrender.Attr{{Name: "Tunnel-Type", Value: "VLAN"}, {Name: "Tunnel-Medium-Type", Value: "IEEE-802"}, {Name: "Tunnel-Private-Group-Id", Value: v}}
+	}
+	in := base()
+	in.Methods = radrender.Methods{MAB: true}
+	in.FailMode = radrender.FailDefaults
+	in.Clients = []radrender.Client{{Name: "test-switch", Prefixes: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}, Secret: "switch-secret", Vendor: "generic"}}
+	corp := &radrender.Reply{Role: "Corporate", PerClient: map[string][]radrender.Attr{"test-switch": vlan("20")}}
+	in.Fallback = radrender.Fallback{
+		Registration: &radrender.Reply{Role: "Registration", PerClient: map[string][]radrender.Attr{"test-switch": vlan("900")}},
+		Scopes: []radrender.FallbackScope{
+			{Name: "Clients zone", Zone: true, Mode: "monitor", Default: corp},
+			{Name: "everywhere", Mode: "enforce"},
+		},
+		ZonePorts: map[string]string{"test-switch|1:7": "Clients zone"},
+	}
+	ctr, conf := startRadiusdConf(t, image, in, &fakeDecider{})
+	check := func(port, want string) {
+		t.Helper()
+		// MACs ending in 03: the decision API fails, the fallback answers.
+		got, v := radclientAuthPort(t, ctr, "aa:bb:cc:00:00:03", port)
+		if got != "Access-Accept" || v != want {
+			t.Errorf("port %s: %s VLAN %q, want VLAN %s", port, got, v, want)
+		}
+	}
+	check("1:7", "20")  // in the zone: monitor with its default role
+	check("1:8", "900") // not: the site scope enforces, MAB registers
+	// The poll moved the zone to 1:8.
+	in.Fallback.ZonePorts = map[string]string{"test-switch|1:8": "Clients zone"}
+	files, err := New().Render(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(conf, "fallback/zone-ports"), files["fallback/zone-ports"].Data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(4 * time.Second) // FreeRADIUS ignores a module's HUP within 2 s of its last load
+	// FreeRADIUS ignores a HUP unless a file its parser read changed: the
+	// stage touches radiusd.conf with a run-time file (radstage).
+	later := time.Now().Add(time.Second)
+	os.Chtimes(filepath.Join(conf, "radiusd.conf"), later, later)
+	if out, err := exec.Command("docker", "kill", "-s", "HUP", ctr).CombinedOutput(); err != nil {
+		t.Fatalf("HUP: %v %s", err, out)
+	}
+	// FreeRADIUS takes the HUP on its own time: wait for the new answer.
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, v := radclientAuthPort(t, ctr, "aa:bb:cc:00:00:03", "1:8"); v == "20" {
+			break
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+	check("1:8", "20")
+	check("1:7", "900")
+}
+
 func startRadiusd(t *testing.T, image string, in radrender.Input, dec http.Handler) string {
+	t.Helper()
+	ctr, _ := startRadiusdConf(t, image, in, dec)
+	return ctr
+}
+
+// startRadiusdConf is startRadiusd that also says where the configuration
+// is on this side (mounted read-only into the container: a file written
+// there is what a run-time file update does).
+func startRadiusdConf(t *testing.T, image string, in radrender.Input, dec http.Handler) (string, string) {
 	t.Helper()
 	files, err := New().Render(in)
 	if err != nil {
@@ -224,7 +297,7 @@ func startRadiusd(t *testing.T, image string, in radrender.Input, dec http.Handl
 		o, _ := exec.Command("docker", "exec", name, "sh", "-c",
 			`echo 'Message-Authenticator = 0x00' | `+in.Prefix+`/bin/radclient -t 1 -r 1 127.0.0.1:18121 status `+healthSecret).CombinedOutput()
 		if strings.Contains(string(o), "Access-Accept") {
-			return name
+			return name, conf
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("radiusd did not answer Status-Server:\n%s", o)
@@ -237,8 +310,14 @@ func startRadiusd(t *testing.T, image string, in radrender.Input, dec http.Handl
 // VLAN in it.
 func radclientAuth(t *testing.T, ctr, mac string) (answer, vlan string) {
 	t.Helper()
+	return radclientAuthPort(t, ctr, mac, "ge-0/0/1")
+}
+
+// radclientAuthPort is radclientAuth from a given NAS-Port-Id.
+func radclientAuthPort(t *testing.T, ctr, mac, port string) (answer, vlan string) {
+	t.Helper()
 	user := strings.ToLower(strings.NewReplacer("-", "", ":", "", ".", "").Replace(mac))
-	req := fmt.Sprintf(`User-Name = "%s", User-Password = "%s", Calling-Station-Id = "%s", NAS-Port-Id = "ge-0/0/1", Service-Type = Call-Check, Message-Authenticator = 0x00`, user, user, mac)
+	req := fmt.Sprintf(`User-Name = "%s", User-Password = "%s", Calling-Station-Id = "%s", NAS-Port-Id = "%s", Service-Type = Call-Check, Message-Authenticator = 0x00`, user, user, mac, port)
 	out, _ := exec.Command("docker", "exec", ctr, "sh", "-c",
 		"echo '"+req+"' | /usr/lib/testudo/freeradius/bin/radclient -x -t 2 -r 1 127.0.0.1:1812 auth switch-secret").CombinedOutput()
 	s := string(out)

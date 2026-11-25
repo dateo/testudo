@@ -47,6 +47,10 @@ type nacState struct {
 	// the directories it answered for.
 	dir    nac.DirCache
 	dirKey string
+	// switches is each RADIUS client's switch as last polled (by client
+	// id); polled says a switch's configuration was read.
+	switches atomic.Pointer[map[string]nac.SwitchData]
+	polled   chan struct{}
 
 	mu sync.Mutex
 	// sessions are the decisions in force, by MAC: what accounting reports
@@ -69,7 +73,7 @@ type nacSession struct {
 // addresses.
 func (e *Engine) newNACStage() *radstage.Stage {
 	c := &e.conf
-	s := &radstage.Stage{Locate: e.locate, Listen: e.nacListen,
+	s := &radstage.Stage{Locate: e.locate, Listen: e.nacListen, Switch: e.nacSwitch,
 		Secret: e.credentialValue,
 		ServerCert: func(id string) (string, string, error) {
 			st := c.store.Current()
@@ -143,7 +147,9 @@ func (e *Engine) startNAC(ctx context.Context) {
 	}
 	e.nac.sessions = map[string]nacSession{}
 	e.nac.dir.Lookup = e.nacDirLookup
+	e.nac.polled = make(chan struct{}, 1)
 	e.compileNAC()
+	e.refreshNACSwitches(ctx)
 	changes, cancel := e.conf.store.Subscribe(16)
 	e.wg.Add(1)
 	go func() {
@@ -166,8 +172,13 @@ func (e *Engine) startNAC(ctx context.Context) {
 						log.Printf("network access: %v", err)
 					}
 				}
+			case <-e.nac.polled:
+				// A switch's ports or VLANs may have changed: zone scopes
+				// and the VLANs it carries.
+				e.refreshNACSwitches(ctx)
 			case ev := <-changes:
 				e.compileNAC()
+				e.refreshNACSwitches(ctx)
 				endpoints := ev.Resync
 				for _, c := range ev.Changes {
 					endpoints = endpoints || c.Kind == model.KindNACEndpoint
@@ -234,6 +245,7 @@ func (e *Engine) nacEnv() nac.Env {
 		Groups: e.nacGroups,
 		Issuer: e.nacIssuer,
 		HostOf: e.nacHostOf,
+		Switch: e.nacSwitch,
 	}
 }
 

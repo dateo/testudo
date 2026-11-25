@@ -85,6 +85,10 @@ func (Renderer) Render(in radrender.Input) (radrender.Files, error) {
 	if in.FailMode == radrender.FailDefaults {
 		put("mods-enabled/fallback", fallbackMod)
 		put("fallback/quarantine", quarantineFile(in.Fallback))
+		if hasZoneScope(in.Fallback) {
+			put("mods-enabled/fallback-zones", zonesMod)
+			put("fallback/zone-ports", zonePortsFile(in.Fallback))
+		}
 	}
 	if in.RadSecPort != 0 && anyRadSec(in.Clients) {
 		put("sites-enabled/tls", radsecSite(in))
@@ -214,6 +218,7 @@ ATTRIBUTE	Testudo-Inner-User	3003	string
 ATTRIBUTE	Testudo-Decision	3004	string
 ATTRIBUTE	Testudo-Reason		3005	string
 ATTRIBUTE	Testudo-Client		3006	string
+ATTRIBUTE	Testudo-Fallback-Zone	3007	string
 `
 
 func clientsConf(in radrender.Input) string {
@@ -514,6 +519,38 @@ files testudo_quarantine {
 	postauth_usersfile = ${confdir}/fallback/quarantine
 }
 `
+
+// zonesMod finds the zone scope of the port a request came in on: the
+// table is made from the switches' polls and reloaded with a HUP.
+const zonesMod = `# The fallback table (fail mode defaults): switch ports in zone scopes.
+files testudo_zones {
+	key = "%{client:shortname}|%{NAS-Port-Id}"
+	postauth_usersfile = ${confdir}/fallback/zone-ports
+}
+`
+
+func hasZoneScope(f radrender.Fallback) bool {
+	for _, s := range f.Scopes {
+		if s.Zone {
+			return true
+		}
+	}
+	return false
+}
+
+func zonePortsFile(f radrender.Fallback) string {
+	keys := make([]string, 0, len(f.ZonePorts))
+	for k := range f.ZonePorts {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	b.WriteString("# Rendered by Testudo: switch ports (client|port) in zone scopes, from the switches' last polls.\n")
+	for _, k := range keys {
+		fmt.Fprintf(&b, "%s\n\tTestudo-Fallback-Zone := %s\n\n", quote(k), quote(f.ZonePorts[k]))
+	}
+	return b.String()
+}
 
 func quarantineFile(f radrender.Fallback) string {
 	macs := append([]string(nil), f.Quarantined...)

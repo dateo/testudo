@@ -96,7 +96,20 @@ testudo_fallback {
 		&Testudo-Decision := "fallback"
 	}
 	testudo_quarantine
-	if (&reply:Testudo-Fallback-Role == "quarantine") {
+`)
+	if hasZoneScope(f) {
+		b.WriteString(`	testudo_zones
+	if (&reply:Testudo-Fallback-Zone) {
+		update control {
+			&Testudo-Fallback-Zone := &reply:Testudo-Fallback-Zone
+		}
+		update reply {
+			&Testudo-Fallback-Zone !* ANY
+		}
+	}
+`)
+	}
+	b.WriteString(`	if (&reply:Testudo-Fallback-Role == "quarantine") {
 		update reply {
 			&Testudo-Fallback-Role !* ANY
 		}
@@ -189,6 +202,9 @@ func scopeCondition(s radrender.FallbackScope) string {
 			xs = append(xs, "&NAS-Port-Id == "+quote(p))
 		}
 		parts = append(parts, or(xs))
+	}
+	if s.Zone {
+		parts = append(parts, "&control:Testudo-Fallback-Zone == "+quote(s.Name))
 	}
 	if s.SSID != "" {
 		parts = append(parts, "&Called-Station-Id =~ /:"+regexMeta.ReplaceAllStringFunc(s.SSID, func(m string) string { return `\` + m })+"$/")

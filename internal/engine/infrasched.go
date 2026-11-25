@@ -173,6 +173,9 @@ func (e *Engine) onInfraRead(t infra.Target, d infra.Device, sections []string, 
 	if slices.Contains(sections, infra.SectionConfig) || slices.Contains(sections, infra.SectionInventory) {
 		e.keepSnapshot(d, name, now)
 	}
+	if slices.Contains(sections, infra.SectionConfig) {
+		e.nacPolled() // ports and VLANs: zone scopes
+	}
 	if slices.Contains(sections, infra.SectionAddresses) {
 		moves, err := e.store.SeeMACs(ctx, d.ID, d.FDB, now)
 		if err != nil {

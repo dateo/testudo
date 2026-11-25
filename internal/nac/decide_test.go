@@ -169,7 +169,7 @@ func TestZoneWithTwoVLANs(t *testing.T) {
 	}
 	// The switch carries only 21: that one.
 	e := env()
-	e.Carried = func(string) []int { return []int{21, 900} }
+	e.Switch = func(string) (SwitchData, bool) { return SwitchData{Carried: []int{21, 900}}, true }
 	if d = p.Decide(req, e); d.VLAN != 21 {
 		t.Errorf("carried: %+v", d)
 	}

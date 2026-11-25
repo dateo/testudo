@@ -28,8 +28,9 @@ type Deps struct {
 	// Authority reads an authority's chain and current CRL (PEM); the CRL
 	// may be empty.
 	Authority func(ca *model.CertificateAuthority) (chain, crl string, err error)
-	// Carried are the VLANs a client's switch carries (nil: unknown).
-	Carried func(clientID string) []int
+	// Switch is what a client's switch reported (zone scopes in the
+	// fallback; a run-time file, so its changes need no commit).
+	Switch func(clientID string) (SwitchData, bool)
 }
 
 // Input is the renderer input for this node. Quarantined MACs are left
@@ -137,11 +138,10 @@ func (p *Plan) rendered(role *model.NACRole, d Deps) *radrender.Reply {
 		if c.AccountingOnly {
 			continue
 		}
-		var carried []int
-		if d.Carried != nil {
-			carried = d.Carried(c.ID)
-		}
-		r, why := p.ReplyFor(role, c, carried)
+		// The VLANs the switch carries stay unknown here: they would make
+		// the artifact follow every poll, and a change wait for a
+		// confirmation nobody made. Decisions take them (Env.Switch).
+		r, why := p.ReplyFor(role, c, nil)
 		if why != "" {
 			r.VLAN = 0 // no VLAN: the port keeps its own
 		}
@@ -161,9 +161,11 @@ func (p *Plan) fallback(d Deps) radrender.Fallback {
 		fs := radrender.FallbackScope{Name: s.Name, Mode: s.Mode, Default: p.rendered(p.Roles[s.Default.ID], d)}
 		switch s.Applies {
 		case "zone":
-			// A zone scope needs the switches' port data; the fallback
-			// leaves it to the switch and site scopes.
-			continue
+			// The ports whose access VLAN is in the zone, from the
+			// switches' last polls: a run-time file, the scope's
+			// condition names it.
+			fs.Zone = true
+			p.zonePorts(&f, s, d)
 		case "ssid":
 			fs.SSID = s.SSID
 		case "switch", "ports":
@@ -185,6 +187,39 @@ func (p *Plan) fallback(d Deps) radrender.Fallback {
 		f.Scopes = append(f.Scopes, radrender.FallbackScope{Name: "where no scope applies", Mode: p.Settings.DefaultMode})
 	}
 	return f
+}
+
+// zonePorts adds the ports of a zone scope to the fallback's port table:
+// every name a port goes by, on every client whose switch is polled; a
+// port a more specific zone scope took stays with it.
+func (p *Plan) zonePorts(f *radrender.Fallback, s *model.NACScope, d Deps) {
+	if d.Switch == nil {
+		return
+	}
+	for _, c := range p.Clients {
+		if c.AccountingOnly {
+			continue
+		}
+		sw, ok := d.Switch(c.ID)
+		if !ok {
+			continue
+		}
+		for _, port := range sw.Ports {
+			if !p.ZoneHas(s.Zone.ID, port.VID) {
+				continue
+			}
+			for _, n := range port.Names {
+				key := c.Name + "|" + n
+				if _, taken := f.ZonePorts[key]; taken {
+					continue
+				}
+				if f.ZonePorts == nil {
+					f.ZonePorts = map[string]string{}
+				}
+				f.ZonePorts[key] = s.Name
+			}
+		}
+	}
 }
 
 // HasCRLPoint says whether a certificate of the chain names a CRL

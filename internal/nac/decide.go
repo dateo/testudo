@@ -81,11 +81,10 @@ type Env struct {
 	// Issuer says whether a certificate (its issuer DN) comes from an
 	// authority.
 	Issuer func(ca *model.CertificateAuthority, issuerDN string) bool
-	// PortZone is the zone of a switch port's untagged VLAN (empty:
-	// unknown).
-	PortZone func(client *model.RADIUSClient, port string) string
-	// Carried are the VLANs a client's switch carries (nil: unknown).
-	Carried func(clientID string) []int
+	// Switch is what a client's switch reported: its ports' access VLANs
+	// (zone scopes) and the VLANs it carries (a role's VLAN, R3a); false
+	// when it is not polled.
+	Switch func(clientID string) (SwitchData, bool)
 }
 
 // Condition is one condition of a policy as it was evaluated: for "Why
@@ -165,7 +164,15 @@ func (p *Plan) scopeMatches(s *model.NACScope, r Request, c *model.RADIUSClient,
 	case "ports":
 		return c != nil && s.Client.ID == c.ID && containsFold(ExpandPorts(s.Ports), r.Port)
 	case "zone":
-		return c != nil && env.PortZone != nil && r.Port != "" && env.PortZone(c, r.Port) == s.Zone.ID
+		if c == nil || env.Switch == nil || r.Port == "" {
+			return false
+		}
+		sw, ok := env.Switch(c.ID)
+		if !ok {
+			return false
+		}
+		port := sw.Find(r.Port)
+		return port != nil && p.ZoneHas(s.Zone.ID, port.VID)
 	}
 	return false
 }
@@ -253,8 +260,10 @@ func (p *Plan) give(d *Decision, role *model.NACRole, c *model.RADIUSClient, env
 		return true
 	}
 	var carried []int
-	if env.Carried != nil {
-		carried = env.Carried(c.ID)
+	if env.Switch != nil {
+		if sw, ok := env.Switch(c.ID); ok {
+			carried = sw.Carried
+		}
 	}
 	reply, why := p.ReplyFor(role, c, carried)
 	if why != "" {

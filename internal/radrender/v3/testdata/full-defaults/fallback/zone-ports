@@ -1,0 +1,10 @@
+# Rendered by Testudo: switch ports (client|port) in zone scopes, from the switches' last polls.
+"sw-exos|1:7"
+	Testudo-Fallback-Zone := "Clients zone"
+
+"sw-voss|1/9"
+	Testudo-Fallback-Zone := "Clients zone"
+
+"sw-voss|Port 1/9"
+	Testudo-Fallback-Zone := "Clients zone"
+
