@@ -1,8 +1,10 @@
 # Testudo: added to the distribution profile through
 # /etc/apparmor.d/local/usr.lib.ipsec.charon (testudo's postinst writes the include).
 # The IPsec stage renders strongswan.conf and the connections here, and
-# charon keeps its control socket in the unit's runtime directory.
+# charon keeps its control socket in the unit's runtime directory. Its
+# log goes next to the configuration (filelog in strongswan.conf).
 /var/lib/testudo/ipsec/ r,
 /var/lib/testudo/ipsec/** r,
+/var/lib/testudo/ipsec/charon.log w,
 /run/testudo-ipsec/ r,
 /run/testudo-ipsec/** rwk,
