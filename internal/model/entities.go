@@ -910,7 +910,7 @@ func (APIToken) Kind() Kind { return KindAPIToken }
 type WallDisplay struct {
 	Meta      `yaml:",inline"`
 	Site      Ref[Site] `json:"site,omitzero" yaml:"site,omitempty" validate:"-" ui:"label=Site,widget=ref-picker,ref=site,role=shows,order=10,help=Empty shows every site"`
-	Overviews []string  `json:"overviews" yaml:"overviews" validate:"required,min=1,max=24,dive,oneof=home sites firewall traffic threat interfaces vpn devices netdev logs routing dhcp dns nat hosts services lists sessions lb users health certs integrations access guest" ui:"label=Overviews,widget=multi-select,order=20,help=Shown in this order; one stays without rotating"`
+	Overviews []string  `json:"overviews" yaml:"overviews" validate:"required,min=1,max=24,dive,oneof=home sites firewall traffic threat interfaces vpn devices netdev logs routing dhcp dns nat hosts services lists sessions lb users health certs integrations access guest nac" ui:"label=Overviews,widget=multi-select,order=20,help=Shown in this order; one stays without rotating"`
 	Rotate    int       `json:"rotate_seconds,omitempty" yaml:"rotate_seconds,omitempty" validate:"omitempty,min=15,max=3600" ui:"label=Seconds per overview,order=30,help=Default 60"`
 	Hash      string    `json:"hash" yaml:"hash" validate:"required,min=64,max=64" ui:"label=Secret hash,widget=readonly,order=40" secret:"true"`
 	PairedBy  string    `json:"paired_by,omitempty" yaml:"paired_by,omitempty" validate:"max=255" ui:"label=Paired by,widget=readonly,order=50"`

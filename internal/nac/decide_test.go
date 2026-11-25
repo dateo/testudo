@@ -141,6 +141,14 @@ func TestDecideAsInTheDrafts(t *testing.T) {
 		t.Errorf("stale: %+v", d)
 	}
 
+	// A stale answer only decides where the group condition does: a request
+	// the policy would not take anyway goes on to the next one.
+	d = p.Decide(Request{Client: "sw-core-01", NASAddr: core, EAPType: "TLS", MAC: "3c:7c:3f:12:aa:93",
+		Cert: Cert{UPN: "stale@corp.example", Issuer: "/CN=Other CA"}}, env())
+	if d.Result != "registration" || strings.Contains(d.Reason, "directory") {
+		t.Errorf("stale, other conditions unmet: %+v", d)
+	}
+
 	// An unknown client is refused.
 	d = p.Decide(Request{NASAddr: netip.MustParseAddr("192.0.2.1"), MAC: "aa:bb:cc:00:00:01"}, env())
 	if d.Accept {

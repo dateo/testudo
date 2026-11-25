@@ -61,6 +61,20 @@
 
   // ---- data -------------------------------------------------------------------
   let graph = null, res = null, cy = null, paused = false, loading = 0, lastKey = '', order = [], tabAt = -1;
+  // roleSubs: with Show › Access roles, a switch's or access point's
+  // second line says its network access sessions by role.
+  let roleSubs = new Map();
+  async function accessRoles(st) {
+    roleSubs = new Map();
+    if (!st.show.has('roles') || !window.NACViews || !graph) return;
+    for (const n of (graph.nodes || []).filter(x => ['switch', 'ap', 'device', 'router'].includes(x.kind))) {
+      const na = await NACViews.forDevice({ id: n.id, address: n.detail?.address });
+      if (!na.client) continue;
+      const by = {};
+      for (const s of na.sessions) by[s.decision.role || 'no role'] = (by[s.decision.role || 'no role'] || 0) + 1;
+      roleSubs.set(n.id, na.sessions.length ? Object.entries(by).map(([r, c]) => `${r} ${c}`).join(' · ') : 'network access: no session');
+    }
+  }
   async function fetchGraph(st) {
     const p = new URLSearchParams({ view: st.view });
     if (st.q) p.set('q', st.q);
@@ -134,6 +148,7 @@
         classes: cls('node', 'k-' + n.kind, problems && 's-' + n.state, !problems && n.state === 'partial' && 's-partial', n.faded && 'faded', n.onPath && 'path', n.focus && 'focus') });
       // The text sits left-aligned after the icon: its own shape, so the
       // box stays exactly the computed one.
+      if (roleSubs.has(n.id)) n.sub = roleSubs.get(n.id);
       const two = !!n.sub;
       els.push({ group: 'nodes', data: { id: 'T:' + n.id, label: n.label, maxw: n.w - 44 }, position: { x: n.x + 34, y: n.cy - (two ? 8 : 0) },
         classes: cls('text', dark && 'on-dark', n.faded && 'faded'), selectable: false, grabbable: false });
@@ -288,6 +303,7 @@
         return;
       }
     }
+    await accessRoles(st);
     paint(st, opts);
   }
 

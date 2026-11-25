@@ -49,10 +49,10 @@ type CoA struct {
 
 // CoAResult says how the client answered.
 type CoAResult struct {
-	Ack    bool
-	Sent   string // what was sent: CoA-Request (reauthenticate) or Disconnect-Request
-	Error  string // Error-Cause or the transport error
-	Elapse time.Duration
+	Ack    bool          `json:"ack"`
+	Sent   string        `json:"sent"`            // CoA-Request (reauthenticate) or Disconnect-Request
+	Error  string        `json:"error,omitempty"` // Error-Cause, "no answer" or the transport error
+	Elapse time.Duration `json:"elapsed_ns"`
 }
 
 // cisco VSA (vendor 9, Cisco-AVPair 1).

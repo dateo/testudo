@@ -22,6 +22,14 @@ The console names what an administrator manages. Linux and implementation terms 
 | alias (for addresses) | Host, host group, network | "Dynamic list" for feeds, geo, cloud ranges |
 | port alias | Service, service group | |
 | model, object kind, ref | object, type, reference | "Used by" / "Uses" on the References tab |
+| NAC, 802.1X authenticator, supplicant | Network access; switch or access point; endpoint | "Endpoint" is the device that asks to join (docs/design/nac) |
+| RADIUS NAS, NAS client | RADIUS client | The switch, access point or controller that asks Testudo |
+| Tunnel-Private-Group-Id, Tunnel-Type, VSA, Filter-Id | VLAN 20 (Clients); switch filter | Attribute names only in Diagnostics and the role's advanced fields |
+| authorize, post-auth, unlang, rlm_rest, virtual server | (not shown) | FreeRADIUS internals stay in Diagnostics |
+| VLAN assignment policy, authorization profile | Role | A role names a zone; Testudo picks the VLAN per switch and site |
+| guest VLAN, auth-fail VLAN, unauthorized VLAN | Registration; Quarantine | The two built-in roles |
+| enforcement mode, open mode, low-impact mode | Off, Monitor, Enforce | Per scope; Monitor allows and records what Enforce would have done |
+| CoA, Change of Authorization, Disconnect-Request | Re-authenticate; Disconnect | "Change of authorization" only where the switch refused it |
 | commit-confirm, rollback timer | Confirm changes, automatic rollback in 4:52 | |
 | in sync, loaded, in effect | Applied | |
 

@@ -17908,7 +17908,8 @@
                 "certs",
                 "integrations",
                 "access",
-                "guest"
+                "guest",
+                "nac"
               ],
               "type": "string"
             },
@@ -43360,6 +43361,58 @@
         }
       ]
     },
+    "/api/v1/nac/certificates": {
+      "post": {
+        "operationId": "nac_certificate_issue",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Issued"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Signs a client certificate request (PEM; the key stays on the device) with Testudo's network access authority for a year: the name is the request's CN unless cn is given; with endpoint the endpoint is bound to the certificate. Audited",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/nac/certificates/{serial}/revoke": {
+      "parameters": [
+        {
+          "description": "Hexadecimal",
+          "in": "path",
+          "name": "serial",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "nac_certificate_revoke",
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Revokes a certificate of Testudo's network access authority: refused at once during the handshake, and in the authority's CRL. Audited",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/nac/engine": {
       "get": {
         "operationId": "nac_engine",
@@ -43376,6 +43429,57 @@
           }
         },
         "summary": "FreeRADIUS on this node: whether it is the build shipped with Testudo (and why not), its version, whether it runs, the HA role it follows, the fail mode, and the findings of the network access plan",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/nac/enrolment-codes": {
+      "post": {
+        "operationId": "nac_enrolment_code",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Code"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Makes a one-time code with which a device enrols a client certificate for an endpoint over EST (POST /.well-known/est/simpleenroll, the code as the HTTP Basic password); shown once, valid valid_days (default 7, at most 30); with authority, an external authority's EST service signs. Audited",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/nac/impact": {
+      "get": {
+        "operationId": "nac_impact",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Impact"
+          }
+        },
+        "summary": "The sessions the model now in force answers differently from when they started (another role, or refused): what confirming the waiting change re-authenticates or disconnects; each with its MAC, the role it has and the one it would get",
         "tags": [
           "changes"
         ]

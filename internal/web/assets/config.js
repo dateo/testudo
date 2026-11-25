@@ -110,8 +110,11 @@ const PANE = {
   dhcp_scope: 'dhcp', router_advert: 'dhcp', dhcp_relay: 'dhcp', dns_resolver: 'dns', dns_record: 'dns', ntp_service: 'ntp',
   scan_schedule: 'devices', snmp_profile: 'netdev', infra_discovery: 'netdev', device_class: 'netdev',
   network_device: 'netdev', check_exception: 'netdev', firmware_baseline: 'netdev', wireless_controller: 'netdev',
+  // Network access (docs/design/nac): policies, scopes and settings have views of their own.
+  nac_policy: 'nac', nac_role: 'nac', nac_endpoint: 'nac', radius_client: 'nac', nac_scope: 'nac', nac_settings: 'nac', certificate_authority: 'certs',
 };
 const LABEL = {
+  nac_role: 'Roles', nac_endpoint: 'Endpoints', radius_client: 'RADIUS clients', certificate_authority: 'Authorities',
   filter_rule: 'Rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Lists', geo_region: 'Regions', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Default rules', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
@@ -156,14 +159,14 @@ const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 // NO_TAB are kinds shown elsewhere in their section: grants on the Grants
 // view (they are made by requests and acted on there), the firewall
 // defaults as rows of the rule table and its Settings.
-const NO_TAB = new Set(['access_grant', 'firewall_policy']);
+const NO_TAB = new Set(['access_grant', 'firewall_policy', 'nac_policy', 'nac_scope', 'nac_settings']);
 
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'signed-in': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', 'netdev-overview': 'netdev', 'netdev-devices': 'netdev', 'netdev-device': 'netdev', 'netdev-port': 'netdev', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'signed-in': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', 'netdev-overview': 'netdev', 'netdev-devices': 'netdev', 'netdev-device': 'netdev', 'netdev-port': 'netdev', 'nac-overview': 'nac', 'nac-policies': 'nac', 'nac-sessions': 'nac', 'nac-settings': 'nac', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
-const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview', ips: 'ov-threat', nat: 'ov-nat', objects: 'ov-hosts', svccat: 'ov-services', intel: 'ov-lists', logs: 'ov-logs', dhcp: 'ov-dhcp', dns: 'ov-dns', lb: 'ov-lb', identity: 'ov-users', certs: 'ov-certs', access: 'ov-access', guests: 'ov-guest', netdev: 'netdev-overview' };
+const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview', ips: 'ov-threat', nat: 'ov-nat', objects: 'ov-hosts', svccat: 'ov-services', intel: 'ov-lists', logs: 'ov-logs', dhcp: 'ov-dhcp', dns: 'ov-dns', lb: 'ov-lb', identity: 'ov-users', certs: 'ov-certs', access: 'ov-access', guests: 'ov-guest', netdev: 'netdev-overview', nac: 'nac-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
 window.sectionOf = sectionOf;
 const LIVE_VIEWS = {
@@ -191,6 +194,8 @@ const LIVE_VIEWS = {
   identity: { before: [['ov-users', 'Overview']], after: [['signed-in', 'Signed-in addresses']] },
   certs: { before: [['ov-certs', 'Overview']] },
   guests: { before: [['ov-guest', 'Overview']] },
+  // Network access: seven tabs as in the drafts (Sessions after the kinds).
+  nac: { before: [['nac-overview', 'Overview'], ['nac-policies', 'Policies']], after: [['nac-sessions', 'Sessions'], ['nac-settings', 'Settings']] },
 };
 // Old addresses and where they lead now; the query goes along.
 const MOVED = {
@@ -1799,7 +1804,7 @@ async function viewSheet(form, obj, opts) {
   const next = (form.actions || []).slice(0, 2).map(a => el('a', { class: 'btn', href: fillHref(a.href) }, Sheet.icon(a.icon), a.label));
   const panels = el('div', { class: 'sheet-panel', role: 'tabpanel' });
   const tabs = el('div', { class: 'tabs sheet-tabs', role: 'tablist', 'aria-label': form.title });
-  const views = { Overview: () => overviewPanel(form, obj), ...(window.IdentityViews?.tabsFor(form.kind, obj) || {}), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
+  const views = { Overview: () => overviewPanel(form, obj), ...(window.IdentityViews?.tabsFor(form.kind, obj) || {}), ...(window.NACViews?.tabsFor(form.kind, obj) || {}), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
   const show = name => {
     for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === name));
     panels.replaceChildren();
@@ -2005,7 +2010,7 @@ function verdictBadge(action, label) {
 // it uses and what uses it, and its history. The form is the panel config.
 function objectTabs(form, obj, config, onShow) {
   const panels = el('div');
-  const extra = window.IdentityViews?.tabsFor(form.kind, obj) || {};
+  const extra = { ...(window.IdentityViews?.tabsFor(form.kind, obj) || {}), ...(window.NACViews?.tabsFor(form.kind, obj) || {}) };
   const names = ['Overview', ...Object.keys(extra), 'Configuration', 'References', 'History'];
   const views = { Overview: () => overviewPanel(form, obj), ...extra, References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
   const bar = el('div', { class: 'obj-tabs', role: 'tablist', 'aria-label': 'Object' });

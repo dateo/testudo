@@ -56,8 +56,16 @@ const (
 )
 
 // runtimeFiles are rendered but not part of the artifact (see the package
-// comment).
-var runtimeFiles = map[string]bool{"fallback/quarantine": true}
+// comment): the quarantine list, the server certificate and its key (an
+// ACME renewal), the trusted authorities with their CRLs (refreshed on
+// their own schedule). Changing them starts no countdown.
+var runtimeFiles = map[string]bool{"fallback/quarantine": true, "certs/server.pem": true, "certs/server.key": true, "certs/ca.pem": true}
+
+// restartFiles are run-time files FreeRADIUS reads only when it starts.
+var restartFiles = map[string]bool{"certs/server.pem": true, "certs/server.key": true, "certs/ca.pem": true}
+
+// placeholder stands for a run-time file's content in the artifact.
+const placeholder = "(written at run time)"
 
 // Stage implements confapply.Stage.
 type Stage struct {
@@ -84,6 +92,11 @@ type Stage struct {
 
 	mu      sync.Mutex
 	applied *artifact
+	// runtime are the run-time files of the generations Render made, for
+	// Check and Apply (they get only the artifact); rtMu guards it, apart
+	// from mu, which Apply holds while it writes a generation.
+	rtMu    sync.Mutex
+	runtime map[string]map[string][]byte
 	// plan is the last applied plan; the decision API and Refresh read it.
 	plan *nac.Plan
 }
@@ -166,7 +179,9 @@ func (s *Stage) compile(st *confstore.State) (*nac.Plan, error) {
 }
 
 // Render renders this node's FreeRADIUS configuration. The generation is
-// the hash of the input, so the same model gives the same directory.
+// the hash of the input without the run-time files, so the same model
+// gives the same directory and a renewed certificate or a new CRL does
+// not change it.
 func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 	plan, err := s.compile(st)
 	if err != nil {
@@ -175,20 +190,44 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 	if !plan.Enabled() {
 		return json.Marshal(artifact{Enabled: false})
 	}
-	// The input without its directory names the generation; then the
-	// configuration is rendered for that directory.
 	in, err := plan.Input(s.deps(st, "@"))
 	if err != nil {
 		return nil, err
 	}
-	raw, _ := json.Marshal(in)
+	model := in
+	model.TLS.Authorities = append([]radrender.Authority(nil), in.TLS.Authorities...)
+	if model.TLS.ServerChainPEM != "" {
+		model.TLS.ServerChainPEM, model.TLS.ServerKeyPEM = placeholder, placeholder
+	}
+	for i := range model.TLS.Authorities {
+		model.TLS.Authorities[i].ChainPEM, model.TLS.Authorities[i].CRLPEM = placeholder, ""
+	}
+	raw, _ := json.Marshal(model)
 	sum := sha256.Sum256(append(raw, []byte(s.renderer().Version())...))
 	gen := hex.EncodeToString(sum[:8])
-	in.ConfDir = filepath.Join(s.dir(), "conf-"+gen)
-	files, err := s.renderer().Render(in)
+	dir := filepath.Join(s.dir(), "conf-"+gen)
+	model.ConfDir, in.ConfDir = dir, dir
+	files, err := s.renderer().Render(model)
 	if err != nil {
 		return nil, err
 	}
+	real, err := s.renderer().Render(in)
+	if err != nil {
+		return nil, err
+	}
+	rt := map[string][]byte{}
+	for p := range runtimeFiles {
+		if f, ok := real[p]; ok {
+			rt[p] = f.Data
+		}
+	}
+	rt["fallback/quarantine"] = []byte(quarantineFile(plan.Quarantined()))
+	s.rtMu.Lock()
+	if s.runtime == nil {
+		s.runtime = map[string]map[string][]byte{}
+	}
+	s.runtime[gen] = rt
+	s.rtMu.Unlock()
 	a := artifact{Enabled: true, Generation: gen, Digest: plan.Digest(), Renderer: s.renderer().Version(),
 		Files: map[string]file{}, Findings: plan.Findings}
 	for _, p := range files.Paths() {
@@ -308,14 +347,19 @@ func (s *Stage) writeGeneration(a artifact) (string, error) {
 			return "", err
 		}
 	}
-	// Run-time files start empty; Refresh fills them.
-	for p := range runtimeFiles {
+	// The run-time files as Render made them for this generation.
+	s.rtMu.Lock()
+	rt := s.runtime[a.Generation]
+	s.rtMu.Unlock()
+	for p, data := range rt {
 		path := filepath.Join(tmp, p)
-		os.MkdirAll(filepath.Dir(path), 0o750)
-		if _, err := os.Stat(path); err != nil {
-			os.WriteFile(path, []byte("# filled by Testudo\n"), 0o640)
-			os.Chmod(path, 0o640)
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			return "", err
 		}
+		if err := os.WriteFile(path, data, 0o640); err != nil {
+			return "", err
+		}
+		os.Chmod(path, 0o640)
 	}
 	if err := filepath.Walk(tmp, func(p string, fi os.FileInfo, err error) error {
 		if err == nil && fi.IsDir() {
@@ -442,34 +486,62 @@ func (s *Stage) Healthy(context.Context) error {
 	return nil
 }
 
-// Refresh writes the run-time files (the quarantine list) into the active
-// configuration and reloads FreeRADIUS when one changed: registration and
-// quarantine need no commit (R3).
+// Refresh writes the run-time files (the quarantine list, the server
+// certificate, the authorities and their CRLs) into the active
+// configuration: FreeRADIUS reloads for the quarantine list and restarts
+// for a certificate or CRL, which it reads only at its start. None needs
+// a commit (R3, R11).
 func (s *Stage) Refresh(ctx context.Context, st *confstore.State) error {
 	s.mu.Lock()
+	applied := s.applied
+	s.mu.Unlock()
+	if applied == nil || !applied.Enabled || s.Runner == nil {
+		return nil
+	}
+	if _, err := s.Render(st); err != nil {
+		return err
+	}
+	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.applied == nil || !s.applied.Enabled || s.Runner == nil {
-		return nil
-	}
 	plan, err := s.compile(st)
-	if err != nil {
-		return err
+	if err == nil {
+		s.plan = plan
 	}
-	s.plan = plan
-	body := quarantineFile(plan.Quarantined())
-	path := filepath.Join(s.active(), "fallback", "quarantine")
-	if old, err := os.ReadFile(path); err == nil && string(old) == body {
+	s.rtMu.Lock()
+	rt := s.runtime[applied.Generation]
+	s.rtMu.Unlock()
+	if rt == nil {
+		// The model moved on: its own apply writes the files.
 		return nil
 	}
-	tmp := path + ".new"
-	if err := os.WriteFile(tmp, []byte(body), 0o640); err != nil {
-		return err
+	reload, restart := false, false
+	for p, data := range rt {
+		path := filepath.Join(s.active(), p)
+		if old, err := os.ReadFile(path); err == nil && string(old) == string(data) {
+			continue
+		}
+		os.MkdirAll(filepath.Dir(path), 0o750)
+		tmp := path + ".new"
+		if err := os.WriteFile(tmp, data, 0o640); err != nil {
+			return err
+		}
+		os.Chmod(tmp, 0o640)
+		if err := os.Rename(tmp, path); err != nil {
+			return err
+		}
+		if restartFiles[p] {
+			restart = true
+		} else {
+			reload = true
+		}
 	}
-	os.Chmod(tmp, 0o640)
-	if err := os.Rename(tmp, path); err != nil {
-		return err
+	switch {
+	case restart:
+		return s.Runner.DaemonControl(s.request(netops.DaemonRestart))
+	case reload:
+		return s.Runner.DaemonControl(s.request(netops.DaemonReload))
 	}
-	return s.Runner.DaemonControl(s.request(netops.DaemonReload))
+	return nil
 }
 
 // quarantineFile is the fallback table's quarantine list (rlm_files).

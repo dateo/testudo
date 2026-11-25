@@ -126,10 +126,13 @@ window.IdentityViews = (() => {
     const activity = el('div', {}, el('p', { class: 'subtle', text: bound.length ? `Signed in now at ${bound.map(b => b.address).join(', ')} (${bound.map(b => b.source).join(', ')}).` : 'Not signed in now.' }),
       el('div', { class: 'row' }, el('a', { class: 'btn btn-sm', href: `#/live/logs?cat=identity&q=${encodeURIComponent(u.username || u.name)}` }, Sheet.icon('scroll-text'), 'Show sign-ins'),
         bound[0] ? el('a', { class: 'btn btn-sm', href: `#/live/logs?q=${encodeURIComponent(bound[0].address)}` }, Sheet.icon('scroll-text'), 'Show logs') : null));
+    // Network access: the switch ports and Wi-Fi networks this user is on.
+    const nac = await window.NACViews?.userSessions(u.username || u.name);
     return el('div', { class: 'id-access' }, facts,
       el('div', { class: 'id-grid' }, card(`What ${u.name} can reach`, 'from the rules that name them, their groups or their devices', reachTable),
         card('Check a connection', `as ${u.name}, right now`, checkForm)),
-      el('div', { class: 'id-grid' }, card('Devices', 'WireGuard peers bound to ' + u.name, devices), card('Activity', 'sign-ins and traffic', activity)));
+      el('div', { class: 'id-grid' }, card('Devices', 'WireGuard peers bound to ' + u.name, devices), card('Activity', 'sign-ins and traffic', activity)),
+      nac || null);
   }
 
   // ---- a group's Members tab ----

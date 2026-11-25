@@ -1,6 +1,8 @@
 package nac
 
 import (
+	"crypto/x509"
+	"encoding/pem"
 	"fmt"
 	"net/netip"
 	"regexp"
@@ -79,7 +81,8 @@ func (p *Plan) Input(d Deps) (radrender.Input, error) {
 			if err != nil {
 				return in, fmt.Errorf("network access: authority %s: %w", ca.Name, err)
 			}
-			in.TLS.Authorities = append(in.TLS.Authorities, radrender.Authority{Name: ca.Name, ChainPEM: chain, CRLPEM: crl})
+			in.TLS.Authorities = append(in.TLS.Authorities, radrender.Authority{Name: ca.Name, ChainPEM: chain, CRLPEM: crl,
+				CRL: ca.Source == "testudo" || len(ca.CRLURLs) > 0 || HasCRLPoint(chain)})
 			in.TLS.OCSP = in.TLS.OCSP || ca.OCSP
 		}
 	}
@@ -182,6 +185,34 @@ func (p *Plan) fallback(d Deps) radrender.Fallback {
 		f.Scopes = append(f.Scopes, radrender.FallbackScope{Name: "where no scope applies", Mode: p.Settings.DefaultMode})
 	}
 	return f
+}
+
+// HasCRLPoint says whether a certificate of the chain names a CRL
+// distribution point.
+func HasCRLPoint(chainPEM string) bool {
+	for _, c := range ParseChain(chainPEM) {
+		if len(c.CRLDistributionPoints) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// ParseChain reads the certificates of a PEM chain; what is not one is
+// skipped.
+func ParseChain(chainPEM string) []*x509.Certificate {
+	var out []*x509.Certificate
+	rest := []byte(chainPEM)
+	for {
+		var b *pem.Block
+		b, rest = pem.Decode(rest)
+		if b == nil {
+			return out
+		}
+		if c, err := x509.ParseCertificate(b.Bytes); err == nil {
+			out = append(out, c)
+		}
+	}
 }
 
 // Quarantined are the MACs in quarantine, for the run-time fallback file.

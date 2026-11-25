@@ -252,7 +252,10 @@ func (c CA) SignRequest(csrDER []byte, cn string, validity time.Duration) (certP
 		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(validity),
 		KeyUsage:    x509.KeyUsageDigitalSignature,
 		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth, x509.ExtKeyUsageClientAuth},
-		DNSNames:    req.DNSNames, IPAddresses: req.IPAddresses}
+		DNSNames:    req.DNSNames, IPAddresses: req.IPAddresses,
+		// The e-mail address is a person's identity in network access
+		// (EAP-TLS: the decision's user).
+		EmailAddresses: req.EmailAddresses}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, caCert, req.PublicKey, caKey)
 	if err != nil {
 		return nil, "", err

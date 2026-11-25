@@ -1,9 +1,11 @@
 # PEAP-MSCHAPv2 against Active Directory through Samba's ntlm_auth (Q2).
+# The domain is the one the user typed (DOMAIN\user); without one, winbind
+# takes the domain it is joined to.
 mschap {
 	use_mppe = yes
 	require_encryption = yes
 	require_strong = yes
 	with_ntdomain_hack = yes
-	ntlm_auth = "/usr/bin/ntlm_auth --request-nt-key --allow-mschapv2 --username=%{mschap:User-Name:-None} --domain=%{%{mschap:NT-Domain}:-%{mschap:NT-Domain}} --challenge=%{%{mschap:Challenge}:-00} --nt-response=%{%{mschap:NT-Response}:-00}"
+	ntlm_auth = "/usr/bin/ntlm_auth --request-nt-key --allow-mschapv2 --username=%{mschap:User-Name:-None} --domain=%{mschap:NT-Domain} --challenge=%{%{mschap:Challenge}:-00} --nt-response=%{%{mschap:NT-Response}:-00}"
 	ntlm_auth_timeout = 10
 }

@@ -13,23 +13,28 @@ import (
 
 // Request is an access request as FreeRADIUS hands it over.
 type Request struct {
-	Client  string // Testudo-Client: the client's name
-	NASAddr netip.Addr
-	User    string // User-Name (outer identity)
-	Inner   string // Testudo-Inner-User (PEAP, TTLS)
-	MAC     string // Testudo-MAC, normalised
-	Port    string // NAS-Port-Id
-	SSID    string // from Called-Station-Id ("…:SSID")
-	EAPType string // EAP-Type: TLS, PEAP, TTLS; empty for MAB
-	Cert    Cert
-	Time    time.Time
+	Client  string     `json:"client"` // Testudo-Client: the client's name
+	NASAddr netip.Addr `json:"nas_addr"`
+	User    string     `json:"user,omitempty"`     // User-Name (outer identity)
+	Inner   string     `json:"inner,omitempty"`    // Testudo-Inner-User (PEAP, TTLS)
+	MAC     string     `json:"mac,omitempty"`      // Testudo-MAC, normalised
+	Port    string     `json:"port,omitempty"`     // NAS-Port-Id
+	SSID    string     `json:"ssid,omitempty"`     // from Called-Station-Id ("…:SSID")
+	EAPType string     `json:"eap_type,omitempty"` // EAP-Type: TLS, PEAP, TTLS; empty for MAB
+	Cert    Cert       `json:"cert"`
+	Time    time.Time  `json:"time"`
 }
 
 // Cert is the client certificate's fields FreeRADIUS reports.
 type Cert struct {
-	CN, Issuer, Serial  string
-	UPN, DNS, Email     string
-	IssuerCN, IssuerDNs string
+	CN        string `json:"cn,omitempty"`
+	Issuer    string `json:"issuer,omitempty"`
+	Serial    string `json:"serial,omitempty"`
+	UPN       string `json:"upn,omitempty"`
+	DNS       string `json:"dns,omitempty"`
+	Email     string `json:"email,omitempty"`
+	IssuerCN  string `json:"-"`
+	IssuerDNs string `json:"-"`
 }
 
 // Method is the request's method as policies name it.
@@ -303,13 +308,17 @@ func (p *Plan) evaluate(r Request, c *model.RADIUSClient, env Env, d *Decision) 
 	return "reject", nil, nil, "no policy matched"
 }
 
-// conditions evaluates every set condition; stale reports that a group
-// condition could not be decided.
+// conditions evaluates every set condition; stale reports that the group
+// condition could not be decided while every other one is met: only then
+// does the directory's answer decide.
 func (p *Plan) conditions(w model.NACCondition, r Request, c *model.RADIUSClient, env Env, ev *Evaluated) (bool, bool) {
-	all := true
+	all, others := true, true
 	add := func(name, want string, met bool) {
 		ev.Conditions = append(ev.Conditions, Condition{Name: name, Want: want, Met: met})
 		all = all && met
+		if name != "group" {
+			others = others && met
+		}
 	}
 	if len(w.Methods) > 0 {
 		add("method", strings.Join(w.Methods, " or "), contains(w.Methods, r.Method()))
@@ -371,14 +380,22 @@ func (p *Plan) conditions(w model.NACCondition, r Request, c *model.RADIUSClient
 				met = met || h.ID == ep.Host.ID
 			}
 		}
-		add("host", fmt.Sprintf("%d hosts or groups", len(w.Hosts)), met)
+		var names []string
+		for _, h := range w.Hosts {
+			names = append(names, p.name(h.ID))
+		}
+		add("host", strings.Join(names, " or "), met)
 	}
 	if len(w.DeviceKind) > 0 {
 		met := false
 		for _, k := range w.DeviceKind {
 			met = met || (ep != nil && ep.DeviceKind.ID == k.ID)
 		}
-		add("device kind", fmt.Sprintf("%d kinds", len(w.DeviceKind)), met)
+		var names []string
+		for _, k := range w.DeviceKind {
+			names = append(names, p.name(k.ID))
+		}
+		add("device kind", strings.Join(names, " or "), met)
 	}
 	if len(w.OUIs) > 0 {
 		met := false
@@ -402,7 +419,15 @@ func (p *Plan) conditions(w model.NACCondition, r Request, c *model.RADIUSClient
 		for _, x := range w.Clients {
 			met = met || x.ID == c.ID
 		}
-		add("switch or access point", fmt.Sprintf("%d clients", len(w.Clients)), met)
+		var names []string
+		for _, x := range w.Clients {
+			for _, cl := range p.Clients {
+				if cl.ID == x.ID {
+					names = append(names, cl.Name)
+				}
+			}
+		}
+		add("switch or access point", strings.Join(names, " or "), met)
 	}
 	if w.Ports != "" {
 		add("port", w.Ports, containsFold(ExpandPorts(w.Ports), r.Port))
@@ -415,13 +440,25 @@ func (p *Plan) conditions(w model.NACCondition, r Request, c *model.RADIUSClient
 		for _, s := range w.Sites {
 			met = met || s.ID == p.Site
 		}
-		add("site", fmt.Sprintf("%d sites", len(w.Sites)), met)
+		var names []string
+		for _, s := range w.Sites {
+			names = append(names, p.name(s.ID))
+		}
+		add("site", strings.Join(names, " or "), met)
 	}
 	if w.Schedule != "" {
 		ok, err := InSchedule(w.Schedule, r.Time)
 		add("schedule", w.Schedule, err == nil && ok)
 	}
-	return all, stale
+	return all, stale && others
+}
+
+// name is an object's name for "Why this role", its ID when unknown.
+func (p *Plan) name(id string) string {
+	if n, ok := p.Names[id]; ok {
+		return n
+	}
+	return id
 }
 
 func contains(xs []string, x string) bool {
@@ -435,6 +472,21 @@ func contains(xs []string, x string) bool {
 
 // userPart drops a realm: j.schmidt@corp.example → j.schmidt; CORP\j.schmidt
 // → j.schmidt.
+// UsesGroups says whether a policy has a group condition (a directory
+// lookup is worth starting early).
+func (p *Plan) UsesGroups() bool {
+	for _, pol := range p.Policies {
+		if len(pol.When.Groups) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// UserPart is the user a group lookup asks about: without DOMAIN\ and
+// @realm.
+func UserPart(s string) string { return userPart(s) }
+
 func userPart(s string) string {
 	if i := strings.LastIndex(s, `\`); i >= 0 {
 		s = s[i+1:]

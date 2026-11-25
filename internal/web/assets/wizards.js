@@ -17,6 +17,7 @@ const WIZARDS = [
   { title: 'Remote access VPN', text: 'A WireGuard tunnel for people on the road, with the zones they may reach; add their devices under Peers.', run: () => remoteAccess() },
   { title: 'Threat protection', text: 'Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.', run: () => threatProtection() },
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
+  { title: 'Set up network access', text: 'Switches and access points ask Testudo who may join: their shared secret, the methods, registration and quarantine, started in Monitor.', run: () => networkAccess() },
 ];
 
 // Each wizard starts where its task starts (docs/webui-concept-3.md §7):
@@ -26,6 +27,7 @@ const WIZARD_AT = {
   interface: ['New network segment'], vlan: ['New network segment'],
   lb_service: ['Publish a web service', 'Load balancing'], wg_tunnel: ['Remote access VPN'], wg_peer: ['Remote access VPN'],
   ipsec_tunnel: ['Site-to-site VPN'], intel_source: ['Threat protection'], ips_policy: ['Threat protection'], xdp_filter: ['Threat protection'],
+  radius_client: ['Set up network access'], nac_scope: ['Set up network access'], nac_policy: ['Set up network access'], nac_role: ['Set up network access'],
 };
 // wizardButtons are the guided ways to make a kind, for its page's header;
 // none for a role that cannot write it.
@@ -180,7 +182,8 @@ function field(state, key, label, attrs = {}, help) {
   const input = attrs.options
     ? el('select', { 'aria-label': label }, attrs.options.map(([v, t]) => el('option', { value: v, text: t,
       selected: (attrs.multiple ? (state[key] || []).includes(v) : state[key] === v) || null })))
-    : el('input', { 'aria-label': label, value: state[key] ?? attrs.value ?? '', placeholder: attrs.placeholder || '', inputmode: attrs.inputmode || null });
+    : el('input', { 'aria-label': label, value: state[key] ?? attrs.value ?? '', placeholder: attrs.placeholder || '', inputmode: attrs.inputmode || null,
+      type: attrs.type || null, autocomplete: attrs.type === 'password' ? 'new-password' : null });
   if (state[key] === undefined && attrs.value !== undefined) state[key] = attrs.value;
   if (attrs.options && !attrs.multiple && state[key] === undefined) state[key] = input.value;
   input.addEventListener(attrs.options ? 'change' : 'input', () => {
@@ -434,3 +437,81 @@ async function threatProtection() {
   });
 }
 
+
+// networkAccess sets up network access (docs/design/nac, the wizard of the
+// drafts): the switches and access points as RADIUS clients with one shared
+// secret (a credential), the methods, the registration and quarantine
+// zones as roles, the first policies, and a scope per switch in Monitor, so
+// nothing is refused until someone moves it to Enforce.
+async function networkAccess() {
+  const [{ zs }, devs, certs, cas, roles, settings] = await Promise.all([zoneOpts(), api('GET', '/network-devices'), api('GET', '/certificates'),
+    api('GET', '/certificate-authorities'), api('GET', '/nac-roles'), api('GET', '/nac-settings')]);
+  const devices = devs.data || [];
+  const vendorOf = d => ({ cisco: 'cisco', 'aruba-cx': 'aruba-cx' }[d.adapter] || 'generic');
+  const have = r => (roles.data || []).find(x => x.builtin === r);
+  const vendors = [['generic', 'Other (RFC attributes)'], ['exos', 'Extreme EXOS'], ['voss', 'Extreme VOSS'], ['routeros', 'MikroTik RouterOS'],
+    ['cisco', 'Cisco IOS-XE'], ['aruba-cx', 'Aruba AOS-CX'], ['unifi', 'UniFi access points'], ['hostapd', 'hostapd']];
+  wizard('Set up network access', [
+    { title: 'Switches', render: s => el('div', {},
+      devices.length ? field(s, 'devs', 'Switches and access points', { options: devices.map(d => [d.id, `${d.name} (${d.address})`]), multiple: true, icon: 'network' },
+        'Network devices Testudo knows; their management address is where requests come from.') : null,
+      field(s, 'more', 'Other addresses', { placeholder: '10.0.0.2, 10.0.1.0/24' }, 'Switches or controllers not in Network devices, by address or network.'),
+      field(s, 'vendor', 'Their kind', { options: vendors }, 'For the others; a network device brings its own.'),
+      field(s, 'secret', 'Shared secret', { type: 'password' }, 'At least 16 characters; kept as a credential, never shown again. Set the same on the switches.')),
+      check: s => !(s.devs || []).length && !list(s.more).length ? 'Pick a switch or give an address.'
+        : list(s.more).some(a => !isIP(a) && !isCIDR(a)) ? 'Addresses or networks such as 10.0.0.2 or 10.0.1.0/24.'
+          : (s.secret || '').length < 16 ? 'A shared secret of at least 16 characters.' : null },
+    { title: 'Methods', render: s => el('div', {},
+      field(s, 'eaptls', 'EAP-TLS (certificates)', { options: [['yes', 'On · recommended'], ['no', 'Off']] }),
+      field(s, 'cert', 'Server certificate', { options: [['', '–'], ...(certs.data || []).map(c => [c.id, c.name])] }, 'What devices check FreeRADIUS against; needed for EAP-TLS.'),
+      field(s, 'ca', 'Trust client certificates of', { options: [['', '–'], ...(cas.data || []).map(c => [c.id, c.name])] }, 'Testudo\'s authority or your enterprise CA (Certificates & credentials › Authorities).'),
+      field(s, 'mab', 'MAC authentication (MAB)', { options: [['yes', 'On · printers, phones, IoT'], ['no', 'Off']] }),
+      el('p', { class: 'subtle', text: 'PEAP stays off: MSCHAPv2 can be cracked offline if a client trusts the wrong server. Turn it on in Settings only for devices without certificates.' })),
+      check: s => s.eaptls === 'yes' && (!s.cert || !s.ca) ? 'EAP-TLS needs a server certificate and an authority to trust; or turn it off for now.'
+        : s.eaptls !== 'yes' && s.mab !== 'yes' ? 'Turn on at least one method.' : null },
+    { title: 'Zones', render: s => el('div', {},
+      have('registration') ? el('p', { class: 'subtle', text: 'Registration and Quarantine roles exist already and are kept.' }) : null,
+      have('registration') ? null : field(s, 'reg', 'Unknown devices go to', { options: zs }, 'The registration zone: the captive portal only.'),
+      have('quarantine') ? null : field(s, 'quar', 'Quarantined devices go to', { options: zs }, 'The quarantine zone: a remediation page only.'),
+      field(s, 'staff', 'Devices with a valid certificate go to', { options: [['', '– (no role yet)'], ...zs] }, 'Becomes the Corporate role and its policy.')),
+      check: s => !have('registration') && s.reg === s.quar ? 'Registration and quarantine need zones of their own.' : null },
+    { title: 'Start', render: s => el('div', {},
+      el('p', { text: 'Every switch starts in Monitor: devices are allowed and Testudo records what Enforce would have done. Move a scope to Enforce in Settings when the would-have list looks right.' }),
+      field(s, 'fail', 'If Testudo cannot decide', { options: [['defaults', 'FreeRADIUS answers from its fallback table'], ['reject', 'Reject'], ['no_answer', 'No answer: switches use their critical VLAN']] }),
+      el('p', { class: 'subtle', text: 'To test: point a switch port\'s 802.1X or MAB at this firewall with the shared secret and connect a device; it appears under Sessions.' })) },
+  ], async (s, create) => {
+    const cred = await create('credentials', { name: 'radius-shared-secret', type: 'psk', value: s.secret });
+    const clients = [];
+    for (const id of s.devs || []) {
+      const d = devices.find(x => x.id === id);
+      clients.push(await create('radius-clients', { name: d.name, enabled: true, device: d.id, addresses: [d.address], secret: cred, vendor: vendorOf(d), coa: true }));
+    }
+    if (list(s.more).length) {
+      clients.push(await create('radius-clients', { name: 'switches', enabled: true, addresses: list(s.more), secret: cred, vendor: s.vendor || 'generic', coa: true }));
+    }
+    if (!have('registration')) await create('nac-roles', { name: 'Registration', zone: s.reg, builtin: 'registration' });
+    if (!have('quarantine')) await create('nac-roles', { name: 'Quarantine', zone: s.quar, builtin: 'quarantine' });
+    let corp = null;
+    if (s.staff) corp = await create('nac-roles', { name: 'Corporate', zone: s.staff, session_timeout: '8h', identity: true });
+    if (!(settings.data || []).length) {
+      await create('nac-settings', { name: 'network-access', enabled: true, eap_tls: s.eaptls === 'yes', mab: s.mab === 'yes', fail_mode: s.fail,
+        ...(s.eaptls === 'yes' ? { server_certificate: s.cert, trusted_cas: [s.ca] } : {}) });
+    }
+    await create('nac-policies', { name: 'quarantined-endpoints', description: 'Endpoints Testudo has quarantined get the Quarantine role, whatever else matches.',
+      enabled: true, sequence: 1, when: { endpoint_state: 'quarantined' }, result: 'quarantine' });
+    if (corp && s.eaptls === 'yes') {
+      await create('nac-policies', { name: 'company-certificates', description: 'Devices with a certificate from your authority get the Corporate role.',
+        enabled: true, sequence: 100, when: { methods: ['eap-tls'], issuers: [s.ca] }, result: 'role', role: corp });
+    }
+    if (corp) {
+      // A device registered at the captive portal gets its role on the next authentication.
+      await create('nac-policies', { name: 'registered-endpoints', description: 'Devices registered at the captive portal get the Corporate role.',
+        enabled: true, sequence: 800, when: { endpoint_state: 'registered' }, result: 'role', role: corp });
+    }
+    await create('nac-policies', { name: 'everything-else', description: 'Unknown endpoints go to registration in Enforce, are only logged in Monitor.',
+      enabled: true, sequence: 900, when: {}, result: 'registration' });
+    for (const c of clients) {
+      await create('nac-scopes', { name: 'monitor-' + c.slice(0, 8), applies: 'switch', mode: 'monitor', client: c, note: 'started by the wizard' });
+    }
+  });
+}

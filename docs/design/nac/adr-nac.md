@@ -507,11 +507,156 @@ Branch `feat/nac`.
   ("Company laptops with certificate") become the description shown in
   the console.
 
-**Not built yet:** CI job and advisory watch; AppArmor profile; CRL
-fetcher for external authorities and the `nac` CA's own CRL; directory
-groups in decisions (today Testudo's own groups); MAC → address for
-802.1X sessions without Framed-IP; zone scopes from switch port data;
-EST/SCEP and the EST proxy; PEAP via ntlm_auth (unit needs winbind's
-group); HA session hand-over to the partner and a failover test; the
-console (Policy › Network access, Logs label, cross-links, wizard);
-the lab stage.
+**Third round: the console (2026-11-24)**
+
+* Policy › Network access with the seven tabs of the drafts: Overview (an
+  OverviewPage definition `nac` with its own sources: attention, the four
+  KPIs, where network access applies, by method, Monitor's would-have,
+  recent rejects), Policies (sentences, conditions as pills, Then, the
+  sessions each holds now; roles beside them with their VLAN), Roles,
+  Endpoints and RADIUS clients (the model's tables), Sessions with the
+  endpoint inspector (Why this role with every policy evaluated, the
+  endpoint, port, scope and firewall consequence; Re-authenticate,
+  Quarantine, Disconnect), Settings (scopes with Off / Monitor / Enforce,
+  methods with the PEAP warning, the engine). Authorities are a tab of
+  Certificates & credentials. Logs has the category "Network access".
+  FreeRADIUS is in System › Health (failed with the reason, Active or
+  Standby as the hint). The wizard "Set up network access" makes the
+  shared secret, clients, roles, settings, the first policies and a
+  Monitor scope per switch as one change.
+* **Divergences from the drafts:** Sessions comes after RADIUS clients (live
+  views sit before or after the model's tabs); object names are words
+  without spaces, shown as "Printers by mac" with the description as the
+  sentence; the Policies column "24 h" shows the sessions each policy
+  holds now; the impact preview and the per-endpoint decision history are
+  not in the console yet (the latter links to Logs).
+* **Found in the walk:** decisions did not know which host groups a MAC is
+  in (`Env.HostOf`, fixed: the printer got registration instead of its
+  role); the request and CoA result had no JSON names (fixed).
+* `scripts/ui-nac.mjs` (23 checks, light and dark screenshots into
+  `docs/design/nac/screenshots`), run by `scripts/freeradius/ui-walk.sh`
+  against a console in the netns image with real sessions.
+
+**Fourth round: cross-links (2026-11-24)**
+
+* Network device page: a Network access card (its RADIUS client by the
+  network device it names or by its management address, changes of
+  authorization, sessions by role); FrontPanel "Colour by: Access role"
+  (each role a chart colour, Quarantine and Registration their tones);
+  the port: its session, Re-authenticate, Disconnect, a link to the
+  inspector. Port and session meet by NAS-Port-Id against the port's name
+  or alias, else by the trailing number (Gi1/0/13 = GigabitEthernet1/0/13).
+* Topology: Show › Access roles puts a switch's sessions by role on its
+  second line.
+* A user's Access tab lists their network access sessions; a host with a
+  MAC and an endpoint have a Network access tab (endpoint, state, session,
+  decisions in Logs).
+* The home dashboard's attention line takes the network access items.
+* Impact preview: `GET /api/v1/nac/impact` (the sessions the plan now in
+  force answers differently) and a banner on Policies and Settings while a
+  change waits: "Confirming re-authenticates N sessions".
+* Registration: a device network access sent to registration that signs
+  in at the captive portal becomes a registered endpoint (by the portal
+  user, until the sign-in ends), as the actor system; the wizard adds the
+  policy "Registered endpoints → Corporate" when it makes that role.
+* 802.1X sessions without Framed-IP-Address get their addresses from the
+  node's neighbour table, so user rules apply to them.
+* Walk: 26 checks, all passed (impact preview and the host tab added).
+  Not walked (no switches the console knows in the test container): the
+  device and port pages, Colour by Access role and the topology overlay;
+  registration at the portal is not tested end to end yet.
+
+**Fifth round: certificates (2026-11-24)**
+
+* The server certificate, its key and the trusted authorities with their
+  CRLs are run-time files of the stage, like the quarantine list: the
+  artifact and its generation are computed with placeholders, so an ACME
+  renewal or a new CRL starts no countdown; Refresh writes them and
+  restarts FreeRADIUS (which reads them only at its start). Whether
+  FreeRADIUS checks CRLs follows the model (every trusted authority has a
+  CRL source: Testudo's, configured URLs or distribution points), not
+  whether a CRL is at hand yet.
+* External authorities: their CRLs are fetched from the configured URLs or
+  the distribution points, accepted only when one of the authority's
+  certificates signed them, again at their nextUpdate (at most hourly; the
+  last good one is kept on errors).
+* Testudo's own client authority (`internal/pki`, name `nac`): revoked
+  serials in the secret store (replicated), a CRL made again only when the
+  list changes or after a day, published unauthenticated at
+  `/pki/<name>.crl` while a certificate authority object uses it;
+  `POST /api/v1/nac/certificates` signs a request (the key stays on the
+  device; e-mail SANs are kept: the person in decisions),
+  `.../{serial}/revoke` revokes at once (the handshake check) and in the
+  CRL.
+* Handshake check (`/v1/cert`): revoked serials of Testudo's authority and
+  certificate bindings both ways (another certificate on a bound endpoint,
+  a bound certificate from another MAC) are refused.
+* EST (RFC 7030): `GET /.well-known/est/cacerts`,
+  `POST /.well-known/est/simpleenroll` with a one-time code (made in the
+  endpoint's Network access tab or `POST /api/v1/nac/enrolment-codes`,
+  stored by its hash, spent before signing); the endpoint is bound to the
+  certificate; a code for an external authority is passed on to its EST
+  service with its account (the proxy). PKCS#7 certs-only is encoded in
+  `internal/pki` (checked with openssl).
+* SCEP (RFC 8894, `smallstep/scep`): `/cgi-bin/pkiclient.exe` and `/scep`
+  answer GetCACaps, GetCACert (the registration authority and the
+  authority) and PKIOperation by POST or GET; the one-time code is the
+  challenge password, spent before signing; refusals are signed CertReps
+  (badRequest). The authority is ECDSA, so requests are encrypted to an
+  RSA registration authority it issued (`<name>-scep-ra-*` in the secret
+  store, renewed 30 days before it expires). Clients that encrypt to every
+  certificate of GetCACert instead of the RA (micromdm's `scepclient`
+  without `-ca-fingerprint`) fail on the ECDSA authority; they need the
+  RA's fingerprint. A code for an external authority goes to its EST
+  service like EST's.
+* PEAP-MSCHAPv2 (Q2): `rlm_mschap` runs Samba's `ntlm_auth` with the
+  domain the user typed (`DOMAIN\user`); without one winbind takes the
+  domain it is joined to. `ntlm_auth` needs winbind's privileged pipe:
+  the package puts `testudo-radius` in `winbindd_priv` at installation
+  and, through a dpkg file trigger on `/usr/bin/ntlm_auth`, when winbind
+  arrives later (package revision 2; the binaries and manifests are
+  unchanged). **Found by running it under the unit:** `ntlm_auth` lists
+  the interfaces with `getifaddrs()`, which needs `AF_NETLINK`; the unit
+  refused it and PEAP would have rejected every password on a systemd
+  host. The unit now allows `AF_NETLINK`; checked by running `ntlm_auth`
+  under the unit's `[Service]` properties in a systemd container
+  (works with the group, fails without it). Health has an entry
+  "network access: PEAP (winbind)" while PEAP is on: `ntlm_auth`
+  missing, winbind not running, or the daemon not in the group.
+* Directory groups in decisions: a policy's group condition takes the
+  user's Testudo groups (its own, those mapped at sign-in, and the groups
+  those are in) and the groups the directory's groups map to (group
+  mappings with source `ldap`). The enabled LDAP directories are asked in
+  their order, as at a console sign-in, through a cache
+  (`internal/nac/dircache.go`): an answer is asked again after 10 min in
+  the background; a decision waits at most 600 ms for one it does not
+  have (FreeRADIUS gives the call a second) and the lookup goes on for
+  the next request; while the directory cannot be asked the last answer
+  is used up to `stale_groups` (24 h), after that the condition is
+  undecidable and the request refused, but only when every other
+  condition of that policy is met; a failed lookup is not repeated for
+  30 s; EAP-TLS starts the lookup at the handshake check. A change to a
+  directory empties the cache.
+* **Regression found and fixed:** the migration (R9) kept
+  `radius_client.directory`, but accounting no longer asked it: users
+  of accounting-only clients without Class/Filter-Id got no groups in
+  the identity map. Accounting asks the client's directory again, and
+  sessions network access decided ask the decisions' directories, both
+  through the cache.
+* Tested end to end against Testudo's FreeRADIUS
+  (`scripts/freeradius/pki-test.sh`, 16 checks, all passed): server certificate from the internal CA, client
+  certificate from a CSR, over EST and over SCEP (Debian's `scepclient`),
+  each code once, EAP-TLS → Corporate VLAN 20,
+  revoked → refused, the bound certificate from another MAC → refused, the
+  session's identity from the e-mail SAN; PEAP-MSCHAPv2 through
+  `ntlm_auth` and winbind (a standalone Samba) with and without
+  `DOMAIN\`, a wrong password refused, the session alice's with the
+  Corporate role, the package trigger. Directory groups against an LDAPS
+  server (gldap) in `TestNACDirectoryGroups`. Walk: 27 checks.
+
+**Not built yet:** CI job and advisory watch; AppArmor profile; zone
+scopes from switch port data; PEAP against a real Active Directory (the
+lab's dc1; tested against a standalone Samba); HA session hand-over to the partner and a failover test; the
+captive portal's quarantine (remediation) page; tests of registration at
+the portal and of the device pages with recorded switches; the lab
+stage.

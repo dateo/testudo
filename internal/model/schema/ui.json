@@ -11349,7 +11349,8 @@
             "certs",
             "integrations",
             "access",
-            "guest"
+            "guest",
+            "nac"
           ]
         },
         {

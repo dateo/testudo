@@ -68,6 +68,8 @@ or copied, so their terms do not extend to Testudo's source.
 | `github.com/nwaples/tacplus` | v0.0.3 | BSD-2-Clause |
 | `github.com/oschwald/geoip2-golang` | v1.13.0 | ISC |
 | `github.com/oschwald/maxminddb-golang` | v1.13.0 | ISC |
+| `github.com/smallstep/pkcs7` | v0.2.3 | MIT |
+| `github.com/smallstep/scep` | v0.1.0 | MIT |
 | `github.com/strongswan/govici` | v0.8.2 | MIT |
 | `github.com/vishvananda/netlink` | v1.3.1 | Apache-2.0 |
 | `golang.org/x/crypto` | v0.55.0 | BSD-3-Clause |

@@ -403,7 +403,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const PANES = [['dashboard', 'home'], ['sites', 'sites'], ['traffic', 'traffic'], ['sessions-overview', 'sessions'],
       ['firewall-overview', 'firewall'], ['vpn-overview', 'vpn'], ['ifaces-overview', 'interfaces'], ['routing-overview', 'routing'],
-      ['devices-overview', 'devices'], ['health-overview', 'health'], ['netdev-overview', 'netdev'],
+      ['devices-overview', 'devices'], ['health-overview', 'health'], ['netdev-overview', 'netdev'], ['nac-overview', 'nac'],
       ...['threat', 'nat', 'hosts', 'services', 'lists', 'logs', 'dhcp', 'dns', 'lb', 'users', 'certs', 'integrations', 'access', 'guest'].map(a => ['ov-' + a, a])];
     for (const [paneName, area] of PANES) {
       const pane = document.querySelector(`.pane[data-pane="${paneName}"]`);

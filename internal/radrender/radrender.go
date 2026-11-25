@@ -126,6 +126,9 @@ type Authority struct {
 	Name     string
 	ChainPEM string
 	CRLPEM   string
+	// CRL says a CRL is expected for it (it has a CRL source), whether or
+	// not one is at hand now: FreeRADIUS then checks CRLs.
+	CRL bool
 }
 
 // Fallback is the table FreeRADIUS answers from on its own (R4).

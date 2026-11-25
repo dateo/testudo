@@ -36,6 +36,9 @@ func (e *Engine) PortalSignIn(portalID, addr, user string, groups []string, d ti
 	now := time.Now()
 	e.lan.m.Put(lanid.Entry{Address: addr, User: user, Groups: groups, Source: lanid.SourcePortal, NAS: portalID,
 		Updated: now, Expires: now.Add(d)})
+	// A device network access sent to registration is registered by this
+	// sign-in, for as long as it lasts.
+	go e.nacRegister(addr, user, now.Add(d).UTC())
 	return nil
 }
 

@@ -37,6 +37,9 @@ type Plan struct {
 	// UserNames and GroupNames name the users and groups policies refer to.
 	UserNames  map[string]string
 	GroupNames map[string]string
+	// Names name the other objects conditions refer to (hosts, host
+	// groups, device kinds, sites), for "Why this role".
+	Names map[string]string
 	// Findings are problems the plan has (an ambiguous role VLAN, two
 	// scopes on the same ports); they are shown, the plan still applies.
 	Findings []Finding
@@ -70,7 +73,12 @@ func (p *Plan) FailMode() string { return p.Settings.EffectiveFailMode() }
 func Compile(st *confstore.State, site, node string) (*Plan, error) {
 	p := &Plan{Site: site, Node: node, Roles: map[string]*model.NACRole{},
 		Endpoints: map[string]*model.NACEndpoint{}, CAs: map[string]*model.CertificateAuthority{},
-		ZoneVLANs: map[string][]ZoneVLAN{}, UserNames: map[string]string{}, GroupNames: map[string]string{}}
+		ZoneVLANs: map[string][]ZoneVLAN{}, UserNames: map[string]string{}, GroupNames: map[string]string{}, Names: map[string]string{}}
+	for _, k := range []model.Kind{model.KindHost, model.KindHostGroup, model.KindDeviceClass, model.KindSite} {
+		for _, e := range st.List(k) {
+			p.Names[e.GetMeta().ID] = e.GetMeta().Name
+		}
+	}
 	for _, e := range st.List(model.KindUser) {
 		p.UserNames[e.GetMeta().ID] = e.(*model.User).Username
 	}

@@ -116,6 +116,16 @@ func (e *Engine) nacImpact(p *nac.Plan) []NACImpact {
 	return out
 }
 
+// NACImpactNow are the sessions the plan now in force would move.
+func (e *Engine) NACImpactNow() []NACImpact {
+	e.compileNAC()
+	out := e.nacImpact(e.nac.plan.Load())
+	if out == nil {
+		out = []NACImpact{}
+	}
+	return out
+}
+
 // NACImpact is one session a change would move.
 type NACImpact struct {
 	MAC    string `json:"mac"`

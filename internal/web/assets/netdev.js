@@ -65,12 +65,15 @@
     const vlan = p.pvid || (p.untagged || [])[0];
     if (vlan && (o.colourBy === 'status' || o.colourBy === 'vlan' || !o.colourBy)) b.classList.add(vlanClass(vlan));
     if ((o.colourBy === 'speed' || o.colourBy === 'traffic') && o.level) b.classList.add('lv-' + o.level);
+    // Colour by access role (network access): roleOf(p) is {cls, label}.
+    const role = o.colourBy === 'role' && o.roleOf ? o.roleOf(p) : null;
+    if (role) b.classList.add(...role.cls.split(' '));
     b.append(mk('span', 'pt-num', isUplink(p) ? (p.name || label).replace(/^([A-Za-z]{2})[A-Za-z]*([0-9/]*?)(\d+)$/, '$1$3') : label));
     if (p.poe && p.poe.status === 'delivering') b.append(mk('span', 'pt-dot'));
     if (p.aggregator) b.append(mk('span', 'pt-tag', 'LAG'));
     if (vlan) b.append(mk('span', 'pt-stripe'));
     b.setAttribute('aria-pressed', String(!!o.selected));
-    const words = [p.name, STATE_WORDS[st], speedWords(p.speed_mbps), vlan ? (p.tagged?.length ? 'trunk, native VLAN ' : 'VLAN ') + vlan : '',
+    const words = [p.name, STATE_WORDS[st], speedWords(p.speed_mbps), vlan ? (p.tagged?.length ? 'trunk, native VLAN ' : 'VLAN ') + vlan : '', role ? 'role ' + role.label : '',
       p.poe?.status === 'delivering' ? 'PoE delivering' : '', p.aggregator ? 'LAG member' : ''].filter(Boolean).join(', ');
     b.setAttribute('aria-label', words);
     b.title = words;
@@ -136,7 +139,7 @@
     return { el, order };
   }
 
-  function frontLegend(colourBy, vlans) {
+  function frontLegend(colourBy, vlans, roles) {
     const l = mk('div', 'fp-legend');
     const swatch = cls => { const s = mk('span', 'port-tile ' + cls); s.setAttribute('aria-hidden', 'true'); return s; };
     if (colourBy === 'status' || !colourBy) {
@@ -150,6 +153,10 @@
       words.forEach((t, i) => { const it = mk('span'); it.append(swatch('lv-' + (i + 1)), ' ', t); l.append(it); });
     }
     for (const v of vlans || []) l.append(vlanChip(v.id, v.name));
+    if (colourBy === 'role') {
+      for (const [cls, t] of roles || []) { const it = mk('span'); it.append(swatch(cls), ' ', t); l.append(it); }
+      const none = mk('span'); none.append(swatch(''), ' No session'); l.append(none);
+    }
     return l;
   }
 
