@@ -270,7 +270,7 @@
  },
  "name": "testudo-freeradius",
  "prefix": "/usr/lib/testudo/freeradius",
- "revision": 3,
+ "revision": 4,
  "target": "debian-12",
  "version": "3.2.10"
 }

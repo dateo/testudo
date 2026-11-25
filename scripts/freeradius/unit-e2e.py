@@ -95,6 +95,11 @@ def wait(f, want, secs=60):
 
 
 check(wait(lambda: mab("02-AA-00-00-00-01"), "900") == "900", "MAB through FreeRADIUS under its unit: registration (VLAN 900)")
+# Testudo decided it (the fallback table would answer the same VLAN): the
+# decision API was reachable for the daemon's user.
+decided = [x for x in call("GET", "nac/sessions") if x["request"].get("mac") == "02:aa:00:00:00:01"]
+check(len(decided) == 1 and decided[0]["decision"].get("result") == "registration",
+      "Testudo decided it over the decision socket (not the fallback table)")
 pid = sh("systemctl show -p MainPID --value testudo-radius").stdout.strip()
 user = sh(f"ps -o user= -p {pid}").stdout.strip()
 check(user == "testudo-radius", f"radiusd runs as testudo-radius (pid {pid}, {user})")
