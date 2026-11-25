@@ -243,3 +243,27 @@ func TestIconsInCatalogue(t *testing.T) {
 		}
 	}
 }
+
+// TestNoShadowedGlobals: a script that declares history, location,
+// document or navigator and also uses the browser's object by that name
+// calls its own declaration instead (netdev-pages.js's History tab was
+// "function history", and every replaceState of the device pages threw).
+func TestNoShadowedGlobals(t *testing.T) {
+	files, err := filepath.Glob("assets/*.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	decl := regexp.MustCompile(`(?m)(?:function|const|let|var)\s+(history|location|document|navigator)\b`)
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range decl.FindAllStringSubmatch(string(raw), -1) {
+			use := regexp.MustCompile(`(?:^|[^.\w$])` + m[1] + `\.\w`)
+			if use.MatchString(string(raw)) {
+				t.Errorf("%s declares %s and uses the browser's %s: rename the declaration (or write window.%s)", f, m[1], m[1], m[1])
+			}
+		}
+	}
+}

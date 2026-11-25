@@ -163,7 +163,7 @@
     const body = mk('div', 'nd-body');
     put(pane, head, nav, body);
     const apTabs = cur.ap ? { overview: apOverview, radios: apRadios, clients: apClients } : { radios: needController, clients: needController };
-    const draw = { overview, ports, neighbours, vlans, addresses, configuration, history, ...apTabs }[tab] || overview;
+    const draw = { overview, ports, neighbours, vlans, addresses, configuration, history: historyTab, ...apTabs }[tab] || overview;
     await draw(body, cur);
     const port = q().get('port');
     if (port && tab === 'ports') openPort(port);
@@ -536,7 +536,9 @@
   }
 
   // History: what changed between reads.
-  async function history(body, c) {
+  // historyTab: named so it does not hide window.history, which every
+  // replaceState of this file needs.
+  async function historyTab(body, c) {
     const r = await get('/api/v1/infra-changes?days=30&device=' + esc(c.dev.id));
     const list = Array.isArray(r.data) ? r.data : [];
     const ul = mk('ul', 'plain nd-history');
