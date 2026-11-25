@@ -42,3 +42,14 @@ func TestLogsAPI(t *testing.T) {
 		t.Fatalf("an unknown field: %d", res.status)
 	}
 }
+
+// TestLogAreas: every category of the store can be read through the API;
+// the Logs viewer's Network access, Network devices and Identity tabs
+// answered 400 while the map lacked them.
+func TestLogAreas(t *testing.T) {
+	for _, c := range logstore.Categories {
+		if logArea[c] == "" {
+			t.Errorf("category %s has no permission area: the API refuses it", c)
+		}
+	}
+}

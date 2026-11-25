@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/logstore"
@@ -14,7 +15,11 @@ import (
 // category holds. Traffic and threat records are the firewall's to read,
 // the rest the system's.
 
-var logArea = map[string]string{"traffic": "firewall", "threat": "firewall", "alert": SystemArea, "system": SystemArea, "audit": SystemArea}
+// logArea is the permission area that reads each category: the area of
+// the objects the records are about. Every category of the store has one
+// (TestLogAreas).
+var logArea = map[string]string{"traffic": "firewall", "threat": "firewall", "alert": SystemArea, "system": SystemArea, "audit": SystemArea,
+	"netdev": "discovery", "identity": SystemArea, "nac": "nac"}
 
 // logQuery reads category, q, from and to (unix milliseconds), or range
 // (a duration back from now).
@@ -26,7 +31,7 @@ func (s *Server) logQuery(w http.ResponseWriter, r *http.Request) (logstore.Quer
 	}
 	area, ok := logArea[q.Category]
 	if !ok {
-		fail(w, http.StatusBadRequest, "invalid", "category is traffic, threat, alert, system or audit")
+		fail(w, http.StatusBadRequest, "invalid", "category is one of "+strings.Join(logstore.Categories, ", "))
 		return q, false
 	}
 	if !who(r).Can(area, "read") {
