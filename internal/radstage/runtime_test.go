@@ -3,6 +3,7 @@ package radstage
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,7 +43,7 @@ func TestCertificatesAreRuntime(t *testing.T) {
 	run := &fakeRunner{}
 	s := newStage(t, run)
 	server, crl := "SERVER-1", "CRL-1"
-	s.ServerCert = func(string) (string, string, error) {
+	s.ServerCert = func(*confstore.State, string) (string, string, error) {
 		return "-----BEGIN CERTIFICATE-----\n" + server + "\n-----END CERTIFICATE-----\n", "KEY", nil
 	}
 	s.Authority = func(*model.CertificateAuthority) (string, string, error) { return "CA-CHAIN", crl, nil }
@@ -82,5 +83,72 @@ func TestCertificatesAreRuntime(t *testing.T) {
 	s.Refresh(ctx, store.Current())
 	if len(run.modes) != n {
 		t.Error("a refresh without a change touched the daemon")
+	}
+}
+
+// TestEAPWaitsForItsCertificate: a server certificate ACME has not issued
+// yet does not stop the stage (the lab's first apply was refused and the
+// pair got no model at all): MAB is rendered, a finding says why, and
+// Refresh applies the generation with EAP once the certificate is there.
+func TestEAPWaitsForItsCertificate(t *testing.T) {
+	store := testStore(t)
+	ctx := context.Background()
+	add := []model.Entity{
+		&model.Certificate{Meta: meta(100, "radius", ""), Source: "acme", Domains: []string{"radius.test"}, Challenge: "http-01", Email: "lab@example.org"},
+		&model.CertificateAuthority{Meta: meta(101, "corp-ca", ""), Source: "external", ChainPEM: "x"},
+	}
+	var ops []confstore.Op
+	for _, e := range add {
+		raw, _ := json.Marshal(e)
+		ops = append(ops, confstore.Op{Type: confstore.OpCreate, Kind: e.Kind(), ID: e.GetMeta().ID, Object: raw})
+	}
+	if _, err := store.Commit(ctx, "test", "eap", ops); err != nil {
+		t.Fatal(err)
+	}
+	set, _ := store.Current().Get(model.KindNACSettings, id(50))
+	ns := set.(*model.NACSettings)
+	ns.EAPTLS, ns.Server, ns.TrustedCAs = true, model.Ref[model.Certificate]{ID: id(100)}, []model.Ref[model.CertificateAuthority]{{ID: id(101)}}
+	raw, _ := json.Marshal(ns)
+	if _, err := store.Commit(ctx, "test", "eap on", []confstore.Op{{Type: confstore.OpUpdate, Kind: ns.Kind(), ID: ns.ID, Object: raw, IfMatch: ns.Version}}); err != nil {
+		t.Fatal(err)
+	}
+	run := &fakeRunner{}
+	s := newStage(t, run)
+	// The material here is no real PEM: radiusd -XC would refuse it.
+	s.CheckConfig = func(context.Context, string) error { return nil }
+	issued := false
+	s.ServerCert = func(*confstore.State, string) (string, string, error) {
+		if !issued {
+			return "", "", errors.New("certificate radius has not been issued yet")
+		}
+		return "-----BEGIN CERTIFICATE-----\nSERVER\n-----END CERTIFICATE-----\n", "KEY", nil
+	}
+	s.Authority = func(*model.CertificateAuthority) (string, string, error) { return "CA-CHAIN", "", nil }
+	a1, err := s.Render(store.Current())
+	if err != nil {
+		t.Fatalf("a certificate not issued yet stops the stage: %v", err)
+	}
+	if !strings.Contains(string(a1), "EAP waits for its server certificate") || strings.Contains(string(a1), "mods-enabled/eap") {
+		t.Fatalf("without the certificate: a finding and no EAP, got %.400s", a1)
+	}
+	if err := s.Apply(ctx, a1); err != nil {
+		t.Fatal(err)
+	}
+	gen1 := s.applied.Generation
+	// ACME issued it: the next Refresh applies EAP, without a change.
+	issued = true
+	if err := s.Refresh(ctx, store.Current()); err != nil {
+		t.Fatal(err)
+	}
+	if s.applied.Generation == gen1 || run.last() != netops.DaemonRestart {
+		t.Fatalf("the certificate arrived, generation %s (was %s), last %s", s.applied.Generation, gen1, run.last())
+	}
+	if _, err := os.Stat(filepath.Join(s.dir(), "active", "mods-enabled", "eap")); err != nil {
+		t.Errorf("EAP is not in the active configuration: %v", err)
+	}
+	n := len(run.modes)
+	s.Refresh(ctx, store.Current())
+	if len(run.modes) != n {
+		t.Error("a second refresh touched the daemon")
 	}
 }

@@ -79,8 +79,10 @@ type Stage struct {
 	Listen func(*confstore.State) []string
 	// Deps reads secrets, certificates and authorities (nac.Deps without
 	// the paths).
-	Secret     func(credID string) (string, error)
-	ServerCert func(certID string) (chain, key string, err error)
+	Secret func(credID string) (string, error)
+	// ServerCert reads a certificate of the state being rendered (it may be
+	// created by the same change).
+	ServerCert func(st *confstore.State, certID string) (chain, key string, err error)
 	Authority  func(ca *model.CertificateAuthority) (chain, crl string, err error)
 	Switch     func(clientID string) (nac.SwitchData, bool)
 	// Verify checks the installed build; nil: radbuild.Verify(Prefix).
@@ -167,7 +169,10 @@ type artifact struct {
 
 func (s *Stage) deps(st *confstore.State, confDir string) nac.Deps {
 	d := nac.Deps{Prefix: s.prefix(), ConfDir: confDir, StateDir: filepath.Join(s.dir(), "state"), LogDir: s.logDir(),
-		Decision: s.DecisionSocket(), Secret: s.Secret, ServerCert: s.ServerCert, Authority: s.Authority, Switch: s.Switch}
+		Decision: s.DecisionSocket(), Secret: s.Secret, Authority: s.Authority, Switch: s.Switch}
+	if s.ServerCert != nil {
+		d.ServerCert = func(id string) (string, string, error) { return s.ServerCert(st, id) }
+	}
 	if s.Listen != nil {
 		d.Listen = s.Listen(st)
 	}
@@ -517,8 +522,24 @@ func (s *Stage) Refresh(ctx context.Context, st *confstore.State) error {
 	if applied == nil || !applied.Enabled || s.Runner == nil {
 		return nil
 	}
-	if _, err := s.Render(st); err != nil {
+	raw, err := s.Render(st)
+	if err != nil {
 		return err
+	}
+	// Material arrived that the running generation waited for (a server
+	// certificate ACME issued after the change, an authority's chain): the
+	// same decision logic in a new generation. It is checked and applied
+	// here; a change of the logic is a change of the model and goes
+	// through commit-confirm instead.
+	if a, err := decode(raw); err == nil && a.Enabled && a.Generation != applied.Generation && a.Digest == applied.Digest {
+		if err := s.Check(ctx, raw); err != nil {
+			return fmt.Errorf("network access: the new material does not check: %w", err)
+		}
+		if err := s.Apply(ctx, raw); err != nil {
+			return err
+		}
+		log.Printf("network access: generation %s applied (new certificates or keys)", a.Generation)
+		return nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

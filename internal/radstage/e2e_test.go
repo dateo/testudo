@@ -138,7 +138,7 @@ func TestEndToEnd(t *testing.T) {
 		Locate:      func(*confstore.State) (string, string) { return id(1), id(2) },
 		Listen:      func(*confstore.State) []string { return []string{"*"} },
 		Secret:      func(string) (string, error) { return "switch-secret", nil },
-		ServerCert:  func(string) (string, string, error) { return pki.server, pki.serverKey, nil },
+		ServerCert:  func(*confstore.State, string) (string, string, error) { return pki.server, pki.serverKey, nil },
 		Authority:   func(*model.CertificateAuthority) (string, string, error) { return pki.ca, pki.crl, nil },
 	}
 	for _, d := range []string{"log", "state/detail"} {

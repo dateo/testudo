@@ -65,14 +65,22 @@ func (p *Plan) Input(d Deps) (radrender.Input, error) {
 	in.Methods = radrender.Methods{EAPTLS: s.EAPTLS, PEAP: s.PEAP, TTLS: s.TTLS, MAB: s.MAB}
 	in.TLS.MinVersion = s.TLSMin
 	if in.Methods.EAP() {
-		if s.Server.ID == "" {
-			return in, fmt.Errorf("network access: EAP needs a server certificate (Settings › Certificates)")
+		// EAP waits for what it needs (a certificate ACME has not issued
+		// yet, one made by the same change): MAB and the rest go on, a
+		// finding says why, and the stage renders again when it arrives.
+		var chain, key string
+		err := fmt.Errorf("no server certificate is set (Settings › Certificates)")
+		if s.Server.ID != "" {
+			chain, key, err = d.ServerCert(s.Server.ID)
 		}
-		chain, key, err := d.ServerCert(s.Server.ID)
 		if err != nil {
-			return in, fmt.Errorf("network access: server certificate: %w", err)
+			p.waitEAP(s, "EAP waits for its server certificate: "+err.Error())
+			in.Methods.EAPTLS, in.Methods.PEAP, in.Methods.TTLS = false, false, false
+		} else {
+			in.TLS.ServerChainPEM, in.TLS.ServerKeyPEM = chain, key
 		}
-		in.TLS.ServerChainPEM, in.TLS.ServerKeyPEM = chain, key
+	}
+	if in.Methods.EAPTLS {
 		for _, ref := range s.TrustedCAs {
 			ca := p.CAs[ref.ID]
 			if ca == nil {
@@ -80,17 +88,33 @@ func (p *Plan) Input(d Deps) (radrender.Input, error) {
 			}
 			chain, crl, err := d.Authority(ca)
 			if err != nil {
-				return in, fmt.Errorf("network access: authority %s: %w", ca.Name, err)
+				p.waitEAP(s, "authority "+ca.Name+" is left out: "+err.Error())
+				continue
 			}
 			in.TLS.Authorities = append(in.TLS.Authorities, radrender.Authority{Name: ca.Name, ChainPEM: chain, CRLPEM: crl,
 				CRL: ca.Source == "testudo" || len(ca.CRLURLs) > 0 || HasCRLPoint(chain)})
 			in.TLS.OCSP = in.TLS.OCSP || ca.OCSP
+		}
+		if len(in.TLS.Authorities) == 0 {
+			p.waitEAP(s, "EAP-TLS waits for an authority to trust for client certificates")
+			in.Methods.EAPTLS = false
 		}
 	}
 	if in.FailMode == radrender.FailDefaults {
 		in.Fallback = p.fallback(d)
 	}
 	return in, nil
+}
+
+// waitEAP notes on the settings why EAP (or part of it) is not offered
+// yet; once per message.
+func (p *Plan) waitEAP(s *model.NACSettings, msg string) {
+	for _, f := range p.Findings {
+		if f.ID == s.ID && f.Message == msg {
+			return
+		}
+	}
+	p.Findings = append(p.Findings, Finding{Kind: model.KindNACSettings, ID: s.ID, Message: msg})
 }
 
 // builtin finds the built-in role (registration, quarantine).

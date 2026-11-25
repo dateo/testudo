@@ -13,6 +13,11 @@ After=network-online.target nftables.service
 Type=simple
 Environment=HOME=/var/lib/testudo TESTUDO_STORAGE=/var/lib/testudo
 EnvironmentFile=-/etc/default/testudo
+# Network access's directory exists before the sandbox is set up: a path
+# of ReadWritePaths that is missing when the service starts stays read
+# only for its whole life, and testudo-freeradius may come after Testudo.
+# The package sets its owner and mode.
+ExecStartPre=+/bin/mkdir -p /var/lib/testudo-radius
 ExecStart=/usr/bin/testudo web --storage /var/lib/testudo --db /var/lib/testudo/testudo.db --allow-netops-write $TESTUDO_ARGS
 Restart=on-failure
 RestartSec=2s

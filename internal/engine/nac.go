@@ -83,8 +83,7 @@ func (e *Engine) newNACStage() *radstage.Stage {
 	c := &e.conf
 	s := &radstage.Stage{Locate: e.locate, Listen: e.nacListen, Switch: e.nacSwitch,
 		Secret: e.credentialValue,
-		ServerCert: func(id string) (string, string, error) {
-			st := c.store.Current()
+		ServerCert: func(st *confstore.State, id string) (string, string, error) {
 			o, ok := st.Get(model.KindCertificate, id)
 			if !ok {
 				return "", "", fmt.Errorf("certificate %s does not exist", id)
@@ -187,11 +186,11 @@ func (e *Engine) startNAC(ctx context.Context) {
 			case <-tick.C:
 				e.expireNACSessions(time.Now())
 				e.reportNACHealth()
-				// CRLs that are due; a new one goes to FreeRADIUS without a commit.
-				if e.refreshCRLs(ctx) {
-					if err := e.nac.stage.Refresh(ctx, e.conf.store.Current()); err != nil {
-						log.Printf("network access: %v", err)
-					}
+				// CRLs that are due, a certificate ACME issued since the
+				// last apply: FreeRADIUS gets them without a commit.
+				e.refreshCRLs(ctx)
+				if err := e.nac.stage.Refresh(ctx, e.conf.store.Current()); err != nil {
+					log.Printf("network access: %v", err)
 				}
 			case <-e.nac.polled:
 				// A switch's ports or VLANs may have changed: zone scopes

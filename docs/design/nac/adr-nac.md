@@ -730,6 +730,19 @@ Branch `feat/nac`.
   `domain-admins` gives the AD's Domain Admins the LAN through the
   directory's groups, and `nactest.sh` checks Administrator by PEAP and a
   wrong password.
+* **Found in the lab (the pair got no model at all):** the stage refused
+  to render while the EAP server certificate was missing (ACME had not
+  issued it; or it was created by the same change, since the lookup read
+  the committed state). Now EAP waits: MAB and the rest render, a finding
+  on the settings says why, and Refresh (every 30 s) applies the
+  generation with EAP once the certificate is there (same decision
+  digest: no commit needed). The certificate is looked up in the state
+  being rendered. And `testudo.service` creates `/var/lib/testudo-radius`
+  before its sandbox: a ReadWritePaths entry missing at start stays read
+  only, so the decision socket could not be made when the FreeRADIUS
+  package came after Testudo. An ACME certificate is ordered only for a
+  load-balancer router that uses it; network access's own ordering is
+  open (the lab adds a router for it).
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in
