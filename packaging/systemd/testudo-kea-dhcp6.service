@@ -1,0 +1,31 @@
+# Kea's DHCPv6 server for Testudo, started and stopped by Testudo while
+# the model serves DHCPv6 on this node. Testudo writes its configuration
+# and command line under /run/testudo-svc and reloads it there. A unit of
+# its own and not a child of testudo.service: under that unit's
+# NoNewPrivileges AppArmor would not let kea-dhcp6 run its lease file
+# cleanup (kea-lfc) under kea-lfc's profile, so it gets no
+# NoNewPrivileges here.
+[Unit]
+Description=DHCPv6 server (Kea) for Testudo
+Documentation=file:///usr/share/doc/testudo/operations.md
+After=network-pre.target
+Wants=network-pre.target
+# The distribution's own server would hold the DHCP port.
+Conflicts=isc-kea-dhcp6-server.service kea-dhcp6-server.service
+
+[Service]
+Type=simple
+# KEA_DHCP6_ARGS (the configuration), KEA_PIDFILE_DIR, KEA_LOCKFILE_DIR.
+EnvironmentFile=/run/testudo-svc/kea-dhcp6.env
+ExecStart=/usr/sbin/kea-dhcp6 $KEA_DHCP6_ARGS
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_DAC_OVERRIDE CAP_CHOWN
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
+ProtectHome=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectControlGroups=yes
+ProtectKernelModules=yes

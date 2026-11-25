@@ -89,7 +89,8 @@ type daemonSpec struct {
 	unit string
 	// unitEnv, for a unit that takes the daemon's command line from a file
 	// (testudo-ips: the queues), is that file's name next to the
-	// configuration; it holds <NAME>_ARGS, the arguments args returns.
+	// configuration; it holds <NAME>_ARGS, the arguments args returns
+	// (NAME in capitals, "-" as "_"), and what env adds.
 	unitEnv string
 }
 
@@ -108,9 +109,15 @@ var daemonSpecs = map[string]daemonSpec{
 		}},
 	"conntrackd": {paths: []string{"/usr/sbin/conntrackd", "/sbin/conntrackd"}, conf: "conntrackd.conf",
 		args: func(r DaemonRequest) []string { return []string{"-C", r.ConfigFile} }},
+	// Kea runs as its own unit under systemd, not as a child of Testudo:
+	// testudo.service's NoNewPrivileges would keep AppArmor from letting
+	// kea-dhcp4 run kea-lfc under its own profile, and the lease file
+	// would never be cleaned up.
 	"kea-dhcp4": {paths: []string{"/usr/sbin/kea-dhcp4"}, conf: "kea-dhcp4.conf", hup: true, env: keaEnv,
+		unit: "testudo-kea-dhcp4", unitEnv: "kea-dhcp4.env",
 		args: func(r DaemonRequest) []string { return []string{"-c", r.ConfigFile} }},
 	"kea-dhcp6": {paths: []string{"/usr/sbin/kea-dhcp6"}, conf: "kea-dhcp6.conf", hup: true, env: keaEnv,
+		unit: "testudo-kea-dhcp6", unitEnv: "kea-dhcp6.env",
 		args: func(r DaemonRequest) []string { return []string{"-c", r.ConfigFile} }},
 	// Unbound drops to its own user; its configuration lives where that
 	// user can read it again on SIGHUP.
@@ -525,13 +532,23 @@ func writeUnitEnv(req DaemonRequest, spec daemonSpec) (bool, error) {
 	if err := checkRequest(req, spec); err != nil {
 		return false, err
 	}
+	plain := func(s string) bool { return s != "" && !strings.ContainsAny(s, " \t\n\r\"'\\$%;`") }
 	args := spec.args(req)
 	for _, a := range args {
-		if a == "" || strings.ContainsAny(a, " \t\n\r\"'\\$%;`") {
+		if !plain(a) {
 			return false, fmt.Errorf("%s: argument %q cannot go into a unit's environment", req.Name, a)
 		}
 	}
-	body := []byte(strings.ToUpper(req.Name) + "_ARGS=" + strings.Join(args, " ") + "\n")
+	name := strings.ToUpper(strings.ReplaceAll(req.Name, "-", "_"))
+	body := []byte(name + "_ARGS=" + strings.Join(args, " ") + "\n")
+	if spec.env != nil {
+		for _, kv := range spec.env(req) {
+			if k, v, ok := strings.Cut(kv, "="); !ok || !envNameRe.MatchString(k) || !plain(v) {
+				return false, fmt.Errorf("%s: %q cannot go into a unit's environment", req.Name, kv)
+			}
+			body = append(body, kv+"\n"...)
+		}
+	}
 	path := filepath.Join(filepath.Dir(req.ConfigFile), spec.unitEnv)
 	if old, err := os.ReadFile(path); err == nil && string(old) == string(body) {
 		return false, nil
@@ -541,6 +558,8 @@ func writeUnitEnv(req DaemonRequest, spec daemonSpec) (bool, error) {
 	}
 	return true, os.Rename(path+".tmp", path)
 }
+
+var envNameRe = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
 
 // suricataQueue accepts "queue:<n>", an NFQUEUE number.
 func suricataQueue(o string) bool {
