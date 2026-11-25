@@ -27,6 +27,18 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 const page = await browser.newPage({ ignoreHTTPSErrors: !!process.env.TESTUDO_INSECURE, viewport: { width: 1440, height: 1400 } });
 const errs = [];
 page.on('pageerror', e => errs.push(e.message));
+// The impact line's requests, for a line that does not answer: still open,
+// failed, or slow.
+const impacts = [];
+page.on('request', r => { if (r.url().endsWith('/api/v1/rule-impact')) impacts.push({ r, at: Date.now() }); });
+page.on('requestfinished', async r => {
+  const x = impacts.find(i => i.r === r);
+  if (x) { x.ms = Date.now() - x.at; x.status = (await r.response())?.status(); }
+});
+page.on('requestfailed', r => { const x = impacts.find(i => i.r === r); if (x) x.failed = r.failure()?.errorText || 'failed'; });
+const impactSays = () => impacts.length
+  ? impacts.map(x => x.failed ? `failed (${x.failed})` : x.ms !== undefined ? `${x.status} in ${x.ms} ms` : `open for ${Date.now() - x.at} ms`).join(', ')
+  : 'no request';
 await page.goto(base);
 await page.fill('input[name="username"]', process.env.TESTUDO_USER || 'testudo');
 await page.fill('input[type="password"]', process.env.TESTUDO_PASSWORD);
@@ -152,7 +164,8 @@ check((await words()).startsWith('Block traffic'), 'the sentence follows the act
 await page.locator('.rule-block').first().locator('.seg-sm button', { hasText: 'Not from' }).click();
 check((await words()).includes('does not come from Germany or Austria'), 'and the location');
 await page.waitForSelector('.rule-impact .row, .rule-impact .empty', { timeout: 10000 }).catch(() => {});
-check(await page.locator('.rule-impact').innerText() !== '', 'the impact line answers: ' + (await page.locator('.rule-impact').innerText()).split('\n')[0]);
+const impactText = await page.locator('.rule-impact').innerText();
+check(impactText !== '', 'the impact line answers: ' + (impactText ? impactText.split('\n')[0] : 'nothing; POST /rule-impact: ' + impactSays()));
 await shot('editor-light');
 await page.emulateMedia({ colorScheme: 'dark' });
 await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
