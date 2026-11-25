@@ -92,6 +92,7 @@ sed -e "s/@VERSION@/$pkgver/" -e "s/@ARCH@/$arch/" \
 	-e "s/@SIZE@/$(du -sk --exclude=DEBIAN "$root" | cut -f1)/" /pkg/control.in >"$root/DEBIAN/control"
 install -m 0755 /pkg/postinst "$root/DEBIAN/postinst"
 install -m 0755 /pkg/postrm "$root/DEBIAN/postrm"
+install -m 0644 /pkg/triggers "$root/DEBIAN/triggers"
 mkdir -p "$root/lib/systemd/system"
 install -m 0644 /pkg/testudo-radius.service "$root/lib/systemd/system/"
 find "$root" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +

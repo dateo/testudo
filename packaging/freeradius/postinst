@@ -19,4 +19,17 @@ if [ "$1" = configure ]; then
 		systemctl daemon-reload >/dev/null || true
 	fi
 fi
+# PEAP-MSCHAPv2 runs Samba's ntlm_auth, which needs winbind's privileged
+# pipe (/var/lib/samba/winbindd_privileged, group winbindd_priv). At
+# configure and again when winbind installs ntlm_auth later (the trigger),
+# the daemon joins that group; a running daemon is restarted to take it.
+if [ "$1" = configure ] || [ "$1" = triggered ]; then
+	if getent group winbindd_priv >/dev/null && getent passwd testudo-radius >/dev/null &&
+		! id -nG testudo-radius | tr ' ' '\n' | grep -qx winbindd_priv; then
+		adduser --quiet testudo-radius winbindd_priv
+		if [ -d /run/systemd/system ]; then
+			systemctl try-restart testudo-radius.service >/dev/null 2>&1 || true
+		fi
+	fi
+fi
 exit 0

@@ -1,0 +1,3 @@
+# winbind's ntlm_auth (PEAP-MSCHAPv2): postinst adds the daemon to
+# winbindd_priv when it arrives after this package.
+interest-noawait /usr/bin/ntlm_auth

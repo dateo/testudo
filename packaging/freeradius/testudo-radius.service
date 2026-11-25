@@ -25,7 +25,9 @@ RuntimeDirectoryMode=0750
 CapabilityBoundingSet=
 AmbientCapabilities=
 NoNewPrivileges=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# AF_NETLINK: Samba's ntlm_auth (PEAP) lists the interfaces with
+# getifaddrs() and fails without it.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 ProtectSystem=strict
 ReadWritePaths=/var/lib/testudo-radius/state /var/log/testudo-radius
 ProtectHome=yes
