@@ -40,6 +40,9 @@ profile testudo-radiusd /usr/lib/testudo/freeradius/sbin/radiusd {
   /run/testudo-radius/ rw,
   /run/testudo-radius/** rwk,
 
+  # libldap, linked through libcurl, reads its defaults.
+  /etc/ldap/ldap.conf r,
+
   @{PROC}/@{pid}/fd/ r,
   @{PROC}/sys/kernel/random/uuid r,
 

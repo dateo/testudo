@@ -40,6 +40,15 @@ jobs:
         if: matrix.target == 'ubuntu-24.04'
         run: apparmor_parser -Q -K -T packaging/freeradius/apparmor
 
+      # The packages as an appliance installs them: systemd, the unit's
+      # sandbox, radiusd as its own user (the other tests run it as root).
+      - name: FreeRADIUS under its unit (systemd container)
+        if: matrix.target == 'ubuntu-24.04'
+        run: |
+          docker pull -q golang:1.25-bookworm
+          sh scripts/build-deb.sh
+          sh scripts/freeradius/unit-test.sh
+
       - uses: actions/upload-artifact@v4
         with:
           name: freeradius-${{ matrix.target }}

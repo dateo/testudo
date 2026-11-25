@@ -270,7 +270,7 @@
  },
  "name": "testudo-freeradius",
  "prefix": "/usr/lib/testudo/freeradius",
- "revision": 2,
+ "revision": 3,
  "target": "ubuntu-24.04",
  "version": "3.2.10"
 }

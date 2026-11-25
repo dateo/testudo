@@ -743,6 +743,19 @@ Branch `feat/nac`.
   package came after Testudo. An ACME certificate is ordered only for a
   load-balancer router that uses it; network access's own ordering is
   open (the lab adds a router for it).
+* **Found in the lab: FreeRADIUS never ran under its unit.** Every test
+  ran radiusd as root. As `testudo-radius` it could not read its
+  configuration (Testudo writes it as root without capabilities and with
+  umask 0077; its chmod of a new directory drops the setgid bit, so the
+  files were root's alone): the package now sets a default ACL for the
+  group. And the unit's syscall filter killed it: FreeRADIUS probes for a
+  debugger with ptrace at its start (the child was killed, the parent
+  waited forever) and asks for executable memory for regular
+  expressions; with `SystemCallErrorNumber=EPERM` those calls fail and it
+  goes on. `scripts/freeradius/unit-test.sh` (CI) installs both packages
+  in an Ubuntu 24.04 container with systemd and checks radiusd as its own
+  user under the unit: MAB, a quarantine through a HUP, the fallback
+  with Testudo stopped; it failed on revision 2 and passes on 3.
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in

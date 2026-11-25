@@ -45,6 +45,11 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
+# A call the filter refuses fails with EPERM instead of killing radiusd:
+# FreeRADIUS probes for a debugger with ptrace at its start (a child of
+# its own; killed, the parent waited forever), and asks for executable
+# memory for regular expressions (JIT; refused, it interprets them).
+SystemCallErrorNumber=EPERM
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
 

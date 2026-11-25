@@ -5,7 +5,7 @@ Maintainer: Testudo <testudo@users.noreply.github.com>
 Section: net
 Priority: optional
 Installed-Size: @SIZE@
-Depends: adduser, @DEPENDS@
+Depends: adduser, acl, @DEPENDS@
 Suggests: winbind
 Homepage: https://github.com/noahzmr/testudo
 Description: FreeRADIUS built for Testudo's network access control

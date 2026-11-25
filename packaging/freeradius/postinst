@@ -12,6 +12,15 @@ if [ "$1" = configure ]; then
 			--shell /usr/sbin/nologin testudo-radius >/dev/null
 	fi
 	install -d -m 2750 -o root -g testudo-radius /var/lib/testudo-radius
+	# Testudo writes here as root without capabilities and with umask
+	# 0077: its chmod of a new directory drops the setgid bit (the kernel
+	# does so for a caller outside the group), and what it writes then
+	# would be root's alone. A default ACL gives the daemon's group read
+	# access to everything below, whatever the umask; existing
+	# configurations get it too.
+	setfacl -m g:testudo-radius:rX -d -m g:testudo-radius:rX /var/lib/testudo-radius
+	find /var/lib/testudo-radius -mindepth 1 -maxdepth 1 -name 'conf-*' -exec setfacl -R -m g:testudo-radius:rX {} + 2>/dev/null || true
+	find /var/lib/testudo-radius -mindepth 1 -type d -name 'conf-*' -exec setfacl -R -d -m g:testudo-radius:rX {} + 2>/dev/null || true
 	install -d -m 0750 -o testudo-radius -g testudo-radius /var/lib/testudo-radius/state \
 		/var/lib/testudo-radius/state/detail
 	install -d -m 2750 -o testudo-radius -g root /var/log/testudo-radius
