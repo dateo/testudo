@@ -740,9 +740,12 @@ Branch `feat/nac`.
   being rendered. And `testudo.service` creates `/var/lib/testudo-radius`
   before its sandbox: a ReadWritePaths entry missing at start stays read
   only, so the decision socket could not be made when the FreeRADIUS
-  package came after Testudo. An ACME certificate is ordered only for a
-  load-balancer router that uses it; network access's own ordering is
-  open (the lab adds a router for it).
+  package came after Testudo. An ACME certificate was ordered only for a
+  load-balancer router that uses it: now the proxy (`lbrender`) gives the
+  EAP server certificate a router of its own on the first HTTPS service,
+  answering nothing (`noop@internal`), so it is ordered, copied to the
+  partner and renewed like the others; without an HTTPS service the
+  finding says what it needs.
 * **Found in the lab: FreeRADIUS never ran under its unit.** Every test
   ran radiusd as root. As `testudo-radius` it could not read its
   configuration (Testudo writes it as root without capabilities and with
