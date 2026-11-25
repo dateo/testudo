@@ -10,7 +10,11 @@ abi <abi/3.0>,
 
 include <tunables/global>
 
-profile testudo-radiusd /usr/lib/testudo/freeradius/sbin/radiusd {
+# attach_disconnected: Testudo makes the decision socket inside its own
+# service's mount namespace (its sandbox), where radiusd sees it as a
+# disconnected path; without the flag every connect was refused and each
+# answer came from the fallback table.
+profile testudo-radiusd /usr/lib/testudo/freeradius/sbin/radiusd flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/nameservice>
   include <abstractions/openssl>
