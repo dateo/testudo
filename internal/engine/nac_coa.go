@@ -22,7 +22,7 @@ var ErrNACStandby = errors.New("this node is the standby of its pair: the active
 
 // nacSource is the address changes leave from: the pair's shared address
 // (IPv4 first) on the active node, the system's choice outside a pair.
-func (e *Engine) nacSource(st *confstore.State) (netip.Addr, error) {
+func (e *Engine) nacSource(st *confstore.State, to netip.Addr) (netip.Addr, error) {
 	site, node := e.locate(st)
 	res, err := harender.Render(st, harender.Options{SiteID: site, NodeID: node})
 	if err != nil || !res.Enabled || len(res.VirtualIPs) == 0 {
@@ -31,13 +31,26 @@ func (e *Engine) nacSource(st *confstore.State) (netip.Addr, error) {
 	if active, _ := hastage.Active(res.VirtualIPs); !active {
 		return netip.Addr{}, ErrNACStandby
 	}
-	for _, v := range res.VirtualIPs {
-		if p, err := netip.ParsePrefix(v); err == nil && p.Addr().Is4() {
-			return p.Addr(), nil
+	return coaSource(res.VirtualIPs, to), nil
+}
+
+// coaSource is the shared address a change of authorization leaves from:
+// the one of the switch's own network, which it sends its requests to and
+// takes changes from (hostapd's DAS client, a switch's CoA server list);
+// else the first IPv4 one.
+func coaSource(vips []string, to netip.Addr) netip.Addr {
+	for _, v := range vips {
+		if p, err := netip.ParsePrefix(v); err == nil && to.IsValid() && p.Masked().Contains(to) {
+			return p.Addr()
 		}
 	}
-	p, _ := netip.ParsePrefix(res.VirtualIPs[0])
-	return p.Addr(), nil
+	for _, v := range vips {
+		if p, err := netip.ParsePrefix(v); err == nil && p.Addr().Is4() {
+			return p.Addr()
+		}
+	}
+	p, _ := netip.ParsePrefix(vips[0])
+	return p.Addr()
 }
 
 // NACChange re-authenticates or disconnects the session of an endpoint,
@@ -60,10 +73,6 @@ func (e *Engine) NACChange(ctx context.Context, mac string, action nac.CoAAction
 		return nac.CoAResult{}, fmt.Errorf("%s does not take changes of authorization (RADIUS client setting)", c.Name)
 	}
 	st := e.conf.store.Current()
-	from, err := e.nacSource(st)
-	if err != nil {
-		return nac.CoAResult{}, err
-	}
 	to := s.Request.NASAddr
 	if !to.IsValid() {
 		for _, pf := range c.Prefixes() {
@@ -74,6 +83,10 @@ func (e *Engine) NACChange(ctx context.Context, mac string, action nac.CoAAction
 	}
 	if !to.IsValid() {
 		return nac.CoAResult{}, fmt.Errorf("the address of %s is not known (no NAS-IP-Address, no single address)", c.Name)
+	}
+	from, err := e.nacSource(st, to)
+	if err != nil {
+		return nac.CoAResult{}, err
 	}
 	secret, err := e.credentialValue(c.Secret.ID)
 	if err != nil {

@@ -759,6 +759,20 @@ Branch `feat/nac`.
   in an Ubuntu 24.04 container with systemd and checks radiusd as its own
   user under the unit: MAB, a quarantine through a HUP, the fallback
   with Testudo stopped; it failed on revision 2 and passes on 3.
+* **The lab's results (testudo-vm 758, package revision 5):** the
+  engines Active and Standby, MAB, EAP-TLS through hostapd with a
+  certificate enrolled over EST (Corporate, VLAN 80; the server
+  certificate ACME's), quarantine and its lifting on the next
+  authentication, and the failover: the partner takes the address, has
+  the session already, decides the next authentication itself, MAB goes
+  through it, the stopped node comes back as standby. No AppArmor denial
+  for radiusd on either node. Found on the way: AppArmor refused the
+  connect to the decision socket (a disconnected path; the profile is
+  `attach_disconnected`), and a change of authorization left from the
+  pair's first address (the transit's) instead of the one in the
+  switch's network, so hostapd ignored the Disconnect; it leaves from
+  the shared address that contains the switch's address now. PEAP waits
+  for the lab's dc1 (the domain join fails on its side).
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in
@@ -776,6 +790,6 @@ Branch `feat/nac`.
   Corporate role, the package trigger. Directory groups against an LDAPS
   server (gldap) in `TestNACDirectoryGroups`. Walk: 27 checks.
 
-**Not built yet:** the lab run of MR !177 (after its merge: nactest.sh with
-and without the failover, PEAP against dc1, the AppArmor profile under
-enforcement on the Ubuntu VMs).
+**Not built yet:** PEAP against the lab's dc1 (its domain join fails on
+dc1's side), the Disconnect into hostapd with the CoA source fix in the
+lab (next image).

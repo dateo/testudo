@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"net/netip"
 	"testing"
 	"time"
 
@@ -69,5 +70,17 @@ func TestNACSessionHandOver(t *testing.T) {
 	e.expireNACSessions(time.Now().Add(nacSessionTTL + time.Minute))
 	if n := len(e.NACSessions()); n != 0 {
 		t.Errorf("%d sessions after a day without a report", n)
+	}
+}
+
+// TestCoASource: a change of authorization leaves from the pair's shared
+// address in the switch's network (the lab's hostapd took changes only
+// from 10.66.80.1 and ignored them from the transit's 10.66.1.18).
+func TestCoASource(t *testing.T) {
+	vips := []string{"10.66.1.18/29", "10.66.80.1/24", "fd00:66:80::1/64"}
+	for to, want := range map[string]string{"10.66.80.5": "10.66.80.1", "10.66.1.21": "10.66.1.18", "192.0.2.9": "10.66.1.18", "fd00:66:80::5": "fd00:66:80::1"} {
+		if got := coaSource(vips, netip.MustParseAddr(to)); got.String() != want {
+			t.Errorf("to %s: from %s, want %s", to, got, want)
+		}
 	}
 }
