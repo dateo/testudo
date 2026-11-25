@@ -321,3 +321,43 @@ func TestACMEOnAPair(t *testing.T) {
 		t.Errorf("the static configuration differs between the roles")
 	}
 }
+
+// TestACMEForNetworkAccess: network access's EAP server certificate is
+// ordered although no router of the model uses it: a router of its own on
+// the HTTPS service that answers nothing; on the passive node of a pair it
+// is served from the copy; without an HTTPS service it is not ordered and
+// nothing fails.
+func TestACMEForNetworkAccess(t *testing.T) {
+	cert := &model.Certificate{Meta: meta(51, "radius"), Source: "acme", Domains: []string{"radius.example.com"}, Challenge: "http-01", Email: "o@example.com"}
+	nac := &model.NACSettings{Meta: meta(60, "site"), Enabled: true, MAB: true, Server: model.Ref[model.Certificate]{ID: id(51)}}
+	st := build(t, service(31, "https", "https", 443), service(30, "http", "http", 80), cert, nac)
+	res, err := Render(st, opts())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Host(`radius.example.com`)", "noop@internal", "certResolver: acme-http-01"} {
+		if !strings.Contains(res.Files[DynamicFile], want) {
+			t.Errorf("dynamic configuration lacks %q:\n%s", want, res.Files[DynamicFile])
+		}
+	}
+	if len(res.ACME) != 1 || res.ACME[0].ID != id(51) {
+		t.Errorf("the certificate is not among those copied for the pair: %+v", res.ACME)
+	}
+	passive := opts()
+	passive.ACMEPassive = true
+	res, err = Render(st, passive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(res.Files[DynamicFile], "certResolver") || len(res.ACME) != 1 {
+		t.Errorf("the passive node orders it, or does not serve its copy: %+v\n%s", res.ACME, res.Files[DynamicFile])
+	}
+	st = build(t, service(30, "http", "http", 80), cert, nac)
+	res, err = Render(st, opts())
+	if err != nil {
+		t.Fatalf("without an HTTPS service: %v", err)
+	}
+	if strings.Contains(res.Files[DynamicFile], "noop@internal") {
+		t.Errorf("ordered without an HTTPS service:\n%s", res.Files[DynamicFile])
+	}
+}

@@ -91,7 +91,7 @@ func (e *Engine) newNACStage() *radstage.Stage {
 				chain, err1 := c.secrets.Get(lbrender.ACMECertRef(id))
 				key, err2 := c.secrets.Get(lbrender.ACMEKeyRef(id))
 				if err1 != nil || err2 != nil {
-					return "", "", fmt.Errorf("certificate %s has not been issued yet", cert.Name)
+					return "", "", fmt.Errorf("certificate %s has not been issued yet (the load balancer's proxy orders it: it needs an HTTPS service, and HTTP on port 80 for the HTTP-01 challenge)", cert.Name)
 				}
 				return string(chain), string(key), nil
 			}

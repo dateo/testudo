@@ -585,6 +585,33 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		}
 	}
 
+	// Certificates the node uses elsewhere: network access's EAP server
+	// certificate. The proxy orders an ACME certificate only for a router
+	// that uses it, so each gets one of its own on the first HTTPS service,
+	// answering nothing (noop@internal). Without an HTTPS service it is not
+	// ordered, and network access says it waits for it.
+	tlsEP := ""
+	for _, id := range sortedIDs(services) {
+		if services[id].Protocol == "https" && epName[id] != "" {
+			tlsEP = epName[id]
+			break
+		}
+	}
+	nacs := effective[*model.NACSettings](r, model.KindNACSettings)
+	for _, id := range sortedIDs(nacs) {
+		ns := nacs[id]
+		c := certs[ns.Server.ID]
+		if !ns.Enabled || c == nil || c.Source != "acme" || acmeUsed[c.ID] || tlsEP == "" {
+			continue
+		}
+		tls := tlsFor(&model.LBRouter{Meta: c.Meta, TLS: "terminate", Certificate: model.Ref[model.Certificate]{ID: c.ID}}, "http")
+		if tls == nil {
+			continue
+		}
+		httpRouters[ident("acme", &c.Meta)] = map[string]any{"entryPoints": []string{tlsEP}, "rule": hostRule("Host", c.Domains),
+			"service": "noop@internal", "tls": tls}
+	}
+
 	dynamic := map[string]any{}
 	section := func(key string, parts map[string]map[string]any) {
 		out := map[string]any{}
