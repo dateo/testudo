@@ -803,6 +803,12 @@ Branch `feat/nac`.
   the first authority's CRL, and FreeRADIUS refused every client
   certificate ("unable to get certificate CRL"). The cache follows the
   authority's certificate now (`TestNACOwnCRLFollowsTheAuthority`).
+  Then, with the Disconnect working: a Stop ended the MAC's session
+  whatever session it was for, and hostapd's Stop of the session the
+  Disconnect ended came after the device's new decision, so the
+  Quarantine session was gone. A Stop now ends only the session of its
+  Acct-Session-Id; before the new session's Start, one within 5 s of the
+  decision is taken for the session before (`TestNACStopOfAnEarlierSession`).
 
 **Not built yet:** the authority itself is still made by whichever node
 asks first; before a node joins, it can make its own, which the cluster's

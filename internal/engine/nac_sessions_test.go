@@ -49,12 +49,12 @@ func TestNACSessionHandOver(t *testing.T) {
 	}
 
 	// An interim update keeps a session without changing what is sent.
-	e.nacSeen("Interim-Update", "aa:00:00:00:00:01", "sw1")
+	e.nacSeen("Interim-Update", "aa:00:00:00:00:01", "", "sw1")
 	if nacSessionsKey(e.NACSessions()) != keyBefore {
 		t.Error("an interim update would send every session again")
 	}
 	// Stop, the switch's restart, a day without a report.
-	e.nacSeen("Stop", "aa:00:00:00:00:01", "sw1")
+	e.nacSeen("Stop", "aa:00:00:00:00:01", "", "sw1")
 	if _, ok := e.nacSessionOf("aa:00:00:00:00:01"); ok {
 		t.Error("a stopped session is still here")
 	}
@@ -62,7 +62,7 @@ func TestNACSessionHandOver(t *testing.T) {
 		t.Error("a stopped session does not change what is sent")
 	}
 	e.nacRecord(dec("aa:00:00:00:00:03", "sw2", "Corporate"))
-	e.nacSeen("Accounting-On", "", "sw2")
+	e.nacSeen("Accounting-On", "", "", "sw2")
 	if n := len(e.NACSessions()); n != 0 {
 		t.Errorf("%d sessions after sw2 restarted, want 0", n)
 	}
@@ -70,6 +70,48 @@ func TestNACSessionHandOver(t *testing.T) {
 	e.expireNACSessions(time.Now().Add(nacSessionTTL + time.Minute))
 	if n := len(e.NACSessions()); n != 0 {
 		t.Errorf("%d sessions after a day without a report", n)
+	}
+}
+
+// TestNACStopOfAnEarlierSession: a change of authorization ends a session
+// and the device authenticates again at once; the switch's Stop of the old
+// session can come after the new decision (the lab's hostapd sent it after
+// the quarantine's Accept, and the Quarantine session was gone). The Stop
+// ends only the session it belongs to.
+func TestNACStopOfAnEarlierSession(t *testing.T) {
+	e := &Engine{}
+	e.nac.sessions = map[string]nacSession{}
+	mac := "aa:00:00:00:00:01"
+	decide := func(role string) {
+		e.nacRecord(nac.Request{MAC: mac}, nac.Decision{Accept: true, Result: "role", Role: role, Client: "sw1", MAC: mac})
+	}
+	role := func() string { s, _ := e.nacSessionOf(mac); return s.Decision.Role }
+
+	decide("Corporate")
+	e.nacSeen("Start", mac, "old-1", "sw1")
+	decide("Quarantine") // after the Disconnect, before the old Stop
+	e.nacSeen("Stop", mac, "old-1", "sw1")
+	if role() != "Quarantine" {
+		t.Fatal("the old session's Stop, before the new Start, ended the new session")
+	}
+	e.nacSeen("Start", mac, "new-2", "sw1")
+	e.nacSeen("Stop", mac, "old-1", "sw1")
+	if role() != "Quarantine" {
+		t.Fatal("the old session's Stop, after the new Start, ended the new session")
+	}
+	e.nacSeen("Stop", mac, "new-2", "sw1")
+	if _, ok := e.nacSessionOf(mac); ok {
+		t.Fatal("the session's own Stop did not end it")
+	}
+
+	// Without a Start: a Stop well after the decision is the session's own.
+	decide("Corporate")
+	s := e.nac.sessions[mac]
+	s.At = time.Now().Add(-time.Minute)
+	e.nac.sessions[mac] = s
+	e.nacSeen("Stop", mac, "lost-start", "sw1")
+	if _, ok := e.nacSessionOf(mac); ok {
+		t.Fatal("a Stop a minute after the decision did not end a session whose Start was lost")
 	}
 }
 

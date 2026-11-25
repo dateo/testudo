@@ -73,6 +73,10 @@ type nacSession struct {
 	// partner that decided it (empty: this node).
 	Seen time.Time `json:"seen"`
 	From string    `json:"from,omitempty"`
+	// AcctID is the switch's Acct-Session-Id from the session's Start or
+	// interim reports: a Stop with another one ends an earlier session of
+	// the same MAC, not this one.
+	AcctID string `json:"acct_session_id,omitempty"`
 }
 
 // newNACStage builds the stage with this node's secrets, certificates and
@@ -469,7 +473,7 @@ func (e *Engine) nacAccount(a nac.Accounting) error {
 	}
 	c := p.ClientFor(a.NASAddr, a.Client)
 	if c != nil {
-		e.nacSeen(a.Status, a.MAC, c.Name) // a session lives while it is reported
+		e.nacSeen(a.Status, a.MAC, a.SessionID, c.Name) // a session lives while it is reported
 	}
 	source := lanid.SourceRADIUS
 	var ttl time.Duration

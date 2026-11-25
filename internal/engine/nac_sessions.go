@@ -64,16 +64,23 @@ func (e *Engine) nacAllSessions() []nacSession {
 // nacSeen notes an accounting report for a MAC: Start and Interim-Update
 // keep its session, Stop ends it, Accounting-On and -Off (the switch
 // restarted) end every session of that client.
-func (e *Engine) nacSeen(status, mac, client string) {
+func (e *Engine) nacSeen(status, mac, acctID, client string) {
 	e.nac.mu.Lock()
 	defer e.nac.mu.Unlock()
 	switch status {
 	case "Start", "Interim-Update", "Alive":
 		if s, ok := e.nac.sessions[mac]; ok {
 			s.Seen = time.Now()
+			if acctID != "" {
+				s.AcctID = acctID
+			}
 			e.nac.sessions[mac] = s
 		}
 	case "Stop":
+		s, ok := e.nac.sessions[mac]
+		if !ok || stopsEarlier(s, acctID, time.Now()) {
+			return
+		}
 		delete(e.nac.sessions, mac)
 	case "Accounting-On", "Accounting-Off":
 		for m, s := range e.nac.sessions {
@@ -82,6 +89,24 @@ func (e *Engine) nacSeen(status, mac, client string) {
 			}
 		}
 	}
+}
+
+// nacStopGrace is how long after a decision a Stop without the session's
+// own accounting id is taken for the session before it: a change of
+// authorization ends a session, the device authenticates again at once,
+// and the switch's Stop of the old one can come after the new decision
+// and before the new Start.
+const nacStopGrace = 5 * time.Second
+
+// stopsEarlier: the Stop belongs to an earlier session of the MAC than s.
+func stopsEarlier(s nacSession, acctID string, now time.Time) bool {
+	if acctID == "" {
+		return false
+	}
+	if s.AcctID != "" {
+		return s.AcctID != acctID
+	}
+	return now.Sub(s.At) < nacStopGrace
 }
 
 // expireNACSessions ends the sessions nobody confirmed for a day.
