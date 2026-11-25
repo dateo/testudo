@@ -1,0 +1,20 @@
+name: freeradius-watch
+
+# A newer FreeRADIUS 3.2 release (upstream ships security fixes as
+# releases) or a 4.0 release: scripts/freeradius/advisories.sh says which,
+# and a run turns red while Testudo builds an older 3.2 (ADR R1, R2).
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upstream releases against the pinned one
+        run: sh scripts/freeradius/advisories.sh

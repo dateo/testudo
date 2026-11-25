@@ -699,6 +699,21 @@ Branch `feat/nac`.
   a decision or report (they used to stay until the MAC was decided
   again). The failover itself (shared address, FreeRADIUS on both nodes)
   is tested in the lab stage on the tdo1/tdo2 pair.
+* AppArmor (R10): the package installs and loads
+  `/etc/apparmor.d/usr.lib.testudo.freeradius.sbin.radiusd` (profile
+  `testudo-radiusd`, enforce): the build read only, the configuration
+  read only, writes to its state, logs and run directory, the decision
+  socket, network; `ntlm_auth` in a child profile that reaches winbind's
+  pipes. It compiles with the parsers of both targets; whether it denies
+  nothing FreeRADIUS needs is checked on the lab's Ubuntu VMs.
+* CI (`.github/workflows/ci.yml`): both packages built from the signed
+  release, checked against the signed tag, and compared with the
+  committed manifests; the FreeRADIUS tests and the profile's compile on
+  the Ubuntu leg; the real-kernel tests now run in the netns image with
+  the Debian package, as on a developer's machine (on the runner the
+  package's unit would start FreeRADIUS outside the tests' namespaces).
+  `freeradius-watch.yml` runs `scripts/freeradius/advisories.sh` weekly:
+  red while a newer 3.2 release exists, a note for 4.x (R2).
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in
@@ -716,6 +731,6 @@ Branch `feat/nac`.
   Corporate role, the package trigger. Directory groups against an LDAPS
   server (gldap) in `TestNACDirectoryGroups`. Walk: 27 checks.
 
-**Not built yet:** CI job and advisory watch; AppArmor profile; PEAP against a real Active Directory (the
+**Not built yet:** the AppArmor profile checked under enforcement (lab VMs); PEAP against a real Active Directory (the
 lab's dc1; tested against a standalone Samba); the lab stage
 (with the NAC failover on the tdo1/tdo2 pair).

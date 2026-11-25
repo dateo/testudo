@@ -93,6 +93,9 @@ sed -e "s/@VERSION@/$pkgver/" -e "s/@ARCH@/$arch/" \
 install -m 0755 /pkg/postinst "$root/DEBIAN/postinst"
 install -m 0755 /pkg/postrm "$root/DEBIAN/postrm"
 install -m 0644 /pkg/triggers "$root/DEBIAN/triggers"
+mkdir -p "$root/etc/apparmor.d"
+install -m 0644 /pkg/apparmor "$root/etc/apparmor.d/usr.lib.testudo.freeradius.sbin.radiusd"
+echo /etc/apparmor.d/usr.lib.testudo.freeradius.sbin.radiusd >"$root/DEBIAN/conffiles"
 mkdir -p "$root/lib/systemd/system"
 install -m 0644 /pkg/testudo-radius.service "$root/lib/systemd/system/"
 find "$root" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +

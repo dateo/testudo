@@ -9,7 +9,45 @@ permissions:
   contents: read
 
 jobs:
+  # Testudo's FreeRADIUS (docs/design/nac/adr-nac.md R1): built from the
+  # signed release and checked against the signed tag; a build that does
+  # not reproduce the manifest Testudo embeds fails. The Ubuntu package
+  # runs the FreeRADIUS tests; the Debian package goes into the netns test
+  # image of the test job.
+  freeradius:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        target: [ubuntu-24.04, debian-12]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build (signature, tag, pinned images)
+        run: sh scripts/freeradius/build.sh --check-tag --target ${{ matrix.target }}
+
+      - name: The build reproduces the committed manifest
+        run: git diff --exit-code internal/radbuild/manifest-${{ matrix.target }}.json
+
+      - name: FreeRADIUS tests (radiusd -XC, MAB, EAP-TLS, fail modes, CoA, HUP)
+        if: matrix.target == 'ubuntu-24.04'
+        run: sh scripts/freeradius/tests.sh
+
+      - name: The AppArmor profile compiles
+        if: matrix.target == 'ubuntu-24.04'
+        run: apparmor_parser -Q -K -T packaging/freeradius/apparmor
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freeradius-${{ matrix.target }}
+          path: dist/freeradius/${{ matrix.target }}/*.deb
+          if-no-files-found: error
+
   test:
+    needs: freeradius
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -36,9 +74,17 @@ jobs:
       - name: Unit tests
         run: go test -count=1 ./...
 
-      # Hosted runners restrict unprivileged user namespaces, so the namespace
-      # tests run as root. TESTUDO_REQUIRE_NETNS turns a skip into a failure.
-      - name: Real-kernel tests (network namespaces, nftables)
+      - uses: actions/download-artifact@v4
+        with:
+          name: freeradius-debian-12
+          path: dist/freeradius/debian-12
+
+      # The real-kernel tests run in the netns image (scripts/netns-image), as
+      # they do on a developer's machine: privileged, with the stages' tools
+      # and Testudo's FreeRADIUS, which the host's systemd would otherwise
+      # start outside the tests' namespaces. TESTUDO_REQUIRE_NETNS turns a
+      # skip into a failure.
+      - name: Real-kernel tests (network namespaces, nftables, FreeRADIUS)
         run: |
-          sudo env "PATH=$PATH" "GOCACHE=$(go env GOCACHE)" "GOMODCACHE=$(go env GOMODCACHE)" \
-            sh scripts/netns-tests.sh
+          sh scripts/netns-image/build.sh
+          sh scripts/netns-tests.sh

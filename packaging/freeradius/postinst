@@ -19,6 +19,15 @@ if [ "$1" = configure ]; then
 		systemctl daemon-reload >/dev/null || true
 	fi
 fi
+# The AppArmor profile (R10), where AppArmor is on; a profile that does not
+# load leaves FreeRADIUS unconfined and says so, it does not stop the
+# installation.
+profile=/etc/apparmor.d/usr.lib.testudo.freeradius.sbin.radiusd
+if [ "$1" = configure ] && [ -f "$profile" ] && command -v apparmor_parser >/dev/null &&
+	[ -d /sys/kernel/security/apparmor ]; then
+	apparmor_parser -r -T -W "$profile" >/dev/null 2>&1 ||
+		echo "testudo-freeradius: the AppArmor profile did not load; FreeRADIUS runs unconfined" >&2
+fi
 # PEAP-MSCHAPv2 runs Samba's ntlm_auth, which needs winbind's privileged
 # pipe (/var/lib/samba/winbindd_privileged, group winbindd_priv). At
 # configure and again when winbind installs ntlm_auth later (the trigger),

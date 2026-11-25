@@ -1,5 +1,9 @@
 #!/bin/sh
 set -e
+# The AppArmor profile goes with the package (its file is gone by now).
+if { [ "$1" = remove ] || [ "$1" = purge ]; } && [ -w /sys/kernel/security/apparmor/.remove ]; then
+	printf '%s' testudo-radiusd > /sys/kernel/security/apparmor/.remove 2>/dev/null || true
+fi
 if [ -d /run/systemd/system ]; then
 	systemctl daemon-reload >/dev/null || true
 fi
