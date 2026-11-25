@@ -61,7 +61,7 @@ func (e *Engine) acmeShareLoop(ctx context.Context) {
 		}
 		// A certificate the proxy could not obtain when it started is
 		// ordered again only at its daily renewal check: start it again.
-		if missing := c.proxy.MissingACME(); retry.due(len(missing) > 0, time.Now()) {
+		if missing := c.proxy.MissingACME(); retry.due(missing, time.Now()) {
 			log.Printf("config: no certificate for %v yet; the proxy is started again to order it", missing)
 			if err := c.proxy.Restart(); err != nil {
 				log.Printf("config: proxy restart: %v", err)
