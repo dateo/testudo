@@ -872,3 +872,22 @@ func (e *Engine) migrateModel(ctx context.Context) {
 		}
 	}
 }
+
+// ca is one of network access's authorities in the secret store. Every
+// member asks for it when it renders, so outside a cluster this node makes
+// it on first use and in a cluster only the leader does; the others wait
+// for its replicated entries (pki.ErrNotYet). The authority for published
+// services is made on request (IssueCertificate), by one caller.
+func (e *Engine) ca(name string) pki.CA {
+	return pki.CA{Secrets: e.conf.secrets, Name: name, MayCreate: e.mayMakeSecrets}
+}
+
+// mayMakeSecrets: this node may create a secret that has to be the same on
+// every member.
+func (e *Engine) mayMakeSecrets() bool {
+	mgr := e.cluster.mgr
+	if mgr == nil || mgr.Node() == nil {
+		return true
+	}
+	return mgr.Node().IsLeader()
+}

@@ -25,7 +25,7 @@ const NACSCEPCaps = "Renewal\nSHA-256\nSHA-1\nAES\nDES3\nPOSTPKIOperation\nSCEPS
 // NACSCEPCACert answers GetCACert: the registration authority and the
 // authority, PKCS#7 certs-only (DER).
 func (e *Engine) NACSCEPCACert() ([]byte, error) {
-	ca := pki.CA{Secrets: e.conf.secrets, Name: e.nacAuthorityName()}
+	ca := e.ca(e.nacAuthorityName())
 	ra, _, err := ca.RA()
 	if err != nil {
 		return nil, err
@@ -41,7 +41,7 @@ func (e *Engine) NACSCEPCACert() ([]byte, error) {
 // challenge password; the answer is a CertRep, success with the signed
 // certificate or a failure with its reason (DER).
 func (e *Engine) NACSCEP(ctx context.Context, body []byte) ([]byte, error) {
-	ca := pki.CA{Secrets: e.conf.secrets, Name: e.nacAuthorityName()}
+	ca := e.ca(e.nacAuthorityName())
 	ra, raKey, err := ca.RA()
 	if err != nil {
 		return nil, err

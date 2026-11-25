@@ -39,7 +39,16 @@ type CA struct {
 	// entry names and of the certificate's subject. Empty is the authority
 	// for published services.
 	Name string
+	// MayCreate says whether this process may make the authority when the
+	// store has none; nil means it may. A cluster lets only its leader:
+	// the key and the certificate are two replicated entries, and two
+	// members making the authority at once could leave one's key beside the
+	// other's certificate.
+	MayCreate func() bool
 }
+
+// ErrNotYet is a missing authority that another member makes.
+var ErrNotYet = errors.New("pki: the authority is made by the cluster's leader and has not arrived yet")
 
 func (c CA) entries() (key, cert, subject string) {
 	if c.Name == "" {
@@ -86,6 +95,9 @@ func (c CA) load() (*x509.Certificate, *ecdsa.PrivateKey, []byte, error) {
 	}
 	if !errors.Is(err, secrets.ErrNotFound) {
 		return nil, nil, nil, err
+	}
+	if c.MayCreate != nil && !c.MayCreate() {
+		return nil, nil, nil, ErrNotYet
 	}
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {

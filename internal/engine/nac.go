@@ -28,7 +28,6 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/nac"
 	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/pki"
 	"github.com/noahzmr/testudo/internal/radbuild"
 	"github.com/noahzmr/testudo/internal/radstage"
 )
@@ -131,7 +130,7 @@ func (e *Engine) newNACStage() *radstage.Stage {
 func (e *Engine) nacAuthority(ca *model.CertificateAuthority) (string, string, error) {
 	switch ca.Source {
 	case "testudo":
-		chain, err := (pki.CA{Secrets: e.conf.secrets, Name: ca.Authority}).Certificate()
+		chain, err := (e.ca(ca.Authority)).Certificate()
 		if err != nil {
 			return "", "", fmt.Errorf("the appliance's authority %s: %w", ca.Authority, err)
 		}
@@ -175,6 +174,7 @@ func (e *Engine) startNAC(ctx context.Context) {
 		defer hand.Stop()
 		var sent string
 		lastForce := time.Now()
+		e.makeNACAuthorities()
 		if e.refreshCRLs(ctx) {
 			e.nac.stage.Refresh(ctx, e.conf.store.Current())
 		}
@@ -189,6 +189,7 @@ func (e *Engine) startNAC(ctx context.Context) {
 				}
 				e.sendNACSessions(ctx, &sent, force)
 			case <-tick.C:
+				e.makeNACAuthorities()
 				e.expireNACSessions(time.Now())
 				e.reportNACHealth()
 				// CRLs that are due, a certificate ACME issued since the

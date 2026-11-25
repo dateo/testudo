@@ -76,7 +76,7 @@ func (e *Engine) NACEnrolmentCode(endpointID, cn, authorityID string, valid time
 // NACCACerts are the certificates of Testudo's authority, as EST's
 // cacerts answers them (PKCS#7 certs-only, DER).
 func (e *Engine) NACCACerts() ([]byte, error) {
-	caPEM, err := (pki.CA{Secrets: e.conf.secrets, Name: e.nacAuthorityName()}).Certificate()
+	caPEM, err := (e.ca(e.nacAuthorityName())).Certificate()
 	if err != nil {
 		return nil, err
 	}

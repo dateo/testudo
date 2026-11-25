@@ -821,7 +821,14 @@ Branch `feat/nac`.
   leaves a session alone for 30 s that an acknowledged change already
   sent toward the same answer (`TestNACChangeOnce`).
 
-**Not built yet:** the authority itself is still made by whichever node
-asks first; before a node joins, it can make its own, which the cluster's
-replaces. Nothing is issued before a join, so only the CRL was hit; making
-it only on the leader would close it.
+* **Who makes network access's authorities:** outside a cluster the node,
+  on first use; in a cluster only the leader (`pki.CA.MayCreate`, the
+  engine's `ca`). The key and the certificate are two replicated entries,
+  and two members making the authority at once could leave one's key
+  beside the other's certificate. The others answer `pki.ErrNotYet` until
+  the leader's arrive (EAP waits with a finding, as for a missing server
+  certificate); the SCEP RA follows the same rule, and a follower keeps an
+  RA that is due rather than renewing it. The leader makes every
+  authority the model names every 30 s, whether its own plan uses it or
+  not (`TestMayCreate`). The authority for published services is still
+  made on request (`IssueCertificate`), by one caller.

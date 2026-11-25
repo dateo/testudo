@@ -29,6 +29,8 @@ func (c CA) raEntries() (key, cert string) {
 // RA returns the registration authority's certificate and key.
 func (c CA) RA() (*x509.Certificate, *rsa.PrivateKey, error) {
 	keyEntry, certEntry := c.raEntries()
+	var dueCert *x509.Certificate
+	var dueKey *rsa.PrivateKey
 	if certPEM, err := c.Secrets.Get(certEntry); err == nil {
 		keyPEM, err := c.Secrets.Get(keyEntry)
 		if err != nil {
@@ -51,8 +53,16 @@ func (c CA) RA() (*x509.Certificate, *rsa.PrivateKey, error) {
 			return cert, key, nil
 		}
 		// Due within 30 days: a new one is made below.
+		dueCert, dueKey = cert, key
 	} else if !errors.Is(err, secrets.ErrNotFound) {
 		return nil, nil, err
+	}
+	if c.MayCreate != nil && !c.MayCreate() {
+		// Another member makes it (two entries, like the authority's).
+		if dueCert != nil {
+			return dueCert, dueKey, nil
+		}
+		return nil, nil, ErrNotYet
 	}
 	caCert, caKey, _, err := c.load()
 	if err != nil {

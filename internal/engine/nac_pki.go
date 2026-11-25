@@ -55,7 +55,7 @@ type ownCRL struct {
 // nacOwnCRL is the CRL of one of Testudo's authorities, stable between its
 // changes (a new CRL on every render would restart FreeRADIUS).
 func (e *Engine) nacOwnCRL(name string) string {
-	ca := pki.CA{Secrets: e.conf.secrets, Name: name}
+	ca := e.ca(name)
 	list, err := ca.RevokedList()
 	if err != nil {
 		return ""
@@ -224,7 +224,7 @@ func (e *Engine) nacCertCheck(c nac.CertCheck) string {
 		if ca.Source != "testudo" || !e.nacIssuer(ca, c.Cert.Issuer) {
 			continue
 		}
-		if r, _ := (pki.CA{Secrets: e.conf.secrets, Name: ca.Authority}).IsRevoked(c.Cert.Serial); r {
+		if r, _ := (e.ca(ca.Authority)).IsRevoked(c.Cert.Serial); r {
 			return "certificate " + c.Cert.Serial + " is revoked"
 		}
 	}
@@ -280,7 +280,7 @@ func (e *Engine) NACIssueClient(ctx context.Context, csrPEM, cn, endpointID, act
 		return NACIssued{}, fmt.Errorf("the certificate needs a name (CN)")
 	}
 	name := e.nacAuthorityName()
-	chain, serial, err := (pki.CA{Secrets: e.conf.secrets, Name: name}).SignRequest(b.Bytes, cn, 365*24*time.Hour)
+	chain, serial, err := (e.ca(name)).SignRequest(b.Bytes, cn, 365*24*time.Hour)
 	if err != nil {
 		e.Audit(actor, "nac.certificate.issue", fmt.Sprintf(`{"cn":%q}`, cn), err)
 		return NACIssued{}, err
@@ -320,7 +320,7 @@ func (e *Engine) nacBind(ctx context.Context, endpointID, serial string) error {
 // NACRevoke revokes a certificate of Testudo's authority: the handshake
 // check refuses it at once, and FreeRADIUS gets the new CRL. Audited.
 func (e *Engine) NACRevoke(ctx context.Context, serial, reason, actor string) error {
-	err := (pki.CA{Secrets: e.conf.secrets, Name: e.nacAuthorityName()}).Revoke(serial, reason)
+	err := (e.ca(e.nacAuthorityName())).Revoke(serial, reason)
 	e.Audit(actor, "nac.certificate.revoke", fmt.Sprintf(`{"serial":%q,"reason":%q}`, pki.NormalizeSerial(serial), reason), err)
 	if err != nil {
 		return err
@@ -347,4 +347,29 @@ func (e *Engine) NACPublicCRL(name string) ([]byte, bool) {
 		}
 	}
 	return nil, false
+}
+
+// makeNACAuthorities makes the authorities the model names, here when this
+// node may (outside a cluster, or its leader): in a cluster the others only
+// wait for them, and the leader's own plan may not use them (network access
+// scoped to a site the leader is not in).
+func (e *Engine) makeNACAuthorities() {
+	if e.conf.store == nil || !e.mayMakeSecrets() {
+		return
+	}
+	st := e.conf.store.Current()
+	names := map[string]bool{}
+	for _, o := range st.List(model.KindCertificateAuthority) {
+		if ca := o.(*model.CertificateAuthority); ca.Source == "testudo" && ca.Authority != "" {
+			names[ca.Authority] = true
+		}
+	}
+	if len(st.List(model.KindNACSettings)) > 0 {
+		names["nac"] = true // enrolment's authority when no object names one
+	}
+	for name := range names {
+		if _, err := e.ca(name).Certificate(); err != nil {
+			log.Printf("network access: the authority %s: %v", name, err)
+		}
+	}
 }
