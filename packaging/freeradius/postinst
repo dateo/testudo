@@ -15,12 +15,15 @@ if [ "$1" = configure ]; then
 	# Testudo writes here as root without capabilities and with umask
 	# 0077: its chmod of a new directory drops the setgid bit (the kernel
 	# does so for a caller outside the group), and what it writes then
-	# would be root's alone. A default ACL gives the daemon's group read
-	# access to everything below, whatever the umask; existing
-	# configurations get it too.
-	setfacl -m g:testudo-radius:rX -d -m g:testudo-radius:rX /var/lib/testudo-radius
-	find /var/lib/testudo-radius -mindepth 1 -maxdepth 1 -name 'conf-*' -exec setfacl -R -m g:testudo-radius:rX {} + 2>/dev/null || true
-	find /var/lib/testudo-radius -mindepth 1 -type d -name 'conf-*' -exec setfacl -R -d -m g:testudo-radius:rX {} + 2>/dev/null || true
+	# would be root's alone. A default ACL gives the daemon's group access
+	# to everything below, whatever the umask: each file's own mode still
+	# caps it (configuration 0640: read; the decision socket 0660: the
+	# write a connect needs). Existing configurations and the socket get
+	# it too.
+	setfacl -m g:testudo-radius:rwX -d -m g:testudo-radius:rwX /var/lib/testudo-radius
+	find /var/lib/testudo-radius -mindepth 1 -maxdepth 1 -name 'conf-*' -exec setfacl -R -m g:testudo-radius:rwX {} + 2>/dev/null || true
+	find /var/lib/testudo-radius -mindepth 1 -type d -name 'conf-*' -exec setfacl -R -d -m g:testudo-radius:rwX {} + 2>/dev/null || true
+	[ ! -S /var/lib/testudo-radius/decide.sock ] || setfacl -m g:testudo-radius:rw /var/lib/testudo-radius/decide.sock
 	install -d -m 0750 -o testudo-radius -g testudo-radius /var/lib/testudo-radius/state \
 		/var/lib/testudo-radius/state/detail
 	install -d -m 2750 -o testudo-radius -g root /var/log/testudo-radius

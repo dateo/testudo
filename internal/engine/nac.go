@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/netip"
 	"os"
 	"path/filepath"
 	"sort"
@@ -21,7 +20,6 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/dirauth"
-	"github.com/noahzmr/testudo/internal/harender"
 	"github.com/noahzmr/testudo/internal/health"
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/lanid"
@@ -128,22 +126,14 @@ func (e *Engine) nacAuthority(ca *model.CertificateAuthority) (string, string, e
 	}
 }
 
-// nacListen are the addresses RADIUS is taken on: the pair's shared
-// addresses, so only the active node answers (R6); every address on a
-// node outside a pair.
-func (e *Engine) nacListen(st *confstore.State) []string {
-	site, node := e.locate(st)
-	res, err := harender.Render(st, harender.Options{SiteID: site, NodeID: node})
-	if err != nil || !res.Enabled || len(res.VirtualIPs) == 0 {
-		return []string{"*"}
-	}
-	var out []string
-	for _, v := range res.VirtualIPs {
-		if p, err := netip.ParsePrefix(v); err == nil {
-			out = append(out, p.Addr().String())
-		}
-	}
-	return out
+// nacListen are the addresses RADIUS is taken on.
+func (e *Engine) nacListen(*confstore.State) []string {
+	// Every address (R6): the firewall admits RADIUS only to the pair's
+	// shared addresses, which only the active node has. Listening on them
+	// instead made the standby's FreeRADIUS exit (it cannot bind an address
+	// it does not have) and left it down after a failover until Testudo
+	// restarted it; replies leave from the address a request came to.
+	return []string{"*"}
 }
 
 // startNAC keeps the plan current and serves the decision API while the

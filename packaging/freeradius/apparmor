@@ -4,7 +4,7 @@
 # configuration into /var/lib/testudo-radius/conf-<id> (read only here),
 # decides over the UNIX socket there, and FreeRADIUS writes only its
 # state (the accounting buffer), its logs and its run directory. PEAP runs
-# Samba's ntlm_auth in a profile of its own that reaches winbind's pipes.
+# Samba's ntlm_auth here, reaching winbind's pipes.
 
 abi <abi/3.0>,
 
@@ -46,24 +46,16 @@ profile testudo-radiusd /usr/lib/testudo/freeradius/sbin/radiusd {
   @{PROC}/@{pid}/fd/ r,
   @{PROC}/sys/kernel/random/uuid r,
 
-  /usr/bin/ntlm_auth Cx -> ntlm_auth,
-
-  profile ntlm_auth {
-    include <abstractions/base>
-    include <abstractions/nameservice>
-    include <abstractions/samba>
-
-    network unix stream,
-    network netlink raw,
-
-    /usr/bin/ntlm_auth mr,
-    /etc/samba/** r,
-    /var/lib/samba/** rk,
-    /var/lib/samba/winbindd_privileged/pipe rw,
-    /run/samba/** rwk,
-    /var/cache/samba/** rwk,
-    /var/log/samba/** w,
-  }
+  # PEAP: Samba's ntlm_auth asks winbind. It runs in this profile (ix):
+  # the unit's NoNewPrivileges refuses the switch to a profile of its own.
+  include <abstractions/samba>
+  /usr/bin/ntlm_auth mrix,
+  /etc/samba/** r,
+  /var/lib/samba/** rk,
+  /var/lib/samba/winbindd_privileged/pipe rw,
+  /run/samba/** rwk,
+  /var/cache/samba/** rwk,
+  /var/log/samba/** w,
 
   # Additions of this site.
   include if exists <local/usr.lib.testudo.freeradius.sbin.radiusd>
