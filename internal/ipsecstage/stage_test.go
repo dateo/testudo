@@ -164,3 +164,59 @@ func TestRollbackStopsACharonThatNeverAnswered(t *testing.T) {
 		t.Fatalf("a running charon without tunnels: %v, %s", err, b.state)
 	}
 }
+
+// fakeCharon holds the connections loaded into it; a restart empties it.
+type fakeCharon struct {
+	loaded map[string]bool
+	syncs  int
+}
+
+func (f *fakeCharon) DaemonControl(req netops.DaemonRequest) error {
+	if req.Mode == netops.DaemonRestart || req.Mode == netops.DaemonStop {
+		f.loaded = nil
+	}
+	return nil
+}
+func (f *fakeCharon) DaemonState(string, string) (string, error) { return "running", nil }
+func (f *fakeCharon) SyncIPsec(spec netops.IPsecSpec) error {
+	f.syncs++
+	f.loaded = map[string]bool{}
+	for _, c := range spec.Conns {
+		f.loaded[c.Name] = true
+	}
+	return nil
+}
+func (f *fakeCharon) IPsecStatus(string) ([]netops.IPsecSA, error) {
+	var out []netops.IPsecSA
+	for n := range f.loaded {
+		out = append(out, netops.IPsecSA{Name: n})
+	}
+	return out, nil
+}
+
+// A charon that systemd started again after a failure has no tunnels:
+// the stage loads them again, and does nothing while charon holds them
+// (the scan lab, 2026-11-25).
+func TestReconcileLoadsTheTunnelsIntoANewCharon(t *testing.T) {
+	st, s := state(t, &model.IPsecTunnel{Meta: model.Meta{Name: "branch"}, Enabled: true, Device: "ipsec0",
+		InterfaceID: 85, RemoteAddress: "198.51.100.10", PSK: key, RemoteNetworks: []string{"10.66.85.0/24"}})
+	f := &fakeCharon{}
+	s.Runner = f
+	if loaded, err := s.Reconcile(); loaded || err != nil {
+		t.Fatalf("before any tunnel was applied: %v %v", loaded, err)
+	}
+	raw, err := s.Render(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Apply(context.Background(), raw); err != nil {
+		t.Fatal(err)
+	}
+	if loaded, err := s.Reconcile(); loaded || err != nil || f.syncs != 1 {
+		t.Fatalf("charon holds the tunnel: loaded %v, %v, %d syncs", loaded, err, f.syncs)
+	}
+	f.loaded = nil // charon failed and systemd started it again
+	if loaded, err := s.Reconcile(); !loaded || err != nil || !f.loaded["branch"] {
+		t.Fatalf("a charon without the tunnel: loaded %v, %v, holds %v", loaded, err, f.loaded)
+	}
+}

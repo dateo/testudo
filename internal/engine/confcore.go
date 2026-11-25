@@ -323,6 +323,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 		go e.peerExpiryLoop(ctx)
 		go e.forwardAuthLoop(ctx)
 		go e.serviceNamesLoop(ctx)
+		go e.ipsecReconcileLoop(ctx)
 	}
 }
 

@@ -252,25 +252,62 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 		return err
 	}
 	s.running = true
-	spec := netops.IPsecSpec{Socket: s.socket(), Conns: a.Conns}
-	wait := s.Wait
-	if wait == 0 {
-		wait = 15 * time.Second
-	}
-	// charon opens its socket a moment after it starts.
-	deadline := time.Now().Add(wait)
-	for {
-		err = s.Runner.SyncIPsec(spec)
-		if err == nil || time.Now().After(deadline) || !strings.Contains(err.Error(), "control socket") {
-			break
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-	if err != nil {
+	if err := s.sync(a.Conns); err != nil {
 		return err
 	}
 	s.applied = a.Conns
 	return nil
+}
+
+// sync loads conns into charon, which opens its socket a moment after it
+// starts.
+func (s *Stage) sync(conns []netops.IPsecConn) error {
+	spec := netops.IPsecSpec{Socket: s.socket(), Conns: conns}
+	wait := s.Wait
+	if wait == 0 {
+		wait = 15 * time.Second
+	}
+	deadline := time.Now().Add(wait)
+	for {
+		err := s.Runner.SyncIPsec(spec)
+		if err == nil || time.Now().After(deadline) || !strings.Contains(err.Error(), "control socket") {
+			return err
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
+// Reconcile loads the applied tunnels again into a charon that lost them:
+// systemd starts a charon that failed again (testudo-ipsec.service), and
+// the new one has nothing loaded until the next change of the model. It
+// only reads while charon holds every tunnel, and reports whether it
+// loaded them.
+func (s *Stage) Reconcile() (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.applied) == 0 || s.Runner == nil {
+		return false, nil
+	}
+	loaded := map[string]bool{}
+	if sas, err := s.Runner.IPsecStatus(s.socket()); err == nil {
+		for _, sa := range sas {
+			loaded[sa.Name] = true
+		}
+	}
+	complete := true
+	for _, c := range s.applied {
+		complete = complete && loaded[c.Name]
+	}
+	if complete {
+		return false, nil
+	}
+	if err := s.Runner.DaemonControl(s.request(netops.DaemonEnsure)); err != nil {
+		return false, err
+	}
+	if err := s.sync(s.applied); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // Healthy reports whether charon runs while there are tunnels. A tunnel
