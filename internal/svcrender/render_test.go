@@ -315,6 +315,22 @@ func TestDHCPDefaultsFromNodeSettings(t *testing.T) {
 	contains(t, "kea-dhcp4.conf", k4, `"data": "9.9.9.9", "name": "domain-name-servers"`, `"data": "192.0.2.123", "name": "ntp-servers"`,
 		`"data": "lan.example", "name": "domain-name"`, `"valid-lifetime": 28800`, `"hostname": "nas.lan.example"`)
 	contains(t, "kea-dhcp6.conf", k6, `"data": "2620:fe::fe", "name": "dns-servers"`, `"valid-lifetime": 28800`)
+	// The lease queries Testudo sends every few seconds are no log lines.
+	for _, k := range []struct{ fam, conf string }{{"4", k4}, {"6", k6}} {
+		var c map[string]map[string]any
+		if err := json.Unmarshal([]byte(k.conf), &c); err != nil {
+			t.Fatal(err)
+		}
+		var cmds map[string]any
+		for _, l := range c["Dhcp"+k.fam]["loggers"].([]any) {
+			if m := l.(map[string]any); m["name"] == "kea-dhcp"+k.fam+".commands" {
+				cmds = m
+			}
+		}
+		if cmds == nil || cmds["severity"] != "WARN" {
+			t.Errorf("kea-dhcp%s: the commands logger %v", k.fam, cmds)
+		}
+	}
 	if strings.Contains(k6, "sntp-servers") {
 		t.Error("a time server without an IPv6 address is handed out over DHCPv6")
 	}
