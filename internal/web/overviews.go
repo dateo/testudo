@@ -147,6 +147,7 @@ func (o *ovCtx) sources() overview.Sources {
 	src := o.namedSources()
 	o.areaSources(src)
 	o.netdevSources(src)
+	o.nacSources(src)
 	o.addGeneric(src)
 	return src
 }

@@ -28,8 +28,9 @@
     audit: [['source', 'From'], ['action', 'Result'], ['message', 'What']],
     netdev: [['source', 'Device'], ['action', 'What'], ['message', 'Detail']],
     identity: [['action', 'What'], ['src', 'Address', 'address'], ['message', 'Who'], ['source', 'Known from']],
+    nac: [['action', 'Answer'], ['src', 'Endpoint'], ['in_iface', 'Where'], ['rule', 'Policy'], ['message', 'Why']],
   };
-  const BY = { traffic: 'action', threat: 'severity', alert: 'severity', system: 'source', audit: 'source', netdev: 'source', identity: 'action' };
+  const BY = { traffic: 'action', threat: 'severity', alert: 'severity', system: 'source', audit: 'source', netdev: 'source', identity: 'action', nac: 'action' };
   function history() {
     if (built) return;
     built = true;
@@ -37,7 +38,7 @@
     const range = Charts.range('logs');
     const cat = document.createElement('select');
     cat.setAttribute('aria-label', 'Category');
-    for (const [v, t] of [['traffic', 'Traffic'], ['threat', 'Threats'], ['alert', 'Alerts'], ['system', 'System'], ['audit', 'Configuration & audit'], ['netdev', 'Network devices'], ['identity', 'Signed-in addresses']]) {
+    for (const [v, t] of [['traffic', 'Traffic'], ['threat', 'Threats'], ['alert', 'Alerts'], ['system', 'System'], ['audit', 'Configuration & audit'], ['netdev', 'Network devices'], ['identity', 'Signed-in addresses'], ['nac', 'Network access']]) {
       const o = document.createElement('option');
       o.value = v;
       o.textContent = t;

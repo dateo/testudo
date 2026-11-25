@@ -97,7 +97,7 @@ func RolePermissions(role string) []string {
 		return []string{"*:write"}
 	case "operator":
 		return []string{"*:read", "firewall:write", "routing:write", "vpn:write", "loadbalancer:write",
-			"interfaces:write", "access:write", "services:write", "discovery:write"}
+			"interfaces:write", "access:write", "services:write", "discovery:write", "nac:write"}
 	case "approver":
 		return []string{"*:read", "access:write"}
 	}
@@ -181,6 +181,8 @@ type Server struct {
 	Scanner Scanner
 	// Infra is the infrastructure discovery (ADR 0018), or nil.
 	Infra Infra
+	// NAC is network access (FreeRADIUS and its decisions), or nil.
+	NAC NAC
 	// Topology builds the topology's graph (docs/design/topology); nil
 	// answers 503.
 	Topology Topology
@@ -359,6 +361,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/enforcement", s.enforcement)
 	m.HandleFunc("POST /api/v1/diagnose", s.diagnoseConn)
 	s.infraRoutes(m)
+	s.nacRoutes(m)
 	s.topologyRoutes(m)
 	m.HandleFunc("GET /api/v1/scan-profiles", s.scanProfiles)
 	m.HandleFunc("POST /api/v1/scans", s.scanStart)

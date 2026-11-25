@@ -46,6 +46,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Logs:        s.Engine.Logs(),
 		Scanner:     scanAPI{s.Engine},
 		Infra:       infraAPI{s.Engine},
+		NAC:         nacAPI{s.Engine},
 		Topology:    s.topology,
 		IntelUpload: func(id string, r io.Reader) (any, error) { return s.Engine.UploadIntel(id, r) },
 		IntelExport: func(w io.Writer, id, name, format string) error {

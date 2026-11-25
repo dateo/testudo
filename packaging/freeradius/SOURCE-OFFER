@@ -1,0 +1,20 @@
+testudo-freeradius: corresponding source
+
+The FreeRADIUS binaries in this package are licensed under the GNU General
+Public License, version 2 (see LICENSE and COPYRIGHT beside this file).
+
+Their complete corresponding source is published with every Testudo
+release as testudo-freeradius_<version>.source.tar. It holds:
+
+  * the unmodified upstream release tarball and its signature
+    (freeradius-server-<version>.tar.gz, .sig; signed by
+    packages@freeradius.org, BF23 84EC 6938 B974 4B03 E2A6 20E3 7C25 995B 4F85),
+  * packaging-freeradius/: the pinned source description, signing key,
+    module list, build image, package metadata and unit,
+  * scripts-freeradius/: the scripts that check the source and build this
+    package (build.sh runs them).
+
+Testudo itself (MPL-2.0) runs FreeRADIUS as a separate program and does
+not link to it.
+
+Releases: https://github.com/noahzmr/testudo/releases

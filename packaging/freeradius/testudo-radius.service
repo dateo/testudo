@@ -1,0 +1,52 @@
+# FreeRADIUS for Testudo's network access control, started, reloaded and
+# stopped by Testudo while the model has a RADIUS client. Testudo renders
+# the configuration into /var/lib/testudo-radius/conf-<id>, points
+# /var/lib/testudo-radius/active at it and checks it with
+# "radiusd -XC" before every reload. Every RADIUS port is above 1024: the
+# daemon needs no capability at all.
+[Unit]
+Description=FreeRADIUS (network access) for Testudo
+Documentation=file:///usr/share/doc/testudo/operations.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=testudo-radius
+Group=testudo-radius
+ExecStart=/usr/lib/testudo/freeradius/sbin/radiusd -f -d /var/lib/testudo-radius/active
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2s
+# 0027: the engine reads the logs through the log directory's group.
+UMask=0027
+RuntimeDirectory=testudo-radius
+RuntimeDirectoryMode=0750
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+# AF_NETLINK: Samba's ntlm_auth (PEAP) lists the interfaces with
+# getifaddrs() and fails without it.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ProtectSystem=strict
+ReadWritePaths=/var/lib/testudo-radius/state /var/log/testudo-radius
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

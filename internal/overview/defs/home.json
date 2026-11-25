@@ -4,7 +4,7 @@
   "group": "",
   "question": "Is anything wrong anywhere, and what changed?",
   "href": "#/live/dashboard",
-  "attention": ["anomalies.open", "tunnels.down", "changes.recent", "devices.new"],
+  "attention": ["anomalies.open", "tunnels.down", "changes.recent", "devices.new", "nac.attention"],
   "normal": "All normal",
   "kpis": [
     { "id": "health", "label": "Network health", "icon": "heart-pulse", "source": "health.grade", "href": "#/live/health" },

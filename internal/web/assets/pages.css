@@ -340,3 +340,33 @@ th.num, td.num { text-align: right; }
   .id-conf-exact { background: var(--success-soft, var(--brand-soft)); color: var(--success); }
   .id-conf-hint { background: var(--warning-soft); color: var(--warning); }
 }
+/* Network access (docs/design/nac): policies, sessions, settings. */
+@layer components {
+  .nac-page { display: flex; flex-direction: column; gap: var(--space-4); }
+  .nac-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: var(--space-4); align-items: start; }
+  @media (max-width: 1100px) { .nac-grid { grid-template-columns: 1fr; } }
+  .nac-card { min-width: 0; overflow-x: auto; }
+  .nac-card > .cfg-table, .nac-card > ul, .nac-card > p, .nac-card > a, .nac-card > .nac-bar { margin: 0 var(--space-4) var(--space-4); }
+  .nac-bar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .nac-policies td, .nac-sessions td, .nac-scopes td { vertical-align: middle; }
+  .nac-policies .rule-pills { flex-wrap: wrap; }
+  .nac-card .kv td { white-space: normal; overflow-wrap: anywhere; }
+  .nac-policies td:nth-child(3) { max-width: 22rem; }
+  .nac-policies tbody tr, .nac-sessions tbody tr { cursor: pointer; }
+  .nac-policies tr.dim { opacity: 0.6; }
+  .nac-role .i { width: 14px; height: 14px; }
+  .nac-roles, .nac-methods { list-style: none; padding: 0; }
+  .nac-roles li { display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+  .nac-methods li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+  .nac-roles li:last-child, .nac-methods li:last-child { border-bottom: 0; }
+  .nac-methods li.on > .i { color: var(--success); }
+  .nac-warn { margin-top: var(--space-1); font: var(--type-caption); color: var(--warning); }
+  .nac-head { display: flex; flex-direction: column; gap: var(--space-2); }
+  .nac-head .row { gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+  .nac-head h2 { margin: 0; }
+  .nac-facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font: var(--type-caption); color: var(--fg-muted); }
+  .nac-why { display: flex; flex-direction: column; gap: var(--space-1); }
+  .nac-why-row { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--space-2); padding: var(--space-1) 0; color: var(--fg-muted); }
+  .nac-why-row.matched { color: var(--fg); }
+  .nac-why-row.matched > .i { color: var(--success); }
+}

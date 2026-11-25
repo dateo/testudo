@@ -319,6 +319,11 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		}
 		if chain == "input" {
 			c.Rules = append(r.routingInput(), c.Rules...)
+			var shared []string
+			if ha.Enabled {
+				shared = ha.VirtualIPs
+			}
+			c.Rules = append(r.radiusInput(shared), c.Rules...)
 		}
 		switch chain {
 		case "input":
@@ -363,6 +368,62 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 // from the neighbors and areas the model configures: BGP from each
 // neighbor's address, and BFD where the neighbor asks for it; OSPF on each
 // area's interfaces. Each rule carries the id of its object.
+// radiusInput lets the RADIUS clients reach FreeRADIUS (network access,
+// docs/design/nac/adr-nac.md R6): from their addresses only, and on an HA
+// pair only to its shared addresses, which only the active node holds, so
+// only it answers. Access requests (1812) only from clients that may ask;
+// accounting (1813 and a client's own port) from every one; RADIUS over TLS
+// (2083) from those that use it.
+func (r *renderer) radiusInput(shared []string) []string {
+	var out []string
+	var to4, to6 []string
+	for _, v := range shared {
+		a, _, _ := strings.Cut(v, "/")
+		if isV6(a) {
+			to6 = append(to6, a)
+		} else {
+			to4 = append(to4, a)
+		}
+	}
+	for _, c := range effective[*model.RADIUSClient](r, model.KindRADIUSClient) {
+		if !c.Enabled {
+			continue
+		}
+		udp := []string{"1813"}
+		if !c.AccountingOnly {
+			udp = []string{"1812", "1813"}
+		}
+		if c.AccountingPort != 0 && c.AccountingPort != 1813 {
+			udp = append(udp, fmt.Sprint(c.AccountingPort))
+		}
+		var v4, v6 []string
+		for _, p := range c.Prefixes() {
+			if p.Addr().Is6() {
+				v6 = append(v6, p.String())
+			} else {
+				v4 = append(v4, p.String())
+			}
+		}
+		for _, f := range []struct {
+			fam      string
+			from, to []string
+		}{{"ip", v4, to4}, {"ip6", v6, to6}} {
+			if len(f.from) == 0 || (len(shared) > 0 && len(f.to) == 0) {
+				continue
+			}
+			match := fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(f.from, ", "))
+			if len(f.to) > 0 {
+				match += fmt.Sprintf(" %s daddr { %s }", f.fam, strings.Join(f.to, ", "))
+			}
+			out = append(out, fmt.Sprintf("%s udp dport { %s } counter accept comment \"radius_client:%s:radius\"", match, strings.Join(udp, ", "), c.ID))
+			if c.RadSec {
+				out = append(out, fmt.Sprintf("%s tcp dport 2083 counter accept comment \"radius_client:%s:radsec\"", match, c.ID))
+			}
+		}
+	}
+	return out
+}
+
 func (r *renderer) routingInput() []string {
 	var out []string
 	for _, n := range effective[*model.BGPNeighbor](r, model.KindBGPNeighbor) {

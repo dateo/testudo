@@ -1,0 +1,29 @@
+{
+  "area": "nac",
+  "title": "Network access",
+  "group": "Policy",
+  "question": "Who is on the network, how did they get in, and where does network access apply?",
+  "href": "#/live/nac-overview",
+  "action": { "label": "Set up network access", "href": "#/live/nac-settings?wizard=1" },
+  "attention": [
+    "nac.attention"
+  ],
+  "normal": "Every device on a port or Wi-Fi network with network access got what its policy says",
+  "kpis": [
+    { "id": "authenticated", "label": "Authenticated", "icon": "key-round", "source": "nac.authenticated", "href": "#/live/nac-sessions" },
+    { "id": "rejected", "label": "Rejected", "icon": "circle-x", "source": "logcount:nac:action:reject", "href": "#/live/logs?category=nac&q=action%3Areject" },
+    { "id": "quarantined", "label": "Quarantined", "icon": "shield-alert", "source": "nac.quarantined", "href": "#/nac-endpoints" },
+    { "id": "enforced", "label": "Enforced", "icon": "shield-check", "source": "nac.enforced", "href": "#/live/nac-settings" }
+  ],
+  "rows": [
+    [
+      { "id": "p-scopes", "kind": "table", "title": "Where network access applies", "unit": "mode per scope", "source": "nac.scopes", "span": 8, "href": "#/live/nac-settings" },
+      { "id": "p-methods", "kind": "bars", "title": "By method", "unit": "sessions now", "source": "nac.methods", "span": 4 }
+    ],
+    [
+      { "id": "p-monitor", "kind": "list", "title": "Monitor: what would have happened", "unit": "sessions on Monitor scopes", "source": "nac.monitor", "span": 6, "href": "#/live/nac-sessions" },
+      { "id": "p-rejects", "kind": "list", "title": "Recent rejects with the reason", "unit": "newest first", "source": "nac.rejects", "span": 6, "href": "#/live/logs?category=nac" }
+    ]
+  ],
+  "order": 23
+}

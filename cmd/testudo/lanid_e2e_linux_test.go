@@ -20,9 +20,11 @@ import (
 )
 
 // TestLANIdentityEndToEnd: a switch reports sessions over RADIUS
-// accounting; the identity alias of a rule fills with the addresses of the
-// users it names, directly or through a group, and empties when the
-// sessions stop. A WireGuard peer's user is in it too.
+// accounting to Testudo's FreeRADIUS, which hands them to the decision API
+// (network access R9: no second RADIUS server); the identity alias of a
+// rule fills with the addresses of the users it names, directly or through
+// a group, and empties when the sessions stop. A WireGuard peer's user is
+// in it too. Needs testudo-freeradius installed (the netns image has it).
 func TestLANIdentityEndToEnd(t *testing.T) {
 	bin := os.Getenv("TESTUDO_E2E_BIN")
 	if bin == "" {
@@ -33,6 +35,9 @@ func TestLANIdentityEndToEnd(t *testing.T) {
 	}
 	if os.Geteuid() != 0 {
 		t.Skip("needs root for the helper to hold network capabilities")
+	}
+	if _, err := os.Stat("/usr/lib/testudo/freeradius/sbin/radiusd"); err != nil {
+		t.Fatal("testudo-freeradius is not installed: rebuild the netns image (scripts/netns-image/build.sh)")
 	}
 	testnet.Must(t, exec.Command("ip", "link", "set", "lo", "up").Run())
 	write := startDaemon(t, 18089).write
@@ -54,8 +59,8 @@ func TestLANIdentityEndToEnd(t *testing.T) {
 	write("/api/v1/filter-rules", map[string]any{"name": "admins-ssh", "enabled": true, "action": "accept", "direction": "forward",
 		"protocol": "tcp", "source": []string{alias["id"].(string)}, "ports": []string{"22"}})
 	acct := write("/api/v1/credentials", map[string]any{"name": "switches-secret", "type": "psk", "value": "acct-secret"})["id"]
-	write("/api/v1/radius-accounting", map[string]any{"name": "switches", "enabled": true, "listen": "127.0.0.1:11813",
-		"clients": []string{"127.0.0.0/8"}, "credential": acct, "group_attribute": "Filter-Id"})
+	write("/api/v1/radius-clients", map[string]any{"name": "switches", "enabled": true, "addresses": []string{"127.0.0.0/8"},
+		"secret": acct, "vendor": "generic", "accounting_only": true, "group_attribute": "Filter-Id"})
 
 	report := func(status rfc2866.AcctStatusType, user, ip string, groups ...string) {
 		t.Helper()
@@ -68,9 +73,9 @@ func TestLANIdentityEndToEnd(t *testing.T) {
 			rfc2865.FilterID_AddString(p, g)
 		}
 		var err error
-		for i := 0; i < 50; i++ { // the listener starts with the apply
+		for i := 0; i < 100; i++ { // FreeRADIUS starts with the apply
 			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
-			_, err = radius.Exchange(ctx, p, "127.0.0.1:11813")
+			_, err = radius.Exchange(ctx, p, "127.0.0.1:1813")
 			cancel()
 			if err == nil {
 				return
@@ -117,7 +122,7 @@ func TestLANIdentityEndToEnd(t *testing.T) {
 	rfc2865.NASIdentifier_SetString(p, "sw1")
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	_, err := radius.Exchange(ctx, p, "127.0.0.1:11813")
+	_, err := radius.Exchange(ctx, p, "127.0.0.1:1813")
 	testnet.Must(t, err)
 	waitFor([]string{"10.8.0.2"}, []string{"10.0.0.6"})
 }

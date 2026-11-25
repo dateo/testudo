@@ -1,0 +1,27 @@
+# RADIUS over TLS (RFC 6614).
+listen {
+	type = auth+acct
+	ipaddr = *
+	port = 2083
+	proto = tcp
+	virtual_server = default
+	clients = radsec
+	tls {
+		private_key_file = ${certdir}/server.key
+		certificate_file = ${certdir}/server.pem
+		ca_file = ${cadir}/ca.pem
+		require_client_cert = yes
+		tls_min_version = "1.2"
+		cipher_list = "DEFAULT"
+	}
+}
+clients radsec {
+	client chr {
+		ipaddr = 10.66.20.13/32
+		proto = tls
+		secret = radsec
+		shortname = "chr"
+		testudo_vendor = "routeros"
+		testudo_accounting_only = no
+	}
+}

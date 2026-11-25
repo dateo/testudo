@@ -1,0 +1,4 @@
+attr_filter attr_filter.access_reject {
+	key = "%{User-Name}"
+	filename = ${modconfdir}/attr_filter/access_reject
+}

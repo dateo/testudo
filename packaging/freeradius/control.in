@@ -1,0 +1,17 @@
+Package: testudo-freeradius
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Testudo <testudo@users.noreply.github.com>
+Section: net
+Priority: optional
+Installed-Size: @SIZE@
+Depends: adduser, @DEPENDS@
+Suggests: winbind
+Homepage: https://github.com/noahzmr/testudo
+Description: FreeRADIUS built for Testudo's network access control
+ FreeRADIUS 3.2, built from the signed upstream release with only the
+ modules Testudo uses (EAP-TLS, PEAP, TTLS, REST, linelog, detail), installed
+ under /usr/lib/testudo/freeradius and run by Testudo as testudo-radius.
+ Testudo renders its whole configuration; nothing under /etc/freeradius is
+ used. FreeRADIUS is GPL-2.0: the corresponding source is offered in
+ /usr/share/doc/testudo-freeradius/SOURCE-OFFER.

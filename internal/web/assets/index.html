@@ -47,6 +47,7 @@
           <a class="nav-item" data-tab="firewall" href="#/live/firewall"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#shield"/></svg><span class="t">Firewall rules</span></a>
           <a class="nav-item" data-tab="nat" href="#/live/nat"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#arrow-right-left"/></svg><span class="t">NAT &amp; port forwarding</span></a>
           <a class="nav-item" data-tab="ips" href="#/live/ips"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#shield-alert"/></svg><span class="t">Threat prevention</span></a>
+          <a class="nav-item" data-tab="nac" href="#/live/nac-overview"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#shield-check"/></svg><span class="t">Network access</span></a>
           <a class="nav-item" data-tab="access" href="#/live/access"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#key-round"/></svg><span class="t">Zero-trust access</span></a>
           <a class="nav-item" data-tab="guests" href="#/live/guests"><svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#wifi"/></svg><span class="t">Guest access</span></a>
         </div>
@@ -660,6 +661,7 @@
             <button type="button" class="btn btn-sm" data-show="traffic" aria-pressed="true">Traffic</button>
             <button type="button" class="btn btn-sm" data-show="problems" aria-pressed="true">Problems</button>
             <button type="button" class="btn btn-sm" data-show="ports" aria-pressed="false">Port names</button>
+            <button type="button" class="btn btn-sm" data-show="roles" aria-pressed="false">Access roles</button>
           </div>
           <span class="spacer"></span>
           <form class="topo-search" id="topo-search" role="search">
@@ -694,6 +696,13 @@
     <section data-pane="certs" class="pane" role="tabpanel" aria-label="Certificates"></section>
     <section data-pane="identity" class="pane" role="tabpanel" aria-label="Users and authentication"></section>
     <section data-pane="guests" class="pane" role="tabpanel" aria-label="Guests"></section>
+    <!-- Network access (docs/design/nac; nac.js). The section's own pane
+         carries its tab bar and the model's tables. -->
+    <section data-pane="nac" class="pane" role="tabpanel" aria-label="Network access"></section>
+    <section data-pane="nac-overview" class="pane" role="tabpanel" aria-label="Network access overview"></section>
+    <section data-pane="nac-policies" class="pane" role="tabpanel" aria-label="Network access policies"></section>
+    <section data-pane="nac-sessions" class="pane" role="tabpanel" aria-label="Network access sessions"></section>
+    <section data-pane="nac-settings" class="pane" role="tabpanel" aria-label="Network access settings"></section>
 
     <!-- The model editor. It is moved into whichever section is editing. -->
     <div id="cfg-shell" class="cfg" hidden>
@@ -769,6 +778,7 @@
   <script src="/static/infra.js" defer></script>
   <script src="/static/netdev.js" defer></script>
   <script src="/static/netdev-pages.js" defer></script>
+  <script src="/static/nac.js" defer></script>
   <script src="/static/identity-pages.js" defer></script>
   <script src="/static/convert.js" defer></script>
   <script src="/static/app.js" defer></script>

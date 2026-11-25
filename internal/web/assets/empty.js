@@ -52,12 +52,16 @@
     'inventory.neighbours': ['running', 'No neighbours learned', 'Reading the neighbour table needs CAP_NET_ADMIN.'],
     'inventory.leases': ['running', 'No leases yet', 'Leases are listed as clients ask for an address.'],
     // Users
-    'users.sessions': ['first', 'Nobody reported', 'Set up RADIUS accounting, or give WireGuard peers a user.'],
+    'users.sessions': ['first', 'Nobody reported', 'Add a RADIUS client that reports accounting, or give WireGuard peers a user.'],
+    // Network access
+    'nac.policies': ['first', 'No policy yet', 'Policies decide which role an endpoint gets; the first that matches wins. Start with quarantine, your certificates and an Everything else.'],
+    'nac.sessions': ['first', 'No session on this node', 'Sessions appear when a switch or access point asks for an endpoint, in Monitor or Enforce.'],
+    'nac.scopes': ['first', 'Network access is off everywhere', 'Add a scope for a zone, a Wi-Fi network, a switch or some of its ports, and start it in Monitor.'],
     'identity.reach': ['running', 'No rule names them', 'No rule names this user, their groups, their devices or any signed-in user.'],
     'identity.devices': ['first', 'No device bound', 'Add a WireGuard peer for this user; until then rules for them cannot match.'],
     'identity.members': ['first', 'No members', 'Add users to the group, map an identity provider\'s group to it, or put it in another group.'],
     'identity.rules': ['running', 'No rule names users or groups', 'Rules match addresses until one names users, groups or devices on its From side.'],
-    'identity.bindings': ['first', 'Nobody is signed in', 'Addresses get a user from WireGuard peers bound to users, RADIUS accounting and the captive portal.'],
+    'identity.bindings': ['first', 'Nobody is signed in', 'Addresses get a user from WireGuard peers bound to users, network access sessions, RADIUS accounting and the captive portal.'],
     // Firewall
     'logs.stored': ['running', 'No stored records in this range', 'Records are kept as they come: traffic from rules that log, alerts, system lines and changes.'],
     'firewall.log': ['off', 'Nothing logged yet', "Switch logging on for a rule, or for the policy's drops."],

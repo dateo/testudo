@@ -18,6 +18,7 @@ import (
 	"github.com/noahzmr/testudo/internal/invsnap"
 	"github.com/noahzmr/testudo/internal/overview"
 	"html/template"
+	"io"
 	"io/fs"
 	"log"
 	"net/http"
@@ -215,6 +216,61 @@ func (s *Server) buildMux() error {
 
 	mux.HandleFunc("/login", s.handleLogin)
 	mux.HandleFunc("/healthz", s.handleHealthz)
+	// EST enrolment (RFC 7030) for network access: the authority's
+	// certificates for anyone, a signed certificate for a one-time code.
+	mux.HandleFunc("GET /.well-known/est/cacerts", func(w http.ResponseWriter, r *http.Request) {
+		p7, err := s.Engine.NACCACerts()
+		if err != nil {
+			http.Error(w, "no authority", http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/pkcs7-mime")
+		w.Header().Set("Content-Transfer-Encoding", "base64")
+		w.Write([]byte(base64.StdEncoding.EncodeToString(p7)))
+	})
+	mux.HandleFunc("POST /.well-known/est/simpleenroll", func(w http.ResponseWriter, r *http.Request) {
+		_, code, ok := r.BasicAuth()
+		if !ok || code == "" {
+			w.Header().Set("WWW-Authenticate", `Basic realm="testudo-est"`)
+			http.Error(w, "the enrolment code is the password", http.StatusUnauthorized)
+			return
+		}
+		raw, _ := io.ReadAll(io.LimitReader(r.Body, 64<<10))
+		der, err := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(string(raw)), ""))
+		if err != nil {
+			http.Error(w, "a base64 PKCS#10 request", http.StatusBadRequest)
+			return
+		}
+		p7, err := s.Engine.NACEnrol(r.Context(), code, der)
+		switch {
+		case errors.Is(err, engine.ErrEnrolCode):
+			w.Header().Set("WWW-Authenticate", `Basic realm="testudo-est"`)
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		case err != nil:
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/pkcs7-mime; smime-type=certs-only")
+		w.Header().Set("Content-Transfer-Encoding", "base64")
+		w.Write([]byte(base64.StdEncoding.EncodeToString(p7)))
+	})
+	// SCEP (RFC 8894) for network access: devices and MDMs enrol with the
+	// one-time code as the challenge password.
+	mux.HandleFunc("/scep", s.handleSCEP)
+	mux.HandleFunc("/cgi-bin/pkiclient.exe", s.handleSCEP)
+	// The CRLs of Testudo's own authorities, for anyone to check against
+	// (network access, R11): only those a certificate authority object uses.
+	mux.HandleFunc("GET /pki/{file}", func(w http.ResponseWriter, r *http.Request) {
+		name, ok := strings.CutSuffix(r.PathValue("file"), ".crl")
+		crl, found := s.Engine.NACPublicCRL(name)
+		if !ok || !found {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/pkix-crl")
+		w.Write(crl)
+	})
 	mux.HandleFunc("/readyz", s.handleReadyz)
 	mux.HandleFunc("/metrics", s.handleMetrics)
 	mux.HandleFunc("/api/logout", s.handleLogout)

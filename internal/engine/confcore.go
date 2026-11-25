@@ -203,6 +203,9 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.services.Runner = e.netops
 	}
+	// Network access follows the pair (it answers on the shared address)
+	// and the services.
+	e.nac.stage = e.newNACStage()
 	// The proxy comes last: its backends are reached over the routes and
 	// tunnels the earlier stages set up.
 	c.proxy = &lbstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "proxy"), SecretsDir: c.secrets.Dir,
@@ -213,7 +216,7 @@ func (e *Engine) openConfig() {
 	// The stages that render secrets get them from their credentials.
 	fill := func(st *confstore.State) *confstore.State { return st.WithSecrets(e.credentialBytes) }
 	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, withSecrets(c.ifaces, fill), c.wg, c.xdp, c.ips, stage,
-		withSecrets(c.ipsec, fill), withSecrets(c.routing, fill), withSecrets(c.ha, fill), withSecrets(c.services, fill), c.proxy)
+		withSecrets(c.ipsec, fill), withSecrets(c.routing, fill), withSecrets(c.ha, fill), withSecrets(c.services, fill), e.nac.stage, c.proxy)
 	if c.err != nil {
 		log.Printf("config: apply engine unavailable: %v", c.err)
 		c.store.Close()
@@ -234,6 +237,9 @@ func (e *Engine) configNotice(n confapply.Notice) {
 	}
 	if n.Event == "confirmed" && n.Err == nil {
 		go e.forgetDeletedUsers()
+		// Sessions whose role a confirmed change alters re-authenticate
+		// now, not before: a rollback never has to undo them (R4).
+		go e.nacReevaluate(context.Background(), "system", "a confirmed change of network access")
 	}
 	detail := map[string]any{"record": n.Index, "reason": n.Reason}
 	// Say what changed. The values before and after are in the history
@@ -297,6 +303,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.syncSettings(ctx)
 	e.startLogExport(ctx)
 	e.startLANIdentity(ctx)
+	e.startNAC(ctx)
 	e.startIntel(ctx)
 	e.startIPS(ctx)
 	e.scheduleLoop(ctx)
@@ -850,5 +857,17 @@ func (e *Engine) migrateModel(ctx context.Context) {
 		log.Printf("config: source keys stay in their sources for now: %v", err)
 	} else if n > 0 {
 		log.Printf("config: the keys of %d sources are credentials now", n)
+	}
+	// RADIUS accounting moves onto FreeRADIUS (network access, R9); after
+	// the keys, so the accounting secrets are credentials already.
+	if n, skipped, err := c.store.MigrateRADIUSAccounting(ctx); err != nil {
+		log.Printf("config: RADIUS accounting stays as it is for now: %v", err)
+	} else {
+		if n > 0 {
+			log.Printf("config: %d RADIUS accounting sources are accounting-only RADIUS clients now", n)
+		}
+		for _, name := range skipped {
+			log.Printf("config: RADIUS accounting %s has no credential and was not moved: give it one", name)
+		}
 	}
 }

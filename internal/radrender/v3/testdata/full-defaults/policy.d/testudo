@@ -1,0 +1,186 @@
+# Rendered by Testudo (radrender/v3).
+
+# Testudo-MAC: the calling station as aa:bb:cc:dd:ee:ff, whatever the
+# switch sends (AA-BB-..., aabb.ccdd.eeff, AABBCCDDEEFF).
+testudo_mac {
+	if (&Calling-Station-Id =~ /^([0-9a-f]{2})[-:.]?([0-9a-f]{2})[-:.]?([0-9a-f]{2})[-:.]?([0-9a-f]{2})[-:.]?([0-9a-f]{2})[-:.]?([0-9a-f]{2})$/i) {
+		update request {
+			&Testudo-MAC := "%{tolower:%{1}:%{2}:%{3}:%{4}:%{5}:%{6}}"
+		}
+	}
+}
+
+# Testudo-Client: the client's name as Testudo knows it (the REST body
+# carries only the request's attributes).
+testudo_client {
+	update request {
+		&Testudo-Client := "%{client:shortname}"
+	}
+}
+
+# Testudo gave no decision: the site's fail mode is defaults.
+testudo_no_decision {
+	testudo_fallback
+}
+
+testudo_cert_no_decision {
+	# The chain, its CRLs and OCSP were checked by FreeRADIUS.
+	update config {
+		&Auth-Type := Accept
+	}
+}
+
+# The fallback table: quarantine first, then the scopes, most specific first.
+testudo_fallback {
+	update control {
+		&Testudo-Decision := "fallback"
+	}
+	testudo_quarantine
+	if (&reply:Testudo-Fallback-Role == "quarantine") {
+		update reply {
+			&Testudo-Fallback-Role !* ANY
+		}
+		update control {
+			&Testudo-Fallback := "quarantine"
+		}
+		testudo_reply_quarantine
+		ok
+	}
+	elsif ("%{client:shortname}" == "sw-voss" && (&NAS-Port-Id == "1/3" || &NAS-Port-Id == "1/4")) {
+		# scope Building B, floor 3 (monitor)
+		update control {
+			&Testudo-Fallback := "monitor"
+		}
+		testudo_reply_corporate
+		ok
+	}
+	elsif ("%{client:shortname}" == "chr") {
+		# scope Lab switch (off)
+		update control {
+			&Testudo-Fallback := "off"
+		}
+		ok
+	}
+	elsif (&Called-Station-Id =~ /:Corp \(5 GHz\)$/) {
+		# scope Corp Wi-Fi (enforce)
+		if (&EAP-Message) {
+			update control {
+				&Testudo-Fallback := "enforce"
+			}
+			testudo_reply_corporate
+			ok
+		}
+		else {
+			update control {
+				&Testudo-Fallback := "registration"
+			}
+			testudo_reply_registration
+			ok
+		}
+	}
+	else {
+		# scope Frankfurt (enforce)
+		if (&EAP-Message) {
+			update control {
+				&Testudo-Fallback := "enforce"
+			}
+			testudo_reply_corporate
+			ok
+		}
+		else {
+			update control {
+				&Testudo-Fallback := "registration"
+			}
+			testudo_reply_registration
+			ok
+		}
+	}
+}
+
+# role Corporate
+testudo_reply_corporate {
+	switch "%{client:shortname}" {
+		case "ap-hostapd" {
+			update reply {
+				&Tunnel-Type += "VLAN"
+				&Tunnel-Medium-Type += "IEEE-802"
+				&Tunnel-Private-Group-Id += "21"
+			}
+		}
+		case "chr" {
+			update reply {
+				&Tunnel-Type += "VLAN"
+				&Tunnel-Medium-Type += "IEEE-802"
+				&Tunnel-Private-Group-Id += "20"
+			}
+		}
+		case "sw-exos" {
+			update reply {
+				&Extreme-Netlogin-Vlan += "clients"
+			}
+		}
+		case "sw-voss" {
+			update reply {
+				&Tunnel-Type += "VLAN"
+				&Tunnel-Medium-Type += "IEEE-802"
+				&Tunnel-Private-Group-Id += "20"
+			}
+		}
+		case {
+		}
+	}
+}
+
+# role Quarantine
+testudo_reply_quarantine {
+	switch "%{client:shortname}" {
+		case "chr" {
+			update reply {
+				&Tunnel-Type += "VLAN"
+				&Tunnel-Medium-Type += "IEEE-802"
+				&Tunnel-Private-Group-Id += "999"
+			}
+		}
+		case "sw-exos" {
+			update reply {
+				&Extreme-Netlogin-Vlan += "quarantine"
+			}
+		}
+		case "sw-voss" {
+			update reply {
+				&Tunnel-Type += "VLAN"
+				&Tunnel-Medium-Type += "IEEE-802"
+				&Tunnel-Private-Group-Id += "999"
+			}
+		}
+		case {
+		}
+	}
+}
+
+# role Registration
+testudo_reply_registration {
+	switch "%{client:shortname}" {
+		case "chr" {
+			update reply {
+				&Tunnel-Type += "VLAN"
+				&Tunnel-Medium-Type += "IEEE-802"
+				&Tunnel-Private-Group-Id += "900"
+			}
+		}
+		case "sw-exos" {
+			update reply {
+				&Extreme-Netlogin-Vlan += "registration"
+			}
+		}
+		case "sw-voss" {
+			update reply {
+				&Tunnel-Type += "VLAN"
+				&Tunnel-Medium-Type += "IEEE-802"
+				&Tunnel-Private-Group-Id += "900"
+			}
+		}
+		case {
+		}
+	}
+}

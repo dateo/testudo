@@ -1,0 +1,36 @@
+# Inside PEAP and TTLS tunnels.
+server inner-tunnel {
+authorize {
+	mschap
+	eap {
+		ok = return
+	}
+	# TTLS with inner PAP: Testudo checks the password against the directory.
+	if (&User-Password && !&control:Auth-Type) {
+		update control {
+			&Auth-Type := testudo_pap
+		}
+	}
+}
+
+authenticate {
+	Auth-Type eap {
+		eap
+	}
+	Auth-Type MS-CHAP {
+		mschap
+	}
+	Auth-Type testudo_pap {
+		testudo
+	}
+}
+
+post-auth {
+	update outer.session-state {
+		&Testudo-Inner-User := &User-Name
+	}
+	Post-Auth-Type REJECT {
+		ok
+	}
+}
+}

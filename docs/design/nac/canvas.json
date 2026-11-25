@@ -1,0 +1,53 @@
+{
+ "v": 3,
+ "title": "Testudo network access drafts",
+ "boards": {
+  "NAC-Overview.dc.html": {
+   "x": 0,
+   "y": 19170,
+   "w": 1440,
+   "h": 1150,
+   "title": "48 \u00b7 Network access: overview and modes",
+   "expand": "fill"
+  },
+  "NAC-Policies.dc.html": {
+   "x": 1520,
+   "y": 19170,
+   "w": 1440,
+   "h": 1100,
+   "title": "49 \u00b7 Network access: policies and roles",
+   "expand": "fill"
+  },
+  "NAC-Endpoint.dc.html": {
+   "x": 3040,
+   "y": 19170,
+   "w": 1440,
+   "h": 1100,
+   "title": "50 \u00b7 Network access: endpoint and session",
+   "expand": "fill"
+  },
+  "NAC-Settings.dc.html": {
+   "x": 4560,
+   "y": 19170,
+   "w": 1440,
+   "h": 1150,
+   "title": "51 \u00b7 Network access: settings, engine, HA",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "NAC-Overview.dc.html",
+  "NAC-Policies.dc.html",
+  "NAC-Endpoint.dc.html",
+  "NAC-Settings.dc.html"
+ ],
+ "notes": {
+  "nac": {
+   "x": 0,
+   "y": 18910,
+   "text": "Network access (NAC) with FreeRADIUS 3.2 inside Testudo",
+   "kind": "title1",
+   "maxW": 5960
+  }
+ }
+}

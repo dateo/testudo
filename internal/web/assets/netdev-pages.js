@@ -186,6 +186,8 @@
       ['Read with', d.profile || 'LLDP only'],
     ]);
     body.append(card(cardHead('What it reports', 'the newest read'), facts), findingsCard(c.findings));
+    // Network access: the switch as a RADIUS client and its sessions.
+    if (window.NACViews) body.append(NACViews.deviceCard(await NACViews.forDevice(d)));
   }
 
   function findingsCard(findings, port) {
@@ -217,12 +219,14 @@
   async function ports(body, c) {
     const d = c.dev;
     let colourBy = q().get('by') || 'status';
+    const na = window.NACViews ? await NACViews.forDevice(d) : { sessions: [] };
+    const roles = na.client && window.NACViews ? NACViews.roleColour(na) : null;
     const panelBox = mk('div');
     const tableBox = mk('div');
     const seg = mk('div', 'range-pick');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', 'Colour by');
-    for (const [k, label] of [['status', 'Status'], ['vlan', 'VLAN'], ['poe', 'PoE'], ['speed', 'Speed'], ['traffic', 'Traffic']]) {
+    for (const [k, label] of [['status', 'Status'], ['vlan', 'VLAN'], ['poe', 'PoE'], ['speed', 'Speed'], ['traffic', 'Traffic'], ...(roles ? [['role', 'Access role']] : [])]) {
       const b = mk('button', '', label);
       b.type = 'button';
       b.dataset.by = k;
@@ -241,10 +245,10 @@
       for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.by === colourBy));
       const sel = Number(q().get('port')) || 0;
       const errorPorts = new Set(c.findings.filter(f => ['errors-rising', 'half-duplex'].includes(f.check) && !f.intended).map(f => f.port));
-      const fp = N.frontPanel(physical(d), { colourBy, selected: sel, levelOf, errorPorts, onSelect: p => openPort(String(p.if_index)) });
+      const fp = N.frontPanel(physical(d), { colourBy, selected: sel, levelOf, errorPorts, roleOf: roles?.of, onSelect: p => openPort(String(p.if_index)) });
       const vl = colourBy === 'vlan' || colourBy === 'status' ? (d.vlans || []).filter(v => v.id > 1).slice(0, 8) : [];
       const note = fp.order === 'entity' ? '' : fp.order === 'name' ? 'Order read from the port names' : 'Order by interface number: the device does not say where its ports are';
-      panelBox.replaceChildren(card(cardHead('Front panel', [physical(d).length + ' ports', note].filter(Boolean).join(' · '), seg), fp.el, N.frontLegend(colourBy, vl)));
+      panelBox.replaceChildren(card(cardHead('Front panel', [physical(d).length + ' ports', note].filter(Boolean).join(' · '), seg), fp.el, N.frontLegend(colourBy, vl, roles?.legend)));
     }
     draw();
     // The port table.
@@ -304,6 +308,8 @@
     chips.append(N.sourceChip(method(d), d.sections?.state?.read_at || d.polled_at, EVERY.state));
     box.append(chips);
     for (const f of (cur?.findings || []).filter(f => f.port === p.name)) box.append(N.mismatch(f, { onIntended: markIntended }));
+    // Network access: the session on this port, Re-authenticate, Disconnect.
+    if (window.NACViews) { const nb = NACViews.portBlock(await NACViews.forDevice(d), p); if (nb) box.append(nb); }
     // Who is on it.
     const nb = (d.neighbors || []).find(n => n.if_index === p.if_index);
     const macs = (d.fdb || []).filter(e => e.if_index === p.if_index && e.status !== 'self');

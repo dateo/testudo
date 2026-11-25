@@ -1,0 +1,35 @@
+#!/bin/sh
+set -e
+# FreeRADIUS runs as its own unprivileged user. Testudo's engine (root
+# without capabilities) renders its configuration into
+# /var/lib/testudo-radius: root:testudo-radius and setgid, so every file it
+# writes there is readable by the daemon without a chown, and the decision
+# socket there is reachable by it. The logs are the daemon's, readable by
+# root's group: setgid root.
+if [ "$1" = configure ]; then
+	if ! getent passwd testudo-radius >/dev/null; then
+		adduser --system --group --no-create-home --home /var/lib/testudo-radius \
+			--shell /usr/sbin/nologin testudo-radius >/dev/null
+	fi
+	install -d -m 2750 -o root -g testudo-radius /var/lib/testudo-radius
+	install -d -m 0750 -o testudo-radius -g testudo-radius /var/lib/testudo-radius/state \
+		/var/lib/testudo-radius/state/detail
+	install -d -m 2750 -o testudo-radius -g root /var/log/testudo-radius
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload >/dev/null || true
+	fi
+fi
+# PEAP-MSCHAPv2 runs Samba's ntlm_auth, which needs winbind's privileged
+# pipe (/var/lib/samba/winbindd_privileged, group winbindd_priv). At
+# configure and again when winbind installs ntlm_auth later (the trigger),
+# the daemon joins that group; a running daemon is restarted to take it.
+if [ "$1" = configure ] || [ "$1" = triggered ]; then
+	if getent group winbindd_priv >/dev/null && getent passwd testudo-radius >/dev/null &&
+		! id -nG testudo-radius | tr ' ' '\n' | grep -qx winbindd_priv; then
+		adduser --quiet testudo-radius winbindd_priv
+		if [ -d /run/systemd/system ]; then
+			systemctl try-restart testudo-radius.service >/dev/null 2>&1 || true
+		fi
+	fi
+fi
+exit 0

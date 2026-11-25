@@ -33,6 +33,11 @@
   .port-tile .pt-dot { position: absolute; top: var(--space-1); right: var(--space-1); width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--warning); }
   .port-tile .pt-tag { position: absolute; top: 1px; right: 2px; font: var(--type-caption); color: var(--brand); transform: scale(.8); transform-origin: top right; }
   /* Colour by speed or traffic: the tile's fill steps up with the value. */
+  /* Colour by access role (network access): each role a chart colour, the
+     built-in Quarantine and Registration their tones. */
+  .port-tile.ar-role { border-color: var(--vl); background: color-mix(in srgb, var(--vl) 18%, var(--bg-surface)); }
+  .port-tile.ar-quarantine { border-color: var(--danger); background: var(--danger-soft); }
+  .port-tile.ar-registration { border-color: var(--brand); background: var(--brand-soft); }
   .port-tile.lv-1 { background: var(--bg-subtle); } .port-tile.lv-2 { background: var(--brand-soft); } .port-tile.lv-3 { border-color: var(--brand); background: var(--brand-soft); }
   .port-tile.lv-4 { border-color: var(--warning); background: var(--warning-soft); }
 

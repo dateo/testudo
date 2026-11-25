@@ -149,6 +149,13 @@ var daemonSpecs = map[string]daemonSpec{
 			}
 			return args
 		}},
+	// Testudo's own FreeRADIUS build (network access). Its unit runs it as
+	// testudo-radius with the configuration directory Testudo swaps (the
+	// "active" link); a reload is SIGHUP, which re-reads the modules (the
+	// quarantine list, CRLs), a restart takes new clients and sites.
+	"radiusd": {paths: []string{"/usr/lib/testudo/freeradius/sbin/radiusd"}, conf: "radiusd.conf", hup: true,
+		unit: "testudo-radius",
+		args: func(r DaemonRequest) []string { return []string{"-f", "-d", filepath.Dir(r.ConfigFile)} }},
 	// strongSwan's IKE daemon. Its configuration (strongswan.conf) only says
 	// where its control socket is; connections are loaded over that socket.
 	"charon": {paths: []string{"/usr/lib/ipsec/charon", "/usr/libexec/ipsec/charon", "/usr/libexec/strongswan/charon"},

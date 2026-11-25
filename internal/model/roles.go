@@ -60,6 +60,13 @@ var RefRoles = map[string]RefRole{
 	"scoped_to":          {"applies at", "has"},
 	"admitted_by":        {"admits", "is admitted by"},
 	"authenticates_with": {"authenticates with", "is the credential of"},
+	// Network access (docs/design/nac/adr-nac.md R3).
+	"authenticates":  {"asks for network access for", "asks through"},
+	"assigns_zone":   {"puts sessions into", "receives sessions of"},
+	"applies_to":     {"sets network access for", "has network access set by"},
+	"assigns":        {"gives the role", "is given by"},
+	"trusts":         {"trusts certificates of", "is trusted by"},
+	"matches_device": {"matches", "is matched by"},
 }
 
 // RoleOfTag reads role=... from a ui tag.

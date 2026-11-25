@@ -10,13 +10,10 @@ import (
 	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/logstore"
 	"log"
-	"net/netip"
-	"reflect"
 	"sync"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/dirauth"
 	"github.com/noahzmr/testudo/internal/lanid"
 	"github.com/noahzmr/testudo/internal/model"
 )
@@ -29,24 +26,13 @@ import (
 type lanIdentity struct {
 	m *lanid.Map
 
-	mu   sync.Mutex
-	runs map[string]*acctRun
+	mu sync.Mutex
+	// acct applies accounting reports (from FreeRADIUS through the
+	// decision API, docs/design/nac/adr-nac.md R9).
+	acct lanid.Accounting
 	// bound is what the identity log last recorded: address -> user and
 	// source (ADR I1: every bind and unbind is logged).
 	bound map[string]lanid.Binding
-}
-
-type acctRun struct {
-	cfg  acctConfig
-	stop context.CancelFunc
-}
-
-// acctConfig is what a listener is built from; a change restarts it.
-type acctConfig struct {
-	Listen, Secret, GroupAttribute string
-	Clients                        []netip.Prefix
-	TTL                            time.Duration
-	Directory                      *dirauth.LDAP
 }
 
 // runtimeElements is the content of the run-time aliases for a state:
@@ -159,87 +145,6 @@ func (e *Engine) logBindings() {
 	}
 }
 
-func (e *Engine) accountingConfigs(st *confstore.State) map[string]acctConfig {
-	want := map[string]acctConfig{}
-	site, node := e.locate(st)
-	for _, o := range st.List(model.KindRADIUSAcct) {
-		if !model.AppliesTo(o, site, node) {
-			continue
-		}
-		eff, _, err := model.Effective(o, site, node)
-		if err != nil {
-			continue
-		}
-		a := eff.(*model.RADIUSAccounting)
-		if !a.Enabled {
-			continue
-		}
-		c := acctConfig{Listen: a.Listen, Secret: a.Secret, GroupAttribute: a.GroupAttribute}
-		for _, s := range a.Clients {
-			if p, err := netip.ParsePrefix(s); err == nil {
-				c.Clients = append(c.Clients, p.Masked())
-			}
-		}
-		if a.SessionTimeout != "" {
-			c.TTL, _ = time.ParseDuration(a.SessionTimeout)
-		}
-		if !a.Directory.IsZero() {
-			if d, ok := st.Get(model.KindLDAPDirectory, a.Directory.ID); ok {
-				l := dirauth.FromModel(d.(*model.LDAPDirectory))
-				c.Directory = &l
-			}
-		}
-		want[a.ID] = c
-	}
-	return want
-}
-
-// reconcileAccounting starts, restarts and stops the listeners to match
-// the model.
-func (e *Engine) reconcileAccounting(ctx context.Context) {
-	want := e.accountingConfigs(e.SecretState())
-	l := &e.lan
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.runs == nil {
-		l.runs = map[string]*acctRun{}
-	}
-	for id, r := range l.runs {
-		if c, ok := want[id]; !ok || !reflect.DeepEqual(c, r.cfg) {
-			r.stop()
-			delete(l.runs, id)
-		}
-	}
-	for id, c := range want {
-		if _, ok := l.runs[id]; ok {
-			continue
-		}
-		a := &lanid.Accounting{Addr: c.Listen, Secret: []byte(c.Secret), Clients: c.Clients, GroupAttribute: c.GroupAttribute,
-			TTL: c.TTL, Map: l.m}
-		if c.Directory != nil {
-			// The resolver is taken per lookup, so the setting applies as it
-			// is now; it stays out of the config, which is compared.
-			dir := *c.Directory
-			a.Groups = func(ctx context.Context, user string) ([]string, error) {
-				d := dir
-				d.Resolver = e.Resolver()
-				return d.Groups(ctx, user)
-			}
-		}
-		if err := a.Listen(); err != nil {
-			log.Printf("lanid: %v", err)
-			continue
-		}
-		rctx, cancel := context.WithCancel(ctx)
-		l.runs[id] = &acctRun{cfg: c, stop: cancel}
-		go func() {
-			if err := a.Serve(rctx); err != nil {
-				log.Printf("lanid: %v", err)
-			}
-		}()
-	}
-}
-
 // partnerIdentities takes what this member's HA partner learned itself:
 // reporters need to send accounting to one node of a pair only.
 func (e *Engine) partnerIdentities(from string, body []byte) error {
@@ -286,14 +191,13 @@ func (e *Engine) sendIdentities(ctx context.Context, last *string, force bool) {
 	*last = key
 }
 
-// startLANIdentity follows the model's accounting listeners, expires
+// startLANIdentity expires
 // sessions, reloads the ruleset when who is behind an address changed and
 // hands the HA partner what this member learned.
 func (e *Engine) startLANIdentity(ctx context.Context) {
 	if e.conf.store == nil || e.lan.m == nil {
 		return
 	}
-	e.reconcileAccounting(ctx)
 	changes, cancel := e.conf.store.Subscribe(16)
 	e.wg.Add(1)
 	go func() {
@@ -311,27 +215,13 @@ func (e *Engine) startLANIdentity(ctx context.Context) {
 		for {
 			select {
 			case <-ctx.Done():
-				e.lan.mu.Lock()
-				for _, r := range e.lan.runs {
-					r.stop()
-				}
-				e.lan.mu.Unlock()
 				return
 			case ev := <-changes:
-				for _, c := range ev.Changes {
-					if c.Kind == model.KindRADIUSAcct || c.Kind == model.KindLDAPDirectory || c.Kind == model.KindClusterNode {
-						e.reconcileAccounting(ctx)
-						break
-					}
-				}
 				for _, c := range ev.Changes {
 					if c.Kind == model.KindWGPeer || c.Kind == model.KindUser || c.Kind == model.KindGroup {
 						e.logBindings()
 						break
 					}
-				}
-				if ev.Resync {
-					e.reconcileAccounting(ctx)
 				}
 			case <-expire.C:
 				e.lan.m.Expire()

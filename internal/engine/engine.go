@@ -50,6 +50,7 @@ type Engine struct {
 	logx logExports
 	// lan knows who is behind the LAN's addresses.
 	lan lanIdentity
+	nac nacState
 	// intel keeps the network intelligence.
 	intel intelState
 	// ips keeps the IPS's rule sources and reads its events.

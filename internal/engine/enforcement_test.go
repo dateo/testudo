@@ -13,6 +13,7 @@ import (
 	"github.com/noahzmr/testudo/internal/ipsstage"
 	"github.com/noahzmr/testudo/internal/lbstage"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/radstage"
 	"github.com/noahzmr/testudo/internal/svcstage"
 	"github.com/noahzmr/testudo/internal/wgstage"
 	"github.com/noahzmr/testudo/internal/xdpstage"
@@ -23,7 +24,7 @@ func allStages() map[string]confapply.StageStatus {
 	out := map[string]confapply.StageStatus{}
 	for name, kr := range map[string]confapply.KindReader{
 		"interfaces": &ifstage.Stage{}, "wireguard": &wgstage.Stage{}, "xdp": &xdpstage.Stage{}, "ips": &ipsstage.Stage{},
-		"filter": &fwstage.Stage{}, "ipsec": &ipsecstage.Stage{}, "routing": &frrstage.Stage{}, "ha": &hastage.Stage{},
+		"filter": &fwstage.Stage{}, "nac": &radstage.Stage{}, "ipsec": &ipsecstage.Stage{}, "routing": &frrstage.Stage{}, "ha": &hastage.Stage{},
 		"services": &svcstage.Stage{}, "proxy": &lbstage.Stage{},
 	} {
 		out[name] = confapply.StageStatus{Kinds: kr.Kinds(), Applied: true, InSync: true}

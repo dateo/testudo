@@ -1,0 +1,6 @@
+# The fallback table (fail mode defaults): quarantined endpoints.
+files testudo_quarantine {
+	key = "%{Testudo-MAC}"
+	# The fallback runs in post-auth, which reads postauth_usersfile.
+	postauth_usersfile = ${confdir}/fallback/quarantine
+}

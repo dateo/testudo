@@ -1,0 +1,168 @@
+package engine
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/netip"
+	"sort"
+
+	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/harender"
+	"github.com/noahzmr/testudo/internal/hastage"
+	"github.com/noahzmr/testudo/internal/nac"
+)
+
+// Changes of authorization (R7) leave from the active node's shared
+// address; a standby node does not send them.
+
+// ErrNACStandby: this node is the standby of its pair.
+var ErrNACStandby = errors.New("this node is the standby of its pair: the active node sends changes of authorization")
+
+// nacSource is the address changes leave from: the pair's shared address
+// (IPv4 first) on the active node, the system's choice outside a pair.
+func (e *Engine) nacSource(st *confstore.State) (netip.Addr, error) {
+	site, node := e.locate(st)
+	res, err := harender.Render(st, harender.Options{SiteID: site, NodeID: node})
+	if err != nil || !res.Enabled || len(res.VirtualIPs) == 0 {
+		return netip.Addr{}, nil
+	}
+	if active, _ := hastage.Active(res.VirtualIPs); !active {
+		return netip.Addr{}, ErrNACStandby
+	}
+	for _, v := range res.VirtualIPs {
+		if p, err := netip.ParsePrefix(v); err == nil && p.Addr().Is4() {
+			return p.Addr(), nil
+		}
+	}
+	p, _ := netip.ParsePrefix(res.VirtualIPs[0])
+	return p.Addr(), nil
+}
+
+// NACChange re-authenticates or disconnects the session of an endpoint,
+// audited with the actor and why.
+func (e *Engine) NACChange(ctx context.Context, mac string, action nac.CoAAction, actor, why string) (nac.CoAResult, error) {
+	mac = nac.NormalizeMAC(mac)
+	e.nac.mu.Lock()
+	s, ok := e.nac.sessions[mac]
+	e.nac.mu.Unlock()
+	if !ok {
+		return nac.CoAResult{}, fmt.Errorf("%s has no session on this node", mac)
+	}
+	p := e.nac.plan.Load()
+	if p == nil {
+		return nac.CoAResult{}, errNoPlan
+	}
+	c := p.ClientFor(s.Request.NASAddr, s.Request.Client)
+	if c == nil {
+		return nac.CoAResult{}, fmt.Errorf("the session's switch is no RADIUS client any more")
+	}
+	if !c.CoA {
+		return nac.CoAResult{}, fmt.Errorf("%s does not take changes of authorization (RADIUS client setting)", c.Name)
+	}
+	st := e.conf.store.Current()
+	from, err := e.nacSource(st)
+	if err != nil {
+		return nac.CoAResult{}, err
+	}
+	to := s.Request.NASAddr
+	if !to.IsValid() {
+		for _, pf := range c.Prefixes() {
+			if pf.IsSingleIP() {
+				to = pf.Addr()
+			}
+		}
+	}
+	if !to.IsValid() {
+		return nac.CoAResult{}, fmt.Errorf("the address of %s is not known (no NAS-IP-Address, no single address)", c.Name)
+	}
+	secret, err := e.credentialValue(c.Secret.ID)
+	if err != nil {
+		return nac.CoAResult{}, err
+	}
+	res := nac.CoA{To: to, Port: c.CoAPort, Secret: secret, Vendor: c.Vendor, Action: action, From: from,
+		MAC: s.Request.MAC, User: s.Request.User, Port_: s.Request.Port}.Send(ctx)
+	args, _ := json.Marshal(map[string]any{"mac": mac, "client": c.Name, "action": action, "why": why, "sent": res.Sent, "ack": res.Ack})
+	var aerr error
+	if !res.Ack {
+		aerr = errors.New(res.Error)
+	}
+	e.Audit(actor, "nac.coa", string(args), aerr)
+	return res, aerr
+}
+
+// nacImpact are the sessions whose answer a plan would change: the MACs,
+// with the role they have and the one they would get.
+func (e *Engine) nacImpact(p *nac.Plan) []NACImpact {
+	if p == nil {
+		return nil
+	}
+	env := e.nacEnv()
+	e.nac.mu.Lock()
+	sessions := make([]nacSession, 0, len(e.nac.sessions))
+	for _, s := range e.nac.sessions {
+		sessions = append(sessions, s)
+	}
+	e.nac.mu.Unlock()
+	var out []NACImpact
+	for _, s := range sessions {
+		d := p.Decide(s.Request, env)
+		if d.Accept != s.Decision.Accept || d.Role != s.Decision.Role || d.VLAN != s.Decision.VLAN {
+			out = append(out, NACImpact{MAC: s.Request.MAC, From: s.Decision.Role, To: d.Role, Accept: d.Accept})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].MAC < out[j].MAC })
+	return out
+}
+
+// NACImpactNow are the sessions the plan now in force would move.
+func (e *Engine) NACImpactNow() []NACImpact {
+	e.compileNAC()
+	out := e.nacImpact(e.nac.plan.Load())
+	if out == nil {
+		out = []NACImpact{}
+	}
+	return out
+}
+
+// NACImpact is one session a change would move.
+type NACImpact struct {
+	MAC    string `json:"mac"`
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Accept bool   `json:"accept"`
+}
+
+// nacReevaluate re-authenticates every session the current plan answers
+// differently.
+func (e *Engine) nacReevaluate(ctx context.Context, actor, why string) {
+	if e.conf.store == nil {
+		return
+	}
+	e.compileNAC()
+	p := e.nac.plan.Load()
+	if p == nil || !p.AccessEnabled() {
+		return
+	}
+	for _, im := range e.nacImpact(p) {
+		action := nac.CoAReauthenticate
+		if !im.Accept {
+			action = nac.CoADisconnect
+		}
+		if _, err := e.NACChange(ctx, im.MAC, action, actor, why); errors.Is(err, ErrNACStandby) {
+			return
+		}
+	}
+}
+
+// NACImpactOf is the preview of a change before it is committed: the
+// sessions the state st would answer differently.
+func (e *Engine) NACImpactOf(st *confstore.State) ([]NACImpact, error) {
+	site, node := e.locate(st)
+	p, err := nac.Compile(st, site, node)
+	if err != nil {
+		return nil, err
+	}
+	return e.nacImpact(p), nil
+}

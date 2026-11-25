@@ -1,0 +1,7 @@
+server control {
+	listen {
+		type = control
+		socket = ${run_dir}/control.sock
+		mode = ro
+	}
+}
