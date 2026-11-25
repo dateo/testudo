@@ -1,0 +1,73 @@
+package engine
+
+import (
+	"testing"
+	"time"
+
+	"github.com/noahzmr/testudo/internal/nac"
+)
+
+// TestNACSessionHandOver: the partner's sessions are known here (R6) and
+// replace what it sent before; a MAC both have is the newer one's; this
+// node's own sessions end with a Stop, with their switch's Accounting-On
+// and after a day without a report; the key that sends them changes with a
+// new decision, not with an interim update.
+func TestNACSessionHandOver(t *testing.T) {
+	e := &Engine{}
+	e.nac.sessions = map[string]nacSession{}
+	dec := func(mac, client, role string) (nac.Request, nac.Decision) {
+		return nac.Request{MAC: mac}, nac.Decision{Accept: true, Result: "role", Role: role, Client: client, MAC: mac}
+	}
+	e.nacRecord(dec("aa:00:00:00:00:01", "sw1", "Corporate"))
+	e.nacRecord(dec("aa:00:00:00:00:02", "sw2", "Printers"))
+	keyBefore := nacSessionsKey(e.NACSessions())
+
+	// What the partner decided: one MAC only it knows, one both know (its
+	// decision newer).
+	later := time.Now().Add(time.Minute)
+	e.takePartnerNACSessions("fw2", []nacSession{
+		{Request: nac.Request{MAC: "bb:00:00:00:00:01"}, Decision: nac.Decision{Role: "Guests"}, At: later, Seen: later},
+		{Request: nac.Request{MAC: "aa:00:00:00:00:02"}, Decision: nac.Decision{Role: "Quarantine"}, At: later, Seen: later},
+	})
+	if s, ok := e.nacSessionOf("bb:00:00:00:00:01"); !ok || s.Decision.Role != "Guests" || s.From != "fw2" {
+		t.Fatalf("the partner's session: %+v %v", s, ok)
+	}
+	if s, _ := e.nacSessionOf("aa:00:00:00:00:02"); s.Decision.Role != "Quarantine" {
+		t.Errorf("the newer session of a MAC both know: %+v", s.Decision)
+	}
+	if s, _ := e.nacSessionOf("aa:00:00:00:00:01"); s.Decision.Role != "Corporate" || s.From != "" {
+		t.Errorf("this node's own session: %+v", s)
+	}
+	if n := len(e.NACSessions()); n != 3 {
+		t.Errorf("%d sessions, want 3 (one per MAC)", n)
+	}
+	// The partner's next list replaces the last.
+	e.takePartnerNACSessions("fw2", nil)
+	if _, ok := e.nacSessionOf("bb:00:00:00:00:01"); ok {
+		t.Error("a session the partner no longer has is still here")
+	}
+
+	// An interim update keeps a session without changing what is sent.
+	e.nacSeen("Interim-Update", "aa:00:00:00:00:01", "sw1")
+	if nacSessionsKey(e.NACSessions()) != keyBefore {
+		t.Error("an interim update would send every session again")
+	}
+	// Stop, the switch's restart, a day without a report.
+	e.nacSeen("Stop", "aa:00:00:00:00:01", "sw1")
+	if _, ok := e.nacSessionOf("aa:00:00:00:00:01"); ok {
+		t.Error("a stopped session is still here")
+	}
+	if nacSessionsKey(e.NACSessions()) == keyBefore {
+		t.Error("a stopped session does not change what is sent")
+	}
+	e.nacRecord(dec("aa:00:00:00:00:03", "sw2", "Corporate"))
+	e.nacSeen("Accounting-On", "", "sw2")
+	if n := len(e.NACSessions()); n != 0 {
+		t.Errorf("%d sessions after sw2 restarted, want 0", n)
+	}
+	e.nacRecord(dec("aa:00:00:00:00:04", "sw1", "Corporate"))
+	e.expireNACSessions(time.Now().Add(nacSessionTTL + time.Minute))
+	if n := len(e.NACSessions()); n != 0 {
+		t.Errorf("%d sessions after a day without a report", n)
+	}
+}

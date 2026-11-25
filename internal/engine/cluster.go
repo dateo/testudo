@@ -85,6 +85,7 @@ func (e *Engine) openCluster() {
 		},
 		// The HA partner's view of who is behind which address.
 		LANIdentity: e.partnerIdentities,
+		NACSessions: e.partnerNACSessions,
 		IPSRules: func(id string) (string, string, bool) {
 			if e.ips.rules == nil {
 				return "", "", false

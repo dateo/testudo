@@ -59,6 +59,8 @@ type nacState struct {
 	// are attributed to, and what the console shows (R6: run-time
 	// records, not the model).
 	sessions map[string]nacSession
+	// partner are the sessions the HA partner decided (R6).
+	partner map[string]nacSession
 	// clientDirs are the caches of the directories RADIUS clients name for
 	// accounting (by directory id).
 	clientDirs map[string]*nac.DirCache
@@ -69,6 +71,10 @@ type nacSession struct {
 	Decision nac.Decision `json:"decision"`
 	At       time.Time    `json:"at"`
 	Addr     string       `json:"addr,omitempty"`
+	// Seen is the last decision or accounting report; From names the HA
+	// partner that decided it (empty: this node).
+	Seen time.Time `json:"seen"`
+	From string    `json:"from,omitempty"`
 }
 
 // newNACStage builds the stage with this node's secrets, certificates and
@@ -159,6 +165,12 @@ func (e *Engine) startNAC(ctx context.Context) {
 		defer cancel()
 		tick := time.NewTicker(30 * time.Second)
 		defer tick.Stop()
+		// Sessions go to the HA partner within seconds of a change, and
+		// all of them every two minutes (R6).
+		hand := time.NewTicker(5 * time.Second)
+		defer hand.Stop()
+		var sent string
+		lastForce := time.Now()
 		if e.refreshCRLs(ctx) {
 			e.nac.stage.Refresh(ctx, e.conf.store.Current())
 		}
@@ -166,7 +178,14 @@ func (e *Engine) startNAC(ctx context.Context) {
 			select {
 			case <-ctx.Done():
 				return
+			case <-hand.C:
+				force := time.Since(lastForce) > 2*time.Minute
+				if force {
+					lastForce = time.Now()
+				}
+				e.sendNACSessions(ctx, &sent, force)
 			case <-tick.C:
+				e.expireNACSessions(time.Now())
 				e.reportNACHealth()
 				// CRLs that are due; a new one goes to FreeRADIUS without a commit.
 				if e.refreshCRLs(ctx) {
@@ -424,7 +443,8 @@ func sameList(one string, list []string) bool {
 func (e *Engine) nacRecord(r nac.Request, d nac.Decision) {
 	if r.MAC != "" && d.Accept {
 		e.nac.mu.Lock()
-		e.nac.sessions[r.MAC] = nacSession{Request: r, Decision: d, At: time.Now()}
+		now := time.Now()
+		e.nac.sessions[r.MAC] = nacSession{Request: r, Decision: d, At: now, Seen: now}
 		e.nac.mu.Unlock()
 	}
 	if e.logs == nil {
@@ -459,6 +479,9 @@ func (e *Engine) nacAccount(a nac.Accounting) error {
 		return nil
 	}
 	c := p.ClientFor(a.NASAddr, a.Client)
+	if c != nil {
+		e.nacSeen(a.Status, a.MAC, c.Name) // a session lives while it is reported
+	}
 	source := lanid.SourceRADIUS
 	var ttl time.Duration
 	var groups []string
@@ -483,9 +506,7 @@ func (e *Engine) nacAccount(a nac.Accounting) error {
 	if source != lanid.SourceRADIUS {
 		// The user the decision found (a certificate's UPN, the inner
 		// identity), not the outer one.
-		e.nac.mu.Lock()
-		s, ok := e.nac.sessions[a.MAC]
-		e.nac.mu.Unlock()
+		s, ok := e.nacSessionOf(a.MAC)
 		if ok && s.Decision.Identity != "" {
 			user = s.Decision.Identity
 		}
@@ -561,17 +582,9 @@ func (e *Engine) nacClientDir(id string) *nac.DirCache {
 	return c
 }
 
-// NACSessions are the sessions in force here, newest first.
-func (e *Engine) NACSessions() []nacSession {
-	e.nac.mu.Lock()
-	out := make([]nacSession, 0, len(e.nac.sessions))
-	for _, s := range e.nac.sessions {
-		out = append(out, s)
-	}
-	e.nac.mu.Unlock()
-	sort.Slice(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
-	return out
-}
+// NACSessions are the sessions in force here (this node's and its HA
+// partner's), newest first.
+func (e *Engine) NACSessions() []nacSession { return e.nacAllSessions() }
 
 // NACEngine is FreeRADIUS on this node, for System › Health and the
 // network access settings (Engine panel of the draft).
@@ -712,9 +725,7 @@ func (e *Engine) nacRegister(addr, by string, until time.Time) {
 	if mac == "" || e.conf.store == nil {
 		return
 	}
-	e.nac.mu.Lock()
-	s, ok := e.nac.sessions[mac]
-	e.nac.mu.Unlock()
+	s, ok := e.nacSessionOf(mac)
 	if !ok || s.Decision.Result != "registration" {
 		return
 	}

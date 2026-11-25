@@ -96,6 +96,10 @@ type Config struct {
 	// LANIdentity takes what another member (its HA partner) learned about
 	// who is behind which address, as that member sent it (SendTo).
 	LANIdentity func(from string, body []byte) error
+	// NACSessions takes the network access sessions another member (its
+	// HA partner) decided, so a failover keeps them
+	// (docs/design/nac/adr-nac.md R6).
+	NACSessions func(from string, body []byte) error
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the
 	// cluster with it (keys the model refers to, local users' passwords).
@@ -915,6 +919,19 @@ func (m *Manager) routes() http.Handler {
 		body, err := io.ReadAll(io.LimitReader(r.Body, 32<<20))
 		if err == nil {
 			err = m.cfg.LANIdentity(from, body)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+		}
+	}))
+	mux.HandleFunc("POST /cluster/v1/nac-sessions", member(func(w http.ResponseWriter, r *http.Request, from string) {
+		if m.cfg.NACSessions == nil {
+			http.NotFound(w, r)
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, 32<<20))
+		if err == nil {
+			err = m.cfg.NACSessions(from, body)
 		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)

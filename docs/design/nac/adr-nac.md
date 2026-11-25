@@ -686,6 +686,19 @@ Branch `feat/nac`.
   and the device pages' History tab was `function history`, which hid
   `window.history`, so every tab switch, Colour by, port selection and
   filter on a device page threw. Both fixed, each with a test.
+* HA hand-over of sessions (R6): each node sends its own sessions to its
+  HA partner (`POST /cluster/v1/nac-sessions`, member-authenticated like
+  `/cluster/v1/lanid`) within seconds of a new decision or a Stop, and all
+  of them every two minutes; the partner replaces what it had from that
+  node. Lookups (the console, accounting's identity, CoA, registration at
+  the portal) take this node's session or the partner's, the newer when
+  both have one. **Divergence from R6:** sessions are kept in memory and
+  on the partner, not in SQLite, like the identity map: a node that
+  restarts gets them back from its partner within two minutes. Sessions
+  now also end: a Stop, the switch's Accounting-On/Off, or a day without
+  a decision or report (they used to stay until the MAC was decided
+  again). The failover itself (shared address, FreeRADIUS on both nodes)
+  is tested in the lab stage on the tdo1/tdo2 pair.
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in
@@ -704,5 +717,5 @@ Branch `feat/nac`.
   server (gldap) in `TestNACDirectoryGroups`. Walk: 27 checks.
 
 **Not built yet:** CI job and advisory watch; AppArmor profile; PEAP against a real Active Directory (the
-lab's dc1; tested against a standalone Samba); HA session hand-over to the partner and a failover test; the
-lab stage.
+lab's dc1; tested against a standalone Samba); the lab stage
+(with the NAC failover on the tdo1/tdo2 pair).

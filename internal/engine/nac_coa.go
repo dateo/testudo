@@ -44,9 +44,7 @@ func (e *Engine) nacSource(st *confstore.State) (netip.Addr, error) {
 // audited with the actor and why.
 func (e *Engine) NACChange(ctx context.Context, mac string, action nac.CoAAction, actor, why string) (nac.CoAResult, error) {
 	mac = nac.NormalizeMAC(mac)
-	e.nac.mu.Lock()
-	s, ok := e.nac.sessions[mac]
-	e.nac.mu.Unlock()
+	s, ok := e.nacSessionOf(mac)
 	if !ok {
 		return nac.CoAResult{}, fmt.Errorf("%s has no session on this node", mac)
 	}
@@ -99,12 +97,7 @@ func (e *Engine) nacImpact(p *nac.Plan) []NACImpact {
 		return nil
 	}
 	env := e.nacEnv()
-	e.nac.mu.Lock()
-	sessions := make([]nacSession, 0, len(e.nac.sessions))
-	for _, s := range e.nac.sessions {
-		sessions = append(sessions, s)
-	}
-	e.nac.mu.Unlock()
+	sessions := e.nacAllSessions()
 	var out []NACImpact
 	for _, s := range sessions {
 		d := p.Decide(s.Request, env)
