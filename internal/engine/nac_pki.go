@@ -44,6 +44,12 @@ type ownCRL struct {
 	PEM     string
 	At      time.Time
 	Revoked int
+	// CA is the authority's certificate that signed it: the replicated
+	// secret store can bring a cluster's authority in place of the one a
+	// node made before it joined, and a CRL of the old one makes
+	// FreeRADIUS refuse every client certificate of the new one ("unable
+	// to get certificate CRL").
+	CA string
 }
 
 // nacOwnCRL is the CRL of one of Testudo's authorities, stable between its
@@ -54,20 +60,24 @@ func (e *Engine) nacOwnCRL(name string) string {
 	if err != nil {
 		return ""
 	}
+	cert, err := ca.Certificate()
+	if err != nil {
+		return ""
+	}
 	c := &e.nac.crls
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.own == nil {
 		c.own = map[string]ownCRL{}
 	}
-	if cur, ok := c.own[name]; ok && cur.Revoked == len(list) && time.Since(cur.At) < 24*time.Hour {
+	if cur, ok := c.own[name]; ok && cur.Revoked == len(list) && cur.CA == string(cert) && time.Since(cur.At) < 24*time.Hour {
 		return cur.PEM
 	}
 	raw, err := ca.CRL(7 * 24 * time.Hour)
 	if err != nil {
 		return ""
 	}
-	c.own[name] = ownCRL{PEM: string(raw), At: time.Now(), Revoked: len(list)}
+	c.own[name] = ownCRL{PEM: string(raw), At: time.Now(), Revoked: len(list), CA: string(cert)}
 	return string(raw)
 }
 

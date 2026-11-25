@@ -790,6 +790,21 @@ Branch `feat/nac`.
   Corporate role, the package trigger. Directory groups against an LDAPS
   server (gldap) in `TestNACDirectoryGroups`. Walk: 27 checks.
 
-**Not built yet:** PEAP against the lab's dc1 (its domain join fails on
-dc1's side), the Disconnect into hostapd with the CoA source fix in the
-lab (next image).
+* **The lab on testudo-vm 759 (Testudo a18b5ff):** PEAP-MSCHAPv2 against
+  the lab's Samba AD (dc1): Administrator authenticates through hostapd,
+  Domain Admins by the directory gives Corporate, VLAN 80, a wrong
+  password leaves the port shut. An AD DC takes only NTLMv2 by default and
+  refuses MSCHAPv2 with WRONG_PASSWORD (ntlm_auth says 0xc000006d); it
+  needs `ntlm auth = mschapv2-and-ntlmv2-only` (Docs: say so where PEAP
+  against AD is set up). The Disconnect into hostapd's DAS now works (the
+  CoA source fix). Found on the way: the CRL of Testudo's own authority
+  was cached by the number of revocations only; a node that made it
+  before the cluster's secret store brought the cluster's authority kept
+  the first authority's CRL, and FreeRADIUS refused every client
+  certificate ("unable to get certificate CRL"). The cache follows the
+  authority's certificate now (`TestNACOwnCRLFollowsTheAuthority`).
+
+**Not built yet:** the authority itself is still made by whichever node
+asks first; before a node joins, it can make its own, which the cluster's
+replaces. Nothing is issued before a join, so only the CRL was hit; making
+it only on the leader would close it.
