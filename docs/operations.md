@@ -273,6 +273,10 @@ profile) and `dmesg | grep DENIED` show it.
   reservations. Tick "Register client names in DNS" to make clients
   resolvable under the scope's domain (default: the resolver's local
   domain, `home.arpa`). Services → Leases lists who has which address.
+  Kea runs as `testudo-kea-dhcp4.service` and `testudo-kea-dhcp6.service`
+  (its log: `journalctl -u testudo-kea-dhcp4`), started, reloaded and
+  stopped by Testudo; the leases are in `/var/lib/testudo/services`, and
+  Kea cleans up their file hourly (kea-lfc).
 * **IPv6**: a router advertisement per interface. `slaac` for plain
   networks, `managed` with a DHCPv6 scope when addresses must be handed
   out and recorded.

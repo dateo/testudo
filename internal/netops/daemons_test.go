@@ -230,3 +230,46 @@ func TestSysctlList(t *testing.T) {
 		t.Error("set without writes allowed")
 	}
 }
+
+// TestKeaRunsAsItsUnit: under systemd Kea is testudo-kea-dhcp4 (and -6),
+// outside testudo.service's NoNewPrivileges so its lease file cleanup may
+// run; the unit reads the command line and Kea's directories from a file
+// next to the configuration.
+func TestKeaRunsAsItsUnit(t *testing.T) {
+	var calls []string
+	oldHas, oldCtl := systemdHasUnit, systemctl
+	t.Cleanup(func() { systemdHasUnit, systemctl = oldHas, oldCtl })
+	systemdHasUnit = func(string) bool { return true }
+	systemctl = func(args ...string) (string, error) {
+		calls = append(calls, strings.Join(args, " "))
+		if args[0] == "is-active" {
+			return "inactive", errors.New("exit status 3")
+		}
+		return "", nil
+	}
+	dir := t.TempDir()
+	for _, fam := range []string{"4", "6"} {
+		name := "kea-dhcp" + fam
+		calls = nil
+		r := runUnit(DaemonRequest{Name: name, Mode: DaemonEnsure, ConfigFile: filepath.Join(dir, name+".conf"), RunDir: dir},
+			daemonSpecs[name], nil)
+		if r.Error != "" {
+			t.Fatal(r.Error)
+		}
+		env, err := os.ReadFile(filepath.Join(dir, name+".env"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "KEA_DHCP" + fam + "_ARGS=-c " + dir + "/" + name + ".conf\nKEA_PIDFILE_DIR=" + dir + "\nKEA_LOCKFILE_DIR=" + dir + "\n"
+		if string(env) != want {
+			t.Errorf("%s: environment file %q, want %q", name, env, want)
+		}
+		if calls[len(calls)-1] != "start testudo-"+name+".service" {
+			t.Errorf("%s: %v", name, calls)
+		}
+	}
+	bad := DaemonRequest{Name: "kea-dhcp4", Mode: DaemonEnsure, ConfigFile: filepath.Join(dir, "kea-dhcp4.conf"), RunDir: "/run/a b"}
+	if r := runUnit(bad, daemonSpecs["kea-dhcp4"], nil); r.Error == "" {
+		t.Error("a run directory with a blank reached the unit's environment")
+	}
+}
