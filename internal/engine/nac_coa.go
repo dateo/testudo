@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/netip"
 	"sort"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/harender"
@@ -156,10 +157,46 @@ func (e *Engine) nacReevaluate(ctx context.Context, actor, why string) {
 		if !im.Accept {
 			action = nac.CoADisconnect
 		}
-		if _, err := e.NACChange(ctx, im.MAC, action, actor, why); errors.Is(err, ErrNACStandby) {
+		want := fmt.Sprintf("%t %s", im.Accept, im.To)
+		s, _ := e.nacSessionOf(im.MAC)
+		if e.nacChangedAlready(im.MAC, s.At, want, time.Now()) {
+			continue
+		}
+		res, err := e.NACChange(ctx, im.MAC, action, actor, why)
+		if errors.Is(err, ErrNACStandby) {
 			return
 		}
+		if res.Ack {
+			e.nacNoteChanged(im.MAC, nacChanged{Session: s.At, Want: want, At: time.Now()})
+		}
 	}
+}
+
+// nacChangeRepeat is how long a re-evaluation leaves a session alone that
+// it already changed towards the same answer: the switch's Stop or the
+// device's next decision normally arrive well within it.
+const nacChangeRepeat = 30 * time.Second
+
+// nacChangedAlready: this session was already sent the change toward want.
+func (e *Engine) nacChangedAlready(mac string, session time.Time, want string, now time.Time) bool {
+	e.nac.mu.Lock()
+	defer e.nac.mu.Unlock()
+	c, ok := e.nac.changed[mac]
+	return ok && c.Session.Equal(session) && c.Want == want && now.Sub(c.At) < nacChangeRepeat
+}
+
+func (e *Engine) nacNoteChanged(mac string, c nacChanged) {
+	e.nac.mu.Lock()
+	defer e.nac.mu.Unlock()
+	if e.nac.changed == nil {
+		e.nac.changed = map[string]nacChanged{}
+	}
+	for m, old := range e.nac.changed {
+		if c.At.Sub(old.At) >= nacChangeRepeat {
+			delete(e.nac.changed, m)
+		}
+	}
+	e.nac.changed[mac] = c
 }
 
 // NACImpactOf is the preview of a change before it is committed: the

@@ -126,3 +126,34 @@ func TestCoASource(t *testing.T) {
 		}
 	}
 }
+
+// TestNACChangeOnce: a change re-evaluates when it applies and again when
+// it is confirmed; the second leaves a session alone that the first already
+// sent toward the same answer (in the lab hostapd refused the second
+// Disconnect, and a switch might bounce the port twice). A new decision,
+// another answer, or half a minute later, and the change goes out again.
+func TestNACChangeOnce(t *testing.T) {
+	e := &Engine{}
+	now := time.Now()
+	decided := now.Add(-time.Minute)
+	if e.nacChangedAlready("aa:00:00:00:00:01", decided, "true Quarantine", now) {
+		t.Fatal("nothing was sent yet")
+	}
+	e.nacNoteChanged("aa:00:00:00:00:01", nacChanged{Session: decided, Want: "true Quarantine", At: now})
+	if !e.nacChangedAlready("aa:00:00:00:00:01", decided, "true Quarantine", now.Add(time.Second)) {
+		t.Error("the confirm's re-evaluation sends the same change again")
+	}
+	if e.nacChangedAlready("aa:00:00:00:00:01", now, "true Quarantine", now.Add(time.Second)) {
+		t.Error("a new decision of the device is left alone")
+	}
+	if e.nacChangedAlready("aa:00:00:00:00:01", decided, "true Corporate", now.Add(time.Second)) {
+		t.Error("a change toward another answer is left alone")
+	}
+	if e.nacChangedAlready("aa:00:00:00:00:01", decided, "true Quarantine", now.Add(nacChangeRepeat)) {
+		t.Error("a session that never re-authenticated is never changed again")
+	}
+	e.nacNoteChanged("aa:00:00:00:00:02", nacChanged{Session: decided, Want: "false ", At: now.Add(nacChangeRepeat)})
+	if _, ok := e.nac.changed["aa:00:00:00:00:01"]; ok {
+		t.Error("old entries are kept for ever")
+	}
+}

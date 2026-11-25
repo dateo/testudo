@@ -62,6 +62,17 @@ type nacState struct {
 	// clientDirs are the caches of the directories RADIUS clients name for
 	// accounting (by directory id).
 	clientDirs map[string]*nac.DirCache
+	// changed is the last change of authorization a re-evaluation sent and
+	// the switch acknowledged, by MAC: a change re-evaluates when it applies
+	// and again when it is confirmed, and the second must not disconnect
+	// the same session again.
+	changed map[string]nacChanged
+}
+
+type nacChanged struct {
+	Session time.Time // the session's decision
+	Want    string    // what the re-evaluation wanted
+	At      time.Time
 }
 
 type nacSession struct {
