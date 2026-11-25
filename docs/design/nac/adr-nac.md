@@ -714,6 +714,19 @@ Branch `feat/nac`.
   package's unit would start FreeRADIUS outside the tests' namespaces).
   `freeradius-watch.yml` runs `scripts/freeradius/advisories.sh` weekly:
   red while a newer 3.2 release exists, a note for 4.x (R2).
+* The lab stage (950-flux MR !177, branch `feat/scan-lab-tdo-nac`): tdo-nas,
+  a real 802.1X authenticator (hostapd, wired driver) on the Testudo
+  segment's LAN with tdo-sup (wpa_supplicant) on its port, RADIUS to the
+  pair's shared LAN address; the node image carries `testudo-freeradius`;
+  the model has the RADIUS client, the roles, EAP-TLS with Testudo's
+  authority, MAB and an ACME server certificate from the lab's Pebble.
+  `nactest.sh` checks the engines (Active, Standby), MAB, EAP-TLS with a
+  certificate enrolled over EST, quarantine through a Disconnect into
+  hostapd's DAS, and with `failover` the partner's hand-over and answer.
+  The same hostapd configuration was rehearsed against this FreeRADIUS
+  (EAP-TLS, the Disconnect, the quarantine role on the next
+  authentication). PEAP against the lab's dc1 is left out: it needs the
+  nodes joined to its domain, and the lab adds nothing to dc1.
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in
@@ -731,6 +744,7 @@ Branch `feat/nac`.
   Corporate role, the package trigger. Directory groups against an LDAPS
   server (gldap) in `TestNACDirectoryGroups`. Walk: 27 checks.
 
-**Not built yet:** the AppArmor profile checked under enforcement (lab VMs); PEAP against a real Active Directory (the
-lab's dc1; tested against a standalone Samba); the lab stage
-(with the NAC failover on the tdo1/tdo2 pair).
+**Not built yet:** the lab run of MR !177 (after its merge: nactest.sh with
+and without the failover, the AppArmor profile under enforcement on the
+Ubuntu VMs); PEAP against a real Active Directory (the lab's dc1 would get
+two computer accounts; tested against a standalone Samba).
