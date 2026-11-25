@@ -809,8 +809,19 @@ Branch `feat/nac`.
   Quarantine session was gone. A Stop now ends only the session of its
   Acct-Session-Id; before the new session's Start, one within 5 s of the
   decision is taken for the session before (`TestNACStopOfAnEarlierSession`).
+* **The lab on testudo-vm 761 (Testudo 325a39a):** nactest 18 of 18 with
+  tdo1 answering: MAB, EAP-TLS over EST with the ACME server certificate,
+  the quarantine's Disconnect, its role and its lifting, PEAP against dc1.
+  hostapd's DAS shuts the port at once but drops the station 5 s later
+  with a second Stop of the same Acct-Session-Id (the wired station keeps
+  it), so the test waits for the station to go before it authenticates
+  again.
 
 **Not built yet:** the authority itself is still made by whichever node
 asks first; before a node joins, it can make its own, which the cluster's
 replaces. Nothing is issued before a join, so only the CRL was hit; making
-it only on the leader would close it.
+it only on the leader would close it. An endpoint change re-evaluates
+twice, when it applies and when it is confirmed; if the switch's Stop has
+not arrived in between, the session gets a second Disconnect, which hostapd
+refuses (a failed `nac.coa` row in the audit). Harmless in the lab; a
+switch might bounce the port twice.
