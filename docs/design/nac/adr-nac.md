@@ -725,8 +725,11 @@ Branch `feat/nac`.
   hostapd's DAS, and with `failover` the partner's hand-over and answer.
   The same hostapd configuration was rehearsed against this FreeRADIUS
   (EAP-TLS, the Disconnect, the quarantine role on the next
-  authentication). PEAP against the lab's dc1 is left out: it needs the
-  nodes joined to its domain, and the lab adds nothing to dc1.
+  authentication). PEAP against the lab's dc1: both nodes join its domain
+  (winbind; Noah agreed to the two computer accounts), the policy
+  `domain-admins` gives the AD's Domain Admins the LAN through the
+  directory's groups, and `nactest.sh` checks Administrator by PEAP and a
+  wrong password.
 * **Regression found and fixed:** the migration (R9) kept
   `radius_client.directory`, but accounting no longer asked it: users
   of accounting-only clients without Class/Filter-Id got no groups in
@@ -745,6 +748,5 @@ Branch `feat/nac`.
   server (gldap) in `TestNACDirectoryGroups`. Walk: 27 checks.
 
 **Not built yet:** the lab run of MR !177 (after its merge: nactest.sh with
-and without the failover, the AppArmor profile under enforcement on the
-Ubuntu VMs); PEAP against a real Active Directory (the lab's dc1 would get
-two computer accounts; tested against a standalone Samba).
+and without the failover, PEAP against dc1, the AppArmor profile under
+enforcement on the Ubuntu VMs).
