@@ -226,3 +226,10 @@ p, .help, .empty p { text-wrap: pretty; }
   .btn-icon { min-width: var(--target-touch); }
 }
 } /* @layer components */
+
+/* The permission editor of roles and tokens (ADR Z4). */
+.perm-editor { display: grid; gap: var(--space-2); }
+.perm-chips { display: flex; flex-direction: column; gap: var(--space-1); }
+.perm-chips .chip { display: flex; align-items: center; gap: var(--space-2); }
+.perm-builder { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.perm-groups { display: flex; flex-wrap: wrap; gap: var(--space-2); }

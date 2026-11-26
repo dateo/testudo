@@ -102,7 +102,6 @@ objects/pppoe
 objects/radius-accounting
 objects/radius-clients
 objects/radius-servers
-objects/roles
 objects/rollout-policies
 objects/router-adverts
 objects/routes

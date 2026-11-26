@@ -1364,6 +1364,8 @@ function widget(field, value, ctx) {
     const shown = value ? local(value) : '';
     input = el('input', { type: ro ? 'text' : 'datetime-local', disabled: ro, value: shown });
     get = () => ro || (value && input.value === shown) ? value : (input.value ? new Date(input.value).toISOString() : undefined);
+  } else if (field.name === 'permissions' && (ctx.kind === 'role' || ctx.kind === 'api_token')) {
+    ({ input, get } = permissionEditor(value || [], ro));
   } else if (field.widget === 'textarea') {
     input = el('textarea', { rows: 3, disabled: ro, value: value ?? '' });
     get = () => input.value || undefined;
@@ -1383,6 +1385,62 @@ function widget(field, value, ctx) {
       origin ? el('span', { class: 'badge', title: 'The effective value comes from this scope', text: origin }) : null),
     input, field.help ? el('small', { text: field.help }) : null, msg);
   return { node, input, get, field, invalid, markValue, mark: m => { msg.textContent = m || ''; node.classList.toggle('bad', !!m); } };
+}
+
+// permissionEditor edits a role's or token's permissions (ADR Z4): the
+// ones it holds as chips, and a builder over the permission catalogue
+// (resource, action, the field groups an update is limited to, the
+// scope), which writes "<resource>:<action>[<groups>]@<scope>".
+let permCatalogue = null;
+function permissionEditor(value, ro) {
+  let perms = [...value];
+  const chips = el('div', { class: 'perm-chips', role: 'list' });
+  const describe = p => {
+    const m = /^([^:]+):([^[@]+)(?:\[([^\]]+)\])?(?:@(.+))?$/.exec(p);
+    if (!m) return p;
+    const [, res, action, groups, scope] = m;
+    const what = res === '*' ? 'everything' : res.endsWith('.*') ? `all of ${res.slice(0, -2)}` : res;
+    const verb = { read: 'read', write: 'change', '*': 'do anything with' }[action] || action;
+    return `${verb} ${what}${groups ? ` (only ${groups.replaceAll(',', ', ')})` : ''}${scope ? ` at ${scope}` : ''}`;
+  };
+  const paint = () => fill(chips, perms.map((p, i) => el('span', { class: 'chip', role: 'listitem', title: describe(p) },
+    el('code', { text: p }), el('span', { class: 'subtle', text: ' ' + describe(p) }),
+    ro ? null : el('button', { type: 'button', class: 'btn btn-sm btn-ghost', 'aria-label': `Remove ${p}`, text: '×', onclick: () => { perms.splice(i, 1); paint(); } }))));
+  paint();
+  const box = el('div', { class: 'perm-editor' }, chips);
+  if (!ro) {
+    const res = el('select', { 'aria-label': 'Permission resource' }), act = el('select', { 'aria-label': 'Permission action' });
+    const groups = el('div', { class: 'perm-groups', role: 'group', 'aria-label': 'Only these field groups' });
+    const scope = el('input', { type: 'text', placeholder: 'everywhere, or site:<id> / node:<id>', 'aria-label': 'Permission scope' });
+    const byRes = new Map();
+    const fillActions = () => {
+      const r = byRes.get(res.value);
+      fill(act, ['*', ...(r ? r.actions : ['view', 'create', 'update', 'delete', 'apply', 'confirm', 'rollback'])].map(a => el('option', { value: a, text: a })));
+      fillGroups();
+    };
+    const fillGroups = () => fill(groups, act.value !== 'update' ? [] : (byRes.get(res.value)?.field_groups || []).map(g =>
+      el('label', { class: 'chk' }, el('input', { type: 'checkbox', value: g }), ' ' + g)));
+    res.addEventListener('change', fillActions);
+    act.addEventListener('change', fillGroups);
+    const add = el('button', { type: 'button', class: 'btn btn-sm', text: 'Add permission', onclick: () => {
+      const gs = [...groups.querySelectorAll('input:checked')].map(x => x.value);
+      const sc = scope.value.trim();
+      const p = `${res.value}:${act.value}${gs.length ? `[${gs.join(',')}]` : ''}${sc ? '@' + sc : ''}`;
+      if (!perms.includes(p)) perms.push(p);
+      paint();
+    } });
+    box.append(el('div', { class: 'perm-builder' }, res, act, groups, scope, add));
+    (permCatalogue ||= api('GET', '/schema/perm.json')).then(r => {
+      const resources = r.data?.resources || [];
+      const areas = [...new Set(resources.map(x => x.area))].sort();
+      for (const x of resources) byRes.set(x.resource, x);
+      fill(res, el('option', { value: '*', text: '* (everything)' }),
+        ...areas.map(a => el('optgroup', { label: a }, el('option', { value: a + '.*', text: `${a}.* (the whole area)` }),
+          ...resources.filter(x => x.area === a).map(x => el('option', { value: x.resource, text: `${x.resource} (${x.label})` })))));
+      fillActions();
+    });
+  }
+  return { input: box, get: () => perms.length ? [...perms] : undefined };
 }
 
 function buildForm(form, obj, ctx) {
