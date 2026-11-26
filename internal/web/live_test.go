@@ -53,7 +53,7 @@ func testHub(src *fakeSource, bus *events.Bus) *liveHub {
 		snapshot: src.get,
 		bus:      func() *events.Bus { return bus },
 		modelRev: func() string { return "7" },
-		subs:     map[chan []byte]struct{}{},
+		subs:     map[chan []byte]func(string) bool{},
 	}
 }
 

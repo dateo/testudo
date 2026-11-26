@@ -475,6 +475,9 @@ func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 				}
 			}
 		}
+		if !s.checkConsoleNeed(w, r, rec) {
+			return
+		}
 		next(w, r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec)))
 	}
 }
@@ -783,9 +786,13 @@ func (s *Server) handleGallery(w http.ResponseWriter, r *http.Request) {
 // ---- snapshot ----
 
 func (s *Server) handleSnapshot(w http.ResponseWriter, r *http.Request) {
-	snap := s.buildSnapshot()
+	data, err := filteredSnapshot(s.buildSnapshot(), s.liveFilterOf(r))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(snap)
+	_, _ = w.Write(append(data, '\n'))
 }
 
 // handleSettings sets what stays the node's own: whether it may write to

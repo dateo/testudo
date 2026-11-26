@@ -57,8 +57,8 @@ type liveHub struct {
 	modelRev func() string
 
 	mu      sync.Mutex
-	subs    map[chan []byte]struct{}
-	parts   map[string]json.RawMessage // the last snapshot, by top-level key
+	subs    map[chan []byte]func(string) bool // what each may see; nil is all
+	parts   map[string]json.RawMessage        // the last snapshot, by top-level key
 	running bool
 	stop    context.CancelFunc
 	access  uint64 // counts access events; part of "access_rev"
@@ -78,17 +78,23 @@ func newLiveHub(s *Server) *liveHub {
 			}
 			return ""
 		},
-		subs: map[chan []byte]struct{}{},
+		subs: map[chan []byte]func(string) bool{},
 	}
 }
 
 // subscribe registers a viewer and returns its channel and the whole
 // snapshot to start from.
-func (h *liveHub) subscribe() (chan []byte, []byte) {
+// subscribe adds a subscriber that sees the parts keep allows (all parts
+// without one).
+func (h *liveHub) subscribe(keep ...func(string) bool) (chan []byte, []byte) {
+	var k func(string) bool
+	if len(keep) > 0 {
+		k = keep[0]
+	}
 	ch := make(chan []byte, liveBacklog)
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.subs[ch] = struct{}{}
+	h.subs[ch] = k
 	if !h.running {
 		h.running = true
 		ctx, cancel := context.WithCancel(context.Background())
@@ -99,7 +105,7 @@ func (h *liveHub) subscribe() (chan []byte, []byte) {
 		h.buildLocked()
 		go h.run(ctx, sub)
 	}
-	return ch, h.fullLocked()
+	return ch, h.fullLocked(k)
 }
 
 // unsubscribe removes a viewer; the builder stops with the last one.
@@ -203,9 +209,21 @@ func (h *liveHub) pushLocked() {
 		return
 	}
 	msg := sseMessage("patch", data)
-	for ch := range h.subs {
+	for ch, keep := range h.subs {
+		out := msg
+		if keep != nil {
+			part := filterParts(patch, keep)
+			if len(part) == 0 {
+				continue
+			}
+			pd, err := json.Marshal(part)
+			if err != nil {
+				continue
+			}
+			out = sseMessage("patch", pd)
+		}
 		select {
-		case ch <- msg:
+		case ch <- out:
 		default:
 			delete(h.subs, ch)
 			close(ch)
@@ -217,8 +235,8 @@ func (h *liveHub) pushLocked() {
 	}
 }
 
-func (h *liveHub) fullLocked() []byte {
-	data, _ := json.Marshal(h.parts)
+func (h *liveHub) fullLocked(keep func(string) bool) []byte {
+	data, _ := json.Marshal(filterParts(h.parts, keep))
 	return sseMessage("snapshot", data)
 }
 
@@ -236,7 +254,7 @@ func (s *Server) handleLive(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 
-	ch, first := s.live.subscribe()
+	ch, first := s.live.subscribe(s.liveFilterOf(r))
 	defer s.live.unsubscribe(ch)
 	write := func(b []byte) bool {
 		if _, err := w.Write(b); err != nil {
