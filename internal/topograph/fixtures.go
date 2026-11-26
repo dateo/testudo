@@ -18,8 +18,10 @@ import (
 // console started with --topology-fixtures answers ?fixture=<name> from
 // them, through the same builders as live data; the tests use them too.
 
-// Scenarios names the fixtures.
-var Scenarios = []string{"logical", "physical", "scale"}
+// Scenarios names the fixtures. The perf-* ones are the sizes of the
+// topology's performance profile (docs/design/topology/perf.md): a small
+// site, a normal one and one at scale.
+var Scenarios = []string{"logical", "physical", "scale", "perf-small", "perf-normal", "perf-scale"}
 
 // Scenario is one fixture: the model and what is observed.
 type Scenario struct {
@@ -82,6 +84,11 @@ func Load(name string) (*Scenario, error) {
 		err = logicalModel(add, &s.Observed, now)
 		if err == nil && name != "logical" {
 			err = physicalObserved(&s.Observed, name == "scale", now)
+		}
+	case "perf-small", "perf-normal", "perf-scale":
+		err = logicalModel(add, &s.Observed, now)
+		if err == nil {
+			perfObserved(&s.Observed, perfSizes[name])
 		}
 	default:
 		err = fmt.Errorf("no fixture %q", name)
@@ -246,4 +253,80 @@ func physicalObserved(ob *Observed, scale bool, now time.Time) error {
 	sort.Slice(m.Devices, func(i, j int) bool { return m.Devices[i].ID < m.Devices[j].ID })
 	ob.Devices, ob.Map = devs, m
 	return nil
+}
+
+// perfSize is one size of the performance profile: access switches per
+// building and floor, access points and clients on each.
+type perfSize struct {
+	buildings   []string
+	floors      []int // per building
+	perFloor    []int // access switches per floor, per building
+	aps         int   // per access switch
+	clients     int   // over all access switches
+	maxSwitches int   // access switches, the core not counted
+}
+
+// perfSizes: small is ten network devices (a core, three access switches,
+// six access points) behind the firewall pair; normal is five switches (a core and four
+// access switches), forty access points and 400 clients; scale is forty
+// switches (a core and 39 access switches) in three buildings with 2,000
+// clients.
+var perfSizes = map[string]perfSize{
+	"perf-small":  {buildings: []string{"Building A"}, floors: []int{3}, perFloor: []int{1}, aps: 2, clients: 45, maxSwitches: 3},
+	"perf-normal": {buildings: []string{"Building A"}, floors: []int{4}, perFloor: []int{1}, aps: 10, clients: 400, maxSwitches: 4},
+	"perf-scale":  {buildings: []string{"Building A", "Building B", "Data centre"}, floors: []int{4, 3, 1}, perFloor: []int{4, 5, 6}, aps: 2, clients: 2000, maxSwitches: 39},
+}
+
+// perfObserved is physicalObserved at the profile's sizes: the HA pair, a
+// core and the access switches, each with its access points and clients.
+func perfObserved(ob *Observed, sz perfSize) {
+	var devs []infra.Device
+	m := infra.Map{Devices: []infra.Node{}, Links: []infra.Link{}, Hosts: []infra.Host{}}
+	node := func(id, class, mdl, loc string, ports, up int) {
+		m.Devices = append(m.Devices, infra.Node{ID: id, Name: id, Class: class, Model: mdl, Polled: true, Ports: ports, PortsUp: up, Address: fmt.Sprintf("10.0.%d.%d", len(m.Devices)/200, len(m.Devices)%200+10)})
+		d := infra.Device{ID: id, System: infra.System{Name: id, Location: loc}, ChassisID: id}
+		if class == "firewall" {
+			d.Profile = "local"
+		}
+		devs = append(devs, d)
+	}
+	link := func(a, ap, b, bp string, speed uint64) {
+		m.Links = append(m.Links, infra.Link{A: a, APort: ap, B: b, BPort: bp, Source: "lldp", Both: true, SpeedMbps: speed})
+	}
+	node("fw-fra-01", "firewall", "Testudo", "", 0, 0)
+	node("fw-fra-02", "firewall", "Testudo", "", 0, 0)
+	node("sw-core-01", "switch", "C9500", "Data centre / Floor 0 / Core", 48, 44)
+	link("fw-fra-01", "eth2", "sw-core-01", "Te1/1/1", 10000)
+	link("fw-fra-02", "eth2", "sw-core-01", "Te2/1/1", 10000)
+	type sw struct{ id, building, floor string }
+	var sws []sw
+	for b, bname := range sz.buildings {
+		for f := 1; f <= sz.floors[b]; f++ {
+			for k := 1; k <= sz.perFloor[b] && len(sws) < sz.maxSwitches; k++ {
+				sws = append(sws, sw{fmt.Sprintf("sw-%c-floor%d-%d", 'a'+b, f, k), bname, fmt.Sprintf("Floor %d", f)})
+			}
+		}
+	}
+	last := sz.buildings[len(sz.buildings)-1]
+	for len(sws) < sz.maxSwitches {
+		sws = append(sws, sw{fmt.Sprintf("sw-rack-%d", len(sws)), last, "Floor 1"})
+	}
+	total := 0
+	for i, s := range sws {
+		node(s.id, "switch", "2930F", s.building+" / "+s.floor+" / IDF", 52, 38)
+		link("sw-core-01", fmt.Sprintf("Te1/1/%d", i+3), s.id, "Gi1/0/49", 1000)
+		for a := 1; a <= sz.aps; a++ {
+			ap := fmt.Sprintf("ap-%s-%d", s.id, a)
+			node(ap, "access-point", "U6-Pro", "", 1, 1)
+			link(s.id, fmt.Sprintf("Gi1/0/%d", a), ap, "eth0", 1000)
+		}
+		n := (sz.clients - total) / (len(sws) - i)
+		for c := 1; c <= n; c++ {
+			m.Hosts = append(m.Hosts, infra.Host{MAC: fmt.Sprintf("02:00:%02x:%02x:%02x:%02x", i/256, i%256, c/256, c%256),
+				IP: fmt.Sprintf("10.%d.%d.%d", 30+i/200, i%200, c%240+10), Device: s.id, Port: fmt.Sprintf("Gi1/0/%d", c%40+5)})
+		}
+		total += n
+	}
+	sort.Slice(m.Devices, func(i, j int) bool { return m.Devices[i].ID < m.Devices[j].ID })
+	ob.Devices, ob.Map = devs, m
 }

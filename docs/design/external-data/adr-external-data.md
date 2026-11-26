@@ -1,0 +1,243 @@
+# ADR: external data made readable (prompt 16, step 2)
+
+Status: **proposed 2026-11-26, waiting for approval** (questions Q1–Q5 at
+the end). Context: the audit [audit.md](audit.md) and the drafts beside
+this file ([Ext-ThreatList](Ext-ThreatList.dc.html),
+[Ext-Country](Ext-Country.dc.html), [Ext-Lookup](Ext-Lookup.dc.html),
+[Ext-PickerPreview](Ext-PickerPreview.dc.html)). The annotation standard
+and the permission model of prompt 15 apply to everything below.
+
+## E1. One catalogue, with addressable keys
+
+**Decision.** Every external data object has a **catalogue key** and one
+catalogue entry, whatever store holds its data:
+
+| Kind | Key | Data from |
+| --- | --- | --- |
+| threat list, cloud/service range, reference source (geo, ASN) | `source:<intel_source uuid>` | intel store |
+| country | `country:DE` | the enrichment index (E4) |
+| region | `region:<geo_region uuid>` | model + index |
+| network (AS) | `as:3320` | the enrichment index |
+| DNS category, threat category | `category:c2` | the sources that fill it |
+| IPS rule source | `ips:<ips_rule_source uuid>` | IPS rule store |
+
+The entry carries the brief's fields: name, kind, publisher and link,
+licence, **attribution text** (separate from the licence), description
+with its **origin** (`source`: quoted from the provider, `curated`:
+written for Testudo and reviewed, `operator`: typed by the operator),
+content types with counts per type, size, update interval, last good
+update, last attempt and result, confidence, false-positive note, and the
+per-entry attributes the source provides.
+
+* Publisher, link, licence, attribution, description and false-positive
+  note of the **well-known sources** are curated in
+  `internal/intel/catalog.go` (versioned with the release, reviewed like
+  code, never generated). An operator's own source gets `operator` origin
+  and empty fields stay empty: the page says "no description from the
+  source", never a made-up one.
+* Countries, AS numbers and categories are **derived entries**, not model
+  objects: they exist because the index or a source names them; their
+  "publisher" is the reference source that answered (with its licence).
+* The three side paths join the catalogue: the MaxMind integration
+  becomes an `mmdb` intel source (Q4), URL-table aliases are listed as
+  `operator` lists, IPS rule sources appear with their own key. IANA and
+  OUI are listed on the About page with their terms.
+
+## E2. Records keep what the source says
+
+**Decision.** `intel.Record` gains `family`, `first_listed`, `status` and
+a small `extra` map (bounded, string values), and the importers keep what
+the upstream format carries (audit 1.2: Spamhaus RIR and metadata line,
+URLhaus `dateadded`/`threat`/`url_status`, M365 category and ports, AWS
+and Google sync tokens and dates, STIX `created`/`valid_from`, file build
+dates). The records file gets a format version in its first line; an old
+file is rebuilt on the next sync (no migration of on-disk records).
+Feodo switches to abuse.ch's JSON blocklist if, as the audit expects, it
+carries family and first seen under the same licence (checked before
+building).
+
+## E3. History: updates, changes, held-back versions
+
+**Decision.** SQLite, beside the other node-local stores, kept **90 days**:
+
+* `extdata_update(source, at, result, reason, sha256, counts per type,
+  added, removed)`; `result` is `applied`, `unchanged`, `held_back` or
+  `failed`. One row per attempt that downloaded something.
+* `extdata_change(update, op, value, attrs)`: added and removed entries of
+  **lists** (threat lists, service ranges, operator lists), capped at
+  20 000 rows per update; above the cap the update row says so and the
+  diff is summarised by category.
+* For **geo and ASN sources** per-range rows are useless and large; their
+  updates store per-country and per-AS summaries instead: ranges and
+  addresses added and removed, and **moves** (ranges whose country or AS
+  changed, aggregated per from/to pair, with up to 50 example prefixes)
+  (Q2).
+* A **held-back** version (empty, under half, over four times the last
+  good) keeps its file (the last one per source) with the reason; an
+  operator with update permission on the source can accept it, which is
+  audited.
+
+Each cluster member computes its own history when it swaps a file it
+copied from the leader: same input, same rows, no replication needed.
+
+## E4. One enrichment index, built off the request path
+
+**Decision.** The three reference tables (country, ASN, iptoasn) are
+merged at build time into **one non-overlapping range table** per
+address family, in source priority order, whose values are small indexes
+into a country table and an AS table (country, AS number, organisation,
+network kind, and which source answered each facet). Threat lists and
+service ranges stay per-source tables (they are small and need to say
+"which lists contain it" and "which do not").
+
+* Built in a goroutine when a source changes, swapped atomically; lookups
+  never wait for a build.
+* **Reverse aggregates** are computed in the same pass: per country
+  (ranges, IPv4 addresses, IPv6 /48s, the biggest AS, share per network
+  kind), per AS (ranges, addresses, country, organisation, kind).
+* `Lookup` answers the matched prefix and its size, each facet with its
+  source and update time, every list checked (listed or not, since when),
+  network kind, and reverse DNS (from the resolver's cache, never a live
+  query on the lookup path).
+* **Budget:** external data resident under 64 MiB on a 1 GiB appliance
+  (Q5). The audit's synthetic load is 96 MiB as three tables and about
+  30 MiB as one; a scale test with 2.2 M ranges asserts the budget and a
+  lookup under 5 µs (the brief's 200 ms is for the whole API answer,
+  including usage and activity).
+* Entry search of big lists: sorted slices with prefix and substring
+  search, paged by cursor; the UI virtualises.
+
+## E5. Network kind
+
+**Decision (recommended, Q1).** Kinds: `access`, `hosting`, `cloud`,
+`business`, `education`, `unknown`.
+
+* `cloud`: exact, from the service ranges and the AS numbers of their
+  publishers.
+* the others from **PeeringDB's network type** (`info_type`: NSP, Content,
+  Cable/DSL/ISP, Enterprise, Educational/Research, Non-Profit, ...) for the
+  AS numbers it covers, mapped by a table in the code; PeeringDB is
+  fetched as a catalogue source like any other (licence and terms checked
+  before building).
+* a **curated hosting list** of AS numbers PeeringDB does not classify
+  (each with a reason and a reference), maintained in the repository;
+* everything else is `unknown`, and pages show the unknown share as such.
+  No share is ever extrapolated.
+* A licensed MaxMind or IPinfo database with hosting flags, when present,
+  refines `hosting` per range; its answer is labelled with its source.
+
+## E6. Usage: derived references
+
+**Decision.** The reference index (ADR 0008) gets **derived edges**,
+computed on every model change and never stored: intel selectors in
+aliases (`source:`, `category:`, `country:`, `asn:`) to the sources and
+keys they select; rule locations' countries and AS strings to `country:`
+and `as:` keys; regions to their countries; DNS `block_categories` and IPS
+`threat_categories` to the category and, through it, to the sources that
+fill it. The ADR 0008 migration of `source:<name>` to `source:<uuid>` is
+built now. "Used by" on every page and card reads this index.
+
+## E7. Matches per object per day
+
+**Decision.** `extdata_match(key, day, blocked, allowed, dns_blocked,
+early_dropped, source)` in SQLite, 90 days, filled by:
+
+* **flows**: every threat a flow matched (not only the first, audit 3.2)
+  and its country and AS, counted as allowed or blocked by the flow's
+  verdict;
+* **DNS**: a reader of Unbound's RPZ log (already written, unread) per
+  category and source;
+* **early drop**: a per-list counter in the XDP program (one map slot per
+  list) instead of one per reason;
+* **firewall rules**: the per-rule counters are not split across the
+  objects of a rule; a rule's hits count for an object only when the
+  object is the rule's only external data object, and the page says so.
+
+Every number shows its source and date (DataSourceChip).
+
+## E8. PreviewCard and DataObjectHeader in the guide first
+
+**Decision.** Two new core components, specified in `docs/design/`
+(component pages, states, keyboard, light and dark) before any page uses
+them:
+
+* **PreviewCard**: what it contains, source and date, size, your usage
+  today, used by, and the one warning that matters (held back, stale,
+  includes data centres). Opens on hover after 300 ms and on focus; pills
+  become focusable; Escape closes, Enter opens the page. In pickers the
+  card shows beside the highlighted option and follows the arrow keys.
+  Data from `GET /api/v1/extdata/{key}/preview` (small, cached 60 s).
+* **DataObjectHeader**: kind, health, publisher, licence, size, cadence,
+  confidence; the header of every data object page.
+
+## E9. Pages, routes and API
+
+**Decision.** One page template, `#/data/<key>` (sections as in the
+brief: what this is, content over time, breakdowns, entries, used by and
+matches, changes in the last update); country and region pages add the
+biggest networks, network kinds, the hosting warning and your traffic;
+`#/data/lookup?q=` is the lookup page (address, network, domain or AS),
+which replaces the panel on the sources list and the unused
+`GET /api/ip/{addr}`.
+
+API (all under the prompt 15 permission catalogue as resource
+`extdata`, actions `view`, `export`, and `update` on the source to accept a
+held-back version): `/api/v1/extdata`, `/{key}`, `/{key}/preview`,
+`/{key}/entries?q=&type=&cursor=`, `/{key}/export?format=csv|json|plain`,
+`/{key}/history`, `/{key}/history/{update}`, `/{key}/usage`,
+`/{key}/matches?range=`, `/lookup?q=`. Every answer carries
+`attribution` and `licence`; exports carry them in a header line.
+
+## E10. The hosting warning and its exclusion
+
+**Decision.** A rule that **allows** traffic from or to a location whose
+hosting and cloud share is above 5 % shows the warning in the rule editor,
+the rule table and the country card, with the one-click exclusion "Not
+from: hosting networks". The exclusion is a new field on the rule's
+location (`exclude_network_kinds`), rendered as one named nft set per
+kind built from the index's AS ranges, shared by all rules (Q3). Kernel
+memory of those sets is measured in the scale test.
+
+## E11. Attribution wherever data shows
+
+**Decision.** Each source's attribution text is shown next to its data:
+the DataSourceChip on enriched values ("IP geolocation by DB-IP"), the
+card, the pages, the lookup, exports, and an About page listing every
+source with its terms. A test walks the UI and fails on enriched data
+without its attribution.
+
+## Order of work (after approval)
+
+As in the brief: catalogue and record format (E1, E2) → history (E3) →
+enrichment index, aggregates and lookup API (E4, E5) → derived references
+and match counts (E6, E7) → PreviewCard and DataObjectHeader in the guide,
+then in pickers and pills (E8) → data object pages (E9) → country and
+region pages with the hosting warning (E10) → lookup page → enrichment
+badges and attribution in traffic views (E11).
+
+Tests: fixtures per source type (one per importer, upstream fields kept);
+history and diffs including held-back and accepted versions and moves;
+lookup in several lists and none; network kind and hosting share against
+a fixture with known answers; the warning on a rule that allows a country
+with data centres and the rendered exclusion set; card content and
+keyboard; attribution wherever data appears; budget and latency at scale;
+Playwright for every view against the drafts.
+
+## Questions for approval
+
+* **Q1 Network kind source.** Recommended: PeeringDB network type plus a
+  curated hosting AS list, `unknown` otherwise (E5). Alternatives: only a
+  curated list (less coverage), or only licensed databases (no answer
+  without a key).
+* **Q2 History of geo and ASN sources.** Recommended: per-country and
+  per-AS summaries with moves (E3). Alternative: per-range rows with a
+  cap (large, and a monthly file changes tens of thousands of ranges).
+* **Q3 Hosting exclusion as a model field.** Recommended: a new location
+  field `exclude_network_kinds` rendered as shared nft sets (E10).
+  Alternative: a generated alias the rule references (visible as an
+  object, but one more thing to keep in sync).
+* **Q4 MaxMind integration.** Recommended: migrate its settings into an
+  `mmdb` intel source on upgrade (key into the secret store) and remove
+  the separate path and `/api/ip/`. Alternative: keep both.
+* **Q5 Memory budget.** Recommended: 64 MiB resident for external data on
+  a 1 GiB appliance, enforced by a scale test (E4).

@@ -1,0 +1,53 @@
+{
+ "v": 3,
+ "title": "Testudo external data drafts",
+ "boards": {
+  "Ext-ThreatList.dc.html": {
+   "x": 0,
+   "y": 20840,
+   "w": 1440,
+   "h": 1150,
+   "title": "52 \u00b7 Threat list: what is inside",
+   "expand": "fill"
+  },
+  "Ext-Country.dc.html": {
+   "x": 1520,
+   "y": 20840,
+   "w": 1440,
+   "h": 1100,
+   "title": "53 \u00b7 Country: what Germany means here",
+   "expand": "fill"
+  },
+  "Ext-Lookup.dc.html": {
+   "x": 3040,
+   "y": 20840,
+   "w": 1440,
+   "h": 1100,
+   "title": "54 \u00b7 Address lookup: everything about one IP",
+   "expand": "fill"
+  },
+  "Ext-PickerPreview.dc.html": {
+   "x": 4560,
+   "y": 20840,
+   "w": 1440,
+   "h": 900,
+   "title": "55 \u00b7 Picker previews: see before you assign",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Ext-ThreatList.dc.html",
+  "Ext-Country.dc.html",
+  "Ext-Lookup.dc.html",
+  "Ext-PickerPreview.dc.html"
+ ],
+ "notes": {
+  "ext": {
+   "x": 0,
+   "y": 20580,
+   "text": "External data made readable: threat lists, countries, networks",
+   "kind": "title1",
+   "maxW": 5960
+  }
+ }
+}
