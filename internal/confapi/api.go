@@ -779,9 +779,12 @@ func (s *Server) usedBy(w http.ResponseWriter, r *http.Request, info model.KindI
 	if _, ok := s.readable(w, r, info); !ok {
 		return
 	}
-	uses := s.Store.Current().UsedBy(info.Kind, r.PathValue("id"))
-	if uses == nil {
-		uses = []confstore.Use{}
+	st := s.Store.Current()
+	uses := []confstore.Use{}
+	for _, u := range st.UsedBy(info.Kind, r.PathValue("id")) {
+		if s.visible(who(r), st, u.Kind, u.ID) {
+			uses = append(uses, u)
+		}
 	}
 	writeJSON(w, http.StatusOK, uses)
 }
@@ -798,6 +801,9 @@ func (s *Server) uses(w http.ResponseWriter, r *http.Request, info model.KindInf
 		k := st.Target(ref)
 		if k == "" {
 			k = ref.Target
+		}
+		if !s.visible(who(r), st, k, ref.ID) {
+			continue
 		}
 		u := confstore.Use{Kind: k, ID: ref.ID, Field: ref.Field, Role: ref.Role}
 		if t, ok := st.Get(k, ref.ID); ok {
@@ -838,7 +844,7 @@ func (s *Server) references(w http.ResponseWriter, r *http.Request, info model.K
 	out := []item{}
 	id := who(r)
 	for _, ref := range refs {
-		if k, ok := model.Lookup(string(ref.Kind)); ok && !id.Can(Area(k), "read") {
+		if !s.visible(id, s.Store.Current(), ref.Kind, ref.ID) {
 			continue
 		}
 		it := item{Reference: ref}

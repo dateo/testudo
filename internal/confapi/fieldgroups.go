@@ -142,3 +142,18 @@ func memberOf(st *confstore.State) func(string, model.Entity) bool {
 		return in(groupID)
 	}
 }
+
+// visible: may the identity see the object a reference names, decided on
+// the object itself (ADR Z1: references are filtered per object). A name
+// of a kind the model does not have, or of an object that is gone, shows.
+func (s *Server) visible(id Identity, st *confstore.State, kind model.Kind, objID string) bool {
+	info, ok := model.Lookup(string(kind))
+	if !ok {
+		return true
+	}
+	e, ok := st.Get(kind, objID)
+	if !ok {
+		return id.mayKindAnywhere(info, "read")
+	}
+	return id.mayView(st, info, e.GetMeta().Scope, e)
+}

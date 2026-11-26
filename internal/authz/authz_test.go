@@ -175,7 +175,9 @@ func TestObjectScopes(t *testing.T) {
 	other := &model.Host{Meta: model.Meta{ID: "h2", CreatedBy: "bob", Labels: map[string]string{"printers": "yes"}}}
 	plain := &model.Host{Meta: model.Meta{ID: "h3", CreatedBy: "bob"}}
 	rule := &model.FilterRule{FromZones: []model.Ref[model.Zone]{{ID: zA}}, ToZones: []model.Ref[model.Zone]{{ID: zB}}}
-	inGroup := func(g string, o model.Entity) bool { return g == "11111111-2222-4333-8444-555555555555" && o.GetMeta().ID == "h3" }
+	inGroup := func(g string, o model.Entity) bool {
+		return g == "11111111-2222-4333-8444-555555555555" && o.GetMeta().ID == "h3"
+	}
 	dec := func(perm, action string, obj model.Entity, who string) bool {
 		return Decide([]string{perm}, Request{Action: action, Resource: "objects.host", Groups: []string{"general"}, Scope: model.ScopeGlobal,
 			Object: obj, Principal: who, MemberOf: inGroup}, siteOf).Allow

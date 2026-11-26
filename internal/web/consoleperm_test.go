@@ -138,3 +138,13 @@ func TestEveryLivePartHasAnArea(t *testing.T) {
 		}
 	}
 }
+
+// A permission for one kind sees that kind's live parts (ADR Z1: live
+// data per resource).
+func TestLiveDataPerResource(t *testing.T) {
+	s := &Server{}
+	keep := s.liveFilter(identity.Principal{Permissions: []string{"firewall.nat_rule:view"}})
+	if keep == nil || !keep("model_nat") || keep("model_rules") || keep("flows") {
+		t.Errorf("a NAT rule reader: nat %v rules %v flows %v", keep("model_nat"), keep("model_rules"), keep("flows"))
+	}
+}

@@ -209,3 +209,19 @@ func TestTagScopeThroughTheAPI(t *testing.T) {
 		t.Errorf("removing the tag that gives access: %d %s", o2.status, o2.body)
 	}
 }
+
+// References show only the objects the caller may see (ADR Z1).
+func TestReferencesShowWhatTheCallerMaySee(t *testing.T) {
+	r := newRig(t)
+	users["printers"] = Identity{Name: "printers", Permissions: []string{"objects.host_group:view", "objects.host:view@tag:printers"}}
+	t.Cleanup(func() { delete(users, "printers") })
+	p := r.mustCreate("admin", "hosts", map[string]any{"name": "pr1", "addresses": []string{"192.0.2.5"}, "tags": []string{"printers"}})
+	o := r.mustCreate("admin", "hosts", map[string]any{"name": "pc1", "addresses": []string{"192.0.2.6"}})
+	g := r.mustCreate("admin", "host-groups", map[string]any{"name": "floor2", "members": []string{p["id"].(string), o["id"].(string)}})
+	for _, path := range []string{"/uses", "/references?direction=uses"} {
+		res := r.do("printers", "GET", "/api/v1/host-groups/"+g["id"].(string)+path, nil)
+		if res.status != 200 || !strings.Contains(string(res.body), p["id"].(string)) || strings.Contains(string(res.body), o["id"].(string)) {
+			t.Errorf("%s: %d %s", path, res.status, res.body)
+		}
+	}
+}

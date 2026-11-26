@@ -17,7 +17,7 @@ type countingRunner struct {
 
 const ruleID = "0e5c4c46-6c31-4c55-9c0f-6a3b0b2e1a01"
 
-func (r *countingRunner) WritesAllowed() bool  { return true }
+func (r *countingRunner) WritesAllowed() bool   { return true }
 func (r *countingRunner) NftCheck(string) error { return nil }
 func (r *countingRunner) NftApply(string) error {
 	r.loaded++

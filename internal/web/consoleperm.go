@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"github.com/noahzmr/testudo/internal/authz"
 	"net/http"
+	"strings"
 
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/identity"
@@ -26,7 +27,13 @@ func (s *Server) mayHere(p identity.Principal, action string, areas ...string) b
 		siteOf = confapi.SiteOf(st)
 	}
 	for _, a := range areas {
-		r := authz.Request{Action: action, Resource: a + ".*", Scope: here}
+		// An area ("firewall") or one kind's resource
+		// ("firewall.filter_rule").
+		res := a
+		if !strings.Contains(a, ".") {
+			res = a + ".*"
+		}
+		r := authz.Request{Action: action, Resource: res, Scope: here}
 		if action == "update" {
 			r.Groups = []string{"general"}
 		}
@@ -53,15 +60,15 @@ var liveAreas = map[string][]string{
 	"routes":          {"routing"},
 	"watcher":         {"routing"},
 	"firewall":        {"firewall"},
-	"firewall_rules":  {"firewall"},
-	"firewall_policy": {"firewall"},
-	"model_rules":     {"firewall"},
-	"model_nat":       {"firewall"},
+	"firewall_rules":  {"firewall.filter_rule"},
+	"firewall_policy": {"firewall.firewall_policy"},
+	"model_rules":     {"firewall.filter_rule"},
+	"model_nat":       {"firewall.nat_rule"},
 	"firewall_log":    {"firewall"},
-	"ipsec":           {"vpn"},
+	"ipsec":           {"vpn.ipsec_tunnel"},
 	"identities":      {"access", "nac"},
-	"log_exports":     {"system"},
-	"wireguard":       {"vpn"},
+	"log_exports":     {"logging.log_export"},
+	"wireguard":       {"vpn.wg_tunnel", "vpn.wg_peer"},
 	"neighbours":      {"interfaces", "discovery"},
 	"ip_conflicts":    {"interfaces", "discovery"},
 	"conntrack":       {"firewall"},
@@ -78,7 +85,7 @@ var liveAreas = map[string][]string{
 	"telemetry":       {"interfaces", "system"},
 	"wifi":            {"interfaces"},
 	"subsystems":      {"system", "cluster"},
-	"audit":           {"system"},
+	"audit":           {"system", "iam"},
 }
 
 // liveShared lists the parts every session gets.
