@@ -3,6 +3,7 @@ package confapi
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/authz"
 	"net/http"
 	"strconv"
 	"time"
@@ -53,7 +54,7 @@ func (s *Server) listChangeSets(w http.ResponseWriter, r *http.Request) {
 	out := []item{}
 	id := who(r)
 	for _, cs := range s.Store.Current().ChangeSets() {
-		if cs.Owner == id.Name || unlimitedReader(id) {
+		if s.mayViewChangeSet(id, cs) {
 			out = append(out, item{cs.ID, cs.Name, cs.Owner, cs.Version, cs.UpdatedAt, len(cs.Ops)})
 		}
 	}
@@ -85,7 +86,7 @@ func (s *Server) createChangeSet(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) getChangeSet(w http.ResponseWriter, r *http.Request) {
 	cs, ok := s.Store.Current().ChangeSet(r.PathValue("id"))
-	if !ok || (cs.Owner != who(r).Name && !unlimitedReader(who(r))) {
+	if !ok || !s.mayViewChangeSet(who(r), cs) {
 		fail(w, http.StatusNotFound, "not_found", "no such change set")
 		return
 	}
@@ -220,8 +221,8 @@ func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusForbidden, "forbidden", "needs write permission")
 		return
 	}
-	if p, pending := s.Engine.Pending(); pending && p.Actor != id.Name && !unlimitedWriter(id) {
-		fail(w, http.StatusForbidden, "forbidden", "this change is "+p.Actor+"'s; it needs a permission that is not limited to a site or node")
+	if msg := s.maySettle(id, "confirm"); msg != "" {
+		fail(w, http.StatusForbidden, "forbidden", msg)
 		return
 	}
 	if err := s.Engine.Confirm(who(r).Name); err != nil {
@@ -234,6 +235,10 @@ func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {
 func (s *Server) rollback(w http.ResponseWriter, r *http.Request) {
 	if !canWriteAnything(who(r)) {
 		fail(w, http.StatusForbidden, "forbidden", "needs write permission")
+		return
+	}
+	if msg := s.maySettle(who(r), "rollback"); msg != "" {
+		fail(w, http.StatusForbidden, "forbidden", msg)
 		return
 	}
 	var in struct {
@@ -499,4 +504,83 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+}
+
+// maySettle decides confirming or rolling back the pending change (ADR
+// P1): one's own change needs confirm or rollback on every resource it
+// touched, someone else's confirm.any or rollback.any. It answers what is
+// missing, or "" when it is allowed (or nothing is pending).
+func (s *Server) maySettle(id Identity, action string) string {
+	p, pending := s.Engine.Pending()
+	if !pending {
+		return ""
+	}
+	if p.Actor != id.Name {
+		action += ".any"
+	}
+	rec, err := s.Store.RecordAt(p.Index)
+	if err != nil {
+		// The record is unknown here: only someone who may settle
+		// anything decides.
+		if authz.Decide(id.Permissions, authz.Request{Action: action, Resource: "*"}, nil).Allow {
+			return ""
+		}
+		return "needs " + action + " on everything for a change this member cannot read"
+	}
+	st := s.Store.Current()
+	for _, c := range rec.Changes {
+		info, ok := model.Lookup(string(c.Kind))
+		if !ok {
+			continue
+		}
+		// The object's scope, after the change or, for a removal, before.
+		var obj struct {
+			Scope model.Scope `json:"scope"`
+		}
+		raw := c.After
+		if len(raw) == 0 {
+			raw = c.Before
+		}
+		_ = json.Unmarshal(raw, &obj)
+		if obj.Scope == "" {
+			obj.Scope = model.ScopeGlobal
+		}
+		d := authz.Decide(id.Permissions, authz.Request{Action: action, Resource: info.Desc.Perm, Scope: obj.Scope}, SiteOf(st))
+		if s.Decided != nil {
+			s.Decided(id.Name, authz.Request{Action: action, Resource: info.Desc.Perm}, d)
+		}
+		if !d.Allow {
+			if p.Actor != id.Name {
+				return "this change is " + p.Actor + "'s: " + d.Reason
+			}
+			return d.Reason
+		}
+	}
+	return ""
+}
+
+// mayViewChangeSet: one's own change set, or one whose every change the
+// identity may view where it is (ADR Z1: someone who reads one area does
+// not see another person's changes to identities or tokens).
+func (s *Server) mayViewChangeSet(id Identity, cs confstore.ChangeSet) bool {
+	if cs.Owner == id.Name {
+		return true
+	}
+	st := s.Store.Current()
+	for _, op := range cs.Ops {
+		info, ok := model.Lookup(string(op.Kind))
+		if !ok {
+			return false
+		}
+		sc := model.ScopeGlobal
+		if e, err := model.Decode(op.Kind, op.Object); err == nil && e.GetMeta().Scope != "" {
+			sc = e.GetMeta().Scope
+		} else if cur, ok := st.Get(op.Kind, op.ID); ok && cur.GetMeta().Scope != "" {
+			sc = cur.GetMeta().Scope
+		}
+		if !id.mayView(st, info, sc) {
+			return false
+		}
+	}
+	return true
 }

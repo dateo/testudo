@@ -92,7 +92,9 @@ func parse(s string) ([]Grant, bool) {
 					Grant{Resource: res, Action: "view.personal", Scope: p.Scope, Raw: s})
 				continue
 			}
-			for _, a := range append(WriteActions, "view.personal") {
+			// An area's write settles anyone's pending change of the area
+			// (confirm.any, rollback.any), not of other areas.
+			for _, a := range append(WriteActions, "view.personal", "confirm.any", "rollback.any") {
 				out = append(out, Grant{Resource: res, Action: a, Scope: p.Scope, Raw: s})
 			}
 			for _, a := range legacyActions[area] {

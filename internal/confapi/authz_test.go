@@ -139,3 +139,44 @@ func TestUserRightsAndCheckAccess(t *testing.T) {
 		t.Errorf("without iam view: %d", res.status)
 	}
 }
+
+// Settling someone else's pending change needs confirm.any or
+// rollback.any on what it touched (ADR P1): a firewall writer no longer
+// confirms a routing change, its author does.
+func TestSettlingAnotherPersonsChange(t *testing.T) {
+	r := newRig(t)
+	res := r.do("alice", "POST", "/api/v1/vrfs", map[string]any{"name": "tenant", "table": 100})
+	if res.status != 201 {
+		t.Fatalf("alice's change: %d %s", res.status, res.body)
+	}
+	if res := r.do("bob", "POST", "/api/v1/apply/confirm", nil); res.status != 403 {
+		t.Errorf("bob confirming alice's routing change: %d %s", res.status, res.body)
+	}
+	if res := r.do("bob", "POST", "/api/v1/apply/rollback", nil); res.status != 403 {
+		t.Errorf("bob rolling back alice's routing change: %d %s", res.status, res.body)
+	}
+	if res := r.do("alice", "POST", "/api/v1/apply/confirm", nil); res.status != 204 {
+		t.Errorf("alice confirming her own change: %d %s", res.status, res.body)
+	}
+}
+
+// Another person's change set shows only to who may view every change in
+// it (ADR Z1).
+func TestChangeSetsShowWhatTheReaderMayView(t *testing.T) {
+	r := newRig(t)
+	cs := r.do("admin", "POST", "/api/v1/changesets", map[string]any{"name": "new user"})
+	id := cs.json(t)["id"].(string)
+	if res := r.do("admin", "POST", "/api/v1/users?changeset="+id, map[string]any{"name": "eve", "username": "eve", "source": "local"}); res.status != 202 {
+		t.Fatalf("staging: %d %s", res.status, res.body)
+	}
+	if res := r.do("fwonly", "GET", "/api/v1/changesets/"+id, nil); res.status != 404 {
+		t.Errorf("a firewall reader sees a change to users: %d", res.status)
+	}
+	if res := r.do("viewer", "GET", "/api/v1/changesets/"+id, nil); res.status != 200 {
+		t.Errorf("a reader of everything: %d", res.status)
+	}
+	list := r.do("fwonly", "GET", "/api/v1/changesets", nil)
+	if strings.Contains(string(list.body), id) {
+		t.Errorf("listed to a firewall reader: %s", list.body)
+	}
+}
