@@ -7,3 +7,7 @@
 # control sockets' locks, which kea-lfc inherits from kea-dhcp4/6.
 /run/testudo-svc/logger_lockfile rwk,
 /run/testudo-svc/kea[46].sock.lock r,
+# Kea starts kea-lfc without its environment, so kea-lfc also tries its
+# logger lock in the distribution's /run/kea (owned by _kea) as root. It
+# runs without that lock; refuse the override quietly instead of logging it.
+deny capability dac_override,
