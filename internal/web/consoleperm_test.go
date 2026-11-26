@@ -1,0 +1,125 @@
+package web
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/noahzmr/testudo/internal/identity"
+	"github.com/noahzmr/testudo/internal/secrets"
+)
+
+// signedIn returns a request carrying a session for a principal with perms.
+func signedIn(t *testing.T, s *Server, method, path string, perms ...string) *http.Request {
+	t.Helper()
+	p := identity.Principal{Name: "u-" + strings.Join(perms, "+"), Permissions: perms}
+	w := httptest.NewRecorder()
+	s.beginSession(w, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, expiresAt: time.Now().Add(time.Hour)})
+	r := httptest.NewRequest(method, path, nil)
+	for _, c := range w.Result().Cookies() {
+		r.AddCookie(c)
+	}
+	return r
+}
+
+func TestOperationalRoutesNeedTheirArea(t *testing.T) {
+	s := &Server{sessions: map[string]*sessionRecord{}, shared: &shared{sec: secrets.Store{Dir: t.TempDir()}}}
+	ok := func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }
+	cases := []struct {
+		path  string
+		perms []string
+		want  int
+	}{
+		// Any write made an operator before, and operators could capture,
+		// dump packets and scan.
+		{"/api/tcpdump/start", []string{"*:read", "nac:write"}, 403},
+		{"/api/tcpdump/start", []string{"*:read", "firewall:write@site:elsewhere"}, 403},
+		{"/api/tcpdump/start", []string{"*:read", "interfaces:write"}, 204},
+		{"/api/tcpdump/remove", []string{"*:read", "routing:write"}, 403},
+		{"/api/capture/start", []string{"*:read", "services:write"}, 403},
+		{"/api/capture/start", []string{"*:read", "firewall:write"}, 204},
+		{"/api/device/scan", []string{"*:read", "firewall:write"}, 403},
+		{"/api/device/nmap-scan", []string{"*:read", "firewall:write"}, 403},
+		{"/api/device/nmap-scan", []string{"*:read", "discovery:write"}, 204},
+		{"/api/conntrack/flush", []string{"*:read", "nac:write"}, 403},
+		{"/api/conntrack/flush", []string{"*:write"}, 204},
+		// Routes without an area keep the rank check.
+		{"/api/probe", []string{"*:read", "nac:write"}, 204},
+	}
+	for _, c := range cases {
+		w := httptest.NewRecorder()
+		s.protect(ok)(w, signedIn(t, s, "POST", c.path, c.perms...))
+		if w.Code != c.want {
+			t.Errorf("POST %s with %v: %d, want %d (%s)", c.path, c.perms, w.Code, c.want, strings.TrimSpace(w.Body.String()))
+		}
+	}
+}
+
+func TestLiveDataIsFilteredByArea(t *testing.T) {
+	s := &Server{}
+	nacOnly := s.liveFilter(identity.Principal{Permissions: []string{"nac:read"}})
+	if nacOnly == nil {
+		t.Fatal("a nac reader sees all live data")
+	}
+	for _, key := range []string{"flows", "tcpdump", "wireguard", "audit", "devices", "firewall_log"} {
+		if nacOnly(key) {
+			t.Errorf("a nac reader sees %s", key)
+		}
+	}
+	for _, key := range []string{"session", "uptime", "identities"} {
+		if !nacOnly(key) {
+			t.Errorf("a nac reader misses %s", key)
+		}
+	}
+	if s.liveFilter(identity.Principal{Permissions: []string{"*:read"}}) != nil {
+		t.Error("a reader of everything is filtered")
+	}
+
+	snap := map[string]any{"session": "s", "flows": []string{"10.0.0.1"}, "identities": []string{"alice"}}
+	raw, err := filteredSnapshot(snap, nacOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	json.Unmarshal(raw, &got)
+	if _, ok := got["flows"]; ok || got["session"] != "s" || got["identities"] == nil {
+		t.Errorf("filtered snapshot: %s", raw)
+	}
+
+	// The stream sends each subscriber only its parts.
+	h := &liveHub{subs: map[chan []byte]func(string) bool{}, parts: map[string]json.RawMessage{}}
+	h.snapshot = func() any { return snap }
+	h.modelRev = func() string { return "" }
+	all := make(chan []byte, 2)
+	nac := make(chan []byte, 2)
+	h.subs[all], h.subs[nac] = nil, nacOnly
+	h.pushLocked()
+	if m := string(<-all); !strings.Contains(m, "10.0.0.1") {
+		t.Errorf("full subscriber: %s", m)
+	}
+	if m := string(<-nac); strings.Contains(m, "10.0.0.1") || !strings.Contains(m, "alice") {
+		t.Errorf("nac subscriber: %s", m)
+	}
+	if first := string(h.fullLocked(nacOnly)); strings.Contains(first, "10.0.0.1") {
+		t.Errorf("first message to the nac subscriber: %s", first)
+	}
+}
+
+// Every part of the snapshot belongs to an area or is the shell's own, so
+// a new part cannot reach every session by being forgotten.
+func TestEveryLivePartHasAnArea(t *testing.T) {
+	typ := reflect.TypeOf(snapshot{})
+	for i := range typ.NumField() {
+		name, _, _ := strings.Cut(typ.Field(i).Tag.Get("json"), ",")
+		if name == "" || name == "-" {
+			continue
+		}
+		if _, ok := liveAreas[name]; !ok && !liveShared[name] {
+			t.Errorf("snapshot part %q has no area in liveAreas and is not shared", name)
+		}
+	}
+}

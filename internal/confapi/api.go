@@ -525,6 +525,9 @@ func authorize(id Identity, st *confstore.State, ops []confstore.Op) error {
 				return &forbidden{fmt.Sprintf("needs %s:write for %s", area, sc)}
 			}
 		}
+		if err := checkServerOwned(id, st, op); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -853,6 +856,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, info model.KindI
 	// Restore masked secrets here so a draft never stores the mask.
 	if cur, ok := s.Store.Current().Get(info.Kind, id); ok {
 		model.KeepMaskedSecrets(e, cur)
+		keepServerOwned(e, cur)
 		// Whether a credential's value is set is the server's to say.
 		if c, ok := e.(*model.Credential); ok {
 			old := cur.(*model.Credential)
