@@ -68,6 +68,7 @@ var routeNeeds = map[string]routeNeed{
 	"/api/snapshot":            session,
 	"/api/live":                session,
 	"POST /api/test/live-push": admin,
+	"POST /api/test/observe":   admin,
 
 	"/api/settings":       admin,
 	"/api/baseline/reset": {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
@@ -99,6 +100,7 @@ var routeNeeds = map[string]routeNeed{
 	"/api/tcpdump/remove":         {action: "tcpdump.start", areas: []string{"firewall", "interfaces"}},
 	"/api/device/scan":            {action: "scan.start", areas: []string{"discovery"}},
 	"/api/device/nmap-scan":       {action: "scan.start", areas: []string{"discovery"}},
+	"GET /api/devices/{id}":       {action: "view", areas: []string{"discovery"}},
 	"/api/conntrack/flush":        {action: "update", areas: []string{"firewall"}},
 	"/api/firewall/reset-counter": {action: "update", areas: []string{"firewall"}},
 	"/api/firewall/view":          {action: "view", areas: []string{"firewall"}},

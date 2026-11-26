@@ -82,6 +82,10 @@ const (
 	AttrVLAN        = "vlan"
 )
 
+// PersonalAttr reports an attribute that names a person: shown only to
+// those who may see personal data (view.personal).
+func PersonalAttr(attr string) bool { return attr == AttrUser || attr == AttrNACIdentity }
+
 var multiValued = map[string]bool{AttrAddress: true, AttrPort: true, AttrService: true, AttrMgmt: true, AttrCaps: true}
 
 // SourceManual is what a person entered; it wins over every other source.

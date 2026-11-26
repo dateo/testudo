@@ -348,6 +348,56 @@ type deviceView struct {
 	LLDPMgmtAddrs    []string `json:"lldp_mgmt_addrs,omitempty"`
 	LLDPCapabilities []string `json:"lldp_capabilities,omitempty"`
 	LLDPLocalIface   string   `json:"lldp_local_iface,omitempty"`
+
+	// Resolved from the evidence (step 3.4): the OS, where it is plugged
+	// in and its NAC role, and per field where the value comes from. Who
+	// uses it is personal and only in the device's detail
+	// (/api/devices/{id}).
+	OS         string                          `json:"os,omitempty"`
+	OSFamily   string                          `json:"os_family,omitempty"`
+	Switch     string                          `json:"switch,omitempty"`
+	SwitchPort string                          `json:"switch_port,omitempty"`
+	VLAN       int                             `json:"vlan,omitempty"`
+	NACRole    string                          `json:"nac_role,omitempty"`
+	Provenance map[string]discovery.Provenance `json:"provenance,omitempty"`
+}
+
+// deviceViewOf is a device as the console shows it in lists.
+func deviceViewOf(d discovery.Device) deviceView {
+	protos := discovery.ProtocolsForPorts(d.OpenPorts)
+	protoStrs := make([]string, 0, len(protos))
+	for _, p := range protos {
+		protoStrs = append(protoStrs, string(p))
+	}
+	prov := make(map[string]discovery.Provenance, len(d.Provenance))
+	for k, v := range d.Provenance {
+		if !discovery.PersonalAttr(k) {
+			prov[k] = v
+		}
+	}
+	return deviceView{
+		ID: d.ID, Addresses: d.Addresses,
+		IP: d.IP, IPLabel: labelFor(d.IP), MAC: d.MAC, MACType: d.MACType, Hostname: d.Hostname,
+		Vendor: d.Vendor, Iface: d.Iface, Source: d.Source,
+		DeviceType: d.DeviceType,
+		OpenPorts:  d.OpenPorts,
+		Protocols:  protoStrs,
+
+		SysName: d.SysName, SysDescr: d.SysDescr,
+		SysObjectID: d.SysObjectID,
+		SysContact:  d.SysContact, SysLocation: d.SysLocation,
+		SysUptime: d.SysUptime, IfCount: d.IfCount,
+
+		LLDPChassisID:    d.LLDPChassisID,
+		LLDPPortID:       d.LLDPPortID,
+		LLDPPortDesc:     d.LLDPPortDesc,
+		LLDPMgmtAddrs:    d.LLDPMgmtAddrs,
+		LLDPCapabilities: d.LLDPCapabilities,
+		LLDPLocalIface:   d.LLDPLocalIface,
+
+		OS: d.OSHint, OSFamily: d.OSFamily, Switch: d.Switch, SwitchPort: d.SwitchPort, VLAN: d.VLAN, NACRole: d.NACRole,
+		Provenance: prov,
+	}
 }
 
 type ifaceView struct {
@@ -905,31 +955,7 @@ func (s *Server) buildSnapshot() snapshot {
 	// UI can render one-click "Connect via …" buttons per row.
 	if inv := eng.Inventory(); inv != nil {
 		for _, d := range inv.Snapshot() {
-			protos := discovery.ProtocolsForPorts(d.OpenPorts)
-			protoStrs := make([]string, 0, len(protos))
-			for _, p := range protos {
-				protoStrs = append(protoStrs, string(p))
-			}
-			snap.Devices = append(snap.Devices, deviceView{
-				ID: d.ID, Addresses: d.Addresses,
-				IP: d.IP, IPLabel: labelFor(d.IP), MAC: d.MAC, MACType: d.MACType, Hostname: d.Hostname,
-				Vendor: d.Vendor, Iface: d.Iface, Source: d.Source,
-				DeviceType: d.DeviceType,
-				OpenPorts:  d.OpenPorts,
-				Protocols:  protoStrs,
-
-				SysName: d.SysName, SysDescr: d.SysDescr,
-				SysObjectID: d.SysObjectID,
-				SysContact:  d.SysContact, SysLocation: d.SysLocation,
-				SysUptime: d.SysUptime, IfCount: d.IfCount,
-
-				LLDPChassisID:    d.LLDPChassisID,
-				LLDPPortID:       d.LLDPPortID,
-				LLDPPortDesc:     d.LLDPPortDesc,
-				LLDPMgmtAddrs:    d.LLDPMgmtAddrs,
-				LLDPCapabilities: d.LLDPCapabilities,
-				LLDPLocalIface:   d.LLDPLocalIface,
-			})
+			snap.Devices = append(snap.Devices, deviceViewOf(d))
 		}
 	}
 

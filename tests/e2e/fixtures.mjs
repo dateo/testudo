@@ -45,7 +45,9 @@ export const test = base.extend({
 export async function a11y(page, what) {
   const res = await new AxeBuilder({ page }).analyze();
   const bad = res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
-  expect(bad.map(v => `${v.id} (${v.impact}): ${v.nodes.length} × ${v.help}`), `accessibility of ${what}`).toEqual([]);
+  // Each names the elements at fault (the first three).
+  expect(bad.map(v => `${v.id} (${v.impact}): ${v.nodes.length} × ${v.help}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`),
+    `accessibility of ${what}`).toEqual([]);
 }
 
 // until polls a condition in the page (the console's CSP refuses the

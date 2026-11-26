@@ -965,12 +965,27 @@
     showToast(protos.length ? ip + ' offers ' + protos.map(p => p.toUpperCase()).join(', ') : ip + ' has no connection port open');
   }
   // deviceForHost is a device in the form convertToHosts takes.
-  const deviceForHost = d => ({ ip: d.ip, mac: d.mac_type === 'randomized' ? '' : d.mac, hostname: d.hostname || d.sys_name, vendor: d.vendor, ports: d.open_ports, os: d.device_type });
+  const deviceForHost = d => ({ ip: d.ip, mac: d.mac_type === 'randomized' ? '' : d.mac, hostname: d.hostname || d.sys_name, vendor: d.vendor, ports: d.open_ports, os: d.os || d.device_type });
+  // A resolved field's cell says where its value comes from on hover.
+  const sourced = (d, attr, text) => { const s = document.createElement('span'); s.textContent = text || ''; const p = d.provenance?.[attr]; if (p && text) s.title = window.provenanceText?.(p) || ''; return s; };
   // Devices found on the networks; Scan and Connect are row actions.
+  let devicesTable = null;
+  // openDeviceRow opens a device beside the list, with previous and next
+  // in the order the list shows.
+  function openDeviceRow(d) {
+    const k = d.id || d.ip;
+    devicesTable?.open(k);
+    window.openDevice?.(k, { position: devicesTable?.position(k), step: delta => { const n = devicesTable?.next(k, delta); if (n) openDeviceRow(n); },
+      onClose: () => devicesTable?.open('') });
+  }
   function renderDevices(rows) {
-    liveTable('devices-body', {
+    devicesTable = liveTable('devices-body', {
       url: '#/live/devices',
-      id: 'devices', rowKey: d => d.ip, sort: [{ id: 'ip', desc: false }], facets: ['vendor'],
+      // A device is its ID: it keeps its row when its address changes. The
+      // first column opens what every source said about it.
+      id: 'devices', rowKey: d => d.id || d.ip, sort: [{ id: 'ip', desc: false }], facets: ['vendor', 'os_family', 'device_type'],
+      href: d => '#/live/devices?open=' + encodeURIComponent(d.id || d.ip),
+      onOpen: d => openDeviceRow(d),
       empty: { key: 'inventory.devices' },
       bulk: [{ label: 'Make hosts…', run: rows => window.convertToHosts(rows.map(deviceForHost)) }],
       actions: d => [
@@ -983,7 +998,13 @@
       ],
       columns: [
         { key: 'ip', label: 'Address', type: 'address', aliases: ['addr'], copy: true, cell: d => addrCell(d.ip, d.ip_label) },
-        { key: 'hostname', label: 'Name', aliases: ['host'], truncate: 40 },
+        { key: 'hostname', label: 'Name', aliases: ['host'], truncate: 40, cell: d => sourced(d, 'name', d.hostname) },
+        { key: 'os', label: 'System', truncate: 32, cell: d => sourced(d, 'os', d.os) },
+        { key: 'device_type', label: 'Kind', type: 'exact', cell: d => sourced(d, 'kind', d.device_type) },
+        { key: 'os_family', label: 'OS family', type: 'exact', hidden: true },
+        { key: 'switch_port', label: 'Plugged in', value: d => d.switch_port ? `${d.switch || ''} ${d.switch_port}`.trim() : '',
+          cell: d => sourced(d, 'switch_port', d.switch_port ? `${d.switch || ''} ${d.switch_port}${d.vlan ? ' · VLAN ' + d.vlan : ''}`.trim() : '') },
+        { key: 'nac_role', label: 'NAC role', type: 'exact', hidden: true },
         // The device ↔ host link (docs/webui-concept-4.md §2.4).
         { key: 'managed', label: 'Managed as', type: 'exact', value: d => window.hostFor?.(d.ip, d.mac)?.name || '',
           cell: d => { const h = window.hostFor?.(d.ip, d.mac); if (!h) { const s = document.createElement('span'); s.className = 'dim'; s.textContent = 'not a host'; return s; }
@@ -992,7 +1013,8 @@
         { key: 'open_ports', label: 'Open ports', type: 'port', aliases: ['port'], value: d => (d.open_ports || []).map(String), mono: true },
         { key: 'protocols', label: 'Connect with', type: 'exact', value: d => (d.protocols || []).map(p => p.toUpperCase()) },
       ],
-    })?.set(rows || []);
+    });
+    devicesTable?.set(rows || []);
   }
 
   // neighStateClass maps a NUD state to a StatusBadge state. FAILED /

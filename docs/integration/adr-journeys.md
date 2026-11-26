@@ -348,3 +348,33 @@ intended".
   binding is not a sign of life, so LastSeen stays.
 - **Not yet:** CDP (LLDP and SNMP observe as before); WireGuard peers
   (model objects, not inventory devices).
+
+### 3.4 Resolved fields with their source
+
+- **Devices list** (Inventory › Devices):
+  - A row is a device ID, so it keeps its row when the address changes.
+  - New columns: System, Kind and Plugged in (switch, port and VLAN).
+    OS family and NAC role are hidden columns and facets.
+  - Name, System, Kind and Plugged in say on hover where the value
+    comes from: "from nmap, 2 h ago, 96 %".
+- **Device sheet** (`devicesheet.js`, `GET /api/devices/{id}`, which
+  needs view on discovery). The first column opens it, and it steps
+  through devices in the list's order. It shows:
+  - every resolved field with its source line;
+  - open ports and services;
+  - every evidence entry, newest first, with history dimmed.
+- **Personal data:** the user and the 802.1X identity are personal.
+  They are not in the live device list at all. The sheet shows them,
+  and their evidence, only with `view.personal` on discovery; otherwise
+  it says they were left out. This deviates from the prompt's "all
+  other evidence on hover": the list shows the winning source on hover,
+  and the sheet lists all evidence.
+- **Browser test:** `tests/e2e/specs/devices.spec.mjs`.
+  - It needs the test hook `POST /api/test/observe`, which exists only
+    with `--test-hooks`, like live-push.
+  - The side sheet failed two accessibility rules: its resize separator
+    had no value, and its scrolling body could not take focus. Both are
+    fixed in `sheet.js` for every sheet.
+  - The accessibility helper now names the elements at fault.
+- **Visual test:** it clears the sidebar's pinned and recent pages
+  first, so its picture does not depend on the specs that ran before.

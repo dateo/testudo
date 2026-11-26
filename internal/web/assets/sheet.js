@@ -37,8 +37,10 @@ const Sheet = (() => {
   }
 
   function grip(root) {
-    const g = el('div', { class: 'resize', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the panel', tabindex: '0' });
-    const set = w => { width = clamp(w); root.style.width = width + 'px'; };
+    // A focusable separator states its value: the panel's width in pixels.
+    const g = el('div', { class: 'resize', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the panel', tabindex: '0',
+      'aria-valuemin': String(MIN), 'aria-valuemax': String(Math.round(window.innerWidth * 0.9)), 'aria-valuenow': String(startWidth()) });
+    const set = w => { width = clamp(w); root.style.width = width + 'px'; g.setAttribute('aria-valuenow', String(width)); };
     g.addEventListener('pointerdown', e => {
       if (narrow()) return;
       e.preventDefault();
@@ -182,7 +184,8 @@ const Sheet = (() => {
       if (cur) finish(true);
       const nav = navBar(o);
       const head = el('header', { class: 'sheet-head' });
-      const body = el('div', { class: 'sheet-body' });
+      // The body scrolls on its own: the keyboard reaches it too.
+      const body = el('div', { class: 'sheet-body', tabindex: '0' });
       const foot = el('footer', { class: 'sheet-foot' });
       const root = el('aside', { class: 'sheet cfg', role: 'dialog', 'aria-modal': 'false', 'aria-label': o.label || 'Detail', tabindex: '-1' });
       root.append(grip(root), nav, head, body, foot);

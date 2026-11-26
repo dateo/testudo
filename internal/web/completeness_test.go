@@ -174,6 +174,8 @@ var consoleContract = map[string]string{
 	"/api/live":                "TestLiveDataIsFilteredByArea",
 	"POST /api/test/live-push": "TestTestHooksPushLiveData",
 	"/api/probe":               "TestOperationalRoutesNeedTheirArea",
+	"GET /api/devices/{id}":    "TestDeviceDetailNeedsDiscoveryAndHidesPersonalData",
+	"POST /api/test/observe":   "tests/e2e/specs/devices.spec.mjs",
 }
 
 func TestEveryConsoleRouteHasAContractEntry(t *testing.T) {

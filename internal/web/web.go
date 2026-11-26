@@ -309,6 +309,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/live", s.protect(s.handleLive))
 	if s.TestHooks {
 		mux.HandleFunc("POST /api/test/live-push", s.protect(s.handleTestLivePush))
+		mux.HandleFunc("POST /api/test/observe", s.protect(s.handleTestObserve))
 	}
 	mux.HandleFunc("/api/settings", s.protect(s.handleSettings))
 	mux.HandleFunc("/api/baseline/reset", s.protect(s.handleBaselineReset))
@@ -354,6 +355,7 @@ func (s *Server) buildMux() error {
 
 	// Device connect launchpad
 	mux.HandleFunc("/api/device/scan", s.protect(s.handleDeviceScan))
+	mux.HandleFunc("GET /api/devices/{id}", s.protect(s.handleDevice))
 	mux.HandleFunc("/api/device/nmap-scan", s.protect(s.handleDeviceNmapScan))
 	mux.HandleFunc("/api/connect", s.protect(s.handleConnect))
 
