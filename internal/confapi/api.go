@@ -630,9 +630,46 @@ func readBody(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, erro
 	return io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 }
 
-func (s *Server) writeObject(w http.ResponseWriter, status int, e model.Entity) {
+func (s *Server) writeObject(w http.ResponseWriter, r *http.Request, status int, e model.Entity) {
 	w.Header().Set("ETag", etag(e.GetMeta().Version))
-	writeJSON(w, status, model.Mask(e))
+	out, withheld := s.answer(who(r), e)
+	if len(withheld) > 0 {
+		// The fields left out for want of view.personal, so the console
+		// can say why they are empty (ADR Z2).
+		w.Header().Set("Testudo-Withheld", strings.Join(withheld, ","))
+	}
+	writeJSON(w, status, out)
+}
+
+// answer is an object as the caller may see it (ADR A4, Z2): secrets
+// masked, personal data left out without view.personal on the kind at
+// the object's scope. withheld names the personal fields left out.
+func (s *Server) answer(id Identity, e model.Entity) (model.Entity, []string) {
+	info, ok := model.Lookup(string(e.Kind()))
+	personal := true
+	if ok {
+		sc := e.GetMeta().Scope
+		if sc == "" {
+			sc = model.ScopeGlobal
+		}
+		personal = authz.Decide(id.Permissions, authz.Request{Action: "view.personal", Resource: info.Desc.Perm, Scope: sc}, SiteOf(s.Store.Current())).Allow
+	}
+	out := model.Redact(e, model.ForAPI, personal)
+	if personal {
+		return out, nil
+	}
+	return out, personalFields(e.Kind())
+}
+
+// personalFields lists a kind's personal fields by JSON path.
+func personalFields(k model.Kind) []string {
+	var out []string
+	for _, a := range model.Annotations() {
+		if a.Kind == k && a.Note.Sensitive == "personal" {
+			out = append(out, a.Path)
+		}
+	}
+	return out
 }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request, info model.KindInfo) {
@@ -647,10 +684,11 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request, info model.KindInf
 	}
 	out := make([]json.RawMessage, 0, len(objs))
 	for _, e := range objs {
-		if !id.CanObject(st, Area(info), "read", e.GetMeta().Scope) {
+		if !id.mayView(st, info, e.GetMeta().Scope) {
 			continue
 		}
-		b, err := json.Marshal(model.Mask(e))
+		shown, _ := s.answer(id, e)
+		b, err := json.Marshal(shown)
 		if err != nil {
 			fail(w, http.StatusInternalServerError, "internal", err.Error())
 			return
@@ -694,7 +732,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request, info model.KindInf
 func (s *Server) readable(w http.ResponseWriter, r *http.Request, info model.KindInfo) (model.Entity, bool) {
 	st := s.Store.Current()
 	e, ok := st.Get(info.Kind, r.PathValue("id"))
-	if !ok || !who(r).CanObject(st, Area(info), "read", e.GetMeta().Scope) {
+	if !ok || !who(r).mayView(st, info, e.GetMeta().Scope) {
 		// Not found either way: an object one may not read is not there.
 		fail(w, http.StatusNotFound, "not_found", "no such object")
 		return nil, false
@@ -707,7 +745,7 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request, info model.KindInfo
 	if !ok {
 		return
 	}
-	s.writeObject(w, http.StatusOK, e)
+	s.writeObject(w, r, http.StatusOK, e)
 }
 
 func (s *Server) usedBy(w http.ResponseWriter, r *http.Request, info model.KindInfo) {
@@ -799,7 +837,7 @@ func (s *Server) effective(w http.ResponseWriter, r *http.Request, info model.Ki
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"object": model.Mask(eff), "origins": origins,
+		"object": func() model.Entity { o, _ := s.answer(who(r), eff); return o }(), "origins": origins,
 		"base_scope": e.GetMeta().Scope, "applies": model.AppliesTo(e, site, node),
 	})
 }
@@ -973,7 +1011,7 @@ func (s *Server) write(w http.ResponseWriter, r *http.Request, op confstore.Op, 
 		return
 	}
 	e, _ := s.Store.Current().Get(op.Kind, op.ID)
-	s.writeObject(w, okStatus, e)
+	s.writeObject(w, r, okStatus, e)
 }
 
 // setPending tells the client that the change is live but unconfirmed.

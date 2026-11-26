@@ -75,7 +75,7 @@ func parse(s string) ([]Grant, bool) {
 	if p, ok := perm.Parse(s); ok {
 		if p.Area == "*" {
 			if p.Verb == "read" {
-				return []Grant{{Resource: "*", Action: "view", Scope: p.Scope, Raw: s}}, true
+				return []Grant{{Resource: "*", Action: "view", Scope: p.Scope, Raw: s}, {Resource: "*", Action: "view.personal", Scope: p.Scope, Raw: s}}, true
 			}
 			return []Grant{{Resource: "*", Action: "*", Scope: p.Scope, Raw: s}}, true
 		}
@@ -87,10 +87,12 @@ func parse(s string) ([]Grant, bool) {
 		for _, area := range areas {
 			res := area + ".*"
 			if p.Verb == "read" {
-				out = append(out, Grant{Resource: res, Action: "view", Scope: p.Scope, Raw: s})
+				// A read of before showed personal data: it still does.
+				out = append(out, Grant{Resource: res, Action: "view", Scope: p.Scope, Raw: s},
+					Grant{Resource: res, Action: "view.personal", Scope: p.Scope, Raw: s})
 				continue
 			}
-			for _, a := range WriteActions {
+			for _, a := range append(WriteActions, "view.personal") {
 				out = append(out, Grant{Resource: res, Action: a, Scope: p.Scope, Raw: s})
 			}
 			for _, a := range legacyActions[area] {

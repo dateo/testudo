@@ -2,6 +2,7 @@ package confapi
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/noahzmr/testudo/internal/model"
@@ -63,4 +64,29 @@ func TestBuiltinRolesAreReadOnly(t *testing.T) {
 		t.Errorf("deleting a built-in role: %d", res.status)
 	}
 	r.mustCreate("admin", "roles", map[string]any{"name": "operator-copy", "permissions": []string{"*:read", "firewall:write"}})
+}
+
+// Personal data goes only to whom may see it (ADR P4, Z2): the fields are
+// left out and named in Testudo-Withheld. The read permissions of before
+// keep showing them.
+func TestPersonalDataNeedsViewPersonal(t *testing.T) {
+	r := newRig(t)
+	users["peek"] = Identity{Name: "peek", Permissions: []string{"iam.user:view"}}
+	users["hr"] = Identity{Name: "hr", Permissions: []string{"iam.user:view", "iam.user:view.personal"}}
+	t.Cleanup(func() { delete(users, "peek"); delete(users, "hr") })
+	u := r.mustCreate("admin", "users", map[string]any{"name": "carol", "username": "carol", "source": "local", "email": "carol@example.org"})
+	path := "/api/v1/users/" + u["id"].(string)
+	res := r.do("peek", "GET", path, nil)
+	if res.status != 200 {
+		t.Fatalf("view: %d %s", res.status, res.body)
+	}
+	m := res.json(t)
+	if m["email"] != nil || m["username"] != "" || !strings.Contains(res.header.Get("Testudo-Withheld"), "email") {
+		t.Errorf("without view.personal: %v, withheld %q", m, res.header.Get("Testudo-Withheld"))
+	}
+	for _, who := range []string{"hr", "viewer"} {
+		if m := r.do(who, "GET", path, nil).json(t); m["email"] != "carol@example.org" {
+			t.Errorf("%s does not see the mail: %v", who, m)
+		}
+	}
 }

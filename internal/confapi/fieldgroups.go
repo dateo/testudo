@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -97,4 +99,13 @@ func changedGroups(k model.Kind, cur, next model.Entity) []string {
 		out = []string{"general"}
 	}
 	return out
+}
+
+// mayView: may the identity see this object of the kind, by the kind's
+// resource (a permission may name one kind: "iam.user:view").
+func (i Identity) mayView(st *confstore.State, info model.KindInfo, scope model.Scope) bool {
+	if scope == "" {
+		scope = model.ScopeGlobal
+	}
+	return authz.Decide(i.Permissions, authz.Request{Action: "view", Resource: info.Desc.Perm, Scope: scope}, SiteOf(st)).Allow
 }

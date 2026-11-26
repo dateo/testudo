@@ -68,11 +68,12 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		g := searchGroup{Source: string(info.Kind), Items: []searchItem{}}
 		for _, e := range st.List(info.Kind) {
 			m := e.GetMeta()
-			if !id.CanObject(st, Area(info), "read", m.Scope) {
+			if !id.mayView(st, info, m.Scope) {
 				continue
 			}
 			var fields map[string]any
-			b, _ := json.Marshal(model.Mask(e))
+			shown, _ := s.answer(id, e)
+			b, _ := json.Marshal(shown)
 			_ = json.Unmarshal(b, &fields)
 			score := matchScore(q, lit, m.Name, m.Description, fields)
 			if score <= 0 {

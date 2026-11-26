@@ -89,7 +89,7 @@ func (s *Server) putCredentialValue(w http.ResponseWriter, r *http.Request) {
 	}
 	setPending(w, pend)
 	e, _ := s.Store.Current().Get(model.KindCredential, id)
-	s.writeObject(w, http.StatusOK, e)
+	s.writeObject(w, r, http.StatusOK, e)
 }
 
 // testCredential answers POST /api/v1/credentials/{id}/test: the
