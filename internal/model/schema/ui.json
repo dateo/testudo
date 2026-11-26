@@ -19608,6 +19608,17 @@
           ]
         },
         {
+          "name": "flow_collector_port",
+          "label": "Flow collector port",
+          "type": "integer",
+          "group": "Flow export",
+          "order": 148,
+          "help": "Receive IPFIX and NetFlow v9 from switches and routers on this UDP port (4739 is IPFIX's); a filter rule must let them in",
+          "doc": "Receive IPFIX and NetFlow v9 from switches and routers on this UDP port (4739 is IPFIX's); a filter rule must let them in.",
+          "unit": "none",
+          "perm_group": "flow_export"
+        },
+        {
           "name": "ebpf_enabled",
           "label": "eBPF telemetry",
           "type": "boolean",

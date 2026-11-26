@@ -312,7 +312,8 @@ func (x *Index) Apply(stats []flows.FlowStats) []flows.FlowStats {
 
 func (x *Index) attrs(f flows.FlowStats) flows.Attrs {
 	k := f.Key
-	a := flows.Attrs{Site: x.site}
+	// Who observed it is the record's own (an exporter's flow).
+	a := flows.Attrs{Site: x.site, Observer: f.Attrs.Observer}
 	if ifc := x.ifaces[k.Iface]; ifc != nil {
 		a.Zone, a.VRF, a.Tunnel = ifc.zone, ifc.vrf, ifc.tunnel
 		if ifc.fabric != nil {

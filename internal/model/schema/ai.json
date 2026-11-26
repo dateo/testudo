@@ -7099,6 +7099,11 @@
           "unit": "Mbit/s"
         },
         {
+          "path": "flow_collector_port",
+          "doc": "Receive IPFIX and NetFlow v9 from switches and routers on this UDP port (4739 is IPFIX's); a filter rule must let them in.",
+          "unit": "none"
+        },
+        {
           "path": "flow_retrans_pct",
           "doc": "Flows with more retransmissions than this are flagged.",
           "unit": "percent"

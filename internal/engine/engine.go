@@ -104,6 +104,8 @@ type Engine struct {
 	bindings *bindings.History
 	// answers are the resolver's recent answers, from dnstap.
 	answers *dnstap.Recent
+	// external are the flows switches and routers export (collector.go).
+	external externalFlows
 	// mergesFrom is the model state the inventory's merges were read from.
 	mergesFrom atomic.Pointer[confstore.State]
 	store      *storage.Store
@@ -1066,6 +1068,11 @@ func (e *Engine) startDiscovery(ctx context.Context) {
 	go func() {
 		defer e.wg.Done()
 		e.consistencyLoop(ctx)
+	}()
+	e.wg.Add(1)
+	go func() {
+		defer e.wg.Done()
+		e.collectorLoop(ctx)
 	}()
 	// The resolver's answers, for the names flows are joined with: Unbound
 	// writes them to this socket (svcstage DNSTap).

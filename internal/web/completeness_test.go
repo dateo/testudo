@@ -177,6 +177,7 @@ var consoleContract = map[string]string{
 	"GET /api/devices/{id}":        "TestDeviceDetailNeedsDiscoveryAndHidesPersonalData",
 	"POST /api/test/observe":       "tests/e2e/specs/devices.spec.mjs",
 	"GET /api/devices/suggestions": "TestDeviceSuggestionsView",
+	"GET /api/flows/external":      "TestExternalFlowsNeedFlowView",
 }
 
 func TestEveryConsoleRouteHasAContractEntry(t *testing.T) {

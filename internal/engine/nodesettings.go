@@ -67,6 +67,7 @@ func fromModel(t *config.Thresholds, ns *model.NodeSettings) {
 		t.IPFIXIntervalSec = ns.IPFIXIntervalSec
 	}
 	t.EBPFEnabled = ns.EBPFEnabled
+	t.FlowCollectorPort = ns.FlowCollectorPort
 	t.SentryDSN = ns.SentryDSN
 	t.GuacamoleURL, t.GuacamoleConnID, t.GuacamoleTemplate = ns.GuacamoleURL, ns.GuacamoleConnID, ns.GuacamoleTemplate
 	t.GuacamoleAPIUser, t.GuacamoleAPIPassword = ns.GuacamoleAPIUser, ns.GuacamoleAPIPassword
@@ -92,7 +93,7 @@ func toModel(t config.Thresholds) *model.NodeSettings {
 		RetransmissionsPct: f(t.RetransmissionsPct, d.RetransmissionsPct), FlowRetransPct: f(t.FlowRetransPct, d.FlowRetransPct),
 		ExpectedDownMbps: t.ExpectedDownMbps, ExpectedUpMbps: t.ExpectedUpMbps,
 		IPFIXEnabled: t.IPFIXEnabled, IPFIXEndpoint: t.IPFIXEndpoint, IPFIXDomainID: t.IPFIXDomainID, IPFIXProtocol: t.IPFIXProtocol,
-		EBPFEnabled: t.EBPFEnabled, SentryDSN: t.SentryDSN,
+		EBPFEnabled: t.EBPFEnabled, FlowCollectorPort: t.FlowCollectorPort, SentryDSN: t.SentryDSN,
 		GuacamoleURL: t.GuacamoleURL, GuacamoleConnID: t.GuacamoleConnID, GuacamoleTemplate: t.GuacamoleTemplate,
 		GuacamoleAPIUser: t.GuacamoleAPIUser, GuacamoleAPIPassword: t.GuacamoleAPIPassword,
 		GuacamoleRecordingPath: t.GuacamoleRecordingPath, GuacamoleTypescriptPath: t.GuacamoleTypescriptPath,

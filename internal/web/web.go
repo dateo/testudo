@@ -357,6 +357,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/device/scan", s.protect(s.handleDeviceScan))
 	mux.HandleFunc("GET /api/devices/{id}", s.protect(s.handleDevice))
 	mux.HandleFunc("GET /api/devices/suggestions", s.protect(s.handleDeviceSuggestions))
+	mux.HandleFunc("GET /api/flows/external", s.protect(s.handleExternalFlows))
 	mux.HandleFunc("/api/device/nmap-scan", s.protect(s.handleDeviceNmapScan))
 	mux.HandleFunc("/api/connect", s.protect(s.handleConnect))
 

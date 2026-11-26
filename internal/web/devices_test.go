@@ -67,3 +67,16 @@ func TestDeviceSuggestionsView(t *testing.T) {
 		t.Fatalf("merged detail: %+v", d)
 	}
 }
+
+func TestExternalFlowsNeedFlowView(t *testing.T) {
+	s := &Server{sessions: map[string]*sessionRecord{}, shared: &shared{sec: secrets.Store{Dir: t.TempDir()}}}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/flows/external", s.protect(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	for perms, want := range map[string]int{"discovery:read": 403, "firewall:read": 204, "interfaces:read": 204} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, signedIn(t, s, "GET", "/api/flows/external", perms))
+		if w.Code != want {
+			t.Errorf("%s: %d, want %d", perms, w.Code, want)
+		}
+	}
+}

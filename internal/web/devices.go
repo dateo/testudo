@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/noahzmr/testudo/internal/flows"
 )
 
 // deviceDetail is one device with everything said about it: the resolved
@@ -107,4 +108,30 @@ func suggestionsOf(inv *discovery.Inventory) []suggestionView {
 		}
 	}
 	return out
+}
+
+// externalFlowView is a flow a switch or router exported.
+type externalFlowView struct {
+	Proto   string      `json:"proto"`
+	Src     string      `json:"src"`
+	SrcPort uint16      `json:"src_port"`
+	Dst     string      `json:"dst"`
+	DstPort uint16      `json:"dst_port"`
+	Bytes   uint64      `json:"bytes"`
+	Packets uint64      `json:"packets"`
+	First   string      `json:"first"`
+	Last    string      `json:"last"`
+	Attrs   flows.Attrs `json:"attrs"`
+}
+
+// handleExternalFlows answers GET /api/flows/external: the flows switches
+// and routers exported (IPFIX, NetFlow v9), resolved like the node's own
+// and labelled with their exporter (attrs.observer).
+func (s *Server) handleExternalFlows(w http.ResponseWriter, _ *http.Request) {
+	out := []externalFlowView{}
+	for _, f := range s.Engine.ExternalFlows() {
+		out = append(out, externalFlowView{Proto: f.Key.Proto, Src: f.Key.A.IP, SrcPort: f.Key.A.Port, Dst: f.Key.B.IP, DstPort: f.Key.B.Port,
+			Bytes: f.Bytes, Packets: f.Packets, First: f.FirstSeen.UTC().Format(time.RFC3339), Last: f.LastSeen.UTC().Format(time.RFC3339), Attrs: f.Attrs})
+	}
+	writeJSONResp(w, out)
 }

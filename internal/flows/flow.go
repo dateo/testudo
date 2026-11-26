@@ -152,6 +152,9 @@ type Attrs struct {
 	// ssh) and Host the TLS server name or the HTTP host it saw.
 	App  string `json:"app,omitempty"`
 	Host string `json:"host,omitempty"`
+	// Observer is the switch or router that exported the flow (IPFIX or
+	// NetFlow v9); empty for what Testudo saw itself.
+	Observer string `json:"observer,omitempty"`
 	// QName is the name the client asked the resolver for just before,
 	// that answered with the server's address (dnstap).
 	QName string `json:"qname,omitempty"`

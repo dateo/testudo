@@ -102,6 +102,7 @@ var routeNeeds = map[string]routeNeed{
 	"/api/device/nmap-scan":        {action: "scan.start", areas: []string{"discovery"}},
 	"GET /api/devices/{id}":        {action: "view", areas: []string{"discovery"}},
 	"GET /api/devices/suggestions": {action: "view", areas: []string{"discovery"}},
+	"GET /api/flows/external":      {action: "view", areas: []string{"firewall", "interfaces"}},
 	"/api/conntrack/flush":         {action: "update", areas: []string{"firewall"}},
 	"/api/firewall/reset-counter":  {action: "update", areas: []string{"firewall"}},
 	"/api/firewall/view":           {action: "view", areas: []string{"firewall"}},

@@ -57,6 +57,9 @@ type Thresholds struct {
 	IPFIXIntervalSec int    // export cadence in seconds; default 30
 	IPFIXDomainID    uint32 // observation domain id; 0 = derive from hostname
 	IPFIXProtocol    string // "ipfix" (default) or "netflow9"
+	// FlowCollectorPort receives IPFIX and NetFlow v9 from switches and
+	// routers on this UDP port; 0 is off.
+	FlowCollectorPort int
 
 	// Per-flow TCP telemetry (internal/telemetry, internal/collectors/tcpinfo.go).
 	// EBPFEnabled opts into the eBPF backend when the binary is built with

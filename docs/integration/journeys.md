@@ -49,13 +49,11 @@ column "Test" names the test that is evidence today.
 | F1 | A flow names its device, host and user as of its time | works (3.10b): `attrs.ends` per side with IDs, switch port, NAC role, a name snapshot and the quality | `flowattr.TestJourneyFlowCarriesTheHost`, `flowattr.TestFlowsAreResolvedAsOfTheirTime`, `flowattr.TestInternalEndpointsResolve` |
 | F2 | Address-binding history: old traffic stays with the old owner | works (3.10a): hosts, leases, the identity map, WireGuard peers and the inventory report who has each address; lookups take a time | `bindings.TestAddressMovesBetweenDevices`, `storage.TestBindingsRoundTrip` |
 | F3 | A flow carries the DNS name the client asked for | works (3.10c): Unbound writes dnstap to the engine; a flow is joined with its client's answer of the last 60 s (`attrs.qname`) | `dnstap.TestJoinWithinTheWindow`, `dnstap.TestFrameStream`, `flowattr.TestFlowCarriesTheNameAskedFor`, `TestServicesEndToEnd` |
-| F4 | Flows received from switches resolve the same way | missing | none possible yet (export only) |
+| F4 | Flows received from switches resolve the same way | works (3.10d): IPFIX and NetFlow v9 on the node setting's port, resolved like the node's own, `attrs.observer` names the exporter | `ipfix.TestCollectorDecodesAnExporter`, `engine.TestReceivedFlowsResolveAndSayWhoSawThem` |
 | F5 | A deleted host's name stays on its old flows | works (3.10b): the snapshot is stored with the flow | `flowattr.TestDeletedHostStaysInOldFlows` |
 
-F2 to F5 have no test today: there is nothing to call that could fail.
-Their tests come with the first code of each (step 3.10). The CI check
-that every journey has a test (§5) is added with that step. Until then
-this table is the list.
+Every journey names its tests; `internal/integration.TestEveryJourneyHasATest`
+fails when one names none or a test that does not exist.
 
 ## J1 Create a host with name, FQDN and address
 

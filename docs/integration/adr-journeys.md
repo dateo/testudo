@@ -617,3 +617,26 @@ intended".
 - **Proof against the real daemons:** the metric
   `testudo_dnstap_answers` counts the answers read, and
   `TestServicesEndToEnd` sees it rise after `dig`.
+
+### 3.10d Flows from switches and routers
+
+- **`ipfix.Collector`** receives IPFIX (RFC 7011) and NetFlow v9 (RFC
+  3954) on `node_settings.flow_collector_port`.
+  - It keeps templates per exporter and observation domain, and skips
+    data whose template has not come yet.
+  - It reads addresses, ports, the protocol, counts and times
+    (IPFIX's seconds or milliseconds; NetFlow v9's uptime-relative
+    times).
+  - The tests decode what this package's own exporter sends, in both
+    protocols.
+- **The engine** moves the collector when the setting changes. Received
+  flows go through the same attribution as the node's own (ends,
+  quality, country), keep `attrs.observer` (the exporter), and are
+  aggregated per flow, bounded at 5000.
+- **`GET /api/flows/external`** (view on firewall or interfaces) lists
+  them.
+- **Not yet:**
+  - sFlow (deferred by Q7);
+  - opening the port in the firewall (a filter rule must let the
+    exporters in, as the setting's help says);
+  - naming the exporter from the infra inventory.
