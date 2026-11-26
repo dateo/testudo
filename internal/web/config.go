@@ -62,14 +62,24 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		IntelPreview: func(ctx context.Context, src *model.IntelSource, content io.Reader) (any, error) {
 			return s.Engine.PreviewIntel(ctx, src, content)
 		},
-		Naming:            func() any { return s.Engine.EffectiveNaming() },
-		NamingTest:        func(r *http.Request, name string) any { return s.Engine.TestNaming(r.Context(), name) },
-		Keys:              s.Engine,
-		Certs:             s.Engine,
-		Secrets:           s.Engine,
-		Cluster:           s.Engine,
-		SiteFlows:         s.Engine.SiteFlows,
-		DHCPLeases:        s.Engine.DHCPLeases,
+		Naming:     func() any { return s.Engine.EffectiveNaming() },
+		NamingTest: func(r *http.Request, name string) any { return s.Engine.TestNaming(r.Context(), name) },
+		Keys:       s.Engine,
+		Certs:      s.Engine,
+		Secrets:    s.Engine,
+		Cluster:    s.Engine,
+		SiteFlows:  s.Engine.SiteFlows,
+		DHCPLeases: s.Engine.DHCPLeases,
+		DevicePorts: func(addr, mac string) []uint16 {
+			inv := s.Engine.Inventory()
+			if inv == nil {
+				return nil
+			}
+			if d, ok := inv.ByAddress(addr); ok && (mac == "" || strings.EqualFold(d.MAC, mac)) {
+				return d.OpenPorts
+			}
+			return nil
+		},
 		Intel:             s.Engine.IntelIndex,
 		Stonith:           s.Engine.Stonith,
 		FenceStatus:       s.Engine.FenceStatus,

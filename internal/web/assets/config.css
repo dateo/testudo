@@ -199,3 +199,13 @@
   .rule-id-line { display: flex; gap: var(--space-2); align-items: flex-start; background: var(--brand-soft); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); margin: var(--space-3) 0 0; }
   .rule-id-line .i { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--brand); }
 }
+
+/* What a host brings with it (hostrelated.js): one item per object, its
+   consequence, where its defaults came from, and its conflicts. */
+.host-related .hr-list { display: grid; gap: var(--space-3); }
+.host-related .hr-item p { margin: 2px 0 0 1.6em; }
+.host-related .hr-denied { color: var(--fg-muted); }
+.host-related .hr-conflict { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); margin: var(--space-1) 0 0 1.6em;
+  padding: var(--space-2); border-left: 3px solid var(--warning); background: var(--bg-sunken); }
+.host-related .hr-conflict .i { color: var(--warning); }
+.host-related .hr-fixes { grid-column: 2; border: 0; margin: 0; padding: 0; display: grid; gap: 2px; }

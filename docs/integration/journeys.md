@@ -2,7 +2,8 @@
 
 > Progress: steps 3.1 (the evidence model), 3.2 (nmap), 3.3 (DHCP, NAC,
 > identity and switch evidence), 3.4 (resolved fields with their source
-> in the console) and 3.5 (merge and un-merge) are built; the rows say which
+> in the console), 3.5 (merge and un-merge) and 3.6 (a host with its DNS,
+> PTR, DHCP and services inline) are built; the rows say which
 > part of a journey it closed.
 
 Prompt 17, step 1. Each journey is a path through several features: one
@@ -30,12 +31,12 @@ column "Test" names the test that is evidence today.
 
 | # | Journey | State | Test (today) |
 | --- | --- | --- | --- |
-| J1 | Create a host: offer DNS A/AAAA + PTR inline, conflicts, one change set | missing | UI gap, see J1 |
-| J2 | Change a host's address: records, reservation, services, NAC, impact | partly | `svcrender.TestJourneyJ3RecordsFollowTheirHost` |
-| J3 | Delete a host: dependents shown and handled | partly | same; `confstore` reference refusal (works) |
-| J4 | DHCP lease for a new device: device record, fingerprint, "Make static" | partly (device record with option 12, 55, 60, 61: done in 3.3; "Make static": 3.6) | `engine.TestLeasesAsEvidence`, `discovery.TestParseDHCPRequest` |
+| J1 | Create a host: offer DNS A/AAAA + PTR inline, conflicts, one change set | works in the model, API and console (3.6); `dig` in netns: 3.9 | `confapi.TestJourneyJ1HostRelatedObjects`, `tests/e2e/specs/host-related.spec.mjs` |
+| J2 | Change a host's address: records, reservation, services, NAC, impact | partly (records and reservations made for a host follow it: 3.6; NAC MAC offer and NAT: 3.7) | `svcrender.TestJourneyJ3RecordsFollowTheirHost`, `TestReservationFollowsItsHost` |
+| J3 | Delete a host: dependents shown and handled | partly (refused while records and reservations use it: 3.6; cascade, reassign, detach: 3.7) | `confstore.TestDerivedObjectsOfAHost` |
+| J4 | DHCP lease for a new device: device record, fingerprint, "Make static" | works (3.3, 3.6); with Kea in netns: 3.9 | `engine.TestLeasesAsEvidence`, `discovery.TestParseDHCPRequest`; Make static opens the host form of J1 |
 | J5 | nmap with OS and services: evidence with source, time, confidence; diff | partly (evidence, confidence, diff and display: done in 3.1–3.4; bound services: 3.6) | `discovery.TestJourneyJ5NmapOSKeepsItsAccuracy`, `…J5ClosedPortLeavesTheDevice`, `TestNmapFixtures`, `tests/e2e/specs/devices.spec.mjs` (pass) |
-| J6 | Convert a device to a host: prefill, merge, DNS/DHCP, link stays | partly | UI, see J6 |
+| J6 | Convert a device to a host: prefill, merge, DNS/DHCP, link stays | partly (prefill with DNS and DHCP: 3.6; the lasting link: 3.9) | `tests/e2e/specs/host-related.spec.mjs` (device) |
 | J7 | Several devices are one machine: suggest, merge, keep evidence | works (3.1, 3.5) | `discovery.TestJourneyJ7SameMACNewAddressIsOneDevice`, `TestMergeAndUnmerge`, `TestRotatedMACAttachesByClientID`, `TestSuggestions`, `tests/e2e/specs/device-merge.spec.mjs` |
 | J8 | Switch, LLDP or NAC sees a device: one record, mismatches as findings | partly (one record with switch, port, VLAN, identity and role: done in 3.1–3.3; mismatch findings: 3.8) | `discovery.TestJourneyJ8WeakerSourceDoesNotOverwrite` (passes) |
 | J9 | Threat or anomaly hits an address: device, host, user, port, NAC in one click; quarantine | missing | UI gap, see J9 |

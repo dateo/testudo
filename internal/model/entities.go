@@ -1107,6 +1107,7 @@ type DNSRecord struct {
 	Target Ref[Host] `json:"target_host,omitzero" yaml:"target_host,omitempty" validate:"-" ui:"label=Host,widget=ref-picker,ref=host,role=publishes,order=25,help=An A or AAAA record of a host: its addresses are the record's and follow it" ref:"role=publishes" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"An A or AAAA record of a host: its addresses are the record's and follow it."`
 	Value  string    `json:"value,omitempty" yaml:"value,omitempty" validate:"max=255" ui:"label=Value,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The record's data: an address for A and AAAA, a name for CNAME, text for TXT; empty with a host."`
 	TTL    int       `json:"ttl,omitempty" yaml:"ttl,omitempty" validate:"omitempty,min=0,max=86400" ui:"label=TTL (s),order=40,help=Default 3600" doc:"Default 3600." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"count"`
+	NoPTR  bool      `json:"no_ptr,omitempty" yaml:"no_ptr,omitempty" validate:"-" ui:"label=Without reverse entry,order=50,help=An A or AAAA record gets its PTR record unless this is set" doc:"An A or AAAA record gets its PTR record unless this is set." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 }
 
 func (DNSRecord) Kind() Kind { return KindDNSRecord }

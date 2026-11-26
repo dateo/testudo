@@ -6513,6 +6513,10 @@
           "unit": "none"
         },
         {
+          "path": "no_ptr",
+          "doc": "An A or AAAA record gets its PTR record unless this is set."
+        },
+        {
           "path": "target_host",
           "doc": "An A or AAAA record of a host: its addresses are the record's and follow it."
         },

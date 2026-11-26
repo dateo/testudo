@@ -1012,6 +1012,12 @@ func OpenAPI() ([]byte, error) {
 			"403": problem("The token would carry a permission the caller does not hold.", nil)},
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"name": map[string]any{"type": "string"}, "ttl_hours": map[string]any{"type": "integer"},
 			"permissions": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "name", "permissions"))}), "identity")}
+	// What a host brings with it (docs/integration/adr-journeys.md, I4).
+	paths["/api/v1/hosts/related"] = map[string]any{"post": op("host_related", "The objects a host brings with it: DNS records, reverse entries, a DHCP reservation, bound services, groups and a NAC endpoint, each with its consequence, defaults, conflicts and fixes; changes nothing",
+		ok("Proposals", obj(map[string]any{"proposals": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "proposals")),
+		map[string]any{"requestBody": jsonBody(obj(map[string]any{"id": map[string]any{"type": "string", "format": "uuid"}, "name": map[string]any{"type": "string"},
+			"addresses": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}, "fqdns": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+			"mac": map[string]any{"type": "string"}}, "id", "name"))})}
 	paths["/api/v1/changesets"] = map[string]any{
 		"get": op("list_changesets", "List change sets", ok("Change sets", map[string]any{"type": "array", "items": map[string]any{"type": "object"}})),
 		"post": op("create_changeset", "Create an empty change set", map[string]any{"201": resp("Change set", map[string]any{"type": "object"})},

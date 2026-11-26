@@ -4366,6 +4366,11 @@
             "type": "string",
             "x-rule": "objname"
           },
+          "no_ptr": {
+            "description": "An A or AAAA record gets its PTR record unless this is set.",
+            "title": "Without reverse entry",
+            "type": "boolean"
+          },
           "overrides": {
             "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
             "items": {
@@ -36431,6 +36436,75 @@
         "summary": "Create a Host",
         "tags": [
           "objects"
+        ]
+      }
+    },
+    "/api/v1/hosts/related": {
+      "post": {
+        "operationId": "host_related",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "addresses": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "fqdns": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "mac": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "proposals": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "proposals"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Proposals"
+          }
+        },
+        "summary": "The objects a host brings with it: DNS records, reverse entries, a DHCP reservation, bound services, groups and a NAC endpoint, each with its consequence, defaults, conflicts and fixes; changes nothing",
+        "tags": [
+          "changes"
         ]
       }
     },

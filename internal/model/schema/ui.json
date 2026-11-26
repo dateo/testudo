@@ -17908,6 +17908,15 @@
           "perm_group": "general"
         },
         {
+          "name": "no_ptr",
+          "label": "Without reverse entry",
+          "type": "boolean",
+          "order": 50,
+          "help": "An A or AAAA record gets its PTR record unless this is set",
+          "doc": "An A or AAAA record gets its PTR record unless this is set.",
+          "perm_group": "general"
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",

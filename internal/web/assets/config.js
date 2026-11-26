@@ -2002,6 +2002,9 @@ async function editView(form, obj, origins, opts = {}) {
   const helper = !writable || origins ? null : form.kind === 'credential' ? credHelpers(obj, f, extras, ui) : form.kind === 'certificate' ? certHelpers(obj, f, extras)
     : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : form.kind === 'intel_source' ? intelHelpers(obj, f) : wgHelpers(form, obj, f, extras, ui);
   const config = el('div', { role: 'tabpanel' });
+  // A host offers what comes with it: DNS, DHCP, services, groups, NAC
+  // (hostrelated.js), saved with it as one change.
+  const relatedPanel = el('div');
   // The form's actions belong to its tab; the other tabs have none.
   // In the sheet editing is a mode, not a tab: the form alone.
   const tabs = obj && !sh ? objectTabs(form, obj, config, null) : null;
@@ -2017,9 +2020,10 @@ async function editView(form, obj, origins, opts = {}) {
       if (stop) return;
     }
     // A change set chosen for this one save; the next is applied again.
-    const saved = await (opts.save ? opts.save(body, ui) : save(form, obj, body, ui)).finally(() => { S.draft = ''; });
+    const saved = await (related?.active() && !S.draft ? related.save(body, ui) : opts.save ? opts.save(body, ui) : save(form, obj, body, ui)).finally(() => { S.draft = ''; });
     if (saved) ui.done(saved);
-  } }, f.node, helper, sh ? null : status);
+  } }, f.node, helper, relatedPanel, sh ? null : status);
+  const related = form.kind === 'host' && writable && !origins && typeof hostRelated === 'function' ? hostRelated(obj, f, relatedPanel) : null;
   // In the sheet the buttons sit in its footer and reach the form by its id.
   const actions = writable ? [
     el('button', { class: 'primary', form: formId, text: 'Apply', title: 'Live at once; rolls back unless confirmed in the countdown', onclick: () => { S.draft = ''; } }),
@@ -3254,6 +3258,16 @@ async function serviceOverview(svc) {
 }
 
 // leasesView lists the addresses this node's DHCP servers handed out.
+// newHostFrom opens a new host's form filled from what is known (a lease,
+// a device): the form offers the records, the reservation and the rest
+// that come with the host (hostrelated.js).
+function newHostFrom(values) {
+  const name = (values.name || '').split('.')[0].toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '');
+  S.prefill = { kind: 'host', values: { ...values, name } };
+  location.hash = '#/hosts/new';
+}
+window.newHostFrom = newHostFrom;
+
 async function leasesView() {
   const g = gen;
   const r = await api('GET', '/dhcp/leases');
@@ -3270,12 +3284,16 @@ async function leasesView() {
       .map(l => el('tr', { class: l.active ? '' : 'dim' },
         el('td', { text: l.address }), el('td', { text: l.hostname || '' }), el('td', { text: l.hw_address || l.duid || '' }),
         el('td', { text: `${l.scope || '?'} (${l.interface || '?'})` }),
-        el('td', { text: l.active ? 'until ' + new Date(l.expires).toLocaleString() : (l.state === 1 ? 'declined' : 'expired') }))));
+        el('td', { text: l.active ? 'until ' + new Date(l.expires).toLocaleString() : (l.state === 1 ? 'declined' : 'expired') }),
+        // Make static (J4): the host form, filled from the lease, offers
+        // the reservation and the DNS records with it.
+        el('td', {}, l.active && l.hw_address ? el('button', { type: 'button', class: 'btn btn-sm', text: 'Make static…',
+          'aria-label': `Make ${l.address} static`, onclick: () => newHostFrom({ name: l.hostname || '', addresses: [l.address], mac: l.hw_address }) }) : null))));
   };
   filter.oninput = draw;
   fill(main, head, filter,
     leases.length ? el('table', { class: 'cfg-table' },
-      el('thead', {}, el('tr', {}, ['Address', 'Name', 'Client', 'Scope', 'Lease'].map(h => el('th', { text: h })))), body) :
+      el('thead', {}, el('tr', {}, ['Address', 'Name', 'Client', 'Scope', 'Lease', ''].map(h => el('th', { text: h })))), body) :
       Empty.node('inventory.leases', { compact: true }));
   draw();
 }

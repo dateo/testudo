@@ -185,6 +185,9 @@ type Server struct {
 	RecentConnections func(limit int) []Conn
 	// AuditWrite records an operation in the audit log.
 	AuditWrite func(actor, op, args string, err error)
+	// DevicePorts are the open ports discovery found on the device with an
+	// address or MAC (step 3.6: services a new host offers); nil: none.
+	DevicePorts func(addr, mac string) []uint16
 	// DHCPLeases lists the node's DHCP leases; nil disables it.
 	DHCPLeases func(ctx context.Context) (any, error)
 	// IntelUpload takes a file for an upload source, IntelPreview reads
@@ -441,6 +444,7 @@ func (s *Server) routes() {
 	m.HandleFunc("DELETE /api/v1/cluster/members/{id}", s.clusterMember)
 	m.HandleFunc("POST /api/v1/cluster/override", s.clusterOverride)
 	m.HandleFunc("DELETE /api/v1/cluster/override", s.clusterResolveOverride)
+	m.HandleFunc("POST /api/v1/hosts/related", s.hostRelated)
 	m.HandleFunc("GET /api/v1/changesets", s.listChangeSets)
 	m.HandleFunc("POST /api/v1/changesets", s.createChangeSet)
 	m.HandleFunc("GET /api/v1/changesets/{id}", s.getChangeSet)

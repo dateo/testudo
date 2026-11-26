@@ -423,3 +423,49 @@ intended".
 - **Not yet:** dismissing a suggestion. It comes back until the devices
   are merged. A "not the same" decision would need a model object of
   its own; listed for 3.9.
+
+### 3.6 A host with what comes with it
+
+- **References (I3)** for DNS and DHCP:
+  - `dns_record.target_host`: an A or AAAA record publishes the host's
+    addresses of its type, with their PTR unless `no_ptr`.
+  - A reservation's `host`: the host's MAC, its address in the subnet
+    and its name.
+  - `confstore.RecordValues` and `FollowReservation` fill both from the
+    host. The checks and the renderers use them, so they cannot
+    disagree.
+  - The reference index counts both: a host they use cannot be deleted.
+  - Copies stay as they were (the checker offers to link them, 3.8).
+- **`POST /api/v1/hosts/related`** (in OpenAPI and the contract) takes
+  the host as the form has it and answers proposals, each with:
+  - its consequence, where its defaults came from, and its conflicts
+    with fixes;
+  - whether the caller may write it, and if not, what it needs.
+
+  The proposals:
+
+  | Proposal | Defaults and conflicts |
+  | --- | --- |
+  | A and AAAA records | Domain from the scope, then the DHCP settings, then the resolver, then `home.arpa`. Conflict: a record of the name exists; fix: use it for this host. |
+  | Reverse entries | Their zone from the subnet. |
+  | DHCP reservation | In the scope of the address. Conflicts: the address is in a pool, reserved, or leased to another MAC. |
+  | Bound services | On the ports discovery found open. |
+  | Host groups | Groups the host's neighbours in the subnet are in. |
+  | NAC endpoint | Only when RADIUS clients exist. A known endpoint is linked instead. |
+- **The host form (`hostrelated.js`):**
+  - Proposals show as checkboxes. They are ticked for a new host and
+    unticked when editing, so a plain edit stays plain.
+  - Anything ticked saves the host and the objects into one change set,
+    lists them for review, and applies them with one confirmation.
+  - The IDs are made in the browser, so they can refer to each other.
+- **Make static and device to host:**
+  - "Make static…" on a lease (J4) opens the host form filled from the
+    lease.
+  - "Make a host with DNS and DHCP…" on a device (J6) opens it filled
+    from the device.
+- **Browser tests:** `tests/e2e/specs/host-related.spec.mjs` covers a
+  new host and a device.
+- **Not yet:** a record left as a copy is not converted. The
+  "Create … from …" of the ObjectPicker existed already
+  (`inlineCreate`). Its writes join the form's change set only when the
+  form saves into one.

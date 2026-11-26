@@ -34,6 +34,7 @@ var contract = map[string]contractCase{
 	"POST /api/v1/import":               {"POST", "/api/v1/import", []string{"admin"}},
 	"GET /api/v1/schema/perm.json":      {"GET", "/api/v1/schema/perm.json", contractRoles},
 	"GET /api/v1/users/{id}/rights":     {"GET", "/api/v1/users/x/rights", contractRoles},
+	"POST /api/v1/hosts/related":        {"POST", "/api/v1/hosts/related", contractRoles},
 }
 
 func contractUsers() map[string]Identity {

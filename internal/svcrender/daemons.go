@@ -141,7 +141,11 @@ func (r *renderer) unbound(res *Result) string {
 		name := strings.TrimSuffix(strings.ToLower(rec.Host), ".") + "."
 		switch rec.Type {
 		case "A", "AAAA":
-			data = append(data, AddressRecords(name, net.ParseIP(rec.Value), ttl)...)
+			rr := AddressRecords(name, net.ParseIP(rec.Value), ttl)
+			if rec.NoPTR {
+				rr = rr[:1]
+			}
+			data = append(data, rr...)
 		case "CNAME":
 			data = append(data, fmt.Sprintf("%s %d IN CNAME %s.", name, ttl, strings.TrimSuffix(rec.Value, ".")))
 		case "TXT":

@@ -991,6 +991,11 @@
         { label: 'Merge…', run: rows => window.openMerge?.(rows) }],
       actions: d => [
         { label: window.hostFor?.(d.ip, d.mac) ? 'Add to its host…' : 'Make a host…', run: () => window.convertToHosts([deviceForHost(d)]) },
+        // J6: the host form, filled from the device, offers its DNS
+        // records, reservation and services with it.
+        ...(window.hostFor?.(d.ip, d.mac) ? [] : [{ label: 'Make a host with DNS and DHCP…',
+          run: () => window.newHostFrom?.({ name: d.hostname || d.sys_name || '', addresses: d.addresses?.length ? d.addresses : [d.ip],
+            mac: d.mac_type === 'randomized' ? '' : d.mac }) }]),
         ...(d.merge_id ? [{ label: 'Separate…', run: () => window.separateDevices?.(d.merge_id) }] : []),
         { label: 'Scan open ports', run: () => scanDevice(d.ip) },
         ...addrActions(d.ip),
