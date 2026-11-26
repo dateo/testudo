@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/analyzers"
+	"github.com/noahzmr/testudo/internal/bindings"
 	"github.com/noahzmr/testudo/internal/capture"
 	"github.com/noahzmr/testudo/internal/collectors"
 	"github.com/noahzmr/testudo/internal/config"
@@ -96,6 +97,8 @@ type Engine struct {
 	sshca     *sshca.CA
 	incidents *incidents.Engine
 	inventory *discovery.Inventory
+	// bindings is who had an address when (bindings.go).
+	bindings *bindings.History
 	// mergesFrom is the model state the inventory's merges were read from.
 	mergesFrom atomic.Pointer[confstore.State]
 	store      *storage.Store
@@ -175,6 +178,7 @@ func New(cfg config.Config, store *storage.Store, settings *config.SettingsStore
 		settings:  settings,
 		netops:    nw,
 		inventory: discovery.NewInventory(),
+		bindings:  bindings.New(),
 		store:     store,
 		baselines: make(map[string]quality.Rollup),
 	}

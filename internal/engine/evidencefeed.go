@@ -2,11 +2,15 @@ package engine
 
 import (
 	"context"
+	"net/netip"
 	"strings"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/bindings"
 	"github.com/noahzmr/testudo/internal/discovery"
 	"github.com/noahzmr/testudo/internal/infra"
+	"github.com/noahzmr/testudo/internal/lanid"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/svcstage"
 )
 
@@ -35,7 +39,8 @@ func (e *Engine) feedEvidence(ctx context.Context) {
 	if e.inventory == nil {
 		return
 	}
-	for _, d := range e.leaseEvidence(ctx) {
+	leases := e.leaseEvidence(ctx)
+	for _, d := range leases {
 		e.inventory.Observe(d)
 	}
 	for _, d := range e.nacEvidence() {
@@ -47,6 +52,59 @@ func (e *Engine) feedEvidence(ctx context.Context) {
 	for _, d := range e.switchEvidence(ctx) {
 		e.inventory.Observe(d)
 	}
+	e.feedBindings(leases)
+}
+
+// feedBindings reports who has each address now to the binding history:
+// the model's hosts, the leases, the identity map, the WireGuard peers and
+// the inventory.
+func (e *Engine) feedBindings(leases []discovery.Device) {
+	if e.bindings == nil {
+		return
+	}
+	now := time.Now()
+	var hosts, vpn []bindings.Binding
+	if e.conf.store != nil {
+		st := e.conf.store.Current()
+		for _, o := range st.List(model.KindHost) {
+			h := o.(*model.Host)
+			for _, a := range h.Addresses {
+				if ip, err := netip.ParseAddr(a); err == nil {
+					hosts = append(hosts, bindings.Binding{Address: ip.Unmap().String(), HostID: h.ID, MAC: strings.ToLower(h.MAC)})
+				}
+			}
+		}
+		for _, p := range lanid.PeerEntries(st) {
+			vpn = append(vpn, bindings.Binding{Address: p.Address, User: p.User})
+		}
+	}
+	e.bindings.Report(bindings.SourceHost, now, hosts)
+	e.bindings.Report(bindings.SourceVPN, now, vpn)
+	var dhcp []bindings.Binding
+	for _, l := range leases {
+		b := bindings.Binding{Address: l.IP, MAC: strings.ToLower(l.MAC)}
+		if d, ok := e.inventory.ByAddress(l.IP); ok {
+			b.DeviceID = d.ID
+		}
+		dhcp = append(dhcp, b)
+	}
+	e.bindings.Report(bindings.SourceDHCP, now, dhcp)
+	var ident []bindings.Binding
+	if e.lan.m != nil {
+		for _, x := range e.lan.m.List() {
+			if x.User != "" && !x.Ended {
+				ident = append(ident, bindings.Binding{Address: x.Address, User: x.User})
+			}
+		}
+	}
+	e.bindings.Report(bindings.SourceIdentity, now, ident)
+	var devs []bindings.Binding
+	for _, d := range e.inventory.Snapshot() {
+		for _, a := range d.Addresses {
+			devs = append(devs, bindings.Binding{Address: a, DeviceID: d.ID, MAC: strings.ToLower(d.MAC)})
+		}
+	}
+	e.bindings.Report(bindings.SourceDevice, now, devs)
 }
 
 // leaseEvidence: an active lease is the DHCP server's word for a MAC's

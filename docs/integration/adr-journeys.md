@@ -555,3 +555,20 @@ intended".
   - nmap against a test target (J5 is covered by the XML fixtures);
   - FreeRADIUS for J8 and J9 (covered by the evidence and NAC unit
     tests and by the lab run of prompt 13).
+
+### 3.10a Binding history
+
+- **`internal/bindings`:** sources report what they see now, in rounds.
+  A binding lasts while its source reports it, and closes when the
+  source stops or reports another identity. `Resolve(address, time)`
+  joins what held then: exact sources (host, DHCP, identity map, VPN)
+  win over the inventory (derived). With nothing bound, the quality is
+  unknown.
+- **Feeds:** every minute with the evidence feed, from the model's
+  hosts, Kea's leases (with the device found at the address), the
+  identity map, WireGuard peers' tunnel addresses and the inventory.
+- **Storage:** `address_bindings` in the node's SQLite, saved with the
+  devices and loaded at start. Kept as long as the rollups (365 days),
+  the longest flow data.
+- **Not a source yet:** NAT mappings. A flow carries both sides of the
+  translation itself (3.10b).

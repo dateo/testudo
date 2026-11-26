@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"github.com/noahzmr/testudo/internal/bindings"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -44,5 +45,36 @@ func TestDevicesRoundTrip(t *testing.T) {
 	}
 	if got, _ := s.LoadDevices(ctx, time.Time{}); len(got) != 0 {
 		t.Fatalf("after removing: %+v", got)
+	}
+}
+
+func TestBindingsRoundTrip(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	ctx := context.Background()
+	t0 := time.Date(2026, 11, 26, 8, 0, 0, 0, time.UTC)
+	in := map[string][]bindings.Binding{"10.0.0.1": {
+		{Address: "10.0.0.1", Source: "dhcp", DeviceID: "A", MAC: "aa", From: t0, Until: t0.Add(time.Hour)},
+		{Address: "10.0.0.1", Source: "dhcp", DeviceID: "B", MAC: "bb", From: t0.Add(time.Hour)},
+	}}
+	if err := s.SaveBindings(ctx, in); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.LoadBindings(ctx, t0.Add(-time.Hour))
+	if err != nil || !reflect.DeepEqual(got, in["10.0.0.1"]) {
+		t.Fatalf("%v\n%+v", err, got)
+	}
+	// Ended before the window: not loaded.
+	if got, _ := s.LoadBindings(ctx, t0.Add(2*time.Hour)); len(got) != 1 || got[0].DeviceID != "B" {
+		t.Fatalf("window: %+v", got)
+	}
+	if err := s.SaveBindings(ctx, map[string][]bindings.Binding{"10.0.0.1": nil}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.LoadBindings(ctx, time.Time{}); len(got) != 0 {
+		t.Fatalf("cleared: %+v", got)
 	}
 }

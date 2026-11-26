@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/bindings"
 	"github.com/noahzmr/testudo/internal/discovery"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/storage"
@@ -34,7 +35,14 @@ func (e *Engine) loadDevices(ctx context.Context) {
 		states = append(states, s)
 	}
 	e.inventory.Load(states)
+	if bs, err := e.store.LoadBindings(ctx, time.Now().Add(-storage.RollupRetention)); err == nil {
+		e.bindings.Load(bs)
+	}
 }
+
+// Bindings is who had an address when, for resolving observations as of
+// their time (§6.2 of docs/integration/journeys.md).
+func (e *Engine) Bindings() *bindings.History { return e.bindings }
 
 // syncMerges gives the inventory the model's device merges when the model
 // changed since they were read.
@@ -74,5 +82,13 @@ func (e *Engine) flushDevices(ctx context.Context) {
 	}
 	if err := e.store.SaveDevices(ctx, recs, removed); err != nil {
 		slog.Warn("devices: storing the inventory", "err", err)
+	}
+	if e.bindings != nil {
+		// Bindings live as long as the longest flow data that refers to
+		// them.
+		e.bindings.Prune(time.Now().Add(-storage.RollupRetention))
+		if err := e.store.SaveBindings(ctx, e.bindings.Changes()); err != nil {
+			slog.Warn("bindings: storing", "err", err)
+		}
 	}
 }

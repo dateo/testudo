@@ -106,6 +106,19 @@ CREATE TABLE IF NOT EXISTS device_evidence (
     confidence  INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_device_evidence_device ON device_evidence(device_id);
+-- Who had an address when (internal/bindings), for observations resolved
+-- as of their time.
+CREATE TABLE IF NOT EXISTS address_bindings (
+    address     TEXT NOT NULL,
+    source      TEXT NOT NULL,
+    device_id   TEXT NOT NULL DEFAULT '',
+    host_id     TEXT NOT NULL DEFAULT '',
+    user_name   TEXT NOT NULL DEFAULT '',
+    mac         TEXT NOT NULL DEFAULT '',
+    since       INTEGER NOT NULL,
+    until       INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_address_bindings_address ON address_bindings(address);
 
 CREATE TABLE IF NOT EXISTS snapshots (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

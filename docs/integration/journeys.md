@@ -47,7 +47,7 @@ column "Test" names the test that is evidence today.
 | J10 | Rename a zone, interface or VLAN: everything follows | works (3.9): by ID; references by device name are findings (3.8) | `svcrender.TestJourneyJ10RenamedInterfaceIsFollowed`, `netcheck.TestConsistencyChecks` |
 | J11 | Port forward to a host: follows the host, flow shows the host | partly (follows: 3.7; the flow shows the host: 3.10) | `fwrender.TestPortForwardFollowsItsHost`, `flowattr.TestJourneyFlowCarriesTheHost` (broken) |
 | F1 | A flow names its device, host and user as of its time | missing | `flowattr.TestJourneyFlowCarriesTheHost` |
-| F2 | Address-binding history: old traffic stays with the old owner | missing | none possible yet (no history to ask) |
+| F2 | Address-binding history: old traffic stays with the old owner | works (3.10a): hosts, leases, the identity map, WireGuard peers and the inventory report who has each address; lookups take a time | `bindings.TestAddressMovesBetweenDevices`, `storage.TestBindingsRoundTrip` |
 | F3 | A flow carries the DNS name the client asked for | missing | none possible yet (no query log) |
 | F4 | Flows received from switches resolve the same way | missing | none possible yet (export only) |
 | F5 | A deleted host's name stays on its old flows | missing | none possible yet (flows store no IDs) |
