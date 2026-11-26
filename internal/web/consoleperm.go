@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/authz"
 	"net/http"
 	"strings"
 
@@ -19,22 +20,24 @@ import (
 // node: capture and packet dumps belong to firewall or interfaces, scans to
 // discovery.
 
-// consoleNeed is what a console route needs: verb on one of the areas.
+// consoleNeed is what a console route needs: an action on one of the
+// areas (internal/authz; an area's write of before brings these
+// operational actions only for its own area).
 type consoleNeed struct {
-	verb  string
-	areas []string
+	action string
+	areas  []string
 }
 
 var consoleNeeds = []struct {
 	prefix string
 	need   consoleNeed
 }{
-	{"/api/capture", consoleNeed{"write", []string{"firewall", "interfaces"}}},
-	{"/api/tcpdump", consoleNeed{"write", []string{"firewall", "interfaces"}}},
-	{"/api/device/scan", consoleNeed{"write", []string{"discovery"}}},
-	{"/api/device/nmap-scan", consoleNeed{"write", []string{"discovery"}}},
-	{"/api/conntrack/flush", consoleNeed{"write", []string{"firewall"}}},
-	{"/api/firewall/reset-counter", consoleNeed{"write", []string{"firewall"}}},
+	{"/api/capture", consoleNeed{"capture.start", []string{"firewall", "interfaces"}}},
+	{"/api/tcpdump", consoleNeed{"tcpdump.start", []string{"firewall", "interfaces"}}},
+	{"/api/device/scan", consoleNeed{"scan.start", []string{"discovery"}}},
+	{"/api/device/nmap-scan", consoleNeed{"scan.start", []string{"discovery"}}},
+	{"/api/conntrack/flush", consoleNeed{"update", []string{"firewall"}}},
+	{"/api/firewall/reset-counter", consoleNeed{"update", []string{"firewall"}}},
 }
 
 func consoleNeedOf(path string) (consoleNeed, bool) {
@@ -46,9 +49,9 @@ func consoleNeedOf(path string) (consoleNeed, bool) {
 	return consoleNeed{}, false
 }
 
-// mayHere reports whether p holds verb on one of areas for this node: a
-// permission without a scope, or one for this node or its site.
-func (s *Server) mayHere(p identity.Principal, verb string, areas ...string) bool {
+// mayHere reports whether p may do action on one of areas for this node:
+// a permission without a scope, or one for this node or its site.
+func (s *Server) mayHere(p identity.Principal, action string, areas ...string) bool {
 	here := model.ScopeGlobal
 	var siteOf perm.SiteOf
 	if st := s.modelState(); st != nil && s.Engine != nil {
@@ -58,7 +61,11 @@ func (s *Server) mayHere(p identity.Principal, verb string, areas ...string) boo
 		siteOf = confapi.SiteOf(st)
 	}
 	for _, a := range areas {
-		if perm.HasAt(p.Permissions, a, verb, here, siteOf) {
+		r := authz.Request{Action: action, Resource: a + ".*", Scope: here}
+		if action == "update" {
+			r.Groups = []string{"general"}
+		}
+		if authz.Decide(p.Permissions, r, siteOf).Allow {
 			return true
 		}
 	}
@@ -69,10 +76,10 @@ func (s *Server) mayHere(p identity.Principal, verb string, areas ...string) boo
 // does not hold here.
 func (s *Server) checkConsoleNeed(w http.ResponseWriter, r *http.Request, rec *sessionRecord) bool {
 	need, ok := consoleNeedOf(r.URL.Path)
-	if !ok || s.mayHere(rec.principal, need.verb, need.areas...) {
+	if !ok || s.mayHere(rec.principal, need.action, need.areas...) {
 		return true
 	}
-	http.Error(w, fmt.Sprintf("requires %s:%s on this node", strings.Join(need.areas, " or "), need.verb), http.StatusForbidden)
+	http.Error(w, fmt.Sprintf("requires %s on %s on this node", need.action, strings.Join(need.areas, " or ")), http.StatusForbidden)
 	return false
 }
 
@@ -131,7 +138,7 @@ func (s *Server) liveFilter(p identity.Principal) func(key string) bool {
 	all := true
 	allowed := map[string]bool{}
 	for key, areas := range liveAreas {
-		ok := s.mayHere(p, "read", areas...)
+		ok := s.mayHere(p, "view", areas...)
 		allowed[key] = ok
 		all = all && ok
 	}

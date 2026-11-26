@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/authz"
 	"github.com/noahzmr/testudo/internal/cluster"
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
@@ -52,12 +53,22 @@ type Identity struct {
 
 // Can reports whether the identity may read or write the area everywhere,
 // which is what anything that is not an object of the model needs.
-func (i Identity) Can(area, verb string) bool { return perm.Has(i.Permissions, area, verb) }
+// The checks go through internal/authz: a permission of either form.
+func verbAction(verb string) string {
+	if verb == "read" {
+		return "view"
+	}
+	return "create"
+}
+
+func (i Identity) Can(area, verb string) bool {
+	return authz.Decide(i.Permissions, authz.Request{Action: verbAction(verb), Resource: area + ".*"}, nil).Allow
+}
 
 // CanAnywhere reports whether the identity may read or write some objects
 // of the area, perhaps only those of one site or node.
 func (i Identity) CanAnywhere(area, verb string) bool {
-	return perm.HasAnywhere(i.Permissions, area, verb)
+	return authz.Decide(i.Permissions, authz.Request{Action: verbAction(verb), Resource: area + ".*", Anywhere: true}, nil).Allow
 }
 
 // CanObject reports whether the identity may read or write an object of
@@ -66,7 +77,7 @@ func (i Identity) CanObject(st *confstore.State, area, verb string, scope model.
 	if scope == "" {
 		scope = model.ScopeGlobal
 	}
-	return perm.HasAt(i.Permissions, area, verb, scope, SiteOf(st))
+	return authz.Decide(i.Permissions, authz.Request{Action: verbAction(verb), Resource: area + ".*", Scope: scope}, SiteOf(st)).Allow
 }
 
 // SiteOf finds a node's site in the model.
@@ -486,7 +497,7 @@ func (s *Server) kind(h func(http.ResponseWriter, *http.Request, model.KindInfo)
 			fail(w, http.StatusNotFound, "not_found", "unknown resource")
 			return
 		}
-		if !who(r).CanAnywhere(Area(info), verb) {
+		if !who(r).mayKindAnywhere(info, verb) {
 			fail(w, http.StatusForbidden, "forbidden", fmt.Sprintf("needs %s:%s", Area(info), verb))
 			return
 		}
@@ -494,15 +505,62 @@ func (s *Server) kind(h func(http.ResponseWriter, *http.Request, model.KindInfo)
 	}
 }
 
-// authorize checks write permission for every object a set of ops
-// touches: where it is now, and where it will be.
+// mayKindAnywhere: may the identity read objects of the kind (view), or
+// change some (any of create, update, delete), perhaps only at one site?
+func (i Identity) mayKindAnywhere(info model.KindInfo, verb string) bool {
+	actions := []string{"view"}
+	if verb == "write" {
+		actions = []string{"create", "update", "delete"}
+	}
+	for _, a := range actions {
+		r := authz.Request{Action: a, Resource: info.Desc.Perm, Anywhere: true}
+		if a == "update" {
+			r.Groups = groupsOf(info.Kind)
+		}
+		if authz.Decide(i.Permissions, r, nil).Allow {
+			return true
+		}
+		// An update limited to some field groups is still a change.
+		if a == "update" {
+			for _, g := range groupsOf(info.Kind) {
+				r.Groups = []string{g}
+				if authz.Decide(i.Permissions, r, nil).Allow {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// authorize decides every object a set of ops touches, where it is now
+// and where it will be (ADR Z1, Z2): create and delete need the kind's
+// action, an update the field groups it changes.
 func authorize(id Identity, st *confstore.State, ops []confstore.Op) error {
 	for _, op := range ops {
 		info, ok := model.Lookup(string(op.Kind))
 		if !ok {
 			return bad("unknown kind %q", op.Kind)
 		}
-		area := Area(info)
+		req := authz.Request{Resource: info.Desc.Perm}
+		var cur, next model.Entity
+		if c, ok := st.Get(op.Kind, op.ID); ok {
+			cur = c
+		}
+		if op.Type != confstore.OpDelete && len(op.Object) > 0 {
+			if e, err := model.Decode(op.Kind, op.Object); err == nil {
+				next = e
+			}
+		}
+		switch {
+		case op.Type == confstore.OpDelete:
+			req.Action = "delete"
+		case op.Type == confstore.OpCreate || cur == nil:
+			req.Action = "create"
+		default:
+			req.Action = "update"
+			req.Groups = changedGroups(op.Kind, cur, next)
+		}
 		var scopes []model.Scope
 		if op.Type != confstore.OpCreate {
 			if cur, ok := st.Get(op.Kind, op.ID); ok {
@@ -518,11 +576,12 @@ func authorize(id Identity, st *confstore.State, ops []confstore.Op) error {
 			scopes = []model.Scope{model.ScopeGlobal}
 		}
 		for _, sc := range scopes {
-			if !id.CanObject(st, area, "write", sc) {
-				if sc == "" {
-					sc = model.ScopeGlobal
-				}
-				return &forbidden{fmt.Sprintf("needs %s:write for %s", area, sc)}
+			if sc == "" {
+				sc = model.ScopeGlobal
+			}
+			req.Scope = sc
+			if d := authz.Decide(id.Permissions, req, SiteOf(st)); !d.Allow {
+				return &forbidden{d.Reason}
 			}
 		}
 		if err := checkServerOwned(id, st, op); err != nil {

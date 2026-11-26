@@ -1,0 +1,50 @@
+package confapi
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/noahzmr/testudo/internal/model"
+)
+
+// A permission limited to a kind's field groups (ADR P1, Z2): logging of
+// rules may be changed, what a rule matches may not, and nothing may be
+// made or removed.
+func TestFieldGroupsLimitAnUpdate(t *testing.T) {
+	r := newRig(t)
+	users["logger"] = Identity{Name: "logger", Permissions: []string{"*:read", "firewall.filter_rule:update[options]"}}
+	t.Cleanup(func() { delete(users, "logger") })
+	rule := r.mustCreate("admin", "filter-rules", map[string]any{"name": "web-in", "enabled": true, "action": "accept",
+		"to_zones": []string{model.ThisFirewall}, "protocol": "tcp"})
+	get := func() map[string]any {
+		cur, _ := r.store.Current().Get(model.KindFilterRule, rule["id"].(string))
+		b, _ := json.Marshal(cur)
+		var m map[string]any
+		json.Unmarshal(b, &m)
+		return m
+	}
+	put := func(m map[string]any) resp {
+		return r.do("logger", "PUT", "/api/v1/filter-rules/"+rule["id"].(string), m, "If-Match: "+itoa(int64(m["version"].(float64))))
+	}
+	m := get()
+	m["log"] = true
+	if res := put(m); res.status != 200 {
+		t.Fatalf("turning logging on (options): %d %s", res.status, res.body)
+	}
+	r.settle()
+	m = get()
+	m["protocol"] = "udp"
+	if res := put(m); res.status != 403 {
+		t.Errorf("changing what the rule matches: %d %s", res.status, res.body)
+	}
+	if res := r.do("logger", "POST", "/api/v1/filter-rules", map[string]any{"name": "x", "action": "accept", "protocol": "any"}); res.status != 403 {
+		t.Errorf("creating a rule: %d", res.status)
+	}
+	if res := r.do("logger", "DELETE", "/api/v1/filter-rules/"+rule["id"].(string), nil, "If-Match: "+itoa(int64(get()["version"].(float64)))); res.status != 403 {
+		t.Errorf("deleting a rule: %d", res.status)
+	}
+	// The list still shows: the principal may change some rules.
+	if res := r.do("logger", "GET", "/api/v1/filter-rules", nil); res.status != 200 {
+		t.Errorf("reading the rules: %d", res.status)
+	}
+}

@@ -7,6 +7,7 @@ package identity
 
 import (
 	"errors"
+	"github.com/noahzmr/testudo/internal/authz"
 	"sort"
 	"strings"
 
@@ -77,7 +78,13 @@ type Principal struct {
 
 // Can reports whether the caller may read or write an area. Write implies
 // read; the area "*" covers every area.
-func (p Principal) Can(area, verb string) bool { return perm.Has(p.Permissions, area, verb) }
+func (p Principal) Can(area, verb string) bool {
+	a := "create"
+	if verb == "read" {
+		a = "view"
+	}
+	return authz.Decide(p.Permissions, authz.Request{Action: a, Resource: area + ".*"}, nil).Allow
+}
 
 // LegacyRole maps the permissions onto the four ranks the endpoints from
 // before the model check: admin for everything, approver for someone who
@@ -223,7 +230,7 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 // nobody can hand out more than they hold.
 func Cap(have Principal, want []string, siteOf perm.SiteOf) (granted []string, refused []string) {
 	for _, w := range want {
-		if perm.Within(have.Permissions, w, siteOf) {
+		if authz.Within(have.Permissions, w, siteOf) {
 			granted = append(granted, w)
 		} else {
 			refused = append(refused, w)

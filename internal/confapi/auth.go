@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/noahzmr/testudo/internal/authz"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,7 +15,6 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/perm"
 )
 
 // SecretKeeper puts a value into the node's secret store under a new name
@@ -87,7 +87,7 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, p := range in.Permissions {
-		if !perm.Within(id.Permissions, p, SiteOf(s.Store.Current())) {
+		if !authz.Within(id.Permissions, p, SiteOf(s.Store.Current())) {
 			fail(w, http.StatusForbidden, "forbidden", "you do not hold "+p+" yourself")
 			return
 		}

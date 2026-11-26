@@ -1,9 +1,9 @@
 package confapi
 
 import (
+	"github.com/noahzmr/testudo/internal/authz"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/perm"
 )
 
 // Some objects carry an authority the configuration API must not hand out:
@@ -51,7 +51,7 @@ func checkServerOwned(id Identity, st *confstore.State, op confstore.Op) error {
 			return &forbidden{"a token's owner and hash are set when it is created"}
 		}
 		for _, p := range n.Permissions {
-			if !perm.Within(id.Permissions, p, SiteOf(st)) {
+			if !authz.Within(id.Permissions, p, SiteOf(st)) {
 				return &forbidden{"you do not hold " + p + " yourself"}
 			}
 		}
