@@ -29,10 +29,43 @@
   const T = window.Testudo = window.Testudo || {};
   T.storesReady = new Promise(resolve => { T.resolveStores = resolve; });
   T.liveState = () => T.stores?.live?.state || null;
-  T.onLive = fn => {
+  //
+  // Pause (ADR UI state U2.6): the stores keep receiving, but views stop
+  // getting updates until Resume, which hands each the newest state once.
+  // A subscriber that shows alerts or the state of a pending change passes
+  // { always: true } and is never paused.
+  T.paused = false;
+  T.waiting = 0;
+  const held = new Set();
+  const resumers = new Set();
+  T.onLive = (fn, opts = {}) => {
     let off = null, gone = false;
-    T.storesReady.then(s => { if (!gone) off = s.live.subscribe(st => { if (st.state) fn(st.state); }); });
-    return () => { gone = true; if (off) off(); };
+    const sub = { fn, waiting: false };
+    T.storesReady.then(s => {
+      if (gone) return;
+      off = s.live.subscribe(st => {
+        if (!st.state) return;
+        if (T.paused && !opts.always) { sub.waiting = true; held.add(sub); return; }
+        fn(st.state);
+      });
+    });
+    return () => { gone = true; held.delete(sub); if (off) off(); };
+  };
+  // onResume runs fn when live updates resume (a view that holds work of
+  // its own while paused, such as a change made elsewhere).
+  T.onResume = fn => { resumers.add(fn); return () => resumers.delete(fn); };
+  T.setPaused = p => {
+    if (T.paused === p) return;
+    T.paused = p;
+    if (p) { T.waiting = 0; T.pausedAt = new Date(); } else {
+      const st = T.liveState();
+      const subs = [...held];
+      held.clear();
+      if (st) for (const sub of subs) if (sub.waiting) { sub.waiting = false; sub.fn(st); }
+      for (const fn of [...resumers]) fn();
+      T.waiting = 0;
+    }
+    document.dispatchEvent(new CustomEvent('testudo:paused', { detail: p }));
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -47,6 +80,23 @@
       for (const k of kids.flat()) if (k != null) n.append(k);
       return n;
     };
+
+    // ---- Pause: live updates held for the whole page ----
+    const pauseBtn = $('#ctx-pause'), pauseState = $('#pause-state');
+    const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const paintPause = () => {
+      const p = T.paused;
+      pauseBtn?.setAttribute('aria-pressed', String(p));
+      pauseBtn?.setAttribute('aria-label', p ? 'Resume live updates' : 'Pause live updates');
+      pauseBtn?.setAttribute('title', p ? 'Resume live updates' : 'Pause live updates');
+      pauseBtn?.querySelector('use')?.setAttribute('href', '/static/vendor/lucide/sprite.svg#' + (p ? 'play' : 'pause'));
+      if (!pauseState) return;
+      pauseState.hidden = !p;
+      if (p) pauseState.textContent = `Paused at ${hhmm(T.pausedAt)}, ${T.waiting.toLocaleString()} ${T.waiting === 1 ? 'update' : 'updates'} waiting`;
+    };
+    pauseBtn?.addEventListener('click', () => T.setPaused(!T.paused));
+    document.addEventListener('testudo:paused', paintPause);
+    document.addEventListener('testudo:live-held', paintPause);
 
     // ---- theme and density ----
     const themeBtn = $('#ctx-theme'), densityBtn = $('#ctx-density');

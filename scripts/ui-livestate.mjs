@@ -51,7 +51,9 @@ const until = async (fn, arg, ms = 15000) => {
 };
 // Count the pushes as every live view sees them.
 await until(() => !!window.Testudo?.onLive);
-await page.evaluate(() => { window.__pushes = 0; window.Testudo.onLive(() => { window.__pushes++; }); });
+// The counter is never paused ({ always: true }), so it counts pushes
+// while the page is paused too.
+await page.evaluate(() => { window.__pushes = 0; window.Testudo.onLive(() => { window.__pushes++; }, { always: true }); });
 
 // state says what the operator has in front of them: the address, the
 // selected tabs of the view (the section's bar and any tabs inside it),
@@ -156,6 +158,14 @@ const go = async hash => {
   console.log(`  Overview: live push ${how}`);
   compare('Overview, second tab of What is different', a, b, ['hash', 'tabs', 'scroll', 'focus', 'panelTables', 'seriesOff']);
   check(b.focusConnected, 'Overview: the focused tab is still in the page');
+  // The chosen tab is in the address and comes back with it.
+  check(/[?&]tab\.[^=]+=/.test(b.hash), `Overview: the chosen tab is in the address (${b.hash})`);
+  await page.reload();
+  await until(() => document.querySelectorAll('.pane.active .ovp-tabs [role=tab]').length > 1, null, 20000);
+  await page.waitForTimeout(500);
+  const c = await state();
+  check(JSON.stringify(c.tabs) === JSON.stringify(a.tabs), `Overview: the chosen tab comes back with the address (${JSON.stringify(c.tabs)})`);
+  await page.evaluate(() => { window.__pushes = 0; window.Testudo.onLive(() => { window.__pushes++; }, { always: true }); });
 }
 
 // ---- 2. Live views with sub-tabs: the second tab, a filter typed ------------------
@@ -222,6 +232,46 @@ for (const [label, hash] of [['Traffic â€º Flows', '#/live/flows'], ['Sessions â
   const d = await state();
   compare('SideSheet, form in edit', c, d, ['hash', 'sheet', 'focus', 'typed']);
   check(!!c.typed && c.typed === d.typed, 'SideSheet, form in edit: nothing typed is lost');
+  await page.keyboard.press('Escape');
+}
+
+// ---- 5. Pause: views get nothing until Resume, then the newest once --------------
+{
+  await go('#/live/flows');
+  await page.evaluate(() => { window.__probe = 0; window.Testudo.onLive(() => { window.__probe++; }); });
+  await page.click('#ctx-pause');
+  check(await page.evaluate(() => window.Testudo.paused), 'Pause: the page is paused');
+  const before = await page.evaluate(() => window.__probe);
+  await pushes(2);
+  await page.waitForTimeout(300);
+  const held = await page.evaluate(() => ({ probe: window.__probe, text: document.getElementById('pause-state')?.textContent || '', shown: !document.getElementById('pause-state')?.hidden }));
+  check(held.probe === before, `Pause: views get no updates while paused (${before} -> ${held.probe})`);
+  check(held.shown && /Paused at .*\d+ updates? waiting/.test(held.text), `Pause: the bar says how many wait ("${held.text}")`);
+  // Read right at the click: the next real push follows within a second.
+  const after = await page.evaluate(() => {
+    document.getElementById('ctx-pause').click();
+    return { probe: window.__probe, paused: window.Testudo.paused, shown: !document.getElementById('pause-state')?.hidden };
+  });
+  check(!after.paused && after.probe === before + 1 && !after.shown, `Pause: Resume hands the newest state once (${before} -> ${after.probe})`);
+}
+
+// ---- 6. The object in the sheet changed or deleted elsewhere ---------------------
+{
+  await modelChange();
+  const id = made[made.length - 1];
+  await go('#/hosts?open=' + id);
+  await until(() => !!document.querySelector('aside.sheet'), null, 10000);
+  await page.waitForTimeout(500);
+  const cur = await (await page.request.get(base + 'api/v1/hosts/' + id)).json();
+  await page.request.put(base + 'api/v1/hosts/' + id, { data: { ...cur, description: 'changed elsewhere' }, headers: { 'If-Match': String(cur.version) } });
+  const changed = await until(() => /Changed by .* at \d\d:\d\d/.test(document.querySelector('aside.sheet .sheet-notice')?.textContent || ''), null, 8000);
+  check(changed, 'Sheet: an object changed elsewhere says by whom and when');
+  check(await page.evaluate(() => [...document.querySelectorAll('aside.sheet .sheet-notice button')].some(b => b.textContent === 'Show changes')), 'Sheet: it offers Show changes');
+  const now = await (await page.request.get(base + 'api/v1/hosts/' + id)).json();
+  await page.request.delete(base + 'api/v1/hosts/' + id, { headers: { 'If-Match': String(now.version) } });
+  const gone = await until(() => /Deleted by .* at \d\d:\d\d/.test(document.querySelector('aside.sheet .sheet-notice')?.textContent || ''), null, 8000);
+  check(gone, 'Sheet: an object deleted elsewhere says so and stays open');
+  check(await page.evaluate(() => !!document.querySelector('aside.sheet')), 'Sheet: the sheet is still open');
   await page.keyboard.press('Escape');
 }
 

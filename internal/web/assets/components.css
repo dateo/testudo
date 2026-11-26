@@ -167,6 +167,8 @@ kbd { font: var(--type-caption); font-weight: 500; padding: 0 4px; border: 1px s
 /* Tabs */
 
 /* Feedback */
+/* Changed elsewhere: the open view says so and draws again when asked. */
+.banner.cfg-changed { align-items: center; margin-bottom: var(--space-3); border-color: var(--border); background: var(--brand-soft); }
 .banner { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: 1px solid; font-size: var(--font-size-table); }
 .banner .i { margin-top: 1px; }
 .banner b { font-weight: 600; }

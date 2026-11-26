@@ -28,6 +28,8 @@
   border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--fg-muted); cursor: pointer;
 }
 .ctx-btn:hover { color: var(--fg); border-color: var(--border); }
+.ctx-pause[aria-pressed="true"] { color: var(--fg); border-color: var(--border-strong); background: var(--brand-soft); }
+.pause-state { font-size: var(--font-size-caption); color: var(--fg-muted); white-space: nowrap; }
 .ctx-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .ctx-search:focus-visible, .ctx-btn:focus-visible, .pending-bar button:focus-visible,
 .palette input:focus-visible { outline: none; outline: 2px solid var(--focus); outline-offset: 2px; }

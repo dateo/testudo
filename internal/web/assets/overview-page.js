@@ -126,26 +126,54 @@
       Charts.timeseries(p, { range, fetch: () => Promise.resolve({ lines: data.lines || [] }), fmt: fmtFor(panel.unit), note: panel.note });
     },
     // Tabs (What is different): New, Gone, Policy hygiene, three items
-    // each; "Mark all as seen" moves the comparison to now.
-    tabs(p, data, st) {
-      const bar = mk('div', 'tabs ovp-tabs');
-      bar.setAttribute('role', 'tablist');
-      const box = mk('div', 'ovp-list');
-      const show = t => {
-        for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.id === t.id));
-        box.replaceChildren(...(t.items?.length ? t.items.map(it => itemRow(it, st)) : [mk('p', 'ovp-empty-line', t.empty)]));
-      };
-      (data.tabs || []).forEach((t, i) => {
-        const b = mk('button', 'tab');
-        b.type = 'button'; b.dataset.id = t.id;
-        b.setAttribute('role', 'tab');
-        b.append(t.label, mk('span', 'count', String(t.count)));
-        b.addEventListener('click', () => show(t));
-        bar.append(b);
-        if (i === 0) queueMicrotask(() => show(t));
-      });
-      p.body.replaceChildren(bar, box);
-      if (data.seen) {
+    // each; "Mark all as seen" moves the comparison to now. The chosen tab
+    // is in the address (?tab.<panel>=<tab>) and a new answer updates the
+    // tabs in place, so neither the choice nor the focus is lost.
+    tabs(p, data, st, panel) {
+      const key = 'tab.' + (panel?.id || 'tabs');
+      const tabs = data.tabs || [];
+      const same = p.tabs && p.tabs.ids === tabs.map(t => t.id).join(',');
+      if (!same) {
+        const bar = mk('div', 'tabs ovp-tabs');
+        bar.setAttribute('role', 'tablist');
+        const box = mk('div', 'ovp-list');
+        p.tabs = { bar, box, ids: tabs.map(t => t.id).join(','), byId: new Map(), shown: '' };
+        for (const t of tabs) {
+          const b = mk('button', 'tab');
+          b.type = 'button'; b.dataset.id = t.id;
+          b.setAttribute('role', 'tab');
+          const count = mk('span', 'count');
+          b.append(mk('span', 'tab-label', t.label), count);
+          b.addEventListener('click', () => {
+            p.tabs.sel = t.id;
+            if (!st.wall) setQuery({ [key]: t.id === tabs[0]?.id ? null : t.id });
+            show();
+          });
+          bar.append(b);
+        }
+        p.body.replaceChildren(bar, box);
+      }
+      const T = p.tabs;
+      for (const t of tabs) T.byId.set(t.id, t);
+      for (const b of T.bar.children) {
+        const t = T.byId.get(b.dataset.id);
+        b.querySelector('.tab-label').textContent = t.label;
+        b.querySelector('.count').textContent = String(t.count);
+      }
+      const want = (!st.wall && query().get(key)) || T.sel;
+      T.sel = T.byId.has(want) ? want : tabs[0]?.id;
+      function show() {
+        const t = T.byId.get(T.sel);
+        for (const b of T.bar.children) b.setAttribute('aria-selected', String(b.dataset.id === T.sel));
+        if (!t) { T.box.replaceChildren(); return; }
+        // The items are drawn again only when they changed.
+        const sig = T.sel + JSON.stringify(t.items || []) + (t.empty || '');
+        if (sig === T.shown) return;
+        T.shown = sig;
+        T.box.replaceChildren(...(t.items?.length ? t.items.map(it => itemRow(it, st)) : [mk('p', 'ovp-empty-line', t.empty)]));
+      }
+      show();
+      if (data.seen && !p.el.querySelector('.ovp-seen')) {
         const seen = mk('button', 'btn btn-sm ovp-seen', 'Mark all as seen');
         seen.type = 'button';
         seen.addEventListener('click', async () => {
@@ -178,6 +206,7 @@
   };
 
   function drawPanel(p, panel, st) {
+    if (panel.kind !== 'tabs' || panel.state !== 'data' && panel.state) p.tabs = null;
     if (panel.state === 'error') return stateBox(p, 'error', panel.note || 'This panel could not be read.');
     if (panel.state === 'empty') return stateBox(p, 'empty', panel.note || 'Nothing to show.');
     if (panel.state === 'collecting') return stateBox(p, 'collecting', panel.note || 'Collecting.');
@@ -276,7 +305,12 @@
     }
     scopeSel.addEventListener('change', () => { st.scope = scopeSel.value; setQuery({ scope: st.scope }); load(); });
 
+    let attSig = null;
     function paintAttention(a) {
+      // Drawn again only when it changed: a link the operator focused stays.
+      const sig = JSON.stringify([a.quiet, a.attention, a.def.normal, st.scope, st.range]);
+      if (sig === attSig) return;
+      attSig = sig;
       att.replaceChildren();
       att.className = 'ovp-attention';
       if (a.quiet || !a.attention.length) {
@@ -302,6 +336,7 @@
       });
     }
 
+    const shown = { layout: '', panels: new Map() };
     function paint(a) {
       st.answer = a;
       st.from = a.from; st.to = a.to;
@@ -325,16 +360,36 @@
         tile.set({ value: k.value, unit: k.unit, foot: k.foot, tone: k.tone });
         tile.el.setAttribute('aria-label', `${k.label}: ${k.value}${k.unit ? ' ' + k.unit : ''}, ${k.foot}`);
       });
-      rowsBox.replaceChildren();
+      // The grid is built once for a set of panels (and a scope and
+      // range); a new answer then draws again only the panels whose data
+      // changed, into the same panels, so a panel shown as its table, the
+      // lines switched off, a chosen tab and the focus stay (ADR UI state
+      // U2.4).
+      const layout = JSON.stringify([st.scope, st.range, st.customFrom, st.customTo,
+        a.rows.map(r => r.map(x => [x.id, x.title, x.unit, x.span, x.height, x.href]))]);
+      if (layout !== shown.layout) {
+        shown.layout = layout;
+        shown.panels = new Map();
+        rowsBox.replaceChildren();
+        for (const row of a.rows) {
+          // The row is in the page before its panels draw: charts measure
+          // the panel they fill.
+          const grid = mk('div', 'ov ovp-row');
+          rowsBox.append(grid);
+          for (const panel of row) {
+            const p = Charts.panel({ id: panel.id, title: panel.title, unit: panel.unit, href: carry(panel.href, st), span: panel.span, height: panel.height || 'chart' });
+            grid.append(p.el);
+            shown.panels.set(panel.id, { p, sig: '' });
+          }
+        }
+      }
       for (const row of a.rows) {
-        // The row is in the page before its panels draw: charts measure
-        // the panel they fill.
-        const grid = mk('div', 'ov ovp-row');
-        rowsBox.append(grid);
         for (const panel of row) {
-          const p = Charts.panel({ id: panel.id, title: panel.title, unit: panel.unit, href: carry(panel.href, st), span: panel.span, height: panel.height || 'chart' });
-          grid.append(p.el);
-          drawPanel(p, panel, st);
+          const it = shown.panels.get(panel.id);
+          const sig = JSON.stringify(panel);
+          if (!it || it.sig === sig) continue;
+          it.sig = sig;
+          drawPanel(it.p, panel, st);
         }
       }
       // A wall shows; it does not lead anywhere.
@@ -391,9 +446,10 @@
     // Live: the overview answers again every 30 s while it shows, and on
     // a pushed update at most every 15 s.
     let lastPush = 0;
-    setInterval(() => { if (active() && (wall || !document.hidden)) load(); paintUpdated(); }, 30000);
+    setInterval(() => { if (active() && (wall || !document.hidden) && !window.Testudo?.paused) load(); paintUpdated(); }, 30000);
     window.Testudo?.onLive?.(() => { if (active() && Date.now() - lastPush > 15000) { lastPush = Date.now(); load(); } });
     document.addEventListener('testudo:pane', e => { if (e.detail === pane.dataset.pane) load(); });
+    window.Testudo?.onResume?.(() => { if (active()) load(); });
     return { reload: load };
   }
 

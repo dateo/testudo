@@ -103,7 +103,9 @@
     table.hidden = true;
     const note = mk('p', 'chart-note muted');
     el.append(head, body, table, note);
-    const p = { el, body, table, note, title, unit, chart: null, rows: null, cols: null };
+    // hidden: the lines switched off in the legend, by label. It lives on the
+    // panel, so a redraw with new data keeps them off (ADR UI state U2.4).
+    const p = { el, body, table, note, title, unit, chart: null, rows: null, cols: null, hidden: new Set() };
     // rows: what is drawn, for the table and the file.
     p.data = (cols, rows) => { p.cols = cols; p.rows = rows; tools.hidden = !rows?.length; if (!table.hidden) paintTable(); };
     const paintTable = () => {
@@ -232,14 +234,14 @@
 
   // The legend (ChartPanel): one swatch per line next to the chart; a
   // click shows or hides that line. Change marks get a swatch of their own.
-  function legend(u, lines, color, marks) {
+  function legend(u, lines, color, marks, p) {
     const lg = mk('div', 'legend');
     lg.setAttribute('role', 'group');
     lg.setAttribute('aria-label', 'Lines');
     lines.forEach((l, i) => {
       const b = mk('button', 'legend-item' + (l.kind === 'base' ? ' base' : ''));
       b.type = 'button';
-      b.setAttribute('aria-pressed', 'true');
+      b.setAttribute('aria-pressed', String(!p.hidden.has(l.label)));
       const sw = mk('i');
       sw.style.setProperty('--sw', color(i));
       b.append(sw, mk('span', '', l.label));
@@ -247,6 +249,7 @@
         const on = b.getAttribute('aria-pressed') !== 'true';
         u().setSeries(i + 1, { show: on });
         b.setAttribute('aria-pressed', String(on));
+        if (on) p.hidden.delete(l.label); else p.hidden.add(l.label);
       };
       lg.append(b);
     });
@@ -315,7 +318,7 @@
       ? { label: l.label, stroke: color(i), width: 1, dash: [4, 4], spanGaps: false }
       : { label: l.label, stroke: color(i), width: 1.5, spanGaps: false, fill: stacked ? color(i) + '24' : undefined })];
     let chart = null;
-    const lg = legend(() => chart, lines, color, marks);
+    const lg = legend(() => chart, lines, color, marks, p);
     p.body.append(lg);
     const grid = { stroke: css('--border'), width: 1 };
     // Axis labels: 11 px, or what the page asks for (wall mode reads from
@@ -359,6 +362,7 @@
       },
     };
     chart = p.chart = new window.uPlot(opts, data, p.body);
+    lines.forEach((l, i) => { if (p.hidden.has(l.label)) chart.setSeries(i + 1, { show: false }); });
     chart.over.addEventListener('mouseleave', () => { tip.hidden = true; });
   }
 

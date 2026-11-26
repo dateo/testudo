@@ -209,6 +209,17 @@ const Sheet = (() => {
     close,
     // closeNow closes without asking (after a save).
     closeNow: () => finish(),
+    // notice puts one line under the navigation bar, such as "Changed by
+    // alice at 14:02", with at most one action; null removes it. What the
+    // sheet shows stays as it is (ADR UI state U2.5).
+    notice(n) {
+      if (!cur) return;
+      cur.root.querySelector(':scope > .sheet-notice')?.remove();
+      if (!n) return;
+      const box = el('div', { class: 'sheet-notice ' + (n.tone ? 'sheet-notice-' + n.tone : ''), role: 'status' }, el('span', { text: n.text }));
+      if (n.action) box.append(el('button', { type: 'button', class: 'btn btn-sm', text: n.action.label, onclick: () => n.action.run() }));
+      cur.nav.after(box);
+    },
     isOpen: () => !!cur,
     root: () => cur?.root || null,
     icon,

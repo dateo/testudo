@@ -212,6 +212,8 @@
   .dt-changed { animation: dt-changed var(--duration-change) var(--ease-ui); }
   @keyframes dt-changed { from { background: var(--brand-soft); } }
   @media (prefers-reduced-motion: reduce) { .dt-changed { animation: none; } }
+  /* A row changed elsewhere: marked for two seconds (ADR UI state QU2). */
+  .dt-row-changed > td { background: var(--brand-soft); transition: background var(--duration-change) var(--ease-ui); }
 }
 
 /* The firewall rule table (DataTable, "Firewall rules add"): sections per

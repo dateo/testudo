@@ -860,6 +860,11 @@
     const strip = name => name.slice(name.indexOf(':') + 1);
 
     const width = host.clientWidth || 900;
+    // The same traffic at the same size is not drawn again: a push that
+    // changes nothing here leaves the drawing (and its tooltip) alone.
+    const sig = JSON.stringify([width, metric, view, cols.map(c => c.key), [...links.values()]]);
+    if (host.dataset.sig === sig && host.querySelector('svg')) return;
+    host.dataset.sig = sig;
     const perCol = Math.max(...cols.map((_, i) => nodes.filter(n => colOf(n.name) === i).length));
     const height = Math.max(260, Math.min(640, perCol * 30));
     const graph = d3.sankey().nodeWidth(12).nodePadding(10).nodeAlign(d3.sankeyJustify)
@@ -1070,16 +1075,25 @@
     return 'bad';
   }
 
+  // setHTML replaces a card's markup only when it changed, so a push that
+  // brings the same state leaves the card (and what is selected in it)
+  // alone (ADR UI state U2.2).
+  function setHTML(node, html) {
+    if (node.dataset.html === html) return;
+    node.dataset.html = html;
+    node.innerHTML = html; // markup of this file's own, values escaped
+  }
+
   // renderWiFiDetail draws the dedicated WiFi tab: a richer per-radio card with
   // a computed quality grade badge on top of the full counter set.
   function renderWiFiDetail(rows) {
     const host = document.getElementById('wifi-detail');
     if (!host) return;
     if (!rows || rows.length === 0) {
-      host.innerHTML = '<div class="muted">no wireless interfaces detected (no NICs under /sys/class/net/*/wireless). nl80211 needs CAP_NET_ADMIN - run with sudo or grant <code>setcap cap_net_admin+ep</code>.</div>';
+      setHTML(host, '<div class="muted">no wireless interfaces detected (no NICs under /sys/class/net/*/wireless). nl80211 needs CAP_NET_ADMIN - run with sudo or grant <code>setcap cap_net_admin+ep</code>.</div>');
       return;
     }
-    host.innerHTML = rows.map(w => {
+    setHTML(host, rows.map(w => {
       const assoc = w.associated;
       const headerClass = assoc ? 'wifi-card' : 'wifi-card idle';
       const q = wifiQualityScore(w);
@@ -1129,7 +1143,7 @@
       if (w.connected_for) lines.push('<dt>Up since</dt><dd>' + escape(w.connected_for) + ' ago</dd>');
       lines.push('</dl>');
       return '<div class="' + headerClass + '">' + lines.join('') + '</div>';
-    }).join('');
+    }).join(''));
   }
 
   // Who is behind which address, as RADIUS accounting and peers report.
@@ -1229,7 +1243,7 @@
     }
     ['ifaces-watcher', 'routes-watcher'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.innerHTML = html;
+      if (el) setHTML(el, html);
     });
   }
 
@@ -1525,10 +1539,10 @@
       if (ct.max > 0) {
         const pct = Math.min(100, Math.round((ct.count / ct.max) * 100));
         const cls = pct >= 95 ? 'off' : pct >= 80 ? 'warn' : 'on';
-        gauge.innerHTML = statusHTML(cls, pct + ' % full') + ' '
-          + '<span class="muted">' + ct.count + ' / ' + ct.max + ' entries</span>';
+        setHTML(gauge, statusHTML(cls, pct + ' % full') + ' '
+          + '<span class="muted">' + ct.count + ' / ' + ct.max + ' entries</span>');
       } else {
-        gauge.innerHTML = '<span class="muted">The session table is not available on this node</span>';
+        setHTML(gauge, '<span class="muted">The session table is not available on this node</span>');
       }
     }
     // actButton is a button the page's click handler acts on (data-action).
@@ -1808,10 +1822,15 @@
     renderFirewallPolicy(snap.firewall_policy);
     renderSettings(snap.thresholds);
     lastWG = snap.wireguard || [];
-    renderActive();
+    // Paused: the snapshot is kept and counted; the views get it on Resume.
+    if (window.Testudo.paused) {
+      window.Testudo.waiting++;
+      document.dispatchEvent(new CustomEvent('testudo:live-held'));
+    } else renderActive();
     // Every other live view reads it from the live store (D4).
     window.Testudo.storesReady.then(st => st.live.set(snap));
   }
+  window.Testudo.onResume?.(() => { if (lastSnap) renderActive(); });
   function markStale() {
     // Say so instead of silently showing the last snapshot as if live.
     const dot = document.getElementById('live-dot');

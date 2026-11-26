@@ -123,7 +123,7 @@
     const failed = (s.subsystems || []).some(x => x.state === 'failed');
     badge('health', failed ? '' : null);
     entryBtn('health')?.setAttribute('aria-description', failed ? 'a subsystem has failed' : '');
-  });
+  }, { always: true }); // alerts are never paused
 
   // ---- the rail: chosen (nav.rail) or by itself from 900 to 1099 px ----
   const middle = matchMedia('(min-width: 900px) and (max-width: 1099px)');

@@ -161,7 +161,7 @@
     if (!s || s.rev === rev) return;
     rev = s.rev;
     load();
-  });
+  }, { always: true }); // the activity of jobs is never paused
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup);
   else setup();
 })();

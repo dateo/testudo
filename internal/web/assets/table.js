@@ -963,8 +963,14 @@ function dataTable(o) {
     el: root,
     // set gives the table its rows; a live table keeps what the operator
     // is looking at (see recompute).
-    set(rows, total) {
+    // opts.flash marks the rows that changed since the last set for two
+    // seconds (a change made elsewhere, ADR UI state QU2).
+    set(rows, total, opts = {}) {
       st.stopUpdating?.(); st.stopUpdating = null;
+      if (opts.flash && st.loaded) {
+        const before = new Map(st.data.map(r => [String(key(r)), JSON.stringify(r)]));
+        st.flash = new Set((rows || []).filter(r => before.get(String(key(r))) !== JSON.stringify(r)).map(r => String(key(r))));
+      }
       st.data = rows || [];
       st.total = total ?? st.data.length;
       st.loaded = true;
@@ -972,6 +978,12 @@ function dataTable(o) {
       st.updatedAt = Date.now();
       if (st.paused) return;
       recompute(false);
+      if (st.flash?.size) {
+        const keys = st.flash;
+        st.flash = null;
+        for (const k of keys) rowEls.get(k)?.tr.classList.add('dt-row-changed');
+        setTimeout(() => { for (const k of keys) rowEls.get(k)?.tr.classList.remove('dt-row-changed'); }, 2000);
+      }
       requestAnimationFrame(fit);
     },
     // loading shows a skeleton the first time; a table with rows keeps

@@ -292,7 +292,7 @@ function liveRoute(pane) {
   // objects.
   if (OPENS_ON[pane] && ![...host.children].some(c => !c.matches('.cfg-bar, #cfg-shell'))) {
     history.replaceState(null, '', '#/' + OPENS_ON[pane]);
-    return route();
+    return route(); // nav: an old address leads to its new view
   }
   if (!host.classList.contains('active')) window.showPane(pane);
   host.classList.remove('cfg-on');
@@ -335,7 +335,7 @@ async function route(ev) {
   if (!location.hash.startsWith('#/')) return;
   // An old address leads to where its view is now.
   const [path, q] = location.hash.slice(2).split('?');
-  if (MOVED[path]) { const to = MOVED[path]; history.replaceState(null, '', '#/' + to + (q ? (to.includes('?') ? '&' : '?') + q : '')); return route(ev); }
+  if (MOVED[path]) { const to = MOVED[path]; history.replaceState(null, '', '#/' + to + (q ? (to.includes('?') ? '&' : '?') + q : '')); return route(ev); } // nav: a moved address leads to its new view
   const { seg, id, query } = hashParts();
   // Back and forward between a list with and without its detail open move
   // the panel only; the list keeps its scroll and selection.
@@ -928,7 +928,7 @@ async function listView(form) {
   // keeps its width, scroll, filter and selection. The address says which
   // (?open=<id>); j and k move to the next and previous row.
   const layout = el('div', { class: 'pd' }, t.el);
-  const sheetClosed = () => { t.open(''); S.editing = null; S.dirty = null; };
+  const sheetClosed = () => { t.open(''); S.editing = null; S.dirty = null; S.sheetObj = null; };
   async function openPanel(id, then) {
     if (!id) { if (Sheet.isOpen()) Sheet.closeNow(); else sheetClosed(); return; }
     const res = await api('GET', `/${form.plural}/${id}`);
@@ -940,6 +940,7 @@ async function listView(form) {
       history.pushState(null, '', path + '?' + q.toString().replace(/\+/g, '%20'));
     }
     t.open(id);
+    S.sheetObj = { kind: form.kind, id, open: openPanel };
     const sh = Sheet.open({ label: `${form.title} ${res.data.name || ''}`, onClose: sheetClosed, back: t.link(id),
       kind: form.title, icon: kindIcon(form.kind), position: t.position?.(id), pageHref: `#/${form.plural}/${id}`,
       step: d => { const n = t.next(id, d); if (n) openPanel(n.id); } });
@@ -959,7 +960,15 @@ async function listView(form) {
         } }]);
     }
   }
-  S.list = { plural: form.plural, open: openPanel, el: layout, shows: t.shows };
+  // refresh sets the rows again after a change made elsewhere: the
+  // filter, sort, scroll, focus and open row stay, and changed rows are
+  // marked for two seconds (ADR UI state U2.5, QU2).
+  const refresh = async () => {
+    const again = await fromStore();
+    if (!layout.isConnected || !again.ok) return;
+    t.set(again.data || [], Number(again.headers?.get('Testudo-Total') || (again.data || []).length), { flash: true });
+  };
+  S.list = { plural: form.plural, open: openPanel, el: layout, shows: t.shows, refresh };
   // Live columns follow the snapshot, at most every two seconds.
   if (sl) {
     let timer = null;
@@ -2435,7 +2444,7 @@ async function historyPanel(form, obj) {
         el('td', {}, can(form, 'write') ? el('button', { type: 'button', text: 'Revert', title: 'Undo this record through a new change',
           onclick: async () => {
             const res = await api('POST', `/history/${rec.index}/revert`, {});
-            if (res.ok) { afterWrite(res); toast('Reverted'); route(); } else toast(res.data?.message || 'Could not revert', 'err');
+            if (res.ok) { afterWrite(res); toast('Reverted'); route(); } else toast(res.data?.message || 'Could not revert', 'err'); // nav: the operator reverted a change
           } }) : null));
     })));
 }
@@ -2791,7 +2800,7 @@ function showPending(deadline) {
       toast('The change was not rolled back. ' + (r.data?.message || 'The server answered ' + r.status) + '. It rolls back by itself at ' + new Date(deadline).toLocaleTimeString() + ' unless confirmed.', 'err');
       return;
     }
-    bar.hidden = true; toast('Rolled back'); route();
+    bar.hidden = true; toast('Rolled back'); route(); // nav: the operator rolled the change back
   } });
   fill(bar, text, back);
   const tick = async () => {
@@ -3340,6 +3349,8 @@ function oidcHelpers(obj, extras) {
 
 // ---- live updates ---------------------------------------------------------
 
+const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
 function onChange(e) {
   // Every change, this page's own too, invalidates the kinds it touched
   // (a resync, every kind).
@@ -3348,16 +3359,51 @@ function onChange(e) {
   // Skip the echo of this page's own writes, but not changes the same
   // user makes in another tab or session.
   if (own.delete(e.index) && !e.resync) return;
+  const at = hhmm(new Date());
   for (const c of e.changes || []) {
     toast(`${c.kind} "${c.name}" ${c.type}d by ${e.actor}`);
-    if (S.editing && S.editing.kind === c.kind && S.editing.id === c.id) {
+    // The object open in the sheet keeps what it shows and says what
+    // happened to it; a form in edit keeps what is typed, and saving
+    // shows the differences (ADR UI state U2.5).
+    if (S.sheetObj && S.sheetObj.kind === c.kind && S.sheetObj.id === c.id) {
+      const o = S.sheetObj;
+      if (c.type === 'delete') Sheet.notice({ tone: 'danger', text: `Deleted by ${e.actor} at ${at}.` });
+      // The form is in edit when it can be dirty (view mode has no form).
+      else if (S.dirty && S.editing && S.editing.kind === c.kind && S.editing.id === c.id) Sheet.notice({ text: `Changed by ${e.actor} at ${at}. Saving will show the differences.` });
+      else Sheet.notice({ text: `Changed by ${e.actor} at ${at}.`, action: { label: 'Show changes', run: () => o.open(o.id) } });
+    } else if (S.editing && S.editing.kind === c.kind && S.editing.id === c.id) {
       fill($('#cfg-status'), el('p', { class: 'err', text: `This object was just changed by ${e.actor}. Saving will show the differences.` }));
     }
   }
-  // A change while a sheet is open waits until it closes: the page under
-  // it is drawn again then, not under the operator's hands.
-  if (Sheet.isOpen()) { S.stale = true; return; }
-  if (!S.editing && !document.querySelector('dialog[open]')) route();
+  refreshShown(e.actor, at);
+}
+
+// refreshShown brings the open view up to date without drawing it again:
+// a list sets its rows in place; a view that cannot says so and draws
+// again only when asked. Only navigation draws a view anew (ADR UI state
+// U2.3).
+let heldRefresh = null;
+function refreshShown(actor, at) {
+  // Paused: the change waits for Resume (ADR UI state U2.6).
+  if (window.Testudo?.paused) {
+    if (!heldRefresh) {
+      const off = window.Testudo.onResume(() => { off(); const h = heldRefresh; heldRefresh = null; if (h) refreshShown(h.actor, h.at); });
+    }
+    heldRefresh = { actor, at };
+    return;
+  }
+  const { seg, id } = hashParts();
+  if (!id && S.list?.plural === seg && S.list.el?.isConnected && S.list.refresh) { S.list.refresh(); return; }
+  const main = $('#cfg-main');
+  if (!main || !main.isConnected || seg === 'live') return;
+  let note = main.querySelector(':scope > .cfg-changed');
+  if (!note) {
+    note = el('div', { class: 'cfg-changed banner', role: 'status' });
+    main.prepend(note);
+  }
+  // Drawing again is the operator's choice here.
+  fill(note, el('span', { text: actor ? `Changed by ${actor} at ${at}. ` : 'Changed elsewhere. ' }),
+    el('button', { type: 'button', class: 'btn btn-sm', text: 'Show the latest', onclick: () => route() })); // nav: the operator asked for the latest
 }
 
 function listen() {
@@ -3368,13 +3414,20 @@ function listen() {
   });
   es.addEventListener('apply', ev => {
     const e = JSON.parse(ev.data);
-    if (e.event === 'rolled_back') { toast(`Change #${e.index} was rolled back: ${e.reason}`, 'err'); $('#cfg-pending').hidden = true; if (!S.editing) route(); }
+    if (e.event === 'rolled_back') { toast(`Change #${e.index} was rolled back: ${e.reason}`, 'err'); $('#cfg-pending').hidden = true; if (!S.editing) refreshShown('', hhmm(new Date())); }
     if (e.event === 'rollback_failed') toast(`Rollback of #${e.index} is incomplete: ${e.error}`, 'err');
   });
 }
 
-// Changes that came while a sheet was open show once it closes.
-document.addEventListener('testudo:sheet-closed', () => { if (S.stale && !S.editing) { S.stale = false; route(); } });
+
+// What a wizard in the sheet made shows in the list under it once the
+// sheet closes, set in place like any other change.
+document.addEventListener('testudo:sheet-closed', () => {
+  if (!S.stale || S.editing) return;
+  S.stale = false;
+  const { seg, id } = hashParts();
+  if (!id && S.list?.plural === seg && S.list.refresh) S.list.refresh();
+});
 
 async function main() {
   const [ui, who] = await Promise.all([api('GET', '/schema/ui.json'), api('GET', '/whoami')]);
@@ -3399,11 +3452,11 @@ async function main() {
       // An entry reopens on the tab it was left on.
       const at = hashParts(), here = at.seg === 'live' ? at.id : paneOf(at.seg);
       const last = window.Nav?.last(pane);
-      if (last && sectionOf(here || '') !== pane) { if (location.hash === last) route(); else location.hash = last; return; }
+      if (last && sectionOf(here || '') !== pane) { if (location.hash === last) route(); else location.hash = last; return; } // nav: a sidebar entry was chosen
       if (!seg) return showLive(FIRST_VIEW[pane] || pane);
       const cur = hashParts().seg;
-      if (cur && cur !== 'live' && paneOf(cur) === pane) return route();
-      if (location.hash === '#/' + seg) route(); else location.hash = '#/' + seg;
+      if (cur && cur !== 'live' && paneOf(cur) === pane) return route(); // nav: a sidebar entry was chosen
+      if (location.hash === '#/' + seg) route(); else location.hash = '#/' + seg; // nav: a sidebar entry was chosen
     });
   }
   firstRunNote();
@@ -3413,6 +3466,6 @@ async function main() {
   try { back = sessionStorage.getItem('testudo.return') || ''; sessionStorage.removeItem('testudo.return'); } catch { /* storage off */ }
   if (!location.hash.startsWith('#/') && back.startsWith('#/')) history.replaceState(null, '', back);
   if (!location.hash.startsWith('#/')) history.replaceState(null, '', '#/live/dashboard');
-  route();
+  route(); // nav: the first view of the page
 }
 main();

@@ -1,7 +1,7 @@
 # ADR: where UI state lives, and what live data may touch (prompt 14, part B, step 2)
 
-Status: **proposed 2026-11-26, waiting for approval** (questions QU1–QU3
-at the end). Context: [defect 1 in docs/testing/defects.md](../testing/defects.md)
+Status: **approved 2026-11-26** with the recommended answers to QU1–QU3;
+built (see As built). Context: [defect 1 in docs/testing/defects.md](../testing/defects.md)
 and its reproduction `scripts/ui-livestate.mjs` (8 of 56 checks fail
 today). The sub-tabs of a section already live in the URL and survive
 every push; what resets is (1) the overview pages, which rebuild every
@@ -92,3 +92,37 @@ gauge, Sankey) → the spec on every page.
   click).
 * **QU3 Pause.** Recommended: one Pause in the top bar for the page.
   Alternative: Pause per panel and per table only.
+
+## As built
+
+* **Overviews** (`overview-page.js`): the panel grid is built once per
+  set of panels, scope and range; a new answer draws again only the panels
+  whose data changed, into the same panels. The tabs panel updates in
+  place and keeps its tab in the address (`?tab.<panel>=<tab>`, by
+  `replaceState`); the attention line is drawn again only when it changed.
+  Hidden legend lines live on the chart panel (`p.hidden`).
+* **Lists** (`config.js`): a model change sets the open list's rows in
+  place (`S.list.refresh`) and marks changed rows for two seconds
+  (`set(rows, total, { flash: true })`). The rule table and the views that
+  are not lists (history, change sets, service overviews) show "Changed by
+  <actor> at <time>. Show the latest" instead and draw again only when
+  asked; the rule table's in-place refresh is still open.
+* **Sheet**: `Sheet.notice` shows "Changed by", with Show changes, or
+  "Deleted by"; a form in edit keeps its text and says that saving shows
+  the differences.
+* **Pause**: one button in the top bar (`Testudo.setPaused`); subscribers
+  that pass `{ always: true }` (the sidebar's alert badges, the jobs'
+  activity) and the pending-change bar are never paused.
+* **Static check** (`internal/web/livecontract_test.go`): every `route()`
+  call carries a `// nav:` reason (11 today, all navigation or the
+  operator's own action); live subscribers and the change handlers may not
+  call `route()`, `replaceChildren`, set `innerHTML`, `mount` or fill the
+  main area. Calling a view's own `load`/`paint` stays allowed, since those
+  now update in place. Exceptions: none.
+* **Cards** drawn from markup (route watcher, WiFi, session-table gauge)
+  are set only when their markup changed; the Sankey is drawn again only
+  when its traffic or size changed.
+* `scripts/ui-livestate.mjs`: 66 of 66 checks pass (8 of 56 failed before).
+  `ui-smoke.mjs` ("every page has a name of its own": Sessions, Settings,
+  Roles) and `ui-sheet.mjs` ("j opens the next row") fail the same way on
+  main; they are not from this change.

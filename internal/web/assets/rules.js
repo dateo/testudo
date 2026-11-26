@@ -690,7 +690,7 @@ function placeAt(list, pos, rule) {
 // filled in with prefill.
 function draftRuleWith(prefill) {
   S.pendingDraft = prefill;
-  if (location.hash.split('?')[0] === '#/filter-rules') route(); else location.hash = '#/filter-rules';
+  if (location.hash.split('?')[0] === '#/filter-rules') route(); else location.hash = '#/filter-rules'; // nav: the operator drafts a rule from another view
 }
 
 // moveRule puts rule before target. Into another section it takes that
@@ -719,7 +719,7 @@ async function moveRule(list, rule, target, zlabel) {
   if (!r.ok) return toast(r.data?.message || 'Could not apply the new order', 'err');
   afterWrite(r);
   toast(`Moved ${rule.name}`);
-  route();
+  route(); // nav: the operator moved a rule
 }
 
 // lookupBox asks which rule a connection meets and points at it.
