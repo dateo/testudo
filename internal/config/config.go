@@ -190,6 +190,10 @@ type Config struct {
 	// LLDPEnabled toggles the passive LLDP listener. Requires CAP_NET_RAW;
 	// soft-fails per interface when the cap is missing.
 	LLDPEnabled bool
+	// DHCPListenEnabled toggles the passive DHCP listener: the name,
+	// client ID, fingerprint and vendor class clients announce. Requires
+	// CAP_NET_RAW like LLDP.
+	DHCPListenEnabled bool
 	// SNMPCommunity is the read community used by the SNMPv2c probe.
 	// Empty string disables SNMP probing.
 	SNMPCommunity string
@@ -408,6 +412,7 @@ func Default() Config {
 		DiscoveryMaxSubnetBits:        10,
 		DiscoveryIntensity:            "balanced",
 		LLDPEnabled:                   true,
+		DHCPListenEnabled:             true,
 		SNMPCommunity:                 "", // no default: an explicit opt-in (network devices ADR N2)
 		SNMPTimeout:                   time.Second,
 		TopTalkersEnabled:             true,

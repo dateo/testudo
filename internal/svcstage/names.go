@@ -19,12 +19,14 @@ import (
 
 // Lease is one address Kea has handed out.
 type Lease struct {
-	Address   string    `json:"address"`
-	HWAddress string    `json:"hw_address,omitempty"`
-	DUID      string    `json:"duid,omitempty"`
-	Hostname  string    `json:"hostname,omitempty"`
-	SubnetID  uint32    `json:"subnet_id"`
-	Expires   time.Time `json:"expires"`
+	Address   string `json:"address"`
+	HWAddress string `json:"hw_address,omitempty"`
+	DUID      string `json:"duid,omitempty"`
+	// ClientID is DHCP option 61 as the client sent it, in hex.
+	ClientID string    `json:"client_id,omitempty"`
+	Hostname string    `json:"hostname,omitempty"`
+	SubnetID uint32    `json:"subnet_id"`
+	Expires  time.Time `json:"expires"`
 	// State is Kea's: 0 assigned, 1 declined, 2 expired and reclaimed.
 	State int  `json:"state"`
 	V6    bool `json:"v6,omitempty"`
@@ -84,6 +86,7 @@ func Leases(ctx context.Context, runDir string, v6 bool) ([]Lease, error) {
 			IP       string `json:"ip-address"`
 			HW       string `json:"hw-address"`
 			DUID     string `json:"duid"`
+			ClientID string `json:"client-id"`
 			Hostname string `json:"hostname"`
 			SubnetID uint32 `json:"subnet-id"`
 			CLTT     int64  `json:"cltt"`
@@ -100,7 +103,7 @@ func Leases(ctx context.Context, runDir string, v6 bool) ([]Lease, error) {
 		if v6 && l.Type != "" && l.Type != "IA_NA" {
 			continue // delegated prefixes have no host name
 		}
-		out = append(out, Lease{Address: l.IP, HWAddress: l.HW, DUID: l.DUID, Hostname: strings.TrimSuffix(strings.ToLower(l.Hostname), "."),
+		out = append(out, Lease{Address: l.IP, HWAddress: l.HW, DUID: l.DUID, ClientID: strings.ReplaceAll(l.ClientID, ":", ""), Hostname: strings.TrimSuffix(strings.ToLower(l.Hostname), "."),
 			SubnetID: l.SubnetID, Expires: time.Unix(l.CLTT+l.Valid, 0), State: l.State, V6: v6})
 	}
 	return out, nil

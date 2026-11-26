@@ -315,3 +315,36 @@ intended".
 - **Fixtures:** `internal/discovery/testdata/nmap/` holds a Linux server,
   a Windows host, a printer and a low-confidence router.
 - **Not yet:** offering a device's services as bound services (3.6).
+
+### 3.3 DHCP, NAC, identity and switch evidence
+
+- **New attributes:** `client_id`, `dhcp_fingerprint`, `dhcp_vendor`,
+  `user`, `nac_identity`, `nac_role`, `switch`, `switch_port`, `vlan`.
+  They resolve like the others (ranks in `evidence.go`: NAC over the MAC
+  table over LLDP for the port; NAC over the identity map for the user).
+- **Passive DHCP listener** (`discovery.DHCPListener`, on by default,
+  `DHCPListenEnabled`):
+  - A packet socket per interface with a kernel filter for IPv4 UDP to
+    port 67, so only DHCP requests come up.
+  - From each client request it reads the name (12), client ID (61),
+    the options asked for (55, kept as the fingerprint) and the vendor
+    class (60). Server replies and relayed requests are ignored.
+  - The vendor class names the OS only where it plainly does (`MSFT
+    5.0`, `android-dhcp-N`, `dhcpcd-…:Linux-x.y`, `udhcp`), as source
+    `dhcp_fp`.
+  - The option 55 fingerprint is kept and not guessed from. A
+    fingerprint database is external data (prompt 16).
+- **Fed every minute** (`internal/engine/evidencefeed.go`):
+  - Kea's active leases: MAC, address, name, and the client ID (the DUID
+    for v6; Kea's `client-id` is now read).
+  - NAC's sessions:
+    - the identity (inner identity, outer for EAP, certificate name);
+    - the role, the switch (RADIUS client) and the port;
+    - the user only for 802.1X, since MAB names no person.
+  - The identity map's bindings (user per address).
+  - The edge port each known MAC was learned on, from the switches'
+    tables (`infra.Locate`).
+- **Not signs of life:** these feeds set `NotLive`. A valid lease or a
+  binding is not a sign of life, so LastSeen stays.
+- **Not yet:** CDP (LLDP and SNMP observe as before); WireGuard peers
+  (model objects, not inventory devices).

@@ -70,6 +70,16 @@ const (
 	AttrMgmt     = "lldp_mgmt"
 	AttrCaps     = "lldp_capability"
 	AttrLocalIf  = "lldp_local_iface"
+	// What DHCP, NAC, the identity map and the switches say (step 3.3).
+	AttrClientID    = "client_id"        // DHCP option 61, or a DHCPv6 DUID
+	AttrFingerprint = "dhcp_fingerprint" // DHCP option 55, the options asked for
+	AttrVendorClass = "dhcp_vendor"      // DHCP option 60
+	AttrUser        = "user"
+	AttrNACIdentity = "nac_identity" // 802.1X identity or certificate name
+	AttrNACRole     = "nac_role"
+	AttrSwitch      = "switch"
+	AttrSwitchPort  = "switch_port"
+	AttrVLAN        = "vlan"
 )
 
 var multiValued = map[string]bool{AttrAddress: true, AttrPort: true, AttrService: true, AttrMgmt: true, AttrCaps: true}
@@ -95,6 +105,7 @@ var confidence = map[string]int{
 	"arp": 100, "arp-sweep": 100, "dhcp": 100, "lldp": 100, "snmp": 100, "nac": 100, "host": 100, SourceManual: 100,
 	"nmap": 90, "tcp-probe": 90, "udp-probe": 60, "icmp": 100, "passive": 80,
 	"mdns": 70, "netbios": 70, "rdns": 50, "classifier": 40,
+	"identity": 100, "mac_table": 100, "dhcp_fp": 70,
 }
 
 // halfLife is how fast a source's word fades: after one half-life its
@@ -103,6 +114,7 @@ var halfLife = map[string]time.Duration{
 	"arp": time.Hour, "arp-sweep": time.Hour, "icmp": time.Hour, "passive": time.Hour,
 	"dhcp": 24 * time.Hour, "nmap": 7 * 24 * time.Hour, "tcp-probe": 24 * time.Hour, "udp-probe": 24 * time.Hour,
 	"lldp": 24 * time.Hour, "snmp": 24 * time.Hour,
+	"nac": 8 * time.Hour, "identity": 8 * time.Hour, "mac_table": time.Hour, "dhcp_fp": 7 * 24 * time.Hour,
 }
 
 // scanSources report every open port in the range they scanned, so a port
@@ -346,6 +358,15 @@ func (r *record) resolve(now time.Time) Device {
 	one(AttrLLDPPort, func(v string) { d.LLDPPortID = v })
 	one(AttrPortDesc, func(v string) { d.LLDPPortDesc = v })
 	one(AttrLocalIf, func(v string) { d.LLDPLocalIface = v })
+	one(AttrClientID, func(v string) { d.ClientID = v })
+	one(AttrFingerprint, func(v string) { d.DHCPFingerprint = v })
+	one(AttrVendorClass, func(v string) { d.DHCPVendorClass = v })
+	one(AttrUser, func(v string) { d.User = v })
+	one(AttrNACIdentity, func(v string) { d.NACIdentity = v })
+	one(AttrNACRole, func(v string) { d.NACRole = v })
+	one(AttrSwitch, func(v string) { d.Switch = v })
+	one(AttrSwitchPort, func(v string) { d.SwitchPort = v })
+	one(AttrVLAN, func(v string) { d.VLAN, _ = strconv.Atoi(v) })
 
 	d.Addresses = r.values(AttrAddress)
 	slices.SortStableFunc(d.Addresses, func(a, b string) int {

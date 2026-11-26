@@ -38,9 +38,27 @@ type Device struct {
 	ServiceConfidence map[string]int
 	ScannedPorts      PortScope
 	Reporter          string
+	// NotLive marks an observation that is no sign of life: a lease that
+	// is still valid, an address bound to a user. LastSeen stays.
+	NotLive bool
 
 	// OSFamily is the family and generation behind OSHint ("Linux 5.X").
 	OSFamily string
+
+	// What DHCP says the client is: its client ID (option 61, or the
+	// DUID), the options it asked for (55) and its vendor class (60).
+	ClientID        string
+	DHCPFingerprint string
+	DHCPVendorClass string
+	// Who uses it and where it is plugged in: the user from NAC or the
+	// identity map, the 802.1X identity and NAC role, and the switch,
+	// port and VLAN from a RADIUS request or a switch's MAC table.
+	User        string
+	NACIdentity string
+	NACRole     string
+	Switch      string
+	SwitchPort  string
+	VLAN        int
 
 	MAC      string
 	Hostname string
@@ -147,7 +165,9 @@ func (in *Inventory) Observe(d Device) {
 	if src == "" {
 		src = "passive"
 	}
-	r.last = now
+	if !d.NotLive {
+		r.last = now
+	}
 	if isAddress(d.IP) {
 		in.claim(r, d.IP, src, now)
 	}
@@ -173,6 +193,17 @@ func (in *Inventory) Observe(d Device) {
 	r.state(AttrLLDPPort, d.LLDPPortID, src, 0, now)
 	r.state(AttrPortDesc, d.LLDPPortDesc, src, 0, now)
 	r.state(AttrLocalIf, d.LLDPLocalIface, src, 0, now)
+	r.state(AttrClientID, d.ClientID, src, 0, now)
+	r.state(AttrFingerprint, d.DHCPFingerprint, src, 0, now)
+	r.state(AttrVendorClass, d.DHCPVendorClass, src, 0, now)
+	r.state(AttrUser, d.User, src, 0, now)
+	r.state(AttrNACIdentity, d.NACIdentity, src, 0, now)
+	r.state(AttrNACRole, d.NACRole, src, 0, now)
+	r.state(AttrSwitch, d.Switch, src, 0, now)
+	r.state(AttrSwitchPort, d.SwitchPort, src, 0, now)
+	if d.VLAN != 0 {
+		r.state(AttrVLAN, strconv.Itoa(d.VLAN), src, 0, now)
+	}
 	for _, v := range d.LLDPMgmtAddrs {
 		r.state(AttrMgmt, v, src, 0, now)
 	}

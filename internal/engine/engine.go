@@ -1026,9 +1026,23 @@ func (e *Engine) startDiscovery(ctx context.Context) {
 			_ = lldp.Run(ctx)
 		}()
 	}
+	if e.cfg.DHCPListenEnabled {
+		dhcp := &discovery.DHCPListener{Inventory: e.inventory, Open: e.OpenPacket}
+		e.wg.Add(1)
+		go func() {
+			defer e.wg.Done()
+			_ = dhcp.Run(ctx)
+		}()
+	}
 	// The inventory's evidence is stored as it changes and loaded again
-	// at start (devices.go).
+	// at start (devices.go); leases, NAC, the identity map and the
+	// switches' MAC tables feed it (evidencefeed.go).
 	e.loadDevices(ctx)
+	e.wg.Add(1)
+	go func() {
+		defer e.wg.Done()
+		e.feedEvidenceLoop(ctx)
+	}()
 	e.wg.Add(1)
 	go func() {
 		defer e.wg.Done()
