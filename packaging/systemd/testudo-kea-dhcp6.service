@@ -16,7 +16,10 @@ Conflicts=isc-kea-dhcp6-server.service kea-dhcp6-server.service
 [Service]
 Type=simple
 # KEA_DHCP6_ARGS (the configuration), KEA_PIDFILE_DIR, KEA_LOCKFILE_DIR.
-EnvironmentFile=/run/testudo-svc/kea-dhcp6.env
+# Optional: testudo.service started again makes /run/testudo-svc anew
+# while this unit runs on, and its reload (a SIGHUP) must not fail on
+# the file; Testudo writes it again before it starts the unit.
+EnvironmentFile=-/run/testudo-svc/kea-dhcp6.env
 ExecStart=/usr/sbin/kea-dhcp6 $KEA_DHCP6_ARGS
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure

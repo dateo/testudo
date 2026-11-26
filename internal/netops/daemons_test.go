@@ -273,3 +273,34 @@ func TestKeaRunsAsItsUnit(t *testing.T) {
 		t.Error("a run directory with a blank reached the unit's environment")
 	}
 }
+
+// TestUnitsMayLoseTheirRunDirectory: /run/testudo-svc is testudo.service's
+// runtime directory, made anew when it starts again, while a daemon's own
+// unit (Kea) runs on. Such a unit's environment file there is optional, or
+// systemd refuses its reload until Testudo has written the file again.
+func TestUnitsMayLoseTheirRunDirectory(t *testing.T) {
+	units, err := filepath.Glob("../../packaging/systemd/testudo-*.service")
+	if err != nil || len(units) == 0 {
+		t.Fatalf("no units: %v", err)
+	}
+	seen := 0
+	for _, u := range units {
+		b, err := os.ReadFile(u)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range strings.Split(string(b), "\n") {
+			v, ok := strings.CutPrefix(l, "EnvironmentFile=")
+			if !ok || !strings.Contains(v, "/run/testudo-svc/") {
+				continue
+			}
+			seen++
+			if !strings.HasPrefix(v, "-") {
+				t.Errorf("%s: %s is not optional", filepath.Base(u), l)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("no unit reads an environment file from /run/testudo-svc")
+	}
+}
