@@ -112,3 +112,30 @@ func TestDecisionsAreRecorded(t *testing.T) {
 		t.Errorf("recorded: %+v", got)
 	}
 }
+
+// What a person may change, and one access checked (ADR Z4): from the
+// roles the model gives them, with the deciding permission.
+func TestUserRightsAndCheckAccess(t *testing.T) {
+	r := newRig(t)
+	role := r.mustCreate("admin", "roles", map[string]any{"name": "opts", "permissions": []string{"*:read", "firewall.filter_rule:update[options]"}})
+	u := r.mustCreate("admin", "users", map[string]any{"name": "dora", "username": "dora", "source": "local", "roles": []string{role["id"].(string)}})
+	res := r.do("viewer", "GET", "/api/v1/users/"+u["id"].(string)+"/rights?resource=firewall.filter_rule&action=update&groups=options", nil)
+	if res.status != 200 {
+		t.Fatalf("rights: %d %s", res.status, res.body)
+	}
+	m := res.json(t)
+	fr := m["may"].(map[string]any)["filter_rule"].(map[string]any)
+	if fr["create"] != false || len(fr["update"].([]any)) != 1 {
+		t.Errorf("filter_rule rights: %v", fr)
+	}
+	if c := m["check"].(map[string]any); c["allow"] != true || c["permission"] != "firewall.filter_rule:update[options]" {
+		t.Errorf("check: %v", c)
+	}
+	res = r.do("viewer", "GET", "/api/v1/users/"+u["id"].(string)+"/rights?resource=firewall.filter_rule&action=create", nil)
+	if c := res.json(t)["check"].(map[string]any); c["allow"] != false || c["reason"] == "" {
+		t.Errorf("a create they may not: %v", c)
+	}
+	if res := r.do("fwonly", "GET", "/api/v1/users/"+u["id"].(string)+"/rights", nil); res.status != 403 {
+		t.Errorf("without iam view: %d", res.status)
+	}
+}

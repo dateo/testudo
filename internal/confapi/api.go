@@ -425,6 +425,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/flows/sites", s.siteFlows)
 	m.HandleFunc("GET /api/v1/dhcp/leases", s.dhcpLeases)
 	m.HandleFunc("GET /api/v1/users/{id}/credentials", s.userCredentials)
+	m.HandleFunc("GET /api/v1/users/{id}/rights", s.userRights)
 	m.HandleFunc("POST /api/v1/users/{id}/password", s.setUserPassword)
 	m.HandleFunc("POST /api/v1/users/{id}/totp", s.enrollUserTOTP)
 	m.HandleFunc("DELETE /api/v1/users/{id}/totp", s.disableUserTOTP)
@@ -1140,6 +1141,15 @@ type KindRights struct {
 
 // whoami is the caller with what they may do per kind.
 func whoami(id Identity) any {
+	return struct {
+		Identity
+		May map[string]KindRights `json:"may"`
+	}{id, rightsFor(id.Permissions)}
+}
+
+// rightsFor is per kind what the holder of perms may do somewhere.
+func rightsFor(perms []string) map[string]KindRights {
+	id := Identity{Permissions: perms}
 	may := map[string]KindRights{}
 	for _, k := range model.Kinds() {
 		r := KindRights{Resource: k.Desc.Perm}
@@ -1154,8 +1164,5 @@ func whoami(id Identity) any {
 		}
 		may[string(k.Kind)] = r
 	}
-	return struct {
-		Identity
-		May map[string]KindRights `json:"may"`
-	}{id, may}
+	return may
 }

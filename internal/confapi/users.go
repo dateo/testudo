@@ -2,7 +2,10 @@ package confapi
 
 import (
 	"encoding/json"
+	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/noahzmr/testudo/internal/identity"
 	"net/http"
+	"strings"
 
 	"github.com/noahzmr/testudo/internal/localauth"
 	"github.com/noahzmr/testudo/internal/model"
@@ -15,8 +18,9 @@ func (s *Server) localUser(w http.ResponseWriter, r *http.Request, verb string) 
 		fail(w, http.StatusServiceUnavailable, "unavailable", "local users are not available on this node")
 		return nil
 	}
-	if !who(r).Can(SystemArea, verb) {
-		fail(w, http.StatusForbidden, "forbidden", "needs system:"+verb)
+	// Users are identity administration (iam, ADR QP1).
+	if !who(r).Can("iam", verb) {
+		fail(w, http.StatusForbidden, "forbidden", "needs iam:"+verb)
 		return nil
 	}
 	obj, ok := s.Store.Current().Get(model.KindUser, r.PathValue("id"))
@@ -103,4 +107,46 @@ func (s *Server) auditCredential(r *http.Request, op, subject string, err error)
 		args, _ := json.Marshal(map[string]string{"user": subject})
 		s.AuditWrite(who(r).Name, op, string(args), err)
 	}
+}
+
+// userRights answers what a user may do (ADR Z4: "what this person can
+// change", "Check access"): their permissions as the model gives them,
+// per kind what they may view, create, delete and update; with
+// ?resource=&action=[&groups=a,b][&scope=] also the decision on that one
+// request, with the permission that decides it or what is missing. Group
+// mappings of a single sign-on are only known at sign-in and do not count.
+func (s *Server) userRights(w http.ResponseWriter, r *http.Request) {
+	if !who(r).Can("iam", "read") {
+		fail(w, http.StatusForbidden, "forbidden", "needs iam.*:view")
+		return
+	}
+	st := s.Store.Current()
+	obj, ok := st.Get(model.KindUser, r.PathValue("id"))
+	if !ok {
+		fail(w, http.StatusNotFound, "not_found", "no such user")
+		return
+	}
+	u := obj.(*model.User)
+	source := u.Source
+	if source == "host" {
+		source = identity.SourcePAM
+	}
+	p, err := identity.Resolve(st, identity.Login{Source: source, Username: u.Username, Subject: u.Subject})
+	out := map[string]any{"user": u.Name, "permissions": p.Permissions}
+	if err != nil {
+		out["note"] = err.Error()
+	}
+	out["may"] = rightsFor(p.Permissions)
+	q := r.URL.Query()
+	if res, action := q.Get("resource"), q.Get("action"); res != "" && action != "" {
+		req := authz.Request{Resource: res, Action: action, Scope: model.Scope(q.Get("scope"))}
+		if g := q.Get("groups"); g != "" {
+			req.Groups = strings.Split(g, ",")
+		}
+		if req.Scope == "" {
+			req.Scope = model.ScopeGlobal
+		}
+		out["check"] = authz.Decide(p.Permissions, req, SiteOf(st))
+	}
+	writeJSON(w, http.StatusOK, out)
 }

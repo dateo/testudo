@@ -126,11 +126,43 @@ window.IdentityViews = (() => {
     const activity = el('div', {}, el('p', { class: 'subtle', text: bound.length ? `Signed in now at ${bound.map(b => b.address).join(', ')} (${bound.map(b => b.source).join(', ')}).` : 'Not signed in now.' }),
       el('div', { class: 'row' }, el('a', { class: 'btn btn-sm', href: `#/live/logs?cat=identity&q=${encodeURIComponent(u.username || u.name)}` }, Sheet.icon('scroll-text'), 'Show sign-ins'),
         bound[0] ? el('a', { class: 'btn btn-sm', href: `#/live/logs?q=${encodeURIComponent(bound[0].address)}` }, Sheet.icon('scroll-text'), 'Show logs') : null));
+    // What they can change in Testudo (ADR Z4), from their roles and groups.
+    const rights = await api('GET', `/users/${u.id}/rights`);
+    const may = rights.ok ? rights.data.may || {} : {};
+    const changes = Object.entries(may).filter(([, m]) => m.create || m.delete || (m.update || []).length)
+      .sort((a, b) => a[1].resource.localeCompare(b[1].resource));
+    const changeTable = !rights.ok ? el('p', { class: 'err', text: problem(rights, 'What they may change could not be read') })
+      : changes.length ? el('table', { class: 'cfg-table id-table' },
+        el('thead', {}, el('tr', {}, ['What', 'Create', 'Delete', 'Change'].map(t => el('th', { text: t })))),
+        el('tbody', {}, changes.map(([kind, m]) => el('tr', {},
+          el('td', {}, el('span', { text: S.byKind[kind]?.title || kind }), el('span', { class: 'subtle mono', text: ' ' + m.resource })),
+          el('td', { text: m.create ? 'yes' : '' }), el('td', { text: m.delete ? 'yes' : '' }),
+          el('td', { text: (m.update || []).length === (S.byKind[kind] ? new Set(S.byKind[kind].fields.map(f => f.perm_group).filter(Boolean)).size : -1) ? 'everything' : (m.update || []).join(', ') })))))
+      : el('p', { class: 'subtle', text: `${u.name} may change nothing.` });
+    // Check access: may they do one thing, and which permission decides.
+    const res = el('input', { class: 'input mono', placeholder: 'firewall.filter_rule', 'aria-label': 'Access resource' });
+    const act = el('select', { class: 'input', 'aria-label': 'Access action' }, ['view', 'create', 'update', 'delete', 'apply', 'view.personal', 'capture.start', 'tcpdump.start', 'scan.start', 'diagnose']
+      .map(a => el('option', { value: a, text: a })));
+    const accessOut = el('div', { class: 'id-check-out', role: 'status', 'aria-live': 'polite' });
+    const checkAccess = async ev => {
+      ev.preventDefault();
+      const q = new URLSearchParams({ resource: res.value.trim(), action: act.value });
+      if (act.value === 'update') q.set('groups', 'general');
+      const r = await api('GET', `/users/${u.id}/rights?${q}`);
+      if (!r.ok) return fill(accessOut, el('p', { class: 'err', text: problem(r, 'The access could not be checked') }));
+      const c = r.data.check || {};
+      fill(accessOut, el('div', { class: 'banner ' + (c.allow ? 'banner-success' : 'banner-danger') }, Sheet.icon(c.allow ? 'circle-check-big' : 'ban'),
+        el('div', {}, el('b', { text: c.allow ? 'Allowed' : 'Not allowed' }), ' ', c.allow ? ['by ', el('code', { text: c.permission })] : (c.reason || ''))));
+    };
+    const accessForm = el('form', { class: 'id-check', onsubmit: checkAccess }, el('label', {}, 'Resource', res), el('label', {}, 'Action', act),
+      el('button', { type: 'submit', class: 'btn btn-primary' }, 'Check'), accessOut);
     // Network access: the switch ports and Wi-Fi networks this user is on.
     const nac = await window.NACViews?.userSessions(u.username || u.name);
     return el('div', { class: 'id-access' }, facts,
       el('div', { class: 'id-grid' }, card(`What ${u.name} can reach`, 'from the rules that name them, their groups or their devices', reachTable),
         card('Check a connection', `as ${u.name}, right now`, checkForm)),
+      el('div', { class: 'id-grid' }, card(`What ${u.name} can change`, 'from their roles and groups', changeTable),
+        card('Check access', `may ${u.name} do this, and which permission decides`, accessForm)),
       el('div', { class: 'id-grid' }, card('Devices', 'WireGuard peers bound to ' + u.name, devices), card('Activity', 'sign-ins and traffic', activity)),
       nac || null);
   }

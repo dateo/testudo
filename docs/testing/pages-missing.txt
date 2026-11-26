@@ -114,7 +114,6 @@ objects/snmp-agents
 objects/snmp-profiles
 objects/snmp-users
 objects/tacacs-servers
-objects/users
 objects/vlans
 objects/voucher-batches
 objects/vrfs

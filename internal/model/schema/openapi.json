@@ -59336,6 +59336,27 @@
         }
       ]
     },
+    "/api/v1/users/{id}/rights": {
+      "get": {
+        "operationId": "user_rights",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Rights"
+          }
+        },
+        "summary": "What a user may do: permissions, rights per kind and, with resource and action, one decision",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/users/{id}/totp": {
       "delete": {
         "operationId": "user_totp_disable",

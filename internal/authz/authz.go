@@ -144,9 +144,9 @@ type Request struct {
 // Decision is the answer: allowed or not, the permission that decided it,
 // and, when denied, what would allow it.
 type Decision struct {
-	Allow      bool
-	Permission string
-	Reason     string
+	Allow      bool   `json:"allow"`
+	Permission string `json:"permission,omitempty"`
+	Reason     string `json:"reason,omitempty"`
 }
 
 // Decide decides a request for a principal holding perms. siteOf finds a

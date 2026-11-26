@@ -733,6 +733,7 @@ func OpenAPI() ([]byte, error) {
 	}
 	paths["/api/v1/schema/openapi.json"] = map[string]any{"get": op("schema_openapi", "This document", ok("OpenAPI document", map[string]any{"type": "object"}))}
 	paths["/api/v1/schema/ui.json"] = map[string]any{"get": op("schema_ui", "Form descriptions for every kind", ok("UI schema", map[string]any{"type": "object"}))}
+	paths["/api/v1/users/{id}/rights"] = map[string]any{"get": op("user_rights", "What a user may do: permissions, rights per kind and, with resource and action, one decision", ok("Rights", map[string]any{"type": "object"}))}
 	paths["/api/v1/schema/perm.json"] = map[string]any{"get": op("schema_perm", "The permission catalogue: resources, actions, field groups, scopes", ok("Permission catalogue", map[string]any{"type": "object"}))}
 	paths["/api/v1/events"] = map[string]any{"get": op("events", "Server-sent events: 'change' per committed record, 'apply' per apply outcome",
 		map[string]any{"200": map[string]any{"description": "Event stream", "content": map[string]any{"text/event-stream": map[string]any{"schema": map[string]any{"type": "string"}}}}})}
