@@ -283,11 +283,44 @@ duplicate Title and Menu stay until the console reads the descriptor.
   `scan.start`); the live data's per-area filter.
 * The `permission` validation rule takes both forms.
 
-**Open in part C:** the route table that replaces `protect()` and
-`LegacyRole()` for the remaining console routes; the built-in roles
-generated from the catalogue and the split of `system` into `iam`,
-`pki`, `settings` and `logging` (QP1, which moves kinds between areas
-and needs a migration of stored roles); AI principals; the audit row per
-decision (Z3); the console's disabled-with-reason states and the role
-editor (Z4); `view.personal` applied in `model.Redact` for API answers;
-the control socket's and the cluster forward route's principal.
+* **Route table (Z1):** every console route behind `protect()` declares
+  what it needs (`internal/web/routeneeds.go`); a route without an entry
+  is refused and a test fails. `identity.LegacyRole` decides nothing any
+  more, except that deciding on access requests stays with approvers and
+  admins (separation of duties).
+* **QP1:** users, groups, roles, tokens and identity providers are `iam`;
+  certificates and authorities `pki`; node settings, data defaults and
+  wall displays `settings`; log export `logging`. `system:read|write`
+  expands to all of them, so stored roles keep what they had.
+* **P3:** one store of built-in roles (`identity.BuiltinRoles`), kept in
+  step with the code by the leader and read-only to clients, with
+  Firewall editor, Network editor, Security analyst, NAC operator and
+  Auditor added.
+* **P4:** `authz.DecideAI`: the person's permissions, narrowed by the
+  kind's and fields' AI exposure and the feature's risk ceiling; a
+  proposal to a high-risk kind needs a person to apply it. No AI feature
+  exists yet; proposals need fields reviewed to `ai:"read,propose"`.
+* **Z2 read side:** answers, lists, search and effective views leave
+  personal fields out without `view.personal` (named in
+  `Testudo-Withheld`); the permissions of before include it.
+* **Z3:** every decision on a write, an operational action or a settled
+  change is audited (`authz` rows), allowed or denied; every call over
+  the control socket too.
+* **Z4:** whoami's per-kind rights drive the console: Create, Delete,
+  New rule, moving and merging rules are disabled with "Needs
+  <resource>:<action>", fields outside the user's field groups read-only
+  with theirs; roles and tokens get a permission editor over the
+  catalogue; a user's Access tab shows what they can change and checks
+  an access (`GET /api/v1/users/{id}/rights`).
+* **Settling and change sets:** confirming or rolling back needs the
+  action on every resource the change touched, someone else's change
+  `confirm.any`/`rollback.any`; another person's change set shows only
+  to whom may view all of it.
+* **Cluster forward:** the leader resolves a forwarded login again from
+  its own model and finds a token again; only a break-glass login is
+  taken as the member states it, and audited.
+
+**Open in part C:** the scopes `tag`, `owner` and object sets
+(`section:`, `group:`) of P2; field groups beyond the form's groups
+(review per kind); live streams filtered per resource instead of per
+area; exports and references filtered per object.
