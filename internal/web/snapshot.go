@@ -318,6 +318,10 @@ type clockView struct {
 }
 
 type deviceView struct {
+	// ID is the device's identity (internal/discovery, evidence.go);
+	// Addresses all its current addresses, IP the first of them.
+	ID         string   `json:"id"`
+	Addresses  []string `json:"addresses,omitempty"`
 	IP         string   `json:"ip"`
 	IPLabel    ipLabel  `json:"ip_label"`
 	MAC        string   `json:"mac"`
@@ -907,6 +911,7 @@ func (s *Server) buildSnapshot() snapshot {
 				protoStrs = append(protoStrs, string(p))
 			}
 			snap.Devices = append(snap.Devices, deviceView{
+				ID: d.ID, Addresses: d.Addresses,
 				IP: d.IP, IPLabel: labelFor(d.IP), MAC: d.MAC, MACType: d.MACType, Hostname: d.Hostname,
 				Vendor: d.Vendor, Iface: d.Iface, Source: d.Source,
 				DeviceType: d.DeviceType,

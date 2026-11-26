@@ -1,6 +1,6 @@
 # ADR: everything works together (prompt 17)
 
-Status: **proposed**. Waiting for approval before any code of step 3.
+Status: **approved** 2026-11-26 (all recommendations, Q1–Q8). Built step by step; see "As built" at the end.
 
 The journey map (`journeys.md`) shows one cause behind most gaps:
 
@@ -252,3 +252,36 @@ intended".
 | Q6 | DNS query names | dnstap from Unbound, which adds the dnstap and protobuf Go modules. Alternative: `log-replies` text parsing, with no new module but a parser of log lines |
 | Q7 | Inbound flows (F4) | IPFIX and NetFlow v9 receive in this round; sFlow later |
 | Q8 | Order | As in the prompt (3.1 to 3.10). Prompt 16 (external data) waits until this round is done, unless you want it first |
+
+## As built
+
+### 3.1 Evidence model
+
+- `internal/discovery/evidence.go`: `Evidence`, `Provenance`, the
+  attributes, the precedence tables `rank`, `confidence` and `halfLife`,
+  and `DeviceIDForMAC` (UUIDv5).
+- `internal/discovery/devices.go`: the inventory is keyed by device ID,
+  with an index of current addresses and aliases for folded devices.
+  - Identity:
+    - by MAC, except multicast;
+    - else by the current owner of the address;
+    - else by the LLDP chassis;
+    - else a new random ID.
+  - A device first seen by address only is folded into the MAC device
+    when its MAC appears, and its ID stays as an alias.
+  - An address claimed by another MAC closes the old device's address
+    entry.
+  - A scan source (`nmap`) closes the ports and services it no longer
+    reports, within the range it covered (`ScannedPorts`, nmap's
+    `scaninfo`; parsed in 3.2). Probes only add.
+  - Resolvers (`SetHostname` with its source; `Enrich` as `classifier`)
+    are evidence and do not count as a sign of life.
+- Storage: `device_records` and `device_evidence` in the node's SQLite
+  (`internal/storage/devices.go`). The engine stores changes every 15 s
+  and loads them at start (`internal/engine/devices.go`). Retention is
+  90 days, a constant until the settings carry it.
+  - The old `devices` table (one row per address) was written and never
+    read. It is dropped.
+- Randomised MACs still identify a device while they last. Matching
+  across rotations (client ID, NAC identity) is 3.3 and 3.5.
+- The console's device view carries `id` and `addresses`.

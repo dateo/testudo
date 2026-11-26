@@ -2,21 +2,42 @@
 // networks. Passive observation (ARP table reads, flow telemetry) is always
 // on; active probing (ICMP sweep, mDNS queries) runs on a timer.
 //
-// The inventory is in-memory + periodically flushed to the `devices` table
-// in SQLite. Vendor lookup uses the embedded IEEE OUI registry (see vendor.go)
+// The inventory is in memory, built from evidence (evidence.go), and its
+// changes are flushed to SQLite and loaded again at start. Vendor lookup uses the embedded IEEE OUI registry (see vendor.go)
 // - no runtime network dependency.
 package discovery
 
 import (
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 )
 
-// Device is the in-memory inventory record.
+// Device is a device as the inventory resolves it from its evidence
+// (evidence.go). Observe takes one too: the statements of one source.
 type Device struct {
-	IP       string
+	// ID is the device's identity, the same on every member: from its
+	// hardware address when that is globally unique. Empty in an
+	// observation.
+	ID string
+	// IP is the device's address: the most recently seen IPv4 one, or
+	// "lldp:<chassis>" for a neighbour known only by LLDP. Addresses are
+	// all its current addresses.
+	IP        string
+	Addresses []string
+	// Provenance says per resolved attribute where its value comes from.
+	Provenance map[string]Provenance
+	// In an observation: the confidence of OSHint (nmap's accuracy), the
+	// ports the scan covered, and who reports it.
+	OSConfidence int
+	ScannedPorts PortScope
+	Reporter     string
+
 	MAC      string
 	Hostname string
 	Vendor   string
@@ -86,192 +107,383 @@ type GeoAnnotation struct {
 	ThreatLevel   string
 }
 
-// Inventory is the canonical device table. Safe for concurrent use.
+// Inventory is the canonical device table, keyed by device ID. Safe for
+// concurrent use.
 type Inventory struct {
-	mu sync.RWMutex
-	m  map[string]*Device // keyed by IP
+	mu     sync.RWMutex
+	devs   map[string]*record
+	byAddr map[string]string // a current address → the device holding it
+	// alias maps the ID of a device folded into another (one first seen
+	// by its address only, later by its hardware address) to the other.
+	alias map[string]string
+	dirty map[string]bool // changed since the last Changes
+	gone  map[string]bool // removed since the last Changes
+	now   func() time.Time
 }
 
-func NewInventory() *Inventory { return &Inventory{m: make(map[string]*Device)} }
+func NewInventory() *Inventory {
+	return &Inventory{devs: map[string]*record{}, byAddr: map[string]string{}, alias: map[string]string{},
+		dirty: map[string]bool{}, gone: map[string]bool{}, now: time.Now}
+}
 
-// Observe records or updates a device. Empty fields don't overwrite
-// existing data - that lets ARP scanners contribute MAC without erasing
-// hostnames that mDNS discovered.
+// Observe records what one source says about a device. Nothing it says
+// overwrites what another source said; the device's fields are resolved
+// from all of them (evidence.go). The device is found by its hardware
+// address, else by its address, else by its LLDP chassis: an address
+// change never makes a new device.
 func (in *Inventory) Observe(d Device) {
-	if d.IP == "" {
-		return
-	}
 	in.mu.Lock()
 	defer in.mu.Unlock()
-	cur, ok := in.m[d.IP]
-	now := time.Now()
-	if !ok {
-		d.FirstSeen = now
-		d.LastSeen = now
-		in.m[d.IP] = &d
+	now := in.now()
+	r := in.identify(d, now)
+	if r == nil {
 		return
 	}
-	cur.LastSeen = now
-	if d.MAC != "" {
-		cur.MAC = d.MAC
+	src := d.Source
+	if src == "" {
+		src = "passive"
 	}
-	if d.Hostname != "" {
-		cur.Hostname = d.Hostname
+	r.last = now
+	if isAddress(d.IP) {
+		in.claim(r, d.IP, src, now)
 	}
-	if d.Vendor != "" {
-		cur.Vendor = d.Vendor
+	if mac := strings.ToUpper(d.MAC); mac != "" {
+		r.state(AttrMAC, mac, src, 0, now)
 	}
-	if d.MACType != "" {
-		cur.MACType = d.MACType
-	}
-	if d.Iface != "" {
-		cur.Iface = d.Iface
-	}
-	if d.OSHint != "" {
-		cur.OSHint = d.OSHint
-	}
-	if d.Source != "" {
-		cur.Source = d.Source
-	}
-	if len(d.OpenPorts) > 0 {
-		cur.OpenPorts = mergeUniqUint16(cur.OpenPorts, d.OpenPorts)
-	}
-	if len(d.Services) > 0 {
-		cur.Services = mergeUniqString(cur.Services, d.Services)
-	}
-	if d.DeviceType != "" {
-		cur.DeviceType = d.DeviceType
-	}
-	if d.SysName != "" {
-		cur.SysName = d.SysName
-	}
-	if d.SysDescr != "" {
-		cur.SysDescr = d.SysDescr
-	}
-	if d.SysObjectID != "" {
-		cur.SysObjectID = d.SysObjectID
-	}
-	if d.SysContact != "" {
-		cur.SysContact = d.SysContact
-	}
-	if d.SysLocation != "" {
-		cur.SysLocation = d.SysLocation
-	}
-	if d.SysUptime != "" {
-		cur.SysUptime = d.SysUptime
-	}
+	r.state(AttrName, d.Hostname, src, 0, now)
+	r.state(AttrVendor, d.Vendor, src, 0, now)
+	r.state(AttrOS, d.OSHint, src, d.OSConfidence, now)
+	r.state(AttrKind, d.DeviceType, src, 0, now)
+	r.state(AttrIface, d.Iface, src, 0, now)
+	r.state(AttrSysName, d.SysName, src, 0, now)
+	r.state(AttrSysDescr, d.SysDescr, src, 0, now)
+	r.state(AttrSysOID, d.SysObjectID, src, 0, now)
+	r.state(AttrContact, d.SysContact, src, 0, now)
+	r.state(AttrLocation, d.SysLocation, src, 0, now)
+	r.state(AttrUptime, d.SysUptime, src, 0, now)
 	if d.IfCount != 0 {
-		cur.IfCount = d.IfCount
+		r.state(AttrIfCount, strconv.Itoa(d.IfCount), src, 0, now)
 	}
-	if d.LLDPChassisID != "" {
-		cur.LLDPChassisID = d.LLDPChassisID
+	r.state(AttrChassis, d.LLDPChassisID, src, 0, now)
+	r.state(AttrLLDPPort, d.LLDPPortID, src, 0, now)
+	r.state(AttrPortDesc, d.LLDPPortDesc, src, 0, now)
+	r.state(AttrLocalIf, d.LLDPLocalIface, src, 0, now)
+	for _, v := range d.LLDPMgmtAddrs {
+		r.state(AttrMgmt, v, src, 0, now)
 	}
-	if d.LLDPPortID != "" {
-		cur.LLDPPortID = d.LLDPPortID
+	for _, v := range d.LLDPCapabilities {
+		r.state(AttrCaps, v, src, 0, now)
 	}
-	if d.LLDPPortDesc != "" {
-		cur.LLDPPortDesc = d.LLDPPortDesc
+	// A scan reports every open port of the range it covered: what it no
+	// longer reports there is closed.
+	if scanSources[src] {
+		r.close(AttrPort, now, func(e Evidence) bool {
+			p, ok := portOf(e.Value)
+			return e.Source == src && ok && d.ScannedPorts.Covers(p) && !slices.Contains(d.OpenPorts, p)
+		})
+		r.close(AttrService, now, func(e Evidence) bool {
+			p, ok := portOf(e.Value)
+			return e.Source == src && ok && d.ScannedPorts.Covers(p) && !slices.Contains(d.Services, e.Value)
+		})
 	}
-	if len(d.LLDPMgmtAddrs) > 0 {
-		cur.LLDPMgmtAddrs = mergeUniqString(cur.LLDPMgmtAddrs, d.LLDPMgmtAddrs)
+	for _, p := range d.OpenPorts {
+		r.state(AttrPort, strconv.Itoa(int(p)), src, 0, now)
 	}
-	if len(d.LLDPCapabilities) > 0 {
-		cur.LLDPCapabilities = mergeUniqString(cur.LLDPCapabilities, d.LLDPCapabilities)
+	for _, v := range d.Services {
+		r.state(AttrService, v, src, 0, now)
 	}
-	if d.LLDPLocalIface != "" {
-		cur.LLDPLocalIface = d.LLDPLocalIface
+	if d.Reporter != "" {
+		for i := range r.ev {
+			if r.ev[i].Last.Equal(now) && r.ev[i].Source == src {
+				r.ev[i].Reporter = d.Reporter
+			}
+		}
 	}
+	in.dirty[r.id] = true
 }
 
-// Snapshot returns a defensive copy sorted by IP.
+// identify finds or makes the device an observation is about.
+func (in *Inventory) identify(d Device, now time.Time) *record {
+	mac := strings.ToUpper(d.MAC)
+	addr := isAddress(d.IP)
+	switch {
+	case mac != "" && classifyMAC(mac) != "multicast":
+		id := DeviceIDForMAC(mac)
+		r := in.devs[id]
+		if r == nil {
+			r = in.create(id, now)
+		}
+		// A device known so far only by this address is this one, seen
+		// before its hardware address was: fold it in.
+		if other, ok := in.byAddr[d.IP]; addr && ok && other != id && len(in.devs[other].current(AttrMAC)) == 0 {
+			in.fold(other, r)
+		}
+		return r
+	case addr:
+		if id, ok := in.byAddr[d.IP]; ok {
+			return in.devs[id]
+		}
+		return in.create(uuid.NewString(), now)
+	case strings.HasPrefix(d.IP, "lldp:") || d.LLDPChassisID != "":
+		chassis := d.LLDPChassisID
+		if chassis == "" {
+			chassis = strings.TrimPrefix(d.IP, "lldp:")
+		}
+		id := deviceIDForChassis(chassis)
+		if r := in.devs[id]; r != nil {
+			return r
+		}
+		return in.create(id, now)
+	}
+	return nil
+}
+
+func (in *Inventory) create(id string, now time.Time) *record {
+	r := &record{id: id, first: now, last: now}
+	in.devs[id] = r
+	delete(in.gone, id)
+	return r
+}
+
+// claim states that r has addr; a device that had it before no longer
+// does.
+func (in *Inventory) claim(r *record, addr, src string, now time.Time) {
+	if other, ok := in.byAddr[addr]; ok && other != r.id {
+		if o := in.devs[other]; o != nil {
+			o.close(AttrAddress, now, func(e Evidence) bool { return e.Value == addr })
+			in.dirty[other] = true
+		}
+	}
+	in.byAddr[addr] = r.id
+	r.state(AttrAddress, addr, src, 0, now)
+}
+
+// fold moves the evidence of the device id into r and keeps id as an
+// alias of r.
+func (in *Inventory) fold(id string, r *record) {
+	o := in.devs[id]
+	if o == nil || o == r {
+		return
+	}
+	r.ev = append(r.ev, o.ev...)
+	if o.first.Before(r.first) {
+		r.first = o.first
+	}
+	if o.last.After(r.last) {
+		r.last = o.last
+	}
+	for a, owner := range in.byAddr {
+		if owner == id {
+			in.byAddr[a] = r.id
+		}
+	}
+	for a, to := range in.alias {
+		if to == id {
+			in.alias[a] = r.id
+		}
+	}
+	in.alias[id] = r.id
+	delete(in.devs, id)
+	in.gone[id] = true
+	in.dirty[r.id] = true
+}
+
+// resolveID follows aliases.
+func (in *Inventory) resolveID(id string) string {
+	if to, ok := in.alias[id]; ok {
+		return to
+	}
+	return id
+}
+
+// Snapshot returns the devices, resolved, sorted by address.
 func (in *Inventory) Snapshot() []Device {
 	in.mu.RLock()
 	defer in.mu.RUnlock()
-	out := make([]Device, 0, len(in.m))
-	for _, d := range in.m {
-		out = append(out, *d)
+	now := in.now()
+	out := make([]Device, 0, len(in.devs))
+	for _, r := range in.devs {
+		out = append(out, r.resolve(now))
 	}
-	sort.Slice(out, func(i, j int) bool { return ipLess(out[i].IP, out[j].IP) })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].IP != out[j].IP {
+			return ipLess(out[i].IP, out[j].IP)
+		}
+		return out[i].ID < out[j].ID
+	})
 	return out
 }
 
-// SetHostname records a resolved name for an existing device without touching
-// LastSeen. Hostname resolution (reverse DNS, DHCP leases) succeeds even for
-// offline hosts, so it must not count as a liveness signal. No-op when the IP
-// is unknown or already has a hostname (authoritative sources win).
-func (in *Inventory) SetHostname(ip, name string) {
-	if ip == "" || name == "" {
-		return
+// Device returns one device by its ID (or an ID folded into it).
+func (in *Inventory) Device(id string) (Device, bool) {
+	in.mu.RLock()
+	defer in.mu.RUnlock()
+	r := in.devs[in.resolveID(id)]
+	if r == nil {
+		return Device{}, false
 	}
-	in.mu.Lock()
-	defer in.mu.Unlock()
-	if d, ok := in.m[ip]; ok && d.Hostname == "" {
-		d.Hostname = name
-	}
+	return r.resolve(in.now()), true
 }
 
-// Enrich updates derived best-effort fields (DeviceType, MACType) on an
-// existing device without touching LastSeen. Empty values and already-set
-// fields are left alone, so a strong classifier result is never downgraded.
-func (in *Inventory) Enrich(ip, deviceType, macType string) {
-	if ip == "" {
-		return
+// Evidence returns every entry of a device, history included, the most
+// recent first.
+func (in *Inventory) Evidence(id string) ([]Evidence, bool) {
+	in.mu.RLock()
+	defer in.mu.RUnlock()
+	r := in.devs[in.resolveID(id)]
+	if r == nil {
+		return nil, false
 	}
-	in.mu.Lock()
-	defer in.mu.Unlock()
-	d, ok := in.m[ip]
+	out := slices.Clone(r.ev)
+	slices.SortStableFunc(out, func(a, b Evidence) int { return b.Last.Compare(a.Last) })
+	return out, true
+}
+
+// ByAddress returns the device that currently has an address.
+func (in *Inventory) ByAddress(addr string) (Device, bool) {
+	in.mu.RLock()
+	defer in.mu.RUnlock()
+	id, ok := in.byAddr[addr]
 	if !ok {
-		return
+		return Device{}, false
 	}
-	if deviceType != "" && d.DeviceType == "" {
-		d.DeviceType = deviceType
-	}
-	if macType != "" && d.MACType == "" {
-		d.MACType = macType
-	}
+	return in.devs[id].resolve(in.now()), true
 }
 
-// AnnotateGeo folds GeoIP enrichment onto an existing device without touching
-// LastSeen (enrichment isn't a liveness signal). No-op when the IP is unknown.
-// Always overwrites - the enricher is the authoritative source for these
-// fields and re-runs against the freshest database.
+// SetHostname records a name a resolver found for the device at ip
+// (source: "dhcp" for a lease, "rdns", "netbios"). It is evidence like any
+// other, ranked below what the device says itself, and not a sign of
+// life: LastSeen stays.
+func (in *Inventory) SetHostname(ip, name, source string) {
+	in.annotate(ip, func(r *record, now time.Time) bool { return r.state(AttrName, name, source, 0, now) })
+}
+
+// Enrich records the classifier's guess at a device's kind. The MAC's
+// type is computed from the MAC; the argument stays for the callers.
+func (in *Inventory) Enrich(ip, deviceType, _ string) {
+	in.annotate(ip, func(r *record, now time.Time) bool { return r.state(AttrKind, deviceType, "classifier", 0, now) })
+}
+
+// AnnotateGeo folds GeoIP enrichment onto the device at ip. It is not
+// evidence about the device but about its address, and it always
+// replaces what was there.
 func (in *Inventory) AnnotateGeo(ip string, g GeoAnnotation) {
+	in.annotate(ip, func(r *record, _ time.Time) bool { r.geo = g; return false })
+}
+
+func (in *Inventory) annotate(ip string, f func(*record, time.Time) bool) {
 	if ip == "" {
 		return
 	}
 	in.mu.Lock()
 	defer in.mu.Unlock()
-	d, ok := in.m[ip]
+	id, ok := in.byAddr[ip]
 	if !ok {
 		return
 	}
-	d.CountryISO = g.CountryISO
-	d.CountryName = g.CountryName
-	d.ASN = g.ASN
-	d.ASOrg = g.ASOrg
-	d.IsAnonymous = g.IsAnonymous
-	d.IsVPN = g.IsVPN
-	d.IsTor = g.IsTor
-	d.IsHosting = g.IsHosting
-	d.IsPublicProxy = g.IsPublicProxy
-	d.IsResidProxy = g.IsResidProxy
-	d.ThreatLevel = g.ThreatLevel
+	if f(in.devs[id], in.now()) {
+		in.dirty[id] = true
+	}
 }
 
-// MarkStale removes devices that haven't been seen in `age` and returns
-// the count removed. Callers can run this on a tick to keep the inventory tight.
+// MarkStale removes devices not seen for age and returns how many.
 func (in *Inventory) MarkStale(age time.Duration) int {
-	cutoff := time.Now().Add(-age)
 	in.mu.Lock()
 	defer in.mu.Unlock()
+	cutoff := in.now().Add(-age)
 	removed := 0
-	for ip, d := range in.m {
-		if d.LastSeen.Before(cutoff) {
-			delete(in.m, ip)
+	for id, r := range in.devs {
+		if r.last.Before(cutoff) {
+			in.remove(id)
 			removed++
 		}
 	}
 	return removed
+}
+
+func (in *Inventory) remove(id string) {
+	for a, owner := range in.byAddr {
+		if owner == id {
+			delete(in.byAddr, a)
+		}
+	}
+	for a, to := range in.alias {
+		if to == id {
+			delete(in.alias, a)
+		}
+	}
+	delete(in.devs, id)
+	delete(in.dirty, id)
+	in.gone[id] = true
+}
+
+// DeviceState is a device as it is stored: its evidence, history
+// included, and the IDs folded into it.
+type DeviceState struct {
+	ID        string
+	FirstSeen time.Time
+	LastSeen  time.Time
+	Evidence  []Evidence
+	Aliases   []string
+}
+
+// Changes returns the devices changed and the IDs removed since the last
+// call, for the store.
+func (in *Inventory) Changes() (changed []DeviceState, removed []string) {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	for id := range in.dirty {
+		if r := in.devs[id]; r != nil {
+			changed = append(changed, in.stateOf(r))
+		}
+	}
+	for id := range in.gone {
+		removed = append(removed, id)
+	}
+	in.dirty, in.gone = map[string]bool{}, map[string]bool{}
+	return changed, removed
+}
+
+func (in *Inventory) stateOf(r *record) DeviceState {
+	s := DeviceState{ID: r.id, FirstSeen: r.first, LastSeen: r.last, Evidence: slices.Clone(r.ev)}
+	for a, to := range in.alias {
+		if to == r.id {
+			s.Aliases = append(s.Aliases, a)
+		}
+	}
+	sort.Strings(s.Aliases)
+	return s
+}
+
+// Load puts stored devices back, at start.
+func (in *Inventory) Load(states []DeviceState) {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	for _, s := range states {
+		r := &record{id: s.ID, first: s.FirstSeen, last: s.LastSeen, ev: slices.Clone(s.Evidence)}
+		in.devs[s.ID] = r
+		for _, a := range s.Aliases {
+			in.alias[a] = s.ID
+		}
+		for _, e := range r.current(AttrAddress) {
+			// The device that saw an address last holds it.
+			if cur, ok := in.byAddr[e.Value]; ok {
+				if c := in.devs[cur]; c != nil && lastOf(c, e.Value).After(e.Last) {
+					continue
+				}
+			}
+			in.byAddr[e.Value] = s.ID
+		}
+	}
+}
+
+func lastOf(r *record, addr string) time.Time {
+	for _, e := range r.current(AttrAddress) {
+		if e.Value == addr {
+			return e.Last
+		}
+	}
+	return time.Time{}
 }
 
 func mergeUniqUint16(a, b []uint16) []uint16 {

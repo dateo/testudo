@@ -1026,7 +1026,9 @@ func (e *Engine) startDiscovery(ctx context.Context) {
 			_ = lldp.Run(ctx)
 		}()
 	}
-	// Periodic devices-table flush.
+	// The inventory's evidence is stored as it changes and loaded again
+	// at start (devices.go).
+	e.loadDevices(ctx)
 	e.wg.Add(1)
 	go func() {
 		defer e.wg.Done()
@@ -1042,32 +1044,6 @@ func (e *Engine) startDiscovery(ctx context.Context) {
 			}
 		}
 	}()
-}
-
-func (e *Engine) flushDevices(ctx context.Context) {
-	if e.inventory == nil {
-		return
-	}
-	for _, d := range e.inventory.Snapshot() {
-		_ = e.store.UpsertDevice(ctx, storage.DeviceRow{
-			IP: d.IP, MAC: d.MAC, Hostname: d.Hostname, Vendor: d.Vendor,
-			Iface: d.Iface, OSHint: d.OSHint, Source: d.Source,
-			FirstSeen: d.FirstSeen, LastSeen: d.LastSeen,
-			OpenPorts: joinPorts(d.OpenPorts),
-			Services:  strings.Join(d.Services, ","),
-		})
-	}
-}
-
-func joinPorts(ports []uint16) string {
-	if len(ports) == 0 {
-		return ""
-	}
-	parts := make([]string, len(ports))
-	for i, p := range ports {
-		parts[i] = fmt.Sprintf("%d", p)
-	}
-	return strings.Join(parts, ",")
 }
 
 // procRefresherLoop repopulates the proc-socket index so DecorateFlows can

@@ -84,20 +84,28 @@ CREATE TABLE IF NOT EXISTS incidents (
 );
 CREATE INDEX IF NOT EXISTS idx_incidents_session ON incidents(session_id);
 
-CREATE TABLE IF NOT EXISTS devices (
-    ip          TEXT PRIMARY KEY,
-    mac         TEXT,
-    hostname    TEXT,
-    vendor      TEXT,
-    iface       TEXT,
-    open_ports  TEXT,
-    services    TEXT,
-    os_hint     TEXT,
-    source      TEXT,
+-- Devices and their evidence (docs/integration/adr-journeys.md, I1). The
+-- table of before, one row per address, was written and never read.
+DROP TABLE IF EXISTS devices;
+CREATE TABLE IF NOT EXISTS device_records (
+    id          TEXT PRIMARY KEY,
     first_seen  INTEGER NOT NULL,
-    last_seen   INTEGER NOT NULL
+    last_seen   INTEGER NOT NULL,
+    aliases     TEXT NOT NULL DEFAULT ''
 );
-CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen);
+CREATE INDEX IF NOT EXISTS idx_device_records_last_seen ON device_records(last_seen);
+CREATE TABLE IF NOT EXISTS device_evidence (
+    device_id   TEXT NOT NULL,
+    attr        TEXT NOT NULL,
+    value       TEXT NOT NULL,
+    source      TEXT NOT NULL,
+    reporter    TEXT NOT NULL DEFAULT '',
+    first       INTEGER NOT NULL,
+    last        INTEGER NOT NULL,
+    until       INTEGER NOT NULL DEFAULT 0,
+    confidence  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_device_evidence_device ON device_evidence(device_id);
 
 CREATE TABLE IF NOT EXISTS snapshots (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -691,78 +699,6 @@ func (s *Store) InsertIncident(ctx context.Context, sessionID string, r Incident
 		r.ID, sessionID, r.TS.UnixMilli(), r.Trigger, r.Summary, r.BundlePath,
 	)
 	return err
-}
-
-// DeviceRow mirrors a row in the devices table.
-type DeviceRow struct {
-	IP        string
-	MAC       string
-	Hostname  string
-	Vendor    string
-	Iface     string
-	OpenPorts string // comma-separated
-	Services  string // comma-separated
-	OSHint    string
-	Source    string
-	FirstSeen time.Time
-	LastSeen  time.Time
-}
-
-// UpsertDevice inserts or updates a device row.
-func (s *Store) UpsertDevice(ctx context.Context, d DeviceRow) error {
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO devices (ip, mac, hostname, vendor, iface, open_ports, services,
-		                     os_hint, source, first_seen, last_seen)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT(ip) DO UPDATE SET
-		  mac        = CASE WHEN excluded.mac != '' THEN excluded.mac ELSE devices.mac END,
-		  hostname   = CASE WHEN excluded.hostname != '' THEN excluded.hostname ELSE devices.hostname END,
-		  vendor     = CASE WHEN excluded.vendor != '' THEN excluded.vendor ELSE devices.vendor END,
-		  iface      = CASE WHEN excluded.iface != '' THEN excluded.iface ELSE devices.iface END,
-		  open_ports = excluded.open_ports,
-		  services   = excluded.services,
-		  os_hint    = CASE WHEN excluded.os_hint != '' THEN excluded.os_hint ELSE devices.os_hint END,
-		  source     = excluded.source,
-		  last_seen  = excluded.last_seen
-	`,
-		d.IP, d.MAC, d.Hostname, d.Vendor, d.Iface,
-		d.OpenPorts, d.Services, d.OSHint, d.Source,
-		d.FirstSeen.UnixMilli(), d.LastSeen.UnixMilli(),
-	)
-	return err
-}
-
-// ListDevices returns devices ordered by most-recent activity.
-func (s *Store) ListDevices(ctx context.Context, limit int) ([]DeviceRow, error) {
-	if limit <= 0 {
-		limit = 500
-	}
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT ip, mac, hostname, vendor, iface, open_ports, services,
-		        os_hint, source, first_seen, last_seen
-		   FROM devices
-		   ORDER BY last_seen DESC
-		   LIMIT ?`, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []DeviceRow
-	for rows.Next() {
-		var d DeviceRow
-		var firstMs, lastMs int64
-		var mac, host, vendor, iface, ports, services, osh, src sql.NullString
-		if err := rows.Scan(&d.IP, &mac, &host, &vendor, &iface, &ports, &services,
-			&osh, &src, &firstMs, &lastMs); err != nil {
-			return nil, err
-		}
-		d.MAC, d.Hostname, d.Vendor, d.Iface = mac.String, host.String, vendor.String, iface.String
-		d.OpenPorts, d.Services, d.OSHint, d.Source = ports.String, services.String, osh.String, src.String
-		d.FirstSeen = time.UnixMilli(firstMs)
-		d.LastSeen = time.UnixMilli(lastMs)
-		out = append(out, d)
-	}
-	return out, rows.Err()
 }
 
 // IncidentsBySession returns incidents newest-first.

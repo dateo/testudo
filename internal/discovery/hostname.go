@@ -98,7 +98,7 @@ func (r *hostnameResolver) resolve(ctx context.Context, inv *Inventory, m hostna
 		}
 		if m.DHCP {
 			if name := r.leaseName(ip); name != "" {
-				inv.SetHostname(ip, name)
+				inv.SetHostname(ip, name, "dhcp")
 				continue
 			}
 		}
@@ -118,13 +118,13 @@ func (r *hostnameResolver) resolve(ctx context.Context, inv *Inventory, m hostna
 			}
 			if m.RDNS {
 				if name := r.reverse(ctx, ip); name != "" {
-					inv.SetHostname(ip, name)
+					inv.SetHostname(ip, name, "rdns")
 					return
 				}
 			}
 			if m.NetBIOS {
 				if name := r.netbios(ctx, ip); name != "" {
-					inv.SetHostname(ip, name)
+					inv.SetHostname(ip, name, "netbios")
 				}
 			}
 		}(ip)
