@@ -3,3 +3,7 @@
 # The leases and the lease file cleanup (svcstage).
 /var/lib/testudo/services/ r,
 /var/lib/testudo/services/** rwk,
+# Kea's logger lock (KEA_LOCKFILE_DIR is the run directory) and the
+# control sockets' locks, which kea-lfc inherits from kea-dhcp4/6.
+/run/testudo-svc/logger_lockfile rwk,
+/run/testudo-svc/kea[46].sock.lock r,
