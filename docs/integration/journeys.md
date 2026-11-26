@@ -4,7 +4,8 @@
 > identity and switch evidence), 3.4 (resolved fields with their source
 > in the console), 3.5 (merge and un-merge) and 3.6 (a host with its DNS,
 > PTR, DHCP and services inline) and 3.7 (ownership: port forwards, NAC MAC,
-> delete with detach or delete) are built; the rows say which
+> delete with detach or delete) and 3.8 (the consistency checker) are
+> built; the rows say which
 > part of a journey it closed.
 
 Prompt 17, step 1. Each journey is a path through several features: one
@@ -39,9 +40,9 @@ column "Test" names the test that is evidence today.
 | J5 | nmap with OS and services: evidence with source, time, confidence; diff | partly (evidence, confidence, diff and display: done in 3.1–3.4; bound services: 3.6) | `discovery.TestJourneyJ5NmapOSKeepsItsAccuracy`, `…J5ClosedPortLeavesTheDevice`, `TestNmapFixtures`, `tests/e2e/specs/devices.spec.mjs` (pass) |
 | J6 | Convert a device to a host: prefill, merge, DNS/DHCP, link stays | partly (prefill with DNS and DHCP: 3.6; the lasting link: 3.9) | `tests/e2e/specs/host-related.spec.mjs` (device) |
 | J7 | Several devices are one machine: suggest, merge, keep evidence | works (3.1, 3.5) | `discovery.TestJourneyJ7SameMACNewAddressIsOneDevice`, `TestMergeAndUnmerge`, `TestRotatedMACAttachesByClientID`, `TestSuggestions`, `tests/e2e/specs/device-merge.spec.mjs` |
-| J8 | Switch, LLDP or NAC sees a device: one record, mismatches as findings | partly (one record with switch, port, VLAN, identity and role: done in 3.1–3.3; mismatch findings: 3.8) | `discovery.TestJourneyJ8WeakerSourceDoesNotOverwrite` (passes) |
+| J8 | Switch, LLDP or NAC sees a device: one record, mismatches as findings | works (3.1–3.3 one record; 3.8 a NAC endpoint whose MAC differs from its host's is a finding) | `discovery.TestJourneyJ8WeakerSourceDoesNotOverwrite` (passes) |
 | J9 | Threat or anomaly hits an address: device, host, user, port, NAC in one click; quarantine | missing | UI gap, see J9 |
-| J10 | Rename a zone, interface or VLAN: everything follows | works (by ID), legacy names partly | see J10 |
+| J10 | Rename a zone, interface or VLAN: everything follows | works by ID; references by device name are findings (3.8); render test in 3.9 | `netcheck.TestConsistencyChecks` (interface by name) |
 | J11 | Port forward to a host: follows the host, flow shows the host | partly (follows: 3.7; the flow shows the host: 3.10) | `fwrender.TestPortForwardFollowsItsHost`, `flowattr.TestJourneyFlowCarriesTheHost` (broken) |
 | F1 | A flow names its device, host and user as of its time | missing | `flowattr.TestJourneyFlowCarriesTheHost` |
 | F2 | Address-binding history: old traffic stays with the old owner | missing | none possible yet (no history to ask) |

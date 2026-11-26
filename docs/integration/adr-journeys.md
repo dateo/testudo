@@ -496,3 +496,33 @@ intended".
   services) still block, as before.
 - **Reassign:** not built. Pointing a derived object at another host is
   an edit of that object.
+
+### 3.8 Consistency checker
+
+- **Checks** (`internal/netcheck/consistency.go`). They are pure; the
+  engine gathers the facts. Each has a positive and a negative fixture.
+
+  | Check | Finds | Fix |
+  | --- | --- | --- |
+  | `dns-unknown-address` | A record answers an address no host or device has. | Delete the record. |
+  | `copy-of-host` | A record or reservation copies a host's address or MAC. | Link it to the host. |
+  | `lease-host-mismatch` | A host's MAC holds a lease at another address. | |
+  | `host-without-device` | No device was seen at a host's addresses or MAC for 30 days, and the host is older than that. | |
+  | `hosts-share-address` | Two hosts claim one address. | |
+  | `nac-mac-mismatch` | A host's endpoint authorises another MAC. | Give it the host's MAC. |
+  | `interface-by-name` | An interface reference still holds a device name (J10). | |
+- **Fixes and marks.** A fix carries its write (`netcheck.Action.Write`)
+  and applies as one change set. "Mark as intended" writes a
+  `check_exception`, as the network device checks do.
+  `netcheck.finish` is shared with them.
+- **Where it shows:**
+  - `GET /api/v1/consistency` (in OpenAPI and the contract).
+  - Objects › Consistency, with the shared mismatch component, which
+    now runs fix actions.
+  - Every five minutes the count of open warnings becomes the subsystem
+    "model consistency" in System › Health, degraded while any is open.
+- **Not done:**
+  - The prompt's "after each commit, debounced" run: the page asks on
+    demand, and Health follows within five minutes.
+  - The checks run on every member, not only the leader. They are
+    read-only, so this is harmless.

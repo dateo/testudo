@@ -171,7 +171,7 @@ const NO_TAB = new Set(['access_grant', 'firewall_policy', 'nac_policy', 'nac_sc
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
 // live views are tabs of another entry (SECTION_OF); LIVE_VIEWS are the
 // live tabs of an entry, before or after its object tabs.
-const SECTION_OF = { anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'signed-in': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', 'netdev-overview': 'netdev', 'netdev-devices': 'netdev', 'netdev-device': 'netdev', 'netdev-port': 'netdev', 'nac-overview': 'nac', 'nac-policies': 'nac', 'nac-sessions': 'nac', 'nac-settings': 'nac', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
+const SECTION_OF = { consistency: 'objects', anomalies: 'logs', 'ov-threat': 'ips', 'ov-nat': 'nat', 'ov-hosts': 'objects', 'ov-services': 'svccat', 'ov-lists': 'intel', 'ov-logs': 'logs', 'ov-dhcp': 'dhcp', 'ov-dns': 'dns', 'ov-lb': 'lb', 'ov-users': 'identity', 'signed-in': 'identity', 'ov-certs': 'certs', 'ov-integrations': 'settings', 'ov-access': 'access', 'ov-guest': 'guests',  traffic: 'flows', 'sessions-overview': 'sessions', 'firewall-overview': 'firewall', scans: 'devices', 'netdev-overview': 'netdev', 'netdev-devices': 'netdev', 'netdev-device': 'netdev', 'netdev-port': 'netdev', 'nac-overview': 'nac', 'nac-policies': 'nac', 'nac-sessions': 'nac', 'nac-settings': 'nac', 'vpn-overview': 'wireguard', 'ifaces-overview': 'ifaces', 'routing-overview': 'routes', 'devices-overview': 'devices', 'health-overview': 'health', talkers: 'flows', alerts: 'logs', kroutes: 'routes', neighbours: 'routes', wifi: 'ifaces', diagnose: 'diagnostics', probes: 'diagnostics', tcpdump: 'diagnostics' };
 // FIRST_VIEW is the live view an entry opens on when it is not its own.
 const FIRST_VIEW = { diagnostics: 'diagnose', flows: 'traffic', sessions: 'sessions-overview', firewall: 'firewall-overview', wireguard: 'vpn-overview', ifaces: 'ifaces-overview', routes: 'routing-overview', devices: 'devices-overview', health: 'health-overview', ips: 'ov-threat', nat: 'ov-nat', objects: 'ov-hosts', svccat: 'ov-services', intel: 'ov-lists', logs: 'ov-logs', dhcp: 'ov-dhcp', dns: 'ov-dns', lb: 'ov-lb', identity: 'ov-users', certs: 'ov-certs', access: 'ov-access', guests: 'ov-guest', netdev: 'netdev-overview', nac: 'nac-overview' };
 const sectionOf = pane => SECTION_OF[pane] || pane;
@@ -192,7 +192,7 @@ const LIVE_VIEWS = {
   settings: { after: [['ov-integrations', 'Integrations status'], ['settings', 'This node']] },
   ips: { before: [['ov-threat', 'Overview']] },
   nat: { before: [['ov-nat', 'Overview']] },
-  objects: { before: [['ov-hosts', 'Overview']] },
+  objects: { before: [['ov-hosts', 'Overview']], after: [['consistency', 'Consistency']] },
   svccat: { before: [['ov-services', 'Overview']] },
   intel: { before: [['ov-lists', 'Overview']] },
   dhcp: { before: [['ov-dhcp', 'Overview']] },

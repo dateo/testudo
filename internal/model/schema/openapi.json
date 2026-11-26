@@ -27300,6 +27300,38 @@
         ]
       }
     },
+    "/api/v1/consistency": {
+      "get": {
+        "operationId": "consistency",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "findings": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "findings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Findings"
+          }
+        },
+        "summary": "Where the model disagrees with itself or with the network (records to nothing, copies of hosts, leases elsewhere, hosts unseen, shared addresses, NAC MACs, interfaces by name), as findings with fixes",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/credentials": {
       "get": {
         "operationId": "list_credential",

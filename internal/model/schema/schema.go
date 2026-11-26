@@ -1021,6 +1021,8 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/hosts/{id}/release"] = map[string]any{"parameters": []any{pr("id")}, "get": op("host_release", "What deleting a host concerns: the objects derived from it, each with detach or delete as writes, and the references that block the delete",
 		ok("Dependents", obj(map[string]any{"dependents": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
 			"blocking": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "dependents", "blocking")))}
+	paths["/api/v1/consistency"] = map[string]any{"get": op("consistency", "Where the model disagrees with itself or with the network (records to nothing, copies of hosts, leases elsewhere, hosts unseen, shared addresses, NAC MACs, interfaces by name), as findings with fixes",
+		ok("Findings", obj(map[string]any{"findings": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "findings")))}
 	paths["/api/v1/changesets"] = map[string]any{
 		"get": op("list_changesets", "List change sets", ok("Change sets", map[string]any{"type": "array", "items": map[string]any{"type": "object"}})),
 		"post": op("create_changeset", "Create an empty change set", map[string]any{"201": resp("Change set", map[string]any{"type": "object"})},

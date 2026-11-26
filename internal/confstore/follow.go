@@ -125,3 +125,18 @@ func natChecks(s *State, add func(model.Entity, string, string, ...any)) {
 		}
 	}
 }
+
+// InterfacesByName lists the objects whose interface references still
+// hold a device name (from before interfaces were referenced by ID): the
+// consistency checks report them.
+func (s *State) InterfacesByName() []Use {
+	var out []Use
+	for kind, objs := range s.objects {
+		for _, e := range objs {
+			if hasInterfaceNames(e) {
+				out = append(out, Use{Kind: kind, ID: e.GetMeta().ID, Name: e.GetMeta().Name})
+			}
+		}
+	}
+	return out
+}

@@ -247,7 +247,8 @@
     return box;
   }
 
-  // mismatch(finding, {onIntended(f), onCopy}) - a finding of the checks
+  // mismatch(finding, {onIntended(f), onFix(f, action)}) - a finding of the
+  // checks; a fix action carries the change that makes it.
   function mismatch(f, o = {}) {
     const box = mk('section', 'mismatch' + (f.severity === 'error' ? ' mm-danger' : '') + (f.intended ? ' mm-intended' : ''));
     box.setAttribute('aria-label', f.title);
@@ -279,6 +280,11 @@
         const l = mk('a', 'btn btn-sm', a.label);
         l.href = a.href;
         acts.append(l);
+      } else if (a.kind === 'fix' && a.write && o.onFix) {
+        const b = mk('button', 'btn btn-sm btn-primary', a.label);
+        b.type = 'button';
+        b.addEventListener('click', () => o.onFix(f, a, b));
+        acts.append(b);
       } else if (a.kind === 'intended' && !f.intended && o.onIntended) {
         const b = mk('button', 'btn btn-sm', a.label);
         b.type = 'button';

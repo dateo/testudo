@@ -147,3 +147,23 @@ func releaseNAT(st *confstore.State, o *model.NATRule) *Dependent {
 	}
 	return d
 }
+
+// consistency answers GET /api/v1/consistency: where the model disagrees
+// with itself or with the network, as findings with fixes (ADR I5).
+func (s *Server) consistency(w http.ResponseWriter, r *http.Request) {
+	info, _ := model.Lookup(string(model.KindHost))
+	if !who(r).mayKindAnywhere(info, "read") {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+info.Desc.Perm+":view")
+		return
+	}
+	if s.Consistency == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"findings": []any{}})
+		return
+	}
+	fs, err := s.Consistency(r.Context())
+	if err != nil {
+		s.writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"findings": fs})
+}

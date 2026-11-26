@@ -1055,6 +1055,11 @@ func (e *Engine) startDiscovery(ctx context.Context) {
 	e.wg.Add(1)
 	go func() {
 		defer e.wg.Done()
+		e.consistencyLoop(ctx)
+	}()
+	e.wg.Add(1)
+	go func() {
+		defer e.wg.Done()
 		ticker := time.NewTicker(15 * time.Second)
 		defer ticker.Stop()
 		for {

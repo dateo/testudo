@@ -51,6 +51,7 @@
     'inventory.unscanned': ['running', 'No scan found it', 'Scans of the last 30 days that find this address are listed here.'],
     'inventory.neighbours': ['running', 'No neighbours learned', 'Reading the neighbour table needs CAP_NET_ADMIN.'],
     'inventory.leases': ['running', 'No leases yet', 'Leases are listed as clients ask for an address.'],
+    'objects.consistent': ['running', 'The model agrees with itself and the network', 'No record answers a missing address, no host is copied, no lease or endpoint disagrees with its host.'],
     'objects.hostRelated': ['first', 'Nothing comes with this host', 'No local zone, DHCP scope, service or group fits its name and addresses yet.'],
     // Users
     'users.sessions': ['first', 'Nobody reported', 'Add a RADIUS client that reports accounting, or give WireGuard peers a user.'],

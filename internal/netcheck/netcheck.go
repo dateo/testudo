@@ -8,6 +8,7 @@
 package netcheck
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/netip"
 	"path"
@@ -120,11 +121,23 @@ type WLAN struct {
 // Action is what a finding offers.
 type Action struct {
 	Label string `json:"label"`
-	// Kind: testudo (a change of Testudo's side, Href opens it), copy (a
-	// command for the device, never sent) or intended.
+	// Kind: testudo (a change of Testudo's side, Href opens it), fix (the
+	// change itself, Write; the console applies it as one change), copy
+	// (a command for the device, never sent) or intended.
 	Kind    string `json:"kind"`
 	Href    string `json:"href,omitempty"`
 	Command string `json:"command,omitempty"`
+	Write   *Write `json:"write,omitempty"`
+}
+
+// Write is one object a fix writes: created (POST), updated (PUT, with
+// the version it is based on) or deleted.
+type Write struct {
+	Plural  string          `json:"plural"`
+	Method  string          `json:"method"`
+	ID      string          `json:"id"`
+	Version int64           `json:"version,omitempty"`
+	Object  json.RawMessage `json:"object,omitempty"`
 }
 
 // Finding is one thing a check found.
@@ -154,12 +167,18 @@ func Run(in Input) []Finding {
 	} {
 		out = append(out, c(in)...)
 	}
+	return finish(out, in.Exceptions, in.Now)
+}
+
+// finish gives findings their IDs, "Mark as intended", the exceptions that
+// hold, and the order: open first, worst first.
+func finish(out []Finding, exceptions []Exception, now time.Time) []Finding {
 	for i := range out {
 		f := &out[i]
 		f.ID = f.Check + "|" + f.Subject
 		f.Actions = append(f.Actions, Action{Label: "Mark as intended", Kind: "intended"})
-		for _, e := range in.Exceptions {
-			if e.Check == f.Check && e.Subject == f.Subject && (e.Until.IsZero() || in.Now.Before(e.Until)) {
+		for _, e := range exceptions {
+			if e.Check == f.Check && e.Subject == f.Subject && (e.Until.IsZero() || now.Before(e.Until)) {
 				ex := e
 				f.Intended = &ex
 			}
