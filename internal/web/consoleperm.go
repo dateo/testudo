@@ -2,10 +2,8 @@ package web
 
 import (
 	"encoding/json"
-	"fmt"
 	"github.com/noahzmr/testudo/internal/authz"
 	"net/http"
-	"strings"
 
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/identity"
@@ -13,41 +11,8 @@ import (
 	"github.com/noahzmr/testudo/internal/perm"
 )
 
-// The console's own routes predate the model's permissions and check a
-// rank derived from them (identity.LegacyRole), under which any write
-// permission at all made an operator. The routes below act on this node's
-// interfaces and traffic, so they need the area they belong to, on this
-// node: capture and packet dumps belong to firewall or interfaces, scans to
-// discovery.
-
-// consoleNeed is what a console route needs: an action on one of the
-// areas (internal/authz; an area's write of before brings these
-// operational actions only for its own area).
-type consoleNeed struct {
-	action string
-	areas  []string
-}
-
-var consoleNeeds = []struct {
-	prefix string
-	need   consoleNeed
-}{
-	{"/api/capture", consoleNeed{"capture.start", []string{"firewall", "interfaces"}}},
-	{"/api/tcpdump", consoleNeed{"tcpdump.start", []string{"firewall", "interfaces"}}},
-	{"/api/device/scan", consoleNeed{"scan.start", []string{"discovery"}}},
-	{"/api/device/nmap-scan", consoleNeed{"scan.start", []string{"discovery"}}},
-	{"/api/conntrack/flush", consoleNeed{"update", []string{"firewall"}}},
-	{"/api/firewall/reset-counter", consoleNeed{"update", []string{"firewall"}}},
-}
-
-func consoleNeedOf(path string) (consoleNeed, bool) {
-	for _, n := range consoleNeeds {
-		if hasPrefixAny(path, []string{n.prefix}) {
-			return n.need, true
-		}
-	}
-	return consoleNeed{}, false
-}
+// The console decides its routes with the route table (routeneeds.go);
+// what acts on this node needs the permission on this node.
 
 // mayHere reports whether p may do action on one of areas for this node:
 // a permission without a scope, or one for this node or its site.
@@ -69,17 +34,6 @@ func (s *Server) mayHere(p identity.Principal, action string, areas ...string) b
 			return true
 		}
 	}
-	return false
-}
-
-// checkConsoleNeed answers 403 when the route needs an area the caller
-// does not hold here.
-func (s *Server) checkConsoleNeed(w http.ResponseWriter, r *http.Request, rec *sessionRecord) bool {
-	need, ok := consoleNeedOf(r.URL.Path)
-	if !ok || s.mayHere(rec.principal, need.action, need.areas...) {
-		return true
-	}
-	http.Error(w, fmt.Sprintf("requires %s on %s on this node", need.action, strings.Join(need.areas, " or ")), http.StatusForbidden)
 	return false
 }
 

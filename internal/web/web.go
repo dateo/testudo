@@ -425,28 +425,10 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 
 // ---- auth helpers ----
 
-// adminOnly lists the mutation endpoints that change who may do what or the
-// security posture of the host itself; operators cannot touch them.
-var adminOnly = []string{
-	"/api/settings",
-	"/api/pam/breakglass",
-}
-
-// approverOnly lists the endpoints that decide on access requests. They are
-// open to approvers and admins - not to operators, even though operators
-// outrank approvers for everything else (separation of duties).
-var approverOnly = []string{"/api/pam/approve", "/api/pam/deny"}
-
-// selfService lists the mutation endpoints every logged-in role may call about
-// their own account.
-var selfService = []string{"/api/me/passwd", "/api/me/totp/enroll", "/api/me/totp/disable"}
-
-// protect authenticates the session, rejects cross-origin mutations, enforces
-// the role the endpoint needs, and attaches the session to the request
-// context so handlers can name the actor in audit rows.
-//
-// Role model: GET is open to every role (viewer+); mutations need operator+,
-// the adminOnly paths need admin, the selfService paths need only a login.
+// protect authenticates the session, rejects cross-origin mutations, checks
+// what the route needs (the route table, routeneeds.go), and attaches the
+// session to the request context so handlers can name the actor in audit
+// rows.
 func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		rec := s.session(r)
@@ -458,31 +440,13 @@ func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
-			if !sameOrigin(r) {
-				http.Error(w, "cross-origin request rejected", http.StatusForbidden)
-				return
-			}
-			if hasPrefixAny(r.URL.Path, approverOnly) {
-				if !rec.role.CanApprove() {
-					http.Error(w, fmt.Sprintf("requires role approver or admin (you are %s)", rec.role), http.StatusForbidden)
-					return
-				}
-			} else {
-				min := auth.RoleOperator
-				switch {
-				case hasPrefixAny(r.URL.Path, selfService):
-					min = auth.RoleViewer
-				case hasPrefixAny(r.URL.Path, adminOnly):
-					min = auth.RoleAdmin
-				}
-				if !rec.role.AtLeast(min) {
-					http.Error(w, fmt.Sprintf("requires role %s (you are %s)", min, rec.role), http.StatusForbidden)
-					return
-				}
-			}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && !sameOrigin(r) {
+			http.Error(w, "cross-origin request rejected", http.StatusForbidden)
+			return
 		}
-		if !s.checkConsoleNeed(w, r, rec) {
+		// What the route needs (routeneeds.go), decided by internal/authz.
+		if ok, why := s.decideRoute(r, rec); !ok {
+			http.Error(w, "forbidden: "+why, http.StatusForbidden)
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec)))

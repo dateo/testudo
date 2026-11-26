@@ -46,10 +46,12 @@ var WriteActions = []string{"view", "create", "update", "delete", "apply", "conf
 
 // legacyActions are the operational actions an area's write permission
 // brings (P5): capture and packet dumps with firewall or interfaces,
-// scans with discovery. A write of another area brings none.
+// probes and diagnosis with those and routing, scans with discovery. A
+// write of another area brings none.
 var legacyActions = map[string][]string{
-	"firewall":   {"capture.start", "tcpdump.start"},
-	"interfaces": {"capture.start", "tcpdump.start"},
+	"firewall":   {"capture.start", "tcpdump.start", "diagnose"},
+	"interfaces": {"capture.start", "tcpdump.start", "diagnose"},
+	"routing":    {"diagnose"},
 	"discovery":  {"scan.start"},
 }
 

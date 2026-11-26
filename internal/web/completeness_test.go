@@ -184,3 +184,25 @@ func TestEveryConsoleRouteHasAContractEntry(t *testing.T) {
 	gate(t, "console route", "console-routes-missing.txt", "# Console routes without a contract entry (internal/web/completeness_test.go).\n# This list may only shrink.\n",
 		consoleRoutes(t), covered)
 }
+
+// Every protected console route says what it needs (routeneeds.go): a
+// route without an entry would be refused to everyone.
+func TestEveryProtectedRouteIsInTheRouteTable(t *testing.T) {
+	files, _ := filepath.Glob("*.go")
+	n := 0
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		b, _ := os.ReadFile(f)
+		for _, m := range regexp.MustCompile(`mux\.HandleFunc\("([^"]+)", s\.protect(Wall)?\(`).FindAllStringSubmatch(string(b), -1) {
+			n++
+			if _, ok := routeNeeds[m[1]]; !ok {
+				t.Errorf("%s: route %q has no entry in routeNeeds", f, m[1])
+			}
+		}
+	}
+	if n < 50 {
+		t.Fatalf("found only %d protected routes", n)
+	}
+}

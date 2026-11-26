@@ -47,12 +47,27 @@ func TestOperationalRoutesNeedTheirArea(t *testing.T) {
 		{"/api/device/nmap-scan", []string{"*:read", "discovery:write"}, 204},
 		{"/api/conntrack/flush", []string{"*:read", "nac:write"}, 403},
 		{"/api/conntrack/flush", []string{"*:write"}, 204},
-		// Routes without an area keep the rank check.
-		{"/api/probe", []string{"*:read", "nac:write"}, 204},
+		// Probes and diagnosis come with firewall, interfaces or routing.
+		{"/api/probe", []string{"*:read", "nac:write"}, 403},
+		{"/api/probe", []string{"*:read", "routing:write"}, 204},
+		// Settings and break-glass need a permission for everything.
+		{"/api/settings", []string{"*:read", "system:write"}, 403},
+		{"/api/settings", []string{"*:write"}, 204},
+		// Approving is for approvers, not operators (separation of duties).
+		{"/api/pam/approve", []string{"*:read", "firewall:write", "access:write"}, 403},
+		{"/api/pam/approve", []string{"*:read", "access:write"}, 204},
+	}
+	// Through a mux, as in the console: the route table is keyed by the
+	// pattern the route is registered with.
+	mux := http.NewServeMux()
+	for _, c := range cases {
+		if _, pat := mux.Handler(httptest.NewRequest("POST", c.path, nil)); pat == "" {
+			mux.HandleFunc(c.path, s.protect(ok))
+		}
 	}
 	for _, c := range cases {
 		w := httptest.NewRecorder()
-		s.protect(ok)(w, signedIn(t, s, "POST", c.path, c.perms...))
+		mux.ServeHTTP(w, signedIn(t, s, "POST", c.path, c.perms...))
 		if w.Code != c.want {
 			t.Errorf("POST %s with %v: %d, want %d (%s)", c.path, c.perms, w.Code, c.want, strings.TrimSpace(w.Body.String()))
 		}

@@ -1,0 +1,162 @@
+package web
+
+import (
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/noahzmr/testudo/internal/identity"
+)
+
+// The console's route table (docs/model/adr-annotations-permissions.md,
+// Z1): every route behind protect() says what it needs, decided by
+// internal/authz; a route without an entry is refused, and a test fails
+// when a registered route has none. This replaces the ranks derived from
+// the permissions (identity.LegacyRole), under which any write made an
+// operator of every console route.
+
+// routeNeed is what a route needs.
+type routeNeed struct {
+	// session: a signed-in principal is enough (the route shows only what
+	// is the caller's own, or filters what it shows itself).
+	session bool
+	// action on one of areas ("firewall" is "firewall.*"); "*" in areas is
+	// everything, which only a permission for everything holds.
+	action string
+	areas  []string
+	// approve: deciding on access requests, kept apart from managing the
+	// network (separation of duties): admins and approvers only.
+	approve bool
+	// overview: the area named in the path decides (overviewAreas).
+	overview bool
+	// readOnly: a GET is enough with the session; other methods need the
+	// action.
+	readOnly bool
+}
+
+var (
+	session = routeNeed{session: true}
+	admin   = routeNeed{action: "update", areas: []string{"*"}}
+)
+
+// routeNeeds is keyed by the pattern the route is registered with.
+var routeNeeds = map[string]routeNeed{
+	"/":                    session,
+	"/config":              session,
+	"/console/_gallery":    session,
+	"/api/v1/":             session, // the configuration API decides for itself
+	"/api/me":              session,
+	"/api/me/passwd":       session,
+	"/api/me/totp/enroll":  session,
+	"/api/me/totp/disable": session,
+
+	// Privileged access: a request is checked against the access policies;
+	// a grant's SSH certificate and the launchpad are the caller's own.
+	"/api/pam":            {action: "view", areas: []string{"access"}},
+	"/api/pam/request":    session,
+	"/api/pam/approve":    {approve: true},
+	"/api/pam/deny":       {approve: true},
+	"/api/pam/revoke":     {action: "delete", areas: []string{"access"}},
+	"/api/pam/breakglass": admin,
+	"/api/pam/ssh/cert":   session,
+	"/api/connect":        session,
+
+	// Live data is filtered per area (liveFilter).
+	"/api/snapshot":            session,
+	"/api/live":                session,
+	"POST /api/test/live-push": admin,
+
+	"/api/settings":       admin,
+	"/api/baseline/reset": {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"/api/probe":          {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"/api/series":         session,
+	"GET /api/v1/metrics": session,
+
+	"GET /api/v1/overviews":                session,
+	"GET /api/v1/overviews/{area}":         {overview: true},
+	"POST /api/v1/wall-displays/pair":      {action: "create", areas: []string{"system"}},
+	"GET /api/v1/summary":                  session,
+	"POST /api/v1/summary/send":            {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"GET /api/v1/anomalies":                session,
+	"GET /api/v1/anomalies/{id}":           session,
+	"POST /api/v1/anomalies/{id}/{action}": {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"GET /api/v1/changes/since":            session,
+	"POST /api/v1/changes/seen":            session,
+
+	// Recorded access sessions.
+	"/api/sessions":         {action: "view", areas: []string{"access"}},
+	"/api/session/detail":   {action: "view", areas: []string{"access"}},
+	"/api/session/snapshot": {action: "view", areas: []string{"access"}},
+
+	"/api/capture/start":          {action: "capture.start", areas: []string{"firewall", "interfaces"}},
+	"/api/capture/stop":           {action: "capture.start", areas: []string{"firewall", "interfaces"}},
+	"/api/capture/clear":          {action: "capture.start", areas: []string{"firewall", "interfaces"}},
+	"/api/tcpdump/start":          {action: "tcpdump.start", areas: []string{"firewall", "interfaces"}},
+	"/api/tcpdump/stop":           {action: "tcpdump.start", areas: []string{"firewall", "interfaces"}},
+	"/api/tcpdump/remove":         {action: "tcpdump.start", areas: []string{"firewall", "interfaces"}},
+	"/api/device/scan":            {action: "scan.start", areas: []string{"discovery"}},
+	"/api/device/nmap-scan":       {action: "scan.start", areas: []string{"discovery"}},
+	"/api/conntrack/flush":        {action: "update", areas: []string{"firewall"}},
+	"/api/firewall/reset-counter": {action: "update", areas: []string{"firewall"}},
+	"/api/firewall/view":          {action: "view", areas: []string{"firewall"}},
+	"/api/firewall/rendered":      {action: "view", areas: []string{"firewall"}},
+	"/api/ip/":                    session,
+}
+
+// overviewAreas says which area's view an overview needs; overviews not
+// listed (home, sites, health) show the caller's own scope and need only
+// the session.
+var overviewAreas = map[string][]string{
+	"firewall": {"firewall"}, "traffic": {"firewall", "interfaces"}, "threat": {"firewall"}, "nat": {"firewall"},
+	"sessions": {"firewall"}, "vpn": {"vpn"}, "interfaces": {"interfaces"}, "routing": {"routing"},
+	"devices": {"discovery"}, "netdev": {"discovery"}, "dhcp": {"services"}, "dns": {"services"},
+	"hosts": {"objects"}, "services": {"objects"}, "lists": {"objects"}, "lb": {"loadbalancer"},
+	"users": {"system"}, "certs": {"system"}, "integrations": {"system"}, "logs": {"system", "firewall"},
+	"access": {"access"}, "guest": {"access"}, "nac": {"nac"},
+}
+
+// decideRoute answers whether the session may use the route; the reason
+// says what is missing.
+func (s *Server) decideRoute(r *http.Request, rec *sessionRecord) (bool, string) {
+	need, ok := routeNeeds[r.Pattern]
+	if !ok {
+		return false, "this route has no permission declared"
+	}
+	read := r.Method == http.MethodGet || r.Method == http.MethodHead
+	switch {
+	case need.session:
+		return true, ""
+	case need.readOnly && read:
+		return true, ""
+	case need.approve:
+		if rec.role.CanApprove() {
+			return true, ""
+		}
+		return false, "deciding on access requests needs an approver's or an administrator's role"
+	case need.overview:
+		areas, listed := overviewAreas[r.PathValue("area")]
+		if !listed || s.mayHere(rec.principal, "view", areas...) {
+			return true, ""
+		}
+		return false, fmt.Sprintf("needs view on %s", strings.Join(areas, " or "))
+	}
+	if len(need.areas) == 1 && need.areas[0] == "*" {
+		if authz.Decide(rec.principal.Permissions, authz.Request{Action: need.action, Resource: "*", Groups: []string{"general"}}, nil).Allow {
+			return true, ""
+		}
+		return false, "needs a permission for everything (an administrator)"
+	}
+	if s.mayHere(rec.principal, need.action, need.areas...) {
+		return true, ""
+	}
+	return false, fmt.Sprintf("needs %s on %s on this node", need.action, strings.Join(need.areas, " or "))
+}
+
+// principalOf is the request's principal, for handlers that check more.
+func principalOf(r *http.Request) identity.Principal {
+	if rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord); rec != nil {
+		return rec.principal
+	}
+	return identity.Principal{}
+}
