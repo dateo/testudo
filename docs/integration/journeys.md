@@ -48,7 +48,7 @@ column "Test" names the test that is evidence today.
 | J11 | Port forward to a host: follows the host, flow shows the host | works (3.7 follows; 3.10b an inbound forward shows the public address, the forward and the host behind it) | `fwrender.TestPortForwardFollowsItsHost`, `flowattr.TestInboundPortForwardShowsTheHostBehind` |
 | F1 | A flow names its device, host and user as of its time | works (3.10b): `attrs.ends` per side with IDs, switch port, NAC role, a name snapshot and the quality | `flowattr.TestJourneyFlowCarriesTheHost`, `flowattr.TestFlowsAreResolvedAsOfTheirTime`, `flowattr.TestInternalEndpointsResolve` |
 | F2 | Address-binding history: old traffic stays with the old owner | works (3.10a): hosts, leases, the identity map, WireGuard peers and the inventory report who has each address; lookups take a time | `bindings.TestAddressMovesBetweenDevices`, `storage.TestBindingsRoundTrip` |
-| F3 | A flow carries the DNS name the client asked for | missing | none possible yet (no query log) |
+| F3 | A flow carries the DNS name the client asked for | works (3.10c): Unbound writes dnstap to the engine; a flow is joined with its client's answer of the last 60 s (`attrs.qname`) | `dnstap.TestJoinWithinTheWindow`, `dnstap.TestFrameStream`, `flowattr.TestFlowCarriesTheNameAskedFor`, `TestServicesEndToEnd` |
 | F4 | Flows received from switches resolve the same way | missing | none possible yet (export only) |
 | F5 | A deleted host's name stays on its old flows | works (3.10b): the snapshot is stored with the flow | `flowattr.TestDeletedHostStaysInOldFlows` |
 

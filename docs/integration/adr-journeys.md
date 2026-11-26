@@ -599,3 +599,21 @@ intended".
     asynchronously.
   - Sessions, logs, alerts and NAC sessions do not carry ends; flows
     are the first observation that does.
+
+### 3.10c DNS names from dnstap
+
+- **Unbound writes dnstap.** With `svcrender.Options.DNSTap`, it sends
+  its client responses to `/run/testudo-svc/dnstap.sock`
+  (bidirectional Frame Streams). The packaged Unbound is built with
+  dnstap; the netns test runs the real one with it.
+- **`internal/dnstap`:**
+  - It speaks the reader's side of Frame Streams.
+  - It decodes the few dnstap protobuf fields it needs by hand, with
+    `golang.org/x/net/dns/dnsmessage` for the DNS answer. Q6 assumed
+    the dnstap and protobuf modules; none was added.
+  - It keeps each client's answers for 60 s.
+- **The join:** a flow's `attrs.qname` is the name its client asked
+  for, when the answer held the flow's server address.
+- **Proof against the real daemons:** the metric
+  `testudo_dnstap_answers` counts the answers read, and
+  `TestServicesEndToEnd` sees it rise after `dig`.

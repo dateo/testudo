@@ -89,6 +89,9 @@ type Options struct {
 	// DHCP hands them out where the node settings say "global" and name
 	// none of their own.
 	SystemDNS, SystemNTP []string
+	// DNSTap is a Unix socket Unbound writes its client responses to, for
+	// the names flows are joined with (internal/dnstap); empty: none.
+	DNSTap string
 }
 
 // Openings are the ports the packet filter opens for the services.

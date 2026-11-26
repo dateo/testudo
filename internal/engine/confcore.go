@@ -111,6 +111,8 @@ const (
 	// svcRunDir holds the services' configuration, which daemons that drop
 	// privileges read again on a reload, their pid files and sockets.
 	svcRunDir = "/run/testudo-svc"
+	// dnstapSocket is where Unbound writes its answers (internal/dnstap).
+	dnstapSocket = svcRunDir + "/dnstap.sock"
 	// ifRunDir is where the DHCP clients of interfaces are supervised
 	// from; their own pid and lease files are where the client keeps them.
 	ifRunDir = "/run/testudo-if"
@@ -197,7 +199,7 @@ func (e *Engine) openConfig() {
 		c.ha.Runner = e.netops
 	}
 	// The services come after the pair: they bind its virtual addresses.
-	c.services = &svcstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "services"), RunDir: svcRunDir,
+	c.services = &svcstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "services"), RunDir: svcRunDir, DNSTap: dnstapSocket,
 		HooksDir: keaHooksDir(), Blocked: e.blockedDomains, System: systemServers}
 	c.names = &svcstage.Names{RunDir: svcRunDir}
 	if e.netops != nil {

@@ -57,6 +57,9 @@ func (e *Engine) attrLoop(ctx context.Context) {
 		if e.bindings != nil {
 			in.Resolve = e.bindings.Resolve
 		}
+		if e.answers != nil {
+			in.Name = e.answers.Name
+		}
 		if inv := e.inventory; inv != nil {
 			in.Device = func(id string) (string, string, string, string) {
 				d, ok := inv.Device(id)

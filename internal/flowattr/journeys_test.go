@@ -137,3 +137,19 @@ func TestDeletedHostStaysInOldFlows(t *testing.T) {
 		t.Fatal("the host is still there")
 	}
 }
+
+// §6.4 DNS name: a flow to a CDN address carries the name its client
+// resolved just before (internal/dnstap joins it).
+func TestFlowCarriesTheNameAskedFor(t *testing.T) {
+	asked := func(client, server string, _ time.Time) string {
+		if client == "10.1.0.10" && server == "20.190.151.68" {
+			return "graph.microsoft.com"
+		}
+		return ""
+	}
+	x := Build(Input{State: endsState(t).Current(), SiteID: id(1), NodeID: id(2), Name: asked})
+	got := x.Apply([]flows.FlowStats{flow("lan0", "tcp", "10.1.0.10", 50000, "20.190.151.68", 443), flow("lan0", "tcp", "10.1.0.10", 50001, "20.190.151.69", 443)})
+	if got[0].Attrs.QName != "graph.microsoft.com" || got[1].Attrs.QName != "" {
+		t.Fatalf("names: %q %q", got[0].Attrs.QName, got[1].Attrs.QName)
+	}
+}

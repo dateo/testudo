@@ -214,6 +214,17 @@ func (r *renderer) unbound(res *Result) string {
 	line(`control-enable: yes`)
 	line(`control-interface: %q`, filepath.Join(r.opt.RunDir, UnboundCtl))
 	line(`control-use-cert: no`)
+	if r.opt.DNSTap != "" {
+		// What the resolver answered whom, for the names flows are
+		// joined with (internal/dnstap): client responses only.
+		b.WriteString("dnstap:\n")
+		line(`dnstap-enable: yes`)
+		line(`dnstap-bidirectional: yes`)
+		line(`dnstap-socket-path: %q`, r.opt.DNSTap)
+		line(`dnstap-send-identity: no`)
+		line(`dnstap-send-version: no`)
+		line(`dnstap-log-client-response-messages: yes`)
+	}
 	return b.String()
 }
 

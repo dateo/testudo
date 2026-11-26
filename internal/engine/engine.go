@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"github.com/noahzmr/testudo/internal/anomaly"
 	"github.com/noahzmr/testudo/internal/tsdb"
+	"log/slog"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -22,6 +24,7 @@ import (
 	"github.com/noahzmr/testudo/internal/config"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/noahzmr/testudo/internal/dnstap"
 	"github.com/noahzmr/testudo/internal/events"
 	"github.com/noahzmr/testudo/internal/flowattr"
 	"github.com/noahzmr/testudo/internal/flows"
@@ -99,6 +102,8 @@ type Engine struct {
 	inventory *discovery.Inventory
 	// bindings is who had an address when (bindings.go).
 	bindings *bindings.History
+	// answers are the resolver's recent answers, from dnstap.
+	answers *dnstap.Recent
 	// mergesFrom is the model state the inventory's merges were read from.
 	mergesFrom atomic.Pointer[confstore.State]
 	store      *storage.Store
@@ -179,6 +184,7 @@ func New(cfg config.Config, store *storage.Store, settings *config.SettingsStore
 		netops:    nw,
 		inventory: discovery.NewInventory(),
 		bindings:  bindings.New(),
+		answers:   dnstap.NewRecent(0),
 		store:     store,
 		baselines: make(map[string]quality.Rollup),
 	}
@@ -1061,6 +1067,17 @@ func (e *Engine) startDiscovery(ctx context.Context) {
 		defer e.wg.Done()
 		e.consistencyLoop(ctx)
 	}()
+	// The resolver's answers, for the names flows are joined with: Unbound
+	// writes them to this socket (svcstage DNSTap).
+	if err := os.MkdirAll(svcRunDir, 0o755); err == nil {
+		e.wg.Add(1)
+		go func() {
+			defer e.wg.Done()
+			if err := dnstap.Listen(ctx, dnstapSocket, e.answers); err != nil {
+				slog.Debug("dnstap: not listening", "err", err)
+			}
+		}()
+	}
 	e.wg.Add(1)
 	go func() {
 		defer e.wg.Done()

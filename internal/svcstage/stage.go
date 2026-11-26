@@ -43,6 +43,9 @@ type Stage struct {
 	// Blocked returns the domains the intelligence records list in the
 	// categories, for the resolver's filtering; nil blocks nothing.
 	Blocked func(categories []string, minConfidence int) []string
+	// DNSTap is the socket the resolver writes its answers to (dnstap,
+	// internal/dnstap); empty: none.
+	DNSTap string
 	// System returns the name and time servers the operating system uses,
 	// which DHCP hands out where the node settings say "global".
 	System func() (dns, ntp []string)
@@ -54,7 +57,7 @@ type Stage struct {
 func (s *Stage) Name() string { return "services" }
 
 func (s *Stage) options(st *confstore.State) svcrender.Options {
-	o := svcrender.Options{Dir: s.Dir, RunDir: s.RunDir, HooksDir: s.HooksDir}
+	o := svcrender.Options{Dir: s.Dir, RunDir: s.RunDir, HooksDir: s.HooksDir, DNSTap: s.DNSTap}
 	if s.Locate != nil {
 		o.SiteID, o.NodeID = s.Locate(st)
 	}

@@ -46,6 +46,9 @@ type Input struct {
 	// Resolve is who had an address at a time (internal/bindings); nil:
 	// only the model's hosts resolve.
 	Resolve func(addr string, at time.Time) bindings.Resolution
+	// Name is the name a client asked the resolver for that answered
+	// with the server's address, just before at (internal/dnstap).
+	Name func(client, server string, at time.Time) string
 	// Device describes a device of the inventory for an end: its name,
 	// switch, port and NAC role.
 	Device func(id string) (name, sw, port, role string)
@@ -94,6 +97,7 @@ type Index struct {
 	hosts   map[string]*model.Host // single address -> host
 	resolve func(string, time.Time) bindings.Resolution
 	device  func(string) (string, string, string, string)
+	name    func(string, string, time.Time) string
 	now     time.Time
 }
 
@@ -133,7 +137,7 @@ func Build(in Input) *Index {
 		kernelLB: map[string]string{}, proxyLB: map[string]string{}, lbZone: map[string]string{}, local: map[string]bool{},
 		access: map[string]Access{}, backends: map[string]Access{},
 		pools: map[string]string{}, routers: map[string]string{}, users: in.Users, intel: in.Intel, app: in.App,
-		hosts: map[string]*model.Host{}, resolve: in.Resolve, device: in.Device, now: in.Now}
+		hosts: map[string]*model.Host{}, resolve: in.Resolve, device: in.Device, name: in.Name, now: in.Now}
 	for _, ip := range in.LocalIPs {
 		x.local[ip] = true
 	}
@@ -428,6 +432,13 @@ func (x *Index) attrs(f flows.FlowStats) flows.Attrs {
 		}
 	}
 	a.Ends = x.ends(f, a)
+	if x.name != nil {
+		at := f.FirstSeen
+		if at.IsZero() {
+			at = x.now
+		}
+		a.QName = x.name(k.A.IP, k.B.IP, at)
+	}
 	return a
 }
 

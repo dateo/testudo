@@ -317,6 +317,22 @@ func TestServicesEndToEnd(t *testing.T) {
 	}
 	wait("laptop2.home.arpa", "192.168.7.51")
 	wait("-x 192.168.7.51", "laptop2.home.arpa.")
+
+	// F3: Unbound writes its answers to the dnstap socket, and the engine
+	// reads them (the names flows are joined with).
+	answered := false
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline) && !answered; time.Sleep(300 * time.Millisecond) {
+		dig("laptop2.home.arpa")
+		req, _ := http.NewRequest("GET", local.base+"/metrics", nil)
+		res, err := local.hc.Do(req)
+		testnet.Must(t, err)
+		m, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		answered = regexp.MustCompile(`(?m)^testudo_dnstap_answers [1-9]`).Match(m)
+	}
+	if !answered {
+		t.Error("F3: no answer of Unbound came in over dnstap")
+	}
 	_ = context.Background
 }
 

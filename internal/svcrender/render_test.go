@@ -69,6 +69,19 @@ func lanWith(t testing.TB, first []model.Entity, change func([]model.Entity), ex
 	return s.Current()
 }
 
+// The resolver writes its answers to the dnstap socket when there is one.
+func TestUnboundDNSTap(t *testing.T) {
+	st := lan(t)
+	res, err := Render(st, Options{SiteID: id(site), NodeID: id(fw1), Dir: "/var/lib/testudo/services", RunDir: "/run/testudo-svc", DNSTap: "/run/testudo-svc/dnstap.sock"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	contains(t, "unbound.conf", res.Files[UnboundConf], "dnstap:\n  dnstap-enable: yes", `dnstap-socket-path: "/run/testudo-svc/dnstap.sock"`, "dnstap-log-client-response-messages: yes")
+	if strings.Contains(render(t, st, fw1).Files[UnboundConf], "dnstap") {
+		t.Error("dnstap without a socket")
+	}
+}
+
 func render(t testing.TB, st *confstore.State, node int) Result {
 	t.Helper()
 	res, err := Render(st, Options{SiteID: id(site), NodeID: id(node), Dir: "/var/lib/testudo/services", RunDir: "/run/testudo-svc",

@@ -152,6 +152,9 @@ type Attrs struct {
 	// ssh) and Host the TLS server name or the HTTP host it saw.
 	App  string `json:"app,omitempty"`
 	Host string `json:"host,omitempty"`
+	// QName is the name the client asked the resolver for just before,
+	// that answered with the server's address (dnstap).
+	QName string `json:"qname,omitempty"`
 	// Conversation is shared by flows that are parts of one exchange: both
 	// sides of an address translation, a client's connection and the
 	// backend connection it was passed to.

@@ -65,7 +65,7 @@ func testIndex(t *testing.T) (map[string]bool, map[string]bool) {
 // noTestYet are the journeys that have no test because nothing exists to
 // call yet (docs/integration/journeys.md says why). The list may only
 // shrink.
-var noTestYet = map[string]bool{"F3": true, "F4": true}
+var noTestYet = map[string]bool{"F4": true}
 
 func TestEveryJourneyHasATest(t *testing.T) {
 	funcs, specs := testIndex(t)

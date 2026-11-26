@@ -73,6 +73,9 @@ func (e *Engine) Metrics() []promtext.Sample {
 			}
 		}
 	}
+	if e.answers != nil {
+		out = append(out, g("testudo_dnstap_answers", "Answers of the resolver read from dnstap since start, for the names flows are joined with.", float64(e.answers.Total())))
+	}
 	if sv := e.servicesRuntime(); sv != nil {
 		if ds, ok := sv["daemons"].(map[string]string); ok {
 			for d, st := range ds {
