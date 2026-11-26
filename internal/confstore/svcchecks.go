@@ -54,6 +54,24 @@ func serviceChecks(s *State, add func(model.Entity, string, string, ...any)) {
 		}
 		addrs, macs, duids := map[string]bool{}, map[string]bool{}, map[string]bool{}
 		for _, r := range d.Reservations {
+			if r.HostRef.ID != "" {
+				if r.MAC != "" || r.DUID != "" || r.Address != "" {
+					add(d, "reservations", "a reservation for a host takes its hardware address and address from the host: leave them empty")
+				}
+				f, ok := s.FollowReservation(r, subnet)
+				switch {
+				case !ok:
+					add(d, "reservations", "the reservation's host does not exist")
+					continue
+				case f.Address == "":
+					add(d, "reservations", "host %q has no address inside %s", s.nameOf(model.KindHost, r.HostRef.ID), d.Subnet)
+					continue
+				case !v6 && f.MAC == "":
+					add(d, "reservations", "host %q has no hardware address to reserve %s for", s.nameOf(model.KindHost, r.HostRef.ID), f.Address)
+					continue
+				}
+				r = f
+			}
 			ip := net.ParseIP(r.Address)
 			if ip == nil || !subnet.Contains(ip) {
 				add(d, "reservations", "%s is not inside %s", r.Address, d.Subnet)
@@ -152,6 +170,26 @@ func serviceChecks(s *State, add func(model.Entity, string, string, ...any)) {
 	records := map[string]string{}
 	for _, e := range sortedByName(s.objects[model.KindDNSRecord]) {
 		r := e.(*model.DNSRecord)
+		if r.Target.ID != "" {
+			// A record of a host: its addresses are the record's.
+			switch {
+			case r.Type != "A" && r.Type != "AAAA":
+				add(r, "target_host", "only an A or AAAA record can publish a host")
+			case r.Value != "":
+				add(r, "value", "a record of a host takes its addresses from the host: leave the value empty")
+			case len(s.RecordValues(r)) == 0:
+				add(r, "target_host", "host %q has no %s address", s.nameOf(model.KindHost, r.Target.ID), map[string]string{"A": "IPv4", "AAAA": "IPv6"}[r.Type])
+			}
+			k := fmt.Sprintf("%s|%s|%s|host:%s", r.Scope, strings.ToLower(strings.TrimSuffix(r.Host, ".")), r.Type, r.Target.ID)
+			if other, dup := records[k]; dup {
+				add(r, "host", "the same record exists as %q", other)
+			}
+			records[k] = r.Name
+			continue
+		}
+		if r.Value == "" {
+			add(r, "value", "a record needs a value, or a host to publish")
+		}
 		ip := net.ParseIP(r.Value)
 		switch r.Type {
 		case "A":

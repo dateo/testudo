@@ -27,6 +27,13 @@ func atNode(m model.Meta, n int) model.Meta {
 // and every service on the LAN.
 func lan(t testing.TB, extra ...model.Entity) *confstore.State {
 	t.Helper()
+	return lanWith(t, nil, nil, extra...)
+}
+
+// lanWith is lan with first created before its objects, and its objects
+// changed by change.
+func lanWith(t testing.TB, first []model.Entity, change func([]model.Entity), extra ...model.Entity) *confstore.State {
+	t.Helper()
 	s, err := confstore.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -50,6 +57,10 @@ func lan(t testing.TB, extra ...model.Entity) *confstore.State {
 		&model.RouterAdvert{Meta: atSite(meta(32, "lan-ra")), Enabled: true, Interface: model.Ref[model.Interface]{ID: "lan"}, Mode: "stateless"},
 		&model.DNSRecord{Meta: meta(40, "printer"), Host: "printer.home.arpa", Type: "A", Value: "192.168.1.40"},
 	}
+	if change != nil {
+		change(objs)
+	}
+	objs = append(first, objs...)
 	for _, e := range append(objs, extra...) {
 		if _, err := s.Create(context.Background(), "test", e); err != nil {
 			t.Fatalf("create %s: %v", e.GetMeta().Name, err)

@@ -16894,6 +16894,18 @@
           "list": true,
           "fields": [
             {
+              "name": "host",
+              "label": "Host",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "host",
+              "role": "reserves_for",
+              "order": 5,
+              "help": "Set: the hardware address and the address in this subnet and the name are the host's and follow it",
+              "doc": "Set: the hardware address, the address in this subnet and the name are the host's and follow it.",
+              "perm_group": "general"
+            },
+            {
               "name": "mac",
               "label": "Hardware address",
               "type": "string",
@@ -16921,10 +16933,9 @@
               "label": "Address",
               "type": "string",
               "order": 30,
-              "doc": "The address the client always gets.",
+              "doc": "The address the client always gets; empty with a host, whose address in the subnet it is.",
               "format": "ip",
-              "perm_group": "general",
-              "required": true
+              "perm_group": "general"
             },
             {
               "name": "hostname",
@@ -17867,13 +17878,24 @@
           ]
         },
         {
+          "name": "target_host",
+          "label": "Host",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "host",
+          "role": "publishes",
+          "order": 25,
+          "help": "An A or AAAA record of a host: its addresses are the record's and follow it",
+          "doc": "An A or AAAA record of a host: its addresses are the record's and follow it.",
+          "perm_group": "general"
+        },
+        {
           "name": "value",
           "label": "Value",
           "type": "string",
           "order": 30,
-          "doc": "The record's data: an address for A and AAAA, a name for CNAME, text for TXT.",
-          "perm_group": "general",
-          "required": true
+          "doc": "The record's data: an address for A and AAAA, a name for CNAME, text for TXT; empty with a host.",
+          "perm_group": "general"
         },
         {
           "name": "ttl",

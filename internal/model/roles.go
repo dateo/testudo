@@ -15,7 +15,10 @@ type RefRole struct {
 
 // RefRoles is the closed list of reference roles.
 var RefRoles = map[string]RefRole{
-	"in_zone":            {"is in", "contains"},
+	"in_zone": {"is in", "contains"},
+	// Derived objects of a host (docs/integration/adr-journeys.md, I3).
+	"publishes":          {"publishes in DNS", "is published by"},
+	"reserves_for":       {"reserves an address for", "has an address reserved by"},
 	"in_vrf":             {"routes in", "routes"},
 	"matches_from":       {"matches traffic from", "is the source of"},
 	"matches_to":         {"matches traffic to", "is the destination of"},

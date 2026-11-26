@@ -3984,9 +3984,8 @@
               "additionalProperties": false,
               "properties": {
                 "address": {
-                  "description": "The address the client always gets.",
+                  "description": "The address the client always gets; empty with a host, whose address in the subnet it is.",
                   "format": "ip",
-                  "minLength": 1,
                   "title": "Address",
                   "type": "string"
                 },
@@ -3996,6 +3995,14 @@
                   "title": "DUID (IPv6)",
                   "type": "string",
                   "x-rule": "duid"
+                },
+                "host": {
+                  "description": "Set: the hardware address, the address in this subnet and the name are the host's and follow it.",
+                  "format": "uuid",
+                  "title": "Host",
+                  "type": "string",
+                  "x-ref": "host",
+                  "x-role": "reserves_for"
                 },
                 "hostname": {
                   "description": "The host name given to the client and, with DNS registration, put into the resolver.",
@@ -4011,9 +4018,6 @@
                   "x-rule": "mac"
                 }
               },
-              "required": [
-                "address"
-              ],
               "type": "object"
             },
             "maxItems": 1024,
@@ -4402,6 +4406,14 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "target_host": {
+            "description": "An A or AAAA record of a host: its addresses are the record's and follow it.",
+            "format": "uuid",
+            "title": "Host",
+            "type": "string",
+            "x-ref": "host",
+            "x-role": "publishes"
+          },
           "ttl": {
             "description": "Default 3600.",
             "maximum": 86400,
@@ -4436,9 +4448,8 @@
             "type": "string"
           },
           "value": {
-            "description": "The record's data: an address for A and AAAA, a name for CNAME, text for TXT.",
+            "description": "The record's data: an address for A and AAAA, a name for CNAME, text for TXT; empty with a host.",
             "maxLength": 255,
-            "minLength": 1,
             "title": "Value",
             "type": "string"
           },
@@ -4455,8 +4466,7 @@
           "id",
           "name",
           "scope",
-          "type",
-          "value"
+          "type"
         ],
         "type": "object",
         "x-kind": "dns_record",

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 	"sort"
 	"strings"
 
@@ -372,7 +373,7 @@ func (r *renderer) gather() {
 	r.ntp = mostSpecific(effective[*model.NTPService](r, model.KindNTPService), func(n *model.NTPService) bool { return n.Enabled })
 	for _, s := range effective[*model.DHCPScope](r, model.KindDHCPScope) {
 		if s.Enabled {
-			r.scopes = append(r.scopes, s)
+			r.scopes = append(r.scopes, r.followScope(s))
 		}
 	}
 	for _, a := range effective[*model.RouterAdvert](r, model.KindRouterAdvert) {
@@ -380,7 +381,7 @@ func (r *renderer) gather() {
 			r.ras = append(r.ras, a)
 		}
 	}
-	r.records = effective[*model.DNSRecord](r, model.KindDNSRecord)
+	r.records = r.followRecords(effective[*model.DNSRecord](r, model.KindDNSRecord))
 	r.snmp = mostSpecific(effective[*model.SNMPAgent](r, model.KindSNMPAgent), func(a *model.SNMPAgent) bool { return a.Enabled })
 	r.delegated = map[string]bool{}
 	for _, c := range effective[*model.DHCPv6Client](r, model.KindDHCPv6Client) {
@@ -504,5 +505,41 @@ func sortedUnique(in []string) []string {
 		}
 	}
 	sort.Strings(out)
+	return out
+}
+
+// followScope is a scope whose reservations for hosts carry the hosts'
+// values (confstore.FollowReservation); a copy, the model is not touched.
+func (r *renderer) followScope(s *model.DHCPScope) *model.DHCPScope {
+	if !slices.ContainsFunc(s.Reservations, func(x model.DHCPReservation) bool { return x.HostRef.ID != "" }) {
+		return s
+	}
+	c := *s
+	_, subnet, _ := net.ParseCIDR(s.Subnet)
+	c.Reservations = make([]model.DHCPReservation, 0, len(s.Reservations))
+	for _, x := range s.Reservations {
+		// The checks refuse a reservation whose host lacks what it needs.
+		if f, ok := r.st.FollowReservation(x, subnet); ok && f.Address != "" {
+			c.Reservations = append(c.Reservations, f)
+		}
+	}
+	return &c
+}
+
+// followRecords turns the records of hosts into one record per address
+// the host has of the record's type.
+func (r *renderer) followRecords(recs []*model.DNSRecord) []*model.DNSRecord {
+	var out []*model.DNSRecord
+	for _, rec := range recs {
+		if rec.Target.ID == "" {
+			out = append(out, rec)
+			continue
+		}
+		for _, v := range r.st.RecordValues(rec) {
+			c := *rec
+			c.Value = v
+			out = append(out, &c)
+		}
+	}
 	return out
 }

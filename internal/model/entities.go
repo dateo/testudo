@@ -1038,10 +1038,14 @@ func (DHCPScope) Kind() Kind { return KindDHCPScope }
 // DHCPReservation gives one client a fixed address. An IPv4 client is known
 // by its hardware address; an IPv6 client by its DUID or hardware address.
 type DHCPReservation struct {
-	MAC      string `json:"mac,omitempty" yaml:"mac,omitempty" validate:"omitempty,mac" ui:"label=Hardware address,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"mac" doc:"The client's hardware address; set it or the DUID."`
-	DUID     string `json:"duid,omitempty" yaml:"duid,omitempty" validate:"omitempty,duid" ui:"label=DUID (IPv6),order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The client's DHCPv6 DUID; set it or the hardware address."`
-	Address  string `json:"address" yaml:"address" validate:"required,ip" ui:"label=Address,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"ip" doc:"The address the client always gets."`
-	Hostname string `json:"hostname,omitempty" yaml:"hostname,omitempty" validate:"omitempty,hostname_rfc1123" ui:"label=Host name,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"fqdn" doc:"The host name given to the client and, with DNS registration, put into the resolver."`
+	// HostRef is the host the reservation is for (I3 of
+	// docs/integration/adr-journeys.md): set, its hardware address,
+	// address in the scope's subnet and name are the host's, and follow it.
+	HostRef  Ref[Host] `json:"host,omitzero" yaml:"host,omitempty" validate:"-" ui:"label=Host,widget=ref-picker,ref=host,role=reserves_for,order=5,help=Set: the hardware address and the address in this subnet and the name are the host's and follow it" ref:"role=reserves_for" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Set: the hardware address, the address in this subnet and the name are the host's and follow it."`
+	MAC      string    `json:"mac,omitempty" yaml:"mac,omitempty" validate:"omitempty,mac" ui:"label=Hardware address,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"mac" doc:"The client's hardware address; set it or the DUID."`
+	DUID     string    `json:"duid,omitempty" yaml:"duid,omitempty" validate:"omitempty,duid" ui:"label=DUID (IPv6),order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The client's DHCPv6 DUID; set it or the hardware address."`
+	Address  string    `json:"address,omitempty" yaml:"address,omitempty" validate:"omitempty,ip" ui:"label=Address,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"ip" doc:"The address the client always gets; empty with a host, whose address in the subnet it is."`
+	Hostname string    `json:"hostname,omitempty" yaml:"hostname,omitempty" validate:"omitempty,hostname_rfc1123" ui:"label=Host name,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"fqdn" doc:"The host name given to the client and, with DNS registration, put into the resolver."`
 }
 
 // RouterAdvert announces this node as an IPv6 router on one interface, with
@@ -1093,12 +1097,16 @@ type DomainForward struct {
 // DNSRecord is a name the resolver answers itself. A and AAAA records get
 // their reverse entries.
 type DNSRecord struct {
-	_     KindDesc `kind:"name=dns_record,label=DNS record,group=services,perm=services.dns_record,ai=read+propose,risk=low" doc:"DNSRecord is a name the resolver answers itself. A and AAAA records get their reverse entries."`
-	Meta  `yaml:",inline"`
-	Host  string `json:"host" yaml:"host" validate:"required,hostname_rfc1123" ui:"label=Name,order=10,help=Fully qualified such as nas.home.arpa" doc:"Fully qualified such as nas.home.arpa." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"fqdn"`
-	Type  string `json:"type" yaml:"type" validate:"required,oneof=A AAAA CNAME TXT" ui:"label=Type,widget=select,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The record type: A, AAAA, CNAME or TXT."`
-	Value string `json:"value" yaml:"value" validate:"required,max=255" ui:"label=Value,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The record's data: an address for A and AAAA, a name for CNAME, text for TXT."`
-	TTL   int    `json:"ttl,omitempty" yaml:"ttl,omitempty" validate:"omitempty,min=0,max=86400" ui:"label=TTL (s),order=40,help=Default 3600" doc:"Default 3600." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"count"`
+	_    KindDesc `kind:"name=dns_record,label=DNS record,group=services,perm=services.dns_record,ai=read+propose,risk=low" doc:"DNSRecord is a name the resolver answers itself. A and AAAA records get their reverse entries."`
+	Meta `yaml:",inline"`
+	Host string `json:"host" yaml:"host" validate:"required,hostname_rfc1123" ui:"label=Name,order=10,help=Fully qualified such as nas.home.arpa" doc:"Fully qualified such as nas.home.arpa." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"fqdn"`
+	Type string `json:"type" yaml:"type" validate:"required,oneof=A AAAA CNAME TXT" ui:"label=Type,widget=select,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The record type: A, AAAA, CNAME or TXT."`
+	// Target is the host an A or AAAA record publishes (I3 of
+	// docs/integration/adr-journeys.md): its addresses are the record's,
+	// and follow it; the reverse entries come with them.
+	Target Ref[Host] `json:"target_host,omitzero" yaml:"target_host,omitempty" validate:"-" ui:"label=Host,widget=ref-picker,ref=host,role=publishes,order=25,help=An A or AAAA record of a host: its addresses are the record's and follow it" ref:"role=publishes" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"An A or AAAA record of a host: its addresses are the record's and follow it."`
+	Value  string    `json:"value,omitempty" yaml:"value,omitempty" validate:"max=255" ui:"label=Value,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The record's data: an address for A and AAAA, a name for CNAME, text for TXT; empty with a host."`
+	TTL    int       `json:"ttl,omitempty" yaml:"ttl,omitempty" validate:"omitempty,min=0,max=86400" ui:"label=TTL (s),order=40,help=Default 3600" doc:"Default 3600." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"count"`
 }
 
 func (DNSRecord) Kind() Kind { return KindDNSRecord }
