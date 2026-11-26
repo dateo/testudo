@@ -21,6 +21,7 @@
 package authz
 
 import (
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -55,7 +56,7 @@ var legacyActions = map[string][]string{
 	"discovery":  {"scan.start"},
 }
 
-var grantRe = regexp.MustCompile(`^(\*|[a-z][a-z_]*\.(\*|[a-z0-9_]+)):(\*|[a-z_]+(?:\.[a-z_]+)?)(\[([a-z0-9_]+(,[a-z0-9_]+)*)\])?(@(site|node):[0-9a-f-]{36})?$`)
+var grantRe = regexp.MustCompile(`^(\*|[a-z][a-z_]*\.(\*|[a-z0-9_]+)):(\*|[a-z_]+(?:\.[a-z_]+)?)(\[([a-z0-9_]+(,[a-z0-9_]+)*)\])?(@((site|node):[0-9a-f-]{36}|tag:[a-z0-9_.-]+|owner|group:[0-9a-f-]{36}|section:[0-9a-f-]{36},[0-9a-f-]{36}))?$`)
 
 // Valid reports whether s is a permission in either form.
 func Valid(s string) bool {
@@ -141,6 +142,15 @@ type Request struct {
 	// Anywhere asks whether the principal may do it to some objects,
 	// perhaps only those of one site or node (a list that is filtered).
 	Anywhere bool
+	// Object is the object asked about (the new one for a create or an
+	// update, the current one for a delete), for the scopes that look at
+	// it: tag:<name>, owner, group:<host group>, section:<from>,<to>.
+	Object model.Entity
+	// Principal is the name of who asks, for the owner scope.
+	Principal string
+	// MemberOf reports whether the object is in a host group (nested
+	// groups count), for the group scope; nil is never.
+	MemberOf func(groupID string, obj model.Entity) bool
 }
 
 // Decision is the answer: allowed or not, the permission that decided it,
@@ -208,6 +218,9 @@ func scopeMatches(scope model.Scope, r Request, siteOf perm.SiteOf) bool {
 	if scope == "" || r.Anywhere {
 		return true
 	}
+	if ok, object := objectScope(scope, r); object {
+		return ok
+	}
 	obj := r.Scope
 	if obj == "" {
 		// Not an object of the model: only an unlimited grant.
@@ -250,6 +263,12 @@ func covers(have []Grant, g Grant, siteOf perm.SiteOf) bool {
 			if g.Scope == "" {
 				continue
 			}
+			if isObjectScope(h.Scope) || isObjectScope(g.Scope) {
+				if h.Scope != g.Scope {
+					continue
+				}
+				return true
+			}
 			verb := "write"
 			if g.Action == "view" {
 				verb = "read"
@@ -272,4 +291,73 @@ func resourceCovers(have, want string) bool {
 		return strings.HasPrefix(want, area+".") || want == have
 	}
 	return false
+}
+
+// objectScope decides the scopes that look at the object (P2). object is
+// false for the site and node scopes, which look at its scope.
+func objectScope(scope model.Scope, r Request) (ok, object bool) {
+	sc := string(scope)
+	kind, arg, _ := strings.Cut(sc, ":")
+	switch {
+	case sc == "owner":
+		if r.Object == nil {
+			return false, true
+		}
+		// What is being made is the maker's own.
+		if r.Action == "create" {
+			return true, true
+		}
+		return r.Object.GetMeta().CreatedBy == r.Principal && r.Principal != "", true
+	case kind == "tag":
+		return r.Object != nil && hasTag(r.Object, arg), true
+	case kind == "group":
+		return r.Object != nil && r.MemberOf != nil && r.MemberOf(arg, r.Object), true
+	case kind == "section":
+		from, to, _ := strings.Cut(arg, ",")
+		rule, isRule := r.Object.(*model.FilterRule)
+		if !isRule {
+			return false, true
+		}
+		return refIn(rule.FromZones, from) && refIn(rule.ToZones, to), true
+	}
+	return false, false
+}
+
+// hasTag reports whether an object carries a tag: in its tags field, or
+// as a label key.
+func hasTag(e model.Entity, tag string) bool {
+	if _, ok := e.GetMeta().Labels[tag]; ok {
+		return true
+	}
+	v := reflect.ValueOf(e)
+	for v.Kind() == reflect.Pointer {
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return false
+	}
+	f := v.FieldByName("Tags")
+	if !f.IsValid() || f.Kind() != reflect.Slice || f.Type().Elem().Kind() != reflect.String {
+		return false
+	}
+	for i := 0; i < f.Len(); i++ {
+		if f.Index(i).String() == tag {
+			return true
+		}
+	}
+	return false
+}
+
+func refIn(refs []model.Ref[model.Zone], id string) bool {
+	for _, z := range refs {
+		if z.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func isObjectScope(s model.Scope) bool {
+	k, _, _ := strings.Cut(string(s), ":")
+	return s == "owner" || k == "tag" || k == "group" || k == "section"
 }

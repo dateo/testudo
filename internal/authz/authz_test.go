@@ -166,3 +166,47 @@ func TestSystemIsSplit(t *testing.T) {
 		t.Error("Within across the split")
 	}
 }
+
+// Scopes that look at the object (P2): a tag, the objects one made, the
+// members of a host group, a section of the rule base.
+func TestObjectScopes(t *testing.T) {
+	const zA, zB = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+	printer := &model.Host{Meta: model.Meta{ID: "h1", CreatedBy: "alice"}, Tags: []string{"printers"}}
+	other := &model.Host{Meta: model.Meta{ID: "h2", CreatedBy: "bob", Labels: map[string]string{"printers": "yes"}}}
+	plain := &model.Host{Meta: model.Meta{ID: "h3", CreatedBy: "bob"}}
+	rule := &model.FilterRule{FromZones: []model.Ref[model.Zone]{{ID: zA}}, ToZones: []model.Ref[model.Zone]{{ID: zB}}}
+	inGroup := func(g string, o model.Entity) bool { return g == "11111111-2222-4333-8444-555555555555" && o.GetMeta().ID == "h3" }
+	dec := func(perm, action string, obj model.Entity, who string) bool {
+		return Decide([]string{perm}, Request{Action: action, Resource: "objects.host", Groups: []string{"general"}, Scope: model.ScopeGlobal,
+			Object: obj, Principal: who, MemberOf: inGroup}, siteOf).Allow
+	}
+	if !dec("objects.host:update@tag:printers", "update", printer, "x") || !dec("objects.host:update@tag:printers", "update", other, "x") || dec("objects.host:update@tag:printers", "update", plain, "x") {
+		t.Error("tag scope")
+	}
+	if !dec("objects.host:delete@owner", "delete", printer, "alice") || dec("objects.host:delete@owner", "delete", plain, "alice") || !dec("objects.host:create@owner", "create", plain, "alice") {
+		t.Error("owner scope")
+	}
+	if !dec("objects.host:view@group:11111111-2222-4333-8444-555555555555", "view", plain, "x") || dec("objects.host:view@group:11111111-2222-4333-8444-555555555555", "view", printer, "x") {
+		t.Error("group scope")
+	}
+	sec := "firewall.filter_rule:update@section:" + zA + "," + zB
+	if !Decide([]string{sec}, Request{Action: "update", Resource: "firewall.filter_rule", Groups: []string{"general"}, Scope: model.ScopeGlobal, Object: rule}, siteOf).Allow {
+		t.Error("section scope: a rule of the section")
+	}
+	rule.ToZones = []model.Ref[model.Zone]{{ID: zA}}
+	if Decide([]string{sec}, Request{Action: "update", Resource: "firewall.filter_rule", Groups: []string{"general"}, Scope: model.ScopeGlobal, Object: rule}, siteOf).Allow {
+		t.Error("section scope: a rule of another section")
+	}
+	if !Within([]string{"objects.host:update@tag:printers"}, "objects.host:update@tag:printers", siteOf) || Within([]string{"objects.host:update@tag:printers"}, "objects.host:update", siteOf) ||
+		Within([]string{"objects.host:update@tag:printers"}, "objects.host:update@tag:cameras", siteOf) {
+		t.Error("Within with object scopes")
+	}
+	for _, ok := range []string{"objects.host:view@owner", "objects.host:view@tag:print-ers.1", "firewall.filter_rule:view@section:" + zA + "," + zB} {
+		if !Valid(ok) {
+			t.Errorf("%s is not valid", ok)
+		}
+	}
+	if Valid("objects:read@tag:x") {
+		t.Error("an area permission of before with an object scope is valid")
+	}
+}

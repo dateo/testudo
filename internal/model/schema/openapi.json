@@ -369,7 +369,7 @@
             "description": "What the token may do, as permissions (area:verb, optionally @site or @node).",
             "items": {
               "description": "<area>:read or <area>:write, or <resource>:<action>[<field groups>] (firewall.filter_rule:update[options]); area or resource may be *; @site:<id> or @node:<id> limits it to that site or node",
-              "pattern": "^((\\*|[a-z][a-z_]{0,30}):(read|write)|(\\*|[a-z][a-z_]*\\.(\\*|[a-z0-9_]+)):(\\*|[a-z_]+(\\.[a-z_]+)?)(\\[[a-z0-9_]+(,[a-z0-9_]+)*\\])?)(@(site|node):[0-9a-f-]{36})?$",
+              "pattern": "^(((\\*|[a-z][a-z_]{0,30}):(read|write)(@(site|node):[0-9a-f-]{36})?)|((\\*|[a-z][a-z_]*\\.(\\*|[a-z0-9_]+)):(\\*|[a-z_]+(\\.[a-z_]+)?)(\\[[a-z0-9_]+(,[a-z0-9_]+)*\\])?(@((site|node):[0-9a-f-]{36}|tag:[a-z0-9_.-]+|owner|group:[0-9a-f-]{36}|section:[0-9a-f-]{36},[0-9a-f-]{36}))?))$",
               "type": "string",
               "x-rule": "permission"
             },
@@ -15477,7 +15477,7 @@
             "description": "What the role may do, as permissions (area:verb, optionally @site or @node).",
             "items": {
               "description": "<area>:read or <area>:write, or <resource>:<action>[<field groups>] (firewall.filter_rule:update[options]); area or resource may be *; @site:<id> or @node:<id> limits it to that site or node",
-              "pattern": "^((\\*|[a-z][a-z_]{0,30}):(read|write)|(\\*|[a-z][a-z_]*\\.(\\*|[a-z0-9_]+)):(\\*|[a-z_]+(\\.[a-z_]+)?)(\\[[a-z0-9_]+(,[a-z0-9_]+)*\\])?)(@(site|node):[0-9a-f-]{36})?$",
+              "pattern": "^(((\\*|[a-z][a-z_]{0,30}):(read|write)(@(site|node):[0-9a-f-]{36})?)|((\\*|[a-z][a-z_]*\\.(\\*|[a-z0-9_]+)):(\\*|[a-z_]+(\\.[a-z_]+)?)(\\[[a-z0-9_]+(,[a-z0-9_]+)*\\])?(@((site|node):[0-9a-f-]{36}|tag:[a-z0-9_.-]+|owner|group:[0-9a-f-]{36}|section:[0-9a-f-]{36},[0-9a-f-]{36}))?))$",
               "type": "string",
               "x-rule": "permission"
             },

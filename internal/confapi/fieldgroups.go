@@ -103,9 +103,42 @@ func changedGroups(k model.Kind, cur, next model.Entity) []string {
 
 // mayView: may the identity see this object of the kind, by the kind's
 // resource (a permission may name one kind: "iam.user:view").
-func (i Identity) mayView(st *confstore.State, info model.KindInfo, scope model.Scope) bool {
+func (i Identity) mayView(st *confstore.State, info model.KindInfo, scope model.Scope, obj ...model.Entity) bool {
 	if scope == "" {
 		scope = model.ScopeGlobal
 	}
-	return authz.Decide(i.Permissions, authz.Request{Action: "view", Resource: info.Desc.Perm, Scope: scope}, SiteOf(st)).Allow
+	r := authz.Request{Action: "view", Resource: info.Desc.Perm, Scope: scope, Principal: i.Name, MemberOf: memberOf(st)}
+	if len(obj) > 0 {
+		r.Object = obj[0]
+	}
+	return authz.Decide(i.Permissions, r, SiteOf(st)).Allow
+}
+
+// memberOf answers whether an object is in a host group, nested groups
+// included, in st (the group scope of internal/authz).
+func memberOf(st *confstore.State) func(string, model.Entity) bool {
+	return func(groupID string, obj model.Entity) bool {
+		if st == nil || obj == nil {
+			return false
+		}
+		seen := map[string]bool{}
+		var in func(id string) bool
+		in = func(id string) bool {
+			if seen[id] {
+				return false
+			}
+			seen[id] = true
+			e, ok := st.Get(model.KindHostGroup, id)
+			if !ok {
+				return false
+			}
+			for _, m := range e.(*model.HostGroup).Members {
+				if m.ID == obj.GetMeta().ID || in(m.ID) {
+					return true
+				}
+			}
+			return false
+		}
+		return in(groupID)
+	}
 }

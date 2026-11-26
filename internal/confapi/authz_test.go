@@ -180,3 +180,32 @@ func TestChangeSetsShowWhatTheReaderMayView(t *testing.T) {
 		t.Errorf("listed to a firewall reader: %s", list.body)
 	}
 }
+
+// A permission for the printers: hosts tagged printers may be changed,
+// others not, and a host may not be moved out of reach by removing its
+// tag (ADR P2).
+func TestTagScopeThroughTheAPI(t *testing.T) {
+	r := newRig(t)
+	users["printers"] = Identity{Name: "printers", Permissions: []string{"objects.host:view@tag:printers", "objects.host:update@tag:printers"}}
+	t.Cleanup(func() { delete(users, "printers") })
+	p := r.mustCreate("admin", "hosts", map[string]any{"name": "pr1", "addresses": []string{"192.0.2.5"}, "tags": []string{"printers"}})
+	o := r.mustCreate("admin", "hosts", map[string]any{"name": "pc1", "addresses": []string{"192.0.2.6"}})
+	if res := r.do("printers", "GET", "/api/v1/hosts", nil); res.status != 200 || !strings.Contains(string(res.body), "pr1") || strings.Contains(string(res.body), "pc1") {
+		t.Errorf("list: %d %s", res.status, res.body)
+	}
+	p["description"] = "second floor"
+	if res := r.do("printers", "PUT", "/api/v1/hosts/"+p["id"].(string), p, "If-Match: "+itoa(int64(p["version"].(float64)))); res.status != 200 {
+		t.Fatalf("a printer: %d %s", res.status, res.body)
+	}
+	r.settle()
+	o["description"] = "x"
+	if res := r.do("printers", "PUT", "/api/v1/hosts/"+o["id"].(string), o, "If-Match: "+itoa(int64(o["version"].(float64)))); res.status != 404 && res.status != 403 {
+		t.Errorf("another host: %d", res.status)
+	}
+	cur := r.do("admin", "GET", "/api/v1/hosts/"+p["id"].(string), nil).json(t)
+	cur["tags"] = []string{}
+	o2 := r.do("printers", "PUT", "/api/v1/hosts/"+p["id"].(string), cur, "If-Match: "+itoa(int64(cur["version"].(float64))))
+	if o2.status != 403 {
+		t.Errorf("removing the tag that gives access: %d %s", o2.status, o2.body)
+	}
+}

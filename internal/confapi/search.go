@@ -68,7 +68,7 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		g := searchGroup{Source: string(info.Kind), Items: []searchItem{}}
 		for _, e := range st.List(info.Kind) {
 			m := e.GetMeta()
-			if !id.mayView(st, info, m.Scope) {
+			if !id.mayView(st, info, m.Scope, e) {
 				continue
 			}
 			var fields map[string]any

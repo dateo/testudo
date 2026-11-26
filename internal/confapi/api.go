@@ -553,7 +553,7 @@ func (s *Server) authorize(id Identity, st *confstore.State, ops []confstore.Op)
 		if !ok {
 			return bad("unknown kind %q", op.Kind)
 		}
-		req := authz.Request{Resource: info.Desc.Perm}
+		req := authz.Request{Resource: info.Desc.Perm, Principal: id.Name, MemberOf: memberOf(st)}
 		var cur, next model.Entity
 		if c, ok := st.Get(op.Kind, op.ID); ok {
 			cur = c
@@ -562,6 +562,13 @@ func (s *Server) authorize(id Identity, st *confstore.State, ops []confstore.Op)
 			if e, err := model.Decode(op.Kind, op.Object); err == nil {
 				next = e
 			}
+		}
+		// The object the scopes look at: the new one, or for a delete the
+		// one that goes. An update must be allowed for the object as it is
+		// and as it will be (it cannot move itself out of reach).
+		req.Object = next
+		if next == nil {
+			req.Object = cur
 		}
 		switch {
 		case op.Type == confstore.OpDelete:
@@ -592,6 +599,13 @@ func (s *Server) authorize(id Identity, st *confstore.State, ops []confstore.Op)
 			}
 			req.Scope = sc
 			d := authz.Decide(id.Permissions, req, SiteOf(st))
+			if d.Allow && req.Action == "update" && cur != nil && next != nil {
+				before := req
+				before.Object = cur
+				if b := authz.Decide(id.Permissions, before, SiteOf(st)); !b.Allow {
+					d = b
+				}
+			}
 			if s.Decided != nil {
 				s.Decided(id.Name, req, d)
 			}
@@ -697,7 +711,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request, info model.KindInf
 	}
 	out := make([]json.RawMessage, 0, len(objs))
 	for _, e := range objs {
-		if !id.mayView(st, info, e.GetMeta().Scope) {
+		if !id.mayView(st, info, e.GetMeta().Scope, e) {
 			continue
 		}
 		shown, _ := s.answer(id, e)
@@ -745,7 +759,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request, info model.KindInf
 func (s *Server) readable(w http.ResponseWriter, r *http.Request, info model.KindInfo) (model.Entity, bool) {
 	st := s.Store.Current()
 	e, ok := st.Get(info.Kind, r.PathValue("id"))
-	if !ok || !who(r).mayView(st, info, e.GetMeta().Scope) {
+	if !ok || !who(r).mayView(st, info, e.GetMeta().Scope, e) {
 		// Not found either way: an object one may not read is not there.
 		fail(w, http.StatusNotFound, "not_found", "no such object")
 		return nil, false
