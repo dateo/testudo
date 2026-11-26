@@ -1517,13 +1517,17 @@
           "format": "ip-or-cidr"
         },
         {
+          "path": "translate_host",
+          "doc": "Instead of an address: the host's address and it follows the host."
+        },
+        {
           "path": "translate_port",
           "doc": "The port the destination is changed to; empty keeps it.",
           "format": "port-range"
         },
         {
           "path": "translate_to",
-          "doc": "The address the traffic is translated to; empty only for masquerade.",
+          "doc": "The address the traffic is translated to; empty for masquerade or with a host.",
           "format": "ip-or-cidr"
         },
         {

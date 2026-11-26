@@ -57,3 +57,31 @@ test('a device becomes a host with its DNS record', async ({ page, api }) => {
   await expect(form.getByLabel(/^Name/).first()).toHaveValue(name);
   await expect(page.locator('.host-related .hr-item', { hasText: `DNS A record ${name}.home.arpa` })).toBeVisible({ timeout: 10000 });
 });
+
+// J3: deleting a host offers to detach or delete what derives from it; the
+// record keeps the host's address as its own value.
+test('deleting a host releases its DNS record', async ({ page, api }) => {
+  const name = 'e2e-del-' + Date.now().toString(36);
+  const ip = '203.0.113.' + Math.floor(Math.random() * 200 + 20);
+  const h = await api.send('POST', '/api/v1/hosts', { name, addresses: [ip] });
+  expect(h.status).toBe(201);
+  const rec = await api.send('POST', '/api/v1/dns-records', { name: name + '-a', host: `${name}.home.arpa`, type: 'A', target_host: h.body.id });
+  expect(rec.status).toBe(201);
+  await api.send('POST', '/api/v1/apply/confirm');
+
+  await page.evaluate(id => { location.hash = '#/hosts?open=' + id; }, h.body.id);
+  const sheet = page.locator('aside.sheet');
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  const rel = sheet.locator('.host-release');
+  await expect(rel).toContainText(`A record ${name}.home.arpa`);
+  await expect(rel.getByLabel(`Keep the record, answering ${ip}`)).toBeChecked();
+  await a11y(page, 'releasing a host');
+  await rel.getByRole('button', { name: `Delete ${name} with these` }).click();
+  await expect.poll(async () => (await api.send('GET', `/api/v1/hosts/${h.body.id}`)).status, { timeout: 10000 }).toBe(404);
+  const after = (await api.send('GET', `/api/v1/dns-records/${rec.body.id}`)).body;
+  expect(after.value).toBe(ip);
+  expect(after.target_host || '').toBe('');
+  await api.send('POST', '/api/v1/apply/confirm');
+});

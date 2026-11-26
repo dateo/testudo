@@ -4167,12 +4167,24 @@
           "type": "string",
           "order": 80,
           "fact": 4,
-          "doc": "The address the traffic is translated to; empty only for masquerade.",
+          "doc": "The address the traffic is translated to; empty for masquerade or with a host.",
           "format": "ip-or-cidr",
           "perm_group": "translation",
           "rules": [
             "cidr_or_ip"
           ]
+        },
+        {
+          "name": "translate_host",
+          "label": "Translate to host",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "host",
+          "role": "forwards_to",
+          "order": 85,
+          "help": "Instead of an address: the host's address and it follows the host",
+          "doc": "Instead of an address: the host's address and it follows the host.",
+          "perm_group": "translation"
         },
         {
           "name": "translate_port",

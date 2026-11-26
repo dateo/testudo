@@ -306,13 +306,24 @@ func proposeRelated(st *confstore.State, h relatedHost, leases []leaseSeen, open
 
 	// A NAC endpoint for the host's MAC, when network access is in use.
 	if h.MAC != "" && len(st.List(model.KindRADIUSClient)) > 0 {
-		var have *model.NACEndpoint
+		var have, linked *model.NACEndpoint
 		for _, e := range st.List(model.KindNACEndpoint) {
-			if ep := e.(*model.NACEndpoint); strings.EqualFold(ep.MAC, h.MAC) {
+			ep := e.(*model.NACEndpoint)
+			if strings.EqualFold(ep.MAC, h.MAC) {
 				have = ep
+			} else if ep.Host.ID == h.ID {
+				linked = ep
 			}
 		}
 		switch {
+		case have == nil && linked != nil:
+			// The host's MAC changed: its endpoint is offered the new one,
+			// never given it unasked (a MAC is what 802.1X and MAB allow).
+			upd := *linked
+			upd.MAC = strings.ToLower(h.MAC)
+			out = append(out, Proposal{Key: "nac", Title: "Network access endpoint " + linked.Name + ": the new MAC",
+				Consequence: fmt.Sprintf("The endpoint authorises %s instead of %s.", strings.ToUpper(h.MAC), strings.ToUpper(linked.MAC)),
+				Write:       &Write{Plural: "nac-endpoints", Method: "PUT", ID: linked.ID, Version: linked.Version, Object: mustJSON(upd)}})
 		case have == nil:
 			ep := model.NACEndpoint{Meta: model.Meta{ID: confstore.NewID(), Name: slug(h.Name)}, MAC: strings.ToLower(h.MAC), Host: ref}
 			out = append(out, Proposal{Key: "nac", Title: "Network access endpoint",

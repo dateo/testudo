@@ -469,3 +469,30 @@ intended".
   "Create … from …" of the ObjectPicker existed already
   (`inlineCreate`). Its writes join the form's change set only when the
   form saves into one.
+
+### 3.7 Ownership and update propagation
+
+- **Port forwards:** `nat_rule.translate_host` (role `forwards_to`).
+  - `confstore.NATTarget` and `FollowNAT` give the host's address (IPv4
+    first).
+  - The firewall renderer, the policy lookup, diagnosis and the
+    engine's NAT view all read through them.
+  - Check: a host or an address, not both, and a host needs a single
+    address.
+- **NAC endpoint:** when a host's MAC changes, the host form offers the
+  host's endpoint the new MAC, unticked. A MAC changes only by a
+  person's choice.
+- **Deleting a host:** `GET /api/v1/hosts/{id}/release` lists what
+  derives from the host. Each item offers *detach* (it keeps the host's
+  values as its own) and *delete*:
+  - records (detach keeps the first address);
+  - the host's reservations in a scope (detach keeps them as they are
+    now);
+  - port forwards (detach keeps the address);
+  - NAC endpoints (detach unlinks them).
+
+  The console offers detach first and saves the choices with the delete
+  as one change. References that do not derive (rules, groups,
+  services) still block, as before.
+- **Reassign:** not built. Pointing a derived object at another host is
+  an edit of that object.

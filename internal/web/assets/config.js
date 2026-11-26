@@ -2534,6 +2534,8 @@ async function historyPanel(form, obj) {
 // removeObject deletes after the user typed the name, and only when nothing
 // refers to the object any more; what does is shown first.
 async function removeObject(form, obj, status, done) {
+  // A host others derive from offers to detach or delete them with it.
+  if (form.kind === 'host' && typeof hostRelease === 'function' && !status.querySelector('.host-release') && await hostRelease(obj, status, done)) return;
   const used = await api('GET', `/${form.plural}/${obj.id}/used-by`);
   if ((used.data || []).length) {
     fill(status, el('p', { class: 'err', text: `${obj.name} is still used by these; change them first:` }),

@@ -193,6 +193,9 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 	objs := loadObjects(s, aliases)
 	// A destination NAT the connection meets first.
 	nats := effective[*model.NATRule](s, model.KindNATRule)
+	for i, n := range nats {
+		nats[i] = s.st.FollowNAT(n)
+	}
 	sort.SliceStable(nats, func(i, j int) bool { return nats[i].Sequence < nats[j].Sequence })
 	for _, n := range nats {
 		if q.ZoneOnly {

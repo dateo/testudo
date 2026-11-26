@@ -76,3 +76,52 @@ func (s *State) nameOf(kind model.Kind, id string) string {
 	}
 	return id
 }
+
+// NATTarget is the address a translation leads to: its own, or its
+// host's first single address (IPv4 first).
+func (s *State) NATTarget(n *model.NATRule) string {
+	if n.TranslateHost.ID == "" {
+		return n.TranslateTo
+	}
+	h, ok := s.peek(model.KindHost, n.TranslateHost.ID).(*model.Host)
+	if !ok {
+		return ""
+	}
+	as := hostAddrs(h)
+	for _, a := range as {
+		if a.Is4() {
+			return a.String()
+		}
+	}
+	if len(as) > 0 {
+		return as[0].String()
+	}
+	return ""
+}
+
+// FollowNAT is a translation with its host's address in TranslateTo; the
+// rule itself when it names an address.
+func (s *State) FollowNAT(n *model.NATRule) *model.NATRule {
+	if n.TranslateHost.ID == "" {
+		return n
+	}
+	c := *n
+	c.TranslateTo = s.NATTarget(n)
+	return &c
+}
+
+// natChecks: a translation names its target once, and a host it leads to
+// has an address.
+func natChecks(s *State, add func(model.Entity, string, string, ...any)) {
+	for _, e := range sortedByName(s.objects[model.KindNATRule]) {
+		n := e.(*model.NATRule)
+		switch {
+		case n.TranslateHost.ID != "" && n.TranslateTo != "":
+			add(n, "translate_to", "a translation to a host takes its address from the host: leave the address empty")
+		case n.TranslateHost.ID != "" && s.NATTarget(n) == "":
+			add(n, "translate_host", "host %q has no single address to translate to", s.nameOf(model.KindHost, n.TranslateHost.ID))
+		case n.TranslateHost.ID == "" && n.TranslateTo == "" && n.Type != "masquerade":
+			add(n, "translate_to", "a %s needs an address or a host to translate to", n.Type)
+		}
+	}
+}

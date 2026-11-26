@@ -355,6 +355,9 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		f.Chains[chain] = c
 	}
 	nat := effective[*model.NATRule](r, model.KindNATRule)
+	for i, n := range nat {
+		nat[i] = r.st.FollowNAT(n) // a translation to a host follows it
+	}
 	sort.SliceStable(nat, func(i, j int) bool { return nat[i].Sequence < nat[j].Sequence })
 	f.Pre, f.Post = r.nat(nat)
 	f.Pre = append(portalPre, f.Pre...)

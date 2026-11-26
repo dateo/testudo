@@ -3,7 +3,8 @@
 > Progress: steps 3.1 (the evidence model), 3.2 (nmap), 3.3 (DHCP, NAC,
 > identity and switch evidence), 3.4 (resolved fields with their source
 > in the console), 3.5 (merge and un-merge) and 3.6 (a host with its DNS,
-> PTR, DHCP and services inline) are built; the rows say which
+> PTR, DHCP and services inline) and 3.7 (ownership: port forwards, NAC MAC,
+> delete with detach or delete) are built; the rows say which
 > part of a journey it closed.
 
 Prompt 17, step 1. Each journey is a path through several features: one
@@ -32,8 +33,8 @@ column "Test" names the test that is evidence today.
 | # | Journey | State | Test (today) |
 | --- | --- | --- | --- |
 | J1 | Create a host: offer DNS A/AAAA + PTR inline, conflicts, one change set | works in the model, API and console (3.6); `dig` in netns: 3.9 | `confapi.TestJourneyJ1HostRelatedObjects`, `tests/e2e/specs/host-related.spec.mjs` |
-| J2 | Change a host's address: records, reservation, services, NAC, impact | partly (records and reservations made for a host follow it: 3.6; NAC MAC offer and NAT: 3.7) | `svcrender.TestJourneyJ3RecordsFollowTheirHost`, `TestReservationFollowsItsHost` |
-| J3 | Delete a host: dependents shown and handled | partly (refused while records and reservations use it: 3.6; cascade, reassign, detach: 3.7) | `confstore.TestDerivedObjectsOfAHost` |
+| J2 | Change a host's address: records, reservation, services, NAC, impact | works (3.6, 3.7): records, reservations and port forwards made for a host follow it; its NAC endpoint is offered a new MAC; rule impact as before | `svcrender.TestJourneyJ3RecordsFollowTheirHost`, `TestReservationFollowsItsHost`, `fwrender.TestPortForwardFollowsItsHost`, `confapi.TestNACEndpointIsOfferedTheNewMAC` |
+| J3 | Delete a host: dependents shown and handled | works (3.7): derived objects are detached or deleted with it; rules, groups and services still block | `confstore.TestDerivedObjectsOfAHost`, `confapi.TestJourneyJ3DeleteAHostWithItsDependents`, `tests/e2e/specs/host-related.spec.mjs` |
 | J4 | DHCP lease for a new device: device record, fingerprint, "Make static" | works (3.3, 3.6); with Kea in netns: 3.9 | `engine.TestLeasesAsEvidence`, `discovery.TestParseDHCPRequest`; Make static opens the host form of J1 |
 | J5 | nmap with OS and services: evidence with source, time, confidence; diff | partly (evidence, confidence, diff and display: done in 3.1–3.4; bound services: 3.6) | `discovery.TestJourneyJ5NmapOSKeepsItsAccuracy`, `…J5ClosedPortLeavesTheDevice`, `TestNmapFixtures`, `tests/e2e/specs/devices.spec.mjs` (pass) |
 | J6 | Convert a device to a host: prefill, merge, DNS/DHCP, link stays | partly (prefill with DNS and DHCP: 3.6; the lasting link: 3.9) | `tests/e2e/specs/host-related.spec.mjs` (device) |
@@ -41,7 +42,7 @@ column "Test" names the test that is evidence today.
 | J8 | Switch, LLDP or NAC sees a device: one record, mismatches as findings | partly (one record with switch, port, VLAN, identity and role: done in 3.1–3.3; mismatch findings: 3.8) | `discovery.TestJourneyJ8WeakerSourceDoesNotOverwrite` (passes) |
 | J9 | Threat or anomaly hits an address: device, host, user, port, NAC in one click; quarantine | missing | UI gap, see J9 |
 | J10 | Rename a zone, interface or VLAN: everything follows | works (by ID), legacy names partly | see J10 |
-| J11 | Port forward to a host: follows the host, flow shows the host | partly | `flowattr.TestJourneyFlowCarriesTheHost` |
+| J11 | Port forward to a host: follows the host, flow shows the host | partly (follows: 3.7; the flow shows the host: 3.10) | `fwrender.TestPortForwardFollowsItsHost`, `flowattr.TestJourneyFlowCarriesTheHost` (broken) |
 | F1 | A flow names its device, host and user as of its time | missing | `flowattr.TestJourneyFlowCarriesTheHost` |
 | F2 | Address-binding history: old traffic stays with the old owner | missing | none possible yet (no history to ask) |
 | F3 | A flow carries the DNS name the client asked for | missing | none possible yet (no query log) |

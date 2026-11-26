@@ -115,3 +115,50 @@ function hostRelated(obj, f, panel) {
     },
   };
 }
+
+// hostRelease offers what deleting a host concerns (ADR I3): each object
+// derived from it is detached (keeps the host's values as its own) or
+// deleted with it, in one reviewed change. It answers false when nothing
+// derives from the host, so the usual delete goes on.
+async function hostRelease(obj, status, done) {
+  'use strict';
+  const r = await api('GET', `/hosts/${obj.id}/release`);
+  if (!r.ok) return false;
+  const deps = r.data.dependents || [], blocking = r.data.blocking || [];
+  if (!deps.length) return false;
+  if (blocking.length) {
+    fill(status, el('p', { class: 'err', text: `${obj.name} is still used by these; change them first:` }),
+      el('ul', { class: 'refs-list' }, blocking.map(u => el('li', {}, pill(u.kind, u.id, u.name, u.field)))));
+    return true;
+  }
+  const pick = {};
+  const rows = deps.map(d => {
+    pick[d.id] = (d.options.find(o => o.key === 'detach') || d.options[0]).key;
+    return el('li', {}, pill(d.kind, d.id, d.name), ' ', el('span', { text: d.what }),
+      el('fieldset', { class: 'hr-fixes' }, el('legend', { class: 'visually-hidden', text: 'What happens to ' + d.name }),
+        d.options.map(o => el('label', { class: 'hr-fix' }, el('input', { type: 'radio', name: 'rel-' + d.id, checked: pick[d.id] === o.key,
+          onchange: () => { pick[d.id] = o.key; } }), ' ', o.label))));
+  });
+  const go = el('button', { type: 'button', class: 'danger', text: `Delete ${obj.name} with these` });
+  go.onclick = () => Feedback.busy(go, async () => {
+    const cs = await api('POST', '/changesets', { name: 'delete host ' + obj.name.slice(0, 40) });
+    if (!cs.ok) return fill(status, el('p', { class: 'err', text: cs.data?.message || 'The change could not be started.' }));
+    const id = cs.data.id;
+    const fail = msg => { api('DELETE', '/changesets/' + id); fill(status, el('p', { class: 'err', text: msg })); };
+    for (const d of deps) {
+      for (const w of d.options.find(o => o.key === pick[d.id]).writes) {
+        const res = await api(w.method, `/${w.plural}/${w.id}?changeset=${id}`, w.method === 'DELETE' ? undefined : w.object, { 'If-Match': `"${w.version}"` });
+        if (!res.ok) return fail(`${d.name}: ${res.data?.message || res.status}`);
+      }
+    }
+    const del = await api('DELETE', `/hosts/${obj.id}?changeset=${id}`, undefined, { 'If-Match': `"${obj.version}"` });
+    if (!del.ok) return fail(del.data?.message || `${obj.name} could not be deleted.`);
+    const res = await api('POST', '/apply', { changesets: [id], note: `delete host ${obj.name} and release what derived from it` });
+    if (!res.ok) return fail('Not applied; nothing changed. ' + (res.data?.message || ''));
+    afterWrite(res);
+    if (done) done();
+  });
+  fill(status, el('div', { class: 'cfg-planned host-release' }, el('p', { text: `${deps.length === 1 ? 'One object derives' : deps.length + ' objects derive'} from ${obj.name}:` }),
+    el('ul', { class: 'refs-list' }, rows), go));
+  return true;
+}

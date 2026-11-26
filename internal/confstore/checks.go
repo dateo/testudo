@@ -236,6 +236,7 @@ func runChecks(s *State) []Problem {
 	}
 
 	out = append(out, fabricChecks(s, add)...)
+	natChecks(s, add)
 	serviceChecks(s, add)
 	objectChecks(s, add)
 

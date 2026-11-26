@@ -310,7 +310,7 @@ func (e *Engine) FirewallView() FirewallView {
 		if !ok {
 			continue
 		}
-		r := eff.(*model.NATRule)
+		r := st.FollowNAT(eff.(*model.NATRule))
 		var m []string
 		if z := zone(r.Zone); z != "" {
 			m = append(m, "on "+z)

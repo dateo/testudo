@@ -12271,6 +12271,14 @@
             "title": "Source networks",
             "type": "array"
           },
+          "translate_host": {
+            "description": "Instead of an address: the host's address and it follows the host.",
+            "format": "uuid",
+            "title": "Translate to host",
+            "type": "string",
+            "x-ref": "host",
+            "x-role": "forwards_to"
+          },
           "translate_port": {
             "description": "The port the destination is changed to; empty keeps it.",
             "pattern": "^[0-9]{1,5}(-[0-9]{1,5})?$",
@@ -12279,10 +12287,9 @@
             "x-rule": "portrange"
           },
           "translate_to": {
-            "description": "The address the traffic is translated to; empty only for masquerade.",
+            "description": "The address the traffic is translated to; empty for masquerade or with a host.",
             "title": "Translate to",
             "type": "string",
-            "x-required-unless": "Type masquerade",
             "x-rule": "cidr_or_ip"
           },
           "type": {
@@ -36795,6 +36802,50 @@
             "minimum": 1,
             "type": "integer"
           }
+        }
+      ]
+    },
+    "/api/v1/hosts/{id}/release": {
+      "get": {
+        "operationId": "host_release",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "blocking": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "dependents": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "blocking",
+                    "dependents"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Dependents"
+          }
+        },
+        "summary": "What deleting a host concerns: the objects derived from it, each with detach or delete as writes, and the references that block the delete",
+        "tags": [
+          "changes"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
         }
       ]
     },

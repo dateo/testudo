@@ -1018,6 +1018,9 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"id": map[string]any{"type": "string", "format": "uuid"}, "name": map[string]any{"type": "string"},
 			"addresses": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}, "fqdns": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 			"mac": map[string]any{"type": "string"}}, "id", "name"))})}
+	paths["/api/v1/hosts/{id}/release"] = map[string]any{"parameters": []any{pr("id")}, "get": op("host_release", "What deleting a host concerns: the objects derived from it, each with detach or delete as writes, and the references that block the delete",
+		ok("Dependents", obj(map[string]any{"dependents": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"blocking": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "dependents", "blocking")))}
 	paths["/api/v1/changesets"] = map[string]any{
 		"get": op("list_changesets", "List change sets", ok("Change sets", map[string]any{"type": "array", "items": map[string]any{"type": "object"}})),
 		"post": op("create_changeset", "Create an empty change set", map[string]any{"201": resp("Change set", map[string]any{"type": "object"})},

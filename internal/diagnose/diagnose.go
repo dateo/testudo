@@ -360,7 +360,7 @@ func sourceNAT(d Deps, src netip.Addr, outDev, dstZone, proto string) *Step {
 			continue
 		}
 		if eff, _, err := model.Effective(o, d.SiteID, d.NodeID); err == nil {
-			nats = append(nats, eff.(*model.NATRule))
+			nats = append(nats, d.State.FollowNAT(eff.(*model.NATRule)))
 		}
 	}
 	sort.SliceStable(nats, func(i, j int) bool { return nats[i].Sequence < nats[j].Sequence })
