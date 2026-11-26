@@ -1,0 +1,254 @@
+# ADR: everything works together (prompt 17)
+
+Status: **proposed**. Waiting for approval before any code of step 3.
+
+The journey map (`journeys.md`) shows one cause behind most gaps:
+
+- **Copies.** A DNS record, a DHCP reservation, a NAC endpoint's MAC and
+  a port forward's target each hold a *copy* of a host's address or MAC,
+  so they do not follow the host.
+- **An inventory keyed by address.** Discovery keeps one flat record per
+  address. Each field is last-writer-wins, and there is no evidence,
+  confidence or history.
+
+The ADRs below fix the two causes and build the journeys on them.
+
+## I1 Device evidence model and precedence
+
+**Decision.**
+
+- **A device is a record in the node's SQLite database, not a model
+  object.** Evidence changes every few seconds, and replicating it
+  through the cluster's log would cost more than it is worth. A
+  member's view of a device is what that member saw. The console asks
+  every member and joins the answers by device ID, as site flows do
+  today.
+- **The device ID is the same on every member.**
+  - For a globally unique MAC (U/L bit 0): UUIDv5 of the MAC.
+  - For a device without a usable MAC (routed, or randomised before any
+    other evidence): a random UUID at first sight. Members that see the
+    same randomised MAC agree through I2.
+- **What people decide is a model object and replicates.**
+  - Manual evidence: `device_note`, holding attribute, value and who set
+    it.
+  - Merges: `device_merge` (I2).
+  - The link to a host: `Host.Devices []string`, device IDs, role
+    "observed as".
+- **An evidence entry** (table `device_evidence`):
+  - device ID, attribute, value
+  - source: `arp`, `dhcp`, `dhcp_fp`, `mdns`, `netbios`, `lldp`, `cdp`,
+    `snmp`, `nmap`, `nac`, `identity`, `mac_table`, `manual`, `flow`
+  - reporter: node, switch or scan job
+  - first seen, last seen
+  - confidence, 0–100
+  - optionally the scan ID
+
+  A new value for the same attribute and source closes the old entry,
+  which stays as history. History keeps the last 50 changes per
+  attribute and source, within the device retention setting.
+- **The address is evidence, not the key** (`address` attribute, from
+  ARP, DHCP, NDP, nmap or flows). An address change adds an entry and
+  never creates a device.
+- **Resolved fields** are name, OS family, OS version, kind, vendor,
+  owner, addresses, open ports and services. They are computed when read,
+  never stored:
+  1. Manual evidence wins.
+  2. Otherwise each attribute has a source ranking, a table in
+     `internal/devices/precedence.go` that is also rendered into the
+     docs. For name: host object > DHCP reservation > DHCP option 12 >
+     NAC identity > LLDP/CDP > SNMP sysName > mDNS > NetBIOS > reverse
+     DNS. For OS: nmap > DHCP fingerprint > LLDP/SNMP sysDescr > TTL
+     heuristic.
+  3. Within a rank: confidence × freshness, where freshness halves per
+     source half-life (ARP 1 h, DHCP the lease time, nmap 7 days,
+     LLDP/SNMP 1 day). A newer entry wins a tie.
+
+  The resolved value carries its entry, so the UI says "from nmap, 2 h
+  ago, 96 %" and lists the other entries on hover.
+- **Ports are a set per scan, not a union.** A scan's ports replace that
+  scan's earlier ports for the targets it covered. The diff against the
+  previous scan is stored with the scan ("opened 443, closed 80"). Ports
+  seen in flows are their own source (`flow`) and age out.
+- **nmap:**
+  - Parsed from `-oX` as today, plus `osmatch@accuracy`,
+    `osclass` (vendor, family, generation, type) and `service@conf`,
+    `cpe`.
+  - Confidence is nmap's accuracy for the OS, and `conf × 10` for a
+    service.
+  - Profiles state their intrusiveness (passive, light, intrusive).
+    `-O` runs through the privileged helper only with `scan.start` on
+    the profile.
+
+**Why not model objects for devices.** Thousands of devices, each changing
+every few seconds, would flood the replicated log and the audit log. What
+must survive and replicate is what a person decided, and those parts are
+model objects.
+
+## I2 Merge rules and identity across MAC randomisation
+
+**Decision.**
+
+- **A globally unique MAC is the identity** of a local device. The same
+  MAC is the same device, whatever its addresses. A VM whose address
+  changes is one device with two address entries: no merge is needed.
+- **Randomised MACs** (U/L bit 1) are flagged and identified by other
+  evidence, strongest first:
+  1. the 802.1X identity or certificate from NAC
+  2. DHCP client ID (option 61)
+  3. DHCP hostname together with the option 55 fingerprint and vendor
+     class
+
+  Rules 1 and 2 are exact: a new randomised MAC with a known client ID
+  or identity is **attached to that device automatically**, and the
+  device records the MAC rotation as evidence. Rule 3 only **suggests**.
+- **Merge suggestions** list the evidence behind them. They come from:
+  - rule 3
+  - wired and Wi-Fi interfaces of one machine: the same hostname and the
+    same user or identity at overlapping times, on different MACs
+  - the same SNMP engine ID or LLDP chassis ID behind two management
+    addresses
+- **A merge is a `device_merge` model object:** the members' device IDs
+  plus a field choice per attribute (which member's entry wins, or "by
+  precedence"). The merged device takes the ID of the first member. The
+  others become aliases. Evidence stays with the member it was seen on,
+  so **un-merge is deleting the object** and loses nothing.
+- **Auto-attach and merges are audited.** Auto-attach also adds an entry
+  that says by which identifier, so it can be undone as a split.
+
+## I3 Ownership of derived objects
+
+**Decision: derived objects refer to their source; they do not copy it.**
+
+- **DNS records:** `dns_record` gets `host` (`Ref[Host]`, role
+  "publishes"). With `host` set, the value is taken from the host's
+  addresses when rendering: A for IPv4, AAAA for IPv6. The record's own
+  `value` must then be empty. PTR records in the matching reverse zone
+  are rendered for every published A/AAAA unless the record says
+  `ptr: false`. These records **follow** the host.
+- **DHCP reservations:** a reservation (still inline in the scope) gets
+  `host`. Its MAC, address and hostname come from the host. Reservations
+  **follow** the host.
+- **Port forwards:** `nat_rule` gets `translate_host` beside
+  `translate_to`. They **follow** the host.
+- **Bound services:** already `Service.Hosts` by ID. They follow today.
+- **NAC endpoints are offered, never automatic.** `NACEndpoint.MAC`
+  stays its own field: a MAC is what 802.1X and MAB authorise, so it
+  changes only when a person accepts it. When the host's MAC changes, the
+  host form offers "update the endpoint's MAC too". Without that, the
+  consistency checker reports the mismatch (I5).
+- **Deleting a source:** the delete is refused as now. The form lists
+  the dependents with a choice for each:
+  - **cascade:** delete it in the same change set
+  - **reassign:** pick another host
+  - **detach:** copy the current values into the dependent and drop the
+    reference
+
+  Detach is explicit, audited, and the checker watches the result.
+  Nothing is orphaned silently.
+- **Existing copies are not changed by an upgrade.** The checker
+  reports a record or reservation whose value equals a host's
+  address/MAC, with "Link to host" as the fix.
+
+## I4 Inline creation and combined change sets
+
+**Decision: use the change sets that exist** (`?changeset=` drafts, one
+atomic `Commit` of all ops, one confirm). No new transaction mechanism.
+
+- **Created objects return their ID.** A write into a draft returns the
+  object's ID (the API assigns it at create). A host and its new record
+  can then refer to each other in one draft.
+- **The ObjectPicker's "Create … from …"** opens a small form in the
+  popover, or in a stacked SideSheet for larger kinds. It writes into the
+  form's draft, creating one on first use, and picks the result.
+- **Related objects for a host** are computed by the server:
+  `POST /api/v1/hosts/related` takes a host draft and returns proposals,
+  each with a consequence line, its default values and why, and its
+  conflicts.
+  - The proposals: A/AAAA, PTR, DHCP reservation, bound services from
+    the device's open ports, group membership, NAC endpoint.
+  - Default sources: the zone from the address's interface, then the
+    resolver's local zone; the domain from the DHCP scope; the reverse
+    zone from the subnet.
+  - Conflicts: a record exists, the address is in a pool, the name is
+    taken, the address is leased to another MAC. Each comes with fixes
+    (reuse, update, choose another).
+
+  The host form shows the proposals as checkboxes. The CLI and the AI
+  tools call the same endpoint.
+- **Saving:**
+  - A host with nothing ticked saves as today.
+  - Anything ticked turns the save into a draft and opens the review: a
+    list of every object with its operation, the permission each needs
+    (authz decides per object) and the conflicts left. Then **one apply
+    and one confirm**.
+  - A missing permission blocks the review line, not the host. The user
+    can untick it.
+
+## I5 Consistency checker
+
+**Decision: a `model` family of checks in `internal/netcheck`**, the
+findings framework of prompt 9. Each finding names both sides and its
+consequence, offers fixes as change-set ops, and offers "Mark as
+intended".
+
+- **Runs:**
+  - on the leader, every 5 minutes
+  - 10 s after a commit, debounced
+  - on demand
+
+  It reads the model and the members' device summaries.
+- **Checks.** Each has a positive and a negative fixture.
+  - A DNS record whose address no host or device has. Fixes: delete it,
+    link it to a host, or mark as intended.
+  - A reservation for a MAC whose host has another address. Fix: link
+    to the host.
+  - A host without device evidence for 30 days (setting). Fixes: mark as
+    retired, or delete.
+  - Two hosts with the same address (outside host groups).
+  - A record or reservation that copies a host's value (I3 migration).
+    Fix: link it.
+  - A NAC endpoint whose MAC differs from its host's.
+  - An interface reference that still holds a device name (J10).
+- **Findings carry stable IDs** (check plus subject). They appear in
+  Alerts and Health like the network checks, and their changes are
+  replayable.
+
+## I6 Observation relations (§6)
+
+**Decision.**
+
+- **Binding history.** Table `address_bindings`: address, VRF/site,
+  device ID, host ID, user ID, MAC, source, from, until.
+  - Sources: DHCP leases (Kea lease events), the identity map (lanid),
+    static hosts, VPN tunnel addresses, NAT mappings, device evidence.
+  - Retention: the longest flow or log retention.
+  - Enrichment looks up the binding valid at the observation's time.
+- **Stored with each observation** (flows, sessions, log records,
+  alerts, DNS queries, NAC sessions, anomalies), per endpoint:
+  - IDs: device, host, user, switch and port, NAC endpoint, zone,
+    interface, rule, NAT rule, service
+  - a snapshot: name, user name, country
+  - the quality: `exact`, `derived`, `guessed` or `unknown`
+
+  These go in the existing `attrs` JSON, under an `ends` key per side.
+- **Enrichment at ingest within the live budget.** Reverse DNS and late
+  identity are filled in asynchronously, marked `filled_later`.
+- **DNS name the client asked for:** Unbound writes dnstap to a Unix
+  socket, Testudo reads it, and the join is on client, answer address
+  and time (60 s window).
+- **External flows:** an IPFIX and NetFlow v9 collector, `internal/ipfix`
+  receive side. Its flows are labelled with the exporter as observer and
+  resolved the same way.
+
+## Questions for approval
+
+| # | Question | Recommendation |
+| --- | --- | --- |
+| Q1 | Where devices live | Node SQLite with deterministic IDs; manual evidence, merges and host links as model objects (I1) |
+| Q2 | Automatic identity for randomised MACs | Only on exact identifiers (802.1X identity/certificate, DHCP client ID); everything else is a suggestion (I2) |
+| Q3 | Derived objects | References that follow (DNS, PTR, reservations, port forwards); NAC MAC only offered; delete offers cascade, reassign or detach (I3) |
+| Q4 | Combined changes | The existing draft change sets plus a server-side related-objects endpoint; no new transaction API (I4) |
+| Q5 | Consistency checker | A model family in netcheck, findings with fixes in Alerts and Health (I5) |
+| Q6 | DNS query names | dnstap from Unbound, which adds the dnstap and protobuf Go modules. Alternative: `log-replies` text parsing, with no new module but a parser of log lines |
+| Q7 | Inbound flows (F4) | IPFIX and NetFlow v9 receive in this round; sFlow later |
+| Q8 | Order | As in the prompt (3.1 to 3.10). Prompt 16 (external data) waits until this round is done, unless you want it first |

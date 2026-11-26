@@ -25,7 +25,7 @@ func atNode(m model.Meta, n int) model.Meta {
 
 // lan is a site with two nodes, each with a LAN interface in the model,
 // and every service on the LAN.
-func lan(t *testing.T, extra ...model.Entity) *confstore.State {
+func lan(t testing.TB, extra ...model.Entity) *confstore.State {
 	t.Helper()
 	s, err := confstore.Open(t.TempDir())
 	if err != nil {
@@ -58,7 +58,7 @@ func lan(t *testing.T, extra ...model.Entity) *confstore.State {
 	return s.Current()
 }
 
-func render(t *testing.T, st *confstore.State, node int) Result {
+func render(t testing.TB, st *confstore.State, node int) Result {
 	t.Helper()
 	res, err := Render(st, Options{SiteID: id(site), NodeID: id(node), Dir: "/var/lib/testudo/services", RunDir: "/run/testudo-svc",
 		HooksDir: "/usr/lib/x86_64-linux-gnu/kea/hooks"})
