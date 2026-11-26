@@ -3,11 +3,14 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/confstore"
 	"io"
 	"net/http"
 	"net/netip"
 	"strings"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/confapi"
 	"github.com/noahzmr/testudo/internal/fwrender"
@@ -129,7 +132,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 			// that does not lead passes the request on, with who is asking.
 			// What concerns this member alone stays here.
 			if _, forward := s.Engine.ClusterWritable(); forward && !localOnly(r.URL.Path) {
-				id, _ := json.Marshal(apiIdentity(rec))
+				id, _ := json.Marshal(forwardedIdentity(rec))
 				s.Engine.Cluster().Forward(w, r, string(id))
 				return
 			}
@@ -137,19 +140,22 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		api.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec)))
 	})
 	// The other side of that: requests members pass on to this one. Only
-	// members can reach the endpoint, so the identity they name is the one
-	// they authenticated.
+	// members reach the endpoint; even so the leader works out who is
+	// asking itself (ADR Z1): a login is resolved again from the model, a
+	// token found again, and only a break-glass login is taken as the
+	// member states it, which is audited.
 	s.Engine.SetClusterForwarded(func(w http.ResponseWriter, r *http.Request, id string) {
-		var who confapi.Identity
-		if json.Unmarshal([]byte(id), &who) != nil || who.Name == "" {
+		var fw forwarded
+		if json.Unmarshal([]byte(id), &fw) != nil || fw.Name == "" {
 			http.Error(w, "no identity", http.StatusBadRequest)
 			return
 		}
-		p := identity.Principal{Name: who.Name, Source: "cluster", Permissions: who.Permissions, BreakGlass: who.BreakGlass}
-		if who.Token {
-			p.Source = identity.SourceToken
+		p, err := s.verifyForwarded(s.modelState(), fw, r.Header.Get("X-Testudo-Via"))
+		if err != nil {
+			http.Error(w, "forbidden: "+err.Error(), http.StatusForbidden)
+			return
 		}
-		rec := &sessionRecord{user: who.Name, role: p.LegacyRole(), principal: p}
+		rec := &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p}
 		api.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionCtxKey, rec)))
 	})
 	return nil
@@ -178,4 +184,52 @@ func localOnly(path string) bool {
 		return true
 	}
 	return false
+}
+
+// forwarded is who asks, as a member passes a request on to the leader:
+// the identity it decided on, and what the leader needs to decide again.
+type forwarded struct {
+	confapi.Identity
+	Login      *identity.Login `json:"login,omitempty"`
+	TokenOwner string          `json:"token_owner,omitempty"`
+	TokenName  string          `json:"token_name,omitempty"`
+}
+
+func forwardedIdentity(rec *sessionRecord) forwarded {
+	fw := forwarded{Identity: apiIdentity(rec), Login: rec.login}
+	if rec.principal.Source == identity.SourceToken {
+		fw.TokenOwner, fw.TokenName, _ = strings.Cut(rec.principal.Name, "/")
+	}
+	return fw
+}
+
+// verifyForwarded works out on the leader who a forwarded request is
+// from and what they may do.
+func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) (identity.Principal, error) {
+	if st == nil && !fw.BreakGlass {
+		return identity.Principal{}, errors.New("the leader has no model to check against")
+	}
+	switch {
+	case fw.TokenOwner != "":
+		for _, e := range st.List(model.KindAPIToken) {
+			t := e.(*model.APIToken)
+			if t.Owner == fw.TokenOwner && t.Name == fw.TokenName && !t.Disabled && (t.ExpiresAt == nil || time.Now().Before(*t.ExpiresAt)) {
+				return identity.Principal{Name: fw.Name, Source: identity.SourceToken, Permissions: t.Permissions}, nil
+			}
+		}
+		return identity.Principal{}, errors.New("the token is not valid on the leader")
+	case fw.Login != nil:
+		p, err := identity.Resolve(st, *fw.Login)
+		if err != nil {
+			return identity.Principal{}, err
+		}
+		return p, nil
+	case fw.BreakGlass:
+		p := identity.Principal{Name: fw.Name, Source: "cluster", Permissions: fw.Permissions, BreakGlass: true}
+		if s.Engine != nil {
+			s.Engine.Audit(fw.Name, "authz_forwarded_breakglass", fmt.Sprintf(`{"via":%q}`, via), nil)
+		}
+		return p, nil
+	}
+	return identity.Principal{}, errors.New("the leader cannot tell who this is")
 }

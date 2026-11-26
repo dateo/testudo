@@ -448,6 +448,11 @@ func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 		// What the route needs (routeneeds.go), decided by internal/authz;
 		// a decision on a change or an operational action is audited.
 		ok, why := s.decideRoute(r, rec)
+		// Root on the control socket is an administrator; every call it
+		// makes is audited, reads too (ADR Z1).
+		if rec.user == ControlActor && s.Engine != nil {
+			s.Engine.Audit(ControlActor, "control_socket", fmt.Sprintf(`{"method":%q,"path":%q}`, r.Method, r.URL.Path), nil)
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			if need := routeNeeds[r.Pattern]; !need.session {
 				d := authz.Decision{Allow: ok, Reason: why}
