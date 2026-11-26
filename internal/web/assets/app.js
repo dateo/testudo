@@ -641,6 +641,46 @@
     return span;
   }
 
+  // endCell is one end of a flow as the model knew it then (§6.3 of
+  // docs/integration/journeys.md): a pill for the host, device or user it
+  // resolved to, with how sure on hover and the address in mono beneath;
+  // an unknown internal address says so and offers Identify.
+  const QUALITY = { exact: 'exact: a lease, a host or an authentication', derived: 'derived: what discovery saw', guessed: 'guessed', unknown: 'unknown' };
+  function endCell(f, side) {
+    const addr = side === 'a' ? f.a : f.b, label = side === 'a' ? f.a_label : f.b_label;
+    const e = f.attrs?.ends?.[side];
+    const box = document.createElement('span');
+    box.className = 'flow-end';
+    const known = e && (e.host_id || e.device_id || e.user);
+    if (known) {
+      const p = document.createElement('a');
+      p.className = 'pill';
+      const kind = e.host_id ? 'host' : e.device_id ? 'device' : 'user';
+      p.href = e.host_id ? '#/hosts?open=' + e.host_id : '#/live/devices?open=' + encodeURIComponent(e.device_id || '');
+      if (!e.host_id && e.device_id) p.addEventListener('click', ev => { ev.preventDefault(); window.openDevice?.(e.device_id); });
+      p.title = `${kind}${e.behind ? ' behind the translation to ' + e.behind : ''} · ${QUALITY[e.quality] || e.quality || ''}`;
+      const icon = { host: 'server', device: 'monitor-smartphone', user: 'user' }[kind];
+      p.innerHTML = `<svg class="i" aria-hidden="true"><use href="/static/vendor/lucide/sprite.svg#${icon}"/></svg>`;
+      const t = document.createElement('span');
+      t.className = 't';
+      t.textContent = e.name || e.user || (e.device_id || '').slice(0, 8);
+      p.append(t);
+      box.append(p);
+    } else if (label?.scope === 'private' && addr) {
+      const u = document.createElement('button');
+      u.type = 'button';
+      u.className = 'btn btn-sm btn-ghost flow-unknown';
+      u.textContent = 'Unknown device · Identify';
+      u.addEventListener('click', () => window.newHostFrom?.({ name: '', addresses: [hostOf(addr)] }));
+      box.append(u);
+    }
+    const a = addrCell(addr, label);
+    a.classList.add('flow-addr', 'mono');
+    box.append(a);
+    return box;
+  }
+  const endName = (f, side) => { const e = f.attrs?.ends?.[side]; return e ? e.name || e.user || '' : ''; };
+
   // ---- what to do from a live row ----
   // Capture the connection, put an address into an alias, or block it: a
   // drop rule drafted at the top of the rule table, to review and apply.
@@ -705,7 +745,7 @@
   function flowsTable() {
     return liveTable('flows-body', {
       id: 'flows', url: '#/live/flows', rowKey: f => [f.proto, f.iface, f.a, f.b].join(' '),
-      sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'iface', 'zone'],
+      sort: [{ id: 'bytes', desc: true }], facets: ['proto', 'iface', 'zone', 'country'],
       empty: { key: 'traffic.flows', run: () => document.querySelector('[data-action="capture-start"]')?.click() },
       actions: f => connActions({ proto: f.proto, iface: f.iface, src: hostOf(f.a), dst: hostOf(f.b), sport: portOf(f.a), dport: portOf(f.b) }),
       onTerms: q => syncSankeyFilterPill(q),
@@ -716,9 +756,18 @@
         { key: 'process', label: 'Process', type: 'exact', aliases: ['proc'] },
         // The client opened the connection; out is what it sent, in what
         // it received (ADR flow counters C3).
-        { key: 'a', label: 'Client', type: 'address', aliases: ['addr', 'ip', 'client', 'src'], copy: true, truncate: 30, cell: f => addrCell(f.a, f.a_label) },
+        { key: 'a', label: 'Client', type: 'address', aliases: ['addr', 'ip', 'client', 'src'], copy: true, truncate: 30, cell: f => endCell(f, 'a') },
         userCol('user', f => hostOf(f.a) && whoAt(hostOf(f.a)) ? hostOf(f.a) : hostOf(f.b)),
-        { key: 'b', label: 'Server', type: 'address', aliases: ['addr', 'ip', 'server', 'dst'], copy: true, truncate: 30, cell: f => addrCell(f.b, f.b_label) },
+        { key: 'b', label: 'Server', type: 'address', aliases: ['addr', 'ip', 'server', 'dst'], copy: true, truncate: 30, cell: f => endCell(f, 'b') },
+        // What the ends resolved to, to filter by (client:nas, device:…).
+        { key: 'client_name', label: 'Client is', aliases: ['clientis'], value: f => endName(f, 'a'), hidden: true },
+        { key: 'server_name', label: 'Server is', aliases: ['serveris'], value: f => endName(f, 'b'), hidden: true },
+        { key: 'device', label: 'Device', type: 'exact', value: f => f.attrs?.ends?.a?.device_id || f.attrs?.ends?.b?.device_id || '', hidden: true },
+        { key: 'host_id', label: 'Host', type: 'exact', value: f => f.attrs?.ends?.a?.host_id || f.attrs?.ends?.b?.host_id || '', hidden: true },
+        { key: 'country', label: 'Country', type: 'exact', value: f => f.attrs?.country || '', hidden: true },
+        { key: 'asn', label: 'AS', type: 'exact', value: f => f.attrs?.asn ? 'AS' + f.attrs.asn : '', text: f => f.attrs?.asn ? `AS${f.attrs.asn} ${f.attrs.org || ''}`.trim() : '', hidden: true },
+        { key: 'qname', label: 'Asked for', value: f => f.attrs?.qname || '', hidden: true },
+        { key: 'observer', label: 'Seen by', type: 'exact', value: f => f.attrs?.observer || 'this firewall', hidden: true },
         { key: 'service', label: 'Service', type: 'exact', aliases: ['svc'] },
         { key: 'dns', label: 'Name', aliases: ['host'], truncate: 28 },
         { key: 'where', label: 'Context', value: f => flowWhere(f), truncate: 40 },

@@ -640,3 +640,25 @@ intended".
   - opening the port in the firewall (a filter rule must let the
     exporters in, as the setting's help says);
   - naming the exporter from the infra inventory.
+
+### 3.10e Ends in the console
+
+- **Traffic › Flows.** Each end is a pill for the host, device or user
+  it resolved to: its kind and quality on hover, the address in mono
+  beneath. A host pill opens the host; a device pill opens the device
+  sheet.
+- **Unknown internal addresses** say "Unknown device · Identify", which
+  opens the host form with the address.
+- **Filters.** Hidden, filterable columns:
+  - `clientis:` and `serveris:` for the names;
+  - `device:` and `host_id:` for the IDs;
+  - `country:` (also a facet), `asn:`, `qname:` (the name asked for);
+  - `observer:` (who saw the flow).
+- **Browser test:** `tests/e2e/specs/flow-ends.spec.mjs`. It pauses the
+  table, because the engine's own updates replace pushed rows.
+- **Not yet:**
+  - filters by host group and by the rule that decided (flows do not
+    carry the rule yet);
+  - ends on sessions, log records, alerts, DNS queries and NAC sessions;
+  - a flow detail that lists every relation with its quality (the pill
+    titles carry kind and quality).

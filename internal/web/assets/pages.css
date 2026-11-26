@@ -378,3 +378,9 @@ th.num, td.num { text-align: right; }
 .merge-suggestions li .btn { margin-left: var(--space-2); }
 .merge-choice { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .merge-why { margin: 0 0 var(--space-3); padding-left: 1.2em; }
+
+/* A flow's end (app.js endCell): the pill of what it resolved to, the
+   address in mono beneath. */
+.flow-end { display: inline-grid; gap: 2px; justify-items: start; }
+.flow-end .flow-addr { font-size: var(--fs-small, 12px); color: var(--fg-muted); }
+.flow-end .flow-unknown { font-size: var(--fs-small, 12px); }
