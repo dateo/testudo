@@ -274,7 +274,39 @@ func TestKeaRunsAsItsUnit(t *testing.T) {
 	}
 }
 
-// TestUnitsMayLoseTheirRunDirectory: /run/testudo-svc is testudo.service's
+// TestAUnitThatLostItsRunDirectoryStartsAgain: testudo.service started again
+// makes /run/testudo-svc anew while Kea's unit runs on, without its control
+// socket, pid file and environment file. A reload then restarts the unit
+// with its environment written again; once that is there, a reload is one.
+func TestAUnitThatLostItsRunDirectoryStartsAgain(t *testing.T) {
+	var calls []string
+	oldHas, oldCtl := systemdHasUnit, systemctl
+	t.Cleanup(func() { systemdHasUnit, systemctl = oldHas, oldCtl })
+	systemdHasUnit = func(string) bool { return true }
+	systemctl = func(args ...string) (string, error) {
+		calls = append(calls, strings.Join(args, " "))
+		if args[0] == "is-active" {
+			return "active", nil
+		}
+		return "", nil
+	}
+	dir := t.TempDir()
+	req := DaemonRequest{Name: "kea-dhcp4", Mode: DaemonReload, ConfigFile: filepath.Join(dir, "kea-dhcp4.conf"), RunDir: dir}
+	for _, want := range []string{"restart", "reload"} {
+		calls = nil
+		if r := runUnit(req, daemonSpecs["kea-dhcp4"], nil); r.Error != "" {
+			t.Fatal(r.Error)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "kea-dhcp4.env")); err != nil {
+			t.Fatal(err)
+		}
+		if last := calls[len(calls)-1]; last != want+" testudo-kea-dhcp4.service" {
+			t.Errorf("want %s, systemctl calls %v", want, calls)
+		}
+	}
+}
+
+// TestUnitsMayLoseTheirRunDirectory:/run/testudo-svc is testudo.service's
 // runtime directory, made anew when it starts again, while a daemon's own
 // unit (Kea) runs on. Such a unit's environment file there is optional, or
 // systemd refuses its reload until Testudo has written the file again.

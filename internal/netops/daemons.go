@@ -3,6 +3,7 @@ package netops
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -502,7 +503,7 @@ func runUnit(req DaemonRequest, spec daemonSpec, missing error) NftResult {
 			_, err = systemctl("start", unit)
 		}
 	case DaemonReload:
-		if spec.hup && active() {
+		if spec.hup && active() && !unitEnvLost(req, spec) {
 			_, err = systemctl("reload", unit)
 			break
 		}
@@ -520,6 +521,18 @@ func runUnit(req DaemonRequest, spec daemonSpec, missing error) NftResult {
 		return NftResult{Error: fmt.Sprintf("%s: %v", unit, err)}
 	}
 	return NftResult{Output: "ok"}
+}
+
+// unitEnvLost says that a unit's environment file is missing next to its
+// configuration: the run directory was made anew (testudo.service started
+// again) while the unit ran on, and with it went the daemon's control
+// socket and pid file. A reload would not make them again; a restart does.
+func unitEnvLost(req DaemonRequest, spec daemonSpec) bool {
+	if spec.unitEnv == "" {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(filepath.Dir(req.ConfigFile), spec.unitEnv))
+	return errors.Is(err, fs.ErrNotExist)
 }
 
 // writeUnitEnv writes the command line of a unit that reads it from a
