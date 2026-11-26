@@ -264,3 +264,30 @@ feed URLs with keys) are not yet credential references; the field
 groups of the permission catalogue are the form's groups and still need
 review per kind (`match`, `action`, `logging`, ...); `KindInfo`'s
 duplicate Title and Menu stay until the console reads the descriptor.
+
+## As built (part C, first step)
+
+* **Z1 core:** `internal/authz.Decide(perms, request, siteOf)` takes both
+  forms: `<resource>:<action>[<groups>]@<scope>` and the
+  `<area>:read|write` of before. Before's permissions mean what they
+  meant (P5): a test compares every area, verb and object scope with the
+  old `perm` checks for the built-in roles and limited custom ones. An
+  area's write brings only its own operational actions (capture and
+  packet dumps with firewall or interfaces, scans with discovery).
+* **Callers so far:** the configuration API (every create, update and
+  delete of a change, a direct write, a change set, a revert, an import)
+  on the kind's resource; an update on the field groups it changes
+  (`confapi/fieldgroups.go`, from the annotation tags); the identity's
+  area checks; tokens and roles handed on (`authz.Within`); the console's
+  capture, packet dumps and scans (`capture.start`, `tcpdump.start`,
+  `scan.start`); the live data's per-area filter.
+* The `permission` validation rule takes both forms.
+
+**Open in part C:** the route table that replaces `protect()` and
+`LegacyRole()` for the remaining console routes; the built-in roles
+generated from the catalogue and the split of `system` into `iam`,
+`pki`, `settings` and `logging` (QP1, which moves kinds between areas
+and needs a migration of stored roles); AI principals; the audit row per
+decision (Z3); the console's disabled-with-reason states and the role
+editor (Z4); `view.personal` applied in `model.Redact` for API answers;
+the control socket's and the cluster forward route's principal.
