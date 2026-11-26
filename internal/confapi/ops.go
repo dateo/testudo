@@ -386,6 +386,13 @@ func (s *Server) importSnapshot(w http.ResponseWriter, r *http.Request) {
 			err = bad("%v", err)
 		}
 	}
+	skipped := 0
+	if err == nil {
+		ops, skipped = withoutServerOwned(ops)
+		if skipped > 0 {
+			w.Header().Set("Testudo-Import-Skipped", strconv.Itoa(skipped))
+		}
+	}
 	if err == nil {
 		err = authorize(id, s.Store.Current(), ops)
 	}

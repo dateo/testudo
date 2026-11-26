@@ -1,0 +1,96 @@
+package confapi
+
+import (
+	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/perm"
+)
+
+// Some objects carry an authority the configuration API must not hand out:
+// an access grant is the outcome of an approved request (or break-glass),
+// an API token's hash and permissions are what lets someone in, a wall
+// display's hash is the secret a paired screen holds. Their own routes make
+// them (the access request flow, POST /api/v1/tokens, the wall pairing);
+// the generic routes, change sets, revert and import may only delete them,
+// and may change the fields that give no authority.
+
+// serverOwnedCreate names the route that creates each such kind.
+var serverOwnedCreate = map[model.Kind]string{
+	model.KindAccessGrant: "an access grant comes from an approved access request; delete it to revoke it",
+	model.KindAPIToken:    "create API tokens with POST /api/v1/tokens",
+	model.KindWallDisplay: "pair wall displays with POST /api/v1/wall-displays/pair",
+}
+
+// checkServerOwned refuses an op that creates a server-owned object, or that
+// changes the fields of one that only the server sets.
+func checkServerOwned(id Identity, st *confstore.State, op confstore.Op) error {
+	why, owned := serverOwnedCreate[op.Kind]
+	if !owned || op.Type == confstore.OpDelete {
+		return nil
+	}
+	if op.Type == confstore.OpCreate {
+		return &forbidden{why}
+	}
+	cur, ok := st.Get(op.Kind, op.ID)
+	if !ok {
+		return &forbidden{why}
+	}
+	next, err := model.Decode(op.Kind, op.Object)
+	if err != nil {
+		return bad("%v", err)
+	}
+	switch c := cur.(type) {
+	case *model.AccessGrant:
+		return &forbidden{"an access grant is changed by a new access request, not edited; delete it to revoke it"}
+	case *model.APIToken:
+		n := next.(*model.APIToken)
+		if id.Token {
+			return &forbidden{"a token cannot change tokens; log in"}
+		}
+		if n.Owner != c.Owner || n.Hash != c.Hash {
+			return &forbidden{"a token's owner and hash are set when it is created"}
+		}
+		for _, p := range n.Permissions {
+			if !perm.Within(id.Permissions, p, SiteOf(st)) {
+				return &forbidden{"you do not hold " + p + " yourself"}
+			}
+		}
+	case *model.WallDisplay:
+		n := next.(*model.WallDisplay)
+		if n.Hash != c.Hash || n.PairedBy != c.PairedBy {
+			return &forbidden{"a wall display's secret and pairing are set when it is paired"}
+		}
+	}
+	return nil
+}
+
+// keepServerOwned copies the server-set fields of the current object into
+// an update, the way masked secrets are kept, so a client that sends the
+// object back as it read it (with the hash masked) changes nothing there.
+func keepServerOwned(e, cur model.Entity) {
+	switch n := e.(type) {
+	case *model.APIToken:
+		c := cur.(*model.APIToken)
+		n.Owner, n.Hash = c.Owner, c.Hash
+	case *model.WallDisplay:
+		c := cur.(*model.WallDisplay)
+		n.Hash, n.PairedBy = c.Hash, c.PairedBy
+	}
+}
+
+// withoutServerOwned drops the creates and updates of server-owned objects
+// from an imported snapshot: a restored backup must not bring back a grant,
+// a revoked token or a screen's secret. Deletes stay. It returns how many
+// it dropped.
+func withoutServerOwned(ops []confstore.Op) ([]confstore.Op, int) {
+	out := ops[:0:0]
+	dropped := 0
+	for _, op := range ops {
+		if _, owned := serverOwnedCreate[op.Kind]; owned && op.Type != confstore.OpDelete {
+			dropped++
+			continue
+		}
+		out = append(out, op)
+	}
+	return out, dropped
+}
