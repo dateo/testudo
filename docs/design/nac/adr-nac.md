@@ -832,3 +832,7 @@ Branch `feat/nac`.
   authority the model names every 30 s, whether its own plan uses it or
   not (`TestMayCreate`). The authority for published services is still
   made on request (`IssueCertificate`), by one caller.
+* **The lab on testudo-vm 764 (Testudo 0e68f2f):** nactest 18 of 18 with
+  tdo1 answering. The quarantine and its lifting each sent one
+  Disconnect-Request, both acknowledged (one `nac.coa` row per change,
+  none failed); EAP-TLS used the `nac` authority the leader made.
