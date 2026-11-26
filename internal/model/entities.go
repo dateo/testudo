@@ -586,7 +586,7 @@ func (WGPeer) Kind() Kind { return KindWGPeer }
 // User is an identity known to the appliance. Credentials are not stored
 // here: local accounts authenticate through the host, others through OIDC.
 type User struct {
-	_        KindDesc `kind:"name=user,label=User,group=system,perm=system.user,ai=read,risk=high" doc:"User is an identity known to the appliance. Credentials are not stored here: local accounts authenticate through the host, others through OIDC."`
+	_        KindDesc `kind:"name=user,label=User,group=iam,perm=iam.user,ai=read,risk=high" doc:"User is an identity known to the appliance. Credentials are not stored here: local accounts authenticate through the host, others through OIDC."`
 	Meta     `yaml:",inline"`
 	Username string       `json:"username" yaml:"username" validate:"required,objname" ui:"label=Username,order=10" sensitive:"personal" perm:"field=general" audit:"diff" ai:"read" doc:"The name the user signs in with."`
 	Email    string       `json:"email,omitempty" yaml:"email,omitempty" validate:"omitempty,email" ui:"label=Email,order=20" sensitive:"personal" perm:"field=general" audit:"diff" ai:"read" format:"email" doc:"The user's mail address, for notifications."`
@@ -612,7 +612,7 @@ func (User) Kind() Kind { return KindUser }
 // provider's group (a claim value), and nested in other groups (ADR I2 in
 // docs/design/identity). Its roles apply to its members.
 type Group struct {
-	_        KindDesc `kind:"name=group,label=Group,group=system,perm=system.group,ai=read,risk=high" doc:"Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/design/identity). Its roles apply to its members."`
+	_        KindDesc `kind:"name=group,label=Group,group=iam,perm=iam.group,ai=read,risk=high" doc:"Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/design/identity). Its roles apply to its members."`
 	Meta     `yaml:",inline"`
 	Mappings []GroupMapping `json:"mappings,omitempty" yaml:"mappings,omitempty" validate:"max=32,dive" ui:"label=Mapped from,order=10,help=The identity providers' groups whose members are in this group" doc:"The identity providers' groups whose members are in this group." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	MemberOf []Ref[Group]   `json:"member_of,omitempty" yaml:"member_of,omitempty" validate:"max=32" ui:"label=Member of,widget=ref-picker,ref=group,role=member_of,order=15,help=Groups this group is in: its members are theirs too" doc:"Groups this group is in: its members are theirs too." ref:"role=member_of" sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
@@ -662,7 +662,7 @@ func (g *Group) UnmarshalJSON(b []byte) error {
 
 // Role is a named set of permissions of the form "<area>:<read|write>".
 type Role struct {
-	_           KindDesc `kind:"name=role,label=Role,group=system,perm=system.role,ai=read,risk=high" doc:"Role is a named set of permissions of the form \"<area>:<read|write>\"."`
+	_           KindDesc `kind:"name=role,label=Role,group=iam,perm=iam.role,ai=read,risk=high" doc:"Role is a named set of permissions of the form \"<area>:<read|write>\"."`
 	Meta        `yaml:",inline"`
 	Permissions []string `json:"permissions" yaml:"permissions" validate:"required,min=1,max=64,dive,permission" ui:"label=Permissions,widget=multi-select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the role may do, as permissions (area:verb, optionally @site or @node)."`
 }
@@ -672,7 +672,7 @@ func (Role) Kind() Kind { return KindRole }
 // Certificate is a TLS certificate. The private key is not part of the
 // model; KeyRef names the entry in the node's secret store.
 type Certificate struct {
-	_         KindDesc `kind:"name=certificate,label=Certificate,group=system,perm=system.certificate,ai=read,risk=high" doc:"Certificate is a TLS certificate. The private key is not part of the model; KeyRef names the entry in the node's secret store."`
+	_         KindDesc `kind:"name=certificate,label=Certificate,group=pki,perm=pki.certificate,ai=read,risk=high" doc:"Certificate is a TLS certificate. The private key is not part of the model; KeyRef names the entry in the node's secret store."`
 	Meta      `yaml:",inline"`
 	Source    string   `json:"source" yaml:"source" validate:"required,oneof=acme import internal_ca" ui:"label=Source,widget=select,order=10,help=acme: Let's Encrypt obtains and renews it. internal_ca: issued by this appliance's local authority. import: issued elsewhere" doc:"Acme: Let's Encrypt obtains and renews it. internal_ca: issued by this appliance's local authority." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Domains   []string `json:"domains" yaml:"domains" validate:"required,min=1,max=100,dive,fqdn_or_wildcard" ui:"label=Domains,widget=list,list=domain,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The names the certificate is for; a wildcard covers one label (*.example.com)."`
@@ -901,7 +901,7 @@ func (PolicyRoute) Kind() Kind { return KindPolicyRoute }
 // secret is not part of the model; ClientSecretRef names its entry in the
 // node's secret store.
 type OIDCProvider struct {
-	_               KindDesc `kind:"name=oidc_provider,label=OIDC provider,group=system,perm=system.oidc_provider,ai=read,risk=high" doc:"OIDCProvider is the identity provider people log in through. The client secret is not part of the model; ClientSecretRef names its entry in the node's secret store."`
+	_               KindDesc `kind:"name=oidc_provider,label=OIDC provider,group=iam,perm=iam.oidc_provider,ai=read,risk=high" doc:"OIDCProvider is the identity provider people log in through. The client secret is not part of the model; ClientSecretRef names its entry in the node's secret store."`
 	Meta            `yaml:",inline"`
 	Enabled         bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled provider signs nobody in."`
 	Issuer          string   `json:"issuer" yaml:"issuer" validate:"required,url" ui:"label=Issuer URL,order=10,help=The provider's issuer; its discovery document is read from there" doc:"The provider's issuer; its discovery document is read from there." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"url"`
@@ -920,7 +920,7 @@ func (OIDCProvider) Kind() Kind { return KindOIDCProvider }
 // A token carries its own permissions, fixed when it is created and never
 // more than its creator had.
 type APIToken struct {
-	_           KindDesc `kind:"name=api_token,label=API token,group=system,perm=system.api_token,ai=none,risk=high" doc:"APIToken lets a program call the API. Only a hash of the token is kept."`
+	_           KindDesc `kind:"name=api_token,label=API token,group=iam,perm=iam.api_token,ai=none,risk=high" doc:"APIToken lets a program call the API. Only a hash of the token is kept."`
 	Meta        `yaml:",inline"`
 	Owner       string     `json:"owner" yaml:"owner" validate:"required,max=255" ui:"label=Owner,widget=readonly,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server" doc:"The person who made the token; its permissions stay within theirs."`
 	Permissions []string   `json:"permissions" yaml:"permissions" validate:"required,min=1,max=64,dive,permission" ui:"label=Permissions,widget=multi-select,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the token may do, as permissions (area:verb, optionally @site or @node)."`
@@ -937,7 +937,7 @@ func (APIToken) Kind() Kind { return KindAPIToken }
 // scope and nothing else. The secret it holds is stored as a hash;
 // deleting or disabling the object signs the screen out.
 type WallDisplay struct {
-	_         KindDesc `kind:"name=wall_display,label=Wall display,group=system,perm=system.wall_display,ai=none,risk=low" doc:"WallDisplay is a screen that shows overviews in wall mode (ADR O6, docs/design/dashboards/adr-overviews.md): paired once with a code the screen shows, it may read the overviews it rotates through for its scope and nothing else. The secret it holds is stored as a hash; deleting or disabling the…"`
+	_         KindDesc `kind:"name=wall_display,label=Wall display,group=settings,perm=settings.wall_display,ai=none,risk=low" doc:"WallDisplay is a screen that shows overviews in wall mode (ADR O6, docs/design/dashboards/adr-overviews.md): paired once with a code the screen shows, it may read the overviews it rotates through for its scope and nothing else. The secret it holds is stored as a hash; deleting or disabling the…"`
 	Meta      `yaml:",inline"`
 	Site      Ref[Site] `json:"site,omitzero" yaml:"site,omitempty" validate:"-" ui:"label=Site,widget=ref-picker,ref=site,role=shows,order=10,help=Empty shows every site" doc:"Empty shows every site." ref:"role=shows" sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Overviews []string  `json:"overviews" yaml:"overviews" validate:"required,min=1,max=24,dive,oneof=home sites firewall traffic threat interfaces vpn devices netdev logs routing dhcp dns nat hosts services lists sessions lb users health certs integrations access guest nac" ui:"label=Overviews,widget=multi-select,order=20,help=Shown in this order; one stays without rotating" doc:"Shown in this order; one stays without rotating." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
@@ -1124,7 +1124,7 @@ func (NTPService) Kind() Kind { return KindNTPService }
 // uses; a value left empty is the built-in default. Whether the node may
 // write to the kernel at all stays a switch of the node itself.
 type NodeSettings struct {
-	_                  KindDesc `kind:"name=node_settings,label=Node settings,group=system,perm=system.node_settings,ai=read+propose,risk=medium" doc:"NodeSettings are a node's monitoring thresholds and integrations. The object with the narrowest scope that applies to a node is the one it uses; a value left empty is the built-in default."`
+	_                  KindDesc `kind:"name=node_settings,label=Node settings,group=settings,perm=settings.node_settings,ai=read+propose,risk=medium" doc:"NodeSettings are a node's monitoring thresholds and integrations. The object with the narrowest scope that applies to a node is the one it uses; a value left empty is the built-in default."`
 	Meta               `yaml:",inline"`
 	PacketLossPct      float64 `json:"packet_loss_pct,omitempty" yaml:"packet_loss_pct,omitempty" validate:"min=0,max=100" ui:"label=Packet loss threshold (%),group=Thresholds,order=10" sensitive:"none" perm:"field=thresholds" audit:"diff" ai:"read" unit:"percent" doc:"Packet loss above this raises an alert."`
 	DNSLatencyMs       float64 `json:"dns_latency_ms,omitempty" yaml:"dns_latency_ms,omitempty" validate:"min=0" ui:"label=DNS latency threshold (ms),group=Thresholds,order=20" sensitive:"none" perm:"field=thresholds" audit:"diff" ai:"read" unit:"ms" doc:"DNS answers slower than this raise an alert."`
@@ -1301,7 +1301,7 @@ func (DHCPv6Client) Kind() Kind { return KindDHCPv6Client }
 // LogExport sends records of the chosen categories to a log collector or
 // SIEM: syslog or CEF over UDP, TCP or TLS, or JSON lines.
 type LogExport struct {
-	_          KindDesc `kind:"name=log_export,label=Log export,group=system,perm=system.log_export,ai=read+propose,risk=low" doc:"LogExport sends records of the chosen categories to a log collector or SIEM: syslog or CEF over UDP, TCP or TLS, or JSON lines."`
+	_          KindDesc `kind:"name=log_export,label=Log export,group=logging,perm=logging.log_export,ai=read+propose,risk=low" doc:"LogExport sends records of the chosen categories to a log collector or SIEM: syslog or CEF over UDP, TCP or TLS, or JSON lines."`
 	Meta       `yaml:",inline"`
 	Enabled    bool     `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled export sends nothing."`
 	Address    string   `json:"address" yaml:"address" validate:"required,hostport" ui:"label=Collector,order=10,help=host:port" doc:"Host:port." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"host-port"`
@@ -1377,7 +1377,7 @@ func (IPsecTunnel) Kind() Kind { return KindIPsecTunnel }
 // claim value (the group's common name or its DN). Directories are tried
 // in the order of their Order, after the local users.
 type LDAPDirectory struct {
-	_              KindDesc `kind:"name=ldap_directory,label=LDAP directory,group=system,perm=system.ldap_directory,ai=read,risk=high" doc:"LDAPDirectory proves console logins against an LDAP directory or Active Directory; the groups it reports map to the model's groups by their claim value (the group's common name or its DN). Directories are tried in the order of their Order, after the local users."`
+	_              KindDesc `kind:"name=ldap_directory,label=LDAP directory,group=iam,perm=iam.ldap_directory,ai=read,risk=high" doc:"LDAPDirectory proves console logins against an LDAP directory or Active Directory; the groups it reports map to the model's groups by their claim value (the group's common name or its DN). Directories are tried in the order of their Order, after the local users."`
 	Meta           `yaml:",inline"`
 	Enabled        bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled directory signs nobody in."`
 	Order          int             `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first" doc:"Lower is asked first." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"none"`
@@ -1400,7 +1400,7 @@ func (LDAPDirectory) Kind() Kind { return KindLDAPDirectory }
 // a Message-Authenticator); the groups come from the answer's Filter-Id or
 // Class attribute.
 type RADIUSServer struct {
-	_              KindDesc `kind:"name=radius_server,label=RADIUS server,group=system,perm=system.radius_server,ai=read+propose,risk=low" doc:"RADIUSServer proves console logins against RADIUS servers (with PAP and a Message-Authenticator); the groups come from the answer's Filter-Id or Class attribute."`
+	_              KindDesc `kind:"name=radius_server,label=RADIUS server,group=iam,perm=iam.radius_server,ai=read+propose,risk=low" doc:"RADIUSServer proves console logins against RADIUS servers (with PAP and a Message-Authenticator); the groups come from the answer's Filter-Id or Class attribute."`
 	Meta           `yaml:",inline"`
 	Enabled        bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled server signs nobody in."`
 	Order          int             `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first" doc:"Lower is asked first." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"none"`
@@ -1416,7 +1416,7 @@ func (RADIUSServer) Kind() Kind { return KindRADIUSServer }
 // TACACSServer proves console logins against TACACS+ servers (PAP); the
 // groups come from an authorization request for the console's service.
 type TACACSServer struct {
-	_              KindDesc `kind:"name=tacacs_server,label=TACACS+ server,group=system,perm=system.tacacs_server,ai=read+propose,risk=low" doc:"TACACSServer proves console logins against TACACS+ servers (PAP); the groups come from an authorization request for the console's service."`
+	_              KindDesc `kind:"name=tacacs_server,label=TACACS+ server,group=iam,perm=iam.tacacs_server,ai=read+propose,risk=low" doc:"TACACSServer proves console logins against TACACS+ servers (PAP); the groups come from an authorization request for the console's service."`
 	Meta           `yaml:",inline"`
 	Enabled        bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled server signs nobody in."`
 	Order          int             `json:"order,omitempty" yaml:"order,omitempty" validate:"min=0,max=1000" ui:"label=Order,order=8,help=Lower is asked first" doc:"Lower is asked first." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"none"`
@@ -1648,7 +1648,7 @@ func (RolloutPolicy) Kind() Kind { return KindRolloutPolicy }
 // the model, so a login fetches nothing; the groups its answer lists map
 // to the model's groups by their claim value.
 type SAMLProvider struct {
-	_                 KindDesc `kind:"name=saml_provider,label=SAML identity provider,group=system,perm=system.saml_provider,ai=read,risk=high" doc:"SAMLProvider is a SAML 2.0 identity provider the console's login page offers (Entra ID, AD FS, Keycloak, Okta...). Its metadata is kept in the model, so a login fetches nothing; the groups its answer lists map to the model's groups by their claim value."`
+	_                 KindDesc `kind:"name=saml_provider,label=SAML identity provider,group=iam,perm=iam.saml_provider,ai=read,risk=high" doc:"SAMLProvider is a SAML 2.0 identity provider the console's login page offers (Entra ID, AD FS, Keycloak, Okta...). Its metadata is kept in the model, so a login fetches nothing; the groups its answer lists map to the model's groups by their claim value."`
 	Meta              `yaml:",inline"`
 	Enabled           bool             `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled provider signs nobody in."`
 	ConsoleURL        string           `json:"console_url" yaml:"console_url" validate:"required,url,max=512" ui:"label=Console address,order=10,help=This console's public address; the provider posts to it under /auth/saml/acs and reads its metadata at /auth/saml/metadata" doc:"This console's public address; the provider posts to it under /auth/saml/acs and reads its metadata at /auth/saml/metadata." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"url"`
@@ -1668,7 +1668,7 @@ func (SAMLProvider) Kind() Kind { return KindSAMLProvider }
 // behind which address. Identity aliases turn that into addresses for the
 // packet filter.
 type RADIUSAccounting struct {
-	_              KindDesc `kind:"name=radius_accounting,label=RADIUS accounting,group=system,perm=system.radius_accounting,ai=read+propose,risk=low" doc:"RADIUSAccounting takes RADIUS accounting from switches and access points that authenticate users (802.1X) and from VPN concentrators: who is behind which address. Identity aliases turn that into addresses for the packet filter."`
+	_              KindDesc `kind:"name=radius_accounting,label=RADIUS accounting,group=iam,perm=iam.radius_accounting,ai=read+propose,risk=low" doc:"RADIUSAccounting takes RADIUS accounting from switches and access points that authenticate users (802.1X) and from VPN concentrators: who is behind which address. Identity aliases turn that into addresses for the packet filter."`
 	Meta           `yaml:",inline"`
 	Enabled        bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled accounting target is sent nothing."`
 	Listen         string             `json:"listen,omitempty" yaml:"listen,omitempty" validate:"omitempty,hostport" ui:"label=Listen on,order=10,help=Empty is :1813" doc:"Empty is :1813." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"host-port"`

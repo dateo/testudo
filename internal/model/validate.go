@@ -60,7 +60,7 @@ var (
 	communityRe = regexp.MustCompile(`^([0-9]{1,5}:[0-9]{1,5}|[0-9]{1,10}:[0-9]{1,10}:[0-9]{1,10}|no-export|no-advertise|local-as)$`)
 	// permRe takes both forms of a permission (internal/authz): the area's
 	// "<area>:read|write" and "<resource>:<action>[<groups>]".
-	permRe = regexp.MustCompile(`^((\*|[a-z][a-z_]{0,30}):(read|write)|(\*|[a-z][a-z_]*\.(\*|[a-z0-9_]+)):(\*|view|create|update|delete|apply|confirm|rollback|[a-z_]+\.[a-z_]+)(\[[a-z0-9_]+(,[a-z0-9_]+)*\])?)(@(site|node):[0-9a-f-]{36})?$`)
+	permRe = regexp.MustCompile(`^((\*|[a-z][a-z_]{0,30}):(read|write)|(\*|[a-z][a-z_]*\.(\*|[a-z0-9_]+)):(\*|[a-z_]+(\.[a-z_]+)?)(\[[a-z0-9_]+(,[a-z0-9_]+)*\])?)(@(site|node):[0-9a-f-]{36})?$`)
 	uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 )
 

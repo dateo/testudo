@@ -27,6 +27,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/diagnose"
+	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/localauth"
@@ -95,22 +96,23 @@ func SiteOf(st *confstore.State) perm.SiteOf {
 
 // Area returns the permission area of a kind.
 func Area(info model.KindInfo) string {
+	// The area of the permission catalogue (the descriptor's resource):
+	// iam, pki, settings and logging were system's (QP1).
+	if area, _, ok := strings.Cut(info.Desc.Perm, "."); ok {
+		return area
+	}
 	area, _, _ := strings.Cut(info.Menu, "/")
 	return area
 }
 
-// RolePermissions maps the four built-in roles of the existing user store
-// onto permissions. Operators manage the network but not identities or the
-// cluster; approvers decide on access requests.
+// RolePermissions is a built-in role's permissions (one store of them:
+// identity.BuiltinRoles); "viewer" is the read-only role.
 func RolePermissions(role string) []string {
-	switch role {
-	case "admin":
-		return []string{"*:write"}
-	case "operator":
-		return []string{"*:read", "firewall:write", "routing:write", "vpn:write", "loadbalancer:write",
-			"interfaces:write", "access:write", "services:write", "discovery:write", "nac:write"}
-	case "approver":
-		return []string{"*:read", "access:write"}
+	if role == "viewer" {
+		role = identity.RoleReadOnly
+	}
+	if p, ok := identity.BuiltinRoles[role]; ok {
+		return append([]string(nil), p...)
 	}
 	return []string{"*:read"}
 }
@@ -365,7 +367,7 @@ func (s *Server) routes() {
 	}
 	m.HandleFunc("GET /api/v1/schema/openapi.json", static("application/json", schema.OpenAPIJSON))
 	m.HandleFunc("GET /api/v1/schema/ui.json", static("application/json", schema.UIJSON))
-	m.HandleFunc("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, who(r)) })
+	m.HandleFunc("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, whoami(who(r))) })
 	s.prefRoutes(m)
 	m.HandleFunc("GET /api/v1/events", s.events)
 	m.HandleFunc("GET /api/v1/rulebase", s.ruleBase)
@@ -1071,4 +1073,39 @@ func deprecatedFields(w http.ResponseWriter, kind model.Kind, body []byte) {
 		w.Header().Set("Deprecation", "true")
 		w.Header().Add("Warning", `299 testudo "`+strings.Join(old, ", ")+` are deprecated: use from_zones, to_zones, from_addresses and to_addresses (This firewall is the zone this-firewall)"`)
 	}
+}
+
+// KindRights is what a principal may do with a kind's objects somewhere
+// (ADR Z4): the console shows actions it may not use disabled, with the
+// permission that is missing.
+type KindRights struct {
+	View   bool `json:"view"`
+	Create bool `json:"create"`
+	Delete bool `json:"delete"`
+	// Update lists the field groups it may change; empty is none.
+	Update []string `json:"update,omitempty"`
+	// Resource is the kind's resource, for the missing permission's name.
+	Resource string `json:"resource"`
+}
+
+// whoami is the caller with what they may do per kind.
+func whoami(id Identity) any {
+	may := map[string]KindRights{}
+	for _, k := range model.Kinds() {
+		r := KindRights{Resource: k.Desc.Perm}
+		ask := func(a string, groups ...string) bool {
+			return authz.Decide(id.Permissions, authz.Request{Action: a, Resource: k.Desc.Perm, Groups: groups, Anywhere: true}, nil).Allow
+		}
+		r.View, r.Create, r.Delete = ask("view"), ask("create"), ask("delete")
+		for _, g := range groupsOf(k.Kind) {
+			if ask("update", g) {
+				r.Update = append(r.Update, g)
+			}
+		}
+		may[string(k.Kind)] = r
+	}
+	return struct {
+		Identity
+		May map[string]KindRights `json:"may"`
+	}{id, may}
 }

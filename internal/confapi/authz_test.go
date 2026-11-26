@@ -48,3 +48,19 @@ func TestFieldGroupsLimitAnUpdate(t *testing.T) {
 		t.Errorf("reading the rules: %d", res.status)
 	}
 }
+
+// The built-in roles are generated (ADR P3): a client may copy one, not
+// change or remove it.
+func TestBuiltinRolesAreReadOnly(t *testing.T) {
+	r := newRig(t)
+	role := r.mustCreate("admin", "roles", map[string]any{"name": "operator", "permissions": []string{"*:read"}})
+	v := int64(role["version"].(float64))
+	role["permissions"] = []string{"*:write"}
+	if res := r.do("admin", "PUT", "/api/v1/roles/"+role["id"].(string), role, "If-Match: "+itoa(v)); res.status != 403 {
+		t.Errorf("changing a built-in role: %d %s", res.status, res.body)
+	}
+	if res := r.do("admin", "DELETE", "/api/v1/roles/"+role["id"].(string), nil, "If-Match: "+itoa(v)); res.status != 403 {
+		t.Errorf("deleting a built-in role: %d", res.status)
+	}
+	r.mustCreate("admin", "roles", map[string]any{"name": "operator-copy", "permissions": []string{"*:read", "firewall:write"}})
+}

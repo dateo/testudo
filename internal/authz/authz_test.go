@@ -144,3 +144,25 @@ func TestWithin(t *testing.T) {
 		}
 	}
 }
+
+// The system area of before is split (QP1): its permissions keep reaching
+// every part; a part's permission reaches that part only.
+func TestSystemIsSplit(t *testing.T) {
+	for _, res := range []string{"iam.user", "pki.certificate", "settings.node_settings", "logging.log_export", "system.cluster_x"} {
+		if !Decide([]string{"system:write"}, Request{Action: "create", Resource: res}, siteOf).Allow {
+			t.Errorf("system:write no longer reaches %s", res)
+		}
+		if !Decide([]string{"system:read"}, Request{Action: "view", Resource: res}, siteOf).Allow {
+			t.Errorf("system:read no longer reaches %s", res)
+		}
+	}
+	if Decide([]string{"pki:write"}, Request{Action: "create", Resource: "iam.user"}, siteOf).Allow {
+		t.Error("certificate administration edits users")
+	}
+	if !Decide([]string{"pki:write"}, Request{Action: "update", Resource: "pki.certificate", Groups: []string{"general"}}, siteOf).Allow {
+		t.Error("pki:write cannot change certificates")
+	}
+	if !Within([]string{"system:write"}, "iam:write", siteOf) || Within([]string{"iam:write"}, "system:write", siteOf) {
+		t.Error("Within across the split")
+	}
+}

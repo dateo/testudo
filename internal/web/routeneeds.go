@@ -112,7 +112,7 @@ var overviewAreas = map[string][]string{
 	"sessions": {"firewall"}, "vpn": {"vpn"}, "interfaces": {"interfaces"}, "routing": {"routing"},
 	"devices": {"discovery"}, "netdev": {"discovery"}, "dhcp": {"services"}, "dns": {"services"},
 	"hosts": {"objects"}, "services": {"objects"}, "lists": {"objects"}, "lb": {"loadbalancer"},
-	"users": {"system"}, "certs": {"system"}, "integrations": {"system"}, "logs": {"system", "firewall"},
+	"users": {"iam"}, "certs": {"pki"}, "integrations": {"settings"}, "logs": {"logging", "firewall"},
 	"access": {"access"}, "guest": {"access"}, "nac": {"nac"},
 }
 

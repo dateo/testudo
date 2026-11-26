@@ -60,11 +60,13 @@ async function api(method, path, body, headers = {}) {
 // can reports whether the user may read or write some objects of a kind; a
 // permission limited to a site or node ("firewall:write@site:…") counts,
 // and the server decides object by object.
-const can = (form, verb) => (S.who?.permissions || []).some(p => {
-  const [area, rest = ''] = p.split(':');
-  const v = rest.split('@')[0];
-  return (area === '*' || area === form.menu.split('/')[0]) && (v === verb || v === 'write');
-});
+// The server says what the user may do per kind (whoami's may, decided
+// by internal/authz for permissions of either form).
+const can = (form, verb) => {
+  const m = S.who?.may?.[form.kind];
+  if (!m) return false;
+  return verb === 'read' ? m.view : !!(m.create || m.delete || (m.update && m.update.length));
+};
 
 // lc puts a kind's name into a sentence: "Filter rule" becomes "filter
 // rule", while NAT, DNS or WireGuard keep their capitals.

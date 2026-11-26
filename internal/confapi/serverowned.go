@@ -3,6 +3,7 @@ package confapi
 import (
 	"github.com/noahzmr/testudo/internal/authz"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -24,6 +25,13 @@ var serverOwnedCreate = map[model.Kind]string{
 // checkServerOwned refuses an op that creates a server-owned object, or that
 // changes the fields of one that only the server sets.
 func checkServerOwned(id Identity, st *confstore.State, op confstore.Op) error {
+	// The built-in roles are generated from the code (ADR P3): copy one
+	// to change it.
+	if op.Kind == model.KindRole && op.Type != confstore.OpCreate {
+		if cur, ok := st.Get(op.Kind, op.ID); ok && identity.IsBuiltinRole(cur.GetMeta().Name) {
+			return &forbidden{"built-in roles are read-only: make a copy under another name to change it"}
+		}
+	}
 	why, owned := serverOwnedCreate[op.Kind]
 	if !owned || op.Type == confstore.OpDelete {
 		return nil

@@ -8,6 +8,7 @@ package identity
 import (
 	"errors"
 	"github.com/noahzmr/testudo/internal/authz"
+	"slices"
 	"sort"
 	"strings"
 
@@ -42,7 +43,24 @@ const (
 	RoleReadOnly = "read-only"
 	RoleVPNUser  = "vpn-user"
 	RoleApprover = "approver"
+	// The roles of the permission catalogue (ADR P3).
+	RoleFirewallEditor  = "firewall-editor"
+	RoleNetworkEditor   = "network-editor"
+	RoleSecurityAnalyst = "security-analyst"
+	RoleNACOperator     = "nac-operator"
+	RoleAuditor         = "auditor"
 )
+
+// BuiltinRoleNames lists the built-in roles in the order they are shown.
+var BuiltinRoleNames = []string{RoleAdmin, RoleOperator, RoleFirewallEditor, RoleNetworkEditor, RoleSecurityAnalyst,
+	RoleNACOperator, RoleAuditor, RoleApprover, RoleReadOnly, RoleVPNUser}
+
+// IsBuiltinRole reports whether name is a built-in role: generated from
+// the code, read-only in the model (copy it to change it).
+func IsBuiltinRole(name string) bool {
+	_, ok := BuiltinRoles[name]
+	return ok
+}
 
 // BuiltinRoles maps the built-in role names to their permissions.
 var BuiltinRoles = map[string][]string{
@@ -54,6 +72,19 @@ var BuiltinRoles = map[string][]string{
 	RoleApprover: {"*:read", "access:write"},
 	// A VPN user may use tunnels and published services, not the console.
 	RoleVPNUser: {"self:read"},
+	// Changes the firewall and the objects it uses.
+	RoleFirewallEditor: {"*:read", "firewall:write", "objects:write"},
+	// Changes interfaces, routing, VPN, services and load balancing.
+	RoleNetworkEditor: {"*:read", "interfaces:write", "routing:write", "vpn:write", "services:write", "loadbalancer:write"},
+	// Reads everything and investigates: captures, packet dumps, probes,
+	// scans; changes nothing.
+	RoleSecurityAnalyst: {"*:read", "firewall.*:capture.start", "firewall.*:tcpdump.start", "firewall.*:diagnose",
+		"interfaces.*:diagnose", "discovery.*:scan.start"},
+	// Runs network access: its policies and endpoints, re-authenticating
+	// and quarantining devices.
+	RoleNACOperator: {"*:read", "nac:write", "nac.*:nac.reauthenticate", "nac.*:nac.quarantine"},
+	// Reads everything, personal data included, and changes nothing.
+	RoleAuditor: {"*:read", "*:view.personal"},
 }
 
 var (
@@ -247,10 +278,28 @@ func MissingBuiltinRoles(st *confstore.State) []*model.Role {
 		have[e.GetMeta().Name] = true
 	}
 	var out []*model.Role
-	for _, name := range []string{RoleAdmin, RoleOperator, RoleReadOnly, RoleApprover, RoleVPNUser} {
+	for _, name := range BuiltinRoleNames {
 		if !have[name] {
 			out = append(out, &model.Role{Meta: model.Meta{Name: name, Description: "Built-in role"}, Permissions: BuiltinRoles[name]})
 		}
+	}
+	return out
+}
+
+// OutdatedBuiltinRoles returns the built-in roles of the model whose
+// permissions differ from the code's, set to the code's: the built-in roles
+// are generated, and an update of Testudo brings their new permissions.
+func OutdatedBuiltinRoles(st *confstore.State) []*model.Role {
+	var out []*model.Role
+	for _, e := range st.List(model.KindRole) {
+		r := e.(*model.Role)
+		want, ok := BuiltinRoles[r.Name]
+		if !ok || slices.Equal(r.Permissions, want) {
+			continue
+		}
+		c := *r
+		c.Permissions = append([]string(nil), want...)
+		out = append(out, &c)
 	}
 	return out
 }

@@ -153,3 +153,23 @@ func TestCapAndLegacyRoles(t *testing.T) {
 		t.Errorf("built-in roles missing after seeding: %d", len(left))
 	}
 }
+
+// The model's built-in roles follow the code: an older build's operator
+// role gets today's permissions.
+func TestOutdatedBuiltinRoles(t *testing.T) {
+	s, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if _, err := s.Create(context.Background(), "test", &model.Role{Meta: model.Meta{Name: RoleOperator}, Permissions: []string{"*:read"}}); err != nil {
+		t.Fatal(err)
+	}
+	out := OutdatedBuiltinRoles(s.Current())
+	if len(out) != 1 || out[0].Name != RoleOperator || len(out[0].Permissions) != len(BuiltinRoles[RoleOperator]) {
+		t.Fatalf("outdated: %+v", out)
+	}
+	if len(MissingBuiltinRoles(s.Current())) != len(BuiltinRoleNames)-1 {
+		t.Errorf("missing: %d", len(MissingBuiltinRoles(s.Current())))
+	}
+}

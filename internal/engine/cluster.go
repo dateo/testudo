@@ -236,7 +236,7 @@ func (e *Engine) clusterLoop(ctx context.Context) {
 			continue
 		}
 		e.conf.apply.Sync(ctx)
-		if node.IsLeader() && len(identity.MissingBuiltinRoles(e.conf.store.Current())) > 0 {
+		if node.IsLeader() && len(identity.MissingBuiltinRoles(e.conf.store.Current()))+len(identity.OutdatedBuiltinRoles(e.conf.store.Current())) > 0 {
 			e.seedRoles(ctx)
 		}
 		// The leader migrates what an older build or an imported snapshot

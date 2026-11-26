@@ -459,6 +459,14 @@ func (e *Engine) seedRoles(ctx context.Context) {
 		}
 		ops = append(ops, confstore.Op{Type: confstore.OpCreate, Kind: model.KindRole, ID: r.ID, Object: obj})
 	}
+	// The built-in roles are generated (ADR P3): the model follows the code.
+	for _, r := range identity.OutdatedBuiltinRoles(e.conf.store.Current()) {
+		obj, err := json.Marshal(r)
+		if err != nil {
+			return
+		}
+		ops = append(ops, confstore.Op{Type: confstore.OpUpdate, Kind: model.KindRole, ID: r.ID, Object: obj, IfMatch: r.Version})
+	}
 	if len(ops) == 0 {
 		return
 	}

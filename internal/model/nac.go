@@ -277,7 +277,7 @@ func (e *NACEndpoint) Registered(t time.Time) bool {
 // CertificateAuthority is an authority whose certificates are trusted:
 // one of Testudo's own (internal/pki) or an existing PKI's (R11).
 type CertificateAuthority struct {
-	_      KindDesc `kind:"name=certificate_authority,label=Certificate authority,group=system,perm=system.certificate_authority,ai=read+propose,risk=low" doc:"CertificateAuthority is an authority whose certificates are trusted: one of Testudo's own (internal/pki) or an existing PKI's (R11)."`
+	_      KindDesc `kind:"name=certificate_authority,label=Certificate authority,group=pki,perm=pki.certificate_authority,ai=read+propose,risk=low" doc:"CertificateAuthority is an authority whose certificates are trusted: one of Testudo's own (internal/pki) or an existing PKI's (R11)."`
 	Meta   `yaml:",inline"`
 	Source string `json:"source" yaml:"source" validate:"required,oneof=testudo external" ui:"label=Source,widget=select,order=10,help=testudo: one of this appliance's authorities. external: an existing PKI such as AD CS,fact=1" doc:"Testudo: one of this appliance's authorities. external: an existing PKI such as AD CS." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	// Testudo: the name of the internal/pki authority ("nac").

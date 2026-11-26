@@ -824,6 +824,250 @@
       "risk": "low"
     },
     {
+      "resource": "iam.api_token",
+      "kind": "api_token",
+      "label": "API token",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "iam.group",
+      "kind": "group",
+      "label": "Group",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "iam.ldap_directory",
+      "kind": "ldap_directory",
+      "label": "LDAP directory",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "iam.oidc_provider",
+      "kind": "oidc_provider",
+      "label": "OIDC provider",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "iam.radius_accounting",
+      "kind": "radius_accounting",
+      "label": "RADIUS accounting",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "iam.radius_server",
+      "kind": "radius_server",
+      "label": "RADIUS server",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "iam.role",
+      "kind": "role",
+      "label": "Role",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "iam.saml_provider",
+      "kind": "saml_provider",
+      "label": "SAML identity provider",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "iam.tacacs_server",
+      "kind": "tacacs_server",
+      "label": "TACACS+ server",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope",
+        "tls"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "iam.user",
+      "kind": "user",
+      "label": "User",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "view.personal"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
       "resource": "interfaces.bond",
       "kind": "bond",
       "label": "Bond",
@@ -1055,6 +1299,32 @@
       "kind": "middleware",
       "label": "Middleware",
       "area": "loadbalancer",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "logging.log_export",
+      "kind": "log_export",
+      "label": "Log export",
+      "area": "system",
       "actions": [
         "view",
         "create",
@@ -1366,6 +1636,59 @@
         "global",
         "site",
         "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "pki.certificate",
+      "kind": "certificate",
+      "label": "Certificate",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "view.personal"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "pki.certificate_authority",
+      "kind": "certificate_authority",
+      "label": "Certificate authority",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "enrolment",
+        "general",
+        "meta",
+        "revocation",
+        "scope"
+      ],
+      "scopes": [
+        "global"
       ],
       "risk": "low"
     },
@@ -1756,84 +2079,7 @@
       "risk": "low"
     },
     {
-      "resource": "system.api_token",
-      "kind": "api_token",
-      "label": "API token",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "high"
-    },
-    {
-      "resource": "system.certificate",
-      "kind": "certificate",
-      "label": "Certificate",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback",
-        "view.personal"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global",
-        "site",
-        "node"
-      ],
-      "risk": "high"
-    },
-    {
-      "resource": "system.certificate_authority",
-      "kind": "certificate_authority",
-      "label": "Certificate authority",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "enrolment",
-        "general",
-        "meta",
-        "revocation",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "low"
-    },
-    {
-      "resource": "system.data_defaults",
+      "resource": "settings.data_defaults",
       "kind": "data_defaults",
       "label": "Default data",
       "area": "system",
@@ -1857,81 +2103,7 @@
       "risk": "low"
     },
     {
-      "resource": "system.group",
-      "kind": "group",
-      "label": "Group",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "high"
-    },
-    {
-      "resource": "system.ldap_directory",
-      "kind": "ldap_directory",
-      "label": "LDAP directory",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "high"
-    },
-    {
-      "resource": "system.log_export",
-      "kind": "log_export",
-      "label": "Log export",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global",
-        "site",
-        "node"
-      ],
-      "risk": "low"
-    },
-    {
-      "resource": "system.node_settings",
+      "resource": "settings.node_settings",
       "kind": "node_settings",
       "label": "Node settings",
       "area": "system",
@@ -1965,179 +2137,7 @@
       "risk": "medium"
     },
     {
-      "resource": "system.oidc_provider",
-      "kind": "oidc_provider",
-      "label": "OIDC provider",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "high"
-    },
-    {
-      "resource": "system.radius_accounting",
-      "kind": "radius_accounting",
-      "label": "RADIUS accounting",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global",
-        "site",
-        "node"
-      ],
-      "risk": "low"
-    },
-    {
-      "resource": "system.radius_server",
-      "kind": "radius_server",
-      "label": "RADIUS server",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "low"
-    },
-    {
-      "resource": "system.role",
-      "kind": "role",
-      "label": "Role",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "high"
-    },
-    {
-      "resource": "system.saml_provider",
-      "kind": "saml_provider",
-      "label": "SAML identity provider",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "high"
-    },
-    {
-      "resource": "system.tacacs_server",
-      "kind": "tacacs_server",
-      "label": "TACACS+ server",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope",
-        "tls"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "low"
-    },
-    {
-      "resource": "system.user",
-      "kind": "user",
-      "label": "User",
-      "area": "system",
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete",
-        "apply",
-        "confirm",
-        "rollback",
-        "view.personal"
-      ],
-      "field_groups": [
-        "general",
-        "meta",
-        "scope"
-      ],
-      "scopes": [
-        "global"
-      ],
-      "risk": "high"
-    },
-    {
-      "resource": "system.wall_display",
+      "resource": "settings.wall_display",
       "kind": "wall_display",
       "label": "Wall display",
       "area": "system",

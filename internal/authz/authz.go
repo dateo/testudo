@@ -55,7 +55,7 @@ var legacyActions = map[string][]string{
 	"discovery":  {"scan.start"},
 }
 
-var grantRe = regexp.MustCompile(`^(\*|[a-z][a-z_]*\.(\*|[a-z0-9_]+)):(\*|view|create|update|delete|apply|confirm|rollback|[a-z_]+\.[a-z_]+)(\[([a-z0-9_]+(,[a-z0-9_]+)*)\])?(@(site|node):[0-9a-f-]{36})?$`)
+var grantRe = regexp.MustCompile(`^(\*|[a-z][a-z_]*\.(\*|[a-z0-9_]+)):(\*|[a-z_]+(?:\.[a-z_]+)?)(\[([a-z0-9_]+(,[a-z0-9_]+)*)\])?(@(site|node):[0-9a-f-]{36})?$`)
 
 // Valid reports whether s is a permission in either form.
 func Valid(s string) bool {
@@ -65,25 +65,37 @@ func Valid(s string) bool {
 
 // parse turns one permission into grants (a permission of before can be
 // several).
+// SplitAreas are the areas the system area of before was split into
+// (QP1): identity (users, groups, roles, tokens, identity providers),
+// certificates, node settings and log export. "system:read|write" keeps
+// reaching all of them; "iam:write" reaches identity only.
+var SplitAreas = map[string][]string{"system": {"system", "iam", "pki", "settings", "logging"}}
+
 func parse(s string) ([]Grant, bool) {
 	if p, ok := perm.Parse(s); ok {
-		area := p.Area
-		res := area + ".*"
-		if area == "*" {
-			res = "*"
-		}
-		if p.Verb == "read" {
-			return []Grant{{Resource: res, Action: "view", Scope: p.Scope, Raw: s}}, true
-		}
-		if area == "*" {
+		if p.Area == "*" {
+			if p.Verb == "read" {
+				return []Grant{{Resource: "*", Action: "view", Scope: p.Scope, Raw: s}}, true
+			}
 			return []Grant{{Resource: "*", Action: "*", Scope: p.Scope, Raw: s}}, true
 		}
-		var out []Grant
-		for _, a := range WriteActions {
-			out = append(out, Grant{Resource: res, Action: a, Scope: p.Scope, Raw: s})
+		areas := SplitAreas[p.Area]
+		if areas == nil {
+			areas = []string{p.Area}
 		}
-		for _, a := range legacyActions[area] {
-			out = append(out, Grant{Resource: res, Action: a, Scope: p.Scope, Raw: s})
+		var out []Grant
+		for _, area := range areas {
+			res := area + ".*"
+			if p.Verb == "read" {
+				out = append(out, Grant{Resource: res, Action: "view", Scope: p.Scope, Raw: s})
+				continue
+			}
+			for _, a := range WriteActions {
+				out = append(out, Grant{Resource: res, Action: a, Scope: p.Scope, Raw: s})
+			}
+			for _, a := range legacyActions[area] {
+				out = append(out, Grant{Resource: res, Action: a, Scope: p.Scope, Raw: s})
+			}
 		}
 		return out, true
 	}
