@@ -147,6 +147,13 @@ layer passes, so main never goes red on a gate that has no tests yet).
 * **Quarantine:** `testutil.Quarantine(t, "<issue>")`,
   `docs/testing/quarantine.md` (empty) and a test that every quarantined
   test names an issue and is listed.
+* **The gate is local:** the repository has no paid CI runners, so
+  `make ci` (what a pull request must pass: vet, unit, golden, contract,
+  completeness, the real-kernel suite with coverage, the merged coverage
+  gate, the browser tests with accessibility) is run before a push, and
+  `make nightly` (dark, visual, performance three times, the log
+  benchmark, scale) when the machine is free. The workflows below stay
+  for when runners are available; the nightly one starts by hand only.
 * **CI:** the pull-request workflow runs the unit tests with coverage,
   the real-kernel suite with coverage, the merged gate and the browser
   tests (light, accessibility); the performance spec only warns. The

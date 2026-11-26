@@ -3,10 +3,9 @@ name: nightly
 # Everything a pull request does not run (docs/testing/adr-testing.md T4):
 # dark mode, visual regression, the performance budgets (median of three
 # runs, failing only on a clear breach, QT4), the scale tests and the
-# log store's benchmark gate.
+# log store's benchmark gate. Started by hand only: the repository has no
+# paid runners, so the gate that runs is the local one (make nightly).
 on:
-  schedule:
-    - cron: "17 2 * * *"
   workflow_dispatch:
 
 permissions:

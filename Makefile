@@ -4,7 +4,10 @@
 #                      completeness gates, generated-file staleness
 #   make test-netns    real-kernel tests in the netns image
 #   make test-e2e      browser tests, light (Chromium), with accessibility
-#   make test-all      everything a nightly run does
+#   make ci            what a pull request must pass, run locally (the
+#                      repository has no paid CI runners: this is the gate)
+#   make nightly       the rest: dark mode, visual, performance, scale
+#   make test-all      both
 #
 # The browser tests need Node; their dependencies are installed into
 # tests/e2e/node_modules from the lockfile and are never part of the product.
@@ -12,7 +15,8 @@
 E2E := tests/e2e
 NPX := cd $(E2E) && npx
 
-.PHONY: test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots \
+
+.PHONY: ci nightly test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots \
 	test-perf test-scale coverage test-all e2e-deps
 
 vet:
@@ -60,4 +64,18 @@ coverage:
 	TESTUDO_COVERDIR=$(CURDIR)/.coverage/netns sh scripts/netns-tests.sh
 	COVERAGE_OUT=$(CURDIR)/.coverage TESTUDO_COVERDIR=$(CURDIR)/.coverage/netns sh scripts/coverage-gate.sh
 
-test-all: test-fast coverage test-e2e test-e2e-dark test-visual test-perf test-scale
+# The pull-request gate, locally: vet, unit, golden, contract and
+# completeness tests, the real-kernel suite with coverage, the merged
+# coverage gate and the browser tests with the accessibility check.
+ci: vet coverage test-e2e
+
+# What a nightly run does; the performance budgets run three times and
+# fail when two runs breach (QT4).
+nightly: test-e2e-dark test-visual
+	$(NPX) playwright test --project=perf
+	@breaches=0; for i in 1 2 3; do sh scripts/topology-perf.sh || breaches=$$((breaches + 1)); done; \
+		echo "performance runs over budget: $$breaches of 3"; [ $$breaches -lt 2 ]
+	TESTUDO_LOGBENCH=1 go test -count=1 -run TestBenchmarkGate ./internal/logstore/
+	sh scripts/scale-tests.sh
+
+test-all: ci nightly
