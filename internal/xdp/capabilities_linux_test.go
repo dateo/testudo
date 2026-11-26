@@ -61,6 +61,9 @@ func serviceCapabilities(t *testing.T) (mask uint64, names []string) {
 // other kernel tests run as root with every capability; the packaged
 // service has fewer, and without CAP_PERFMON the verifier refused the
 // program on every node (the scan lab, Ubuntu 24.04).
+// It runs in the real-kernel suite: loads the XDP program as root.
+//
+//testudo:netns
 func TestLoadsWithTheServiceCapabilities(t *testing.T) {
 	if os.Geteuid() != 0 {
 		t.Skip("needs root to load the program")

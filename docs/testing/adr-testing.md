@@ -1,7 +1,7 @@
 # ADR: test architecture and gates (prompt 14, step 2)
 
-Status: **proposed 2026-11-26, waiting for approval** (questions QT1–QT4
-at the end). Context: [coverage-map.md](coverage-map.md) (overall Go
+Status: **approved 2026-11-26** with the recommended answers to QT1–QT4;
+the infrastructure is built (see As built), the missing tests follow. Context: [coverage-map.md](coverage-map.md) (overall Go
 statement coverage 45.1 %; 765 of 893 OpenAPI operations never requested
 by a test; 28 of 51 pages without a Playwright assertion; 7 of 9 wizards
 untested; no browser suite, visual, accessibility or performance check in
@@ -103,3 +103,57 @@ layer passes, so main never goes red on a gate that has no tests yet).
   Recommended: budgets run nightly with three runs and the median, and
   fail only on a clear breach; a pull request runs them as a warning.
   Alternative: a self-hosted runner with fixed hardware.
+
+## As built
+
+* **One entry point:** `Makefile` with `test-fast`, `test-netns`,
+  `test-audit` (the flow-counter audit's tests, failing on purpose until
+  their fixes land), `test-e2e`, `test-e2e-dark`, `test-visual`,
+  `test-update-snapshots`, `test-perf`, `test-scale`, `coverage` and
+  `test-all`.
+* **Real-kernel tests are found, not listed**
+  (`internal/testnet/kerneltests`): a test that calls `testnet.Isolate`
+  (directly or through its package's helpers), is named `TestNetns...` or
+  carries `//testudo:netns` runs in `scripts/netns-tests.sh`. A test that
+  checks for root, makes a namespace of its own or looks for a tool of the
+  netns image without being found fails the unit tests; one run by another
+  suite says so with `//testudo:suite <script>`. The two FRR checks (one
+  never ran before), the snmpd agents, the XDP capability test and the
+  namespace helper of `netops` are marked; `TestModelDrivesTheKernel` no
+  longer exists and is no longer asked for.
+* **Coverage:** `scripts/coverage-gate.sh` merges the unit tests' coverage
+  with the suite's (`TESTUDO_COVERDIR`, `go tool covdata`) and checks
+  `docs/testing/coverage-gates.txt`: gates already met are enforced
+  (`svcrender`, `harender`, `radrender/v3`); the others are targets that
+  fail when coverage drops more than a point below the recorded figure.
+  Unit coverage today: 45.7 %.
+* **Completeness:** `internal/confapi/contract_test.go` (the role matrix
+  for today's roles, 7 of 119 routes so far) and
+  `internal/web/completeness_test.go` (4 of 169 pages and wizards, 10 of
+  68 console routes); what has nothing yet is listed in
+  `docs/testing/*-missing.txt`, which may only shrink.
+* **Browser tests:** `tests/e2e` (Playwright Test 1.65.1, axe 4.11,
+  pinned with a lockfile): a global setup builds and starts a console with
+  `--test-hooks` (refused by a release build; `POST /api/test/live-push`)
+  and `--topology-fixtures`; every test runs with a fixed clock, no request
+  outside the console, no retries, and fails on a script error in the
+  page. Specs: the Overview, a host list with its sheet, the live state
+  (pushes through the hook, Pause, a change made elsewhere), the topology,
+  a visual baseline of the Overview and the topology's first render.
+  Light and dark both pass; the accessibility check found and fixed a
+  section bar whose buttons lacked the tab role.
+* **Golden cases:** `internal/testutil/goldencase`
+  (`testdata/cases/<case>/{model.yaml,out/...}`, `-update`); the WireGuard
+  renderer is the first one moved (same output).
+* **Quarantine:** `testutil.Quarantine(t, "<issue>")`,
+  `docs/testing/quarantine.md` (empty) and a test that every quarantined
+  test names an issue and is listed.
+* **CI:** the pull-request workflow runs the unit tests with coverage,
+  the real-kernel suite with coverage, the merged gate and the browser
+  tests (light, accessibility); the performance spec only warns. The
+  nightly workflow runs dark mode, visual regression, the topology budgets
+  three times (failing when two runs breach), the log store's benchmark
+  gate and the scale tests.
+
+Open: the tests themselves, layer by layer in the order of the coverage
+map's gaps (the gates' missing lists say what is left).

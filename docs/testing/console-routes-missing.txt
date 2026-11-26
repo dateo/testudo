@@ -1,0 +1,60 @@
+# Console routes without a contract entry (internal/web/completeness_test.go).
+# This list may only shrink.
+/
+/access/login
+/api/baseline/reset
+/api/capture/clear
+/api/capture/stop
+/api/connect
+/api/firewall/rendered
+/api/firewall/reset-counter
+/api/firewall/view
+/api/ip/
+/api/logout
+/api/me
+/api/me/passwd
+/api/me/totp/disable
+/api/me/totp/enroll
+/api/pam
+/api/pam/approve
+/api/pam/breakglass
+/api/pam/deny
+/api/pam/request
+/api/pam/revoke
+/api/pam/ssh/cert
+/api/series
+/api/session/detail
+/api/session/snapshot
+/api/sessions
+/api/settings
+/api/tcpdump/stop
+/api/v1/
+/auth/oidc/backchannel-logout
+/auth/oidc/callback
+/auth/oidc/login
+/cgi-bin/pkiclient.exe
+/config
+/console/_gallery
+/healthz
+/login
+/metrics
+/portal/style.css
+/readyz
+/scep
+GET /.well-known/est/cacerts
+GET /api/v1/anomalies
+GET /api/v1/anomalies/{id}
+GET /api/v1/changes/since
+GET /api/v1/metrics
+GET /api/v1/overviews
+GET /api/v1/overviews/{area}
+GET /api/v1/summary
+GET /console/wall
+GET /console/wall/pair
+GET /console/wall/state
+GET /pki/{file}
+POST /.well-known/est/simpleenroll
+POST /api/v1/anomalies/{id}/{action}
+POST /api/v1/changes/seen
+POST /api/v1/summary/send
+POST /api/v1/wall-displays/pair

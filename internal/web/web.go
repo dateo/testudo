@@ -79,6 +79,10 @@ type Server struct {
 	// scenarios built into the binary (--topology-fixtures).
 	TopologyFixtures bool
 	fixtures         topoFixtures
+	// TestHooks registers the routes the browser tests drive the console
+	// with (--test-hooks, refused in release builds): POST
+	// /api/test/live-push pushes live data as if the engine had sent it.
+	TestHooks bool
 	// ControlSocket is the path of the control socket for the command line;
 	// "" serves none.
 	ControlSocket string
@@ -302,6 +306,9 @@ func (s *Server) buildMux() error {
 
 	mux.HandleFunc("/api/snapshot", s.protect(s.handleSnapshot))
 	mux.HandleFunc("/api/live", s.protect(s.handleLive))
+	if s.TestHooks {
+		mux.HandleFunc("POST /api/test/live-push", s.protect(s.handleTestLivePush))
+	}
 	mux.HandleFunc("/api/settings", s.protect(s.handleSettings))
 	mux.HandleFunc("/api/baseline/reset", s.protect(s.handleBaselineReset))
 	mux.HandleFunc("/api/probe", s.protect(s.handleProbe))

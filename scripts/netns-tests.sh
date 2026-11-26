@@ -6,21 +6,42 @@
 #
 #   TESTUDO_NETNS_IMAGE   image to use (default: git config testudo.netnsImage,
 #                         then testudo-netns:12)
+#   TESTUDO_COVERDIR      write coverage there (go tool covdata format), for
+#                         scripts/coverage-gate.sh
+#
+# The tests are found, not listed (internal/testnet/kerneltests): a test
+# that calls testnet.Isolate, is named TestNetns..., or is marked
+# //testudo:netns runs here; a test that needs the kernel and is none of
+# these fails the unit tests.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 
-pkgs="./internal/infra ./internal/ipsecstage ./internal/ipsstage ./internal/xdp ./internal/nflog ./internal/netops ./internal/ifstage ./internal/capture ./internal/fwrender ./internal/fwstage ./internal/frrender ./internal/frrstage ./internal/lbstage ./internal/hastage ./internal/svcstage ./internal/flowattr ./cmd/testudo"
-pattern='^(TestFlowBaseline|TestFromToLoadsIntoAKernel|TestNegatedRulesLoadIntoAKernel|TestCaptureFollowsNewInterfaces|TestModelDrivesTheKernel|TestGoldenRulesetLoadsIntoAKernel|TestObjectsLoadIntoAKernel|TestRulesetOnARealKernel|TestGoldenConfigPassesFRRCheck|TestRoutingOnARealKernel|TestPrivilegedPathEndToEnd|TestVPNEndToEnd|TestKernelBalancingOnARealKernel|TestProxyOnARealKernel|TestPublishedServiceNeedsLogin|TestClusterEndToEnd|TestFabricEndToEnd|TestProxyPrefersLocalBackends|TestNATAttributionOnARealKernel|TestPairOnARealKernel|TestServicesOnARealKernel|TestServicesEndToEnd|TestDHCPFailoverOnARealKernel|TestLocalUsersEndToEnd|TestLegacyFirewallMovesIntoTheModel|TestIntegrationHelperQueryPath|TestInterfacesOnARealKernel|TestLinksOnARealKernel|TestPPPoEOnARealKernel|TestDHCPRelayOnARealKernel|TestPrefixDelegationOnARealKernel|TestLoggedPacketsOnARealKernel|TestSNMPv3OnARealKernel|TestIPsecOnARealKernel|TestDirectoryLoginEndToEnd|TestLANIdentityEndToEnd|TestIntelEndToEnd|TestFilteringOnARealKernel|TestIPSOnARealKernel|TestIPSEndToEnd|TestFlowOffloadOnARealKernel|TestSynProxyOnARealKernel|TestLateDeviceJoinsTheFlowtable|TestDropOnARealKernel|TestPortsAndSYNRateOnARealKernel|TestEarlyDropEndToEnd|TestCaptivePortalEndToEnd|TestNACPortalEndToEnd|TestScaleOnARealKernel|TestListsAtScale|TestFencingOnARealKernel|TestFenceCheck|TestPollsARealAgent|TestPrivacyVariantsOfARealAgent|TestRecordARealAgent|TestLoadsWithTheServiceCapabilities|TestFlowCountersConntrackExactOnARealKernel|TestFlowCountersOffloadedFlowKeepsCountingOnARealKernel)$'
+found=$(go run ./internal/testnet/kerneltests/list)
+pkgs=$(echo "$found" | sed -n 's/^pkgs //p')
+pattern=$(echo "$found" | sed -n 's/^pattern //p')
+[ -n "$pkgs" ] && [ -n "$pattern" ] || { echo "netns-tests: no real-kernel tests found" >&2; exit 1; }
+cover=""
+covmount=""
+if [ -n "${TESTUDO_COVERDIR:-}" ]; then
+	mkdir -p "$TESTUDO_COVERDIR"
+	TESTUDO_COVERDIR=$(cd "$TESTUDO_COVERDIR" && pwd)
+	cover="-cover -coverpkg=./..."
+	covmount="-v $TESTUDO_COVERDIR:/cov -e GOCOVERDIR=/cov"
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # The end-to-end test drives the real binary with privilege separation.
-CGO_ENABLED=0 go build -o "$tmp/testudo" ./cmd/testudo
+# shellcheck disable=SC2086
+CGO_ENABLED=0 go build $cover -o "$tmp/testudo" ./cmd/testudo
 # The XDP program loads with the capabilities the packaged unit grants.
 cp packaging/systemd/testudo.service "$tmp/testudo.service"
 
 if [ "$(id -u)" = 0 ]; then
-	TESTUDO_REQUIRE_NETNS=1 TESTUDO_E2E_BIN="$tmp/testudo" TESTUDO_SERVICE_UNIT="$tmp/testudo.service" go test -count=1 -run "$pattern" $pkgs
+	gocov=""
+	[ -n "$cover" ] && gocov="-args -test.gocoverdir=$TESTUDO_COVERDIR"
+	# shellcheck disable=SC2086
+	GOCOVERDIR=${TESTUDO_COVERDIR:-} TESTUDO_REQUIRE_NETNS=1 TESTUDO_E2E_BIN="$tmp/testudo" TESTUDO_SERVICE_UNIT="$tmp/testudo.service" go test $cover -count=1 -run "$pattern" $pkgs $gocov
 	exit
 fi
 
@@ -31,11 +52,15 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
 	exit 1
 fi
 for p in $pkgs; do
-	CGO_ENABLED=0 go test -c -o "$tmp/$(basename "$p").test" "$p"
+	# shellcheck disable=SC2086
+	CGO_ENABLED=0 go test -c $cover -o "$tmp/$(basename "$p").test" "$p"
 done
 for bin in "$tmp"/*.test; do
-	docker run --rm --privileged --network none -e TESTUDO_REQUIRE_NETNS=1 -e TESTUDO_E2E_BIN=/t/testudo -e TESTUDO_SERVICE_UNIT=/t/testudo.service -v "$tmp:/t:ro" "$image" \
-		"/t/$(basename "$bin")" -test.run "$pattern" -test.count=1 >"$tmp/log" 2>&1 || {
+	gocov=""
+	[ -n "$cover" ] && gocov="-test.gocoverdir=/cov"
+	# shellcheck disable=SC2086
+	docker run --rm --privileged --network none $covmount -e TESTUDO_REQUIRE_NETNS=1 -e TESTUDO_E2E_BIN=/t/testudo -e TESTUDO_SERVICE_UNIT=/t/testudo.service -v "$tmp:/t:ro" "$image" \
+		"/t/$(basename "$bin")" -test.run "$pattern" -test.count=1 $gocov >"$tmp/log" 2>&1 || {
 		cat "$tmp/log" >&2
 		echo "netns-tests: FAILED in $(basename "$bin")" >&2
 		exit 1

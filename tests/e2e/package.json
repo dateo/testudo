@@ -1,0 +1,15 @@
+{
+  "name": "testudo-e2e",
+  "private": true,
+  "description": "Browser tests of the Testudo console (docs/testing/adr-testing.md). Development and CI only; the console itself has no build step.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --project=light",
+    "test:all": "playwright test",
+    "update-snapshots": "playwright test --project=visual --update-snapshots"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
+    "@playwright/test": "1.65.1"
+  }
+}

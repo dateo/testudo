@@ -1,0 +1,129 @@
+package confapi
+
+import (
+	"os"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/noahzmr/testudo/internal/testutil/golden"
+)
+
+// The contract of the configuration API (docs/testing/adr-testing.md T1
+// layer 4): per route, which of today's built-in roles may call it. A
+// role that may is never answered 403; one that may not always is. The
+// roles become those of the permission catalogue with prompt 15.
+
+var contractRoles = []string{"admin", "operator", "approver", "read-only"}
+
+type contractCase struct {
+	method, path string // a concrete request for the route
+	allowed      []string
+}
+
+// contract maps a registered route to a request for it and the roles
+// allowed. Every route has an entry or is listed in
+// docs/testing/api-routes-missing.txt, which may only shrink.
+var contract = map[string]contractCase{
+	"GET /api/v1/{plural}":              {"GET", "/api/v1/hosts", contractRoles},
+	"GET /api/v1/{plural}/{id}":         {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", contractRoles},
+	"POST /api/v1/{plural}":             {"POST", "/api/v1/hosts", []string{"admin"}},
+	"PUT /api/v1/{plural}/{id}":         {"PUT", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", []string{"admin"}},
+	"DELETE /api/v1/{plural}/{id}":      {"DELETE", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", []string{"admin"}},
+	"GET /api/v1/{plural}/{id}/used-by": {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001/used-by", contractRoles},
+	"POST /api/v1/import":               {"POST", "/api/v1/import", []string{"admin"}},
+}
+
+func contractUsers() map[string]Identity {
+	out := map[string]Identity{}
+	for _, r := range contractRoles {
+		role := r
+		if r == "read-only" {
+			role = "viewer"
+		}
+		out["role:"+r] = Identity{Name: "role-" + r, Permissions: RolePermissions(role)}
+	}
+	return out
+}
+
+func TestContractRoleMatrix(t *testing.T) {
+	r := newRig(t)
+	for name, id := range contractUsers() {
+		users[name] = id
+	}
+	t.Cleanup(func() {
+		for name := range contractUsers() {
+			delete(users, name)
+		}
+	})
+	routes := make([]string, 0, len(contract))
+	for k := range contract {
+		routes = append(routes, k)
+	}
+	sort.Strings(routes)
+	for _, route := range routes {
+		c := contract[route]
+		for _, role := range contractRoles {
+			may := false
+			for _, a := range c.allowed {
+				may = may || a == role
+			}
+			res := r.do("role:"+role, c.method, c.path, "{}", "If-Match: \"1\"")
+			if may && res.status == 403 {
+				t.Errorf("%s as %s: 403, but the role may (%s)", route, role, res.body)
+			}
+			if !may && res.status != 403 {
+				t.Errorf("%s as %s: %d, but the role may not", route, role, res.status)
+			}
+		}
+	}
+}
+
+func TestEveryAPIRouteHasAContractEntry(t *testing.T) {
+	r := newRig(t)
+	r.do("admin", "GET", "/api/v1/hosts", nil) // the routes are registered on the first request
+	const file = "../../docs/testing/api-routes-missing.txt"
+	known := map[string]bool{}
+	var missing []string
+	for _, p := range r.api.patterns {
+		known[p] = true
+		if _, ok := contract[p]; !ok {
+			missing = append(missing, p)
+		}
+	}
+	sort.Strings(missing)
+	if golden.Updating() {
+		head := "# Configuration API routes without a contract entry (internal/confapi/contract_test.go).\n# This list may only shrink.\n"
+		if err := os.WriteFile(file, []byte(head+strings.Join(missing, "\n")+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := map[string]bool{}
+	for _, l := range strings.Split(string(b), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			listed[l] = true
+			if !known[l] {
+				t.Errorf("api-routes-missing.txt lists %q, which is not registered", l)
+			}
+			if _, ok := contract[l]; ok {
+				t.Errorf("%q has a contract entry now: remove it from api-routes-missing.txt", l)
+			}
+		}
+	}
+	for _, p := range missing {
+		if !listed[p] {
+			t.Errorf("route %q has no contract entry: add one to contract (internal/confapi/contract_test.go)", p)
+		}
+	}
+	for p := range contract {
+		if !known[p] {
+			t.Errorf("contract names %q, which is not registered", p)
+		}
+	}
+	t.Logf("%d of %d routes have a contract entry", len(r.api.patterns)-len(missing), len(r.api.patterns))
+}

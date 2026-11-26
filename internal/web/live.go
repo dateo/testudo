@@ -204,6 +204,29 @@ func (h *liveHub) pushLocked() {
 	if patch == nil {
 		return
 	}
+	h.sendLocked(patch)
+}
+
+// inject merges parts into the last snapshot and sends them as a patch,
+// as if the engine had (--test-hooks).
+func (h *liveHub) inject(parts map[string]json.RawMessage) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.parts == nil {
+		h.parts = map[string]json.RawMessage{}
+	}
+	patch := livePatch{}
+	for k, v := range parts {
+		h.parts[k] = v
+		patch[k] = v
+	}
+	if len(patch) > 0 {
+		h.sendLocked(patch)
+	}
+}
+
+// sendLocked sends a patch to every subscriber, each the parts it may see.
+func (h *liveHub) sendLocked(patch livePatch) {
 	data, err := json.Marshal(patch)
 	if err != nil {
 		return

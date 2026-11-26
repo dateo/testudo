@@ -24,6 +24,9 @@ import (
 // It creates users and writes /etc/pam.d/testudo, so it only runs where it
 // is asked to, as root, in a throwaway container (scripts/pam-test/run.sh).
 // The binary has to be built with the "pam" tag.
+// It runs in its own suite, with the pam build tag in a Debian container.
+//
+//testudo:suite scripts/pam-test/run.sh
 func TestPAMLoginEndToEnd(t *testing.T) {
 	bin := os.Getenv("TESTUDO_E2E_BIN")
 	if bin == "" || os.Getenv("TESTUDO_PAM_E2E") != "1" {

@@ -146,6 +146,9 @@ type downColor struct{ color string }
 func (d downColor) Preferred(string, int, string) string { return "mpls" }
 func (d downColor) Down(dev string) bool                 { return strings.Contains(dev, "c0") }
 
+// It runs in the real-kernel suite: needs FRR's vtysh, which the netns image has.
+//
+//testudo:netns
 func TestFabricConfigPassesFRRCheck(t *testing.T) {
 	if _, err := exec.LookPath("vtysh"); err != nil {
 		t.Skip("vtysh is not installed")

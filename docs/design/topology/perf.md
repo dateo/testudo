@@ -152,6 +152,8 @@ also measures idle cost and checks the budgets (`TOPO_BUDGETS=fail` exits
 | Cytoscape elements drawn | 36 | 44 | 23 (all buildings collapsed, as drafted) |
 | Everything open: layout (ms) | – | – | 1.4 / 6.1 (budget 8 ms: no Worker needed) |
 | Select a node to painted focus (ms) | 33 / 57 | 31 / 63 | 34 / 63 |
+| JS heap, 10 min with an update every 2 s (MB) | 6.6 → 8.1 | 6.7 → 8.1 | 6.7 → 7.9 |
+| Heap at 1 h at that rate, extrapolated (MB) | 9.7 | 9.4 | 9.6 |
 | Minimap | shown | shown | shown |
 | Inspector | beside the map | beside the map | beside the map |
 

@@ -11,6 +11,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/testutil/golden"
+	"github.com/noahzmr/testudo/internal/testutil/goldencase"
 )
 
 func id(n int) string                    { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
@@ -75,7 +76,8 @@ func TestRenderGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, _ := json.MarshalIndent(res, "", " ")
-	golden.Assert(t, "devices.json", append(out, '\n'))
+	// What it renders is the case testdata/cases/peers-and-expiry
+	// (TestRenderCases); this test checks the expiry around the clock.
 	if len(res.Devices) != 2 || len(res.Devices[0].Peers) != 2 || len(res.Devices[1].Peers) != 1 {
 		t.Fatalf("devices: %+v", res.Devices)
 	}
@@ -93,6 +95,19 @@ func TestRenderGolden(t *testing.T) {
 	if strings.Contains(string(out), "private") && !strings.Contains(string(out), "key_ref") {
 		t.Error("the artifact carries key material")
 	}
+}
+
+// TestRenderCases renders every case under testdata/cases (model.yaml in,
+// out/ expected; -update rewrites out/).
+func TestRenderCases(t *testing.T) {
+	goldencase.Run(t, func(t *testing.T, st *confstore.State) map[string][]byte {
+		res, err := Render(st, opts())
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, _ := json.MarshalIndent(res, "", " ")
+		return map[string][]byte{"devices.json": append(out, '\n')}
+	})
 }
 
 func TestConflictsAreNamed(t *testing.T) {

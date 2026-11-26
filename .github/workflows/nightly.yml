@@ -1,0 +1,73 @@
+name: nightly
+
+# Everything a pull request does not run (docs/testing/adr-testing.md T4):
+# dark mode, visual regression, the performance budgets (median of three
+# runs, failing only on a clear breach, QT4), the scale tests and the
+# log store's benchmark gate.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+
+      - name: Browser and dependencies
+        run: |
+          cd tests/e2e && npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Dark mode
+        run: make test-e2e-dark
+
+      - name: Visual regression
+        run: make test-visual
+
+      # Three runs; the budgets fail only when two of them breach.
+      - name: Performance budgets (median of three)
+        run: |
+          breaches=0
+          for i in 1 2 3; do
+            sh scripts/topology-perf.sh || breaches=$((breaches + 1))
+          done
+          echo "runs over budget: $breaches of 3"
+          [ "$breaches" -lt 2 ]
+
+      - name: Log store benchmark gate
+        run: TESTUDO_LOGBENCH=1 go test -count=1 -run TestBenchmarkGate ./internal/logstore/
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: tests/e2e/playwright-report
+
+  scale:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Scale tests (netns image)
+        run: |
+          sh scripts/netns-image/build.sh
+          sh scripts/scale-tests.sh

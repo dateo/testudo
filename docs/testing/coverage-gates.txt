@@ -1,0 +1,23 @@
+# Coverage gates (docs/testing/adr-testing.md, T3), checked by
+# scripts/coverage-gate.sh on the unit profile merged with the real-kernel
+# suite's (TESTUDO_COVERDIR).
+#
+#   <package or total>  <gate %>  <enforced|target>  <recorded %>
+#
+# enforced: fails below the gate.
+# target:   the gate is not met yet; fails when coverage drops more than
+#           one point below the recorded figure (no going back), and says
+#           so when the gate is met, to switch the line to enforced.
+# Record new figures with: scripts/coverage-gate.sh --record
+total                        80  target    45.7
+internal/model               90  target    74.2
+internal/confapply           90  target    47.6
+internal/policylookup        90  target    86.4
+internal/fwrender            90  target    84.8
+internal/frrender            90  target    87.7
+internal/svcrender           90  enforced  93.1
+internal/harender            90  enforced  93.0
+internal/lbrender            90  target    79.2
+internal/wgrender            90  target    82.8
+internal/radrender           90  target    74.1
+internal/radrender/v3        90  enforced  94.6

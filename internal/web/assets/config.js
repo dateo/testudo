@@ -238,6 +238,8 @@ function buildBars() {
       text: f.label || LABEL[f.kind] || f.title, onclick: () => { location.hash = '#/' + f.plural; } })), ...(LIVE_VIEWS[sec]?.after || []).map(live)].filter(Boolean);
     if (tabs.length < 2 && !forms.length) continue;
     const bar = el('div', { class: 'cfg-bar', role: 'tablist', 'aria-label': 'Views', 'data-section': sec }, tabs);
+    // A tablist holds tabs: aria-selected (markBar) is allowed on a tab only.
+    for (const b of bar.children) b.setAttribute('role', 'tab');
     bars[sec] = bar;
     host.prepend(bar);
   }

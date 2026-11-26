@@ -109,6 +109,9 @@ sysLocation lab rack 1
 // refused by a user of the other). SHA-1 authentication: its 20-byte key
 // is shorter than AES-192/256 need, so the key extension is used (with
 // SHA-512 both extensions give the same key).
+// It runs in the real-kernel suite: needs snmpd, which the netns image has.
+//
+//testudo:netns
 func TestPrivacyVariantsOfARealAgent(t *testing.T) {
 	if _, err := exec.LookPath("snmpd"); err != nil {
 		t.Skip("snmpd is not installed")
@@ -160,6 +163,9 @@ func TestPrivacyVariantsOfARealAgent(t *testing.T) {
 // TestRecordARealAgent: a recording of net-snmp's agent, anonymised,
 // written and read back, polls to the same ports as the agent itself, and
 // its file holds neither the agent's name nor its location.
+// It runs in the real-kernel suite: needs snmpd, which the netns image has.
+//
+//testudo:netns
 func TestRecordARealAgent(t *testing.T) {
 	if _, err := exec.LookPath("snmpd"); err != nil {
 		t.Skip("snmpd is not installed")

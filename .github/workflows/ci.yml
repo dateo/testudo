@@ -80,8 +80,13 @@ jobs:
           go build ./...
           go vet ./...
 
-      - name: Unit tests
-        run: go test -count=1 ./...
+      # Unit, golden, contract and completeness tests, with coverage
+      # (docs/testing/adr-testing.md T3); the gate is checked below, once
+      # the real-kernel suite's coverage is merged in.
+      - name: Unit tests (with coverage)
+        run: |
+          mkdir -p .coverage/unit
+          go test -count=1 -cover ./... -args -test.gocoverdir="$PWD/.coverage/unit"
 
       - uses: actions/download-artifact@v4
         with:
@@ -96,4 +101,43 @@ jobs:
       - name: Real-kernel tests (network namespaces, nftables, FreeRADIUS)
         run: |
           sh scripts/netns-image/build.sh
-          sh scripts/netns-tests.sh
+          TESTUDO_COVERDIR="$PWD/.coverage/netns" sh scripts/netns-tests.sh
+
+      - name: Coverage gates (unit and real-kernel merged)
+        run: COVERAGE_OUT="$PWD/.coverage" COVERAGE_SKIP_UNIT=1 TESTUDO_COVERDIR="$PWD/.coverage/netns" sh scripts/coverage-gate.sh
+
+  # The browser tests (docs/testing/adr-testing.md T1 layers 6, 7, 9):
+  # every spec in light with the accessibility check; the performance
+  # budgets only warn on a pull request (QT4), the nightly run enforces them.
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+
+      - name: Browser and dependencies
+        run: |
+          cd tests/e2e && npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Browser tests (Chromium, light)
+        run: make test-e2e
+
+      - name: Performance budgets (warning only on a pull request)
+        continue-on-error: true
+        run: cd tests/e2e && npx playwright test --project=perf
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: tests/e2e/playwright-report

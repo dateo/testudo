@@ -194,6 +194,9 @@ func TestEmptyModelAsksNothing(t *testing.T) {
 
 // TestGoldenConfigPassesFRRCheck has FRR's own parser read the configuration
 // behind the golden file. It runs where vtysh is installed (the test image).
+// It runs in the real-kernel suite: needs FRR's vtysh, which the netns image has.
+//
+//testudo:netns
 func TestGoldenConfigPassesFRRCheck(t *testing.T) {
 	if _, err := exec.LookPath("vtysh"); err != nil {
 		t.Skip("vtysh is not installed")

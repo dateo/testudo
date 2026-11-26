@@ -67,6 +67,9 @@ func runInNamespace(t *testing.T, name string) bool {
 // through the helper as it does in-process, including a rule dump larger
 // than one privsep frame, and a load still works on the same connection
 // after large reads.
+// It runs in the real-kernel suite: runs in a network namespace of its own (runInNamespace).
+//
+//testudo:netns
 func TestIntegrationHelperQueryPath(t *testing.T) {
 	if runInNamespace(t, "TestIntegrationHelperQueryPath") {
 		return

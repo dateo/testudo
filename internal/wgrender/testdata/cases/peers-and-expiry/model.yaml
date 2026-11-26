@@ -1,0 +1,96 @@
+# Two tunnels of one node; peers enabled, expiring, expired and revoked.
+site:
+    - id: 00000000-0000-4000-8000-000000000001
+      name: hq
+      scope: global
+cluster_node:
+    - address: 10.0.0.1
+      hostname: fw1
+      id: 00000000-0000-4000-8000-000000000002
+      name: fw1
+      scope: global
+      site: 00000000-0000-4000-8000-000000000001
+zone:
+    - default_action: drop
+      id: 00000000-0000-4000-8000-000000000010
+      name: vpn
+      scope: global
+wg_tunnel:
+    - addresses:
+        - 10.9.0.1/30
+      device: wg1
+      enabled: true
+      id: 00000000-0000-4000-8000-000000000021
+      listen_port: 51821
+      mode: site_to_site
+      name: branch
+      public_key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      scope: node:00000000-0000-4000-8000-000000000002
+      zone: 00000000-0000-4000-8000-000000000010
+    - addresses:
+        - 10.8.0.1/24
+        - fd08::1/64
+      client_routes:
+        - 192.168.10.0/24
+      device: wg0
+      dns:
+        - 10.8.0.1
+      enabled: true
+      endpoint: vpn.example.com:51820
+      id: 00000000-0000-4000-8000-000000000020
+      key_ref: wg0-key
+      listen_port: 51820
+      mode: road_warrior
+      mtu: 1380
+      name: roadwarriors
+      public_key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      scope: node:00000000-0000-4000-8000-000000000002
+      zone: 00000000-0000-4000-8000-000000000010
+wg_peer:
+    - allowed_ips:
+        - 10.8.0.2/32
+        - fd08::2/128
+      enabled: true
+      id: 00000000-0000-4000-8000-000000000030
+      keepalive: 25
+      name: alice-laptop
+      preshared_ref: alice-psk
+      public_key: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=
+      scope: global
+      tunnel: 00000000-0000-4000-8000-000000000020
+    - allowed_ips:
+        - 10.9.0.2/32
+        - 192.168.50.0/24
+      enabled: true
+      endpoint: branch.example.com:51821
+      id: 00000000-0000-4000-8000-000000000034
+      name: branch-office
+      public_key: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=
+      scope: global
+      tunnel: 00000000-0000-4000-8000-000000000021
+    - allowed_ips:
+        - 10.8.0.3/32
+      enabled: true
+      expires_at: "2026-06-03T12:00:00Z"
+      id: 00000000-0000-4000-8000-000000000031
+      name: contractor
+      public_key: CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCA=
+      scope: global
+      tunnel: 00000000-0000-4000-8000-000000000020
+    - allowed_ips:
+        - 10.8.0.4/32
+      enabled: true
+      expires_at: "2026-06-01T11:00:00Z"
+      id: 00000000-0000-4000-8000-000000000032
+      name: expired
+      public_key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      scope: global
+      tunnel: 00000000-0000-4000-8000-000000000020
+    - allowed_ips:
+        - 10.8.0.5/32
+      enabled: false
+      id: 00000000-0000-4000-8000-000000000033
+      name: revoked
+      public_key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      scope: global
+      tunnel: 00000000-0000-4000-8000-000000000020

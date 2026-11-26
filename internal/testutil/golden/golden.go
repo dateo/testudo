@@ -16,6 +16,9 @@ import (
 
 var update = flag.Bool("update", false, "rewrite golden files instead of comparing")
 
+// Updating reports whether the test runs with -update.
+func Updating() bool { return *update }
+
 // Assert compares got with testdata/<name>. With -update it writes the file.
 func Assert(t *testing.T, name string, got []byte) {
 	t.Helper()
