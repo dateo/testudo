@@ -73,7 +73,7 @@ func (s *Server) putCredentialValue(w http.ResponseWriter, r *http.Request) {
 	c.ValueSet, c.SetAt, c.SetBy = true, time.Now().UTC(), who(r).Name
 	obj, _ := json.Marshal(c)
 	op := confstore.Op{Type: confstore.OpUpdate, Kind: model.KindCredential, ID: id, Object: obj, IfMatch: c.Version}
-	if err := authorize(who(r), s.Store.Current(), []confstore.Op{op}); s.deny(w, err) {
+	if err := s.authorize(who(r), s.Store.Current(), []confstore.Op{op}); s.deny(w, err) {
 		return
 	}
 	undo, err := s.Credentials.ReplaceCredential(id, []byte(in.Value))
@@ -164,7 +164,7 @@ func (s *Server) credentialOnCreate(r *http.Request, c *model.Credential, value 
 	// The same right that creates the credential; checked here because the
 	// value is stored before the create is.
 	obj, _ := json.Marshal(c)
-	if err := authorize(who(r), s.Store.Current(), []confstore.Op{{Type: confstore.OpCreate, Kind: c.Kind(), ID: c.ID, Object: obj}}); err != nil {
+	if err := s.authorize(who(r), s.Store.Current(), []confstore.Op{{Type: confstore.OpCreate, Kind: c.Kind(), ID: c.ID, Object: obj}}); err != nil {
 		return nil, err
 	}
 	undo, err := s.Credentials.ReplaceCredential(c.ID, []byte(value))

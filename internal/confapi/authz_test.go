@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/noahzmr/testudo/internal/authz"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -88,5 +89,26 @@ func TestPersonalDataNeedsViewPersonal(t *testing.T) {
 		if m := r.do(who, "GET", path, nil).json(t); m["email"] != "carol@example.org" {
 			t.Errorf("%s does not see the mail: %v", who, m)
 		}
+	}
+}
+
+// Every decision on a write is recorded, allowed or denied, with the
+// permission that decided it or what was missing (ADR Z3).
+func TestDecisionsAreRecorded(t *testing.T) {
+	r := newRig(t)
+	type rec struct {
+		actor string
+		allow bool
+		perm  string
+	}
+	var got []rec
+	r.api.Decided = func(actor string, req authz.Request, d authz.Decision) {
+		got = append(got, rec{actor, d.Allow, d.Permission + d.Reason})
+	}
+	r.do("viewer", "POST", "/api/v1/aliases", map[string]any{"name": "x", "type": "geoip"})
+	r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "y", "type": "geoip"})
+	if len(got) != 2 || got[0].actor != "viewer" || got[0].allow || !strings.Contains(got[0].perm, "needs firewall.alias:create") ||
+		got[1].actor != "admin" || !got[1].allow || got[1].perm != "*:write" {
+		t.Errorf("recorded: %+v", got)
 	}
 }

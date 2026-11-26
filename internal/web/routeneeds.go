@@ -1,6 +1,8 @@
 package web
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -159,4 +161,31 @@ func principalOf(r *http.Request) identity.Principal {
 		return rec.principal
 	}
 	return identity.Principal{}
+}
+
+// auditDecision records a decision on a write or an operational action in
+// the audit log (ADR Z3): who, what, and the permission that allowed it or
+// what was missing.
+func (s *Server) auditDecision(actor string, req authz.Request, d authz.Decision) {
+	if s.Engine == nil {
+		return
+	}
+	row := map[string]any{"action": req.Action, "resource": req.Resource, "allow": d.Allow}
+	if req.Scope != "" {
+		row["scope"] = req.Scope
+	}
+	if len(req.Groups) > 0 {
+		row["groups"] = req.Groups
+	}
+	if d.Allow {
+		row["permission"] = d.Permission
+	} else {
+		row["missing"] = d.Reason
+	}
+	b, _ := json.Marshal(row)
+	var err error
+	if !d.Allow {
+		err = errors.New(d.Reason)
+	}
+	s.Engine.Audit(actor, "authz", string(b), err)
 }

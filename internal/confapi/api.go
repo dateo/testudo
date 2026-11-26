@@ -126,6 +126,9 @@ type Server struct {
 	Engine *confapply.Engine
 	// Identify returns the caller. A false result is answered with 401.
 	Identify func(*http.Request) (Identity, bool)
+	// Decided, when set, records every decision on a write, allowed or
+	// denied, with the permission that decided it (ADR Z3).
+	Decided func(actor string, req authz.Request, d authz.Decision)
 	// Runtime, when set, reports what the model's objects are doing in the
 	// running system (counters, alias refresh state). Served at /runtime.
 	Runtime func() map[string]any
@@ -500,7 +503,11 @@ func (s *Server) kind(h func(http.ResponseWriter, *http.Request, model.KindInfo)
 			return
 		}
 		if !who(r).mayKindAnywhere(info, verb) {
-			fail(w, http.StatusForbidden, "forbidden", fmt.Sprintf("needs %s:%s", Area(info), verb))
+			msg := fmt.Sprintf("needs %s:%s", info.Desc.Perm, map[string]string{"read": "view", "write": "create"}[verb])
+			if verb == "write" && s.Decided != nil {
+				s.Decided(who(r).Name, authz.Request{Action: "create", Resource: info.Desc.Perm, Anywhere: true}, authz.Decision{Reason: msg})
+			}
+			fail(w, http.StatusForbidden, "forbidden", msg)
 			return
 		}
 		h(w, r, info)
@@ -538,7 +545,7 @@ func (i Identity) mayKindAnywhere(info model.KindInfo, verb string) bool {
 // authorize decides every object a set of ops touches, where it is now
 // and where it will be (ADR Z1, Z2): create and delete need the kind's
 // action, an update the field groups it changes.
-func authorize(id Identity, st *confstore.State, ops []confstore.Op) error {
+func (s *Server) authorize(id Identity, st *confstore.State, ops []confstore.Op) error {
 	for _, op := range ops {
 		info, ok := model.Lookup(string(op.Kind))
 		if !ok {
@@ -582,7 +589,11 @@ func authorize(id Identity, st *confstore.State, ops []confstore.Op) error {
 				sc = model.ScopeGlobal
 			}
 			req.Scope = sc
-			if d := authz.Decide(id.Permissions, req, SiteOf(st)); !d.Allow {
+			d := authz.Decide(id.Permissions, req, SiteOf(st))
+			if s.Decided != nil {
+				s.Decided(id.Name, req, d)
+			}
+			if !d.Allow {
 				return &forbidden{d.Reason}
 			}
 		}
@@ -988,7 +999,7 @@ func (s *Server) remove(w http.ResponseWriter, r *http.Request, info model.KindI
 // right away, which opens the confirmation window.
 func (s *Server) write(w http.ResponseWriter, r *http.Request, op confstore.Op, okStatus int) {
 	id := who(r)
-	if err := authorize(id, s.Store.Current(), []confstore.Op{op}); s.deny(w, err) {
+	if err := s.authorize(id, s.Store.Current(), []confstore.Op{op}); s.deny(w, err) {
 		return
 	}
 	if csID := r.URL.Query().Get("changeset"); csID != "" {
@@ -1051,7 +1062,7 @@ func mergeOp(ops []confstore.Op, op confstore.Op) ([]confstore.Op, error) {
 }
 
 func (s *Server) addToChangeSet(ctx context.Context, id Identity, csID string, op confstore.Op) (confstore.ChangeSet, error) {
-	if err := authorize(id, s.Store.Current(), []confstore.Op{op}); err != nil {
+	if err := s.authorize(id, s.Store.Current(), []confstore.Op{op}); err != nil {
 		return confstore.ChangeSet{}, err
 	}
 	for attempt := 0; ; attempt++ {

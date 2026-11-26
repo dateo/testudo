@@ -130,7 +130,7 @@ func (s *Server) applyInput(w http.ResponseWriter, r *http.Request) (applyReques
 		ops, err = s.Store.Combine(in.ChangeSets...)
 	}
 	if err == nil {
-		err = authorize(who(r), s.Store.Current(), ops)
+		err = s.authorize(who(r), s.Store.Current(), ops)
 	}
 	return in, ops, !s.deny(w, err)
 }
@@ -337,7 +337,7 @@ func (s *Server) revert(w http.ResponseWriter, r *http.Request) {
 	}
 	ops, err := s.Store.InverseOps(index)
 	if err == nil {
-		err = authorize(who(r), s.Store.Current(), ops)
+		err = s.authorize(who(r), s.Store.Current(), ops)
 	}
 	if err == nil && len(ops) == 0 {
 		err = bad("record %d changed no objects", index)
@@ -394,7 +394,7 @@ func (s *Server) importSnapshot(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err == nil {
-		err = authorize(id, s.Store.Current(), ops)
+		err = s.authorize(id, s.Store.Current(), ops)
 	}
 	if s.deny(w, err) {
 		return

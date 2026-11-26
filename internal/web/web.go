@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/authz"
 	"github.com/noahzmr/testudo/internal/invsnap"
 	"github.com/noahzmr/testudo/internal/overview"
 	"html/template"
@@ -444,8 +445,19 @@ func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 			http.Error(w, "cross-origin request rejected", http.StatusForbidden)
 			return
 		}
-		// What the route needs (routeneeds.go), decided by internal/authz.
-		if ok, why := s.decideRoute(r, rec); !ok {
+		// What the route needs (routeneeds.go), decided by internal/authz;
+		// a decision on a change or an operational action is audited.
+		ok, why := s.decideRoute(r, rec)
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			if need := routeNeeds[r.Pattern]; !need.session {
+				d := authz.Decision{Allow: ok, Reason: why}
+				if ok {
+					d.Permission = "route " + r.Pattern
+				}
+				s.auditDecision(rec.user, authz.Request{Action: need.action, Resource: strings.Join(need.areas, "|")}, d)
+			}
+		}
+		if !ok {
 			http.Error(w, "forbidden: "+why, http.StatusForbidden)
 			return
 		}
