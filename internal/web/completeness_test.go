@@ -164,18 +164,19 @@ func consoleRoutes(t *testing.T) []string {
 // consoleContract lists the console routes whose permissions a test
 // checks, by the test that does.
 var consoleContract = map[string]string{
-	"/api/capture/start":       "TestOperationalRoutesNeedTheirArea",
-	"/api/tcpdump/start":       "TestOperationalRoutesNeedTheirArea",
-	"/api/tcpdump/remove":      "TestOperationalRoutesNeedTheirArea",
-	"/api/device/scan":         "TestOperationalRoutesNeedTheirArea",
-	"/api/device/nmap-scan":    "TestOperationalRoutesNeedTheirArea",
-	"/api/conntrack/flush":     "TestOperationalRoutesNeedTheirArea",
-	"/api/snapshot":            "TestLiveDataIsFilteredByArea",
-	"/api/live":                "TestLiveDataIsFilteredByArea",
-	"POST /api/test/live-push": "TestTestHooksPushLiveData",
-	"/api/probe":               "TestOperationalRoutesNeedTheirArea",
-	"GET /api/devices/{id}":    "TestDeviceDetailNeedsDiscoveryAndHidesPersonalData",
-	"POST /api/test/observe":   "tests/e2e/specs/devices.spec.mjs",
+	"/api/capture/start":           "TestOperationalRoutesNeedTheirArea",
+	"/api/tcpdump/start":           "TestOperationalRoutesNeedTheirArea",
+	"/api/tcpdump/remove":          "TestOperationalRoutesNeedTheirArea",
+	"/api/device/scan":             "TestOperationalRoutesNeedTheirArea",
+	"/api/device/nmap-scan":        "TestOperationalRoutesNeedTheirArea",
+	"/api/conntrack/flush":         "TestOperationalRoutesNeedTheirArea",
+	"/api/snapshot":                "TestLiveDataIsFilteredByArea",
+	"/api/live":                    "TestLiveDataIsFilteredByArea",
+	"POST /api/test/live-push":     "TestTestHooksPushLiveData",
+	"/api/probe":                   "TestOperationalRoutesNeedTheirArea",
+	"GET /api/devices/{id}":        "TestDeviceDetailNeedsDiscoveryAndHidesPersonalData",
+	"POST /api/test/observe":       "tests/e2e/specs/devices.spec.mjs",
+	"GET /api/devices/suggestions": "TestDeviceSuggestionsView",
 }
 
 func TestEveryConsoleRouteHasAContractEntry(t *testing.T) {

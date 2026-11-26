@@ -115,7 +115,7 @@ const PANE = {
   lb_service: 'lb', lb_router: 'lb', lb_backend_pool: 'lb', middleware: 'lb',
   site: 'cluster', cluster_node: 'cluster', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
   dhcp_scope: 'dhcp', router_advert: 'dhcp', dhcp_relay: 'dhcp', dns_resolver: 'dns', dns_record: 'dns', ntp_service: 'ntp',
-  scan_schedule: 'devices', snmp_profile: 'netdev', infra_discovery: 'netdev', device_class: 'netdev',
+  scan_schedule: 'devices', device_merge: 'devices', snmp_profile: 'netdev', infra_discovery: 'netdev', device_class: 'netdev',
   network_device: 'netdev', check_exception: 'netdev', firmware_baseline: 'netdev', wireless_controller: 'netdev',
   // Network access (docs/design/nac): policies, scopes and settings have views of their own.
   nac_policy: 'nac', nac_role: 'nac', nac_endpoint: 'nac', radius_client: 'nac', nac_scope: 'nac', nac_settings: 'nac', certificate_authority: 'certs',
@@ -128,7 +128,7 @@ const LABEL = {
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens', wall_display: 'Wall displays',
   lb_service: 'Load balancer services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
-  dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', ntp_service: 'Service', dhcp_relay: 'Relays', scan_schedule: 'Schedules', snmp_profile: 'SNMP profiles', infra_discovery: 'Discovery', device_class: 'Device classes', network_device: 'Adopted', check_exception: 'Intended findings', firmware_baseline: 'Firmware', wireless_controller: 'Controllers', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
+  dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', ntp_service: 'Service', dhcp_relay: 'Relays', scan_schedule: 'Schedules', device_merge: 'Merges', snmp_profile: 'SNMP profiles', infra_discovery: 'Discovery', device_class: 'Device classes', network_device: 'Adopted', check_exception: 'Intended findings', firmware_baseline: 'Firmware', wireless_controller: 'Controllers', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
 };
 // Friendlier names for some select values.
 const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 'Imported',

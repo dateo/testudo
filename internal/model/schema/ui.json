@@ -579,6 +579,235 @@
       ]
     },
     {
+      "kind": "device_merge",
+      "plural": "device-merges",
+      "title": "Device merge",
+      "menu": "inventory/merges",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "devices",
+          "label": "Devices",
+          "type": "string",
+          "widget": "list",
+          "order": 10,
+          "fact": 1,
+          "help": "The inventory's device IDs; the first names the merged device",
+          "doc": "The inventory's device IDs; the first names the merged device.",
+          "format": "uuid",
+          "perm_group": "general",
+          "list": true,
+          "list_type": "text",
+          "item": "deviceid",
+          "max": 16,
+          "rules": [
+            "deviceid"
+          ]
+        },
+        {
+          "name": "choices",
+          "label": "Field choices",
+          "type": "map",
+          "widget": "key-value",
+          "order": 20,
+          "help": "Per field (os or name) the device whose value the merged device shows; a field not listed follows the usual precedence",
+          "doc": "Per field (os or name) the device whose value the merged device shows; a field not listed follows the usual precedence.",
+          "perm_group": "general",
+          "rules": [
+            "deviceid"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "interface",
       "plural": "interfaces",
       "title": "Interface",

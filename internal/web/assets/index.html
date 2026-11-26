@@ -210,6 +210,8 @@
           <input id="nmap-target" type="text" aria-label="Address or network to scan" placeholder="192.168.1.10 or 192.168.1.0/24" autocomplete="off">
           <button class="btn" data-action="device-nmap-scan">Scan a network</button>
         </div>
+        <!-- Devices that may be one machine (devicesheet.js, step 3.5). -->
+        <div id="device-suggestions" hidden></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>IP</th><th>Hostname</th><th>Vendor</th><th>Open ports</th><th>Connect</th><th>Actions</th></tr></thead>

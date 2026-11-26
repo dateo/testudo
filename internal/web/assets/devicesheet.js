@@ -18,6 +18,7 @@
     ['switch', 'Switch', d => d.switch], ['switch_port', 'Port', d => d.switch_port], ['vlan', 'VLAN', d => d.vlan || ''],
     ['client_id', 'DHCP client ID', d => d.client_id], ['dhcp_vendor', 'DHCP vendor class', d => d.dhcp_vendor],
     ['dhcp_fingerprint', 'DHCP options asked for', d => d.dhcp_fingerprint],
+    ['certificate', 'Client certificate', d => d.certificate], ['attached_mac', 'Private MACs attached', d => (d.attached_macs || []).join('; ')],
   ];
   const sourceWord = s => SOURCE[s] || s;
   // provenanceText is "from nmap, 2 h ago, 96 %".
@@ -48,7 +49,16 @@
       if (f) facts.append(mk('span', 'sheet-fact mono', f));
     }
     facts.append(mk('span', 'sheet-fact', `seen ${TQ.ago(d.last_seen)}`));
+    if (d.merge_id) facts.append(mk('span', 'sheet-fact', `${d.members.length} devices merged`));
     sh.head.append(t, facts);
+    if (d.merge_id) {
+      const actions = mk('div', 'sheet-actions');
+      const sep = mk('button', 'btn', 'Separate');
+      sep.type = 'button';
+      sep.onclick = () => window.separateDevices(d.merge_id);
+      actions.append(sep);
+      sh.head.append(actions);
+    }
 
     // What it is: each resolved field and where it comes from.
     const s1 = section('What it is');
@@ -82,16 +92,132 @@
     const s2 = section('Evidence');
     const ev = mk('table', 'cfg-table');
     const head = mk('tr');
-    for (const h of ['Field', 'Value', 'From', 'Confidence', 'Last said', 'Until']) head.append(mk('th', '', h));
+    const merged = !!d.merge_id;
+    for (const h of ['Field', 'Value', 'From', 'Confidence', 'Last said', 'Until', ...(merged ? ['Of device'] : [])]) head.append(mk('th', '', h));
     ev.append(head);
     for (const e of d.evidence || []) {
       const tr = mk('tr', e.until ? 'dim' : '');
       const label = (ATTR.find(a => a[0] === e.attr) || [, e.attr])[1];
       tr.append(mk('td', '', label), mk('td', 'mono', e.value), mk('td', '', sourceWord(e.source) + (e.reporter ? ` (${e.reporter})` : '')),
         mk('td', '', e.confidence + ' %'), mk('td', '', TQ.ago(e.last)), mk('td', '', e.until ? TQ.ago(e.until) : 'holds'));
+      if (merged) tr.append(mk('td', 'mono', (e.device || '').slice(0, 8)));
       ev.append(tr);
     }
     s2.append(ev);
     sh.body.append(s2);
+  };
+})();
+
+// Merging devices that are one machine (docs/integration/adr-journeys.md,
+// I2): suggestions with the evidence behind them, a merge sheet with a
+// choice per field where the devices disagree, and Separate on a merged
+// device. A merge is a model object (device_merge): it applies like any
+// change, and deleting it separates the devices with nothing lost.
+(function () {
+  'use strict';
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const FIELDS = [['name', 'Name', d => d.hostname], ['os', 'Operating system', d => d.os], ['kind', 'Kind', d => d.device_type],
+    ['vendor', 'Vendor', d => d.vendor], ['mac', 'Hardware address', d => d.mac]];
+  const send = async (method, url, body, headers = {}) => {
+    const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) throw new Error((await r.text()) || `The server answered ${r.status}`);
+    return r;
+  };
+  // done says what happened: a change that alters nothing running applies
+  // at once (ADR 0017); one that does waits for the confirmation.
+  const done = (r, what) => Feedback.ok(r.headers.get('Testudo-Pending')
+    ? `${what}. Confirm it in the bar at the top, or it rolls back.` : `${what}.`);
+  const label = d => d.hostname || d.ip || d.mac || d.id;
+
+  // openMerge opens the merge of devices (two or more device views).
+  window.openMerge = function (devices, reasons) {
+    if (!devices || devices.length < 2) return Feedback.error('Merging needs two devices or more.');
+    const sh = Sheet.open({ label: 'Merge ' + devices.map(label).join(' and '), kind: 'Device merge', icon: 'link' });
+    const t = mk('div', 'sheet-title');
+    t.append(mk('h2', '', 'These are one machine'));
+    sh.head.append(t);
+    if (reasons?.length) {
+      const why = mk('ul', 'merge-why');
+      for (const r of reasons) why.append(mk('li', '', r));
+      sh.body.append(mk('p', 'dim', 'Suggested because of:'), why);
+    }
+    sh.body.append(mk('p', 'dim', 'Each device keeps what was said about it: separating them later loses nothing. Where they disagree, choose which one the merged device shows.'));
+    const choices = {};
+    const tbl = mk('table', 'cfg-table kv');
+    for (const [attr, name, get] of FIELDS) {
+      const vals = devices.map(get);
+      if (new Set(vals.filter(Boolean)).size < 2) continue;
+      const tr = mk('tr');
+      const td = mk('td');
+      const group = 'merge-' + attr;
+      const fs = mk('fieldset', 'merge-choice');
+      fs.append(mk('legend', 'visually-hidden', name));
+      const auto = mk('label');
+      const r0 = Object.assign(mk('input'), { type: 'radio', name: group, checked: true });
+      r0.onchange = () => { delete choices[attr]; };
+      auto.append(r0, ' by precedence');
+      fs.append(auto);
+      devices.forEach((d, i) => {
+        if (!vals[i]) return;
+        const l = mk('label');
+        const r = Object.assign(mk('input'), { type: 'radio', name: group });
+        r.onchange = () => { choices[attr] = d.id; };
+        l.append(r, ' ', vals[i]);
+        fs.append(l);
+      });
+      td.append(fs);
+      tr.append(mk('th', '', name), td);
+      tbl.append(tr);
+    }
+    if (tbl.children.length) sh.body.append(tbl);
+    const go = mk('button', 'btn btn-primary', 'Merge');
+    go.type = 'button';
+    go.onclick = () => Feedback.busy(go, async () => {
+      try {
+        done(await send('POST', '/api/v1/device-merges', { name: ('merge-' + label(devices[0])).replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 63),
+          devices: devices.map(d => d.id), choices }), 'Merged');
+        Sheet.close();
+        window.refreshDeviceSuggestions?.();
+      } catch (e) { Feedback.error('Not merged: ' + e.message); }
+    });
+    sh.foot.append(go);
+  };
+
+  // separate deletes a merge.
+  window.separateDevices = async function (mergeID) {
+    if (!await Feedback.confirm({ title: 'Separate these devices?', confirmLabel: 'Separate',
+      body: 'Each shows on its own again, with everything said about it.' })) return;
+    try {
+      // A delete names the version it removes.
+      const url = '/api/v1/device-merges/' + encodeURIComponent(mergeID);
+      const m = await (await send('GET', url)).json();
+      done(await send('DELETE', url, null, { 'If-Match': `"${m.version}"` }), 'Separated');
+      Sheet.close();
+    } catch (e) { Feedback.error('Not separated: ' + e.message); }
+  };
+
+  // The suggestions above the device list.
+  window.refreshDeviceSuggestions = async function () {
+    const box = document.getElementById('device-suggestions');
+    if (!box) return;
+    let list = [];
+    try { list = await (await send('GET', '/api/devices/suggestions')).json(); } catch { list = []; }
+    box.replaceChildren();
+    box.hidden = !list.length;
+    if (!list.length) return;
+    box.className = 'fb-banner merge-suggestions';
+    box.append(mk('strong', '', list.length === 1 ? 'One pair of devices may be one machine' : `${list.length} pairs of devices may be one machine`));
+    const ul = mk('ul');
+    for (const s of list.slice(0, 5)) {
+      const li = mk('li');
+      const names = s.devices.map(label).join(' and ');
+      li.append(names, mk('span', 'dim', ': ' + s.reasons.join('; ') + ' '));
+      const b = mk('button', 'btn btn-sm', 'Merge…');
+      b.type = 'button';
+      b.onclick = () => window.openMerge(s.devices, s.reasons);
+      li.append(b);
+      ul.append(li);
+    }
+    box.append(ul);
   };
 })();

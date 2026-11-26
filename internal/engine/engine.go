@@ -19,6 +19,7 @@ import (
 	"github.com/noahzmr/testudo/internal/capture"
 	"github.com/noahzmr/testudo/internal/collectors"
 	"github.com/noahzmr/testudo/internal/config"
+	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/discovery"
 	"github.com/noahzmr/testudo/internal/events"
 	"github.com/noahzmr/testudo/internal/flowattr"
@@ -95,21 +96,23 @@ type Engine struct {
 	sshca     *sshca.CA
 	incidents *incidents.Engine
 	inventory *discovery.Inventory
-	store     *storage.Store
-	jobs      *jobs.Runner
-	logs      *logstore.Store
-	scans     scanState
-	infra     infraState
-	wlc       wlcState // wireless controllers (network devices N9)
-	maxmind   *maxmind.Enricher
-	wifi      *collectors.WiFiCollector
-	neigh     *collectors.NeighConntrackCollector
-	netwatch  *collectors.NetlinkWatchCollector
-	tcpinfo   *collectors.TCPInfoCollector
-	ntp       *collectors.NTPCollector
-	wg0       *wireguard.Collector
-	sup       *supervisor
-	sessionID string
+	// mergesFrom is the model state the inventory's merges were read from.
+	mergesFrom atomic.Pointer[confstore.State]
+	store      *storage.Store
+	jobs       *jobs.Runner
+	logs       *logstore.Store
+	scans      scanState
+	infra      infraState
+	wlc        wlcState // wireless controllers (network devices N9)
+	maxmind    *maxmind.Enricher
+	wifi       *collectors.WiFiCollector
+	neigh      *collectors.NeighConntrackCollector
+	netwatch   *collectors.NetlinkWatchCollector
+	tcpinfo    *collectors.TCPInfoCollector
+	ntp        *collectors.NTPCollector
+	wg0        *wireguard.Collector
+	sup        *supervisor
+	sessionID  string
 
 	// privsepInfo is a one-line description of the privilege-separation posture
 	// ("running unprivileged; privileged ops via helper (pid N)"). Set once at
@@ -239,10 +242,16 @@ func (e *Engine) captureDir() string {
 
 func (e *Engine) Settings() *config.SettingsStore { return e.settings }
 func (e *Engine) Netops() *netops.Writer          { return e.netops }
-func (e *Engine) Inventory() *discovery.Inventory { return e.inventory }
-func (e *Engine) Store() *storage.Store           { return e.store }
-func (e *Engine) SessionID() string               { return e.sessionID }
-func (e *Engine) Config() config.Config           { return e.cfg }
+
+// Inventory is the device inventory, with the model's device merges
+// applied (devices.go).
+func (e *Engine) Inventory() *discovery.Inventory {
+	e.syncMerges()
+	return e.inventory
+}
+func (e *Engine) Store() *storage.Store { return e.store }
+func (e *Engine) SessionID() string     { return e.sessionID }
+func (e *Engine) Config() config.Config { return e.cfg }
 
 // WiFi returns the WiFi collector so the TUI / Web UI can read the
 // rich per-interface snapshot (SSID, BSSID, frequency, bitrate,

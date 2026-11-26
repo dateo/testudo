@@ -330,6 +330,30 @@
       "risk": "low"
     },
     {
+      "resource": "discovery.device_merge",
+      "kind": "device_merge",
+      "label": "Device merge",
+      "area": "inventory",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
       "resource": "discovery.firmware_baseline",
       "kind": "firmware_baseline",
       "label": "Firmware baseline",

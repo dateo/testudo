@@ -219,6 +219,7 @@ func TestCustomRules(t *testing.T) {
 		"community":        {[]string{"65000:100", "65000:1:2", "no-export"}, []string{"65000", "a:b"}},
 		"ifname":           {[]string{"eth0", "wg0", "br-lan.10"}, []string{"", "averyveryverylongname", "bad name"}},
 		"objname":          {[]string{"a", "web-servers_1.x"}, []string{"", "-a", "a b", strings.Repeat("a", 64)}},
+		"deviceid":         {[]string{"5cb5ec41-fde4-56d6-8e2f-27488642644b", "00000000-0000-4000-8000-000000000001"}, []string{"", "5CB5EC41-FDE4-56D6-8E2F-27488642644B", "not-a-uuid"}},
 		"mac":              {[]string{"52:54:00:12:34:56", "AA:BB:CC:DD:EE:FF"}, []string{"", "52:54:00:12:34", "52-54-00-12-34-56", "52:54:00:12:34:5g"}},
 		"duid":             {[]string{"00:01:00:01:2a:3b:4c:5d:52:54:00:12:34:56", "00:03"}, []string{"", "00", "0001:0001", "zz:01"}},
 		"iprange":          {[]string{"10.0.0.100-10.0.0.199", "10.0.0.5-10.0.0.5", "2001:db8::100-2001:db8::1ff", "10.0.1.0/26"}, []string{"10.0.0.9-10.0.0.1", "10.0.0.1-2001:db8::1", "10.0.0.1", "a-b"}},

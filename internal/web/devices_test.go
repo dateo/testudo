@@ -46,3 +46,24 @@ func TestDeviceDetailNeedsDiscoveryAndHidesPersonalData(t *testing.T) {
 		t.Fatal("an unknown address found a device")
 	}
 }
+
+func TestDeviceSuggestionsView(t *testing.T) {
+	inv := discovery.NewInventory()
+	inv.Observe(discovery.Device{MAC: "00:1B:21:00:00:01", Certificate: "c@ca", Hostname: "laptop", Source: "nac"})
+	inv.Observe(discovery.Device{MAC: "3C:52:82:00:00:02", Certificate: "c@ca", Hostname: "laptop", Source: "nac"})
+	got := suggestionsOf(inv)
+	if len(got) != 1 || len(got[0].Devices) != 2 || got[0].Devices[0].Hostname != "laptop" || len(got[0].Reasons) == 0 {
+		t.Fatalf("%+v", got)
+	}
+	// Merged, it is one device with both as members, and no longer
+	// suggested.
+	ids := []string{got[0].Devices[0].ID, got[0].Devices[1].ID}
+	inv.SetMerges([]discovery.Merge{{ID: "m", Devices: ids}})
+	if s := suggestionsOf(inv); len(s) != 0 {
+		t.Fatalf("after the merge: %+v", s)
+	}
+	d, _ := deviceDetailOf(inv, ids[1], true)
+	if d.ID != ids[0] || d.MergeID != "m" || len(d.Members) != 2 {
+		t.Fatalf("merged detail: %+v", d)
+	}
+}

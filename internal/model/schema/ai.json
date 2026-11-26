@@ -99,6 +99,93 @@
       ]
     },
     {
+      "kind": "device_merge",
+      "label": "Device merge",
+      "doc": "DeviceMerge says that the inventory's devices listed are one machine: a laptop on Wi-Fi and wired, a phone whose private address rotated. The devices keep their own evidence, so deleting the merge separates them again with nothing lost.",
+      "risk": "low",
+      "propose": true,
+      "fields": [
+        {
+          "path": "choices",
+          "doc": "Per field (os or name) the device whose value the merged device shows; a field not listed follows the usual precedence."
+        },
+        {
+          "path": "devices",
+          "doc": "The inventory's device IDs; the first names the merged device.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        }
+      ]
+    },
+    {
       "kind": "interface",
       "label": "Interface",
       "doc": "Interface binds a kernel network device on one node to a zone and says how it is configured: addresses, a DHCP client, the MTU, the link state. What is not set is left as the node has it; a disabled interface is not configured by Testudo at all.",

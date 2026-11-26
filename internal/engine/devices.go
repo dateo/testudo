@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/storage"
 )
 
@@ -33,6 +34,25 @@ func (e *Engine) loadDevices(ctx context.Context) {
 		states = append(states, s)
 	}
 	e.inventory.Load(states)
+}
+
+// syncMerges gives the inventory the model's device merges when the model
+// changed since they were read.
+func (e *Engine) syncMerges() {
+	if e.inventory == nil || e.conf.store == nil {
+		return
+	}
+	st := e.conf.store.Current()
+	if st == nil || e.mergesFrom.Load() == st {
+		return
+	}
+	var ms []discovery.Merge
+	for _, o := range st.List(model.KindDeviceMerge) {
+		m := o.(*model.DeviceMerge)
+		ms = append(ms, discovery.Merge{ID: m.ID, Devices: m.Devices, Choices: m.Choices})
+	}
+	e.inventory.SetMerges(ms)
+	e.mergesFrom.Store(st)
 }
 
 // flushDevices stores what changed in the inventory and drops devices

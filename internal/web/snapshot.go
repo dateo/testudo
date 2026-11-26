@@ -360,6 +360,10 @@ type deviceView struct {
 	VLAN       int                             `json:"vlan,omitempty"`
 	NACRole    string                          `json:"nac_role,omitempty"`
 	Provenance map[string]discovery.Provenance `json:"provenance,omitempty"`
+	// Members and MergeID: a merged device is these devices, by the
+	// model's device merge (step 3.5).
+	Members []string `json:"members,omitempty"`
+	MergeID string   `json:"merge_id,omitempty"`
 }
 
 // deviceViewOf is a device as the console shows it in lists.
@@ -396,7 +400,7 @@ func deviceViewOf(d discovery.Device) deviceView {
 		LLDPLocalIface:   d.LLDPLocalIface,
 
 		OS: d.OSHint, OSFamily: d.OSFamily, Switch: d.Switch, SwitchPort: d.SwitchPort, VLAN: d.VLAN, NACRole: d.NACRole,
-		Provenance: prov,
+		Provenance: prov, Members: d.Members, MergeID: d.MergeID,
 	}
 }
 

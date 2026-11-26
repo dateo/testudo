@@ -59,6 +59,16 @@ type Device struct {
 	Switch      string
 	SwitchPort  string
 	VLAN        int
+	// Certificate is the client certificate it authenticated with
+	// ("<serial>@<issuer>"): an exact identifier across MAC rotations.
+	Certificate string
+	// AttachedMACs are the private MACs attached to it by an exact
+	// identifier, and by which ("02:… by DHCP client ID …").
+	AttachedMACs []string
+	// Members and MergeID are set on a merged device: the devices it is,
+	// the first naming it, and the model's merge.
+	Members []string
+	MergeID string
 
 	MAC      string
 	Hostname string
@@ -134,6 +144,8 @@ type GeoAnnotation struct {
 type Inventory struct {
 	mu     sync.RWMutex
 	devs   map[string]*record
+	byMAC  map[string]string // a private MAC attached to another device (merge.go)
+	merges map[string]*Merge // a device → the merge it is in
 	byAddr map[string]string // a current address → the device holding it
 	// alias maps the ID of a device folded into another (one first seen
 	// by its address only, later by its hardware address) to the other.
@@ -144,7 +156,7 @@ type Inventory struct {
 }
 
 func NewInventory() *Inventory {
-	return &Inventory{devs: map[string]*record{}, byAddr: map[string]string{}, alias: map[string]string{},
+	return &Inventory{devs: map[string]*record{}, byAddr: map[string]string{}, alias: map[string]string{}, byMAC: map[string]string{}, merges: map[string]*Merge{},
 		dirty: map[string]bool{}, gone: map[string]bool{}, now: time.Now}
 }
 
@@ -199,6 +211,7 @@ func (in *Inventory) Observe(d Device) {
 	r.state(AttrUser, d.User, src, 0, now)
 	r.state(AttrNACIdentity, d.NACIdentity, src, 0, now)
 	r.state(AttrNACRole, d.NACRole, src, 0, now)
+	r.state(AttrCertificate, d.Certificate, src, 0, now)
 	r.state(AttrSwitch, d.Switch, src, 0, now)
 	r.state(AttrSwitchPort, d.SwitchPort, src, 0, now)
 	if d.VLAN != 0 {
@@ -244,9 +257,15 @@ func (in *Inventory) identify(d Device, now time.Time) *record {
 	addr := isAddress(d.IP)
 	switch {
 	case mac != "" && classifyMAC(mac) != "multicast":
+		if id, ok := in.byMAC[mac]; ok && in.devs[id] != nil {
+			return in.devs[id]
+		}
 		id := DeviceIDForMAC(mac)
 		r := in.devs[id]
 		if r == nil {
+			if r = in.attachRotated(d, mac, now); r != nil {
+				return r
+			}
 			r = in.create(id, now)
 		}
 		// A device known so far only by this address is this one, seen
@@ -338,7 +357,16 @@ func (in *Inventory) Snapshot() []Device {
 	defer in.mu.RUnlock()
 	now := in.now()
 	out := make([]Device, 0, len(in.devs))
-	for _, r := range in.devs {
+	for id, r := range in.devs {
+		if m := in.merges[id]; m != nil {
+			// A merge shows once, under its first device.
+			if firstPresent(in, m) == id {
+				if d, ok := in.resolveMerged(m, now); ok {
+					out = append(out, d)
+				}
+			}
+			continue
+		}
 		out = append(out, r.resolve(now))
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -354,11 +382,7 @@ func (in *Inventory) Snapshot() []Device {
 func (in *Inventory) Device(id string) (Device, bool) {
 	in.mu.RLock()
 	defer in.mu.RUnlock()
-	r := in.devs[in.resolveID(id)]
-	if r == nil {
-		return Device{}, false
-	}
-	return r.resolve(in.now()), true
+	return in.resolveAny(id, in.now())
 }
 
 // Evidence returns every entry of a device, history included, the most
@@ -366,11 +390,24 @@ func (in *Inventory) Device(id string) (Device, bool) {
 func (in *Inventory) Evidence(id string) ([]Evidence, bool) {
 	in.mu.RLock()
 	defer in.mu.RUnlock()
-	r := in.devs[in.resolveID(id)]
-	if r == nil {
+	id = in.resolveID(id)
+	var out []Evidence
+	if m := in.merges[id]; m != nil {
+		// A merged device's evidence is all of its devices', each entry
+		// naming its own.
+		for _, mid := range m.Devices {
+			if r := in.devs[in.resolveID(mid)]; r != nil {
+				for _, e := range r.ev {
+					e.Device = r.id
+					out = append(out, e)
+				}
+			}
+		}
+	} else if r := in.devs[id]; r != nil {
+		out = slices.Clone(r.ev)
+	} else {
 		return nil, false
 	}
-	out := slices.Clone(r.ev)
 	slices.SortStableFunc(out, func(a, b Evidence) int { return b.Last.Compare(a.Last) })
 	return out, true
 }
@@ -383,7 +420,17 @@ func (in *Inventory) ByAddress(addr string) (Device, bool) {
 	if !ok {
 		return Device{}, false
 	}
-	return in.devs[id].resolve(in.now()), true
+	return in.resolveAny(id, in.now())
+}
+
+// firstPresent is a merge's first device the inventory has.
+func firstPresent(in *Inventory, m *Merge) string {
+	for _, id := range m.Devices {
+		if id = in.resolveID(id); in.devs[id] != nil {
+			return id
+		}
+	}
+	return ""
 }
 
 // SetHostname records a name a resolver found for the device at ip

@@ -370,3 +370,11 @@ th.num, td.num { text-align: right; }
   .nac-why-row.matched { color: var(--fg); }
   .nac-why-row.matched > .i { color: var(--success); }
 }
+
+/* Devices that may be one machine (devicesheet.js): a banner with a list. */
+.merge-suggestions { display: block; }
+.merge-suggestions ul { margin: var(--space-1) 0 0; padding-left: 1.2em; }
+.merge-suggestions li { margin: var(--space-1) 0; }
+.merge-suggestions li .btn { margin-left: var(--space-2); }
+.merge-choice { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.merge-why { margin: 0 0 var(--space-3); padding-left: 1.2em; }

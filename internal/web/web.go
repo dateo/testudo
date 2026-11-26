@@ -356,6 +356,7 @@ func (s *Server) buildMux() error {
 	// Device connect launchpad
 	mux.HandleFunc("/api/device/scan", s.protect(s.handleDeviceScan))
 	mux.HandleFunc("GET /api/devices/{id}", s.protect(s.handleDevice))
+	mux.HandleFunc("GET /api/devices/suggestions", s.protect(s.handleDeviceSuggestions))
 	mux.HandleFunc("/api/device/nmap-scan", s.protect(s.handleDeviceNmapScan))
 	mux.HandleFunc("/api/connect", s.protect(s.handleConnect))
 

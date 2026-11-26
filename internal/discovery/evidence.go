@@ -31,6 +31,8 @@ type Evidence struct {
 	// A closed entry is history and resolves nothing.
 	Until      time.Time `json:"until,omitzero"`
 	Confidence int       `json:"confidence"`
+	// Device is, in a merged device's evidence, the device it was said of.
+	Device string `json:"device,omitempty"`
 }
 
 // Current reports whether the entry still holds.
@@ -80,13 +82,17 @@ const (
 	AttrSwitch      = "switch"
 	AttrSwitchPort  = "switch_port"
 	AttrVLAN        = "vlan"
+	// The client certificate a device authenticated with (serial and
+	// issuer), and the MACs attached to it by an exact identifier (I2).
+	AttrCertificate = "certificate"
+	AttrAttached    = "attached_mac"
 )
 
 // PersonalAttr reports an attribute that names a person: shown only to
 // those who may see personal data (view.personal).
 func PersonalAttr(attr string) bool { return attr == AttrUser || attr == AttrNACIdentity }
 
-var multiValued = map[string]bool{AttrAddress: true, AttrPort: true, AttrService: true, AttrMgmt: true, AttrCaps: true}
+var multiValued = map[string]bool{AttrAddress: true, AttrPort: true, AttrService: true, AttrMgmt: true, AttrCaps: true, AttrAttached: true}
 
 // SourceManual is what a person entered; it wins over every other source.
 const SourceManual = "manual"
@@ -371,6 +377,8 @@ func (r *record) resolve(now time.Time) Device {
 	one(AttrSwitch, func(v string) { d.Switch = v })
 	one(AttrSwitchPort, func(v string) { d.SwitchPort = v })
 	one(AttrVLAN, func(v string) { d.VLAN, _ = strconv.Atoi(v) })
+	one(AttrCertificate, func(v string) { d.Certificate = v })
+	d.AttachedMACs = r.values(AttrAttached)
 
 	d.Addresses = r.values(AttrAddress)
 	slices.SortStableFunc(d.Addresses, func(a, b string) int {

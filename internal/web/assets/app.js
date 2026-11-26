@@ -987,9 +987,11 @@
       href: d => '#/live/devices?open=' + encodeURIComponent(d.id || d.ip),
       onOpen: d => openDeviceRow(d),
       empty: { key: 'inventory.devices' },
-      bulk: [{ label: 'Make hosts…', run: rows => window.convertToHosts(rows.map(deviceForHost)) }],
+      bulk: [{ label: 'Make hosts…', run: rows => window.convertToHosts(rows.map(deviceForHost)) },
+        { label: 'Merge…', run: rows => window.openMerge?.(rows) }],
       actions: d => [
         { label: window.hostFor?.(d.ip, d.mac) ? 'Add to its host…' : 'Make a host…', run: () => window.convertToHosts([deviceForHost(d)]) },
+        ...(d.merge_id ? [{ label: 'Separate…', run: () => window.separateDevices?.(d.merge_id) }] : []),
         { label: 'Scan open ports', run: () => scanDevice(d.ip) },
         ...addrActions(d.ip),
         ...(d.protocols || []).map(p => ({ label: 'Connect with ' + p.toUpperCase(),
@@ -1015,6 +1017,8 @@
       ],
     });
     devicesTable?.set(rows || []);
+    // The suggestions follow the list, at most every 30 s.
+    if (Date.now() - (renderDevices.suggested || 0) > 30000) { renderDevices.suggested = Date.now(); window.refreshDeviceSuggestions?.(); }
   }
 
   // neighStateClass maps a NUD state to a StatusBadge state. FAILED /

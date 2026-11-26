@@ -45,6 +45,7 @@ var consumers = map[model.Kind][]string{
 	model.KindTACACSServer:       {"sign-in"},
 	model.KindRADIUSAcct:         {"user identification"},
 	model.KindNACEndpoint:        {"network access decisions"},
+	model.KindDeviceMerge:        {"device inventory"},
 	model.KindCaptivePortal:      {"guest portal"},
 	model.KindVoucherBatch:       {"guest portal"},
 	model.KindLogExport:          {"log export"},

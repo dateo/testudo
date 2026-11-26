@@ -19,6 +19,8 @@ type deviceDetail struct {
 	ClientID        string               `json:"client_id,omitempty"`
 	DHCPFingerprint string               `json:"dhcp_fingerprint,omitempty"`
 	DHCPVendorClass string               `json:"dhcp_vendor,omitempty"`
+	Certificate     string               `json:"certificate,omitempty"`
+	AttachedMACs    []string             `json:"attached_macs,omitempty"`
 	Services        []string             `json:"services,omitempty"`
 	FirstSeen       string               `json:"first_seen"`
 	LastSeen        string               `json:"last_seen"`
@@ -55,7 +57,7 @@ func deviceDetailOf(inv *discovery.Inventory, key string, personal bool) (device
 	}
 	ev, _ := inv.Evidence(d.ID)
 	out := deviceDetail{deviceView: deviceViewOf(d), ClientID: d.ClientID, DHCPFingerprint: d.DHCPFingerprint,
-		DHCPVendorClass: d.DHCPVendorClass, Services: d.Services,
+		DHCPVendorClass: d.DHCPVendorClass, Certificate: d.Certificate, AttachedMACs: d.AttachedMACs, Services: d.Services,
 		FirstSeen: d.FirstSeen.UTC().Format(time.RFC3339), LastSeen: d.LastSeen.UTC().Format(time.RFC3339),
 		Evidence: []discovery.Evidence{}}
 	if personal {
@@ -72,4 +74,37 @@ func deviceDetailOf(inv *discovery.Inventory, key string, personal bool) (device
 		out.Evidence = append(out.Evidence, e)
 	}
 	return out, true
+}
+
+// suggestionView is a merge suggestion with the devices it names.
+type suggestionView struct {
+	Devices []deviceView `json:"devices"`
+	Reasons []string     `json:"reasons"`
+}
+
+// handleDeviceSuggestions answers GET /api/devices/suggestions: devices
+// that may be one machine and why (step 3.5).
+func (s *Server) handleDeviceSuggestions(w http.ResponseWriter, _ *http.Request) {
+	inv := s.Engine.Inventory()
+	if inv == nil {
+		writeJSONResp(w, []suggestionView{})
+		return
+	}
+	writeJSONResp(w, suggestionsOf(inv))
+}
+
+func suggestionsOf(inv *discovery.Inventory) []suggestionView {
+	out := []suggestionView{}
+	for _, sg := range inv.Suggestions() {
+		v := suggestionView{Reasons: sg.Reasons}
+		for _, id := range sg.Devices {
+			if d, ok := inv.Device(id); ok {
+				v.Devices = append(v.Devices, deviceViewOf(d))
+			}
+		}
+		if len(v.Devices) == len(sg.Devices) {
+			out = append(out, v)
+		}
+	}
+	return out
 }

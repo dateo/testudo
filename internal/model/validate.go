@@ -62,6 +62,9 @@ var (
 	// "<area>:read|write" and "<resource>:<action>[<groups>]".
 	permRe = regexp.MustCompile(`^(((\*|[a-z][a-z_]{0,30}):(read|write)(@(site|node):[0-9a-f-]{36})?)|((\*|[a-z][a-z_]*\.(\*|[a-z0-9_]+)):(\*|[a-z_]+(\.[a-z_]+)?)(\[[a-z0-9_]+(,[a-z0-9_]+)*\])?(@((site|node):[0-9a-f-]{36}|tag:[a-z0-9_.-]+|owner|group:[0-9a-f-]{36}|section:[0-9a-f-]{36},[0-9a-f-]{36}))?))$`)
 	uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+	// deviceIDRe is a device of the inventory: a UUID of any version (one
+	// made from a hardware address is version 5).
+	deviceIDRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 )
 
 // CustomRules are the validators this package adds to the library's own.
@@ -72,6 +75,7 @@ var CustomRules = map[string]struct {
 	check       func(string) bool
 }{
 	"objname":          {"letters, digits, dot, dash, underscore; at most 63", objNameRe.String(), objNameRe.MatchString},
+	"deviceid":         {"a device of the inventory: a UUID", deviceIDRe.String(), deviceIDRe.MatchString},
 	"ifname":           {"kernel interface name, at most 15 characters", ifNameRe.String(), ifNameRe.MatchString},
 	"scope":            {"global, site:<uuid> or node:<uuid>", `^(global|(site|node):[0-9a-f-]{36})$`, validScope},
 	"cidr_or_ip":       {"IP address or network in CIDR form", "", validCIDROrIP},

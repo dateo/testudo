@@ -378,3 +378,48 @@ intended".
   - The accessibility helper now names the elements at fault.
 - **Visual test:** it clears the sidebar's pinned and recent pages
   first, so its picture does not depend on the specs that ran before.
+
+### 3.5 Merge and un-merge
+
+- **The merge object.** `device_merge` (`internal/model/devices.go`)
+  lists the device IDs (a new validation rule, `deviceid`, takes a UUID
+  of any version) and the field choices. It is global, and it is a tab of
+  Devices ("Merges").
+  - It changes nothing running, so it applies at once with no countdown
+    (ADR 0017). The console says so, and says "confirm" only when a
+    change is pending.
+- **Reading merges.** The engine gives the inventory the model's merges
+  whenever the model state changed since they were last read
+  (`Engine.Inventory`, a pointer comparison).
+- **The merged device:**
+  - It is shown once, named by its first device. Its evidence is all its
+    devices' evidence, each entry naming its own device.
+  - A field choice makes one device's value win for that field.
+  - Either device's ID or address finds it.
+  - Deleting the merge separates the devices with nothing lost.
+- **Private MACs attached automatically** (rules 1–2 of I2). A new
+  private MAC that brings a DHCP client ID or a client certificate a
+  known device has joins that device, which records `attached_mac` with
+  the identifier. Later frames of that MAC (ARP) reach the same device.
+  - A client ID made from the MAC itself ("01" and the MAC) names
+    nothing more and does not count.
+  - A global MAC is never attached, only suggested.
+  - The certificate is a new attribute, `certificate`.
+- **Suggestions** (`Inventory.Suggestions`, `GET
+  /api/devices/suggestions`). Each states its reasons:
+  - the same client ID or certificate;
+  - a private MAC with the same name, DHCP options and vendor class;
+  - the same name and user at the same time on two MACs (wired and
+    Wi-Fi);
+  - the same LLDP chassis.
+
+  Each rule has a positive and a negative case. Merged pairs are not
+  suggested again.
+- **Console:**
+  - a banner above the device list with up to five suggestions;
+  - "Merge…" as a bulk action;
+  - the merge sheet, with a choice per field where the devices disagree;
+  - "Separate" on a merged device.
+- **Not yet:** dismissing a suggestion. It comes back until the devices
+  are merged. A "not the same" decision would need a model object of
+  its own; listed for 3.9.
