@@ -55142,6 +55142,27 @@
         ]
       }
     },
+    "/api/v1/schema/perm.json": {
+      "get": {
+        "operationId": "schema_perm",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Permission catalogue"
+          }
+        },
+        "summary": "The permission catalogue: resources, actions, field groups, scopes",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/schema/ui.json": {
       "get": {
         "operationId": "schema_ui",

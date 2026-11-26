@@ -68,6 +68,11 @@ const can = (form, verb) => {
   return verb === 'read' ? m.view : !!(m.create || m.delete || (m.update && m.update.length));
 };
 
+// rightsOf is what the user may do with a kind (whoami's may); missing
+// names the permission an action needs, for disabled controls (ADR Z4).
+const rightsOf = form => S.who?.may?.[form.kind] || {};
+const missing = (form, action, group) => `Needs ${rightsOf(form).resource || form.kind}:${action}${group ? `[${group}]` : ''}`;
+
 // lc puts a kind's name into a sentence: "Filter rule" becomes "filter
 // rule", while NAT, DNS or WireGuard keep their capitals.
 const lc = t => /^[A-Z][a-z]+(\s|$)/.test(t || '') ? t[0].toLowerCase() + t.slice(1) : (t || '');
@@ -904,7 +909,9 @@ async function listView(form) {
   const writable = can(form, 'write');
   // Kinds whose state the live snapshot carries (SNAP_LIVE).
   const sl = SNAP_LIVE[form.kind];
-  const create = writable ? { label: `Create ${lc(form.title)}`, run: () => { location.hash = `#/${form.plural}/new`; } } : null;
+  const rights = rightsOf(form);
+  const create = rights.create ? { label: `Create ${lc(form.title)}`, run: () => { location.hash = `#/${form.plural}/new`; } }
+    : rights.view ? { label: `Create ${lc(form.title)}`, disabled: missing(form, 'create') } : null;
   const t = dataTable({
     id: form.kind, url: '#/' + form.plural, columns: listColumns(cols, sl || (showLiveCol ? { title: liveTitle, live, bad } : null), r.data || [], enf?.objects),
     href: o => `#/${form.plural}/${o.id}`, sort: [{ id: 'name', desc: false }],
@@ -917,9 +924,10 @@ async function listView(form) {
       { label: 'Open', run: () => openPanel(o.id) },
       { label: 'Open full page', run: () => { location.hash = `#/${form.plural}/${o.id}`; } },
       { label: 'Copy ID', run: () => copyText(o.id) },
-      writable ? { label: 'Delete…', danger: true, run: () => openPanel(o.id, 'delete') } : null,
+      rights.delete ? { label: 'Delete…', danger: true, run: () => openPanel(o.id, 'delete') }
+        : { label: 'Delete…', danger: true, disabled: true, title: missing(form, 'delete') },
     ].filter(Boolean),
-    bulk: writable ? [{ label: 'Delete…', danger: true, run: rows => bulkDelete(form, rows) }] : null,
+    bulk: rights.delete ? [{ label: 'Delete…', danger: true, run: rows => bulkDelete(form, rows) }] : null,
     onOpen: o => openPanel(o.id),
     remote: Number(r.headers?.get('Testudo-Total') || 0) > LIST_LIMIT ? async (q, sort) => {
       const qs = new URLSearchParams({ with: 'used_by', limit: String(LIST_LIMIT), q, sort: sort.map(x => (x.desc ? '-' : '') + x.id).join(',') });
@@ -1192,7 +1200,9 @@ function loadPortNames() {
 }
 
 function widget(field, value, ctx) {
-  const ro = field.widget === 'readonly' || !ctx.writable;
+  const outside = Array.isArray(ctx.groups) && field.perm_group && !ctx.groups.includes(field.perm_group);
+  const ro = field.widget === 'readonly' || !ctx.writable || outside;
+  ctx.why = outside && ctx.form ? missing(ctx.form, 'update', field.perm_group) : '';
   let input, get, invalid, markValue;
 
   if (field.type === 'object' && field.list) {
@@ -1388,6 +1398,8 @@ function buildForm(form, obj, ctx) {
   for (const f of form.fields) {
     // A new object starts enabled: made to be used.
     const w = widget(f, obj ? obj[f.name] : (ctx.prefill?.[f.name] ?? (f.name === 'enabled' && f.type === 'boolean' ? true : undefined)), ctx);
+    // A field the user may not change says which permission it needs.
+    if (ctx.why && w.node) { w.node.title = ctx.why; w.node.dataset.locked = ctx.why; }
     ws.push(w);
     // A secret that moved into a credential shows only while an old
     // object still has it.
@@ -1843,7 +1855,7 @@ async function viewSheet(form, obj, opts) {
     factsHost,
     el('div', { class: 'sheet-actions' },
       writable ? el('button', { type: 'button', class: 'btn btn-primary', onclick: edit }, Sheet.icon('pencil'), 'Edit')
-        : el('button', { type: 'button', class: 'btn', 'aria-disabled': 'true', title: 'Your role may read this but not change it' }, Sheet.icon('pencil'), 'Edit'),
+        : el('button', { type: 'button', class: 'btn', 'aria-disabled': 'true', title: missing(form, 'update') }, Sheet.icon('pencil'), 'Edit'),
       next),
     tabs);
   fill(sh.body, status, panels);
@@ -1899,7 +1911,11 @@ async function editView(form, obj, origins, opts = {}) {
   if (opts.sheet && obj && !opts.edit && !origins) return viewSheet(form, obj, opts);
   S.editing = obj ? { kind: form.kind, id: obj.id } : null;
   const writable = can(form, 'write');
-  const f = buildForm(form, obj, { writable, origins, prefill: opts.prefill });
+  // A field outside the groups the user may update is shown read-only
+  // with the permission it needs; a new object needs create (ADR Z4).
+  const rights = rightsOf(form);
+  const f = buildForm(form, obj, { writable, origins, prefill: opts.prefill, form,
+    groups: obj ? (rights.update || []) : (rights.create ? null : []) });
   const status = el('div', { id: 'cfg-status' });
   const sh = opts.sheet;
   const host = sh ? sh.body : $('#cfg-main');

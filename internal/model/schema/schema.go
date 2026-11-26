@@ -194,6 +194,9 @@ type Field struct {
 	Format    string `json:"format,omitempty"`
 	Sensitive string `json:"sensitive,omitempty"`
 	Readonly  bool   `json:"readonly,omitempty"`
+	// PermGroup is the field group an update of the field needs
+	// (perm:"field=...").
+	PermGroup string `json:"perm_group,omitempty"`
 	Required  bool   `json:"required,omitempty"`
 	Secret    bool   `json:"secret,omitempty"`
 	List      bool   `json:"list,omitempty"`
@@ -380,7 +383,7 @@ func build(t reflect.Type) (map[string]any, []Field, error) {
 		if note.Sensitive != "" && note.Sensitive != "none" {
 			s["x-sensitive"] = note.Sensitive
 		}
-		fld.Doc, fld.Unit, fld.Format, fld.Readonly = note.Doc, note.Unit, note.Format, note.Readonly
+		fld.Doc, fld.Unit, fld.Format, fld.Readonly, fld.PermGroup = note.Doc, note.Unit, note.Format, note.Readonly, note.PermGroup
 		if note.Sensitive != "none" {
 			fld.Sensitive = note.Sensitive
 		}
@@ -730,6 +733,7 @@ func OpenAPI() ([]byte, error) {
 	}
 	paths["/api/v1/schema/openapi.json"] = map[string]any{"get": op("schema_openapi", "This document", ok("OpenAPI document", map[string]any{"type": "object"}))}
 	paths["/api/v1/schema/ui.json"] = map[string]any{"get": op("schema_ui", "Form descriptions for every kind", ok("UI schema", map[string]any{"type": "object"}))}
+	paths["/api/v1/schema/perm.json"] = map[string]any{"get": op("schema_perm", "The permission catalogue: resources, actions, field groups, scopes", ok("Permission catalogue", map[string]any{"type": "object"}))}
 	paths["/api/v1/events"] = map[string]any{"get": op("events", "Server-sent events: 'change' per committed record, 'apply' per apply outcome",
 		map[string]any{"200": map[string]any{"description": "Event stream", "content": map[string]any{"text/event-stream": map[string]any{"schema": map[string]any{"type": "string"}}}}})}
 	paths["/api/v1/enforcement"] = map[string]any{"get": op("enforcement", "Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node", ok("Enforcement", map[string]any{"type": "object"}))}

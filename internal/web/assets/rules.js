@@ -102,6 +102,11 @@ async function ruleTable(form) {
     if (s.length > 24) s.shift();
   }
   const writable = can(form, 'write');
+  // What the user may do with rules (whoami's may, ADR Z4): add needs
+  // create, moving the order field's group, merging delete.
+  const rights = rightsOf(form);
+  const orderGroup = form.fields.find(f => f.name === 'sequence')?.perm_group || 'general';
+  const mayCreate = !!rights.create, mayMove = (rights.update || []).includes(orderGroup), mayMerge = !!rights.delete;
   const list = [...(rules.data || [])].sort((a, b) => a.sequence - b.sequence);
   const kinds = r => trafficKind(r.from_zones, r.to_zones);
 
@@ -250,7 +255,7 @@ async function ruleTable(form) {
     fill(sh.body, near.length ? el('ul', { class: 'refs-list' }, near.map(d => el('li', {}, pill('filter_rule', d.x.id, d.x.name),
       d.diff.length ? ` differs in ${d.diff[0].replace(/_/g, ' ')}` : ' matches the same'))) : Empty.node('firewall.similar', { compact: true }),
       mergeable ? el('p', { class: 'dim', text: field ? `They differ only in ${field.replace(/_/g, ' ')}: one rule with all of them does the same.` : 'They do the same: one of them is enough.' }) : null);
-    fill(sh.foot, mergeable && writable ? el('button', { type: 'button', class: 'primary', text: `Merge into ${r.name}`, onclick: async () => {
+    fill(sh.foot, mergeable && mayMerge ? el('button', { type: 'button', class: 'primary', text: `Merge into ${r.name}`, onclick: async () => {
       const cs = await api('POST', '/changesets', { name: `merge into ${r.name}` });
       if (!cs.ok) return toast(problem(cs, 'The change could not be started'), 'err');
       const all = [...(r[field] || []), ...near.flatMap(d => d.x[field] || [])];
@@ -353,7 +358,7 @@ async function ruleTable(form) {
       el('span', { class: 'rule-pair', text: `${zlabel(sec.from)} › ${zlabel(sec.to)}` }),
       el('span', { class: 'muted', text: `${sec.rules.length} ${sec.rules.length === 1 ? 'rule' : 'rules'}` }),
       kindBadges(sec.from, sec.to),
-      writable ? el('button', { type: 'button', class: 'rule-add', onclick: () => draft({ from_zones: sec.from, to_zones: sec.to }, null, head, sec) }, 'Add rule here') : null));
+      mayCreate ? el('button', { type: 'button', class: 'rule-add', onclick: () => draft({ from_zones: sec.from, to_zones: sec.to }, null, head, sec) }, 'Add rule here') : null));
     return head;
   };
   // Each section ends with what its traffic falls to when no rule took it.
@@ -387,8 +392,8 @@ async function ruleTable(form) {
     // A rule of a policy set: the set is where it is changed.
     if (r.made_with?.kind === 'policy_set_instance') flags.push(pill('policy_set_instance', r.made_with.id, 'set ' + (r.labels?.policy_set || '')));
     else if (r.owner) flags.push(el('span', { class: 'rule-owner', text: 'Owned by ' + r.owner }));
-    const row = el('tr', { class: 'rule-row' + (r.enabled ? '' : ' off'), 'data-id': r.id, 'data-section': sec?.key || '', draggable: writable ? 'true' : 'false' },
-      el('td', { class: 'grip', title: writable ? 'Drag to move' : 'You may not change the order' }, writable ? [
+    const row = el('tr', { class: 'rule-row' + (r.enabled ? '' : ' off'), 'data-id': r.id, 'data-section': sec?.key || '', draggable: mayMove ? 'true' : 'false' },
+      el('td', { class: 'grip', title: mayMove ? 'Drag to move' : missing(form, 'update', orderGroup) }, mayMove ? [
         el('input', { type: 'checkbox', class: 'rule-pick', 'aria-label': `Select ${r.name}`, checked: picked.has(r.id),
           onchange: e => { e.target.checked ? picked.add(r.id) : picked.delete(r.id); paintBulk(); } }), '≡'] : ''),
       el('td', { class: 'mono', text: String(r.sequence) }),
@@ -404,10 +409,10 @@ async function ruleTable(form) {
       el('td', { text: r.log ? 'log' : '' }),
       el('td', { class: 'mono num', text: hits == null ? '–' : hits.toLocaleString() }),
       el('td', { class: 'rule-spark mono', 'aria-hidden': 'true', text: spark(r.id) }),
-      el('td', {}, el('div', { class: 'rule-pills' }, flags, writable ? el('button', { type: 'button', class: 'rule-add', title: `Add a rule after ${r.name}`,
+      el('td', {}, el('div', { class: 'rule-pills' }, flags, mayCreate ? el('button', { type: 'button', class: 'rule-add', title: `Add a rule after ${r.name}`,
         onclick: () => draft({ from_zones: r.from_zones || [], to_zones: r.to_zones || [] }, r, row) }, '+ after') : null,
         el('button', { type: 'button', class: 'rule-add', title: `Rules like ${r.name}`, onclick: () => similar(r) }, 'Similar'))));
-    if (writable) {
+    if (mayMove) {
       row.addEventListener('dragstart', e => { dragged = r; e.dataTransfer.effectAllowed = 'move'; row.classList.add('dragging'); });
       row.addEventListener('dragend', () => row.classList.remove('dragging'));
       row.addEventListener('dragover', e => { e.preventDefault(); row.classList.add('drop-target'); });
@@ -581,7 +586,7 @@ async function ruleTable(form) {
     const sh = sheet(`Rule ${res.data.name}`, id);
     await editView(form, res.data, null, { sheet: sh, close: () => Sheet.close(), closeNow: () => Sheet.closeNow(), reload: () => ruleTable(form) });
     // A rule's own ports can become a service others reuse.
-    if (writable && litsOf(res.data.services).length) {
+    if (mayCreate && litsOf(res.data.services).length) {
       sh.foot.append(el('button', { type: 'button', text: 'Convert ports to a service', title: 'Make a service of these ports and use it in this rule',
         onclick: () => convertPorts(res.data, () => ruleTable(form)) }));
     }
@@ -650,11 +655,11 @@ async function ruleTable(form) {
   fill(main,
     el('header', {}, el('h2', { text: 'Rules' }), views,
       el('button', { type: 'button', text: 'Settings', title: 'The firewall defaults: default action, established and invalid, ICMP, management ports, timeouts, fast path, hardening', onclick: openDefaults }),
-      wizardButtons('filter_rule', writable),
-      writable ? el('button', { type: 'button', class: 'primary', text: 'New rule',
+      wizardButtons('filter_rule', mayCreate),
+      !mayCreate ? el('button', { type: 'button', class: 'primary', 'aria-disabled': 'true', title: missing(form, 'create'), text: 'New rule' }) : el('button', { type: 'button', class: 'primary', text: 'New rule',
         // A rule made from here lands last; the table's own buttons place
         // one elsewhere.
-        onclick: () => draft({ from_zones: [], to_zones: [] }, list[list.length - 1] || null, body.querySelector('.rule-row:last-of-type')) }) : el('span', { class: 'dim', text: 'You may read the rules, not change them.' })),
+        onclick: () => draft({ from_zones: [], to_zones: [] }, list[list.length - 1] || null, body.querySelector('.rule-row:last-of-type')) })),
     modeLine(), lookup, el('div', { class: 'rule-tools' }, filterBox, trafficSeg, chips, bulkBar), rbNote, layout);
   applyFilter();
   // Back and forward between views of the table draw it again; within one
@@ -666,7 +671,7 @@ async function ruleTable(form) {
   if (at) { at.classList.add('hit'); at.scrollIntoView({ block: 'start' }); }
   // A rule asked for from elsewhere (Block from a live row) is drafted at
   // the top of the rule base, to review before it is applied.
-  if (S.pendingDraft && writable) {
+  if (S.pendingDraft && mayCreate) {
     const p = S.pendingDraft;
     S.pendingDraft = null;
     return draft(p, null, body.querySelector('.rule-note'), { rules: list.slice(0, 1) });

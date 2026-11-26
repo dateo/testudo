@@ -326,8 +326,8 @@ function popup(anchor, items, { label = 'Menu' } = {}) {
   const outside = e => { if (!menu.contains(e.target)) close(); };
   for (const it of items.filter(Boolean)) {
     if (it.node) { menu.append(it.node); continue; }
-    menu.append(mk('button', { type: 'button', role: 'menuitem', class: it.danger ? 'danger' : '', disabled: it.disabled,
-      onclick: () => { close(); it.run(); } }, it.label, it.hint ? mk('span', { class: 'dt-hint', text: it.hint }) : null));
+    menu.append(mk('button', { type: 'button', role: 'menuitem', class: it.danger ? 'danger' : '', disabled: it.disabled, title: it.title || null,
+      onclick: () => { close(); it.run(); } }, it.label, it.hint || it.title ? mk('span', { class: 'dt-hint', text: it.hint || it.title }) : null));
   }
   menu.addEventListener('keydown', e => {
     const b = [...menu.querySelectorAll('button:not([disabled]), input')];
@@ -465,7 +465,11 @@ function dataTable(o) {
   const pause = o.live ? mk('button', { type: 'button', class: 'dt-tool', 'aria-pressed': 'false', onclick: () => setPaused(!st.paused) }, 'Pause') : null;
   const colBtn = mk('button', { type: 'button', class: 'dt-tool', 'aria-haspopup': 'menu', title: 'Columns', onclick: e => columnMenu(e.currentTarget) }, 'Columns');
   const expBtn = mk('button', { type: 'button', class: 'dt-tool', 'aria-haspopup': 'menu', onclick: e => exportMenu(e.currentTarget) }, 'Export');
-  const createBtn = o.create ? mk('button', { type: 'button', class: 'dt-primary', onclick: () => o.create.run() }, o.create.label) : null;
+  // A create the user may not use stays visible, disabled, naming the
+  // missing permission (ADR Z4).
+  const createBtn = !o.create ? null : o.create.disabled
+    ? mk('button', { type: 'button', class: 'dt-primary', 'aria-disabled': 'true', title: o.create.disabled }, o.create.label)
+    : mk('button', { type: 'button', class: 'dt-primary', onclick: () => o.create.run() }, o.create.label);
   // The toolbar in the guide's order (DataTable): the filter, the quick
   // filters, then Columns, Export and the primary "New …" at its end; the
   // count, the last update and Pause sit in the footer.

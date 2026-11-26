@@ -32,6 +32,7 @@ var contract = map[string]contractCase{
 	"DELETE /api/v1/{plural}/{id}":      {"DELETE", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", []string{"admin"}},
 	"GET /api/v1/{plural}/{id}/used-by": {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001/used-by", contractRoles},
 	"POST /api/v1/import":               {"POST", "/api/v1/import", []string{"admin"}},
+	"GET /api/v1/schema/perm.json":      {"GET", "/api/v1/schema/perm.json", contractRoles},
 }
 
 func contractUsers() map[string]Identity {

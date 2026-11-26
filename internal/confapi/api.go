@@ -370,6 +370,7 @@ func (s *Server) routes() {
 	}
 	m.HandleFunc("GET /api/v1/schema/openapi.json", static("application/json", schema.OpenAPIJSON))
 	m.HandleFunc("GET /api/v1/schema/ui.json", static("application/json", schema.UIJSON))
+	m.HandleFunc("GET /api/v1/schema/perm.json", static("application/json", schema.PermJSON))
 	m.HandleFunc("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, whoami(who(r))) })
 	s.prefRoutes(m)
 	m.HandleFunc("GET /api/v1/events", s.events)
