@@ -154,6 +154,11 @@
     ]);
 
     const body = sh.body;
+    // Who it is about (J9): an address among the labels or in the title
+    // leads to the device, its host, user, port and NAC endpoint.
+    const addrRe = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+    const addrs = [...new Set([...Object.values(a.labels || {}), ...(a.title.match(addrRe) || [])].filter(v => /^(?:\d{1,3}\.){3}\d{1,3}$/.test(v) || /^[0-9a-f:]+:[0-9a-f:]*$/i.test(v)))];
+    if (window.whoIs) for (const ad of addrs.slice(0, 3)) window.whoIs(ad).then(sec => body.prepend(sec));
     // What is unusual: the series against its usual range.
     if (d.chart && d.chart.lines?.length) {
       const s = section('What is unusual');

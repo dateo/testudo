@@ -7597,6 +7597,18 @@
             "title": "Description",
             "type": "string"
           },
+          "devices": {
+            "description": "The inventory's devices this host is; set when a device is made a host.",
+            "items": {
+              "description": "a device of the inventory: a UUID",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string",
+              "x-rule": "deviceid"
+            },
+            "maxItems": 16,
+            "title": "Devices",
+            "type": "array"
+          },
           "fqdns": {
             "description": "Resolved through the node's resolver and followed as the answers change; a name with a wildcard is not supported.",
             "items": {

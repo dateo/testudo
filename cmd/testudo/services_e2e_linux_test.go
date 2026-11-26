@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/google/uuid"
 	"io"
 	"net"
 	"net/http"
@@ -213,5 +214,113 @@ func TestServicesEndToEnd(t *testing.T) {
 	if out, _ := exec.Command("nft", "list", "chain", "inet", "testudo", "input").CombinedOutput(); !strings.Contains(string(out), `"service: dns"`) {
 		t.Errorf("no DNS opening in the ruleset:\n%s", out)
 	}
+
+	// Journeys J1, J2 and J4 (docs/integration/journeys.md) with the real
+	// daemons: the leased client becomes a host whose record, reverse
+	// entry and reservation come from POST /api/v1/hosts/related and apply
+	// as one change set; DHCP then hands out the reserved address, and dig
+	// finds the name and the PTR. The host moves: both follow.
+	// /sys shows the outer namespace's links: ask ip inside.
+	macOut, _ := in("ip -o link show eth0")
+	mm := regexp.MustCompile(`link/ether ([0-9a-f:]{17})`).FindStringSubmatch(macOut)
+	if mm == nil {
+		t.Fatalf("no MAC for eth0: %s", macOut)
+	}
+	mac := mm[1]
+	hostID := uuid.NewString()
+	related := func(addr string) []map[string]any {
+		t.Helper()
+		status, out := call(local, "POST", "/api/v1/hosts/related", map[string]any{"id": hostID, "name": "laptop2", "addresses": []string{addr}, "mac": mac})
+		if status != 200 {
+			t.Fatalf("related: %d %v", status, out)
+		}
+		var ps []map[string]any
+		b, _ := json.Marshal(out["proposals"])
+		_ = json.Unmarshal(b, &ps)
+		return ps
+	}
+	// apply puts writes into one change set and applies it.
+	apply := func(note string, writes ...map[string]any) {
+		t.Helper()
+		_, cs := call(local, "POST", "/api/v1/changesets", map[string]any{"name": note})
+		id := cs["id"].(string)
+		for _, w := range writes {
+			path := fmt.Sprintf("/api/v1/%s?changeset=%s", w["plural"], id)
+			if w["method"] == "PUT" {
+				path = fmt.Sprintf("/api/v1/%s/%s?changeset=%s", w["plural"], w["id"], id)
+			}
+			req, _ := http.NewRequest(w["method"].(string), local.base+path, bytes.NewReader(mustJSON(w["object"])))
+			req.Header.Set("Content-Type", "application/json")
+			if v, ok := w["version"].(float64); ok && v > 0 {
+				req.Header.Set("If-Match", fmt.Sprintf(`"%d"`, int64(v)))
+			}
+			res, err := local.hc.Do(req)
+			testnet.Must(t, err)
+			b, _ := io.ReadAll(res.Body)
+			res.Body.Close()
+			if res.StatusCode >= 300 {
+				t.Fatalf("%s %s: %d %s", w["method"], path, res.StatusCode, b)
+			}
+		}
+		if status, out := call(local, "POST", "/api/v1/apply", map[string]any{"changesets": []string{id}, "note": note}); status != 200 {
+			t.Fatalf("apply %s: %d %v", note, status, out)
+		}
+		if _, st := call(local, "GET", "/api/v1/apply", nil); st["pending"] != nil {
+			call(local, "POST", "/api/v1/apply/confirm", nil)
+		}
+	}
+	hostW := map[string]any{"plural": "hosts", "method": "POST", "object": map[string]any{"id": hostID, "name": "laptop2", "addresses": []string{"192.168.7.50"}, "mac": mac}}
+	writes := []map[string]any{hostW}
+	keys := map[string]bool{}
+	for _, p := range related("192.168.7.50") {
+		keys[p["key"].(string)] = true
+		if w, ok := p["write"].(map[string]any); ok && p["checked"] == true {
+			writes = append(writes, w)
+		}
+	}
+	if !keys["dns_a"] || !keys["ptr"] || !keys["dhcp"] {
+		t.Fatalf("proposals: %v", keys)
+	}
+	apply("laptop2 with its records", writes...)
+	renew := func() string {
+		t.Helper()
+		in("dhclient -4 -r -cf /etc/dhcp/dhclient.conf -lf /var/lib/dhcp/dhclient-e2e.leases -pf /run/dhclient-e2e.pid eth0 2>&1; ip -4 addr flush dev eth0")
+		out, err := in("timeout 30 dhclient -4 -1 -v -cf /etc/dhcp/dhclient.conf -lf /var/lib/dhcp/dhclient-e2e.leases -pf /run/dhclient-e2e.pid eth0 2>&1")
+		m := regexp.MustCompile(`bound to (192\.168\.7\.\d+)`).FindStringSubmatch(out)
+		if err != nil || m == nil {
+			t.Fatalf("no lease: %v\n%s", err, out)
+		}
+		return m[1]
+	}
+	wait := func(q, want string) {
+		t.Helper()
+		got := ""
+		for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline) && got != want; time.Sleep(300 * time.Millisecond) {
+			got = dig(q)
+		}
+		if got != want {
+			t.Errorf("dig %s: %q, want %q", q, got, want)
+		}
+	}
+	if got := renew(); got != "192.168.7.50" {
+		t.Errorf("J4: the reservation hands out %s, want 192.168.7.50", got)
+	}
+	wait("laptop2.home.arpa", "192.168.7.50")
+	wait("-x 192.168.7.50", "laptop2.home.arpa.")
+
+	// J2: the host moves; the record, the PTR and the reservation follow.
+	_, cur := call(local, "GET", "/api/v1/hosts/"+hostID, nil)
+	cur["addresses"] = []string{"192.168.7.51"}
+	apply("laptop2 moves", map[string]any{"plural": "hosts", "method": "PUT", "id": hostID, "version": cur["version"], "object": cur})
+	if got := renew(); got != "192.168.7.51" {
+		t.Errorf("J2: after the move DHCP hands out %s, want 192.168.7.51", got)
+	}
+	wait("laptop2.home.arpa", "192.168.7.51")
+	wait("-x 192.168.7.51", "laptop2.home.arpa.")
 	_ = context.Background
+}
+
+func mustJSON(v any) []byte {
+	b, _ := json.Marshal(v)
+	return b
 }

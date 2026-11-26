@@ -56,6 +56,15 @@ test('a device becomes a host with its DNS record', async ({ page, api }) => {
   const form = page.locator('form.cfg-form');
   await expect(form.getByLabel(/^Name/).first()).toHaveValue(name);
   await expect(page.locator('.host-related .hr-item', { hasText: `DNS A record ${name}.home.arpa` })).toBeVisible({ timeout: 10000 });
+  // Saved, the host keeps the device it was made from.
+  await page.getByRole('button', { name: 'Apply', exact: true }).first().click();
+  await page.getByRole('dialog', { name: /Apply the host/ }).getByRole('button', { name: 'Apply all' }).click();
+  const dev = (await api.send('GET', '/api/devices/' + ip)).body;
+  await expect.poll(async () => {
+    const r = await api.send('GET', '/api/v1/hosts');
+    return (r.body.items || r.body || []).find(h => h.name === name)?.devices || [];
+  }, { timeout: 10000 }).toEqual([dev.id]);
+  await api.send('POST', '/api/v1/apply/confirm');
 });
 
 // J3: deleting a host offers to detach or delete what derives from it; the
@@ -64,7 +73,7 @@ test('deleting a host releases its DNS record', async ({ page, api }) => {
   const name = 'e2e-del-' + Date.now().toString(36);
   const ip = '203.0.113.' + Math.floor(Math.random() * 200 + 20);
   const h = await api.send('POST', '/api/v1/hosts', { name, addresses: [ip] });
-  expect(h.status).toBe(201);
+  expect(h.status, JSON.stringify(h.body)).toBe(201);
   const rec = await api.send('POST', '/api/v1/dns-records', { name: name + '-a', host: `${name}.home.arpa`, type: 'A', target_host: h.body.id });
   expect(rec.status).toBe(201);
   await api.send('POST', '/api/v1/apply/confirm');

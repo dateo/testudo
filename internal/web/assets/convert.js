@@ -25,13 +25,16 @@
   // hostFor names the model's host of a device (its hardware address,
   // else its address), from a list read at most every 30 seconds.
   const index = { at: 0, hosts: [] };
-  window.hostFor = (ip, mac) => {
+  // hostFor is the host a device is: by the link the host keeps to the
+  // device (J6), else by its MAC or address.
+  window.hostFor = (ip, mac, id) => {
     if (Date.now() - index.at > 30e3) {
       index.at = Date.now();
       api('GET', '/hosts').then(r => { if (r.ok) index.hosts = r.data || []; });
     }
     const m = (mac || '').toUpperCase();
-    return index.hosts.find(h => (m && (h.mac || '').toUpperCase() === m) || (h.addresses || []).includes(ip)) || null;
+    return (id && index.hosts.find(h => (h.devices || []).includes(id)))
+      || index.hosts.find(h => (m && (h.mac || '').toUpperCase() === m) || (h.addresses || []).includes(ip)) || null;
   };
 
   window.convertToHosts = async devices => {

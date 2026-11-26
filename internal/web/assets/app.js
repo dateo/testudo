@@ -990,12 +990,12 @@
       bulk: [{ label: 'Make hosts…', run: rows => window.convertToHosts(rows.map(deviceForHost)) },
         { label: 'Merge…', run: rows => window.openMerge?.(rows) }],
       actions: d => [
-        { label: window.hostFor?.(d.ip, d.mac) ? 'Add to its host…' : 'Make a host…', run: () => window.convertToHosts([deviceForHost(d)]) },
+        { label: window.hostFor?.(d.ip, d.mac, d.id) ? 'Add to its host…' : 'Make a host…', run: () => window.convertToHosts([deviceForHost(d)]) },
         // J6: the host form, filled from the device, offers its DNS
         // records, reservation and services with it.
-        ...(window.hostFor?.(d.ip, d.mac) ? [] : [{ label: 'Make a host with DNS and DHCP…',
+        ...(window.hostFor?.(d.ip, d.mac, d.id) ? [] : [{ label: 'Make a host with DNS and DHCP…',
           run: () => window.newHostFrom?.({ name: d.hostname || d.sys_name || '', addresses: d.addresses?.length ? d.addresses : [d.ip],
-            mac: d.mac_type === 'randomized' ? '' : d.mac }) }]),
+            mac: d.mac_type === 'randomized' ? '' : d.mac, devices: d.id ? [d.id] : [] }) }]),
         ...(d.merge_id ? [{ label: 'Separate…', run: () => window.separateDevices?.(d.merge_id) }] : []),
         { label: 'Scan open ports', run: () => scanDevice(d.ip) },
         ...addrActions(d.ip),
@@ -1013,8 +1013,8 @@
           cell: d => sourced(d, 'switch_port', d.switch_port ? `${d.switch || ''} ${d.switch_port}${d.vlan ? ' · VLAN ' + d.vlan : ''}`.trim() : '') },
         { key: 'nac_role', label: 'NAC role', type: 'exact', hidden: true },
         // The device ↔ host link (docs/webui-concept-4.md §2.4).
-        { key: 'managed', label: 'Managed as', type: 'exact', value: d => window.hostFor?.(d.ip, d.mac)?.name || '',
-          cell: d => { const h = window.hostFor?.(d.ip, d.mac); if (!h) { const s = document.createElement('span'); s.className = 'dim'; s.textContent = 'not a host'; return s; }
+        { key: 'managed', label: 'Managed as', type: 'exact', value: d => window.hostFor?.(d.ip, d.mac, d.id)?.name || '',
+          cell: d => { const h = window.hostFor?.(d.ip, d.mac, d.id); if (!h) { const s = document.createElement('span'); s.className = 'dim'; s.textContent = 'not a host'; return s; }
             const l = document.createElement('a'); l.href = '#/hosts/' + h.id; l.textContent = h.name; return l; } },
         { key: 'vendor', label: 'Vendor', type: 'exact', value: d => d.vendor || (d.mac_type === 'randomized' ? 'randomized MAC' : ''), truncate: 36 },
         { key: 'open_ports', label: 'Open ports', type: 'port', aliases: ['port'], value: d => (d.open_ports || []).map(String), mono: true },

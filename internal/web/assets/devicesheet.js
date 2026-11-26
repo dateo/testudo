@@ -32,6 +32,60 @@
 
   // openDevice opens a device by ID or address; nav is the list's
   // { position, step, onClose } for previous and next.
+  // quarantineDevice puts a device's MAC into NAC quarantine (J9): its
+  // endpoint is marked so (made when there is none), and the switch
+  // authenticates it again into the quarantine role.
+  window.quarantineDevice = async function (d, reason) {
+    if (!d.mac) return Feedback.error('Quarantine needs the device\'s hardware address.');
+    if (!await Feedback.confirm({ title: `Quarantine ${d.hostname || d.ip || d.mac}?`, confirmLabel: 'Quarantine', danger: true,
+      body: 'Its switch authenticates it again, and NAC gives it the quarantine role until someone releases it.' })) return;
+    const eps = (await api('GET', '/nac-endpoints')).data;
+    const ep = (eps?.items || eps || []).find(e => (e.mac || '').toLowerCase() === d.mac.toLowerCase());
+    const name = (d.hostname || d.mac).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'endpoint';
+    const body = { ...(ep || { name, scope: 'global', mac: d.mac.toLowerCase() }), quarantined: true, quarantined_by: 'the console',
+      quarantined_at: new Date().toISOString(), quarantine_reason: (reason || 'quarantined from the device').slice(0, 250) };
+    const r = ep ? await api('PUT', `/nac-endpoints/${ep.id}`, body, { 'If-Match': `"${ep.version}"` }) : await api('POST', '/nac-endpoints', body);
+    if (!r.ok) return Feedback.error('Not quarantined: ' + (r.data?.message || r.status));
+    afterWrite(r);
+  };
+
+  // whoIs is what the inventory and the model know of an address, as a
+  // section for another sheet (an anomaly, a threat hit; J9): the device,
+  // its host, user, switch port and NAC role, Open and Quarantine; an
+  // unknown address offers Identify.
+  window.whoIs = async function (addr) {
+    const sec = mk('section', 'an-sec who-is');
+    sec.append(mk('h3', 'an-sec-title', 'Who is ' + addr));
+    const r = await fetch('/api/devices/' + encodeURIComponent(addr), { credentials: 'same-origin' });
+    const row = mk('div', 'sheet-actions');
+    if (!r.ok) {
+      sec.append(mk('p', 'dim', 'Unknown device: no source has seen this address.'));
+      const id = mk('button', 'btn', 'Identify');
+      id.type = 'button';
+      id.onclick = () => window.newHostFrom?.({ name: '', addresses: [addr] });
+      row.append(id);
+      sec.append(row);
+      return sec;
+    }
+    const d = await r.json();
+    const host = window.hostFor?.(d.ip, d.mac, d.id);
+    const facts = [d.hostname || d.ip, d.mac, host ? 'host ' + host.name : 'not a host', d.user ? 'used by ' + d.user : '',
+      d.switch_port ? `${d.switch || ''} ${d.switch_port}`.trim() + (d.vlan ? ' · VLAN ' + d.vlan : '') : '', d.nac_role ? 'NAC role ' + d.nac_role : ''].filter(Boolean);
+    sec.append(mk('p', '', facts.join(' · ')));
+    const open = mk('button', 'btn', 'Open the device');
+    open.type = 'button';
+    open.onclick = () => window.openDevice(d.id);
+    row.append(open);
+    if (d.mac) {
+      const q = mk('button', 'btn', 'Quarantine');
+      q.type = 'button';
+      q.onclick = () => window.quarantineDevice(d);
+      row.append(q);
+    }
+    sec.append(row);
+    return sec;
+  };
+
   window.openDevice = async function (id, nav) {
     let d;
     try {
@@ -51,14 +105,20 @@
     facts.append(mk('span', 'sheet-fact', `seen ${TQ.ago(d.last_seen)}`));
     if (d.merge_id) facts.append(mk('span', 'sheet-fact', `${d.members.length} devices merged`));
     sh.head.append(t, facts);
+    const actions = mk('div', 'sheet-actions');
+    if (d.mac) {
+      const q = mk('button', 'btn', 'Quarantine');
+      q.type = 'button';
+      q.onclick = () => window.quarantineDevice(d);
+      actions.append(q);
+    }
     if (d.merge_id) {
-      const actions = mk('div', 'sheet-actions');
       const sep = mk('button', 'btn', 'Separate');
       sep.type = 'button';
       sep.onclick = () => window.separateDevices(d.merge_id);
       actions.append(sep);
-      sh.head.append(actions);
     }
+    if (actions.children.length) sh.head.append(actions);
 
     // What it is: each resolved field and where it comes from.
     const s1 = section('What it is');

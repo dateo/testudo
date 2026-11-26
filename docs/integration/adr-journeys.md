@@ -526,3 +526,32 @@ intended".
     demand, and Health follows within five minutes.
   - The checks run on every member, not only the leader. They are
     read-only, so this is harmless.
+
+### 3.9 Remaining journeys
+
+- **J1, J2 and J4 with the real daemons.** `TestServicesEndToEnd` runs
+  in netns with Kea, Unbound and dhclient:
+  - The leased client becomes a host. Its record, PTR and reservation
+    come from `POST /api/v1/hosts/related` and apply as one change set.
+  - DHCP then hands out the reserved address, and `dig` answers the
+    name and the PTR.
+  - The host moves: the reservation and both records follow.
+- **J6:** a host keeps the devices it was made from (`host.devices`,
+  device IDs). `hostFor` finds a host by that link before MAC and
+  address.
+- **J9:**
+  - `whoIs(address)` shows the device, host, user, switch port and NAC
+    role, with Open and Quarantine. An unknown address offers Identify.
+  - The anomaly sheet shows it for each address in its labels or title.
+  - The device sheet has Quarantine: the MAC's NAC endpoint is made or
+    marked, as the NAC page does.
+- **J10:** `TestJourneyJ10RenamedInterfaceIsFollowed` renames an
+  interface's device. Kea and Unbound follow it through references by
+  ID.
+- **The gate:** `internal/integration.TestEveryJourneyHasATest` reads
+  the map. Every journey names a test that exists. F2–F5 are listed as
+  having no test yet; that list may only shrink.
+- **Not yet in netns:**
+  - nmap against a test target (J5 is covered by the XML fixtures);
+  - FreeRADIUS for J8 and J9 (covered by the evidence and NAC unit
+    tests and by the lab run of prompt 13).

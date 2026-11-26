@@ -9233,6 +9233,11 @@
           "doc": "Addresses or networks or ranges such as 10.0.0.10-10.0.0.20; IPv4 and IPv6."
         },
         {
+          "path": "devices",
+          "doc": "The inventory's devices this host is; set when a device is made a host.",
+          "format": "uuid"
+        },
+        {
           "path": "fqdns",
           "doc": "Resolved through the node's resolver and followed as the answers change; a name with a wildcard is not supported.",
           "format": "fqdn"
