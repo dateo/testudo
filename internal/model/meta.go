@@ -11,6 +11,7 @@ package model
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
 )
@@ -57,33 +58,33 @@ func (s Scope) Target() string {
 
 // Override replaces top-level fields of an object for one site or node.
 type Override struct {
-	Scope  Scope          `json:"scope" yaml:"scope" validate:"required,scope,ne=global" ui:"label=Applies to,widget=scope-picker,order=1"`
-	Values map[string]any `json:"values" yaml:"values" validate:"required,min=1" ui:"label=Values,widget=override-editor,order=2"`
+	Scope  Scope          `json:"scope" yaml:"scope" validate:"required,scope,ne=global" ui:"label=Applies to,widget=scope-picker,order=1" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The site or node where the values apply."`
+	Values map[string]any `json:"values" yaml:"values" validate:"required,min=1" ui:"label=Values,widget=override-editor,order=2" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The fields replaced there and their values, by JSON name."`
 }
 
 // Meta is embedded in every entity.
 type Meta struct {
-	ID          string            `json:"id" yaml:"id" validate:"required,uuid4" ui:"label=ID,widget=readonly,group=Meta,order=900"`
-	Name        string            `json:"name" yaml:"name" validate:"required,objname" ui:"label=Name,order=1,help=Unique per type; letters digits dot dash underscore"`
-	Description string            `json:"description,omitempty" yaml:"description,omitempty" validate:"max=512" ui:"label=Description,widget=textarea,order=2"`
-	Version     int64             `json:"version" yaml:"version" validate:"min=0" ui:"label=Version,widget=readonly,group=Meta,order=901"`
-	CreatedAt   time.Time         `json:"created_at" yaml:"created_at" validate:"-" ui:"label=Created,widget=readonly,group=Meta,order=902"`
-	CreatedBy   string            `json:"created_by,omitempty" yaml:"created_by,omitempty" validate:"-" ui:"label=Created by,widget=readonly,group=Meta,order=903"`
-	UpdatedAt   time.Time         `json:"updated_at" yaml:"updated_at" validate:"-" ui:"label=Updated,widget=readonly,group=Meta,order=904"`
-	UpdatedBy   string            `json:"updated_by,omitempty" yaml:"updated_by,omitempty" validate:"-" ui:"label=Updated by,widget=readonly,group=Meta,order=905"`
-	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty" validate:"max=32,dive,keys,objname,endkeys,max=128" ui:"label=Labels,widget=key-value,group=Meta,order=906"`
-	Scope       Scope             `json:"scope" yaml:"scope" validate:"required,scope" ui:"label=Scope,widget=scope-picker,group=Scope,order=800,help=global or one site or one node"`
-	Overrides   []Override        `json:"overrides,omitempty" yaml:"overrides,omitempty" validate:"dive" ui:"label=Overrides,widget=override-list,group=Scope,order=801"`
+	ID          string            `json:"id" yaml:"id" validate:"required,uuid4" ui:"label=ID,widget=readonly,group=Meta,order=900" sensitive:"none" perm:"field=meta" audit:"diff" ai:"read" format:"uuid" readonly:"true" generated:"server" doc:"The object's identifier (a UUID), stable for its whole life; references and kernel rules name it."`
+	Name        string            `json:"name" yaml:"name" validate:"required,objname" ui:"label=Name,order=1,help=Unique per type; letters digits dot dash underscore" doc:"Unique per type; letters digits dot dash underscore." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	Description string            `json:"description,omitempty" yaml:"description,omitempty" validate:"max=512" ui:"label=Description,widget=textarea,order=2" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Free text for people: what the object is for. Empty says nothing."`
+	Version     int64             `json:"version" yaml:"version" validate:"min=0" ui:"label=Version,widget=readonly,group=Meta,order=901" sensitive:"none" perm:"field=meta" audit:"diff" ai:"read" unit:"none" readonly:"true" generated:"server" doc:"Counts the object's changes; a write must name the version it read (If-Match)."`
+	CreatedAt   time.Time         `json:"created_at" yaml:"created_at" validate:"-" ui:"label=Created,widget=readonly,group=Meta,order=902" sensitive:"none" perm:"field=meta" audit:"diff" ai:"read" format:"datetime" readonly:"true" generated:"server" doc:"When the object was created; set by the server."`
+	CreatedBy   string            `json:"created_by,omitempty" yaml:"created_by,omitempty" validate:"-" ui:"label=Created by,widget=readonly,group=Meta,order=903" sensitive:"none" perm:"field=meta" audit:"diff" ai:"read" readonly:"true" generated:"server" doc:"The person or process that created the object; set by the server."`
+	UpdatedAt   time.Time         `json:"updated_at" yaml:"updated_at" validate:"-" ui:"label=Updated,widget=readonly,group=Meta,order=904" sensitive:"none" perm:"field=meta" audit:"diff" ai:"read" format:"datetime" readonly:"true" generated:"server" doc:"When the object last changed; set by the server."`
+	UpdatedBy   string            `json:"updated_by,omitempty" yaml:"updated_by,omitempty" validate:"-" ui:"label=Updated by,widget=readonly,group=Meta,order=905" sensitive:"none" perm:"field=meta" audit:"diff" ai:"read" readonly:"true" generated:"server" doc:"The person or process that last changed the object; set by the server."`
+	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty" validate:"max=32,dive,keys,objname,endkeys,max=128" ui:"label=Labels,widget=key-value,group=Meta,order=906" sensitive:"none" perm:"field=meta" audit:"diff" ai:"read" doc:"Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."`
+	Scope       Scope             `json:"scope" yaml:"scope" validate:"required,scope" ui:"label=Scope,widget=scope-picker,group=Scope,order=800,help=global or one site or one node" doc:"Global or one site or one node." sensitive:"none" perm:"field=scope" audit:"diff" ai:"read"`
+	Overrides   []Override        `json:"overrides,omitempty" yaml:"overrides,omitempty" validate:"dive" ui:"label=Overrides,widget=override-list,group=Scope,order=801" sensitive:"none" perm:"field=scope" audit:"diff" ai:"read" doc:"Values that replace the object's own fields at one site or node; empty means the same everywhere."`
 	// MadeWith is the object this one was made with: the main object of a
 	// wizard's result (its NAT rule owns the filter rule that lets the
 	// traffic in), or what generated it. Empty for what people made.
-	MadeWith *OwnerRef `json:"made_with,omitempty" yaml:"made_with,omitempty" validate:"omitempty" ui:"label=Made with,widget=readonly,group=Meta,order=907"`
+	MadeWith *OwnerRef `json:"made_with,omitempty" yaml:"made_with,omitempty" validate:"omitempty" ui:"label=Made with,widget=readonly,group=Meta,order=907" doc:"MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made." sensitive:"none" perm:"field=meta" audit:"diff" ai:"read" readonly:"true" generated:"server"`
 }
 
 // OwnerRef names an object of any kind.
 type OwnerRef struct {
-	Kind Kind   `json:"kind" yaml:"kind" validate:"required,max=64" ui:"label=Kind,order=1"`
-	ID   string `json:"id" yaml:"id" validate:"required,uuid4" ui:"label=ID,order=2"`
+	Kind Kind   `json:"kind" yaml:"kind" validate:"required,max=64" ui:"label=Kind,order=1" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The kind of the object named, such as nat_rule."`
+	ID   string `json:"id" yaml:"id" validate:"required,uuid4" ui:"label=ID,order=2" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"uuid" doc:"The identifier of the object named."`
 }
 
 // GetMeta gives generic code access to the embedded Meta.
@@ -194,6 +195,8 @@ type KindInfo struct {
 	// Scopes lists the levels an object of this kind may have.
 	Scopes []string
 	New    func() Entity
+	// Desc is the kind's descriptor (its KindDesc field, annotations.go).
+	Desc Descriptor
 }
 
 var (
@@ -205,8 +208,9 @@ var (
 var registry []KindInfo
 
 func register(plural, title, menu string, scopes []string, mk func() Entity) {
+	d, _ := descriptorOf(reflect.TypeOf(mk()))
 	registry = append(registry, KindInfo{
-		Kind: mk().Kind(), Plural: plural, Title: title, Menu: menu, Scopes: scopes, New: mk,
+		Kind: mk().Kind(), Plural: plural, Title: title, Menu: menu, Scopes: scopes, New: mk, Desc: d,
 	})
 }
 

@@ -17,9 +17,9 @@ import (
 // "negate":true. A plain string is read as a reference, the form schema 1
 // stored.
 type Match struct {
-	Ref     string `json:"ref,omitempty" yaml:"ref,omitempty"`
-	Literal string `json:"literal,omitempty" yaml:"literal,omitempty"`
-	Negate  bool   `json:"negate,omitempty" yaml:"negate,omitempty"`
+	Ref     string `json:"ref,omitempty" yaml:"ref,omitempty" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The object the term names (a host, group, alias or service); empty for a literal."`
+	Literal string `json:"literal,omitempty" yaml:"literal,omitempty" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A value typed in the rule instead of an object, such as an address or a port."`
+	Negate  bool   `json:"negate,omitempty" yaml:"negate,omitempty" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Matches everything but this term."`
 }
 
 func (m Match) TargetKind() Kind { return "" }

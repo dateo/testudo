@@ -1,0 +1,190 @@
+{
+  "fields": [
+    {
+      "kind": "api_token",
+      "path": "hash",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "bgp_neighbor",
+      "path": "session_secret",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "captive_portal",
+      "path": "smtp_password",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "certificate",
+      "path": "email",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "certificate",
+      "path": "key_ref",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "fence_device",
+      "path": "password",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "intel_source",
+      "path": "token",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "ips_rule_source",
+      "path": "token",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "ipsec_tunnel",
+      "path": "psk",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "ldap_directory",
+      "path": "bind_password",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "nac_endpoint",
+      "path": "mac",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "nac_endpoint",
+      "path": "owner",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "nac_endpoint",
+      "path": "quarantined_by",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "nac_endpoint",
+      "path": "registered_by",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "node_settings",
+      "path": "guacamole_api_password",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "node_settings",
+      "path": "maxmind_license_key",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "node_settings",
+      "path": "sentry_dsn",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "oidc_provider",
+      "path": "client_secret_ref",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "pppoe",
+      "path": "password",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "radius_accounting",
+      "path": "secret",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "radius_server",
+      "path": "secret",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "snmp_user",
+      "path": "auth_password",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "snmp_user",
+      "path": "priv_password",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "tacacs_server",
+      "path": "secret",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "user",
+      "path": "email",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "user",
+      "path": "last_sign_in",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "user",
+      "path": "subject",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "user",
+      "path": "username",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
+      "kind": "wall_display",
+      "path": "hash",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "wg_peer",
+      "path": "preshared_ref",
+      "sensitive": "secret",
+      "audit": "redact"
+    },
+    {
+      "kind": "wg_tunnel",
+      "path": "key_ref",
+      "sensitive": "secret",
+      "audit": "redact"
+    }
+  ]
+}

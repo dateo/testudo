@@ -1,7 +1,7 @@
 # ADR: complete model annotations and fine-grained permissions (prompt 15, parts B and C, step 2)
 
-Status: **proposed 2026-11-26, waiting for approval** (questions QA1–QA2,
-QP1–QP3 at the end). Context: [annotation-report.md](annotation-report.md)
+Status: **approved 2026-11-26** with the recommended answers to QA1–QA2
+and QP1–QP3; part B built (see As built), part C in progress. Context: [annotation-report.md](annotation-report.md)
 (87 kinds, 2 190 field occurrences, 810 unique declarations) and
 [authz-inventory.md](authz-inventory.md) (204 routes, 53 of 124 rows with
 a gap, 7 high). Extends ADR 0003 (generation from struct tags) and ADR 0008
@@ -228,3 +228,39 @@ editor and disabled states.
   tcpdump and scans for any writer, unfiltered live data, the legacy role
   derivation). Recommended: fix them now, each with a failing test,
   before the rest of prompt 15, as narrow patches on today's model.
+
+## As built (part B)
+
+* **A2:** the descriptor is a blank first field of a zero-size type,
+  `_ model.KindDesc` (not `model.Kind`, which already names a kind's
+  string), read into `KindInfo.Desc` at registration. All 87 kinds carry
+  one: name, label, group (the area), `perm` as `<area>.<kind>`, the
+  operational actions, `ai` and `risk`, and the doc of the type.
+* **A1, A3:** every field of every kind carries `doc`, `sensitive`,
+  `perm:"field=<group>"`, `audit`, `ai`, `ref:"role=..."` on references,
+  `unit` on numbers, `format` where a value has one, and
+  `readonly`/`generated`/`deprecated`. `internal/model/gen/annotate`
+  filled what follows from a field's existing tags and comments (it only
+  adds); all 813 field declarations have a doc. Personal data was marked
+  by hand: a user's name, mail, subject and last sign-in, a registered
+  endpoint's MAC, owner and the people who registered or quarantined it.
+* **Gate:** `internal/model/annotations_test.go` fails on a missing tag, a
+  secret not marked and redacted, a reference without a role, a number
+  without a unit, a doc that repeats the label, or a field without a doc
+  (none today; `docs/model/doc-missing.txt` is empty).
+* **Generated** (`go generate ./internal/model`, staleness-tested):
+  `perm.json` (the permission catalogue: resources, actions, field
+  groups, scopes, risk), `ai.json` (what an AI feature may read and
+  propose, no secrets), `redaction.json`, docs and units in `openapi.json`
+  and `ui.json` (outside the wire fingerprint), and
+  `docs/model/annotation-report.md`.
+* **A4:** `model.Redact(e, context, personal)` masks or drops by the tags
+  at any depth (slices, maps, pointers) for the API, logs, exports, the
+  backup and AI; `model.Mask` uses it.
+
+**Open in part B:** the four free-form fields that can hold secrets
+(`fence_device.options`, `middleware.settings`, the summary webhook,
+feed URLs with keys) are not yet credential references; the field
+groups of the permission catalogue are the form's groups and still need
+review per kind (`match`, `action`, `logging`, ...); `KindInfo`'s
+duplicate Title and Menu stay until the console reads the descriptor.

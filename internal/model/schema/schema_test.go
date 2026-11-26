@@ -21,6 +21,9 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 		"openapi.json":      {OpenAPI, OpenAPIJSON},
 		"ui.json":           {UI, UIJSON},
 		"fingerprints.json": {Fingerprints, FingerprintsJSON},
+		"perm.json":         {Perm, PermJSON},
+		"ai.json":           {AI, AIJSON},
+		"redaction.json":    {RedactionTable, RedactionJSON},
 	} {
 		want, err := c.gen()
 		if err != nil {

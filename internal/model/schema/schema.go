@@ -63,7 +63,7 @@ func stripPresentation(v any) any {
 	case map[string]any:
 		out := make(map[string]any, len(t))
 		for k, val := range t {
-			if k == "title" || k == "description" {
+			if k == "title" || k == "description" || k == "x-unit" || k == "x-sensitive" {
 				continue
 			}
 			out[k] = stripPresentation(val)
@@ -187,9 +187,16 @@ type Field struct {
 	Fact     int    `json:"fact,omitempty"`
 	Literals string `json:"literals,omitempty"`
 	Help     string `json:"help,omitempty"`
-	Required bool   `json:"required,omitempty"`
-	Secret   bool   `json:"secret,omitempty"`
-	List     bool   `json:"list,omitempty"`
+	// Doc, Unit, Format, Sensitive and Readonly come from the annotation
+	// tags (docs/model/adr-annotations-permissions.md).
+	Doc       string `json:"doc,omitempty"`
+	Unit      string `json:"unit,omitempty"`
+	Format    string `json:"format,omitempty"`
+	Sensitive string `json:"sensitive,omitempty"`
+	Readonly  bool   `json:"readonly,omitempty"`
+	Required  bool   `json:"required,omitempty"`
+	Secret    bool   `json:"secret,omitempty"`
+	List      bool   `json:"list,omitempty"`
 	// ListType, Ordered, Item and ItemMax describe a list field's values:
 	// its type, whether order counts, the server's rule for one value and
 	// its length limit (ADR P1).
@@ -360,8 +367,22 @@ func build(t reflect.Type) (map[string]any, []Field, error) {
 			return nil, nil, fmt.Errorf("%s.%s: %w", t.Name(), f.Name, err)
 		}
 		s["title"] = ui.Label
-		if ui.Help != "" {
+		note := model.NoteOf(f.Tag)
+		switch {
+		case note.Doc != "":
+			s["description"] = note.Doc
+		case ui.Help != "":
 			s["description"] = ui.Help
+		}
+		if note.Unit != "" && note.Unit != "none" {
+			s["x-unit"] = note.Unit
+		}
+		if note.Sensitive != "" && note.Sensitive != "none" {
+			s["x-sensitive"] = note.Sensitive
+		}
+		fld.Doc, fld.Unit, fld.Format, fld.Readonly = note.Doc, note.Unit, note.Format, note.Readonly
+		if note.Sensitive != "none" {
+			fld.Sensitive = note.Sensitive
 		}
 		if ui.Widget == "readonly" {
 			s["readOnly"] = true

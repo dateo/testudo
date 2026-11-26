@@ -21,6 +21,9 @@ func main() {
 		"openapi.json":      schema.OpenAPI,
 		"ui.json":           schema.UI,
 		"fingerprints.json": schema.Fingerprints,
+		"perm.json":         schema.Perm,
+		"ai.json":           schema.AI,
+		"redaction.json":    schema.RedactionTable,
 	} {
 		data, err := fn()
 		if err != nil {
@@ -31,5 +34,14 @@ func main() {
 			fmt.Fprintf(os.Stderr, "gen: %v\n", err)
 			os.Exit(1)
 		}
+	}
+	// The annotation report goes beside the ADR.
+	report, err := schema.Report()
+	if err == nil {
+		err = os.WriteFile(filepath.Join(dir, "..", "..", "..", "docs", "model", "annotation-report.md"), report, 0o644)
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "gen: report: %v\n", err)
+		os.Exit(1)
 	}
 }

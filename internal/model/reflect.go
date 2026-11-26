@@ -98,13 +98,10 @@ const SecretMask = "********"
 // SecretMask. Use it for anything that leaves the process: API responses,
 // logs, audit records, events.
 func Mask(e Entity) Entity {
-	c := Clone(e)
-	visitSecrets(reflect.ValueOf(c).Elem(), reflect.Value{}, func(dst, _ reflect.Value) {
-		if dst.String() != "" {
-			dst.SetString(SecretMask)
-		}
-	})
-	return c
+	// The annotation tags decide (redact.go): every secret, at any depth.
+	// Personal data stays until the permission catalogue decides who may
+	// see it (view.personal).
+	return Redact(e, ForAPI, true)
 }
 
 // KeepMaskedSecrets copies secret values from prev into next wherever next

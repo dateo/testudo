@@ -116,6 +116,11 @@ func TestStreamsAndDatagrams(t *testing.T) {
 			t.Fatalf("tls: nothing arrived; %+v", y.Status())
 		}
 	}
+	// The collector can read a message before the sender counts it.
+	deadline := time.Now().Add(2 * time.Second)
+	for st := y.Status(); st.Sent != 2 && time.Now().Before(deadline); st = y.Status() {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if st := y.Status(); st.Sent != 2 || !st.Connected {
 		t.Errorf("status: %+v", st)
 	}

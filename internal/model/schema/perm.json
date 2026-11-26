@@ -1,0 +1,2241 @@
+{
+  "resources": [
+    {
+      "resource": "access.access_grant",
+      "kind": "access_grant",
+      "label": "Access grant",
+      "area": "access",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "session.kill"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "access.access_policy",
+      "kind": "access_policy",
+      "label": "Access policy",
+      "area": "access",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "access.access_resource",
+      "kind": "access_resource",
+      "label": "Access resource",
+      "area": "access",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "access.captive_portal",
+      "kind": "captive_portal",
+      "label": "Captive portal",
+      "area": "access",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "directory",
+        "general",
+        "meta",
+        "registration",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "access.voucher_batch",
+      "kind": "voucher_batch",
+      "label": "Guest vouchers",
+      "area": "access",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "export"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "cluster.cluster_node",
+      "kind": "cluster_node",
+      "label": "Cluster node",
+      "area": "cluster",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "diagnose"
+      ],
+      "field_groups": [
+        "fabric",
+        "general",
+        "ha",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "cluster.fabric",
+      "kind": "fabric",
+      "label": "Fabric",
+      "area": "cluster",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "cluster.fence_device",
+      "kind": "fence_device",
+      "label": "Fence device",
+      "area": "cluster",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "fence"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "cluster.ha_pair",
+      "kind": "ha_pair",
+      "label": "HA pair",
+      "area": "cluster",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "fencing",
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "site"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "cluster.rollout_policy",
+      "kind": "rollout_policy",
+      "label": "Rollout policy",
+      "area": "cluster",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "cluster.site",
+      "kind": "site",
+      "label": "Site",
+      "area": "cluster",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "discovery.check_exception",
+      "kind": "check_exception",
+      "label": "Intended finding",
+      "area": "discovery",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "discovery.device_class",
+      "kind": "device_class",
+      "label": "Device class",
+      "area": "discovery",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "discovery.firmware_baseline",
+      "kind": "firmware_baseline",
+      "label": "Firmware baseline",
+      "area": "discovery",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "discovery.infra_discovery",
+      "kind": "infra_discovery",
+      "label": "Infrastructure discovery",
+      "area": "discovery",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "discovery.network_device",
+      "kind": "network_device",
+      "label": "Network device",
+      "area": "discovery",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "intervals",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "discovery.scan_schedule",
+      "kind": "scan_schedule",
+      "label": "Scan schedule",
+      "area": "discovery",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "scan.start"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "discovery.snmp_profile",
+      "kind": "snmp_profile",
+      "label": "SNMP profile",
+      "area": "discovery",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "discovery.wireless_controller",
+      "kind": "wireless_controller",
+      "label": "Wireless controller",
+      "area": "discovery",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "firewall.alias",
+      "kind": "alias",
+      "label": "Alias",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "firewall.app_rule",
+      "kind": "app_rule",
+      "label": "Application rule",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "match",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "firewall.filter_rule",
+      "kind": "filter_rule",
+      "label": "Filter rule",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "from",
+        "general",
+        "match",
+        "meta",
+        "options",
+        "scope",
+        "to"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "firewall.firewall_policy",
+      "kind": "firewall_policy",
+      "label": "Firewall policy",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "baseline",
+        "connection_tracking",
+        "general",
+        "hardening",
+        "logging",
+        "meta",
+        "performance",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "firewall.geo_region",
+      "kind": "geo_region",
+      "label": "Region",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "firewall.intel_source",
+      "kind": "intel_source",
+      "label": "Intelligence source",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "export"
+      ],
+      "field_groups": [
+        "format",
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "firewall.ips_policy",
+      "kind": "ips_policy",
+      "label": "Intrusion prevention",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "firewall.ips_rule_source",
+      "kind": "ips_rule_source",
+      "label": "IPS rule source",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "firewall.nat_rule",
+      "kind": "nat_rule",
+      "label": "NAT rule",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "firewall.policy_set",
+      "kind": "policy_set",
+      "label": "Policy set",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "firewall.policy_set_instance",
+      "kind": "policy_set_instance",
+      "label": "Policy set instance",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "firewall.xdp_filter",
+      "kind": "xdp_filter",
+      "label": "Early drop",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "firewall.zone",
+      "kind": "zone",
+      "label": "Zone",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "interfaces.bond",
+      "kind": "bond",
+      "label": "Bond",
+      "area": "interfaces",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "interfaces.bridge",
+      "kind": "bridge",
+      "label": "Bridge",
+      "area": "interfaces",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "interfaces.dhcpv6_client",
+      "kind": "dhcpv6_client",
+      "label": "DHCPv6 client",
+      "area": "interfaces",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "interfaces.interface",
+      "kind": "interface",
+      "label": "Interface",
+      "area": "interfaces",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "interfaces.pppoe",
+      "kind": "pppoe",
+      "label": "PPPoE link",
+      "area": "interfaces",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "interfaces.vlan",
+      "kind": "vlan",
+      "label": "VLAN",
+      "area": "interfaces",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "loadbalancer.lb_backend_pool",
+      "kind": "lb_backend_pool",
+      "label": "Backend pool",
+      "area": "loadbalancer",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "diagnose"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "loadbalancer.lb_router",
+      "kind": "lb_router",
+      "label": "Router",
+      "area": "loadbalancer",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "identity",
+        "match",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "loadbalancer.lb_service",
+      "kind": "lb_service",
+      "label": "Load balancer service",
+      "area": "loadbalancer",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "loadbalancer.middleware",
+      "kind": "middleware",
+      "label": "Middleware",
+      "area": "loadbalancer",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "nac.nac_endpoint",
+      "kind": "nac_endpoint",
+      "label": "Endpoint",
+      "area": "nac",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "view.personal"
+      ],
+      "field_groups": [
+        "certificate",
+        "general",
+        "meta",
+        "quarantine",
+        "registration",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "nac.nac_policy",
+      "kind": "nac_policy",
+      "label": "Network access policy",
+      "area": "nac",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "nac.reauthenticate",
+        "nac.quarantine"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "nac.nac_role",
+      "kind": "nac_role",
+      "label": "Access role",
+      "area": "nac",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "nac.nac_scope",
+      "kind": "nac_scope",
+      "label": "Network access scope",
+      "area": "nac",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "nac.nac_settings",
+      "kind": "nac_settings",
+      "label": "Network access settings",
+      "area": "nac",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "certificates",
+        "general",
+        "meta",
+        "methods",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "nac.radius_client",
+      "kind": "radius_client",
+      "label": "RADIUS client",
+      "area": "nac",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "accounting",
+        "changes",
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "objects.credential",
+      "kind": "credential",
+      "label": "Credential",
+      "area": "objects",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "credential.use",
+        "credential.test"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "objects.host",
+      "kind": "host",
+      "label": "Host",
+      "area": "objects",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "objects.host_group",
+      "kind": "host_group",
+      "label": "Host group",
+      "area": "objects",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "objects.service",
+      "kind": "service",
+      "label": "Service",
+      "area": "objects",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "objects.service_group",
+      "kind": "service_group",
+      "label": "Service group",
+      "area": "objects",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "routing.bgp_neighbor",
+      "kind": "bgp_neighbor",
+      "label": "BGP neighbor",
+      "area": "routing",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "routing.gateway",
+      "kind": "gateway",
+      "label": "Gateway",
+      "area": "routing",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "routing.ospf_area",
+      "kind": "ospf_area",
+      "label": "OSPF area",
+      "area": "routing",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "routing.path_policy",
+      "kind": "path_policy",
+      "label": "Path policy",
+      "area": "routing",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "routing.policy_route",
+      "kind": "policy_route",
+      "label": "Policy route",
+      "area": "routing",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "routing.route",
+      "kind": "route",
+      "label": "Static route",
+      "area": "routing",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "routing.vrf",
+      "kind": "vrf",
+      "label": "VRF",
+      "area": "routing",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "services.dhcp_relay",
+      "kind": "dhcp_relay",
+      "label": "DHCP relay",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "services.dhcp_scope",
+      "kind": "dhcp_scope",
+      "label": "DHCP scope",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "services.dns_record",
+      "kind": "dns_record",
+      "label": "DNS record",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "services.dns_resolver",
+      "kind": "dns_resolver",
+      "label": "DNS resolver",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "filtering",
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "services.ntp_service",
+      "kind": "ntp_service",
+      "label": "NTP service",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "services.router_advert",
+      "kind": "router_advert",
+      "label": "Router advertisement",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "services.snmp_agent",
+      "kind": "snmp_agent",
+      "label": "SNMP agent",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "services.snmp_user",
+      "kind": "snmp_user",
+      "label": "SNMP user",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "system.api_token",
+      "kind": "api_token",
+      "label": "API token",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "system.certificate",
+      "kind": "certificate",
+      "label": "Certificate",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "view.personal"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "system.certificate_authority",
+      "kind": "certificate_authority",
+      "label": "Certificate authority",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "enrolment",
+        "general",
+        "meta",
+        "revocation",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "system.data_defaults",
+      "kind": "data_defaults",
+      "label": "Default data",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "system.group",
+      "kind": "group",
+      "label": "Group",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "system.ldap_directory",
+      "kind": "ldap_directory",
+      "label": "LDAP directory",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "system.log_export",
+      "kind": "log_export",
+      "label": "Log export",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "system.node_settings",
+      "kind": "node_settings",
+      "label": "Node settings",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "flow_export",
+        "general",
+        "geoip",
+        "integrations",
+        "meta",
+        "morning_summary",
+        "name_resolution_time",
+        "network_scan",
+        "scope",
+        "sign_in_page",
+        "thresholds"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
+      "resource": "system.oidc_provider",
+      "kind": "oidc_provider",
+      "label": "OIDC provider",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "system.radius_accounting",
+      "kind": "radius_accounting",
+      "label": "RADIUS accounting",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "system.radius_server",
+      "kind": "radius_server",
+      "label": "RADIUS server",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "system.role",
+      "kind": "role",
+      "label": "Role",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "system.saml_provider",
+      "kind": "saml_provider",
+      "label": "SAML identity provider",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "system.tacacs_server",
+      "kind": "tacacs_server",
+      "label": "TACACS+ server",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope",
+        "tls"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "system.user",
+      "kind": "user",
+      "label": "User",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "view.personal"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "system.wall_display",
+      "kind": "wall_display",
+      "label": "Wall display",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
+      "resource": "vpn.ipsec_tunnel",
+      "kind": "ipsec_tunnel",
+      "label": "IPsec tunnel",
+      "area": "vpn",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "vpn.wg_peer",
+      "kind": "wg_peer",
+      "label": "WireGuard peer",
+      "area": "vpn",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "export"
+      ],
+      "field_groups": [
+        "general",
+        "identity",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "vpn.wg_tunnel",
+      "kind": "wg_tunnel",
+      "label": "WireGuard tunnel",
+      "area": "vpn",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    }
+  ]
+}

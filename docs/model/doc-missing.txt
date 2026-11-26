@@ -1,0 +1,3 @@
+# Model fields without a doc tag (internal/model/annotations_test.go).
+# This list may only shrink: write the doc, then remove the line.
+

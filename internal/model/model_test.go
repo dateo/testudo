@@ -64,6 +64,9 @@ func lintStruct(t *testing.T, st reflect.Type, top bool) {
 	for i := 0; i < st.NumField(); i++ {
 		f := st.Field(i)
 		where := st.Name() + "." + f.Name
+		if f.Type == reflect.TypeOf(KindDesc{}) {
+			continue // the kind's descriptor (annotations.go)
+		}
 		if !f.IsExported() {
 			t.Errorf("%s: unexported field in a model struct", where)
 			continue
