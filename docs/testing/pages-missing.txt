@@ -64,7 +64,6 @@ objects/dns-records
 objects/dns-resolvers
 objects/fabrics
 objects/fence-devices
-objects/filter-rules
 objects/firewall-policies
 objects/firmware-baselines
 objects/gateways
