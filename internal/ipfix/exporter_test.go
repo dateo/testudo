@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/counters"
 	"github.com/noahzmr/testudo/internal/flows"
 )
 
@@ -25,12 +26,12 @@ func TestMessageCarriesTranslation(t *testing.T) {
 	defer exp.Close()
 	now := time.Now()
 	f := flows.FlowStats{Key: flows.FlowKey{Iface: "wan0", Proto: "tcp", A: flows.Endpoint{IP: "192.0.2.1", Port: 8443}, B: flows.Endpoint{IP: "192.0.2.2", Port: 40555}},
-		Bytes: 5000, Packets: 9, FirstSeen: now, LastSeen: now,
+		Bytes: 5000, Packets: 9, BytesAtoB: 5000, PacketsAtoB: 9, FirstSeen: now, LastSeen: now,
 		Attrs: flows.Attrs{PreNAT: "tcp 192.0.2.2:40555 > 192.0.2.1:8443", PostNAT: "tcp 192.0.2.2:40555 > 10.50.0.2:443"}}
 	plain := flows.FlowStats{Key: flows.FlowKey{Proto: "udp", A: flows.Endpoint{IP: "10.0.0.1", Port: 53}, B: flows.Endpoint{IP: "10.0.0.2", Port: 5353}},
-		FirstSeen: now, LastSeen: now}
-	v6 := flows.FlowStats{Key: flows.FlowKey{Proto: "udp", A: flows.Endpoint{IP: "2001:db8::1", Port: 1}, B: flows.Endpoint{IP: "2001:db8::2", Port: 2}}}
-	if err := exp.Export(toFlowRecs([]flows.FlowStats{f, plain, v6})); err != nil {
+		BytesAtoB: 80, PacketsAtoB: 1, FirstSeen: now, LastSeen: now}
+	v6 := flows.FlowStats{Key: flows.FlowKey{Proto: "udp", A: flows.Endpoint{IP: "2001:db8::1", Port: 1}, B: flows.Endpoint{IP: "2001:db8::2", Port: 2}}, BytesAtoB: 10, PacketsAtoB: 1}
+	if err := exp.Export(toFlowRecs([]flows.FlowStats{f, plain, v6}, &counters.Deltas{})); err != nil {
 		t.Fatal(err)
 	}
 	buf := make([]byte, 65535)

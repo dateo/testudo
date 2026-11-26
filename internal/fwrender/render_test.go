@@ -541,7 +541,7 @@ func TestFlowOffload(t *testing.T) {
 	o := opts()
 	o.Present = func(dev string) bool { return dev != "wg0" }
 	out := f.render(o)
-	for _, want := range []string{"flowtable fastpath {\n\t\thook ingress priority filter\n\t\tdevices = { \"lan0\", \"lan1\", \"wan0\" }\n\t}",
+	for _, want := range []string{"flowtable fastpath {\n\t\thook ingress priority filter\n\t\tdevices = { \"lan0\", \"lan1\", \"wan0\" }\n\t\tcounter\n\t}",
 		"meta l4proto { tcp, udp } ct state established flow add @fastpath comment \"defaults:offload\"\n\t\tct state established,related counter accept"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("ruleset lacks %q:\n%s", want, out)

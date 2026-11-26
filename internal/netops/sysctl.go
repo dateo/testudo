@@ -18,9 +18,13 @@ type SysctlRequest struct {
 
 // sysctlAllowed are the settings Testudo changes and the values they may
 // take. nf_conntrack_tcp_loose: the SYN proxy needs connection tracking to
-// refuse TCP connections it did not see begin.
+// refuse TCP connections it did not see begin. nf_conntrack_acct and
+// nf_conntrack_timestamp: the kernel counts bytes and packets per
+// connection, and when it began, only with them on (ADR flow counters C1).
 var sysctlAllowed = map[string][]string{
 	"net/netfilter/nf_conntrack_tcp_loose": {"0", "1"},
+	"net/netfilter/nf_conntrack_acct":      {"0", "1"},
+	"net/netfilter/nf_conntrack_timestamp": {"0", "1"},
 }
 
 func (r SysctlRequest) validate() error {

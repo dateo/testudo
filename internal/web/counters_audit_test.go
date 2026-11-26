@@ -1,5 +1,3 @@
-//go:build audit
-
 package web
 
 import (
@@ -10,28 +8,31 @@ import (
 	"testing"
 )
 
-// Flow counter audit (docs/testing/flow-counters-audit.md). These tests fail
-// on the code as audited.
+// Flow counter audit (docs/testing/flow-counters-audit.md). These tests failed
+// on the code as audited; they guard the fixes (ADR flow counters).
 
-// TestFlowCountersUnitsOverviewMatchesTables (cause 6): the tables
-// (assets/table.js TQ.bytes) and the flows page (app.js fmtBytes) print
-// bytes with binary prefixes (1024, KiB/MiB), the overview panels
-// (bytesWords) with decimal ones (1000, KB/MB). The same flow reads
-// "976.6 KiB" in Flows and "1 MB" on the overview; 1 MiB reads "1.05 MB".
+// TestFlowCountersUnitsOverviewMatchesTables (cause 6): the tables, the
+// flows page and the overview panels print bytes the same way, with
+// decimal prefixes (ADR flow counters C6, QC1): 1 MB is 1,000,000 bytes
+// everywhere.
 func TestFlowCountersUnitsOverviewMatchesTables(t *testing.T) {
-	src, err := os.ReadFile("assets/table.js")
+	table, err := os.ReadFile("assets/table.js")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !regexp.MustCompile(`const bytes = n => scaled\(n, 1024, \['B', 'KiB'`).Match(src) {
-		t.Skip("the table's byte format changed; re-check this audit test")
+	app, err := os.ReadFile("assets/app.js")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, c := range []struct {
-		n    uint64
-		want string
-	}{{1 << 20, "MiB"}, {1 << 30, "GiB"}, {1 << 10, "KiB"}} {
-		if got := bytesWords(c.n); !strings.HasSuffix(got, " "+c.want) {
-			t.Errorf("bytesWords(%d) = %q; the tables print it in %s", c.n, got, c.want)
+	if !regexp.MustCompile(`const bytes = n => scaled\(n, 1000, \['B', 'kB', 'MB'`).Match(table) {
+		t.Error("the tables (TQ.bytes) do not print decimal prefixes")
+	}
+	if regexp.MustCompile(`KiB|MiB|GiB|v >= 1024`).Match(app) {
+		t.Error("the flows page (fmtBytes) prints binary prefixes")
+	}
+	for n, want := range map[uint64]string{1_000_000: "1.0 MB", 1_000_000_000: "1.0 GB", 1000: "1.0 kB"} {
+		if got := bytesWords(n); got != want {
+			t.Errorf("bytesWords(%d) = %q, want %q as the tables print it", n, got, want)
 		}
 	}
 }

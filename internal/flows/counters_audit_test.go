@@ -1,5 +1,3 @@
-//go:build audit
-
 package flows
 
 import (
@@ -7,8 +5,8 @@ import (
 	"time"
 )
 
-// Flow counter audit (docs/testing/flow-counters-audit.md). These tests fail
-// on the code as audited.
+// Flow counter audit (docs/testing/flow-counters-audit.md). These tests failed
+// on the code as audited; they guard the fixes (ADR flow counters).
 
 // TestFlowCountersDirectionSummarizeIsLocalSide (cause 3): FlowSummary's
 // BytesIn / BytesOut are documented as "relative to the local endpoint", but

@@ -218,7 +218,8 @@ const TQ = (() => {
     while (Math.abs(n) >= step && i < units.length - 1) { n /= step; i++; }
     return (i === 0 ? String(Math.round(n)) : n.toFixed(n >= 100 ? 0 : digits)) + ' ' + units[i];
   }
-  const bytes = n => scaled(n, 1024, ['B', 'KiB', 'MiB', 'GiB', 'TiB']);
+  // Decimal prefixes, as internal/units (ADR flow counters C6, QC1).
+  const bytes = n => scaled(n, 1000, ['B', 'kB', 'MB', 'GB', 'TB']);
   const bits = n => scaled(n, 1000, ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s']);
   const count = n => scaled(n, 1000, ['', 'k', 'M', 'G']).replace(/ $/, '');
   // middle shortens long values in the middle, where addresses and keys

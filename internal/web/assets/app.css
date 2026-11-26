@@ -372,3 +372,6 @@ input:focus, select:focus, textarea:focus {
   input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; }
 }
 } /* @layer markup */
+
+/* Where a view's figures come from (ADR flow counters C5). */
+.src-line { margin: 0 0 var(--space-2); font-size: var(--font-size-caption); color: var(--fg-muted); }

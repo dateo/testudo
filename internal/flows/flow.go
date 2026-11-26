@@ -24,8 +24,11 @@ func (e Endpoint) String() string {
 	return net.JoinHostPort(e.IP, fmt.Sprintf("%d", e.Port))
 }
 
-// FlowKey identifies a bidirectional flow. A is always the lexicographically
-// smaller endpoint; B is the larger. Iface lets a single conversation be
+// FlowKey identifies a bidirectional flow. In every flow the aggregator
+// hands out, A is the client (the side that opened the connection) and B
+// the server (ADR flow counters C3): the sender of the first packet seen,
+// unless that packet came from a service port to a client port (the
+// capture started mid-connection). Iface lets a single conversation be
 // tracked separately on each interface it traverses (NAT, bridges, VPN).
 type FlowKey struct {
 	Iface string
@@ -41,8 +44,10 @@ type FlowStats struct {
 	Bytes       uint64
 	FirstSeen   time.Time
 	LastSeen    time.Time
-	BytesAtoB   uint64
-	BytesBtoA   uint64
+	BytesAtoB   uint64 // from the client (A) to the server: out
+	BytesBtoA   uint64 // to the client: in
+	PacketsAtoB uint64
+	PacketsBtoA uint64
 	Process     string  // populated by proc-correlation
 	ProcessName string  // alias used by external consumers / replay format
 	DNSName     string  // populated by DNS reverse-correlation
@@ -64,6 +69,42 @@ type FlowStats struct {
 	// (INET_DIAG/ss -ti or eBPF). TCP.Source is empty when no telemetry has
 	// been observed for this flow. See internal/telemetry.
 	TCP FlowTCPStats
+
+	// clientB is set while the flow is stored under its canonical key with
+	// the client at B; flows handed out are turned around.
+	clientB bool
+}
+
+// oriented returns the flow with the client at A.
+func (fs FlowStats) oriented() FlowStats {
+	if !fs.clientB {
+		return fs
+	}
+	fs.Key.A, fs.Key.B = fs.Key.B, fs.Key.A
+	fs.BytesAtoB, fs.BytesBtoA = fs.BytesBtoA, fs.BytesAtoB
+	fs.PacketsAtoB, fs.PacketsBtoA = fs.PacketsBtoA, fs.PacketsAtoB
+	fs.clientB = false
+	return fs
+}
+
+// servicePort reports whether p is where a server listens: a privileged
+// port, or one of the well-known ones above it.
+func servicePort(p uint16) bool {
+	if p != 0 && p < 1024 {
+		return true
+	}
+	switch p {
+	case 1194, 1433, 1521, 1883, 3306, 3389, 5060, 5432, 5672, 6379, 6443, 8080, 8443, 9000, 9090, 9200, 27017, 51820:
+		return true
+	}
+	return false
+}
+
+// clientIsSender decides who opened a connection from its first packet:
+// the sender, unless the packet goes from a service port to a port that is
+// not one (a reply: the capture started mid-connection).
+func clientIsSender(srcPort, dstPort uint16) bool {
+	return !(servicePort(srcPort) && !servicePort(dstPort))
 }
 
 // Attrs place a flow in the appliance's own terms. Every field is empty
@@ -143,7 +184,8 @@ func (s FlowTCPStats) RTTms() float64 { return float64(s.RTTus) / 1000.0 }
 
 // FlowSummary is the Layer-2 storage shape: a flat, persistence-friendly
 // projection of a FlowStats with both directions of byte counters separated
-// into BytesIn / BytesOut relative to the local endpoint (Endpoint A).
+// into BytesIn / BytesOut relative to the client (SrcIP): out is what the
+// client sent, in what it received.
 //
 // This matches the schema documented in the project specification and is what the storage
 // and replay layers serialise.
@@ -166,8 +208,7 @@ type FlowSummary struct {
 }
 
 // Summarize projects a FlowStats into the persistence-friendly FlowSummary
-// shape. BytesIn/BytesOut are taken relative to endpoint A (the
-// lexicographically smaller endpoint, treated as the "local" side).
+// shape. BytesIn/BytesOut are taken relative to the client (endpoint A).
 func (fs FlowStats) Summarize() FlowSummary {
 	proc := fs.ProcessName
 	if proc == "" {
@@ -213,6 +254,8 @@ func (a *Aggregator) Update(iface string, srcIP string, srcPort uint16, dstIP st
 			a.evictOldest()
 		}
 		st = &FlowStats{Key: key, FirstSeen: now}
+		// The first packet says who the client is.
+		st.clientB = srcIsA != clientIsSender(srcPort, dstPort)
 		a.table[key] = st
 	}
 	st.Packets++
@@ -220,8 +263,10 @@ func (a *Aggregator) Update(iface string, srcIP string, srcPort uint16, dstIP st
 	st.LastSeen = now
 	if srcIsA {
 		st.BytesAtoB += bytes
+		st.PacketsAtoB++
 	} else {
 		st.BytesBtoA += bytes
+		st.PacketsBtoA++
 	}
 }
 
@@ -232,7 +277,7 @@ func (a *Aggregator) Update(iface string, srcIP string, srcPort uint16, dstIP st
 // are still surfaced - the socket is, by definition, active. LastSeen is bumped
 // so a telemetry-only flow isn't immediately evicted as stale.
 func (a *Aggregator) ApplyTCPStats(iface, srcIP string, srcPort uint16, dstIP string, dstPort uint16, proto string, st FlowTCPStats) {
-	key, _ := canonicalKey(iface, Endpoint{IP: srcIP, Port: srcPort}, Endpoint{IP: dstIP, Port: dstPort}, proto)
+	key, srcIsA := canonicalKey(iface, Endpoint{IP: srcIP, Port: srcPort}, Endpoint{IP: dstIP, Port: dstPort}, proto)
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -243,6 +288,8 @@ func (a *Aggregator) ApplyTCPStats(iface, srcIP string, srcPort uint16, dstIP st
 			a.evictOldest()
 		}
 		fs = &FlowStats{Key: key, FirstSeen: now}
+		// A socket's own ports say which side serves.
+		fs.clientB = srcIsA != clientIsSender(srcPort, dstPort)
 		a.table[key] = fs
 	}
 	st.Updated = now
@@ -258,7 +305,7 @@ func (a *Aggregator) TopByRecency(n int) []FlowStats {
 	defer a.mu.RUnlock()
 	out := make([]FlowStats, 0, len(a.table))
 	for _, st := range a.table {
-		out = append(out, *st)
+		out = append(out, st.oriented())
 	}
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].LastSeen.After(out[j].LastSeen)

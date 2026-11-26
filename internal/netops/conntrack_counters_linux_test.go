@@ -1,4 +1,4 @@
-//go:build linux && audit
+//go:build linux
 
 package netops
 

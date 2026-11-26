@@ -2,10 +2,9 @@ package flows
 
 import "sort"
 
-// LANPair is one row in the LAN host-to-host matrix. A and B are
-// ordered the same way the FlowKey orders them (A lexicographically
-// smaller), so the matrix is symmetric - the same pair never appears
-// twice.
+// LANPair is one row in the LAN host-to-host matrix. A is the
+// lexicographically smaller address, so the matrix is symmetric - the same
+// pair never appears twice, whichever side opened its connections.
 type LANPair struct {
 	A       string
 	B       string
@@ -26,6 +25,9 @@ func LANMatrix(snap []FlowStats, n int) []LANPair {
 			continue
 		}
 		k := key{A: f.Key.A.IP, B: f.Key.B.IP}
+		if k.B < k.A {
+			k.A, k.B = k.B, k.A
+		}
 		p, ok := agg[k]
 		if !ok {
 			p = &LANPair{A: k.A, B: k.B}

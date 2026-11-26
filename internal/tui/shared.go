@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"github.com/noahzmr/testudo/internal/units"
 	"strings"
 	"time"
 
@@ -162,18 +163,8 @@ func fmtRTT(d time.Duration) string {
 	return fmt.Sprintf("%.1fms", float64(d.Microseconds())/1000.0)
 }
 
-func fmtBytes(n uint64) string {
-	switch {
-	case n >= 1<<30:
-		return fmt.Sprintf("%.1fG", float64(n)/(1<<30))
-	case n >= 1<<20:
-		return fmt.Sprintf("%.1fM", float64(n)/(1<<20))
-	case n >= 1<<10:
-		return fmt.Sprintf("%.1fK", float64(n)/(1<<10))
-	default:
-		return fmt.Sprintf("%dB", n)
-	}
-}
+// fmtBytes is the one byte format (internal/units): decimal prefixes.
+func fmtBytes(n uint64) string { return strings.ReplaceAll(units.Bytes(n), " ", "") }
 
 func fmtDuration(d time.Duration) string {
 	if d < time.Second {

@@ -107,8 +107,7 @@ layer passes, so main never goes red on a gate that has no tests yet).
 ## As built
 
 * **One entry point:** `Makefile` with `test-fast`, `test-netns`,
-  `test-audit` (the flow-counter audit's tests, failing on purpose until
-  their fixes land), `test-e2e`, `test-e2e-dark`, `test-visual`,
+  `test-e2e`, `test-e2e-dark`, `test-visual`,
   `test-update-snapshots`, `test-perf`, `test-scale`, `coverage` and
   `test-all`.
 * **Real-kernel tests are found, not listed**

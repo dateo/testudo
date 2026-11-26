@@ -1,7 +1,7 @@
 # ADR: exact flow counters (prompt 15, part A, step 2)
 
-Status: **proposed 2026-11-26, waiting for approval** (questions QC1–QC3
-at the end). Context: the audit
+Status: **approved 2026-11-26** with the recommended answers to QC1–QC3;
+built (see As built). Context: the audit
 [docs/testing/flow-counters-audit.md](../../testing/flow-counters-audit.md),
 which confirmed all six suspected causes (units partly) and found two more
 defects; 17 tests reproduce them and fail today.
@@ -114,3 +114,42 @@ per-interface counters within the protocol overhead the test computes.
 * **QC3 Bytes counted.** Recommended: IP bytes everywhere. Alternative:
   frame bytes where the capture sees frames (closer to interface
   counters, but disagrees with conntrack).
+
+## As built
+
+All 17 tests of the audit pass and run as ordinary tests (the two
+real-kernel ones in the netns suite).
+
+* **C1:** `nf_conntrack_acct` and `nf_conntrack_timestamp` are on the
+  privileged side's allow list; the firewall stage switches both on with
+  its first load. Health shows `conntrack-accounting` degraded, with the
+  fix, when accounting is off. A connection the kernel did not count has
+  `counted: false` and null counters in JSON (`netops.ConntrackFlow`);
+  Sessions shows "not counted".
+* **C2:** the flowtable is rendered with `counter`; entries carry
+  `offloaded`/`hw_offload` and `counters` (exact, approximate,
+  unavailable, none); Sessions marks approximate counts with ≈.
+* **C3:** flows handed out by the aggregator have the client at A (the
+  sender of the first packet unless it came from a service port to a
+  client port); Flows names the ends Client and Server with Out and In;
+  `FlowSummary` and the persisted flows are relative to the client; the
+  conntrack read keeps the original and reply counters; the NAT status
+  bits are right (bits 4 and 5); "Translated to" shows where translation
+  sent the connection, not the reply tuple.
+* **C4:** `internal/counters.Deltas` (identity and generation) feeds the
+  IPFIX exporter (two records per flow, client first, deltas only), the
+  per-device bandwidth, grant usage (a total over the grant's life) and
+  the rule counters (running totals per rule across reloads, kept on disk
+  in `rule-counters.json`). Talkers, processes and services count each
+  conversation once (`flows.Conversations`).
+* **C5:** flow rows and session rows say their source (`capture`,
+  `telemetry`, `conntrack`), and both views show a source line.
+* **C6:** the capture counts IP bytes (the IP header's length);
+  `internal/units` and `TQ.bytes` format with decimal prefixes everywhere
+  (console, overview, terminal).
+
+**Open:** C5's server-side aggregates for Talkers, the Sankey and the
+overview KPIs over the chosen window (they still read the most recent
+flows), and the DataSourceChip on every number-bearing panel beyond Flows
+and Sessions; C6's 64-bit JSON (values above 2^53 as strings, BigInt in
+the browser); HA per-node series.

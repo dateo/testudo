@@ -259,9 +259,21 @@ func decode(pkt gopacket.Packet, iface string) *events.FlowUpdatePayload {
 	default:
 		return nil
 	}
+	// IP bytes, as conntrack and the nftables counters count them (ADR
+	// flow counters C6, QC3): the length the IP header says, so the same
+	// packet counts the same on an Ethernet and a tunnel interface and
+	// whatever the capture's snap length.
 	bytes := uint64(0)
-	if md := pkt.Metadata(); md != nil {
-		bytes = uint64(md.Length)
+	switch ip := netLayer.(type) {
+	case *layers.IPv4:
+		bytes = uint64(ip.Length)
+	case *layers.IPv6:
+		bytes = 40 + uint64(ip.Length)
+	}
+	if bytes == 0 {
+		if md := pkt.Metadata(); md != nil {
+			bytes = uint64(md.Length)
+		}
 	}
 	return &events.FlowUpdatePayload{
 		Iface: iface,

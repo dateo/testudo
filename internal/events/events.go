@@ -171,8 +171,8 @@ type AnomalyPayload struct {
 
 // FlowUpdatePayload reports an incremental update to a normalised flow.
 // The capture collector emits this once per packet observed; the flow
-// aggregator merges by (A, B, Proto, Iface) where A is the lexicographically
-// smaller endpoint. Iface lets a single conversation be tracked separately
+// aggregator merges both directions of a conversation into one flow whose A
+// is the client (internal/flows). Iface lets a single conversation be tracked separately
 // on each interface it traverses (NAT, bridges, VPN tunnels).
 type FlowUpdatePayload struct {
 	Iface            string

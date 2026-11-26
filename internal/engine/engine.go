@@ -325,6 +325,7 @@ func (e *Engine) Start(parent context.Context) error {
 	go e.attrLoop(ctx)
 
 	e.startMetricsAndStorageConsumer(ctx)
+	go e.watchAccounting(ctx)
 	e.startAnalyzers(ctx)
 	e.startIncidentEngine(ctx)
 	e.startCollectorsNonCapture(ctx)

@@ -36,7 +36,7 @@ const (
 	clientV4, serverV4 = "10.77.1.2", "10.77.2.2"
 	clientV6, serverV6 = "fd77:1::2", "fd77:2::2"
 
-	ethHdr, ipv4Hdr, ipv6Hdr, udpHdr = 14, 20, 40, 8
+	ipv4Hdr, ipv6Hdr, udpHdr = 20, 40, 8
 
 	probePort = 5999 // warm-up traffic, excluded from the assertions
 )
@@ -53,8 +53,8 @@ type udpCase struct {
 }
 
 func (c udpCase) key(iface string) flows.FlowKey {
-	// The client address sorts below the server address in both families, so
-	// the client is always endpoint A and A->B is the request direction.
+	// The client sends first, so it is endpoint A and A->B is the request
+	// direction (flows put the client at A).
 	return flows.FlowKey{
 		Iface: iface, Proto: "udp",
 		A: flows.Endpoint{IP: c.client, Port: c.cport},
@@ -65,10 +65,12 @@ func (c udpCase) key(iface string) flows.FlowKey {
 func newUDPCase(name, client, server string, cport, sport uint16, nReq, reqSize, nResp, respSize, ipHdr int) udpCase {
 	c := udpCase{name: name, client: client, server: server, cport: cport, sport: sport,
 		nReq: nReq, reqSize: reqSize, nResp: nResp, respSize: respSize, ipHdr: ipHdr}
-	frame := func(payload int) uint64 { return uint64(ethHdr + ipHdr + udpHdr + payload) }
+	// IP bytes, as conntrack counts them (ADR flow counters C6, QC3): the
+	// Ethernet header does not count.
+	packet := func(payload int) uint64 { return uint64(ipHdr + udpHdr + payload) }
 	c.wantPkts = uint64(nReq + nResp)
-	c.wantAtoB = uint64(nReq) * frame(reqSize)
-	c.wantBtoA = uint64(nResp) * frame(respSize)
+	c.wantAtoB = uint64(nReq) * packet(reqSize)
+	c.wantBtoA = uint64(nResp) * packet(respSize)
 	return c
 }
 

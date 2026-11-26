@@ -1951,7 +1951,10 @@ func (r *renderer) offload() (string, []string) {
 	if p.HardwareOffload {
 		ft += "\t\tflags offload\n"
 	}
-	ft += "\t}\n"
+	// The flowtable counts: an offloaded connection's conntrack counters
+	// keep growing instead of freezing at the moment of offload (ADR flow
+	// counters C2).
+	ft += "\t\tcounter\n\t}\n"
 	return ft, []string{fmt.Sprintf(`meta l4proto { tcp, udp } ct state established flow add @%s comment "defaults:offload"`, Flowtable)}
 }
 

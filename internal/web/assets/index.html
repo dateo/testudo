@@ -187,6 +187,7 @@
         <div id="sankey-tip" class="sankey-tip" role="tooltip" aria-hidden="true"></div>
       </div>
       <div class="card">
+        <p class="src-line" id="flows-source" role="status"></p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Proto</th><th>Iface</th><th>Process</th><th>A</th><th>B</th><th>Service</th><th>DNS</th><th>Where</th><th>Packets</th><th>Bytes</th></tr></thead>
@@ -505,6 +506,7 @@
           it. <b>Kill session</b> ends a stuck or translated session (needs changes allowed on this node).
         </p>
         <div id="conntrack-util" class="row"></div>
+        <p class="src-line" id="conntrack-source" role="status"></p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Proto</th><th>Original</th><th>Reply (NAT)</th><th>State</th><th>Bytes</th><th>Timeout</th><th>Action</th></tr></thead>

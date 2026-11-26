@@ -122,7 +122,7 @@ test('URL state round-trips terms, sort and the open row', () => {
 
 test('formatting: units, middle truncation, relative and absolute time', () => {
   assert.equal(TQ.bytes(512), '512 B');
-  assert.equal(TQ.bytes(1536), '1.5 KiB');
+  assert.equal(TQ.bytes(1536), '1.5 kB');
   assert.equal(TQ.bits(1.2e9), '1.2 Gbit/s');
   assert.equal(TQ.count(31), '31');
   assert.equal(TQ.count(1200), '1.2 k');

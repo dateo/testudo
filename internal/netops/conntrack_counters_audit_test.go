@@ -1,5 +1,3 @@
-//go:build audit
-
 package netops
 
 import (
@@ -10,7 +8,7 @@ import (
 
 // Flow counter audit (docs/testing/flow-counters-audit.md). These tests
 // describe what the conntrack read must provide for byte and packet counters
-// to be right; they fail on the code as audited.
+// to be right; they failed on the code as audited and guard the fixes (ADR flow counters).
 
 // ctMsg builds one CTNETLINK message body for a TCP connection
 // 192.168.1.50:51000 -> 93.184.216.34:443 with the given status word and,

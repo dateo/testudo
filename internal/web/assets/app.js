@@ -361,9 +361,10 @@
   const SCOPE_SHORT = { public: 'pub', private: 'prv', internal: 'int', multicast: 'mcast' };
   function fmtBytes(n) {
     if (!n) return '0';
-    const u = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+    // Decimal prefixes, as TQ.bytes and internal/units.
+    const u = ['B', 'kB', 'MB', 'GB', 'TB'];
     let i = 0; let v = n;
-    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
     return v.toFixed(i === 0 ? 0 : 1) + ' ' + u[i];
   }
 
@@ -713,19 +714,26 @@
         { key: 'iface', label: 'Interface', type: 'exact', aliases: ['if'] },
         { key: 'zone', label: 'Zone', type: 'exact', value: f => f.attrs && f.attrs.zone },
         { key: 'process', label: 'Process', type: 'exact', aliases: ['proc'] },
-        { key: 'a', label: 'End A', type: 'address', aliases: ['addr', 'ip'], copy: true, truncate: 30, cell: f => addrCell(f.a, f.a_label) },
+        // The client opened the connection; out is what it sent, in what
+        // it received (ADR flow counters C3).
+        { key: 'a', label: 'Client', type: 'address', aliases: ['addr', 'ip', 'client', 'src'], copy: true, truncate: 30, cell: f => addrCell(f.a, f.a_label) },
         userCol('user', f => hostOf(f.a) && whoAt(hostOf(f.a)) ? hostOf(f.a) : hostOf(f.b)),
-        { key: 'b', label: 'End B', type: 'address', aliases: ['addr', 'ip'], copy: true, truncate: 30, cell: f => addrCell(f.b, f.b_label) },
+        { key: 'b', label: 'Server', type: 'address', aliases: ['addr', 'ip', 'server', 'dst'], copy: true, truncate: 30, cell: f => addrCell(f.b, f.b_label) },
         { key: 'service', label: 'Service', type: 'exact', aliases: ['svc'] },
         { key: 'dns', label: 'Name', aliases: ['host'], truncate: 28 },
         { key: 'where', label: 'Context', value: f => flowWhere(f), truncate: 40 },
         { key: 'rtt', label: 'RTT', type: 'number', value: f => f.rtt_ms, text: f => f.rtt_ms ? f.rtt_ms.toFixed(1) + ' ms' : '', hidden: true },
         { key: 'packets', label: 'Packets', type: 'number', text: f => Number(f.packets || 0).toLocaleString() },
+        { key: 'bytes_out', label: 'Out', type: 'bytes', hidden: true },
+        { key: 'bytes_in', label: 'In', type: 'bytes', hidden: true },
         { key: 'bytes', label: 'Bytes', type: 'bytes' },
       ],
     });
   }
   function renderFlows(rows) {
+    const tel = (rows || []).filter(f => f.source === 'telemetry').length;
+    sourceLine('flows-source', 'packet capture, IP bytes per interface, out from the client and in to it',
+      tel ? `${tel} connections known from their sockets only: no byte counts` : '');
     flowsTable()?.set(rows || []);
   }
 
@@ -781,7 +789,7 @@
     country: { label: 'Country', color: '--fg-muted', of: f => f.attrs?.country || (f.attrs?.asn ? 'AS' + f.attrs.asn : '(unknown)') },
   };
   // A connection of the kernel's table in the shape of a flow.
-  const connAsFlow = c => ({ proto: c.proto, a: c.orig_src, b: c.orig_dst, port: c.orig_dport, bytes: c.bytes || 0, packets: c.packets || 0, conn: true });
+  const connAsFlow = c => ({ proto: c.proto, a: c.orig_src, b: c.orig_dst, port: c.orig_dport, bytes: c.bytes ?? 0, packets: c.packets ?? 0, conn: true });
   // serverEnd is the address a flow goes to: a flow's ends are A and B as
   // the kernel keys them, so the end with the lower port is the server.
   function serverEnd(f) {
@@ -1531,8 +1539,35 @@
     })?.set(rows || []);
   }
 
+  // translatedTo says where address translation sent a connection.
+  function translatedTo(f) {
+    if (!f.natted) return '';
+    const parts = [];
+    if (f.reply_src && f.reply_src !== f.orig_dst) parts.push('to ' + f.reply_src + (f.reply_sport ? ':' + f.reply_sport : ''));
+    if (f.reply_dst && f.reply_dst !== f.orig_src) parts.push('from ' + f.reply_dst + (f.reply_dport ? ':' + f.reply_dport : ''));
+    return parts.join(', ');
+  }
+  // countText shows a kernel counter, or why there is none (ADR flow
+  // counters C1, C2): not counted, approximate on the fast path.
+  function countText(f, v) {
+    if (v == null) return 'not counted';
+    if (f.counters === 'unavailable') return 'not available';
+    return (f.counters === 'approximate' ? '≈ ' : '') + TQ.bytes(v);
+  }
+  // sourceLine names where a view's figures come from and when (C5).
+  function sourceLine(id, text, note) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    el.textContent = `Source: ${text} · ${t}` + (note ? ` · ${note}` : '');
+  }
   function renderConntrack(ct, allowWrite) {
     ct = ct || {};
+    const uncounted = (ct.flows || []).filter(f => f.bytes == null).length;
+    const fast = (ct.flows || []).filter(f => f.counters === 'approximate').length;
+    sourceLine('conntrack-source', 'connection tracking, IP bytes, out from the client and in to it',
+      [uncounted ? `${uncounted} sessions not counted: connection accounting was off when they began` : '',
+        fast ? `${fast} on the fast path: their counts lag (≈)` : ''].filter(Boolean).join(' · '));
     // Utilisation gauge: live entries / nf_conntrack_max.
     const gauge = document.getElementById('conntrack-util');
     if (gauge) {
@@ -1565,9 +1600,14 @@
         { key: 'dst', label: 'Destination', type: 'address', aliases: ['addr', 'ip'], value: f => f.orig_dst, text: f => f.orig_dst + ':' + f.orig_dport, copy: true },
         userCol('user', f => f.orig_src),
         { key: 'port', label: 'Port', type: 'port', value: f => String(f.orig_dport), hidden: true },
-        { key: 'natted', label: 'Translated to', type: 'exact', value: f => f.natted ? f.reply_src + ' → ' + f.reply_dst : '' },
+        // What translation made of the connection: its destination when the
+        // reply comes from elsewhere (DNAT), its source when the reply goes
+        // elsewhere (SNAT); the reply tuple itself is not what was sent.
+        { key: 'natted', label: 'Translated to', type: 'exact', value: f => translatedTo(f) },
         { key: 'state', label: 'State', type: 'exact' },
-        { key: 'bytes', label: 'Bytes', type: 'bytes' },
+        { key: 'bytes', label: 'Bytes', type: 'bytes', value: f => f.bytes ?? -1, text: f => countText(f, f.bytes) },
+        { key: 'bytes_out', label: 'Out', type: 'bytes', value: f => f.bytes_out ?? -1, text: f => countText(f, f.bytes_out), hidden: true },
+        { key: 'bytes_in', label: 'In', type: 'bytes', value: f => f.bytes_in ?? -1, text: f => countText(f, f.bytes_in), hidden: true },
         { key: 'timeout_sec', label: 'Expires in', type: 'duration', text: f => f.timeout_sec + ' s' },
         { key: 'flush', label: 'Session', value: () => '', filter: false,
           cell: f => actButton('Kill session', { action: 'ct-flush', flow: JSON.stringify(f) },

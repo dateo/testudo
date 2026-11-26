@@ -47,12 +47,22 @@ func TestAggregatorKeysPerInterfaceProtoAndPort(t *testing.T) {
 	}
 }
 
-func TestAggregatorSamePeerOrdersByPort(t *testing.T) {
+// The client is A (ADR flow counters C3): the sender of the first packet,
+// unless that packet goes from a service port to a client port.
+func TestAggregatorPutsTheClientFirst(t *testing.T) {
 	a := NewAggregator()
 	a.Update("lo", "127.0.0.1", 9000, "127.0.0.1", 80, "tcp", 7)
 	f := a.Snapshot()[0]
-	if f.Key.A.Port != 80 || f.Key.B.Port != 9000 || f.BytesBtoA != 7 || f.BytesAtoB != 0 {
-		t.Errorf("key=%+v a->b=%d b->a=%d", f.Key, f.BytesAtoB, f.BytesBtoA)
+	if f.Key.A.Port != 9000 || f.Key.B.Port != 80 || f.BytesAtoB != 7 || f.BytesBtoA != 0 {
+		t.Errorf("first packet from the client: key=%+v out=%d in=%d", f.Key, f.BytesAtoB, f.BytesBtoA)
+	}
+	// Captured mid-connection: the first packet is the server's reply.
+	b := NewAggregator()
+	b.Update("eth0", "93.184.216.34", 443, "10.0.0.9", 50000, "tcp", 1500)
+	b.Update("eth0", "10.0.0.9", 50000, "93.184.216.34", 443, "tcp", 60)
+	g := b.Snapshot()[0]
+	if g.Key.A.IP != "10.0.0.9" || g.BytesAtoB != 60 || g.BytesBtoA != 1500 {
+		t.Errorf("reply seen first: key=%+v out=%d in=%d", g.Key, g.BytesAtoB, g.BytesBtoA)
 	}
 }
 

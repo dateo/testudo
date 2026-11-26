@@ -262,6 +262,14 @@ type flowView struct {
 	DNS     string  `json:"dns"`
 	Packets uint64  `json:"packets"`
 	Bytes   uint64  `json:"bytes"`
+	// Out is what the client (A) sent, In what it received (ADR flow
+	// counters C3).
+	BytesOut uint64 `json:"bytes_out"`
+	BytesIn  uint64 `json:"bytes_in"`
+	// Source is where the counts come from (ADR flow counters C5): the
+	// packet capture (IP bytes per interface), or socket telemetry, which
+	// counts nothing.
+	Source string `json:"source"`
 
 	// Per-flow TCP telemetry (INET_DIAG / eBPF). Zero/empty when no telemetry
 	// has been observed for this flow. RTTms is the smoothed RTT.
@@ -515,11 +523,22 @@ type conntrackFlowView struct {
 	OrigDport  uint16 `json:"orig_dport"`
 	ReplySrc   string `json:"reply_src"`
 	ReplyDst   string `json:"reply_dst"`
+	ReplySport uint16 `json:"reply_sport,omitempty"`
+	ReplyDport uint16 `json:"reply_dport,omitempty"`
 	State      string `json:"state"`
 	NATed      bool   `json:"natted"`
-	Packets    uint64 `json:"packets"`
-	Bytes      uint64 `json:"bytes"`
 	TimeoutSec int    `json:"timeout_sec"`
+	// The kernel's counters (ADR flow counters C1 to C5): null when it did
+	// not count the connection; out is from the client (the original
+	// direction), in to it. Counters says how far they can be trusted
+	// (exact, approximate when offloaded, unavailable, none); Source is
+	// where the figures come from.
+	Packets  *uint64 `json:"packets"`
+	Bytes    *uint64 `json:"bytes"`
+	BytesOut *uint64 `json:"bytes_out"`
+	BytesIn  *uint64 `json:"bytes_in"`
+	Counters string  `json:"counters"`
+	Source   string  `json:"source"`
 }
 
 type anomalyView struct {
@@ -767,10 +786,14 @@ func (s *Server) buildSnapshot() snapshot {
 			snap.Conntrack.Flows = append(snap.Conntrack.Flows, conntrackFlowView{
 				Proto: f.Proto, OrigSrc: f.OrigSrc, OrigDst: f.OrigDst,
 				OrigSport: f.OrigSport, OrigDport: f.OrigDport,
-				ReplySrc: f.ReplySrc, ReplyDst: f.ReplyDst,
-				State: f.State, NATed: f.NATed,
-				Packets: f.Packets, Bytes: f.Bytes, TimeoutSec: f.TimeoutSec,
+				ReplySrc: f.ReplySrc, ReplyDst: f.ReplyDst, ReplySport: f.ReplySport, ReplyDport: f.ReplyDport,
+				State: f.State, NATed: f.NATed, TimeoutSec: f.TimeoutSec,
+				Counters: f.Counters(), Source: "conntrack",
 			})
+			if f.Counted {
+				v := &snap.Conntrack.Flows[len(snap.Conntrack.Flows)-1]
+				v.Packets, v.Bytes, v.BytesOut, v.BytesIn = &f.Packets, &f.Bytes, &f.OrigBytes, &f.ReplyBytes
+			}
 		}
 	}
 
@@ -811,7 +834,10 @@ func (s *Server) buildSnapshot() snapshot {
 			Process: f.Process, A: f.Key.A.String(), B: f.Key.B.String(),
 			ALabel: labelFor(f.Key.A.IP), BLabel: labelFor(f.Key.B.IP),
 			Service: f.Service, DNS: f.DNSName,
-			Packets: f.Packets, Bytes: f.Bytes,
+			Packets: f.Packets, Bytes: f.Bytes, BytesOut: f.BytesAtoB, BytesIn: f.BytesBtoA, Source: "capture",
+		}
+		if f.Packets == 0 && f.HasTCP() {
+			fv.Source = "telemetry"
 		}
 		if !f.Attrs.Empty() {
 			a := f.Attrs

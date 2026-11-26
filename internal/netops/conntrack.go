@@ -2,6 +2,7 @@ package netops
 
 import (
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net"
@@ -17,8 +18,15 @@ import (
 // original tuple is the connection as the initiator sees it; the reply tuple
 // is what comes back - they differ once NAT rewrites the addresses or ports,
 // which is exactly the "where did my translated flow go" visibility the NAT
-// tab lacked. Packets/Bytes sum both directions; 0 when nf_conntrack_acct is
-// off.
+// tab lacked.
+//
+// Counters (ADR flow counters C1 to C3): the original direction is from the
+// client (the side that opened the connection), the reply direction to it;
+// Packets and Bytes are both, in IP bytes. A connection the kernel did not
+// count (nf_conntrack_acct off, or the entry is older than accounting) has
+// Counted false and its counters are null in JSON, never 0. An offloaded
+// entry's counters lag (Counters "approximate") or stop ("unavailable" for
+// hardware offload, which reports nothing back).
 type ConntrackFlow struct {
 	Proto      string `json:"proto"`
 	OrigSrc    string `json:"orig_src"`
@@ -34,6 +42,85 @@ type ConntrackFlow struct {
 	Packets    uint64 `json:"packets"`
 	Bytes      uint64 `json:"bytes"`
 	TimeoutSec int    `json:"timeout_sec"`
+
+	OrigPackets  uint64 `json:"orig_packets"`
+	OrigBytes    uint64 `json:"orig_bytes"`
+	ReplyPackets uint64 `json:"reply_packets"`
+	ReplyBytes   uint64 `json:"reply_bytes"`
+	// Counted is false when the kernel kept no counters for the entry.
+	Counted bool `json:"counted"`
+	// Offloaded says the entry is on a flowtable; HWOffload that the
+	// flowtable is in the network card.
+	Offloaded bool `json:"offloaded"`
+	HWOffload bool `json:"hw_offload,omitempty"`
+}
+
+// Counters is how far the entry's counters can be trusted: "exact",
+// "approximate" (offloaded in software: the flowtable's counter brings
+// them up to date now and then), "unavailable" (offloaded to hardware) or
+// "none" (not counted).
+func (f ConntrackFlow) Counters() string {
+	switch {
+	case !f.Counted:
+		return "none"
+	case f.HWOffload:
+		return "unavailable"
+	case f.Offloaded:
+		return "approximate"
+	}
+	return "exact"
+}
+
+// MarshalJSON writes the counters as null when the kernel did not count
+// the connection, and says how far they can be trusted.
+func (f ConntrackFlow) MarshalJSON() ([]byte, error) {
+	type plain ConntrackFlow
+	type out struct {
+		plain
+		Packets      *uint64 `json:"packets"`
+		Bytes        *uint64 `json:"bytes"`
+		OrigPackets  *uint64 `json:"orig_packets"`
+		OrigBytes    *uint64 `json:"orig_bytes"`
+		ReplyPackets *uint64 `json:"reply_packets"`
+		ReplyBytes   *uint64 `json:"reply_bytes"`
+		Quality      string  `json:"counters"`
+	}
+	o := out{plain: plain(f), Quality: f.Counters()}
+	if f.Counted {
+		o.Packets, o.Bytes = &f.Packets, &f.Bytes
+		o.OrigPackets, o.OrigBytes = &f.OrigPackets, &f.OrigBytes
+		o.ReplyPackets, o.ReplyBytes = &f.ReplyPackets, &f.ReplyBytes
+	}
+	return json.Marshal(o)
+}
+
+// UnmarshalJSON reads what MarshalJSON writes (the privileged helper hands
+// entries to the engine as JSON).
+func (f *ConntrackFlow) UnmarshalJSON(b []byte) error {
+	type plain ConntrackFlow
+	var in struct {
+		plain
+		Packets      *uint64 `json:"packets"`
+		Bytes        *uint64 `json:"bytes"`
+		OrigPackets  *uint64 `json:"orig_packets"`
+		OrigBytes    *uint64 `json:"orig_bytes"`
+		ReplyPackets *uint64 `json:"reply_packets"`
+		ReplyBytes   *uint64 `json:"reply_bytes"`
+	}
+	if err := json.Unmarshal(b, &in); err != nil {
+		return err
+	}
+	*f = ConntrackFlow(in.plain)
+	get := func(p *uint64) uint64 {
+		if p == nil {
+			return 0
+		}
+		return *p
+	}
+	f.Packets, f.Bytes = get(in.Packets), get(in.Bytes)
+	f.OrigPackets, f.OrigBytes = get(in.OrigPackets), get(in.OrigBytes)
+	f.ReplyPackets, f.ReplyBytes = get(in.ReplyPackets), get(in.ReplyBytes)
+	return nil
 }
 
 // CTNETLINK message types (NFNL_SUBSYS_CTNETLINK subsystem).
@@ -75,12 +162,15 @@ const (
 	ctaProtoinfoTCPState = 1
 )
 
-// IPS_* status bits (linux/netfilter/nf_conntrack_common.h).
+// IPS_* status bits (linux/netfilter/nf_conntrack_common.h): EXPECTED is
+// bit 0, CONFIRMED bit 3; SRC_NAT and DST_NAT are bits 4 and 5.
 const (
-	ipsSeenReply = 0x2
-	ipsAssured   = 0x4
-	ipsSrcNAT    = 0x8
-	ipsDstNAT    = 0x10
+	ipsSeenReply = 1 << 1
+	ipsAssured   = 1 << 2
+	ipsSrcNAT    = 1 << 4
+	ipsDstNAT    = 1 << 5
+	ipsOffload   = 1 << 14
+	ipsHWOffload = 1 << 15
 )
 
 // tcpStateUnknown is the sentinel returned by parseCtProtoinfoTCP when no TCP
@@ -327,15 +417,20 @@ func parseCtAttrs(b []byte) (ConntrackFlow, bool) {
 			}
 		case ctaProtoinfo:
 			tcpState = parseCtProtoinfoTCP(a.Data)
-		case ctaCountersOrig, ctaCountersReply:
-			p, byt := parseCtCounters(a.Data)
-			f.Packets += p
-			f.Bytes += byt
+		case ctaCountersOrig:
+			f.OrigPackets, f.OrigBytes = parseCtCounters(a.Data)
+			f.Counted = true
+		case ctaCountersReply:
+			f.ReplyPackets, f.ReplyBytes = parseCtCounters(a.Data)
+			f.Counted = true
 		}
 	}
 	if !haveOrig {
 		return ConntrackFlow{}, false
 	}
+	f.Packets, f.Bytes = f.OrigPackets+f.ReplyPackets, f.OrigBytes+f.ReplyBytes
+	f.HWOffload = status&ipsHWOffload != 0
+	f.Offloaded = f.HWOffload || status&ipsOffload != 0
 	f.NATed = status&(ipsSrcNAT|ipsDstNAT) != 0
 	f.State = ctStateName(protoNum, tcpState, status)
 	return f, true

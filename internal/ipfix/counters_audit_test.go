@@ -1,5 +1,3 @@
-//go:build audit
-
 package ipfix
 
 import (
@@ -11,8 +9,8 @@ import (
 	"github.com/noahzmr/testudo/internal/flows"
 )
 
-// Flow counter audit (docs/testing/flow-counters-audit.md). These tests fail
-// on the code as audited.
+// Flow counter audit (docs/testing/flow-counters-audit.md). These tests failed
+// on the code as audited; they guard the fixes (ADR flow counters).
 
 type auditRec struct {
 	src, dst     string

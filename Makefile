@@ -12,7 +12,7 @@
 E2E := tests/e2e
 NPX := cd $(E2E) && npx
 
-.PHONY: test-fast test-unit vet test-netns test-audit test-e2e test-e2e-dark test-visual test-update-snapshots \
+.PHONY: test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots \
 	test-perf test-scale coverage test-all e2e-deps
 
 vet:
@@ -26,11 +26,6 @@ test-fast: vet test-unit
 
 test-netns:
 	sh scripts/netns-tests.sh
-
-# The tests the flow-counter audit wrote; they fail until its fixes land
-# (docs/testing/flow-counters-audit.md). Not part of test-fast.
-test-audit:
-	go test -count=1 -tags audit ./internal/netops/ ./internal/fwrender/ ./internal/flows/ ./internal/ipfix/ ./internal/pam/ ./internal/capture/ ./internal/web/
 
 e2e-deps:
 	cd $(E2E) && npm ci --no-audit --no-fund

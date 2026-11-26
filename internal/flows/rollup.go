@@ -41,11 +41,40 @@ type ServiceRollup struct {
 	Flows   int
 }
 
-// TopHosts returns the top-N remote hosts by total bytes. `n <= 0` returns
-// everything.
+// Conversations keeps one flow per conversation (ADR flow counters C4): a
+// connection the appliance forwards is captured on the interface it came in
+// on and on the one it left by, and both sides of an address translation
+// share a Conversation tag. The copy with the most bytes stands for it.
+// Per-interface views keep every copy; totals and talkers count once.
+func Conversations(snap []FlowStats) []FlowStats {
+	idx := map[string]int{}
+	out := make([]FlowStats, 0, len(snap))
+	for _, f := range snap {
+		k := f.Attrs.Conversation
+		if k == "" {
+			a, b := f.Key.A.String(), f.Key.B.String()
+			if b < a {
+				a, b = b, a
+			}
+			k = strings.ToLower(f.Key.Proto) + "|" + a + "|" + b
+		}
+		if i, ok := idx[k]; ok {
+			if f.Bytes > out[i].Bytes {
+				out[i] = f
+			}
+			continue
+		}
+		idx[k] = len(out)
+		out = append(out, f)
+	}
+	return out
+}
+
+// TopHosts returns the top-N remote hosts by total bytes, each
+// conversation counted once. `n <= 0` returns everything.
 func TopHosts(snap []FlowStats, n int) []HostRollup {
 	agg := map[string]*HostRollup{}
-	for _, f := range snap {
+	for _, f := range Conversations(snap) {
 		// Pick the "remote" endpoint - the one that is NOT a private/LAN IP.
 		// When both endpoints are private (host-to-host LAN traffic) we keep
 		// the lexicographically larger one so the rollup is stable.
@@ -90,7 +119,7 @@ func TopHosts(snap []FlowStats, n int) []HostRollup {
 // resolved process name are bucketed under "-" so the row still surfaces.
 func TopProcesses(snap []FlowStats, n int) []ProcessRollup {
 	agg := map[string]*ProcessRollup{}
-	for _, f := range snap {
+	for _, f := range Conversations(snap) {
 		name := strings.TrimSpace(f.Process)
 		if name == "" {
 			name = "-"
@@ -124,7 +153,7 @@ func TopServices(snap []FlowStats, n int) []ServiceRollup {
 		Port    uint16
 	}
 	agg := map[key]*ServiceRollup{}
-	for _, f := range snap {
+	for _, f := range Conversations(snap) {
 		port := f.Key.A.Port
 		if f.Key.B.Port < port && f.Key.B.Port != 0 {
 			port = f.Key.B.Port

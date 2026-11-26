@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/units"
 	"regexp"
 	"sort"
 	"strconv"
@@ -1403,18 +1404,7 @@ func (o *ovCtx) usedIDs() map[string]bool {
 	return out
 }
 
-func bytesWords(b uint64) string {
-	units := []string{"B", "KB", "MB", "GB", "TB"}
-	v, i := float64(b), 0
-	for v >= 1000 && i < len(units)-1 {
-		v /= 1000
-		i++
-	}
-	if i == 0 {
-		return fmt.Sprintf("%d B", b)
-	}
-	return strconv.FormatFloat(v, 'f', decimals(v), 64) + " " + units[i]
-}
+func bytesWords(b uint64) string { return units.Bytes(b) }
 
 var idRe = regexp.MustCompile(`"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"`)
 

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/auth"
+	"github.com/noahzmr/testudo/internal/counters"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/storage"
 )
@@ -161,6 +162,11 @@ type Manager struct {
 	flows Flows
 	cap   Capturer
 	opts  Options
+	// What a grant carried (ADR flow counters C4): each connection's growth
+	// since the last look is added, and every connection counts once, so
+	// a connection that ends takes nothing with it.
+	deltas counters.Deltas
+	conns  map[string]map[string]bool // grant -> connections seen
 }
 
 // New wires a manager. cap may be nil.
@@ -545,6 +551,14 @@ func (m *Manager) Observe(ctx context.Context) {
 		if err != nil {
 			return
 		}
+		if m.conns == nil {
+			m.conns = map[string]map[string]bool{}
+		}
+		seen := m.conns[g.ID]
+		if seen == nil {
+			seen = map[string]bool{}
+			m.conns[g.ID] = seen
+		}
 		var n, bytes uint64
 		for _, f := range ctr.Flows {
 			src, err := parseAddr(f.OrigSrc)
@@ -555,14 +569,30 @@ func (m *Manager) Observe(ctx context.Context) {
 			if err != nil || !dst.Contains(d) {
 				continue
 			}
-			n++
-			bytes += f.Bytes
+			conn := fmt.Sprintf("%s|%s:%d|%s:%d", f.Proto, f.OrigSrc, f.OrigSport, f.OrigDst, f.OrigDport)
+			if !seen[conn] {
+				seen[conn] = true
+				n++
+			}
+			bytes += m.deltas.Delta(g.ID+"|"+conn, 0, f.Bytes)
 		}
-		if n > g.ObservedFlows || bytes > g.ObservedBytes {
-			g.ObservedFlows, g.ObservedBytes = max(n, g.ObservedFlows), max(bytes, g.ObservedBytes)
+		if n > 0 || bytes > 0 {
+			g.ObservedFlows += n
+			g.ObservedBytes += bytes
 			_ = m.store.UpsertPAMGrant(ctx, g)
 		}
 	}
+	// Grants that ended take their connections with them.
+	live := map[string]bool{}
+	for _, g := range active {
+		live[g.ID] = true
+	}
+	for id := range m.conns {
+		if !live[id] {
+			delete(m.conns, id)
+		}
+	}
+	m.deltas.Sweep()
 }
 
 // Run expires overdue grants at boot (the ones still valid are in the model

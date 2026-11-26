@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -61,6 +62,13 @@ type Stage struct {
 	// looseOff: this stage turned connection tracking's pickup of TCP
 	// connections off for the SYN proxy.
 	looseOff bool
+	// accounting is set once connection accounting was switched on.
+	accounting bool
+	// carried is what each rule matched in the rulesets loaded before the
+	// kernel's current one: a reload starts the kernel's counters at zero,
+	// and a rule's count goes on across applies (ADR flow counters C4).
+	carried       map[string]Counter
+	carriedLoaded bool
 }
 
 func (s *Stage) Name() string { return "packet-filter" }
@@ -285,11 +293,42 @@ func (s *Stage) loadLocked() error {
 		}
 		// The kernel's table is not what we believed: load it whole.
 	}
+	// The reload starts every counter at zero: what the rules matched so
+	// far is kept first.
+	prev, prevErr := s.kernelCounters()
 	if err := s.Runner.NftApply(text); err != nil {
 		return err
 	}
+	if prevErr == nil {
+		s.carryLocked(prev)
+	}
 	s.applied, s.held = text, cloneFrags(s.frags)
+	s.accountingLocked()
 	return s.trackingLocked(s.frags.SynProxy())
+}
+
+// accountingKeys make the kernel count bytes and packets per connection
+// and note when it began (ADR flow counters C1). Without them every
+// counter of a connection is missing; Health and Doctor say so.
+var accountingKeys = []string{"net/netfilter/nf_conntrack_acct", "net/netfilter/nf_conntrack_timestamp"}
+
+// accountingLocked switches connection accounting on, once per process; a
+// failure is logged, not fatal: the firewall works without it.
+func (s *Stage) accountingLocked() {
+	if s.accounting {
+		return
+	}
+	sr, ok := s.Runner.(sysctlRunner)
+	if !ok {
+		return
+	}
+	for _, k := range accountingKeys {
+		if err := sr.SetSysctl(k, "1"); err != nil {
+			log.Printf("fwstage: connection accounting: %s: %v", k, err)
+			return
+		}
+	}
+	s.accounting = true
 }
 
 // sysctlRunner changes kernel settings. *netops.Writer implements it.
@@ -490,15 +529,32 @@ func (s *Stage) Lines() (map[string][]LineCounter, bool, error) {
 
 var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
-// Counters returns what each model object has matched, by object id. A model
-// rule can be several kernel rules; their counters are added up.
+// Counters returns what each model object has matched, by object id, since
+// it was first applied: the kernel's counters plus what earlier rulesets
+// counted. A model rule can be several kernel rules; their counters are
+// added up.
 func (s *Stage) Counters() (map[string]Counter, error) {
 	st, err := s.read()
 	if err != nil {
 		return nil, err
 	}
+	out := byObject(st.rules)
+	s.mu.Lock()
+	s.loadCarriedLocked()
+	for id, c := range s.carried {
+		o := out[id]
+		o.Packets += c.Packets
+		o.Bytes += c.Bytes
+		out[id] = o
+	}
+	s.mu.Unlock()
+	return out, nil
+}
+
+// byObject adds the kernel rules' counters up per model object.
+func byObject(rules []kernelRule) map[string]Counter {
 	out := map[string]Counter{}
-	for _, r := range st.rules {
+	for _, r := range rules {
 		// The SYN proxy's lines count for their rule: the connection
 		// attempts it answers never reach the rule's own line.
 		id := strings.TrimPrefix(r.comment, "synproxy:")
@@ -509,7 +565,81 @@ func (s *Stage) Counters() (map[string]Counter, error) {
 			out[id] = c
 		}
 	}
-	return out, nil
+	return out
+}
+
+// kernelCounters reads the kernel's table's counters per model object,
+// without the stage's lock (it runs under it, before a reload).
+func (s *Stage) kernelCounters() (map[string]Counter, error) {
+	raw, err := s.Runner.NftListTable("inet", fwrender.Table)
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Nftables []struct {
+			Rule *struct {
+				Comment string            `json:"comment"`
+				Expr    []json.RawMessage `json:"expr"`
+			} `json:"rule"`
+		} `json:"nftables"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	var rules []kernelRule
+	for _, o := range doc.Nftables {
+		if o.Rule == nil {
+			continue
+		}
+		r := kernelRule{comment: o.Rule.Comment}
+		for _, e := range o.Rule.Expr {
+			var c struct {
+				Counter *Counter `json:"counter"`
+			}
+			if json.Unmarshal(e, &c) == nil && c.Counter != nil {
+				r.Counter = *c.Counter
+			}
+		}
+		rules = append(rules, r)
+	}
+	return byObject(rules), nil
+}
+
+const carriedFile = "rule-counters.json"
+
+// loadCarriedLocked reads the carried counters once (they outlive a
+// restart: the next load would otherwise start the rules at zero again).
+func (s *Stage) loadCarriedLocked() {
+	if s.carriedLoaded {
+		return
+	}
+	s.carriedLoaded = true
+	if s.carried == nil {
+		s.carried = map[string]Counter{}
+	}
+	if s.Dir == "" {
+		return
+	}
+	if b, err := os.ReadFile(filepath.Join(s.Dir, carriedFile)); err == nil {
+		_ = json.Unmarshal(b, &s.carried)
+	}
+}
+
+// carryLocked adds what the replaced ruleset counted to the carried totals
+// and keeps them on disk.
+func (s *Stage) carryLocked(prev map[string]Counter) {
+	s.loadCarriedLocked()
+	for id, c := range prev {
+		o := s.carried[id]
+		o.Packets += c.Packets
+		o.Bytes += c.Bytes
+		s.carried[id] = o
+	}
+	if s.Dir != "" {
+		if b, err := json.Marshal(s.carried); err == nil {
+			_ = os.WriteFile(filepath.Join(s.Dir, carriedFile), b, 0o600)
+		}
+	}
 }
 
 // Kinds are the kinds of the model Render reads (ADR 0013).

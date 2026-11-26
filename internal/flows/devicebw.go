@@ -3,25 +3,25 @@ package flows
 import (
 	"sync"
 	"time"
+
+	"github.com/noahzmr/testudo/internal/counters"
 )
 
 // DeviceBandwidth holds a rolling per-device RX/TX byte history. Each
 // LAN host gets a fixed-length ring of buckets, BucketSize wide; the
 // Sample method is called periodically (typically every BucketSize) with
-// a flow snapshot and a now-time. Cumulative byte counters from the flow
-// aggregator are differenced against the previous sample to derive the
-// per-bucket delta; flows evicted from the aggregator look like a
-// counter reset and are clamped to 0.
+// a flow snapshot and a now-time; each flow's growth since the previous
+// sample goes into the current bucket.
 //
 // All accesses are guarded by a single RWMutex - the sampler holds the
 // write lock during the (cheap) ingest, every renderer takes RLock for
 // the snapshot copy. Read-heavy by design.
 type DeviceBandwidth struct {
-	mu             sync.RWMutex
-	bucketSize     time.Duration
-	numBuckets     int
-	devices        map[string]*deviceHistory
-	prevCumulative map[string]bytePair
+	mu         sync.RWMutex
+	bucketSize time.Duration
+	numBuckets int
+	devices    map[string]*deviceHistory
+	deltas     counters.Deltas
 }
 
 type bytePair struct{ rx, tx uint64 }
@@ -41,10 +41,9 @@ func NewDeviceBandwidth(bucketSize time.Duration, numBuckets int) *DeviceBandwid
 		numBuckets = 120 // 10 minutes at 5s buckets
 	}
 	return &DeviceBandwidth{
-		bucketSize:     bucketSize,
-		numBuckets:     numBuckets,
-		devices:        map[string]*deviceHistory{},
-		prevCumulative: map[string]bytePair{},
+		bucketSize: bucketSize,
+		numBuckets: numBuckets,
+		devices:    map[string]*deviceHistory{},
 	}
 }
 
@@ -52,24 +51,33 @@ func NewDeviceBandwidth(bucketSize time.Duration, numBuckets int) *DeviceBandwid
 // called once per BucketSize - calling more often is harmless (deltas
 // accumulate in the current bucket), but spacing the calls means the
 // per-bucket value reads as a rate.
+//
+// Each flow's growth since the last sample is added (ADR flow counters
+// C4): a flow that leaves the table takes nothing back, and a new one
+// brings what it carried so far.
 func (d *DeviceBandwidth) Sample(snap []FlowStats, now time.Time) {
 	current := map[string]bytePair{}
 	for _, f := range snap {
+		id := f.Key.Iface + "|" + f.Key.Proto + "|" + f.Key.A.String() + "|" + f.Key.B.String()
+		gen := f.FirstSeen.UnixNano()
+		out := d.deltas.Delta(id+"|out", gen, f.BytesAtoB)
+		in := d.deltas.Delta(id+"|in", gen, f.BytesBtoA)
 		// RX/TX is relative to the device side - bytes received by the
 		// LAN host are bytes flowing TOWARDS its endpoint.
 		if IsLAN(f.Key.A.IP) {
 			c := current[f.Key.A.IP]
-			c.rx += f.BytesBtoA
-			c.tx += f.BytesAtoB
+			c.rx += in
+			c.tx += out
 			current[f.Key.A.IP] = c
 		}
 		if IsLAN(f.Key.B.IP) {
 			c := current[f.Key.B.IP]
-			c.rx += f.BytesAtoB
-			c.tx += f.BytesBtoA
+			c.rx += out
+			c.tx += in
 			current[f.Key.B.IP] = c
 		}
 	}
+	d.deltas.Sweep()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for ip, cur := range current {
@@ -83,17 +91,8 @@ func (d *DeviceBandwidth) Sample(snap []FlowStats, now time.Time) {
 			d.devices[ip] = h
 		}
 		d.advance(h, now)
-		prev := d.prevCumulative[ip]
-		var dr, dt uint64
-		if cur.rx >= prev.rx {
-			dr = cur.rx - prev.rx
-		}
-		if cur.tx >= prev.tx {
-			dt = cur.tx - prev.tx
-		}
-		h.rx[h.head] += dr
-		h.tx[h.head] += dt
-		d.prevCumulative[ip] = cur
+		h.rx[h.head] += cur.rx
+		h.tx[h.head] += cur.tx
 	}
 }
 

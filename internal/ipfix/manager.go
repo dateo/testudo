@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/noahzmr/testudo/internal/config"
+	"github.com/noahzmr/testudo/internal/counters"
 	"github.com/noahzmr/testudo/internal/flows"
 )
 
@@ -30,6 +31,9 @@ type Manager struct {
 	state    state
 	lastSend time.Time
 	lastErr  string
+	// deltas turns the flows' running totals into what each export
+	// carries since the last.
+	deltas counters.Deltas
 }
 
 // state mirrors the parts of the threshold snapshot we react to.
@@ -151,7 +155,7 @@ func (m *Manager) maybeExport() {
 	if m.Attribute != nil {
 		snap = m.Attribute(snap)
 	}
-	recs := toFlowRecs(snap)
+	recs := toFlowRecs(snap, &m.deltas)
 	if err := exp.Export(recs); err != nil {
 		m.mu.Lock()
 		m.lastErr = err.Error()
@@ -174,36 +178,50 @@ func (m *Manager) shutdown() {
 	}
 }
 
-// toFlowRecs converts the engine's flow snapshot into the IPFIX record
-// shape. Proto strings ("tcp"/"udp") are mapped to IANA numbers.
-func toFlowRecs(snap []flows.FlowStats) []FlowRec {
-	out := make([]FlowRec, 0, len(snap))
+// toFlowRecs converts the engine's flow snapshot into IPFIX records (ADR
+// flow counters C3, C4, QC2): every flow is two unidirectional records,
+// client to server first, each with the octets and packets of its own
+// direction since the last export (octetDeltaCount, packetDeltaCount); a
+// direction that carried nothing since is not sent. Proto strings
+// ("tcp"/"udp") are mapped to IANA numbers.
+func toFlowRecs(snap []flows.FlowStats, deltas *counters.Deltas) []FlowRec {
+	out := make([]FlowRec, 0, 2*len(snap))
 	for _, f := range snap {
 		srcIP, dstIP := parseIPOrNil(f.Key.A.IP), parseIPOrNil(f.Key.B.IP)
 		if srcIP == nil || dstIP == nil {
 			continue
 		}
-		rec := FlowRec{
-			SrcIP:   srcIP,
-			DstIP:   dstIP,
-			SrcPort: f.Key.A.Port,
-			DstPort: f.Key.B.Port,
-			Proto:   protoNumber(f.Key.Proto),
-			Bytes:   f.Bytes,
-			Packets: f.Packets,
-			Start:   f.FirstSeen,
-			End:     f.LastSeen,
+		id := f.Key.Iface + "|" + f.Key.Proto + "|" + f.Key.A.String() + "|" + f.Key.B.String()
+		gen := f.FirstSeen.UnixNano()
+		up := FlowRec{
+			SrcIP: srcIP, DstIP: dstIP, SrcPort: f.Key.A.Port, DstPort: f.Key.B.Port,
+			Proto: protoNumber(f.Key.Proto), Start: f.FirstSeen, End: f.LastSeen,
+			Bytes: deltas.Delta(id+"|out|b", gen, f.BytesAtoB), Packets: deltas.Delta(id+"|out|p", gen, f.PacketsAtoB),
+		}
+		down := FlowRec{
+			SrcIP: dstIP, DstIP: srcIP, SrcPort: f.Key.B.Port, DstPort: f.Key.A.Port,
+			Proto: up.Proto, Start: f.FirstSeen, End: f.LastSeen,
+			Bytes: deltas.Delta(id+"|in|b", gen, f.BytesBtoA), Packets: deltas.Delta(id+"|in|p", gen, f.PacketsBtoA),
 		}
 		// A translated connection is sent the way it was opened, with the
-		// addresses and ports it had after the translation.
+		// addresses and ports it had after the translation; the reply the
+		// other way round.
 		if pre, ok := parseTuple(f.Attrs.PreNAT); ok {
 			if post, ok := parseTuple(f.Attrs.PostNAT); ok {
-				rec.SrcIP, rec.SrcPort, rec.DstIP, rec.DstPort = pre.src, pre.sport, pre.dst, pre.dport
-				rec.PostSrcIP, rec.PostSrcPort, rec.PostDstIP, rec.PostDstPort = post.src, post.sport, post.dst, post.dport
+				up.SrcIP, up.SrcPort, up.DstIP, up.DstPort = pre.src, pre.sport, pre.dst, pre.dport
+				up.PostSrcIP, up.PostSrcPort, up.PostDstIP, up.PostDstPort = post.src, post.sport, post.dst, post.dport
+				down.SrcIP, down.SrcPort, down.DstIP, down.DstPort = post.dst, post.dport, post.src, post.sport
+				down.PostSrcIP, down.PostSrcPort, down.PostDstIP, down.PostDstPort = pre.dst, pre.dport, pre.src, pre.sport
 			}
 		}
-		out = append(out, rec)
+		if up.Bytes > 0 || up.Packets > 0 {
+			out = append(out, up)
+		}
+		if down.Bytes > 0 || down.Packets > 0 {
+			out = append(out, down)
+		}
 	}
+	deltas.Sweep()
 	return out
 }
 
