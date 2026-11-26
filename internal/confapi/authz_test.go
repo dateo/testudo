@@ -14,7 +14,7 @@ import (
 // made or removed.
 func TestFieldGroupsLimitAnUpdate(t *testing.T) {
 	r := newRig(t)
-	users["logger"] = Identity{Name: "logger", Permissions: []string{"*:read", "firewall.filter_rule:update[options]"}}
+	users["logger"] = Identity{Name: "logger", Permissions: []string{"*:read", "firewall.filter_rule:update[logging]"}}
 	t.Cleanup(func() { delete(users, "logger") })
 	rule := r.mustCreate("admin", "filter-rules", map[string]any{"name": "web-in", "enabled": true, "action": "accept",
 		"to_zones": []string{model.ThisFirewall}, "protocol": "tcp"})
@@ -31,7 +31,7 @@ func TestFieldGroupsLimitAnUpdate(t *testing.T) {
 	m := get()
 	m["log"] = true
 	if res := put(m); res.status != 200 {
-		t.Fatalf("turning logging on (options): %d %s", res.status, res.body)
+		t.Fatalf("turning logging on (logging): %d %s", res.status, res.body)
 	}
 	r.settle()
 	m = get()

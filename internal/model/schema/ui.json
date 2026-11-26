@@ -3174,7 +3174,7 @@
           "type": "boolean",
           "order": 5,
           "doc": "A disabled rule is kept but not rendered into the firewall.",
-          "perm_group": "general"
+          "perm_group": "enable"
         },
         {
           "name": "tags",
@@ -3210,7 +3210,7 @@
           "help": "Rules are evaluated from low to high",
           "doc": "Rules are evaluated from low to high.",
           "unit": "none",
-          "perm_group": "general"
+          "perm_group": "order"
         },
         {
           "name": "action",
@@ -3221,7 +3221,7 @@
           "fact": 1,
           "help": "inspect: accept and hand to the intrusion prevention while it runs",
           "doc": "Inspect: accept and hand to the intrusion prevention while it runs.",
-          "perm_group": "general",
+          "perm_group": "action",
           "required": true,
           "enum": [
             "accept",
@@ -3518,7 +3518,7 @@
           "group": "Options",
           "order": 100,
           "doc": "The connection states matched; empty matches every state.",
-          "perm_group": "options",
+          "perm_group": "match",
           "list": true,
           "enum": [
             "new",
@@ -3537,7 +3537,7 @@
           "group": "Options",
           "order": 110,
           "doc": "Matches only traffic that came through this WireGuard tunnel.",
-          "perm_group": "options"
+          "perm_group": "match"
         },
         {
           "name": "log",
@@ -3546,7 +3546,7 @@
           "group": "Options",
           "order": 120,
           "doc": "Logs every packet the rule matches.",
-          "perm_group": "options"
+          "perm_group": "logging"
         },
         {
           "name": "rate_limit",
@@ -3592,7 +3592,7 @@
           "help": "A temporary rule stops matching at this time and stays here marked Ended",
           "doc": "EndsAt makes the rule temporary (ADR O7): it stops matching at this time and stays in the model, marked Ended, until it is deleted or extended.",
           "format": "datetime",
-          "perm_group": "options"
+          "perm_group": "schedule"
         },
         {
           "name": "owner",
@@ -3603,7 +3603,7 @@
           "order": 150,
           "doc": "What made the rule (a grant, a wizard, a policy set); empty when a person did. Set by the server.",
           "readonly": true,
-          "perm_group": "options"
+          "perm_group": "general"
         },
         {
           "name": "scope",
@@ -3824,7 +3824,7 @@
           "type": "boolean",
           "order": 5,
           "doc": "A disabled rule is kept but not rendered.",
-          "perm_group": "general"
+          "perm_group": "enable"
         },
         {
           "name": "sequence",
@@ -3833,7 +3833,7 @@
           "order": 10,
           "doc": "Where the rule stands; the lowest number is checked first.",
           "unit": "none",
-          "perm_group": "general"
+          "perm_group": "order"
         },
         {
           "name": "type",
@@ -3843,7 +3843,7 @@
           "order": 20,
           "fact": 1,
           "doc": "The translation: dnat, snat, masquerade or one_to_one.",
-          "perm_group": "general",
+          "perm_group": "translation",
           "required": true,
           "enum": [
             "dnat",
@@ -3862,7 +3862,7 @@
           "order": 30,
           "fact": 2,
           "doc": "The interface the translation happens on; empty takes the zone's.",
-          "perm_group": "general"
+          "perm_group": "match"
         },
         {
           "name": "zone",
@@ -3873,7 +3873,7 @@
           "role": "translates_on",
           "order": 31,
           "doc": "The zone whose interfaces the translation happens on.",
-          "perm_group": "general"
+          "perm_group": "match"
         },
         {
           "name": "protocol",
@@ -3882,7 +3882,7 @@
           "widget": "select",
           "order": 40,
           "doc": "The protocol matched: any, tcp or udp.",
-          "perm_group": "general",
+          "perm_group": "match",
           "required": true,
           "enum": [
             "any",
@@ -3898,7 +3898,7 @@
           "order": 50,
           "doc": "The source networks matched; empty matches any.",
           "format": "ip-or-cidr",
-          "perm_group": "general",
+          "perm_group": "match",
           "list": true,
           "list_type": "address",
           "item": "cidr_or_ip",
@@ -3915,7 +3915,7 @@
           "fact": 3,
           "doc": "The original destination matched; empty matches any.",
           "format": "ip-or-cidr",
-          "perm_group": "general",
+          "perm_group": "match",
           "rules": [
             "cidr_or_ip"
           ]
@@ -3927,7 +3927,7 @@
           "order": 70,
           "doc": "The original destination port matched; empty matches any.",
           "format": "port-range",
-          "perm_group": "general",
+          "perm_group": "match",
           "rules": [
             "portrange"
           ]
@@ -3940,7 +3940,7 @@
           "fact": 4,
           "doc": "The address the traffic is translated to; empty only for masquerade.",
           "format": "ip-or-cidr",
-          "perm_group": "general",
+          "perm_group": "translation",
           "rules": [
             "cidr_or_ip"
           ]
@@ -3952,7 +3952,7 @@
           "order": 90,
           "doc": "The port the destination is changed to; empty keeps it.",
           "format": "port-range",
-          "perm_group": "general",
+          "perm_group": "translation",
           "rules": [
             "portrange"
           ]
@@ -3964,7 +3964,7 @@
           "order": 100,
           "help": "Make the forward reachable from inside",
           "doc": "Make the forward reachable from inside.",
-          "perm_group": "general"
+          "perm_group": "translation"
         },
         {
           "name": "scope",

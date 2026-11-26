@@ -320,7 +320,13 @@ duplicate Title and Menu stay until the console reads the descriptor.
   its own model and finds a token again; only a break-glass login is
   taken as the member states it, and audited.
 
-**Open in part C:** the scopes `tag`, `owner` and object sets
-(`section:`, `group:`) of P2; field groups beyond the form's groups
-(review per kind); live streams filtered per resource instead of per
-area; exports and references filtered per object.
+* **P2 object scopes:** `@tag:<name>`, `@owner`, `@group:<host group>`
+  and `@section:<from zone>,<to zone>` on the second form; an update is
+  decided for the object as it is and as it will be.
+* **Per resource and object:** live parts name their kind where they show
+  one; `used-by`, `uses` and `references` leave out what the caller may
+  not see.
+* **Field groups reviewed** for filter and NAT rules: `general`,
+  `enable`, `order`, `action`, `from`, `to`, `match`, `options`,
+  `logging`, `schedule` (filter rules), `match` and `translation` (NAT).
+  The other kinds keep their form's groups until a role needs finer ones.

@@ -547,11 +547,16 @@
         "rollback"
       ],
       "field_groups": [
+        "action",
+        "enable",
         "from",
         "general",
+        "logging",
         "match",
         "meta",
         "options",
+        "order",
+        "schedule",
         "scope",
         "to"
       ],
@@ -708,9 +713,13 @@
         "rollback"
       ],
       "field_groups": [
+        "enable",
         "general",
+        "match",
         "meta",
-        "scope"
+        "order",
+        "scope",
+        "translation"
       ],
       "scopes": [
         "global",
