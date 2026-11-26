@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" version="7.94">
+<scaninfo type="syn" protocol="tcp" numservices="100" services="22,53,80,443"/>
+<host><status state="up"/>
+<address addr="10.0.0.1" addrtype="ipv4"/>
+<address addr="00:0D:B9:4A:00:01" addrtype="mac" vendor="PC Engines GmbH"/>
+<ports>
+<port protocol="tcp" portid="53"><state state="open"/><service name="domain" product="Unbound" method="probed" conf="10"/></port>
+</ports>
+<os><osmatch name="OpenWrt 21.02 (Linux 5.4)" accuracy="61"><osclass type="broadband router" vendor="Linux" osfamily="Linux" osgen="5.X" accuracy="61"/></osmatch></os>
+</host>
+<host><status state="down"/><address addr="10.0.0.2" addrtype="ipv4"/></host>
+</nmaprun>

@@ -200,3 +200,12 @@ func TestCompareAnyTwoScans(t *testing.T) {
 		t.Errorf("against a scan that is not: %v", err)
 	}
 }
+
+// The comparison names service versions and operating systems that
+// changed on a host found in both scans.
+func TestCompareScansNamesVersionAndOSChanges(t *testing.T) {
+	got := serviceChanges([]string{"22/tcp ssh OpenSSH 9.6", "80/tcp http nginx 1.24.0"}, []string{"22/tcp ssh OpenSSH 9.7", "80/tcp http nginx 1.24.0", "443/tcp https nginx 1.24.0"})
+	if len(got) != 1 || got[0] != "22/tcp: ssh OpenSSH 9.6 → ssh OpenSSH 9.7" {
+		t.Fatalf("%q", got)
+	}
+}

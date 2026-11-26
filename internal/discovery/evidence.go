@@ -52,6 +52,7 @@ const (
 	AttrName     = "name"
 	AttrVendor   = "vendor"
 	AttrOS       = "os"
+	AttrOSFamily = "os_family"
 	AttrKind     = "kind"
 	AttrPort     = "port"
 	AttrService  = "service"
@@ -83,9 +84,10 @@ const SourceManual = "manual"
 var rank = map[string]map[string]int{
 	AttrName: {SourceManual: 100, "host": 95, "dhcp": 80, "nac": 75, "lldp": 70, "cdp": 70, "snmp": 65,
 		"nmap": 55, "mdns": 50, "netbios": 45, "rdns": 30},
-	AttrOS:     {SourceManual: 100, "nmap": 80, "dhcp_fp": 60, "lldp": 55, "snmp": 55, "classifier": 20, "ttl": 10},
-	AttrKind:   {SourceManual: 100, "lldp": 70, "snmp": 70, "nmap": 60, "dhcp_fp": 50, "classifier": 30},
-	AttrVendor: {SourceManual: 100, "nmap": 70, "dhcp": 60},
+	AttrOS:       {SourceManual: 100, "nmap": 80, "dhcp_fp": 60, "lldp": 55, "snmp": 55, "classifier": 20, "ttl": 10},
+	AttrOSFamily: {SourceManual: 100, "nmap": 80, "dhcp_fp": 60, "lldp": 55, "snmp": 55, "classifier": 20, "ttl": 10},
+	AttrKind:     {SourceManual: 100, "lldp": 70, "snmp": 70, "nmap": 60, "dhcp_fp": 50, "classifier": 30},
+	AttrVendor:   {SourceManual: 100, "nmap": 70, "dhcp": 60},
 }
 
 // confidence is a source's confidence when it states none itself.
@@ -330,6 +332,7 @@ func (r *record) resolve(now time.Time) Device {
 	one(AttrName, func(v string) { d.Hostname = v })
 	one(AttrVendor, func(v string) { d.Vendor = v })
 	one(AttrOS, func(v string) { d.OSHint = v })
+	one(AttrOSFamily, func(v string) { d.OSFamily = v })
 	one(AttrKind, func(v string) { d.DeviceType = v })
 	one(AttrIface, func(v string) { d.Iface = v })
 	one(AttrSysName, func(v string) { d.SysName = v })

@@ -1,6 +1,6 @@
 # Journeys: everything works together
 
-> Progress: step 3.1 (the evidence model) is built; the rows say which
+> Progress: steps 3.1 (the evidence model) and 3.2 (nmap) are built; the rows say which
 > part of a journey it closed.
 
 Prompt 17, step 1. Each journey is a path through several features: one
@@ -32,7 +32,7 @@ column "Test" names the test that is evidence today.
 | J2 | Change a host's address: records, reservation, services, NAC, impact | partly | `svcrender.TestJourneyJ3RecordsFollowTheirHost` |
 | J3 | Delete a host: dependents shown and handled | partly | same; `confstore` reference refusal (works) |
 | J4 | DHCP lease for a new device: device record, fingerprint, "Make static" | missing | UI gap, see J4 |
-| J5 | nmap with OS and services: evidence with source, time, confidence; diff | partly (ports per scan: done in 3.1) | `discovery.TestJourneyJ5NmapOSKeepsItsAccuracy` (broken), `…J5ClosedPortLeavesTheDevice` (passes) |
+| J5 | nmap with OS and services: evidence with source, time, confidence; diff | partly (evidence, confidence and diff: done in 3.1–3.2; bound services: 3.6) | `discovery.TestJourneyJ5NmapOSKeepsItsAccuracy`, `…J5ClosedPortLeavesTheDevice`, `TestNmapFixtures` (pass) |
 | J6 | Convert a device to a host: prefill, merge, DNS/DHCP, link stays | partly | UI, see J6 |
 | J7 | Several devices are one machine: suggest, merge, keep evidence | partly (address changes: done in 3.1; merge: 3.5) | `discovery.TestJourneyJ7SameMACNewAddressIsOneDevice` (passes) |
 | J8 | Switch, LLDP or NAC sees a device: one record, mismatches as findings | partly (precedence: done in 3.1; switch and NAC evidence: 3.3) | `discovery.TestJourneyJ8WeakerSourceDoesNotOverwrite` (passes) |

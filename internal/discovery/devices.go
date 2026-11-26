@@ -34,9 +34,13 @@ type Device struct {
 	Provenance map[string]Provenance
 	// In an observation: the confidence of OSHint (nmap's accuracy), the
 	// ports the scan covered, and who reports it.
-	OSConfidence int
-	ScannedPorts PortScope
-	Reporter     string
+	OSConfidence      int
+	ServiceConfidence map[string]int
+	ScannedPorts      PortScope
+	Reporter          string
+
+	// OSFamily is the family and generation behind OSHint ("Linux 5.X").
+	OSFamily string
 
 	MAC      string
 	Hostname string
@@ -153,6 +157,7 @@ func (in *Inventory) Observe(d Device) {
 	r.state(AttrName, d.Hostname, src, 0, now)
 	r.state(AttrVendor, d.Vendor, src, 0, now)
 	r.state(AttrOS, d.OSHint, src, d.OSConfidence, now)
+	r.state(AttrOSFamily, d.OSFamily, src, d.OSConfidence, now)
 	r.state(AttrKind, d.DeviceType, src, 0, now)
 	r.state(AttrIface, d.Iface, src, 0, now)
 	r.state(AttrSysName, d.SysName, src, 0, now)
@@ -190,7 +195,7 @@ func (in *Inventory) Observe(d Device) {
 		r.state(AttrPort, strconv.Itoa(int(p)), src, 0, now)
 	}
 	for _, v := range d.Services {
-		r.state(AttrService, v, src, 0, now)
+		r.state(AttrService, v, src, d.ServiceConfidence[v], now)
 	}
 	if d.Reporter != "" {
 		for i := range r.ev {

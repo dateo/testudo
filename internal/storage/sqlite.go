@@ -308,6 +308,10 @@ func Open(path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply scans schema: %w", err)
 	}
+	if err := migrateScanHosts(db); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
 	if _, err := db.Exec(infraSchema); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply infra schema: %w", err)

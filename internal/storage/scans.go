@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -21,7 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_scans_started ON scans(started);
 CREATE INDEX IF NOT EXISTS idx_scans_target ON scans(target, started);
 CREATE TABLE IF NOT EXISTS scan_hosts (
     scan_id TEXT NOT NULL, ip TEXT NOT NULL, mac TEXT, hostname TEXT, vendor TEXT,
-    ports TEXT, services TEXT, os TEXT);
+    ports TEXT, services TEXT, os TEXT, os_family TEXT NOT NULL DEFAULT '', os_accuracy INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idx_scan_hosts ON scan_hosts(scan_id);
 `
 
@@ -52,6 +53,10 @@ type ScanHost struct {
 	Ports    []uint16 `json:"ports,omitempty"`
 	Services []string `json:"services,omitempty"`
 	OS       string   `json:"os,omitempty"`
+	// OSFamily and OSAccuracy are nmap's class of the match ("Linux
+	// 5.X") and its accuracy in percent.
+	OSFamily   string `json:"os_family,omitempty"`
+	OSAccuracy int    `json:"os_accuracy,omitempty"`
 }
 
 func msOrNull(t time.Time) any {
@@ -92,8 +97,8 @@ func (s *Store) SaveScanHosts(ctx context.Context, id string, hosts []ScanHost) 
 			ports[i] = strconv.Itoa(int(p))
 		}
 		svc, _ := json.Marshal(h.Services)
-		if _, err := tx.ExecContext(ctx, `INSERT INTO scan_hosts (scan_id, ip, mac, hostname, vendor, ports, services, os) VALUES (?,?,?,?,?,?,?,?)`,
-			id, h.IP, h.MAC, h.Hostname, h.Vendor, strings.Join(ports, ","), string(svc), h.OS); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO scan_hosts (scan_id, ip, mac, hostname, vendor, ports, services, os, os_family, os_accuracy) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+			id, h.IP, h.MAC, h.Hostname, h.Vendor, strings.Join(ports, ","), string(svc), h.OS, h.OSFamily, h.OSAccuracy); err != nil {
 			return err
 		}
 	}
@@ -160,7 +165,7 @@ func (s *Store) PreviousScan(ctx context.Context, sc Scan) (Scan, error) {
 
 // ScanHosts returns the hosts a scan found, by address.
 func (s *Store) ScanHosts(ctx context.Context, id string) ([]ScanHost, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT ip, mac, hostname, vendor, ports, services, os FROM scan_hosts WHERE scan_id = ?`, id)
+	rows, err := s.db.QueryContext(ctx, `SELECT ip, mac, hostname, vendor, ports, services, os, os_family, os_accuracy FROM scan_hosts WHERE scan_id = ?`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +174,7 @@ func (s *Store) ScanHosts(ctx context.Context, id string) ([]ScanHost, error) {
 	for rows.Next() {
 		var h ScanHost
 		var mac, hn, vendor, ports, svc, os sql.NullString
-		if err := rows.Scan(&h.IP, &mac, &hn, &vendor, &ports, &svc, &os); err != nil {
+		if err := rows.Scan(&h.IP, &mac, &hn, &vendor, &ports, &svc, &os, &h.OSFamily, &h.OSAccuracy); err != nil {
 			return nil, err
 		}
 		h.MAC, h.Hostname, h.Vendor, h.OS = mac.String, hn.String, vendor.String, os.String
@@ -235,4 +240,24 @@ func prefixed(p, cols string) string {
 		parts[i] = p + parts[i]
 	}
 	return strings.Join(parts, ", ")
+}
+
+// migrateScanHosts adds the columns scan hosts gained: nmap's OS class and
+// accuracy (older rows keep ” and 0).
+func migrateScanHosts(db *sql.DB) error {
+	for _, c := range []struct{ name, ddl string }{
+		{"os_family", "ALTER TABLE scan_hosts ADD COLUMN os_family TEXT NOT NULL DEFAULT ''"},
+		{"os_accuracy", "ALTER TABLE scan_hosts ADD COLUMN os_accuracy INTEGER NOT NULL DEFAULT 0"},
+	} {
+		has, err := columnExists(db, "scan_hosts", c.name)
+		if err != nil {
+			return err
+		}
+		if !has {
+			if _, err := db.Exec(c.ddl); err != nil {
+				return fmt.Errorf("add scan_hosts %s: %w", c.name, err)
+			}
+		}
+	}
+	return nil
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" version="7.94">
+<scaninfo type="syn" protocol="tcp" numservices="1000" services="1-1000"/>
+<host><status state="up"/>
+<address addr="10.0.0.21" addrtype="ipv4"/>
+<address addr="3C:52:82:11:22:33" addrtype="mac" vendor="Hewlett Packard"/>
+<ports>
+<port protocol="tcp" portid="135"><state state="open"/><service name="msrpc" product="Microsoft Windows RPC" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="445"><state state="open"/><service name="microsoft-ds" method="table" conf="3"/></port>
+<port protocol="tcp" portid="3389"><state state="open"/><service name="ms-wbt-server" product="Microsoft Terminal Services" method="probed" conf="10"/></port>
+</ports>
+<os><osmatch name="Microsoft Windows 10 1709 - 21H2" accuracy="100"><osclass type="general purpose" vendor="Microsoft" osfamily="Windows" osgen="10" accuracy="100"/></osmatch></os>
+</host></nmaprun>

@@ -285,3 +285,33 @@ intended".
 - Randomised MACs still identify a device while they last. Matching
   across rotations (client ID, NAC identity) is 3.3 and 3.5.
 - The console's device view carries `id` and `addresses`.
+
+### 3.2 nmap
+
+- **Parsed from `-oX`:**
+  - The best `osmatch` with its `accuracy`, which becomes the OS
+    evidence's confidence.
+  - Its first `osclass`: family and generation as `os_family`
+    ("Linux 5.X"), and the device type mapped to a kind.
+  - Each service's `conf`, × 10, as the service's confidence.
+  - The TCP `scaninfo` range as the scan's `ScannedPorts`, so a scan of
+    1–1000 does not close port 8080.
+- **Scan jobs report as `nmap`.** Before, they reached the inventory
+  with no source and counted as passive, so their ports never closed.
+  The reporter is `scan:<id>`.
+- **Profiles state their intrusiveness:** light, moderate or intrusive.
+  The ADR said passive, light, intrusive, but no nmap scan is passive.
+  The `os` profile now also runs `-sV`.
+- **Raw sockets, a change to the ADR.** The `os` profile does not go
+  through a separate helper. The daemon runs as root (the unit has no
+  `User=`), so nmap gets raw sockets the way `tcpdump` does.
+  - With CAP_NET_RAW but without root, nmap is told `--privileged`.
+  - Without either, the scan is refused before nmap starts
+    (`ErrNoRawSockets`), and the profile is offered disabled.
+  - Intrusive profiles stay under `scan.start`; no new action was added.
+- **Stored scans and the diff:** the stored scan keeps the OS family and
+  accuracy. The comparison of two scans names service version changes
+  and OS changes, besides ports and MAC.
+- **Fixtures:** `internal/discovery/testdata/nmap/` holds a Linux server,
+  a Windows host, a printer and a low-confidence router.
+- **Not yet:** offering a device's services as bound services (3.6).

@@ -57,14 +57,19 @@ func (s *Server) scanProfiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type view struct {
-		Name  string `json:"name"`
-		Title string `json:"title"`
-		Doc   string `json:"doc"`
-		Root  bool   `json:"root,omitempty"`
+		Name          string `json:"name"`
+		Title         string `json:"title"`
+		Doc           string `json:"doc"`
+		Root          bool   `json:"root,omitempty"`
+		Intrusiveness string `json:"intrusiveness"`
+		// Available is false for a profile that needs raw sockets the
+		// daemon does not have.
+		Available bool `json:"available"`
 	}
 	out := []view{}
+	raw := discovery.RawSockets() != discovery.RawNone
 	for _, p := range discovery.Profiles {
-		out = append(out, view{p.Name, p.Title, p.Doc, p.Root})
+		out = append(out, view{p.Name, p.Title, p.Doc, p.Root, p.Intrusiveness, !p.Root || raw})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"profiles": out, "nmap": discovery.NmapAvailable()})
 }

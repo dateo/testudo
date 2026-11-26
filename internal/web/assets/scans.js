@@ -33,7 +33,14 @@
       target.spellcheck = false;
       const prof = mk('select');
       prof.setAttribute('aria-label', 'Profile');
-      for (const x of profiles) { const o = mk('option', '', x.title); o.value = x.name; o.title = x.doc; prof.append(o); }
+      // Each profile says how much the targets notice; one that needs raw
+      // sockets the daemon lacks is offered disabled.
+      for (const x of profiles) {
+        const o = mk('option', '', x.title + (x.intrusiveness ? ` · ${x.intrusiveness}` : ''));
+        o.value = x.name; o.title = x.doc;
+        if (x.available === false) { o.disabled = true; o.textContent += ' · needs raw sockets'; }
+        prof.append(o);
+      }
       prof.value = 'quick';
       const ports = mk('input');
       ports.placeholder = '22,80,443,8000-8100';
@@ -147,7 +154,7 @@
     if (res.unknown) sum.push(`${res.unknown} not a host of the model yet`);
     card.append(mk('p', sc.state === 'failed' ? 'err' : 'dim', sc.state === 'failed' ? `It failed: ${sc.error}` : sc.state === 'running' ? 'It runs; the result comes when it ends.' : sum.join(' · ') + '.'));
     const STATUS = { new: 'new', changed: 'changed', same: '' };
-    const asDevice = h => ({ ip: h.ip, mac: h.mac, hostname: h.hostname, vendor: h.vendor, ports: h.ports, services: h.services, os: h.os });
+    const asDevice = h => ({ ip: h.ip, mac: h.mac, hostname: h.hostname, vendor: h.vendor, ports: h.ports, services: h.services, os: h.os, os_family: h.os_family, os_accuracy: h.os_accuracy });
     const t = dataTable({ id: 'scan-hosts', rowKey: h => h.ip, sort: [{ id: 'ip', desc: false }], facets: ['status', 'vendor'],
       empty: { key: 'inventory.scanempty' },
       bulk: [{ label: 'Make hosts…', run: rows => window.convertToHosts(rows.map(asDevice)) }],
@@ -161,7 +168,7 @@
         { key: 'vendor', label: 'Vendor' },
         { key: 'ports', label: 'Open ports', text: h => (h.ports || []).join(', ') },
         { key: 'services', label: 'Answers', text: h => (h.services || []).join('; ') },
-        { key: 'os', label: 'System' },
+        { key: 'os', label: 'System', text: h => h.os ? (h.os_accuracy ? `${h.os} (${h.os_accuracy} %)` : h.os) : '' },
       ] });
     t.set(res.hosts || []);
     card.append(t.el);

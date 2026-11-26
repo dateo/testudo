@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" args="nmap -oX - --top-ports 100 -sV -O 10.0.0.10" version="7.94">
+<scaninfo type="syn" protocol="tcp" numservices="100" services="7,9,13,21-23,25-26,37,53,79-81,88,106,110-111,113,119,135,139,143-144,179,199,389,427,443-445,465,513-515,543-544,548,554,587,631,646,873,990,993,995,1025-1029,1110,1433,1720,1723,1755,1900,2000-2001,2049,2121,2717,3000,3128,3306,3389,3986,4899,5000,5009,5051,5060,5101,5190,5357,5432,5631,5666,5800,5900,6000-6001,6646,7070,8000,8008-8009,8080-8081,8443,8888,9100,9999-10000,32768,49152-49157"/>
+<host><status state="up" reason="arp-response"/>
+<address addr="10.0.0.10" addrtype="ipv4"/>
+<address addr="00:1B:21:3A:4F:10" addrtype="mac" vendor="Intel Corporate"/>
+<hostnames><hostname name="nas.home.arpa" type="PTR"/></hostnames>
+<ports>
+<port protocol="tcp" portid="22"><state state="open"/><service name="ssh" product="OpenSSH" version="9.6p1 Ubuntu 3ubuntu13" method="probed" conf="10"><cpe>cpe:/a:openbsd:openssh:9.6p1</cpe></service></port>
+<port protocol="tcp" portid="80"><state state="open"/><service name="http" product="nginx" version="1.24.0" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="111"><state state="closed"/><service name="rpcbind" method="table" conf="3"/></port>
+<port protocol="tcp" portid="2049"><state state="open"/><service name="nfs" method="table" conf="3"/></port>
+</ports>
+<os><osmatch name="Linux 5.0 - 5.14" accuracy="96" line="67950"><osclass type="general purpose" vendor="Linux" osfamily="Linux" osgen="5.X" accuracy="96"><cpe>cpe:/o:linux:linux_kernel:5</cpe></osclass></osmatch>
+<osmatch name="Linux 4.15 - 5.8" accuracy="93"><osclass type="general purpose" vendor="Linux" osfamily="Linux" osgen="4.X" accuracy="93"/></osmatch></os>
+</host></nmaprun>

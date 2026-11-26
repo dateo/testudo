@@ -2,6 +2,8 @@ package discovery
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -77,5 +79,31 @@ func TestParseServices(t *testing.T) {
 	hosts, err := parseNmapXML([]byte(x))
 	if err != nil || len(hosts) != 1 || len(hosts[0].OpenPorts) != 2 || len(hosts[0].Services) != 1 || hosts[0].Services[0] != "22/tcp ssh OpenSSH 9.6" {
 		t.Fatalf("%+v %v", hosts, err)
+	}
+}
+
+// The OS profile needs raw sockets: refused without them, and nmap is
+// told --privileged when the daemon has the capability but is not root.
+func TestScanArgsRawSockets(t *testing.T) {
+	keep := RawSockets
+	defer func() { RawSockets = keep }()
+	for mode, want := range map[RawSocketAccess]string{RawRoot: "", RawCapability: "--privileged"} {
+		RawSockets = func() RawSocketAccess { return mode }
+		a, err := ScanArgs("os", "", "10.0.0.1")
+		if err != nil || !strings.Contains(strings.Join(a, " "), "-O") || (want != "" && !slices.Contains(a, want)) || (want == "" && slices.Contains(a, "--privileged")) {
+			t.Fatalf("mode %d: %v %v", mode, a, err)
+		}
+	}
+	RawSockets = func() RawSocketAccess { return RawNone }
+	if _, err := ScanArgs("os", "", "10.0.0.1"); !errors.Is(err, ErrNoRawSockets) {
+		t.Fatalf("without raw sockets: %v", err)
+	}
+	if _, err := ScanArgs("quick", "", "10.0.0.1"); err != nil {
+		t.Fatalf("a profile without -O needs no raw sockets: %v", err)
+	}
+	for _, p := range Profiles {
+		if p.Intrusiveness == "" {
+			t.Errorf("profile %s does not say how intrusive it is", p.Name)
+		}
 	}
 }

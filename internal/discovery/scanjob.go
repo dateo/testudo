@@ -26,18 +26,23 @@ import (
 type Profile struct {
 	Name, Title, Doc string
 	Args             []string
-	// Root says the profile needs raw sockets (it runs through the
-	// privileged helper, or not at all).
+	// Root says the profile needs raw sockets: the daemon has them as
+	// root, or with CAP_NET_RAW (nmap is then told --privileged). Without
+	// them the scan is refused before nmap starts.
 	Root bool
+	// Intrusiveness is what the targets notice: "light" (who answers),
+	// "moderate" (connections to common ports) or "intrusive" (probes
+	// that talk to services or fingerprint the stack, which IDSs flag).
+	Intrusiveness string
 }
 
 // Profiles lists the scans offered, quickest first.
 var Profiles = []Profile{
-	{Name: "ping", Title: "Who is there", Doc: "Host discovery only: ARP on the local link, ICMP and a few TCP probes elsewhere.", Args: []string{"-sn"}},
-	{Name: "quick", Title: "Common ports", Doc: "Host discovery and the 100 most common TCP ports.", Args: []string{"--top-ports", "100"}},
-	{Name: "services", Title: "Services", Doc: "The 100 most common TCP ports and what answers on them (versions).", Args: []string{"--top-ports", "100", "-sV", "--version-light"}},
-	{Name: "os", Title: "Operating systems", Doc: "Common ports and a guess of each host's operating system; needs raw sockets.", Args: []string{"--top-ports", "100", "-O", "--osscan-limit"}, Root: true},
-	{Name: "ports", Title: "Chosen ports", Doc: "The TCP ports given, such as 22,80,443,8000-8100.", Args: nil},
+	{Name: "ping", Title: "Who is there", Doc: "Host discovery only: ARP on the local link, ICMP and a few TCP probes elsewhere.", Args: []string{"-sn"}, Intrusiveness: "light"},
+	{Name: "quick", Title: "Common ports", Doc: "Host discovery and the 100 most common TCP ports.", Args: []string{"--top-ports", "100"}, Intrusiveness: "moderate"},
+	{Name: "services", Title: "Services", Doc: "The 100 most common TCP ports and what answers on them (versions).", Args: []string{"--top-ports", "100", "-sV", "--version-light"}, Intrusiveness: "intrusive"},
+	{Name: "os", Title: "Operating systems", Doc: "Common ports, what answers on them and a guess of each host's operating system with its accuracy; needs raw sockets.", Args: []string{"--top-ports", "100", "-sV", "--version-light", "-O", "--osscan-limit"}, Root: true, Intrusiveness: "intrusive"},
+	{Name: "ports", Title: "Chosen ports", Doc: "The TCP ports given, such as 22,80,443,8000-8100.", Args: nil, Intrusiveness: "moderate"},
 }
 
 // ProfileNamed returns a profile.
@@ -77,6 +82,14 @@ func ScanArgs(profile, ports, target string) ([]string, error) {
 		return nil, fmt.Errorf("no scan profile %q", profile)
 	}
 	args := append([]string{"-oX", "-", "--stats-every", "2s", "-T4", "--host-timeout", "90s"}, p.Args...)
+	if p.Root {
+		switch RawSockets() {
+		case RawNone:
+			return nil, ErrNoRawSockets
+		case RawCapability:
+			args = append(args, "--privileged")
+		}
+	}
 	if profile == "ports" {
 		ports = strings.ReplaceAll(ports, " ", "")
 		if !portsRe.MatchString(ports) {

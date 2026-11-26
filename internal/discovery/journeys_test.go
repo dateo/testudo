@@ -1,12 +1,8 @@
 package discovery
 
 import (
-	"fmt"
 	"slices"
-	"strings"
 	"testing"
-
-	"github.com/noahzmr/testudo/internal/testutil"
 )
 
 // Journeys of docs/integration/journeys.md about the inventory. Those
@@ -23,20 +19,16 @@ func TestJourneyJ7SameMACNewAddressIsOneDevice(t *testing.T) {
 	}
 }
 
-// J5: what nmap reports is evidence with its confidence; the OS match's
-// accuracy is dropped, so a 60 % guess reads like a fact.
+// J5: what nmap reports is evidence with its confidence: a 61 % OS guess
+// stays a guess (nmap_test.go has the fixtures).
 func TestJourneyJ5NmapOSKeepsItsAccuracy(t *testing.T) {
-	testutil.KnownBroken(t, "J5", func(t testing.TB) {
-		devs, err := parseNmapXML([]byte(`<nmaprun><host><status state="up"/>
-<address addr="192.168.1.20" addrtype="ipv4"/>
-<os><osmatch name="Linux 5.0 - 5.14" accuracy="61"/></os></host></nmaprun>`))
-		if err != nil || len(devs) != 1 {
-			t.Fatalf("parse: %v %d", err, len(devs))
-		}
-		if s := fmt.Sprintf("%+v", devs[0]); !strings.Contains(s, "61") {
-			t.Fatalf("the OS match's accuracy is lost: %s", s)
-		}
-	})
+	in := NewInventory()
+	devs := nmapFixture(t, "router-guess.xml")
+	in.Observe(devs[0])
+	d := in.Snapshot()[0]
+	if p := d.Provenance[AttrOS]; d.OSHint != "OpenWrt 21.02 (Linux 5.4)" || p.Source != "nmap" || p.Confidence != 61 {
+		t.Fatalf("OS %q from %+v", d.OSHint, p)
+	}
 }
 
 // J5: a later scan that finds a port closed says so; a service switched

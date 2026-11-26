@@ -127,9 +127,11 @@ func (e *Engine) StartScan(ctx context.Context, actor string, req ScanRequest) (
 			hosts := make([]storage.ScanHost, 0, len(found))
 			for _, d := range found {
 				if e.inventory != nil {
+					d.Reporter = "scan:" + run.ID
 					e.inventory.Observe(d)
 				}
-				hosts = append(hosts, storage.ScanHost{IP: d.IP, MAC: d.MAC, Hostname: d.Hostname, Vendor: d.Vendor, Ports: d.OpenPorts, Services: d.Services, OS: d.OSHint})
+				hosts = append(hosts, storage.ScanHost{IP: d.IP, MAC: d.MAC, Hostname: d.Hostname, Vendor: d.Vendor, Ports: d.OpenPorts, Services: d.Services,
+					OS: d.OSHint, OSFamily: d.OSFamily, OSAccuracy: d.OSConfidence})
 			}
 			run.State, run.Hosts = "done", len(hosts)
 			if err := e.store.SaveScanHosts(bg, run.ID, hosts); err != nil {
@@ -252,6 +254,10 @@ func (e *Engine) CompareScans(ctx context.Context, id, against string) (ScanResu
 				if p.MAC != "" && h.MAC != "" && p.MAC != h.MAC {
 					v.Changes = append(v.Changes, "hardware address "+p.MAC+" → "+h.MAC)
 				}
+				v.Changes = append(v.Changes, serviceChanges(p.Services, h.Services)...)
+				if p.OS != "" && h.OS != "" && p.OS != h.OS {
+					v.Changes = append(v.Changes, fmt.Sprintf("operating system %s → %s (%d %%)", p.OS, h.OS, h.OSAccuracy))
+				}
 				v.Status = "same"
 				if len(v.Changes) > 0 {
 					v.Status = "changed"
@@ -271,6 +277,29 @@ func (e *Engine) CompareScans(ctx context.Context, id, against string) (ScanResu
 	}
 	slices.SortFunc(out.Gone, func(a, b storage.ScanHost) int { return strings.Compare(a.IP, b.IP) })
 	return out, nil
+}
+
+// serviceChanges says which services changed version on a port that was
+// open in both scans ("22/tcp OpenSSH 9.6 → 9.7"). Ports that opened or
+// closed are in the ports line already.
+func serviceChanges(before, after []string) []string {
+	byPort := func(svcs []string) map[string]string {
+		m := map[string]string{}
+		for _, s := range svcs {
+			port, rest, _ := strings.Cut(s, " ")
+			m[port] = rest
+		}
+		return m
+	}
+	b, a := byPort(before), byPort(after)
+	var out []string
+	for port, now := range a {
+		if was, ok := b[port]; ok && was != now {
+			out = append(out, fmt.Sprintf("%s: %s → %s", port, was, now))
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 func portList(ps []uint16) string {

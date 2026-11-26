@@ -117,8 +117,15 @@ func (s *Scanner) NmapScan(ctx context.Context, target string) (NmapResult, erro
 // ignore.
 
 type nmapRun struct {
-	XMLName xml.Name   `xml:"nmaprun"`
-	Hosts   []nmapHost `xml:"host"`
+	XMLName  xml.Name       `xml:"nmaprun"`
+	ScanInfo []nmapScanInfo `xml:"scaninfo"`
+	Hosts    []nmapHost     `xml:"host"`
+}
+
+// nmapScanInfo is a scan type and the ports it covered ("1-1000,3389").
+type nmapScanInfo struct {
+	Protocol string `xml:"protocol,attr"`
+	Services string `xml:"services,attr"`
 }
 
 type nmapHost struct {
@@ -155,6 +162,9 @@ type nmapService struct {
 	Name    string `xml:"name,attr"`
 	Product string `xml:"product,attr"`
 	Version string `xml:"version,attr"`
+	// Conf is nmap's confidence, 0 to 10: 10 when a probe matched, 3
+	// when only the port number suggests the service.
+	Conf int `xml:"conf,attr"`
 }
 
 type nmapPortState struct {
@@ -166,7 +176,27 @@ type nmapOS struct {
 }
 
 type nmapOSMatch struct {
-	Name string `xml:"name,attr"`
+	Name     string        `xml:"name,attr"`
+	Accuracy int           `xml:"accuracy,attr"`
+	Classes  []nmapOSClass `xml:"osclass"`
+}
+
+// nmapOSClass is the family behind a match: "Linux" "5.X", type
+// "general purpose".
+type nmapOSClass struct {
+	Type     string `xml:"type,attr"`
+	Vendor   string `xml:"vendor,attr"`
+	Family   string `xml:"osfamily,attr"`
+	Gen      string `xml:"osgen,attr"`
+	Accuracy int    `xml:"accuracy,attr"`
+}
+
+// nmapKinds maps nmap's device types to the inventory's kinds.
+var nmapKinds = map[string]string{
+	"router": "router", "switch": "switch", "WAP": "ap", "firewall": "firewall", "printer": "printer",
+	"phone": "phone", "VoIP phone": "phone", "VoIP adapter": "phone", "storage-misc": "nas", "media device": "media",
+	"webcam": "camera", "game console": "console", "specialized": "", "general purpose": "", "broadband router": "router",
+	"bridge": "switch", "load balancer": "server", "PBX": "server", "power-device": "",
 }
 
 // parseNmapXML decodes nmap's -oX output into Device records for every host
@@ -176,6 +206,13 @@ func parseNmapXML(data []byte) ([]Device, error) {
 	var run nmapRun
 	if err := xml.Unmarshal(data, &run); err != nil {
 		return nil, err
+	}
+	// Only the TCP range counts: open TCP ports are what is recorded.
+	var scope PortScope
+	for _, si := range run.ScanInfo {
+		if si.Protocol == "tcp" {
+			scope = PortScope(si.Services)
+		}
 	}
 	out := make([]Device, 0, len(run.Hosts))
 	for _, h := range run.Hosts {
@@ -213,14 +250,30 @@ func parseNmapXML(data []byte) ([]Device, error) {
 				d.OpenPorts = append(d.OpenPorts, uint16(n))
 				// "22/tcp ssh OpenSSH 9.6" when nmap told what answers.
 				if p.Service.Product != "" || p.Service.Version != "" {
-					d.Services = append(d.Services, strings.TrimSpace(fmt.Sprintf("%d/tcp %s %s %s", n, p.Service.Name, p.Service.Product, p.Service.Version)))
+					svc := strings.Join(strings.Fields(fmt.Sprintf("%d/tcp %s %s %s", n, p.Service.Name, p.Service.Product, p.Service.Version)), " ")
+					d.Services = append(d.Services, svc)
+					if p.Service.Conf > 0 {
+						if d.ServiceConfidence == nil {
+							d.ServiceConfidence = map[string]int{}
+						}
+						d.ServiceConfidence[svc] = p.Service.Conf * 10
+					}
 				}
 			}
 		}
 		slices.Sort(d.OpenPorts)
+		// The best match is first; its accuracy is the OS's confidence.
 		if len(h.OS.Matches) > 0 && h.OS.Matches[0].Name != "" {
-			d.OSHint = h.OS.Matches[0].Name
+			m := h.OS.Matches[0]
+			d.OSHint, d.OSConfidence = m.Name, m.Accuracy
+			if len(m.Classes) > 0 {
+				c := m.Classes[0]
+				d.OSFamily = strings.TrimSpace(c.Family + " " + c.Gen)
+				d.DeviceType = nmapKinds[c.Type]
+			}
 		}
+		d.ScannedPorts = scope
+		d.Source = "nmap"
 		out = append(out, d)
 	}
 	return out, nil
