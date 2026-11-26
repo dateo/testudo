@@ -13,7 +13,7 @@ import (
 func TestTopologyFixtures(t *testing.T) {
 	ctx := context.Background()
 	off := &Server{}
-	if _, err := off.topology(ctx, "physical", "", "physical"); !errors.Is(err, confapi.ErrTopologyFixtures) {
+	if _, err := off.topology(ctx, confapi.TopologyQuery{View: "physical", Q: "", Fixture: "physical"}); !errors.Is(err, confapi.ErrTopologyFixtures) {
 		t.Fatalf("without the flag: %v", err)
 	}
 	on := &Server{TopologyFixtures: true}
@@ -22,11 +22,11 @@ func TestTopologyFixtures(t *testing.T) {
 			sc.Close()
 		}
 	})
-	if _, err := on.topology(ctx, "logical", "", "nonsense"); !errors.Is(err, confapi.ErrNoTopologyFixture) {
+	if _, err := on.topology(ctx, confapi.TopologyQuery{View: "logical", Q: "", Fixture: "nonsense"}); !errors.Is(err, confapi.ErrNoTopologyFixture) {
 		t.Fatalf("unknown fixture: %v", err)
 	}
 	for _, c := range []struct{ view, fixture string }{{"logical", "logical"}, {"sites", "logical"}, {"physical", "physical"}, {"physical", "scale"}} {
-		res, err := on.topology(ctx, c.view, "", c.fixture)
+		res, err := on.topology(ctx, confapi.TopologyQuery{View: c.view, Q: "", Fixture: c.fixture})
 		if err != nil {
 			t.Fatalf("%s/%s: %v", c.view, c.fixture, err)
 		}
@@ -36,7 +36,7 @@ func TestTopologyFixtures(t *testing.T) {
 		}
 	}
 	// A search on a fixture answers its path.
-	res, err := on.topology(ctx, "physical", "10.30.0.41", "scale")
+	res, err := on.topology(ctx, confapi.TopologyQuery{View: "physical", Q: "10.30.0.41", Fixture: "scale"})
 	if g := res.(topograph.Graph); err != nil || g.Path == nil || g.Path.Node != "edge:sw-b-floor1-1" {
 		t.Fatalf("search: %v %+v", err, g.Path)
 	}

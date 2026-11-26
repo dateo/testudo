@@ -2420,6 +2420,7 @@
  "problems": [],
  "updated_at": "2026-11-24T14:06:12Z",
  "fixture": "scale",
+ "observed": false,
  "path": {
   "query": "3c:7c:3f:12:9a:01",
   "node": "edge:sw-b-floor1-1",

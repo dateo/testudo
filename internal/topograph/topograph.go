@@ -50,6 +50,12 @@ type Graph struct {
 	UpdatedAt time.Time `json:"updated_at,omitzero"`
 	Stale     bool      `json:"stale,omitempty"`
 	Fixture   string    `json:"fixture,omitempty"`
+	// Site is the site drawn; Range is what the links' traffic covers:
+	// "now", or the average over "1h", "24h" or "7d". Observed is false
+	// for another site's map, which this node knows from the model only.
+	Site     string `json:"site,omitempty"`
+	Range    string `json:"range,omitempty"`
+	Observed bool   `json:"observed"`
 	// Path is the answer to ?q=; its Node is empty when nothing has it.
 	Path *Path `json:"path,omitempty"`
 }

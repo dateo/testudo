@@ -101,7 +101,7 @@ for (const [name, hash] of views) {
   check(!d.probs.length, `${name}: drawn as computed and clean (${d.nodes} nodes, ${d.edges} edges)${d.probs.length ? '\n     ' + d.probs.slice(0, 6).join('\n     ') : ''}`);
   if (name.startsWith('scale')) check(d.shapes <= 60, `${name}: ${d.shapes} shapes (at most 60)`);
   const miniShown = await page.evaluate(() => !document.querySelector('#topo-mini').hidden);
-  if (name === 'logical' || name === 'physical') check(!miniShown, `${name}: no minimap while the whole map is in view`);
+  check(miniShown, `${name}: the minimap is shown, bottom left (ADR R5)`);
   if (name === 'scale-search') check(miniShown, `${name}: the minimap shows where the view is`);
   await shot(name + '-light');
   await theme(true);

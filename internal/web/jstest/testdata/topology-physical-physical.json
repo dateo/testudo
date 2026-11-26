@@ -424,5 +424,6 @@
   }
  ],
  "updated_at": "2026-11-24T14:06:12Z",
- "fixture": "physical"
+ "fixture": "physical",
+ "observed": false
 }

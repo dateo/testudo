@@ -23,6 +23,8 @@
 //   TOPO_SOAK_EVERY      2000    update period (ms) of the long run
 //   TOPO_CPU_THROTTLE    1       slow the page's CPU down by this factor (CDP), e.g. 4 for a slow laptop
 //   TOPO_OUT             <tmpdir>/ui-topology-perf (results.json, screenshots)
+//   TOPO_IDLE_SECONDS    30      the idle measurement (0 skips it)
+//   TOPO_BUDGETS         warn    the budgets of ADR R6: warn prints them, fail also exits 1 on a breach
 // It prints one table per fixture and writes every number to results.json.
 // It fails (exit 1) only when the page throws or the map does not draw.
 import { createRequire } from 'node:module';
@@ -41,6 +43,8 @@ const soakMinutes = +env('TOPO_SOAK_MINUTES', 10);
 const soakEvery = +env('TOPO_SOAK_EVERY', 2000);
 const throttle = +env('TOPO_CPU_THROTTLE', 1);
 const out = env('TOPO_OUT', join(tmpdir(), 'ui-topology-perf'));
+const idleSeconds = +env('TOPO_IDLE_SECONDS', 30);
+const budgetMode = env('TOPO_BUDGETS', 'warn');
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ ...(process.env.TESTUDO_CHROMIUM ? { executablePath: process.env.TESTUDO_CHROMIUM } : {}), args: ['--enable-precise-memory-info'] });
 const errs = [];
@@ -426,6 +430,33 @@ for (const fx of fixtures) {
   await ctx.close();
 }
 
+// ---- idle: what the map costs once nobody looks at it (ADR R2) -------------------------
+// Main-thread time over the same quiet stretch on Flows in a page that
+// never opened the map, on the idle map, and on Flows after the map.
+if (idleSeconds > 0) {
+  const fx = fixtures[fixtures.length - 1];
+  const quiet = async page => {
+    await page.waitForTimeout(2000);
+    const m0 = await page.metrics();
+    await page.waitForTimeout(idleSeconds * 1000);
+    const m1 = await page.metrics();
+    return round((m1.TaskDuration - m0.TaskDuration) * 1000 * 60 / idleSeconds);
+  };
+  const a = await newPage();
+  await a.page.evaluate(() => { location.hash = '#/live/flows'; });
+  const never = await quiet(a.page);
+  await a.ctx.close();
+  const b = await newPage();
+  await openMap(b.page, hashOf(fx));
+  const onMap = await quiet(b.page);
+  await b.page.evaluate(() => { location.hash = '#/live/flows'; });
+  const after = await quiet(b.page);
+  const cyAlive = await b.page.evaluate(() => { const c = document.querySelector('.pane[data-pane="topology"]').topo?.cy; return !!c && !c.destroyed(); });
+  await b.ctx.close();
+  results.idle = { fixture: fx, seconds: idleSeconds, neverMsPerMin: never, mapMsPerMin: onMap, afterMapMsPerMin: after, cytoscapeAliveAfterLeaving: cyAlive };
+  console.log(`\n== idle (${fx}, ${idleSeconds} s each, main thread per minute)\nFlows, map never opened ${never} ms; the idle map ${onMap} ms; Flows after the map ${after} ms; Cytoscape after leaving: ${cyAlive ? 'running' : 'stopped'}`);
+}
+
 // ---- the long run: every fixture side by side ---------------------------------------
 if (soakMinutes > 0) {
   console.log(`\n== long run: ${soakMinutes} min, an update every ${soakEvery / 1000} s`);
@@ -466,9 +497,32 @@ if (soakMinutes > 0) {
   }
 }
 
+// ---- the budgets (ADR R6) ----------------------------------------------------------
+const budgets = [];
+const budget = (what, ok, got) => budgets.push({ what, ok: !!ok, got });
+for (const [fx, r] of Object.entries(results.fixtures)) {
+  if (!r.warm) continue;
+  budget(`${fx}: first render from cache < 400 ms`, r.warm.ms < 400, r.warm.ms + ' ms');
+  budget(`${fx}: pan and zoom at 60 fps, worst frame < 33 ms`, r.pan.fps >= 58 && r.pan.worst < 33, `${r.pan.fps} fps, ${r.pan.worst} ms`);
+  for (const l of r.live || []) budget(`${fx}: no long task > 50 ms with an update every ${l.every / 1000} s`, l.longestTask <= 50, l.longestTask + ' ms');
+  const same = Object.values(r.positions || {});
+  budget(`${fx}: a data-only update adds and removes no element`, same.every(p => !p.replaced), same.map(p => p.replaced).join(','));
+  budget(`${fx}: node names >= 10 px when fitted`, r.drawn.textPx >= 10, r.drawn.textPx + ' px');
+  if (r.expandedUpdate) budget(`${fx}, everything open: layout <= 8 ms`, r.expandedUpdate.layout <= 8, r.expandedUpdate.layout + ' ms');
+  if (r.soak) budget(`${fx}: heap < 16 MB over the long run`, r.soak.end < 16 && r.soak.at1hThisRate < 16, `${r.soak.end} MB, ${r.soak.at1hThisRate} MB at 1 h`);
+}
+if (results.idle) {
+  const i = results.idle;
+  budget('idle: Flows after the map costs what it does when the map was never opened (+10 %, +50 ms)', i.afterMapMsPerMin <= i.neverMsPerMin * 1.1 + 50 && !i.cytoscapeAliveAfterLeaving, `${i.afterMapMsPerMin} vs ${i.neverMsPerMin} ms/min`);
+}
+results.budgets = budgets;
+console.log('\n== budgets (ADR R6)');
+for (const b of budgets) console.log(`${b.ok ? 'ok  ' : 'FAIL'} ${b.what} (${b.got})`);
+const breached = budgets.filter(b => !b.ok).length;
+
 results.pageErrors = errs;
 writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
 console.log(`\nresults: ${join(out, 'results.json')}`);
 if (errs.length) console.log('page errors:\n  ' + [...new Set(errs)].join('\n  '));
 await browser.close();
-process.exit(errs.length ? 1 : 0);
+process.exit(errs.length || (budgetMode === 'fail' && breached) ? 1 : 0);

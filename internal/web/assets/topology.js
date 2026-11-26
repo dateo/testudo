@@ -46,7 +46,24 @@
     const q = query();
     const view = ['logical', 'physical', 'sites'].includes(q.get('view')) ? q.get('view') : 'logical';
     const show = q.has('show') ? new Set(list(q.get('show'))) : new Set(['traffic', 'problems']);
-    return { view, show, focus: q.get('focus') || '', q: q.get('q') || '', groups: list(q.get('group')), table: q.get('table') === '1', fixture: q.get('fixture') || '' };
+    const range = ['1h', '24h', '7d'].includes(q.get('range')) ? q.get('range') : 'now';
+    return { view, show, focus: q.get('focus') || '', q: q.get('q') || '', groups: list(q.get('group')), table: q.get('table') === '1', fixture: q.get('fixture') || '', site: q.get('site') || '', range };
+  }
+  // The viewport is kept in the address too (?z=&x=&y=), so the map comes
+  // back where it was after the operator left it (ADR R2).
+  function viewport() {
+    const q = query();
+    if (!q.has('z')) return null;
+    return { zoom: +q.get('z'), pan: { x: +q.get('x') || 0, y: +q.get('y') || 0 } };
+  }
+  let vpTimer = 0;
+  function saveViewport() {
+    clearTimeout(vpTimer);
+    vpTimer = setTimeout(() => {
+      if (!cy || !pane.classList.contains('active')) return;
+      const p = cy.pan();
+      setState({ z: cy.zoom().toFixed(3), x: Math.round(p.x), y: Math.round(p.y) });
+    }, 300);
   }
   function setState(patch, push) {
     if (!location.hash.startsWith(HASH)) return;
@@ -79,6 +96,8 @@
     const p = new URLSearchParams({ view: st.view });
     if (st.q) p.set('q', st.q);
     if (st.fixture) p.set('fixture', st.fixture);
+    if (st.site) p.set('site', st.site);
+    if (st.range !== 'now') p.set('range', st.range);
     const r = await fetch('/api/v1/topology?' + p, { credentials: 'same-origin' });
     if (!r.ok) throw new Error((await r.text()).trim() || 'HTTP ' + r.status);
     return r.json();
@@ -115,8 +134,30 @@
 
   // ---- drawing ------------------------------------------------------------------
   const fmtTime = iso => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+  // compute lays the graph out. The map opens readable (ADR R5): groups
+  // the operator did not open are collapsed further until node names are
+  // at least 10 px when the map is fitted (names are 12.5 px at zoom 1).
+  // The budget is worked out once per graph, opened groups and width of
+  // the page, so a focus or the inspector does not collapse anything.
+  const MIN_FIT_ZOOM = 10 / 12.5;
+  let fitMemo = { key: '', budget: 0, wide: 0 };
   function compute(st) {
-    return TopoLayout.layout(graph, { focus: st.focus, expanded: st.groups, ports: st.show.has('ports'), traffic: st.show.has('traffic'), fmtTime });
+    const base = { focus: st.focus, expanded: st.groups, ports: st.show.has('ports'), traffic: st.show.has('traffic'), fmtTime };
+    const W = (pane.clientWidth || 1200) - 48, H = Math.max(320, graphEl.clientHeight || 600);
+    const key = [lastKey, st.groups.join(','), Math.round(W / 50), Math.round(H / 50), graph.nodes.length].join('|');
+    if (fitMemo.key === key) return TopoLayout.layout(graph, { ...base, budget: fitMemo.budget, maxWide: fitMemo.wide });
+    let budget = TopoLayout.BUDGET, wide = TopoLayout.MAX_WIDE;
+    let r = TopoLayout.layout(graph, { ...base, budget, maxWide: wide });
+    const fits = x => Math.min(W / x.width, H / x.height) >= MIN_FIT_ZOOM;
+    while (!graph.path?.node && !fits(r) && budget > 8) {
+      const next = TopoLayout.layout(graph, { ...base, budget: Math.floor(budget * 0.7), maxWide: Math.max(3, Math.floor(wide * 0.75)) });
+      budget = Math.floor(budget * 0.7);
+      wide = Math.max(3, Math.floor(wide * 0.75));
+      if (next.shapes >= r.shapes && next.width >= r.width) continue;
+      r = next;
+    }
+    fitMemo = { key, budget, wide };
+    return r;
   }
 
   // Cytoscape's segments are given relative to the line between the two
@@ -236,11 +277,9 @@
   // ---- the minimap: the layout's shapes, the view over them ----------------
   function drawMini() {
     if (!res || !cy) return;
-    // Only while part of the map is out of view.
-    const ext = cy.extent(), bb = cy.elements().boundingBox();
-    const all = ext.x1 <= bb.x1 + 2 && ext.y1 <= bb.y1 + 2 && ext.x2 >= bb.x2 - 2 && ext.y2 >= bb.y2 - 2;
-    mini.hidden = all;
-    if (all) return;
+    // Always shown, bottom left (draft): the map and the view over it.
+    const ext = cy.extent();
+    mini.hidden = false;
     const ctx = mini.getContext('2d');
     const W = mini.width, H = mini.height;
     const s = Math.min((W - 8) / res.width, (H - 8) / res.height);
@@ -285,10 +324,19 @@
     $('#topo-as-table').setAttribute('aria-pressed', String(st.table));
     const qIn = $('#topo-q');
     if (document.activeElement !== qIn) qIn.value = st.q;
-    const key = [st.view, st.q, st.fixture].join('|');
+    for (const b of pane.querySelectorAll('#topo-range [data-range]')) b.setAttribute('aria-pressed', String(b.dataset.range === st.range));
+    const siteSel = $('#topo-site');
+    if (siteSel.value !== st.site) siteSel.value = st.site;
+    // The site is part of what the map is; the range only changes the
+    // links' figures (a fetch, no new layout).
+    const key = [st.view, st.q, st.fixture, st.site].join('|');
+    if (graph && key === lastKey && !graph.fixture && st.range !== (graph.range || 'now') && graph.observed !== false) opts = { ...opts, reload: true };
     if (!graph || key !== lastKey || opts.reload) {
       const my = ++loading;
-      if (key !== lastKey || !graph) { cy?.destroy(); cy = null; skeleton(st.view); }
+      if (key !== lastKey || !graph) {
+        cy?.destroy(); cy = null; skeleton(st.view);
+        if (lastKey && key !== lastKey) { setState({ z: '', x: '', y: '' }); opts = { ...opts, fit: true }; }
+      }
       try {
         await Promise.all([load(), loadGlyphs()]);
         const g = await fetchGraph(st);
@@ -336,17 +384,75 @@
       cy.on('tap', ev => { if (ev.target === cy) select(''); });
       cy.on('tap', 'node.node', ev => activate(ev.target.data('nid')));
       cy.on('tap', 'node.frame', ev => select(ev.target.id().slice(2)));
-      cy.on('viewport', drawMini);
+      cy.on('viewport', () => { drawMini(); saveViewport(); });
     } else {
-      // Same data, other options: replace the elements, keep the viewport.
-      cy.batch(() => { cy.elements().remove(); cy.add(els); });
+      // An update, a focus or an opened group patches the drawing: the
+      // elements that stay keep their identity and only their data,
+      // position and classes change; nothing is removed and added again
+      // for the same shape (ADR R3).
+      patchElements(els);
     }
-    if (fresh || opts.fit) fitView();
+    const vp = viewport();
+    if (opts.fitTo) fitTo(opts.fitTo);
+    else if (opts.fit || (fresh && !vp)) fitView();
+    else if (fresh && vp) { cy.zoom(vp.zoom); cy.pan(vp.pan); }
     drawMini();
     order = [...res.nodes].sort((a, b) => a.rank - b.rank || a.x - b.x).map(n => n.id);
     // What is drawn, for the screen checks (scripts/ui-topology.mjs).
-    pane.topo = { res, cy, layout: TopoLayout };
+    pane.topo = { res, cy, layout: TopoLayout, patch: patchStats, budget: fitMemo.budget };
     graphEl.setAttribute('aria-label', `${viewName(st.view)} topology: ${res.nodes.length} shapes${res.collapsed.length ? ', ' + res.collapsed.length + ' groups collapsed' : ''}. Tab walks the nodes in rank order, Enter selects or opens a group, Escape leaves focus.`);
+  }
+  // patchElements makes the drawing match els: removes what went, adds
+  // what came, and sets data, position and classes of what stayed.
+  let patchStats = { added: 0, removed: 0, changed: 0 };
+  function patchElements(els) {
+    const want = new Map(els.map(e => [e.data.id, e]));
+    const stats = { added: 0, removed: 0, changed: 0 };
+    cy.batch(() => {
+      cy.elements().forEach(ele => { if (!want.has(ele.id())) { ele.remove(); stats.removed++; } });
+      const add = [];
+      for (const [id, e] of want) {
+        const ele = cy.getElementById(id);
+        if (!ele.length || (e.group === 'edges' && (ele.data('source') !== e.data.source || ele.data('target') !== e.data.target))) {
+          if (ele.length) { ele.remove(); stats.removed++; }
+          add.push(e);
+          continue;
+        }
+        let changed = false;
+        for (const [k, v] of Object.entries(e.data)) {
+          if (k === 'id' || k === 'source' || k === 'target') continue;
+          if (JSON.stringify(ele.data(k)) !== JSON.stringify(v)) { ele.data(k, v); changed = true; }
+        }
+        if (e.position) {
+          const p = ele.position();
+          if (p.x !== e.position.x || p.y !== e.position.y) { ele.position(e.position); changed = true; }
+        }
+        const cls = (e.classes || '').split(' ').filter(Boolean).sort().join(' ');
+        if (ele.classes().slice().sort().join(' ') !== cls) { ele.classes(e.classes || ''); changed = true; }
+        if (changed) stats.changed++;
+      }
+      if (add.length) { cy.add(add); stats.added += add.length; }
+    });
+    patchStats = stats;
+  }
+  // fitTo shows an opened group whole (ADR R5: the view follows).
+  function fitTo(id) {
+    const ele = cy.getElementById('F:' + id);
+    const kids = res.nodes.filter(n => n.group === id || (n.group || '').startsWith(id)).map(n => cy.getElementById('N:' + n.id));
+    const target = ele.length ? ele : kids.reduce((a, b) => a.union(b), cy.collection());
+    if (!target.length) return fitView();
+    cy.fit(target, 40);
+    if (cy.zoom() > 1) { cy.zoom(1); cy.center(target); }
+  }
+  // teardown stops Cytoscape when nobody looks: its render loop would run
+  // on every page until the tab closes (ADR R2). The graph and the
+  // viewport stay; the map comes back from them.
+  function teardown() {
+    if (!cy) return;
+    clearTimeout(vpTimer);
+    cy.destroy();
+    cy = null;
+    graphEl.replaceChildren();
   }
   const viewName = v => ({ logical: 'Logical', physical: 'Physical', sites: 'Sites' })[v];
 
@@ -368,8 +474,8 @@
     const n = res.nodes.find(x => x.id === id);
     if (!n) return;
     const st = state();
-    if (n.type === 'box') return setState({ group: [...st.groups.filter(g => g !== id), id], focus: '' }, true), show();
-    if (n.type === 'more') return setState({ group: [...st.groups, id] }, true), show();
+    if (n.type === 'box') return setState({ group: [...st.groups.filter(g => g !== id), id], focus: '' }, true), show({ fitTo: id });
+    if (n.type === 'more') return setState({ group: [...st.groups, id] }, true), show({ fitTo: id.slice(5) });
     select(id);
   }
   function select(id) {
@@ -389,15 +495,27 @@
     const st = state();
     const kindName = { wan: 'WAN uplink', firewall: 'Firewall', switch: 'Switch', router: 'Router', device: 'Device', segment: 'Segment', host: 'Host', site: 'Site',
       tunnel: 'Tunnel', 'edge-group': 'Behind a switch', ha: 'HA pair', zone: 'Zone', building: 'Building', floor: 'Floor', sites: 'Sites' }[it.kind] || 'Node';
-    const sh = Sheet.open({ label: it.label, kind: kindName, icon: KIND_ICON[it.kind] || 'circle-help', onClose: () => { if (state().focus === id) { setState({ focus: '' }); paint(state()); } } });
-    // The sheet lies over the map's right side: the selection moves into
-    // what stays visible.
+    const sh = Sheet.open({ label: it.label, kind: kindName, icon: KIND_ICON[it.kind] || 'circle-help', onClose: () => {
+      stage.style.marginRight = '';
+      if (state().focus === id) { setState({ focus: '' }); paint(state()); }
+    } });
+    // The inspector sits beside the map: the map narrows to its left
+    // (draft) and the selection moves into what stays in view.
     requestAnimationFrame(() => {
-      const aside = document.querySelector('aside.sheet'), ele = cy?.getElementById((n ? 'N:' : 'F:') + id);
-      if (!aside || !ele || !ele.length) return;
-      const g = graphEl.getBoundingClientRect(), free = aside.getBoundingClientRect().left - g.left;
-      const p = ele.renderedPosition();
-      if (free > 200 && (p.x > free - 60 || p.x < 60)) cy.panBy({ x: free / 2 - p.x, y: 0 });
+      const aside = document.querySelector('aside.sheet');
+      if (!aside) return;
+      // The sheet slides in from the right edge: its final left is the
+      // window's width less its own width, not where it is now.
+      const right0 = stage.getBoundingClientRect().right + (parseFloat(stage.style.marginRight) || 0);
+      const over = right0 - (window.innerWidth - (parseFloat(aside.style.width) || aside.offsetWidth));
+      stage.style.marginRight = over > 0 ? Math.round(over + 8) + 'px' : '';
+      requestAnimationFrame(() => {
+        const ele = cy?.getElementById((n ? 'N:' : 'F:') + id);
+        if (!ele || !ele.length) return;
+        cy.resize();
+        const p = ele.renderedPosition(), w = cy.width();
+        if (p.x < 40 || p.x > w - 40) cy.panBy({ x: w / 2 - p.x, y: 0 });
+      });
     });
     const stateWord = { ok: '', degraded: 'Degraded', down: 'Down', partial: 'No SNMP', blocked: 'Blocked' }[it.state || 'ok'];
     sh.head.append(mk('div', { class: 'topo-insp-title' }, mk('h2', { text: it.label }), stateWord ? mk('span', { class: 'badge ' + (it.state === 'down' ? 'bad' : 'warn'), text: stateWord }) : null));
@@ -446,7 +564,10 @@
   function status(st) {
     const t = graph.updated_at ? fmtTime(graph.updated_at) : '';
     const fixture = graph.fixture ? ` · fixture ${graph.fixture}` : '';
-    liveEl.textContent = (paused ? `Paused · last ${t}` : graph.stale ? `Stale · updated ${t}` : t ? `Updated ${t}` : '') + fixture;
+    const over = { '1h': 'the last hour', '24h': 'the last 24 h', '7d': 'the last 7 days' }[graph.range];
+    const what = graph.observed === false && !graph.fixture ? ' · this node knows this site from the model only: no traffic or link state'
+      : over ? ` · traffic: average over ${over}` : '';
+    liveEl.textContent = (paused ? `Paused · last ${t}` : graph.stale ? `Stale · updated ${t}` : t ? `Updated ${t}` : '') + what + fixture;
     liveEl.classList.toggle('warn', !!graph.stale);
   }
   function problemsLine() {
@@ -517,6 +638,16 @@
     setState({ q: $('#topo-q').value.trim(), focus: '', group: [] }, true);
     show({ fit: true });
   });
+  for (const b of pane.querySelectorAll('#topo-range [data-range]')) b.addEventListener('click', () => { setState({ range: b.dataset.range === 'now' ? '' : b.dataset.range }); show(); });
+  $('#topo-site').addEventListener('change', e => { setState({ site: e.target.value, focus: '', group: [] }, true); show({ fit: true }); });
+  // Sites: the picker shows when the model has more than one.
+  fetch('/api/v1/sites', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : [])).then(sites => {
+    if (!Array.isArray(sites) || sites.length < 2) return;
+    const sel = $('#topo-site');
+    sel.replaceChildren(mk('option', { value: '', text: 'This site' }), ...sites.map(s => mk('option', { value: s.id, text: s.name })));
+    sel.value = state().site;
+    sel.hidden = false;
+  }).catch(() => {});
   $('#topo-as-table').addEventListener('click', () => { setState({ table: !state().table }); show(); });
   $('#topo-fit').addEventListener('click', () => fitView());
   const zoomBy = f => cy?.zoom({ level: cy.zoom() * f, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
@@ -563,14 +694,26 @@
   });
 
   // ---- when it shows, and while it does ---------------------------------------
-  document.addEventListener('testudo:pane', e => { if (e.detail === 'topology') setTimeout(() => show({ fit: true }), 30); });
+  document.addEventListener('testudo:pane', e => { if (e.detail === 'topology') setTimeout(() => show({ fit: !viewport() }), 30); else teardown(); });
+  // Leaving the map, by whatever way, stops Cytoscape; a hidden tab too.
+  new MutationObserver(() => { if (!pane.classList.contains('active')) teardown(); }).observe(pane, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) teardown();
+    else if (pane.classList.contains('active') && graph) paint(state());
+  });
   window.addEventListener('hashchange', () => { if (location.hash.startsWith(HASH) && pane.classList.contains('active')) show(); });
-  document.addEventListener('testudo:infra-changed', () => { if (pane.classList.contains('active')) show({ reload: true }); });
+  // Live updates come at most twice a second (ADR R3).
+  let liveTimer = 0, liveAt = 0;
+  function liveUpdate() {
+    if (paused || window.Testudo?.paused || !pane.classList.contains('active') || !graph || document.hidden) return;
+    const wait = Math.max(0, 500 - (Date.now() - liveAt));
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => { liveAt = Date.now(); show({ reload: true }); }, wait);
+  }
+  document.addEventListener('testudo:infra-changed', liveUpdate);
   // Live: the graph again every 30 s; positions never move for the same data.
-  setInterval(() => {
-    if (paused || !pane.classList.contains('active') || !graph || graph.fixture || document.hidden) return;
-    show({ reload: true });
-  }, 30000);
+  setInterval(() => { if (!graph?.fixture) liveUpdate(); }, 30000);
+  window.Testudo?.onResume?.(() => liveUpdate());
   // The theme's colours follow a switch.
   new MutationObserver(() => { if (cy && res) { iconCache.clear(); paint(state()); cy.style(style()); } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

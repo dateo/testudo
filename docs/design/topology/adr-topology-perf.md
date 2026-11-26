@@ -1,7 +1,7 @@
 # ADR: topology renderer, updates and layout (prompt 14, part C, step 2)
 
-Status: **proposed 2026-11-26, waiting for approval** (questions QR1–QR3
-at the end). Context: [perf.md](perf.md) (the before numbers, measured on
+Status: **approved 2026-11-26** with the recommended answers to QR1–QR3;
+built except T7 (see As built). Context: [perf.md](perf.md) (the before numbers, measured on
 three new fixtures up to 40 switches, 78 access points and 2,000 clients)
 and [adr-topology.md](adr-topology.md). Extends that ADR; T7 (drag) stays
 as decided there.
@@ -123,3 +123,42 @@ fails → T7.
 * **QR3 Positions.** Recommended: cache positions per user and graph
   structure on the server (Prefs), shared with T7. Alternative: in the
   browser only (lost on another machine).
+
+## As built
+
+Numbers in [perf.md](perf.md), "Results (after)". All R6 budgets pass at
+1x and 4x CPU on the three fixtures.
+
+1. **R2 lifecycle:** the Cytoscape instance is destroyed when the pane is
+   left (a class observer on the pane, `testudo:pane`) and when the tab is
+   hidden; it is made again from the cached graph, with the viewport from
+   the address (`?z=&x=&y=`, by `replaceState`). Flows after the map now
+   costs what it costs without it (+2 %). **Not met:** the idle map itself
+   (about 3 s a minute above the page's baseline): Cytoscape's render loop
+   cannot be stopped while it shows. Per R1 the renderer stays; an SVG
+   renderer is the answer if this matters on real hardware.
+2. **R3 updates:** every redraw patches the elements (`patchElements`):
+   what stays keeps its identity and only its data, position and classes
+   change; a data-only update adds and removes nothing (checked). The
+   layout function still runs on a focus or a click (it is pure and takes
+   0.3 to 3 ms); no fetch happens for them. Live updates are coalesced to
+   two a second, and Pause in the top bar holds them.
+3. **R4:** no Worker: with everything open on `perf-scale` the layout
+   takes 1.4 ms (6.1 ms at 4x), inside the 8 ms budget.
+4. **R5:** the budget loop also collapses groups until names are at least
+   10 px when fitted (worked out once per graph, opened groups and page
+   width, so a focus or the inspector collapses nothing); the scale site
+   opens with every building collapsed at zoom 1. The inspector sits
+   beside the map (the map narrows); the minimap always shows; opening a
+   group fits the view to it.
+5. **Site picker and range:** `GET /api/v1/topology?site=&range=now|1h|24h|7d`.
+   Another site's map is drawn from the model only and says so (this node
+   observes its own site); a range averages the interfaces' throughput
+   from the series store. Fixtures ignore the range.
+6. **T7 (drag, positions per user, Re-layout): not built.** The layout
+   routes every edge as fixed orthogonal segments; a node moved after the
+   layout breaks its routes, and routing around a placed node needs the
+   layout to take fixed places as input. QR3 (positions kept in the
+   user's preferences) applies when it is built.
+7. `scripts/ui-topology.mjs` checks "the minimap is shown" (it checked
+   the old hiding before); 36 of 36 checks pass.

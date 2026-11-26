@@ -2419,5 +2419,6 @@
  ],
  "problems": [],
  "updated_at": "2026-11-24T14:06:12Z",
- "fixture": "scale"
+ "fixture": "scale",
+ "observed": false
 }

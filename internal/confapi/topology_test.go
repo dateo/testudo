@@ -13,7 +13,8 @@ func TestTopologyRoute(t *testing.T) {
 		t.Fatalf("without a source: %d", res.status)
 	}
 	var asked []string
-	r.api.Topology = func(_ context.Context, view, q, fixture string) (any, error) {
+	r.api.Topology = func(_ context.Context, tq TopologyQuery) (any, error) {
+		view, q, fixture := tq.View, tq.Q, tq.Fixture
 		asked = append(asked, view+"|"+q+"|"+fixture)
 		switch fixture {
 		case "off":
@@ -33,6 +34,8 @@ func TestTopologyRoute(t *testing.T) {
 		{"viewer", "/api/v1/topology?view=nonsense", 400},
 		{"viewer", "/api/v1/topology?fixture=off", 404},
 		{"viewer", "/api/v1/topology?fixture=nope", 400},
+		{"viewer", "/api/v1/topology?range=24h&site=s1", 200},
+		{"viewer", "/api/v1/topology?range=1y", 400},
 		// Only the firewall's area: no discovery, no zones' area beyond it.
 		{"fwonly", "/api/v1/topology?view=physical", 403},
 		{"nobody", "/api/v1/topology", 401},

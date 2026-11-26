@@ -14,6 +14,7 @@ import (
 	"github.com/noahzmr/testudo/internal/infra"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/topograph"
+	"github.com/noahzmr/testudo/internal/tsdb"
 )
 
 // The topology's graph (ADR T4 in docs/design/topology): built on the
@@ -47,7 +48,12 @@ func (f *topoFixtures) get(name string) (*topograph.Scenario, error) {
 // topology answers GET /api/v1/topology for confapi: a fixture's graph
 // when asked and allowed, else the graph of this node's model and
 // observations; q searches either.
-func (s *Server) topology(ctx context.Context, view, q, fixture string) (any, error) {
+func (s *Server) topology(ctx context.Context, tq confapi.TopologyQuery) (any, error) {
+	view, q, fixture := tq.View, tq.Q, tq.Fixture
+	rng := tq.Range
+	if rng == "" {
+		rng = "now"
+	}
 	if fixture != "" {
 		if !s.TopologyFixtures {
 			return nil, confapi.ErrTopologyFixtures
@@ -61,6 +67,7 @@ func (s *Server) topology(ctx context.Context, view, q, fixture string) (any, er
 		}
 		g := sc.Graph(view)
 		g.Fixture = fixture
+		g.Range, g.Observed = "now", true
 		if q != "" {
 			p, _ := topograph.Search(g, sc.Observed, q)
 			p.Query = q
@@ -72,7 +79,19 @@ func (s *Server) topology(ctx context.Context, view, q, fixture string) (any, er
 	if err != nil && st == nil {
 		return nil, err
 	}
-	s.topologyLive(st, &ob)
+	// Another site's map comes from the model alone: this node observes
+	// its own site only (its interfaces, neighbours, probes).
+	observed := tq.Site == "" || tq.Site == ob.SiteID
+	if !observed {
+		ob = topograph.Observed{Now: ob.Now, UpdatedAt: ob.UpdatedAt, SiteID: tq.Site, NodeID: firstNodeOf(st, tq.Site)}
+	} else {
+		s.topologyLive(st, &ob)
+		if rng != "now" {
+			if avg := s.trafficOver(rng); avg != nil {
+				ob.IfaceMbps = avg
+			}
+		}
+	}
 	var g topograph.Graph
 	switch view {
 	case "physical":
@@ -81,6 +100,11 @@ func (s *Server) topology(ctx context.Context, view, q, fixture string) (any, er
 		g = topograph.Sites(st, ob)
 	default:
 		g = topograph.Logical(st, ob)
+	}
+	g.Site, g.Observed = ob.SiteID, observed
+	g.Range = rng
+	if !observed {
+		g.Range = ""
 	}
 	if q != "" {
 		p, ok := topograph.Search(g, ob, q)
@@ -96,6 +120,56 @@ func (s *Server) topology(ctx context.Context, view, q, fixture string) (any, er
 		g.Path = &p
 	}
 	return g, nil
+}
+
+// firstNodeOf is the first cluster member of a site, by name, or "".
+func firstNodeOf(st *confstore.State, site string) string {
+	best, id := "", ""
+	for _, o := range st.List(model.KindClusterNode) {
+		n := o.(*model.ClusterNode)
+		if n.Site.ID == site && (id == "" || n.Name < best) {
+			best, id = n.Name, n.ID
+		}
+	}
+	return id
+}
+
+// trafficOver is each interface's average throughput in Mbit/s (both
+// directions) over the last hour, day or week, from the series store;
+// nil when the node keeps no history.
+func (s *Server) trafficOver(rng string) map[string]float64 {
+	span := map[string]time.Duration{"1h": time.Hour, "24h": 24 * time.Hour, "7d": 7 * 24 * time.Hour}[rng]
+	db := s.Engine.SeriesStore()
+	if db == nil || span == 0 {
+		return nil
+	}
+	to := time.Now()
+	out := map[string]float64{}
+	for _, name := range []string{"throughput_rx", "throughput_tx"} {
+		lines, _, err := db.Query(name, tsdb.Labels{}, to.Add(-span), to, span)
+		if err != nil {
+			return nil
+		}
+		for _, l := range lines {
+			if v, ok := lineAverage(l); ok {
+				out[l.Labels["iface"]] += v / 1e6
+			}
+		}
+	}
+	return out
+}
+
+// lineAverage is the mean of a line's bucket averages; buckets without
+// data are absent and do not count as zero.
+func lineAverage(l tsdb.Line) (float64, bool) {
+	if len(l.Points) == 0 {
+		return 0, false
+	}
+	sum := 0.0
+	for _, p := range l.Points {
+		sum += p.Avg
+	}
+	return sum / float64(len(l.Points)), true
 }
 
 // topologyLive adds the live snapshot's figures: the interfaces' carrier

@@ -134,6 +134,43 @@ the elements for every update, click and address change. What reads as
 "slow" at scale is mostly the drawing (next section): the scale map opens
 at 0.48 zoom with 6 px names, and every click redraws the whole map.
 
+## Results (after ADR R1–R6)
+
+Same machine, method and fixtures; `scripts/ui-topology-perf.mjs` now
+also measures idle cost and checks the budgets (`TOPO_BUDGETS=fail` exits
+1 on a breach). Columns: 1x CPU / 4x CPU.
+
+| Metric | perf-small | perf-normal | perf-scale |
+| --- | --- | --- | --- |
+| First render, cold (ms) | 165 / 423 | 155 / 431 | 160 / 466 |
+| First render, warm (ms) | 34 / 107 | 37 / 110 | 38 / 105 |
+| Pan and zoom (fps; worst frame ms) | 60; 16.8 / 60; 16.8 | 60; 16.8 / 60; 16.8 | 60; 16.8 / 60; 16.8 |
+| Live minute at 2 s: long tasks | 0 / 0 | 0 / 0 | 0 / 0 |
+| One data-only update: elements removed or added | 0 | 0 | 0 |
+| One update: layout + element patch (ms, median) | 0.5 + 0.3 / 1.6 + 0.8 | 0.6 + 0.3 / 1.6 + 0.9 | 0.8 + 0.2 / 2.9 + 0.8 |
+| Fitted zoom (node names on screen) | 1.0 (12.5 px) | 1.0 (12.5 px) | **1.0 (12.5 px)**, was 0.48 (6 px) |
+| Cytoscape elements drawn | 36 | 44 | 23 (all buildings collapsed, as drafted) |
+| Everything open: layout (ms) | – | – | 1.4 / 6.1 (budget 8 ms: no Worker needed) |
+| Select a node to painted focus (ms) | 33 / 57 | 31 / 63 | 34 / 63 |
+| Minimap | shown | shown | shown |
+| Inspector | beside the map | beside the map | beside the map |
+
+Idle, perf-scale, 30 s each, main thread per minute, live stream on
+(it costs about 1.4 s a minute on every page):
+
+| Page | Before | After |
+| --- | --- | --- |
+| Flows, map never opened | 97 ms (stream blocked) | 1,408 ms |
+| Flows after the map | 616 ms (stream blocked), 6x | 1,439 ms (+2 %), Cytoscape stopped |
+| The idle map | 4,325 ms | 4,496 ms |
+
+The map no longer costs anything once the operator has left it (the
+instance is destroyed and made again from the cached graph and the
+viewport in the address). While the map is shown, Cytoscape's render loop
+still runs about 3 s a minute above the page's baseline: it has no
+supported way to stop between frames, so the "< 1 s a minute on the idle
+map" goal of ADR R2 is not met; R1 says to decide again on these numbers.
+
 ## The drawing against the drafts
 
 Drafts: `Topology-Physical.dc.html`, `Topology-Scale.dc.html`,

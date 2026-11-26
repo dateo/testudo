@@ -60,7 +60,12 @@ func (s *Server) topologyRoutes(m *recordingMux) {
 			fail(w, http.StatusServiceUnavailable, "unavailable", "the topology is not available on this node")
 			return
 		}
-		g, err := s.Topology(r.Context(), view, q.Get("q"), q.Get("fixture"))
+		rng := q.Get("range")
+		if rng != "" && rng != "now" && rng != "1h" && rng != "24h" && rng != "7d" {
+			fail(w, http.StatusBadRequest, "bad_request", "range is one of now, 1h, 24h, 7d")
+			return
+		}
+		g, err := s.Topology(r.Context(), TopologyQuery{View: view, Q: q.Get("q"), Fixture: q.Get("fixture"), Site: q.Get("site"), Range: rng})
 		switch {
 		case errors.Is(err, ErrTopologyFixtures):
 			fail(w, http.StatusNotFound, "not_found", err.Error())
@@ -74,6 +79,12 @@ func (s *Server) topologyRoutes(m *recordingMux) {
 	})
 }
 
-// Topology answers the graph of a view (?q= searches, ?fixture= names a
-// built-in scenario).
-type Topology func(ctx context.Context, view, q, fixture string) (any, error)
+// TopologyQuery is what GET /api/v1/topology asks: a view, a search
+// (?q=), a built-in scenario (?fixture=), a site other than this node's
+// (?site=) and the time the links' traffic covers (?range=now|1h|24h|7d).
+type TopologyQuery struct {
+	View, Q, Fixture, Site, Range string
+}
+
+// Topology answers the graph of a view.
+type Topology func(ctx context.Context, q TopologyQuery) (any, error)
