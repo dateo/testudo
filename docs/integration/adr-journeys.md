@@ -572,3 +572,30 @@ intended".
   the longest flow data.
 - **Not a source yet:** NAT mappings. A flow carries both sides of the
   translation itself (3.10b).
+
+### 3.10b A flow's ends
+
+- **`flows.Attrs.Ends`**, per side (A the client, B the server):
+  - device, host and user by ID, the MAC, the switch and port, the NAC
+    role;
+  - `behind`, the internal address a translation leads to;
+  - a name snapshot (the host's, else the device's, else the user);
+  - the quality.
+
+  The ends are stored with the flow in the existing `attrs` JSON.
+- **Resolution** happens at the flow's start, through the binding
+  history (3.10a), with the model's hosts as exact for their own
+  addresses. An inbound port forward resolves its server side to the
+  host behind it, and keeps the public side in `pre_nat`.
+- **External ends** keep what the intelligence sources say (country,
+  AS, organisation, threat) in the existing fields. Their end is
+  unknown unless a host object names the address.
+- **Tests:** F1, NAT both sides, time correctness, completeness (at
+  least 95 % of the fixture's internal endpoints resolve; the
+  unresolved are listed with the reason), and deletion (the snapshot
+  outlives the host).
+- **Not yet:**
+  - The ends are filled at ingest only. Nothing is "filled later"
+    asynchronously.
+  - Sessions, logs, alerts and NAC sessions do not carry ends; flows
+    are the first observation that does.

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/bindings"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/flows"
 	"github.com/noahzmr/testudo/internal/intel"
@@ -42,6 +43,12 @@ type Input struct {
 	Intel *intel.Index
 	// App names the application the IPS recognised on a connection.
 	App func(proto, a string, ap int, b string, bp int) (app, host string)
+	// Resolve is who had an address at a time (internal/bindings); nil:
+	// only the model's hosts resolve.
+	Resolve func(addr string, at time.Time) bindings.Resolution
+	// Device describes a device of the inventory for an end: its name,
+	// switch, port and NAC role.
+	Device func(id string) (name, sw, port, role string)
 }
 
 type peer struct {
@@ -83,6 +90,11 @@ type Index struct {
 	users    map[string]string // address -> the user behind it
 	intel    *intel.Index
 	app      func(proto, a string, ap int, b string, bp int) (string, string)
+	// What an end resolves to (ends.go).
+	hosts   map[string]*model.Host // single address -> host
+	resolve func(string, time.Time) bindings.Resolution
+	device  func(string) (string, string, string, string)
+	now     time.Time
 }
 
 func effective[T model.Entity](st *confstore.State, kind model.Kind, siteID, nodeID string) []T {
@@ -120,12 +132,21 @@ func Build(in Input) *Index {
 	x := &Index{ifaces: map[string]*iface{}, carriers: map[string]*iface{}, listen: map[int]string{}, nat: map[string]ctEntry{},
 		kernelLB: map[string]string{}, proxyLB: map[string]string{}, lbZone: map[string]string{}, local: map[string]bool{},
 		access: map[string]Access{}, backends: map[string]Access{},
-		pools: map[string]string{}, routers: map[string]string{}, users: in.Users, intel: in.Intel, app: in.App}
+		pools: map[string]string{}, routers: map[string]string{}, users: in.Users, intel: in.Intel, app: in.App,
+		hosts: map[string]*model.Host{}, resolve: in.Resolve, device: in.Device, now: in.Now}
 	for _, ip := range in.LocalIPs {
 		x.local[ip] = true
 	}
 	if st := in.State; st != nil {
 		x.fromModel(st, in.SiteID, in.NodeID)
+		for _, o := range st.List(model.KindHost) {
+			h := o.(*model.Host)
+			for _, a := range h.Addresses {
+				if ip, err := netip.ParseAddr(a); err == nil {
+					x.hosts[ip.Unmap().String()] = h
+				}
+			}
+		}
 	}
 	for _, f := range in.Conntrack {
 		if !f.NATed || f.ReplySrc == "" {
@@ -406,6 +427,7 @@ func (x *Index) attrs(f flows.FlowStats) flows.Attrs {
 			}
 		}
 	}
+	a.Ends = x.ends(f, a)
 	return a
 }
 

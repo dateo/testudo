@@ -156,7 +156,41 @@ type Attrs struct {
 	// sides of an address translation, a client's connection and the
 	// backend connection it was passed to.
 	Conversation string `json:"conversation,omitempty"`
+	// Ends are the flow's two endpoints resolved to what the model and
+	// the inventory knew at the flow's start (§6 of
+	// docs/integration/journeys.md); nil when neither is known.
+	Ends *Ends `json:"ends,omitempty"`
 }
+
+// Ends are a flow's client (A) and server (B) side.
+type Ends struct {
+	A End `json:"a"`
+	B End `json:"b"`
+}
+
+// End is one side of a flow as the model knew it then: the device, host
+// and user by stable ID, where it was plugged in, and a snapshot of the
+// name to show when the objects are renamed or gone.
+type End struct {
+	DeviceID   string `json:"device_id,omitempty"`
+	HostID     string `json:"host_id,omitempty"`
+	User       string `json:"user,omitempty"`
+	MAC        string `json:"mac,omitempty"`
+	Switch     string `json:"switch,omitempty"`
+	SwitchPort string `json:"switch_port,omitempty"`
+	NACRole    string `json:"nac_role,omitempty"`
+	// Behind is the internal address a translation leads to when it is
+	// not the flow's own (the host behind a port forward).
+	Behind string `json:"behind,omitempty"`
+	// Name is the snapshot: the host's, else the device's, name then.
+	Name string `json:"name,omitempty"`
+	// Quality: exact (a lease, a host, an authentication), derived (the
+	// inventory), guessed, or unknown.
+	Quality string `json:"quality,omitempty"`
+}
+
+// Known reports whether the end resolved to anything.
+func (e End) Known() bool { return e.DeviceID != "" || e.HostID != "" || e.User != "" }
 
 // Empty reports whether nothing is known.
 func (a Attrs) Empty() bool { return a == Attrs{} }

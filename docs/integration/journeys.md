@@ -45,12 +45,12 @@ column "Test" names the test that is evidence today.
 | J8 | Switch, LLDP or NAC sees a device: one record, mismatches as findings | works (3.1–3.3 one record; 3.8 a NAC endpoint whose MAC differs from its host's is a finding) | `discovery.TestJourneyJ8WeakerSourceDoesNotOverwrite` (passes) |
 | J9 | Threat or anomaly hits an address: device, host, user, port, NAC in one click; quarantine | works (3.9): an anomaly about an address shows who it is, Open the device and Quarantine; an unknown address offers Identify | `tests/e2e/specs/locate.spec.mjs` |
 | J10 | Rename a zone, interface or VLAN: everything follows | works (3.9): by ID; references by device name are findings (3.8) | `svcrender.TestJourneyJ10RenamedInterfaceIsFollowed`, `netcheck.TestConsistencyChecks` |
-| J11 | Port forward to a host: follows the host, flow shows the host | partly (follows: 3.7; the flow shows the host: 3.10) | `fwrender.TestPortForwardFollowsItsHost`, `flowattr.TestJourneyFlowCarriesTheHost` (broken) |
-| F1 | A flow names its device, host and user as of its time | missing | `flowattr.TestJourneyFlowCarriesTheHost` |
+| J11 | Port forward to a host: follows the host, flow shows the host | works (3.7 follows; 3.10b an inbound forward shows the public address, the forward and the host behind it) | `fwrender.TestPortForwardFollowsItsHost`, `flowattr.TestInboundPortForwardShowsTheHostBehind` |
+| F1 | A flow names its device, host and user as of its time | works (3.10b): `attrs.ends` per side with IDs, switch port, NAC role, a name snapshot and the quality | `flowattr.TestJourneyFlowCarriesTheHost`, `flowattr.TestFlowsAreResolvedAsOfTheirTime`, `flowattr.TestInternalEndpointsResolve` |
 | F2 | Address-binding history: old traffic stays with the old owner | works (3.10a): hosts, leases, the identity map, WireGuard peers and the inventory report who has each address; lookups take a time | `bindings.TestAddressMovesBetweenDevices`, `storage.TestBindingsRoundTrip` |
 | F3 | A flow carries the DNS name the client asked for | missing | none possible yet (no query log) |
 | F4 | Flows received from switches resolve the same way | missing | none possible yet (export only) |
-| F5 | A deleted host's name stays on its old flows | missing | none possible yet (flows store no IDs) |
+| F5 | A deleted host's name stays on its old flows | works (3.10b): the snapshot is stored with the flow | `flowattr.TestDeletedHostStaysInOldFlows` |
 
 F2 to F5 have no test today: there is nothing to call that could fail.
 Their tests come with the first code of each (step 3.10). The CI check

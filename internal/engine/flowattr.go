@@ -52,6 +52,20 @@ func (e *Engine) attrLoop(ctx context.Context) {
 	defer tick.Stop()
 	for {
 		in := flowattr.Input{Access: access.Read(time.Now()), LocalIPs: localIPs(), Now: time.Now()}
+		// The ends of a flow as of its start: who had each address then,
+		// and the inventory's device (§6 of docs/integration/journeys.md).
+		if e.bindings != nil {
+			in.Resolve = e.bindings.Resolve
+		}
+		if inv := e.inventory; inv != nil {
+			in.Device = func(id string) (string, string, string, string) {
+				d, ok := inv.Device(id)
+				if !ok {
+					return "", "", "", ""
+				}
+				return d.Hostname, d.Switch, d.SwitchPort, d.NACRole
+			}
+		}
 		if e.lan.m != nil {
 			in.Users = map[string]string{}
 			for _, u := range e.lan.m.List() {
