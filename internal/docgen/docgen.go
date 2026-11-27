@@ -28,6 +28,8 @@ type Concept struct {
 	Status      string
 	Question    string // FAQ concepts: the question as people ask it
 	Generated   map[string]any
+	Verified    []map[string]any // who checked it against the code, and when
+	StaleAfter  string           // set when its code changed after it
 	Body        string
 	Err         error // the frontmatter does not parse
 }
@@ -38,21 +40,24 @@ var fmRe = regexp.MustCompile(`(?s)^---\n(.*?)\n---\n?`)
 func reserved(name string) bool { return name == "index.md" || name == "log.md" }
 
 // Load reads every concept under root.
-func Load(root string) ([]Concept, error) {
+func Load(root string) ([]Concept, error) { return LoadFS(os.DirFS(root)) }
+
+// LoadFS reads every concept of a bundle held in fsys, such as the one
+// embedded in the binary (package docs).
+func LoadFS(fsys fs.FS) ([]Concept, error) {
 	var out []Concept
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() || !strings.HasSuffix(p, ".md") || reserved(d.Name()) {
 			return nil
 		}
-		b, err := os.ReadFile(p)
+		b, err := fs.ReadFile(fsys, p)
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(root, p)
-		out = append(out, parse(filepath.ToSlash(rel), string(b)))
+		out = append(out, parse(p, string(b)))
 		return nil
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
@@ -69,18 +74,21 @@ func parse(rel, text string) Concept {
 	}
 	c.Body = text[len(m[0]):]
 	var fm struct {
-		Type        string         `yaml:"type"`
-		Title       string         `yaml:"title"`
-		Description string         `yaml:"description"`
-		Status      string         `yaml:"status"`
-		Question    string         `yaml:"question"`
-		Generated   map[string]any `yaml:"generated"`
+		Type        string           `yaml:"type"`
+		Title       string           `yaml:"title"`
+		Description string           `yaml:"description"`
+		Status      string           `yaml:"status"`
+		Question    string           `yaml:"question"`
+		Generated   map[string]any   `yaml:"generated"`
+		Verified    []map[string]any `yaml:"verified"`
+		StaleAfter  string           `yaml:"stale_after"`
 	}
 	if err := yaml.Unmarshal([]byte(m[1]), &fm); err != nil {
 		c.Err = fmt.Errorf("frontmatter: %w", err)
 		return c
 	}
 	c.Type, c.Title, c.Description, c.Status, c.Question, c.Generated = fm.Type, fm.Title, fm.Description, fm.Status, fm.Question, fm.Generated
+	c.Verified, c.StaleAfter = fm.Verified, fm.StaleAfter
 	return c
 }
 
@@ -243,7 +251,7 @@ func Check(root string) ([]Problem, error) {
 	if err != nil {
 		return nil, err
 	}
-	var out []Problem
+	out := embedProblems(root)
 	add := func(p, f string, a ...any) { out = append(out, Problem{p, fmt.Sprintf(f, a...)}) }
 	for _, c := range cs {
 		switch {
@@ -356,7 +364,7 @@ func brokenLink(root, from, target string) string {
 }
 
 // WriteIndexes writes every index.md, removing those of directories that
-// no longer hold concepts.
+// no longer hold concepts, and the embed file (EmbedFile).
 func WriteIndexes(root string) error {
 	cs, err := Load(root)
 	if err != nil {
@@ -377,5 +385,5 @@ func WriteIndexes(root string) error {
 			return err
 		}
 	}
-	return nil
+	return WriteEmbed(root)
 }
