@@ -24107,6 +24107,128 @@
         ]
       }
     },
+    "/api/v1/assistant-proposals/{id}": {
+      "get": {
+        "operationId": "assistant_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Proposal"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such proposal of yours"
+          }
+        },
+        "summary": "One of the caller's proposals with its ops, for Edit first",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant-proposals/{id}/{action}": {
+      "post": {
+        "operationId": "assistant_proposal_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "accept",
+                "dismiss"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "changeset": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "changeset",
+                  "hash"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "changeset": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "changeset",
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Decided"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a decision"
+          },
+          "403": {
+            "$ref": "#/components/responses/Not allowed"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such proposal of yours"
+          },
+          "409": {
+            "$ref": "#/components/responses/Decided already, or not the one shown"
+          }
+        },
+        "summary": "Accept (into a new change set of the caller, or the one named) or dismiss one of the caller's proposals, with the hash shown; nothing is applied",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/api/v1/assistant/turns": {
       "post": {
         "operationId": "assistant_ask",

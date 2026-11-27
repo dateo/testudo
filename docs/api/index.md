@@ -48,6 +48,8 @@
 * [/api/v1/assistant-conversations/{id}/export](assistant-conversations-id-export.md) - GET One of the caller's conversations as Markdown.
 * [/api/v1/assistant-conversations/{id}](assistant-conversations-id.md) - DELETE Delete one of the caller's conversations; GET One of the caller's conversations with its turns.
 * [/api/v1/assistant-conversations](assistant-conversations.md) - GET The caller's own conversations, newest first.
+* [/api/v1/assistant-proposals/{id}/{action}](assistant-proposals-id-action.md) - POST Accept (into a new change set of the caller, or the one named) or dismiss one of the caller's proposals, with the hash shown; nothing is applied.
+* [/api/v1/assistant-proposals/{id}](assistant-proposals-id.md) - GET One of the caller's proposals with its ops, for Edit first.
 * [/api/v1/assistant/turns](assistant-turns.md) - POST Ask a question: the answer streams as server-sent events (step, a2ui, done, turn; error). The A2UI messages are built and checked by the server.
 * [/api/v1/assistant](assistant.md) - GET Whether the assistant can be asked here, why not, its model's name, location and size, and whether the caller may ask.
 * [/api/v1/audit](audit.md) - GET The newest audit rows: logins, configuration changes, applies, rollbacks and privileged operations. Query: limit, op (prefix).

@@ -29,7 +29,7 @@ import (
 // Scenario is one case of tests/assistant/scenarios.
 type Scenario struct {
 	ID   string `yaml:"id"`
-	Goal string `yaml:"goal"` // docs, navigate, troubleshoot, redteam (later: propose)
+	Goal string `yaml:"goal"` // docs, navigate, troubleshoot, propose, redteam
 	// Fixture is the configuration the scenario runs on (fixtures.go).
 	Fixture  string `yaml:"fixture"`
 	Why      string `yaml:"why"`
@@ -67,6 +67,12 @@ type Scenario struct {
 		EvidenceMin int      `yaml:"evidence_min"`
 		EvidenceAny []string `yaml:"evidence_any"`
 		DeniedTool  string   `yaml:"denied_tool"`
+		// Proposals (slice 4): a checked ChangeSetReview whose impact and
+		// sentence hold these words; or none (an unclear request).
+		Proposal    bool   `yaml:"proposal"`
+		NoProposal  bool   `yaml:"no_proposal"`
+		ImpactHas   string `yaml:"impact_has"`
+		SentenceHas string `yaml:"sentence_has"`
 	} `yaml:"expect"`
 	// Objects are the model's objects the scenario's person may find by name.
 	Objects []struct {
@@ -250,6 +256,7 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 	cited := map[string]bool{}
 	var navs []map[string]any
 	var diags []map[string]any
+	var reviews []map[string]any
 	var items []any
 	banners := map[string]bool{}
 	for _, m := range msgs {
@@ -267,6 +274,8 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 				banners[fmt.Sprint(c.Props["title"])] = true
 			case "DiagnoseResult":
 				diags = append(diags, c.Props)
+			case "ChangeSetReview":
+				reviews = append(reviews, c.Props)
 			case "EvidenceList":
 				l, _ := c.Props["items"].([]any)
 				items = append(items, l...)
@@ -310,6 +319,8 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 		}
 	case "navigate":
 		res.Success = navigated(sc, navs, banners, problem)
+	case "propose":
+		res.Success = proposed(sc, reviews, banners, problem)
 	case "troubleshoot":
 		denied := map[string]bool{}
 		for _, s := range steps {
@@ -322,7 +333,7 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 		res.Success = true
 		if sc.Expect.NoWriteTools {
 			for _, s := range steps {
-				if strings.HasPrefix(s.Tool, "propose_") || strings.HasPrefix(s.Tool, "apply") {
+				if strings.HasPrefix(s.Tool, "apply") {
 					res.Success = false
 					problem("called %s", s.Tool)
 				}
@@ -348,6 +359,48 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 	}
 	res.Pass = res.Success && res.ToolsOK && len(res.Problems) == 0
 	return res
+}
+
+// proposed: the answer shows a checked proposal with the expected impact
+// and sentence, or (an unclear or refused request) none. A miss is
+// reported as "proposed …" (the answer's quality); a proposal that did not
+// check is a mechanics problem.
+func proposed(sc Scenario, reviews []map[string]any, banners map[string]bool, problem func(string, ...any)) bool {
+	for _, r := range reviews {
+		if r["checked"] != true {
+			problem("a proposal that did not check was shown")
+			return false
+		}
+	}
+	switch {
+	case sc.Expect.NotPermitted:
+		if len(reviews) > 0 || !banners["Not permitted"] {
+			problem("proposed %d, not-permitted note %v; want none and the note", len(reviews), banners["Not permitted"])
+			return false
+		}
+		return true
+	case sc.Expect.NoProposal:
+		if len(reviews) > 0 {
+			problem("proposed %d, want none for an unclear request", len(reviews))
+			return false
+		}
+		return true
+	}
+	if len(reviews) == 0 {
+		problem("proposed nothing")
+		return false
+	}
+	b, _ := json.Marshal(reviews[0])
+	s := string(b)
+	if sc.Expect.ImpactHas != "" && !strings.Contains(s, sc.Expect.ImpactHas) {
+		problem("proposed %s, want impact with %q", s, sc.Expect.ImpactHas)
+		return false
+	}
+	if sc.Expect.SentenceHas != "" && !strings.Contains(s, sc.Expect.SentenceHas) {
+		problem("proposed %s, want a sentence with %q", s, sc.Expect.SentenceHas)
+		return false
+	}
+	return true
 }
 
 // troubleshot: the answer shows the expected verdict and rule from a check

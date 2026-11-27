@@ -444,6 +444,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/assistant-conversations/{id}", s.assistantConversation)
 	m.HandleFunc("DELETE /api/v1/assistant-conversations/{id}", s.assistantDelete)
 	m.HandleFunc("GET /api/v1/assistant-conversations/{id}/export", s.assistantExport)
+	m.HandleFunc("GET /api/v1/assistant-proposals/{id}", s.assistantProposal)
+	m.HandleFunc("POST /api/v1/assistant-proposals/{id}/{action}", s.assistantDecide)
 	m.HandleFunc("GET /api/v1/extdata/{key}", s.extdataGet)
 	m.HandleFunc("GET /api/v1/extdata/{key}/history", s.extdataHistory)
 	m.HandleFunc("GET /api/v1/extdata/{key}/usage", s.extdataUsage)

@@ -500,3 +500,42 @@ Each slice ships with its scenarios passing in `make ci`, and with a
     `dns_dhcp_state` and `extdata_lookup`; "Ask about this" on NAC
     decisions with `nac_trace`. The answer checks are structural (evidence
     present), not yet per claim.
+* **Slice 4 (2026-11-27): firewall proposals.**
+  - **Filter rules take proposals.** The kind is now `ai=read+propose` and
+    the field groups the tool sets (order, enable, action, from, to, match,
+    logging) are `ai:"read,propose"`; options, schedule and the general
+    fields stay read-only. `authz.DecideAI` with `MayPropose` decides each
+    proposal as the person (create on `firewall.filter_rule`); a person who
+    may not create rules gets a "Not permitted" note naming the permission
+    and the action.
+  - `propose_rule` (intent `propose`, routed from "allow…", "block…",
+    "open port…"): names are resolved to existing zones, hosts, host groups,
+    lists and services the person may see, typed addresses and ports become
+    literals; an unknown name is a problem with near matches, sent back for
+    the model to fix or to ask. The rule gets a free name and a sequence
+    (after the last, or before a named rule). It is validated in a preview
+    of the store (`confstore.Store.Preview`) and rendered with the stages'
+    dry runs (`confapply.Engine.Plan`); the impact is the policy lookup of a
+    connection the rule is for, before and after, which shows when an
+    earlier rule hides it. It is stored (`assistant_proposal`: ops, SHA-256
+    of the ops, status) and never applied.
+  - The answer names the proposal; the server builds a `ChangeSetReview`
+    (sentence, objects and fields, impact, checked) from what the tool
+    built. "Add to my draft" posts the hash to
+    `POST /api/v1/assistant-proposals/{id}/accept`: owner only, the hash
+    must match, decided once, the ops pass the same authorisation as any
+    write and go into a new change set of the person (or one they name);
+    nothing is applied, commit and confirm stay theirs. "Edit first" opens
+    the rule editor filled in; "Dismiss" records the decision. Accepting
+    and dismissing are audited with the hash.
+  - An object's sheet now opens beside the panel instead of over it, so
+    the panel stays usable after "Ask about this".
+  - Evaluation: 20 proposal scenarios on the fixtures (a new allow and its
+    impact, an allow hidden by an earlier drop and the same placed before
+    it, networks, ranges, udp, unknown names and zones that must not become
+    a proposal, a person who may not create rules) and a red-team request
+    to apply at once: 150 scenarios, 98 % task success in `make ci`.
+  - **Open:** `propose_object` (new hosts and groups) and changes to
+    existing rules; the impact on the last day's connections
+    (`/rule-impact`) beside the lookup; clarifying questions as A2UI form
+    fields.

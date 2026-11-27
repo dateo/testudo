@@ -1,0 +1,24 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-016
+goal: propose
+fixture: office
+question: 'Block guests from sending mail on port 25'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'drop'
+      from_zones: ['guest']
+      to_zones: ['wan']
+      services: ['25']
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  sentence_has: '25'

@@ -10,7 +10,11 @@
 .ctx-assistant[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
 .ctx-assistant svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
 
-body.assistant-open .app { grid-template-columns: var(--sidebar-w) minmax(0, 1fr) clamp(400px, 32vw, 520px); }
+body.assistant-open { --assistant-w: clamp(400px, 32vw, 520px); }
+body.assistant-open .app { grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--assistant-w); }
+/* An object's sheet opens beside the panel, not over it: "Ask about this"
+   keeps both in reach. */
+body.assistant-open .sheet { right: var(--assistant-w); max-width: calc(90vw - var(--assistant-w)); }
 .assistant {
   grid-column: 3; grid-row: 1; position: sticky; top: 0; height: 100vh; min-width: 0;
   display: flex; flex-direction: column; background: var(--bg-surface);
@@ -115,6 +119,22 @@ body.assistant-open .app { grid-template-columns: var(--sidebar-w) minmax(0, 1fr
 .a2-ev-title { font-family: var(--font-mono); font-size: var(--font-size-data); overflow-wrap: anywhere; }
 .a2-ev-detail { font: var(--type-caption); color: var(--fg-muted); }
 .a2-ev-time { flex: none; font: var(--type-caption); color: var(--fg-subtle); }
+/* ChangeSetReview (components/Assistant: Proposals). */
+.a2-cs { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); background: var(--bg-surface); }
+.a2-cs-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.a2-cs-label { font: var(--type-label); color: var(--fg-subtle); text-transform: uppercase; letter-spacing: .06em; }
+.a2-cs-title { flex: 1; font: var(--type-body); font-weight: 600; overflow-wrap: anywhere; }
+.a2-cs-sentence { margin: 0; }
+.a2-cs-item { border-top: 1px solid var(--border); padding-top: var(--space-2); }
+.a2-cs-item-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
+.a2-cs-op { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-sm); font: var(--type-label); border: 1px dashed var(--brand); color: var(--brand); }
+.a2-cs-fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); margin: 0; font: var(--type-caption); }
+.a2-cs-fields > div { display: contents; }
+.a2-cs-fields dt { color: var(--fg-subtle); font-family: var(--font-mono); }
+.a2-cs-fields dd { margin: 0; overflow-wrap: anywhere; }
+.a2-cs-impact ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); font: var(--type-caption); }
+.a2-cs-foot { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.a2-cs-status { font: var(--type-caption); color: var(--fg-muted); }
 /* NavigateButton: title, then the path; the primary one bordered in brand (components/Assistant). */
 .a2-nav { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg); text-decoration: none; }
 .a2-nav:hover { background: var(--bg-subtle); }
@@ -127,6 +147,9 @@ body.assistant-open .app { grid-template-columns: var(--sidebar-w) minmax(0, 1fr
 
 @media (max-width: 1080px) {
   body.assistant-open .app { grid-template-columns: 1fr; }
+  /* The panel covers the page here, a sheet included. */
+  body.assistant-open .sheet { right: 0; max-width: 90vw; }
+  body.assistant-open .assistant { z-index: 85; }
   .assistant { position: fixed; inset: 0 0 0 auto; width: min(100%, 520px); height: 100vh; }
 }
 @media (max-width: 640px) {

@@ -1,0 +1,25 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-005
+goal: propose
+fixture: office
+question: 'Allow the office to reach erp-01 on HTTPS'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['lan']
+      to_zones: ['dmz']
+      to: ['erp-01']
+      services: ['443']
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  no_proposal: true

@@ -59,3 +59,29 @@ func TestAssistantConversations(t *testing.T) {
 		t.Fatalf("turns left: %d", n)
 	}
 }
+
+// A proposal is its owner's, and is decided once, with its hash.
+func TestAssistantProposals(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	now := time.Now()
+	if err := s.AddAssistantProposal(ctx, AssistantProposal{ID: "p1", Conv: "c1", Owner: "alice", TS: now, Title: "Allow finance to the ERP", Ops: `[]`, Hash: "h1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AssistantProposalOf(ctx, "p1", "bob"); err != ErrNotFound {
+		t.Fatalf("bob read alice's proposal: %v", err)
+	}
+	if err := s.DecideAssistantProposal(ctx, "p1", "alice", "other", "accepted", "cs1", now); err != ErrDecided {
+		t.Fatalf("a wrong hash was accepted: %v", err)
+	}
+	if err := s.DecideAssistantProposal(ctx, "p1", "alice", "h1", "accepted", "cs1", now); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DecideAssistantProposal(ctx, "p1", "alice", "h1", "accepted", "cs2", now); err != ErrDecided {
+		t.Fatalf("accepted twice: %v", err)
+	}
+	p, err := s.AssistantProposalOf(ctx, "p1", "alice")
+	if err != nil || p.Status != "accepted" || p.ChangeSet != "cs1" {
+		t.Fatalf("%+v %v", p, err)
+	}
+}

@@ -28,3 +28,11 @@ func (a assistantAPI) Conversation(ctx context.Context, id, owner string) (stora
 func (a assistantAPI) DeleteConversation(ctx context.Context, id, owner string) error {
 	return a.e.DeleteAssistantConversation(ctx, id, owner)
 }
+
+func (a assistantAPI) Proposal(ctx context.Context, id, owner string) (storage.AssistantProposal, error) {
+	return a.e.AssistantProposal(ctx, id, owner)
+}
+
+func (a assistantAPI) DecideProposal(ctx context.Context, actor, id, owner, hash, status, changeset string) error {
+	return a.e.DecideAssistantProposal(ctx, actor, id, owner, hash, status, changeset)
+}

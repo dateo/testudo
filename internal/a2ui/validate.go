@@ -194,6 +194,13 @@ func (c *Catalog) component(comp Component) error {
 			return textPolicy(t)
 		}
 	}
+	if comp.Type == "ChangeSetReview" {
+		id, _ := comp.Props["proposal"].(string)
+		hash, _ := comp.Props["hash"].(string)
+		if !proposalID.MatchString(id) || !hashRe.MatchString(hash) {
+			return fmt.Errorf("a proposal needs an ID proposal:<hex> and a SHA-256 hash")
+		}
+	}
 	if comp.Type == "NavigateButton" {
 		r, _ := comp.Props["route"].(string)
 		q, _ := comp.Props["query"].(string)
@@ -201,6 +208,11 @@ func (c *Catalog) component(comp Component) error {
 	}
 	return nil
 }
+
+var (
+	proposalID = regexp.MustCompile(`^proposal:[0-9a-f]{8}$`)
+	hashRe     = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
 
 var consoleRoute = regexp.MustCompile(`^#/[a-z0-9][a-z0-9/-]*$`)
 

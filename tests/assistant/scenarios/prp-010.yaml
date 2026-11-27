@@ -1,0 +1,26 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-010
+goal: propose
+fixture: office
+question: 'Allow DNS from the office to 192.0.2.53 over udp'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['lan']
+      to_zones: ['wan']
+      to: ['192.0.2.53']
+      services: ['53']
+      protocol: 'udp'
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  sentence_has: 'udp'

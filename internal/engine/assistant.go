@@ -13,6 +13,7 @@ import (
 	"github.com/noahzmr/testudo/internal/anomaly"
 	"github.com/noahzmr/testudo/internal/assistant"
 	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/diagnose"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/storage"
@@ -142,6 +143,25 @@ func (e *Engine) AssistantConversation(ctx context.Context, id, owner string) (s
 	return e.store.AssistantConversation(ctx, id, owner)
 }
 
+// AssistantProposal is one of a person's proposals (slice 4).
+func (e *Engine) AssistantProposal(ctx context.Context, id, owner string) (storage.AssistantProposal, error) {
+	if e.store == nil {
+		return storage.AssistantProposal{}, fmt.Errorf("no database on this node")
+	}
+	return e.store.AssistantProposalOf(ctx, id, owner)
+}
+
+// DecideAssistantProposal accepts or dismisses one of a person's proposals,
+// once, with the hash they were shown, and audits it.
+func (e *Engine) DecideAssistantProposal(ctx context.Context, actor, id, owner, hash, status, changeset string) error {
+	if e.store == nil {
+		return fmt.Errorf("no database on this node")
+	}
+	err := e.store.DecideAssistantProposal(ctx, id, owner, hash, status, changeset, time.Now())
+	e.Audit(actor, "assistant_proposal_"+status, fmt.Sprintf(`{"proposal":%q,"hash":%q,"changeset":%q}`, id, hash, changeset), err)
+	return err
+}
+
 // DeleteAssistantConversation deletes one of a person's conversations.
 func (e *Engine) DeleteAssistantConversation(ctx context.Context, id, owner string) error {
 	return e.store.DeleteAssistantConversation(ctx, id, owner)
@@ -251,6 +271,13 @@ func (e *Engine) assistantReads() *assistant.Reads {
 	}
 	if e.conf.store != nil {
 		r.State = e.conf.store.Current
+		r.Preview = e.conf.store.Preview
+	}
+	if e.conf.apply != nil {
+		r.Plan = func(ctx context.Context, actor string, ops []confstore.Op) error {
+			_, _, err := e.conf.apply.Plan(ctx, actor, ops)
+			return err
+		}
 	}
 	if d := e.Anomalies(); d != nil {
 		r.Anomalies = func() []anomaly.Anomaly { return d.List("") }

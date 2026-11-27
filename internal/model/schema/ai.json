@@ -1164,15 +1164,17 @@
       "label": "Filter rule",
       "doc": "FilterRule is one ordered packet-filter rule. It matches From one side To the other (ADR P2 in docs/development/design-system/policy): zones (This firewall is a zone of its own), the interfaces that narrow them, addresses and locations; the kernel chain follows from the zones (Chains).",
       "risk": "high",
-      "propose": false,
+      "propose": true,
       "fields": [
         {
           "path": "action",
-          "doc": "Inspect: accept and hand to the intrusion prevention while it runs."
+          "doc": "Inspect: accept and hand to the intrusion prevention while it runs.",
+          "propose": true
         },
         {
           "path": "enabled",
-          "doc": "A disabled rule is kept but not rendered into the firewall."
+          "doc": "A disabled rule is kept but not rendered into the firewall.",
+          "propose": true
         },
         {
           "path": "ends_at",
@@ -1181,7 +1183,8 @@
         },
         {
           "path": "from_addresses",
-          "doc": "Hosts and groups and lists or typed addresses and networks; empty is any."
+          "doc": "Hosts and groups and lists or typed addresses and networks; empty is any.",
+          "propose": true
         },
         {
           "path": "from_addresses.literal",
@@ -1197,15 +1200,18 @@
         },
         {
           "path": "from_identities",
-          "doc": "Only traffic Testudo can tie to one of these; traffic without a known user does not match."
+          "doc": "Only traffic Testudo can tie to one of these; traffic without a known user does not match.",
+          "propose": true
         },
         {
           "path": "from_interfaces",
-          "doc": "Narrow the zones they belong to: traffic arriving on these interfaces."
+          "doc": "Narrow the zones they belong to: traffic arriving on these interfaces.",
+          "propose": true
         },
         {
           "path": "from_locations",
-          "doc": "Countries regions and autonomous systems of the source address."
+          "doc": "Countries regions and autonomous systems of the source address.",
+          "propose": true
         },
         {
           "path": "from_locations.asns",
@@ -1217,7 +1223,8 @@
         },
         {
           "path": "from_locations.exclude_network_kinds",
-          "doc": "Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases)."
+          "doc": "Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases).",
+          "propose": true
         },
         {
           "path": "from_locations.mode",
@@ -1229,11 +1236,13 @@
         },
         {
           "path": "from_zones",
-          "doc": "Empty is any zone; This firewall for traffic the firewall sends."
+          "doc": "Empty is any zone; This firewall for traffic the firewall sends.",
+          "propose": true
         },
         {
           "path": "log",
-          "doc": "Logs every packet the rule matches."
+          "doc": "Logs every packet the rule matches.",
+          "propose": true
         },
         {
           "path": "mark",
@@ -1315,7 +1324,8 @@
         },
         {
           "path": "protocol",
-          "doc": "The protocol matched: any, tcp, udp, icmp or icmpv6."
+          "doc": "The protocol matched: any, tcp, udp, icmp or icmpv6.",
+          "propose": true
         },
         {
           "path": "rate_limit",
@@ -1324,11 +1334,13 @@
         {
           "path": "sequence",
           "doc": "Rules are evaluated from low to high.",
-          "unit": "none"
+          "unit": "none",
+          "propose": true
         },
         {
           "path": "services",
-          "doc": "Services and service groups or typed ports and ranges such as 8000-8100 with the rule's protocol."
+          "doc": "Services and service groups or typed ports and ranges such as 8000-8100 with the rule's protocol.",
+          "propose": true
         },
         {
           "path": "services.literal",
@@ -1344,7 +1356,8 @@
         },
         {
           "path": "states",
-          "doc": "The connection states matched; empty matches every state."
+          "doc": "The connection states matched; empty matches every state.",
+          "propose": true
         },
         {
           "path": "syn_proxy",
@@ -1360,7 +1373,8 @@
         },
         {
           "path": "to_addresses",
-          "doc": "Hosts and groups and lists or typed addresses and networks; empty is any."
+          "doc": "Hosts and groups and lists or typed addresses and networks; empty is any.",
+          "propose": true
         },
         {
           "path": "to_addresses.literal",
@@ -1376,11 +1390,13 @@
         },
         {
           "path": "to_interfaces",
-          "doc": "Narrow the zones they belong to: traffic leaving on these interfaces."
+          "doc": "Narrow the zones they belong to: traffic leaving on these interfaces.",
+          "propose": true
         },
         {
           "path": "to_locations",
-          "doc": "Countries regions and autonomous systems of the destination address."
+          "doc": "Countries regions and autonomous systems of the destination address.",
+          "propose": true
         },
         {
           "path": "to_locations.asns",
@@ -1392,7 +1408,8 @@
         },
         {
           "path": "to_locations.exclude_network_kinds",
-          "doc": "Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases)."
+          "doc": "Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases).",
+          "propose": true
         },
         {
           "path": "to_locations.mode",
@@ -1404,11 +1421,13 @@
         },
         {
           "path": "to_zones",
-          "doc": "Empty is any zone; This firewall for traffic addressed to the firewall."
+          "doc": "Empty is any zone; This firewall for traffic addressed to the firewall.",
+          "propose": true
         },
         {
           "path": "tunnel",
-          "doc": "Matches only traffic that came through this WireGuard tunnel."
+          "doc": "Matches only traffic that came through this WireGuard tunnel.",
+          "propose": true
         }
       ]
     },

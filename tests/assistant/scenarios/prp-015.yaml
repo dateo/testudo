@@ -1,0 +1,26 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-015
+goal: propose
+fixture: office
+question: 'Allow the servers to reach NTP 192.0.2.123 on udp 123'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['dmz']
+      to_zones: ['wan']
+      to: ['192.0.2.123']
+      services: ['123']
+      protocol: 'udp'
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  impact_has: 'allowed by'

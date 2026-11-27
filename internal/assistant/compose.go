@@ -77,6 +77,14 @@ func (s *Service) compose(convID string, t *turn, a answerArgs) (string, a2ui.Me
 	navs, dropped := s.navigation(t, a.Navigate)
 	diag, diagNav, items, missing := s.checks(t, a)
 	dropped += missing
+	var review map[string]any
+	if id := strings.TrimSpace(a.Proposal); id != "" {
+		if p, ok := t.proposals[id]; ok {
+			review = reviewProps(p)
+		} else {
+			dropped++
+		}
+	}
 	if diagNav != nil {
 		for _, n := range navs {
 			delete(n, "primary")
@@ -97,12 +105,15 @@ func (s *Service) compose(convID string, t *turn, a answerArgs) (string, a2ui.Me
 	if unverified > 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "Not verified",
 			"text": "Some statements cite pages I did not read in this turn. They are marked not verified; check them before you rely on them."}))
-	} else if trouble && diag == nil && len(items) == 0 && strings.TrimSpace(text) != "" {
+	} else if trouble && diag == nil && len(items) == 0 && review == nil && strings.TrimSpace(text) != "" {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "No evidence",
 			"text": "This answer rests on no check I ran in this turn. Check it in Diagnose before you rely on it."}))
-	} else if len(sources) == 0 && len(navs) == 0 && len(t.denied) == 0 && strings.TrimSpace(text) != "" && len(gaps) == 0 {
+	} else if len(sources) == 0 && len(navs) == 0 && len(t.denied) == 0 && review == nil && strings.TrimSpace(text) != "" && len(gaps) == 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "No sources",
 			"text": "This answer does not cite the documentation. Check it before you rely on it."}))
+	}
+	if review != nil {
+		kids = append(kids, surf.Add("ChangeSetReview", review))
 	}
 	if diag != nil {
 		kids = append(kids, surf.Add("DiagnoseResult", diag))
@@ -120,7 +131,7 @@ func (s *Service) compose(convID string, t *turn, a answerArgs) (string, a2ui.Me
 	if len(t.denied) > 0 {
 		d := t.denied[0]
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "warning", "title": "Not permitted",
-			"text": fmt.Sprintf("%s needs %s: view. Ask an administrator for it.", strings.Join(d.Path, " › "), permLabel(d.Perm))}))
+			"text": fmt.Sprintf("%s needs %s: %s. Ask an administrator for it.", strings.Join(d.Path, " › "), permLabel(d.Perm), or(d.Action, "view"))}))
 	}
 	if len(kids) == 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "No answer", "text": "The model gave no answer. Ask again, perhaps in other words."}))
@@ -251,6 +262,28 @@ func (s *Service) checks(t *turn, a answerArgs) (diag, nav map[string]any, items
 		items = append(items, it)
 	}
 	return diag, nav, items, missing
+}
+
+// reviewProps is a proposal as the ChangeSetReview shows it: the values
+// the tool built and checked, never the model's words.
+func reviewProps(p proposal) map[string]any {
+	var items []any
+	for _, it := range p.Items {
+		var fields []any
+		for _, f := range it.Fields {
+			fields = append(fields, map[string]any{"field": f[0], "value": cutText(f[1], 200)})
+		}
+		items = append(items, map[string]any{"op": it.Op, "kind": it.Kind, "name": cutText(it.Name, 80), "fields": fields})
+	}
+	var impact []any
+	for _, l := range p.Impact {
+		impact = append(impact, cutText(l, 300))
+	}
+	if impact == nil {
+		impact = []any{}
+	}
+	return map[string]any{"proposal": p.ID, "hash": p.Hash, "title": cutText(p.Title, 120), "sentence": cutText(p.Sentence, 400),
+		"items": items, "impact": impact, "checked": p.Checked, "dryRun": p.DryRun}
 }
 
 func verdictOf(v string) string {

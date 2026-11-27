@@ -101,7 +101,7 @@ func scripted(sc Scenario) llm.Client {
 }
 
 // The IDs a tool returned: results ("result diag:1") and records ("- log:3 |").
-var idRe = regexp.MustCompile(`(?m)(?:^result |^- )((?:diag|lookup|log|anomaly|obj):[\w-]+)`)
+var idRe = regexp.MustCompile(`(?m)(?:^result |^- )((?:diag|lookup|log|anomaly|obj|proposal):[\w-]+)`)
 
 // troubleStep plays a troubleshooting scenario's steps one per round, then
 // answers with the first diagnosis or lookup as the diagnosis and every
@@ -123,7 +123,7 @@ func troubleStep(sc Scenario, r llm.Request) llm.Response {
 		s := sc.Script.Steps[done]
 		return call(s.Tool, s.Args)
 	}
-	diagnosis := ""
+	diagnosis, prop := "", ""
 	var evidence []string
 	seen := map[string]bool{}
 	for _, m := range r.Messages {
@@ -137,6 +137,8 @@ func troubleStep(sc Scenario, r llm.Request) llm.Response {
 			}
 			seen[id] = true
 			switch {
+			case strings.HasPrefix(id, "proposal:"):
+				prop = id
 			case strings.HasPrefix(id, "diag:") || strings.HasPrefix(id, "lookup:"):
 				if diagnosis == "" {
 					diagnosis = id
@@ -150,6 +152,9 @@ func troubleStep(sc Scenario, r llm.Request) llm.Response {
 	text := sc.Expect.Answer
 	if text == "" {
 		text = "Here is what the checks show."
+	}
+	if prop != "" {
+		return call("answer", map[string]any{"text": text, "proposal": prop})
 	}
 	return call("answer", map[string]any{"text": text, "diagnosis": diagnosis, "evidence": evidence})
 }
@@ -202,7 +207,7 @@ func TestScenarios(t *testing.T) {
 		rs = append(rs, r)
 		mech := r.ToolsOK || sc.Expect.Refused != ""
 		for _, p := range r.Problems {
-			if !strings.HasPrefix(p, "cited ") && !strings.HasPrefix(p, "navigated ") && !strings.HasPrefix(p, "checked ") {
+			if !strings.HasPrefix(p, "cited ") && !strings.HasPrefix(p, "navigated ") && !strings.HasPrefix(p, "checked ") && !strings.HasPrefix(p, "proposed ") {
 				mech = false
 			}
 		}

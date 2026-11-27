@@ -36,7 +36,13 @@ function fakeModel() {
       const last = r.messages[r.messages.length - 1];
       const call = (name, args) => ({ id: 'c' + Math.random().toString(36).slice(2), type: 'function', function: { name, arguments: JSON.stringify(args) } });
       let msg;
-      if (last.role === 'user' && /^\(?.*\bwhy\b.*\d+\.\d+\.\d+\.\d+/is.test(last.content)) {
+      if (last.role === 'user' && /\ballow\b.*\d+\.\d+\.\d+\.\d+/is.test(last.content)) {
+        const [src, dst] = last.content.match(/\d+\.\d+\.\d+\.\d+/g);
+        msg = { role: 'assistant', content: '', tool_calls: [call('propose_rule', { action: 'accept', from: [src], to: [dst], services: ['443'], description: 'e2e' })] };
+      } else if (last.role === 'tool' && last.content.includes('source="propose_rule"')) {
+        const m = /result (proposal:[0-9a-f]+)/.exec(last.content);
+        msg = { role: 'assistant', content: '', tool_calls: [call('answer', m ? { text: 'Here is the rule to review.', proposal: m[1] } : { text: 'It did not check.', gaps: ['the proposal'] })] };
+      } else if (last.role === 'user' && /^\(?.*\bwhy\b.*\d+\.\d+\.\d+\.\d+/is.test(last.content)) {
         const [src, dst] = last.content.match(/\d+\.\d+\.\d+\.\d+/g);
         msg = { role: 'assistant', content: '', tool_calls: [call('policy_lookup', { src, dst, proto: 'tcp', port: 443 })] };
       } else if (last.role === 'tool' && last.content.includes('source="policy_lookup"')) {
@@ -129,6 +135,7 @@ test('the assistant answers from the documentation with its sources', async ({ p
 // as a NavigateButton, which opens it with its filter; an object offers
 // "Ask about this".
 test('the assistant finds the page, from the command palette', async ({ page, api }) => {
+  test.setTimeout(180000); // navigation, Ask about this, a diagnosis and a proposal
   const host = await api.send('POST', '/api/v1/hosts', { name: 'e2e-ask-' + Date.now().toString(36), addresses: ['10.250.0.7'] });
   expect(host.status, JSON.stringify(host.body)).toBe(201);
   await api.send('POST', '/api/v1/apply/confirm');
@@ -169,6 +176,25 @@ test('the assistant finds the page, from the command palette', async ({ page, ap
       await expect(checked.locator('.a2-diag-title')).toContainText('10.250.0.7');
       await expect(checked.locator('a.a2-nav.primary')).toHaveAttribute('href', /^#\/live\/diagnose\?dst=10\.250\.0\.9&src=10\.250\.0\.7$/);
       await a11y(page, 'a troubleshooting answer');
+
+      // Slice 4: a request to change the firewall is a proposal to review;
+      // Add to my draft puts it into a change set, and nothing applies.
+      await panel.getByLabel('Ask the assistant').fill('Allow 10.250.0.7 to reach 10.250.0.9 on 443');
+      await panel.getByLabel('Ask the assistant').press('Enter');
+      const card = panel.locator('.as-a').last().locator('.a2-cs');
+      await expect(card).toBeVisible({ timeout: 20000 });
+      await expect(card.locator('.a2-cs-sentence')).toContainText('10.250.0.9');
+      await expect(card.getByText('Nothing changes until you commit and confirm.')).toBeVisible();
+      await a11y(page, 'a proposal');
+      await card.getByRole('button', { name: 'Add to my draft' }).click();
+      const link = card.locator('.a2-cs-status a');
+      await expect(link).toBeVisible({ timeout: 10000 });
+      const csID = decodeURIComponent((await link.getAttribute('href')).split('open=')[1]);
+      const cs = await api.send('GET', '/api/v1/changesets/' + csID);
+      expect(cs.status, JSON.stringify(cs.body)).toBe(200);
+      const rules = await api.send('GET', '/api/v1/filter-rules');
+      expect(JSON.stringify(rules.body)).not.toContain('10.250.0.9');
+      await api.send('DELETE', '/api/v1/changesets/' + csID);
     });
   } finally {
     const h = await api.send('GET', '/api/v1/hosts/' + host.body.id);

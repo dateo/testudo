@@ -1,0 +1,25 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-008
+goal: propose
+fixture: office
+question: 'Open port range 8000-8100 to web-01 from the internet'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['wan']
+      to_zones: ['dmz']
+      to: ['web-01']
+      services: ['8000-8100']
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  sentence_has: '8000-8100'

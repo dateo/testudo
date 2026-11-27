@@ -191,6 +191,7 @@ func build(name string) (*assistant.Reads, func(), error) {
 		Protected: func() []int { return []int{22, 443} },
 		Log:       logs,
 		Anomalies: func() []anomaly.Anomaly { return w.anomalies },
+		Preview:   st.Preview,
 	}
 	r.Diagnose = func(ctx context.Context, q diagnose.Query) (diagnose.Report, error) {
 		return diagnose.Run(ctx, diagnose.Deps{State: st.Current(), SiteID: fid(siteID), NodeID: fid(nodeID), Protected: []int{22, 443}, Log: func() []diagnose.LogRecord { return w.logs }}, q)

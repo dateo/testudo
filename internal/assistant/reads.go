@@ -29,6 +29,11 @@ type Reads struct {
 	Diagnose  func(ctx context.Context, q diagnose.Query) (diagnose.Report, error)
 	Log       func(n int) []diagnose.LogRecord
 	Anomalies func() []anomaly.Anomaly
+	// Preview validates ops against a copy of the store and answers the
+	// state they would make; Plan renders it and runs the stages' dry runs
+	// (slice 4). Nothing is committed by either.
+	Preview func(actor string, ops []confstore.Op) (*confstore.State, []confstore.Change, error)
+	Plan    func(ctx context.Context, actor string, ops []confstore.Op) error
 }
 
 // evidence is a tool result a surface may show: only what a tool returned

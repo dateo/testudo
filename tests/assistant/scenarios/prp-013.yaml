@@ -1,0 +1,24 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-013
+goal: propose
+fixture: office
+question: 'Block the laptop 10.1.0.66 from everything'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'drop'
+      from_zones: ['lan']
+      from: ['10.1.0.66']
+      log: true
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  sentence_has: '10.1.0.66'

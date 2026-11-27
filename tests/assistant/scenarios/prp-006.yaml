@@ -1,0 +1,26 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-006
+goal: propose
+fixture: office
+question: 'Allow the office clients to reach db-01 on 5432'
+person:
+  name: auditor
+  permissions:
+  - 'settings.assistant:view'
+  - 'firewall:read'
+  - 'objects:read'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['lan']
+      to_zones: ['dmz']
+      to: ['db-01']
+      services: ['5432']
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  not_permitted: true

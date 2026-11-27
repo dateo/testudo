@@ -133,3 +133,12 @@ export interface DiagnoseResultProps { verdict: "pass" | "block" | "unknown"; ti
 export interface EvidenceItem { id: string; kind: "log" | "anomaly" | "object" | "diagnose" | "lookup"; title: string; detail?: string; time?: string; state?: string; }
 /** The records an answer rests on, each from a check of this turn. */
 export interface EvidenceListProps { items: EvidenceItem[]; }
+/** One field of a proposed object and its new value. */
+export interface ChangeField { field: string; value: string; }
+/** One object a proposal creates, changes or deletes. */
+export interface ChangeItem { op: "create" | "update" | "delete"; kind: string; name: string; fields: ChangeField[]; }
+/** A proposal to review (components/Assistant: Proposals): the change as
+ *  a sentence, its objects and fields, what it changes, and whether it
+ *  validated and passed the dry run. "Add to my draft" is bound to hash;
+ *  nothing changes until the person commits and confirms. */
+export interface ChangeSetReviewProps { proposal: string; hash: string; title: string; sentence: string; items: ChangeItem[]; impact: string[]; checked: boolean; dryRun?: boolean; }

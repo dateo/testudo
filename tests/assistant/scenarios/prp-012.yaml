@@ -1,0 +1,26 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-012
+goal: propose
+fixture: office
+question: 'Allow 10.1.0.50 to SSH into web-01'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['lan']
+      to_zones: ['dmz']
+      from: ['10.1.0.50']
+      to: ['web-01']
+      services: ['22']
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  impact_has: 'allowed by'

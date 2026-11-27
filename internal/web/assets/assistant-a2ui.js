@@ -1,7 +1,7 @@
 // A2UI v1.0 for the assistant (docs/decisions/0034-ai-assistant.md, AI4):
 // the part of the protocol the server sends, drawn with the console's own
 // components from the dateo catalog (Stack, Section, Text, Banner,
-// NavigateButton, DiagnoseResult, EvidenceList). The
+// NavigateButton, DiagnoseResult, EvidenceList, ChangeSetReview). The
 // server builds and checks every message; this renderer still draws only
 // what it knows, as text, never as HTML, and links only inside the console.
 //
@@ -139,6 +139,58 @@
           h('span', { class: 'a2-ev-main' }, h('span', { class: 'a2-ev-title', text: it.title || '' }),
             it.detail ? h('span', { class: 'a2-ev-detail', text: it.detail }) : null),
           it.time ? h('time', { class: 'a2-ev-time', datetime: it.time, text: new Date(it.time).toLocaleString() }) : null))));
+    },
+    // ChangeSetReview: a proposal to review (components/Assistant:
+    // Proposals). Add to my draft posts the hash the person was shown;
+    // nothing changes until they commit and confirm.
+    ChangeSetReview: c => {
+      if (!/^proposal:[0-9a-f]{8}$/.test(c.proposal || '') || !/^[0-9a-f]{64}$/.test(c.hash || '')) return null;
+      const items = Array.isArray(c.items) ? c.items : [];
+      const impact = Array.isArray(c.impact) ? c.impact : [];
+      const status = h('div', { class: 'a2-cs-status', role: 'status', 'aria-live': 'polite' });
+      const url = '/api/v1/assistant-proposals/' + encodeURIComponent(c.proposal);
+      // One decision: the pressed button is busy while it is sent; once it
+      // is taken, the card is decided and its buttons stay off.
+      const decide = async (action, btn, btns) => {
+        const done = await window.Feedback.busy(btn, async () => {
+          try {
+            const r = await fetch(url + '/' + action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hash: c.hash }) });
+            const body = await r.json().catch(() => ({}));
+            if (!r.ok) { status.textContent = body.message || 'Not done (' + r.status + ').'; return false; }
+            if (action === 'accept' && body.changeset) {
+              status.replaceChildren('Added to the change set ', h('a', { href: '#/changesets?open=' + encodeURIComponent(body.changeset), text: 'Assistant: ' + (c.title || '') }), '. Review it there, then commit and confirm.');
+            } else status.textContent = 'Dismissed.';
+            return true;
+          } catch { status.textContent = 'Not done: the server did not answer.'; return false; }
+        });
+        if (done) for (const b of btns) b.disabled = true;
+      };
+      const add = h('button', { type: 'button', class: 'btn btn-primary btn-sm', text: 'Add to my draft' });
+      const edit = h('button', { type: 'button', class: 'btn btn-sm', text: 'Edit first' });
+      const dismiss = h('button', { type: 'button', class: 'btn btn-sm btn-ghost', text: 'Dismiss' });
+      const btns = [add, edit, dismiss];
+      if (!c.checked) add.disabled = true;
+      add.addEventListener('click', () => decide('accept', add, btns));
+      dismiss.addEventListener('click', () => decide('dismiss', dismiss, btns));
+      edit.addEventListener('click', async () => {
+        const r = await fetch(url, { credentials: 'same-origin' }).catch(() => null);
+        const p = r && r.ok ? await r.json() : null;
+        const op = p && Array.isArray(p.ops) ? p.ops.find(o => o.kind === 'filter_rule' && o.type === 'create') : null;
+        if (!op || typeof window.draftRuleWith !== 'function') { status.textContent = 'The editor could not be opened.'; return; }
+        const obj = { ...op.object };
+        delete obj.id; delete obj.version;
+        window.draftRuleWith(obj);
+      });
+      return h('div', { class: 'a2-cs', role: 'group', 'aria-label': 'Proposal: ' + (c.title || '') },
+        h('div', { class: 'a2-cs-head' }, h('span', { class: 'a2-cs-label', text: 'Proposal' }), h('span', { class: 'a2-cs-title', text: c.title || '' }),
+          c.checked ? h('span', { class: 'a2-trust ok', text: c.dryRun ? 'Checked' : 'Validated' }) : h('span', { class: 'a2-trust', text: 'Not checked' })),
+        h('p', { class: 'a2-cs-sentence', text: c.sentence || '' }),
+        items.map(it => h('div', { class: 'a2-cs-item' },
+          h('div', { class: 'a2-cs-item-head' }, h('span', { class: 'a2-cs-op ' + (it.op || ''), text: { create: 'new', update: 'changed', delete: 'deleted' }[it.op] || it.op }),
+            h('span', { class: 'a2-mono', text: (it.kind || '').replace(/_/g, ' ') + ' ' + (it.name || '') })),
+          h('dl', { class: 'a2-cs-fields' }, (Array.isArray(it.fields) ? it.fields : []).map(f => h('div', {}, h('dt', { text: f.field || '' }), h('dd', { text: f.value || '' })))))),
+        impact.length ? h('div', { class: 'a2-cs-impact' }, h('div', { class: 'a2-src-head', text: 'What it changes' }), h('ul', {}, impact.map(l => h('li', { text: l })))) : null,
+        h('div', { class: 'a2-cs-foot' }, add, edit, dismiss), h('div', { class: 'as-caption', text: 'Nothing changes until you commit and confirm.' }), status);
     },
     NavigateButton: c => {
       const href = address(c.route, c.query);

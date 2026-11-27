@@ -47,6 +47,9 @@ type Target struct {
 	Query string   // a fixed query of the view (view=physical)
 	Kind  model.Kind
 	Perm  string // the kind's permission resource
+	// Action is what a person lacks on Perm in a not-permitted note: view
+	// for a page (the default), create for a proposal.
+	Action string
 	// Area are the permission resources of the kinds of the target's
 	// sidebar entry: a live view is for a person who may view one of them
 	// (as the console hides an entry the role can read nothing on). Empty

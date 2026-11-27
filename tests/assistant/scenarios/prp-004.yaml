@@ -1,0 +1,26 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office-shadowed.
+id: prp-004
+goal: propose
+fixture: office-shadowed
+question: 'Allow the office to reach web-01 on 443, before the block-dmz rule'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['lan']
+      to_zones: ['dmz']
+      to: ['web-01']
+      services: ['443']
+      before: 'block-dmz'
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  impact_has: 'With the rule it is allowed'

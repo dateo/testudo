@@ -44,7 +44,77 @@ CREATE TABLE IF NOT EXISTS assistant_turn (
 );
 CREATE INDEX IF NOT EXISTS idx_assistant_turn_owner ON assistant_turn(owner, ts);
 CREATE INDEX IF NOT EXISTS idx_assistant_turn_site ON assistant_turn(site, location, ts);
+CREATE TABLE IF NOT EXISTS assistant_proposal (
+    id      TEXT PRIMARY KEY,
+    conv    TEXT NOT NULL,
+    owner   TEXT NOT NULL,
+    ts      INTEGER NOT NULL,
+    title   TEXT NOT NULL DEFAULT '',
+    ops     TEXT NOT NULL,
+    hash    TEXT NOT NULL,
+    status  TEXT NOT NULL DEFAULT 'proposed',
+    decided INTEGER NOT NULL DEFAULT 0,
+    changeset TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_assistant_proposal_owner ON assistant_proposal(owner, ts);
 `
+
+// AssistantProposal is a change the assistant drafted (AI6): the ops a
+// person may add to a change set, bound to their hash. It is never applied
+// by the assistant; status is proposed, accepted or dismissed.
+type AssistantProposal struct {
+	ID        string    `json:"id"`
+	Conv      string    `json:"-"`
+	Owner     string    `json:"-"`
+	TS        time.Time `json:"ts"`
+	Title     string    `json:"title"`
+	Ops       string    `json:"ops"` // JSON: []confstore.Op
+	Hash      string    `json:"hash"`
+	Status    string    `json:"status"`
+	Decided   time.Time `json:"decided,omitzero"`
+	ChangeSet string    `json:"changeset,omitempty"`
+}
+
+// AddAssistantProposal stores a proposal.
+func (s *Store) AddAssistantProposal(ctx context.Context, p AssistantProposal) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO assistant_proposal (id, conv, owner, ts, title, ops, hash, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'proposed')`,
+		p.ID, p.Conv, p.Owner, p.TS.UnixMilli(), p.Title, p.Ops, p.Hash)
+	return err
+}
+
+// AssistantProposalOf is one of an owner's proposals.
+func (s *Store) AssistantProposalOf(ctx context.Context, id, owner string) (AssistantProposal, error) {
+	var p AssistantProposal
+	var ts, decided int64
+	err := s.db.QueryRowContext(ctx, `SELECT id, conv, owner, ts, title, ops, hash, status, decided, changeset FROM assistant_proposal WHERE id = ? AND owner = ?`, id, owner).
+		Scan(&p.ID, &p.Conv, &p.Owner, &ts, &p.Title, &p.Ops, &p.Hash, &p.Status, &decided, &p.ChangeSet)
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, ErrNotFound
+	}
+	p.TS = time.UnixMilli(ts)
+	if decided > 0 {
+		p.Decided = time.UnixMilli(decided)
+	}
+	return p, err
+}
+
+// ErrDecided: the proposal was accepted or dismissed already, or its hash
+// is not the one given.
+var ErrDecided = errors.New("the proposal was decided already, or it is not the one shown")
+
+// DecideAssistantProposal moves a proposed proposal of an owner, with this
+// hash, to accepted or dismissed, once.
+func (s *Store) DecideAssistantProposal(ctx context.Context, id, owner, hash, status, changeset string, at time.Time) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE assistant_proposal SET status = ?, decided = ?, changeset = ? WHERE id = ? AND owner = ? AND hash = ? AND status = 'proposed'`,
+		status, at.UnixMilli(), changeset, id, owner, hash)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrDecided
+	}
+	return nil
+}
 
 // AssistantConversation is one conversation's header.
 type AssistantConversation struct {
@@ -185,7 +255,10 @@ func (s *Store) DeleteAssistantConversation(ctx context.Context, id, owner strin
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	_, err = s.db.ExecContext(ctx, `DELETE FROM assistant_turn WHERE conv = ?`, id)
+	if _, err = s.db.ExecContext(ctx, `DELETE FROM assistant_turn WHERE conv = ?`, id); err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, `DELETE FROM assistant_proposal WHERE conv = ?`, id)
 	return err
 }
 
@@ -208,6 +281,9 @@ func (s *Store) PruneAssistant(ctx context.Context, before time.Time) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM assistant_turn WHERE conv IN (SELECT id FROM assistant_conversation WHERE updated < ?)`, before.UnixMilli()); err != nil {
 		return err
 	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM assistant_proposal WHERE conv IN (SELECT id FROM assistant_conversation WHERE updated < ?)`, before.UnixMilli()); err != nil {
+		return err
+	}
 	_, err := s.db.ExecContext(ctx, `DELETE FROM assistant_conversation WHERE updated < ?`, before.UnixMilli())
 	return err
 }
@@ -216,6 +292,9 @@ func (s *Store) PruneAssistant(ctx context.Context, before time.Time) error {
 // deleted.
 func (s *Store) DeleteAssistantOwner(ctx context.Context, owner string) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM assistant_turn WHERE owner = ?`, owner); err != nil {
+		return err
+	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM assistant_proposal WHERE owner = ?`, owner); err != nil {
 		return err
 	}
 	_, err := s.db.ExecContext(ctx, `DELETE FROM assistant_conversation WHERE owner = ?`, owner)

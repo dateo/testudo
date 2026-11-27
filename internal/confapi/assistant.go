@@ -10,6 +10,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/assistant"
 	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/storage"
 )
 
@@ -23,6 +24,8 @@ type AssistantAPI interface {
 	Conversations(ctx context.Context, owner string) ([]storage.AssistantConversation, error)
 	Conversation(ctx context.Context, id, owner string) (storage.AssistantConversation, []storage.AssistantTurn, error)
 	DeleteConversation(ctx context.Context, id, owner string) error
+	Proposal(ctx context.Context, id, owner string) (storage.AssistantProposal, error)
+	DecideProposal(ctx context.Context, actor, id, owner, hash, status, changeset string) error
 }
 
 func (i Identity) canAssistant() bool {
@@ -194,4 +197,101 @@ func (s *Server) assistantAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	send(assistant.Event{Type: "turn", Turn: tr.Seq, Conversation: tr.Conv})
+}
+
+// assistantProposal is GET /api/v1/assistant-proposals/{id}: one of the
+// person's proposals with its ops, for "Edit first" (slice 4).
+func (s *Server) assistantProposal(w http.ResponseWriter, r *http.Request) {
+	id, ok := s.assistantGate(w, r)
+	if !ok {
+		return
+	}
+	p, err := s.Assistant.Proposal(r.Context(), r.PathValue("id"), owner(id))
+	if err != nil {
+		fail(w, http.StatusNotFound, "not_found", "no such proposal")
+		return
+	}
+	var ops []confstore.Op
+	_ = json.Unmarshal([]byte(p.Ops), &ops)
+	writeJSON(w, http.StatusOK, map[string]any{"id": p.ID, "title": p.Title, "hash": p.Hash, "status": p.Status, "changeset": p.ChangeSet, "ops": ops})
+}
+
+// assistantDecide is POST /api/v1/assistant-proposals/{id}/{accept|dismiss}
+// with {hash, changeset}. Accepting puts the proposal's ops into the
+// person's change set (a new one unless changeset names theirs), after
+// the same authorisation as any write; it applies nothing. The hash must
+// be the one the person was shown, and a proposal is decided once.
+func (s *Server) assistantDecide(w http.ResponseWriter, r *http.Request) {
+	id, ok := s.assistantGate(w, r)
+	if !ok {
+		return
+	}
+	action := r.PathValue("action")
+	if action != "accept" && action != "dismiss" {
+		fail(w, http.StatusNotFound, "not_found", "accept or dismiss")
+		return
+	}
+	var in struct {
+		Hash      string `json:"hash"`
+		ChangeSet string `json:"changeset"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil || in.Hash == "" {
+		fail(w, http.StatusBadRequest, "invalid", "a JSON body {hash, changeset}")
+		return
+	}
+	p, err := s.Assistant.Proposal(r.Context(), r.PathValue("id"), owner(id))
+	if err != nil {
+		fail(w, http.StatusNotFound, "not_found", "no such proposal")
+		return
+	}
+	if p.Hash != in.Hash || p.Status != "proposed" {
+		fail(w, http.StatusConflict, "conflict", "the proposal was decided already, or it is not the one shown")
+		return
+	}
+	if action == "dismiss" {
+		if err := s.Assistant.DecideProposal(r.Context(), id.Name, p.ID, owner(id), in.Hash, "dismissed", ""); err != nil {
+			fail(w, http.StatusConflict, "conflict", err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"status": "dismissed"})
+		return
+	}
+	var ops []confstore.Op
+	if err := json.Unmarshal([]byte(p.Ops), &ops); err != nil || len(ops) == 0 {
+		fail(w, http.StatusConflict, "conflict", "the proposal holds no change")
+		return
+	}
+	if err := s.authorize(id, s.Store.Current(), ops); s.deny(w, err) {
+		return
+	}
+	csID, created := in.ChangeSet, false
+	if csID == "" {
+		cs, err := s.Store.PutChangeSet(r.Context(), id.Name, confstore.ChangeSet{Name: cut80("Assistant: " + p.Title), Owner: id.Name, Ops: ops}, 0)
+		if err != nil {
+			s.writeErr(w, err)
+			return
+		}
+		csID, created = cs.ID, true
+	} else {
+		for _, op := range ops {
+			if _, err := s.addToChangeSet(r.Context(), id, csID, op); s.deny(w, err) {
+				return
+			}
+		}
+	}
+	if err := s.Assistant.DecideProposal(r.Context(), id.Name, p.ID, owner(id), in.Hash, "accepted", csID); err != nil {
+		if created {
+			_ = s.Store.DeleteChangeSet(r.Context(), id.Name, csID)
+		}
+		fail(w, http.StatusConflict, "conflict", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"status": "accepted", "changeset": csID})
+}
+
+func cut80(s string) string {
+	if len(s) <= 80 {
+		return s
+	}
+	return strings.ToValidUTF8(s[:79], "") + "…"
 }

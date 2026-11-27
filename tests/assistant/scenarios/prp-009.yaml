@@ -1,0 +1,26 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-009
+goal: propose
+fixture: office
+question: 'Allow web-01 to reach db-01 on 5433 as well'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['dmz']
+      to_zones: ['dmz']
+      from: ['web-01']
+      to: ['db-01']
+      services: ['5433']
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  impact_has: 'allowed by'

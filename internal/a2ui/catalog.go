@@ -29,6 +29,7 @@ var Entries = []Entry{
 	{Name: "Banner", Props: "BannerProps", Omit: []string{"actions"}, Doc: "A note: info for not sure, warning for not permitted, danger for an error."},
 	{Name: "DiagnoseResult", Props: "DiagnoseResultProps", Doc: "The verdict of a check of one connection: pass or block, where it stops, the deciding rule, the stages."},
 	{Name: "EvidenceList", Props: "EvidenceListProps", Doc: "The records an answer rests on: logged packets, anomalies, objects, each from a check of the turn."},
+	{Name: "ChangeSetReview", Props: "ChangeSetReviewProps", Doc: "A proposal to review: sentence, objects and fields, impact, checked; Add to my draft is bound to its hash."},
 	{Name: "NavigateButton", Props: "NavigateButtonProps", Doc: "A way to a console page: title, path (Area › Page › Object › Tab) and its address, a route #/… with a query of q, open, view, src and dst only."},
 }
 

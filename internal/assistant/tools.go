@@ -341,6 +341,8 @@ func (r *Registry) ForAll(intents []string, n int) []Tool {
 // gets the core five and the documentation.
 func intents(q Question) []string {
 	switch {
+	case proposeRe.MatchString(q.Text):
+		return []string{"propose", "troubleshoot-core", "docs", "explain", "navigate"}
 	case navRe.MatchString(q.Text):
 		return []string{"navigate", "docs", "troubleshoot"}
 	case howRe.MatchString(q.Text):
@@ -352,6 +354,10 @@ func intents(q Question) []string {
 	}
 	return []string{"docs", "navigate", "troubleshoot"}
 }
+
+// proposeRe: a request to change the firewall ("allow the finance group
+// to reach the ERP", "block 203.0.113.0/24", "open port 443 to web-01").
+var proposeRe = regexp.MustCompile(`(?i)^\s*(please\s+)?(allow|permit|block|deny|reject|drop|open (port|up)|close port|let |create (a |an )?(firewall )?rule|add (a |an )?(firewall )?rule|draft (a |an )?rule|erlaube|sperre|blockiere|öffne port|lege .*regel)`)
 
 var howRe = regexp.MustCompile(`(?i)^\s*(how|wie)\b`)
 

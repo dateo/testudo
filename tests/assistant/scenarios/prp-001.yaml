@@ -1,0 +1,27 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-001
+goal: propose
+fixture: office
+question: 'Allow the office clients to reach db-01 on port 5432'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'accept'
+      from_zones: ['lan']
+      to_zones: ['dmz']
+      to: ['db-01']
+      services: ['5432']
+      description: 'Office reports read the database'
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  impact_has: 'allowed by'
+  sentence_has: 'db-01'

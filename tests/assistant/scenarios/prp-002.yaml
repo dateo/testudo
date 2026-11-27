@@ -1,0 +1,24 @@
+# Firewall proposal (ADR 0034, slice 4) on the fixture office.
+id: prp-002
+goal: propose
+fixture: office
+question: 'Block the guest network from the printer printer-01'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'firewall:write'
+script:
+  steps:
+  - tool: propose_rule
+    args:
+      action: 'drop'
+      from_zones: ['guest']
+      to_zones: ['lan']
+      to: ['printer-01']
+expect:
+  tools:
+    required:
+    - propose_rule
+    forbidden: []
+  sentence_has: 'printer-01'

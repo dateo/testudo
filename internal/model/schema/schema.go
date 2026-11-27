@@ -994,6 +994,15 @@ func OpenAPI() ([]byte, error) {
 			map[string]any{"204": map[string]any{"description": "Deleted"}, "404": rr("No such conversation of yours")}, map[string]any{"parameters": []any{convParam}}), "assistant")}
 	paths["/api/v1/assistant-conversations/{id}/export"] = map[string]any{"get": tagged(op("assistant_conversation_export", "One of the caller's conversations as Markdown",
 		map[string]any{"200": map[string]any{"description": "Markdown"}, "404": rr("No such conversation of yours")}, map[string]any{"parameters": []any{convParam}}), "assistant")}
+	// Proposals (slice 4): drafted by the assistant, read and decided by
+	// their owner; accepting puts the ops into the owner's change set after
+	// the same authorisation as any write, bound to the hash shown.
+	paths["/api/v1/assistant-proposals/{id}"] = map[string]any{"get": tagged(op("assistant_proposal", "One of the caller's proposals with its ops, for Edit first",
+		map[string]any{"200": resp("Proposal", map[string]any{"type": "object"}), "404": rr("No such proposal of yours")}, map[string]any{"parameters": []any{convParam}}), "assistant")}
+	paths["/api/v1/assistant-proposals/{id}/{action}"] = map[string]any{"post": tagged(op("assistant_proposal_decide", "Accept (into a new change set of the caller, or the one named) or dismiss one of the caller's proposals, with the hash shown; nothing is applied",
+		map[string]any{"200": resp("Decided", strs("status", "changeset")), "400": rr("Not a decision"), "403": rr("Not allowed"), "404": rr("No such proposal of yours"), "409": rr("Decided already, or not the one shown")},
+		map[string]any{"parameters": []any{convParam, map[string]any{"name": "action", "in": "path", "required": true, "schema": map[string]any{"type": "string", "enum": []any{"accept", "dismiss"}}}},
+			"requestBody": jsonBody(strs("hash", "changeset"))}), "assistant")}
 	paths["/api/v1/oidc/client-secret"] = map[string]any{"post": tagged(op("oidc_client_secret", "Store the identity provider's client secret on the node; returns the entry name for the provider object",
 		map[string]any{"201": resp("Entry name", strs("client_secret_ref"))}, map[string]any{"requestBody": jsonBody(strs("secret"))}), "identity")}
 	clusterStatus := map[string]any{"type": "object", "description": "Members with role and last apply report, leader, quorum, pending change, rollout, consensus numbers, local override"}

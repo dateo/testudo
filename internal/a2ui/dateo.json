@@ -35,6 +35,95 @@
         "text"
       ]
     },
+    "ChangeSetReview": {
+      "type": "object",
+      "description": "A proposal to review: sentence, objects and fields, impact, checked; Add to my draft is bound to its hash.",
+      "properties": {
+        "checked": {
+          "type": "boolean"
+        },
+        "component": {
+          "const": "ChangeSetReview"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "value"
+                  ]
+                }
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "create",
+                  "update",
+                  "delete"
+                ]
+              }
+            },
+            "required": [
+              "op",
+              "kind",
+              "name",
+              "fields"
+            ]
+          }
+        },
+        "proposal": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "proposal",
+        "hash",
+        "title",
+        "sentence",
+        "items",
+        "impact",
+        "checked"
+      ]
+    },
     "DiagnoseResult": {
       "type": "object",
       "description": "The verdict of a check of one connection: pass or block, where it stops, the deciding rule, the stages.",
