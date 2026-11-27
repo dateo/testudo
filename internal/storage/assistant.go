@@ -269,6 +269,14 @@ func (s *Store) AssistantUsage(ctx context.Context, owner string, since time.Tim
 	return
 }
 
+// AssistantSiteUsage is how many turns, tokens and failed turns a site had
+// since a time (the health view).
+func (s *Store) AssistantSiteUsage(ctx context.Context, site string, since time.Time) (turns, tokens, failed int, err error) {
+	err = s.db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(prompt_tokens + completion_tokens), 0), COALESCE(SUM(CASE WHEN status = 'ok' THEN 0 ELSE 1 END), 0)
+		FROM assistant_turn WHERE site = ? AND ts >= ?`, site, since.UnixMilli()).Scan(&turns, &tokens, &failed)
+	return
+}
+
 // AssistantCloudSpend is what cloud models cost a site since a time.
 func (s *Store) AssistantCloudSpend(ctx context.Context, site string, since time.Time) (float64, error) {
 	var v float64

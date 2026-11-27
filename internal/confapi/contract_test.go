@@ -55,6 +55,8 @@ var contract = map[string]contractCase{
 	"GET /api/v1/assistant-conversations/{id}":        {"GET", "/api/v1/assistant-conversations/x", contractRoles},
 	"DELETE /api/v1/assistant-conversations/{id}":     {"DELETE", "/api/v1/assistant-conversations/x", contractRoles},
 	"GET /api/v1/assistant-conversations/{id}/export": {"GET", "/api/v1/assistant-conversations/x/export", contractRoles},
+	"GET /api/v1/assistant/health":                    {"GET", "/api/v1/assistant/health", contractRoles},
+	"POST /api/v1/assistant/health/probe":             {"POST", "/api/v1/assistant/health/probe", contractRoles},
 	"GET /api/v1/assistant-proposals/{id}":            {"GET", "/api/v1/assistant-proposals/proposal:x", contractRoles},
 	"POST /api/v1/assistant-proposals/{id}/{action}":  {"POST", "/api/v1/assistant-proposals/proposal:x/accept", contractRoles},
 }

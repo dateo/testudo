@@ -440,6 +440,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/extdata/attribution", s.extdataAttribution)
 	m.HandleFunc("GET /api/v1/assistant", s.assistantStatus)
 	m.HandleFunc("POST /api/v1/assistant/turns", s.assistantAsk)
+	m.HandleFunc("GET /api/v1/assistant/health", s.assistantHealth)
+	m.HandleFunc("POST /api/v1/assistant/health/probe", s.assistantHealth)
 	m.HandleFunc("GET /api/v1/assistant-conversations", s.assistantConversations)
 	m.HandleFunc("GET /api/v1/assistant-conversations/{id}", s.assistantConversation)
 	m.HandleFunc("DELETE /api/v1/assistant-conversations/{id}", s.assistantDelete)

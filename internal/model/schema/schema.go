@@ -985,6 +985,10 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/assistant/turns"] = map[string]any{"post": tagged(op("assistant_ask", "Ask a question: the answer streams as server-sent events (step, a2ui, done, turn; error). The A2UI messages are built and checked by the server",
 		map[string]any{"200": map[string]any{"description": "An event stream"}, "400": rr("Not a question"), "403": rr("Not allowed"), "404": rr("No such conversation of yours"), "429": rr("A limit is reached"), "503": rr("The assistant is off")},
 		map[string]any{"requestBody": jsonBody(strs("conversation", "text", "page", "selection"))}), "assistant")}
+	paths["/api/v1/assistant/health"] = map[string]any{"get": tagged(op("assistant_health", "The assistant's chain on this node (node settings, model, address, reachability, use, last failure) for whoever may read the model endpoints",
+		map[string]any{"200": resp("Health", map[string]any{"type": "object"}), "403": rr("Not allowed")}), "assistant")}
+	paths["/api/v1/assistant/health/probe"] = map[string]any{"post": tagged(op("assistant_health_probe", "As GET /api/v1/assistant/health, and ask the model one test question with one tool",
+		map[string]any{"200": resp("Health", map[string]any{"type": "object"}), "403": rr("Not allowed")}), "assistant")}
 	paths["/api/v1/assistant-conversations"] = map[string]any{"get": tagged(op("assistant_conversations", "The caller's own conversations, newest first",
 		ok("Conversations", map[string]any{"type": "array", "items": map[string]any{"type": "object"}})), "assistant")}
 	paths["/api/v1/assistant-conversations/{id}"] = map[string]any{

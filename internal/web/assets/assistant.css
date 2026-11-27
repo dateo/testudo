@@ -75,6 +75,28 @@ body.assistant-open .sheet { right: var(--assistant-w); max-width: calc(90vw - v
 .as-model-off { background: var(--bg-subtle); color: var(--fg-muted); }
 .as-caption { color: var(--fg-subtle); font: var(--type-caption); }
 
+/* System › Health › Assistant (assistant-health.js). */
+.ah-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.ah-body { display: flex; flex-direction: column; gap: var(--space-3); max-width: 960px; }
+.ah-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.ah-check { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); }
+.ah-state { flex: none; min-width: 52px; text-align: center; height: 22px; line-height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-sm); font: var(--type-label); background: var(--bg-subtle); color: var(--fg-muted); }
+.ah-ok .ah-state { background: var(--success-soft); color: var(--success); }
+.ah-warn .ah-state { background: var(--warning-soft); color: var(--warning); }
+.ah-fail .ah-state { background: var(--danger-soft); color: var(--danger); }
+.ah-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ah-title { font-weight: 600; }
+.ah-text { color: var(--fg-muted); overflow-wrap: anywhere; }
+.ah-link { flex: none; align-self: center; }
+.ah-card h3 { margin: 0 0 var(--space-2); font: var(--type-label); color: var(--fg-subtle); text-transform: uppercase; letter-spacing: .06em; }
+.ah-usage { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; }
+.ah-usage > div { display: contents; }
+.ah-usage dt { color: var(--fg-subtle); }
+.ah-usage dd { margin: 0; }
+.ah-good { color: var(--success); }
+.ah-warn { color: var(--warning); }
+.ah-when { color: var(--fg-subtle); }
+
 /* What the renderer draws (assistant-a2ui.js). */
 .a2-stack { display: flex; flex-direction: column; gap: var(--space-3); }
 .a2-section h3 { margin: 0 0 var(--space-2); font: var(--type-label); color: var(--fg-subtle); text-transform: uppercase; letter-spacing: .06em; }

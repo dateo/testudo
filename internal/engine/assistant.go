@@ -56,7 +56,13 @@ func (e *Engine) assistantSettings() assistant.Settings {
 	}
 	site, node := e.locate(st)
 	out.Site = site
+	for _, o := range st.List(model.KindAIEndpoint) {
+		out.Endpoints = append(out.Endpoints, *o.(*model.AIEndpoint))
+	}
 	ns := nodeSettings(st, site, node)
+	if ns != nil {
+		out.SettingsID, out.SettingsName = ns.ID, ns.Name
+	}
 	if ns == nil || ns.AssistantEndpoint.ID == "" {
 		return out
 	}
@@ -122,14 +128,18 @@ func (e *Engine) AssistantStatus() AssistantStatus {
 	if st.Endpoint != nil {
 		out.Endpoint, out.Location, out.Class = st.Endpoint.Name, st.Endpoint.Location, st.Endpoint.ModelClass
 	}
-	if e.conf.store != nil {
-		cur := e.conf.store.Current()
-		site, node := e.locate(cur)
-		if ns := nodeSettings(cur, site, node); ns != nil {
-			out.SettingsID, out.SettingsName = ns.ID, ns.Name
-		}
-	}
+	out.SettingsID, out.SettingsName = st.SettingsID, st.SettingsName
 	return out
+}
+
+// AssistantHealth checks the assistant's chain on this node (System ›
+// Health › Assistant); probe also asks the model a test question.
+func (e *Engine) AssistantHealth(ctx context.Context, probe bool) (assistant.Health, error) {
+	svc, err := e.assistantService()
+	if err != nil {
+		return assistant.Health{}, err
+	}
+	return svc.Health(ctx, probe), nil
 }
 
 // AssistantAsk answers a question (ADR 0034).

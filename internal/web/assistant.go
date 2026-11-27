@@ -29,6 +29,10 @@ func (a assistantAPI) DeleteConversation(ctx context.Context, id, owner string) 
 	return a.e.DeleteAssistantConversation(ctx, id, owner)
 }
 
+func (a assistantAPI) Health(ctx context.Context, probe bool) (assistant.Health, error) {
+	return a.e.AssistantHealth(ctx, probe)
+}
+
 func (a assistantAPI) Proposal(ctx context.Context, id, owner string) (storage.AssistantProposal, error) {
 	return a.e.AssistantProposal(ctx, id, owner)
 }

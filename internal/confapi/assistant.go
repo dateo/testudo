@@ -24,6 +24,7 @@ type AssistantAPI interface {
 	Conversations(ctx context.Context, owner string) ([]storage.AssistantConversation, error)
 	Conversation(ctx context.Context, id, owner string) (storage.AssistantConversation, []storage.AssistantTurn, error)
 	DeleteConversation(ctx context.Context, id, owner string) error
+	Health(ctx context.Context, probe bool) (assistant.Health, error)
 	Proposal(ctx context.Context, id, owner string) (storage.AssistantProposal, error)
 	DecideProposal(ctx context.Context, actor, id, owner, hash, status, changeset string) error
 }
@@ -294,4 +295,25 @@ func cut80(s string) string {
 		return s
 	}
 	return strings.ToValidUTF8(s[:79], "") + "…"
+}
+
+// assistantHealth is GET /api/v1/assistant/health (POST …/probe also asks
+// the model a test question): the assistant's chain on this node, for
+// whoever may read the model endpoints (System › Health › Assistant).
+func (s *Server) assistantHealth(w http.ResponseWriter, r *http.Request) {
+	id := who(r)
+	if !authz.Decide(id.Permissions, authz.Request{Resource: "settings.ai_endpoint", Action: "view", Anywhere: true}, nil).Allow {
+		fail(w, http.StatusForbidden, "forbidden", "needs settings.ai_endpoint:view")
+		return
+	}
+	if s.Assistant == nil {
+		fail(w, http.StatusNotFound, "not_found", "the assistant is not part of this server")
+		return
+	}
+	h, err := s.Assistant.Health(r.Context(), r.Method == http.MethodPost)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "internal", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, h)
 }

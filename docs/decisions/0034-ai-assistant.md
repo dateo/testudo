@@ -569,3 +569,18 @@ Each slice ships with its scenarios passing in `make ci`, and with a
     success in `make ci`.
   - **Open:** changing or reordering existing policies; `nac_trace` and
     "Ask about this" on NAC decisions; the reference models' measurements.
+* **Setup and health (2026-11-27, from the first lab use).**
+  - The Assistant button shows for everyone who may ask, also while no
+    model is set up; the panel then names the node settings that apply on
+    the node (the narrowest scope wins as a whole, so switching the
+    assistant on in the global ones does nothing on a node with site
+    settings) and links both setup steps.
+  - **System › Health › Assistant** (`GET /api/v1/assistant/health`,
+    `POST …/probe`; read on the model endpoints): the chain on this node,
+    each link with what was found and where it is changed: the node
+    settings in effect, the model (enabled, local-only, training, cloud
+    budget), its address (resolves; local in local-only mode), whether
+    `…/models` answers, how fast, and offers the model; the site's use of
+    the last hour and day with failed turns; the last failure. "Test the
+    model" asks one question with one tool and says whether the model
+    calls tools (checks and proposals need it).

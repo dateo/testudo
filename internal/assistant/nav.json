@@ -392,6 +392,12 @@
       "label": "Subsystems"
     },
     {
+      "section": "health",
+      "pane": "assistant-health",
+      "label": "Assistant",
+      "after": true
+    },
+    {
       "section": "ifaces",
       "pane": "ifaces-overview",
       "label": "Overview"

@@ -28,6 +28,9 @@ func (f *fakeAssistant) Conversation(context.Context, string, string) (storage.A
 	return storage.AssistantConversation{}, nil, storage.ErrNotFound
 }
 func (f *fakeAssistant) DeleteConversation(context.Context, string, string) error { return nil }
+func (f *fakeAssistant) Health(context.Context, bool) (assistant.Health, error) {
+	return assistant.Health{}, nil
+}
 func (f *fakeAssistant) Proposal(_ context.Context, id, owner string) (storage.AssistantProposal, error) {
 	p, ok := f.props[id]
 	if !ok || p.Owner != owner {

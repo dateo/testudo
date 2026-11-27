@@ -38,6 +38,14 @@ test('the assistant, not set up, says how to set it up', async ({ page }) => {
   await expect(panel.locator('.as-model')).toHaveText('Off');
   await a11y(page, 'the assistant, not set up');
   await page.keyboard.press('Escape');
+
+  // System › Health › Assistant names the link that fails.
+  await page.evaluate(() => { location.hash = '#/live/assistant-health'; });
+  const health = page.locator('.pane[data-pane="assistant-health"]');
+  await expect(health.locator('.ah-check').first()).toBeVisible({ timeout: 15000 });
+  await expect(health.locator('.ah-check.ah-fail', { hasText: /Node settings|Model/ }).first()).toBeVisible();
+  await expect(health.getByRole('button', { name: 'Test the model' })).toBeDisabled();
+  await a11y(page, 'the assistant health, not set up');
 });
 
 // A model on the network, scripted: it searches, reads the first concept
@@ -47,6 +55,11 @@ test('the assistant, not set up, says how to set it up', async ({ page }) => {
 // OpenAI-compatible API, unstreamed.
 function fakeModel() {
   return http.createServer((req, res) => {
+    if (req.method === 'GET') { // GET /v1/models, for the health view
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ data: [{ id: 'small-test' }] }));
+      return;
+    }
     let body = '';
     req.on('data', c => { body += c; });
     req.on('end', () => {
@@ -204,6 +217,14 @@ test('the assistant finds the page, from the command palette', async ({ page, ap
       await expect(card.locator('.a2-cs-sentence')).toContainText('10.250.0.9');
       await expect(card.getByText('Nothing changes until you commit and confirm.')).toBeVisible();
       await a11y(page, 'a proposal');
+
+      // Its health: the whole chain passes, and the test question is answered.
+      await page.evaluate(() => { location.hash = '#/live/assistant-health'; });
+      const health = page.locator('.pane[data-pane="assistant-health"]');
+      await expect(health.locator('.ah-check.ah-ok')).toHaveCount(4, { timeout: 15000 });
+      await health.getByRole('button', { name: 'Test the model' }).click();
+      await expect(health.locator('.ah-card', { hasText: 'Test question' })).toBeVisible({ timeout: 20000 });
+      await a11y(page, 'the assistant health');
       await card.getByRole('button', { name: 'Add to my draft' }).click();
       const link = card.locator('.a2-cs-status a');
       await expect(link).toBeVisible({ timeout: 10000 });

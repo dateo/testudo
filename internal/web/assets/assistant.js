@@ -121,7 +121,8 @@
             ? h('li', {}, 'Open ', h('a', { href: '#/node-settings?open=' + encodeURIComponent(status.settings_id), text: 'Settings › Node settings › ' + (status.settings_name || 'this node') }),
               ', the node settings that apply on this node, choose Edit, and in the section Assistant switch it on and choose that model.')
             : h('li', {}, 'Create ', h('a', { href: '#/node-settings', text: 'node settings' }), ' for this node or its site, and in the section Assistant switch it on and choose that model.')),
-        h('p', { class: 'as-muted', text: 'Both need the right to change settings; ask an administrator otherwise.' }));
+        h('p', { class: 'as-muted' }, 'Both need the right to change settings; ask an administrator otherwise. ',
+          h('a', { href: '#/live/assistant-health', text: 'System › Health › Assistant' }), ' shows which link of the chain fails.'));
       log.replaceChildren(intro, note('info', 'Not set up here.', status.off || 'The assistant is off.'), setup);
       form.hidden = true;
       return;

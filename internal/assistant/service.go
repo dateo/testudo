@@ -39,6 +39,10 @@ type Settings struct {
 	CloudBudget   float64
 	RetentionDays int
 	AuditText     bool
+	// For the health view: the node settings that apply here, and every
+	// model endpoint there is.
+	SettingsID, SettingsName string
+	Endpoints                []model.AIEndpoint
 }
 
 // Principal is the person who asks.
@@ -104,6 +108,7 @@ type Service struct {
 
 	mu      sync.Mutex
 	running map[*turn]context.CancelFunc
+	failed  failures
 }
 
 // New is a service over the embedded documentation and the dateo catalog.
@@ -319,6 +324,7 @@ func (s *Service) Ask(ctx context.Context, p Principal, convID string, q Questio
 		resp, err := client.Complete(ctx, req, nil)
 		if err != nil {
 			status = "failed"
+			s.failed.set(modelError(st, err), s.Now())
 			s.audit(p, "assistant_turn", map[string]any{"conversation": convID, "endpoint": st.Endpoint.Name, "error": err.Error()}, err)
 			if emit != nil {
 				emit(Event{Type: "error", Error: modelError(st, err)})

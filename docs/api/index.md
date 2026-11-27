@@ -48,6 +48,8 @@
 * [/api/v1/assistant-conversations/{id}/export](assistant-conversations-id-export.md) - GET One of the caller's conversations as Markdown.
 * [/api/v1/assistant-conversations/{id}](assistant-conversations-id.md) - DELETE Delete one of the caller's conversations; GET One of the caller's conversations with its turns.
 * [/api/v1/assistant-conversations](assistant-conversations.md) - GET The caller's own conversations, newest first.
+* [/api/v1/assistant/health/probe](assistant-health-probe.md) - POST As GET /api/v1/assistant/health, and ask the model one test question with one tool.
+* [/api/v1/assistant/health](assistant-health.md) - GET The assistant's chain on this node (node settings, model, address, reachability, use, last failure) for whoever may read the model endpoints.
 * [/api/v1/assistant-proposals/{id}/{action}](assistant-proposals-id-action.md) - POST Accept (into a new change set of the caller, or the one named) or dismiss one of the caller's proposals, with the hash shown; nothing is applied.
 * [/api/v1/assistant-proposals/{id}](assistant-proposals-id.md) - GET One of the caller's proposals with its ops, for Edit first.
 * [/api/v1/assistant/turns](assistant-turns.md) - POST Ask a question: the answer streams as server-sent events (step, a2ui, done, turn; error). The A2UI messages are built and checked by the server.

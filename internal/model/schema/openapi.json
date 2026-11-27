@@ -24229,6 +24229,54 @@
         ]
       }
     },
+    "/api/v1/assistant/health": {
+      "get": {
+        "operationId": "assistant_health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Health"
+          },
+          "403": {
+            "$ref": "#/components/responses/Not allowed"
+          }
+        },
+        "summary": "The assistant's chain on this node (node settings, model, address, reachability, use, last failure) for whoever may read the model endpoints",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant/health/probe": {
+      "post": {
+        "operationId": "assistant_health_probe",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Health"
+          },
+          "403": {
+            "$ref": "#/components/responses/Not allowed"
+          }
+        },
+        "summary": "As GET /api/v1/assistant/health, and ask the model one test question with one tool",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/api/v1/assistant/turns": {
       "post": {
         "operationId": "assistant_ask",
