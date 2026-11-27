@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Network device (network_device)"
-description: "NetworkDevice adopts a device a discovery found: it gets a name, a site, a role and a profile, and is read even outside the discoveries' networks, by the node of its site."
+description: "NetworkDevice adopts a device a discovery found: it gets a name, a site, a role and a profile, and is read even outside the discoveries' networks, by the node of its site. The kind's fields, validation, references and permissions."
 resource: "testudo:model/network_device"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Network device

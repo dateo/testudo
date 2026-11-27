@@ -1,6 +1,6 @@
 # Feature
 
-* [Certificates & credentials](certificates.md) - Certificates and credentials: certificates (ACME, internal CA, uploaded), credentials (secrets by name) and certificate authorities.
+* [Certificates & credentials](certificates.md) - Certificates and credentials: certificates (ACME, the local certificate authority, uploaded), credentials (secrets by name) and certificate authorities.
 * [Changes](changes.md) - Changes: the model's history, pending change sets, and confirm or roll back.
 * [Cluster & HA](cluster-and-ha.md) - Cluster and HA: sites, members, HA pairs, rollout policies and fencing devices.
 * [Diagnostics](diagnostics.md) - Diagnostics: diagnose connectivity layer by layer, the engine's rule set, probes and packet captures.

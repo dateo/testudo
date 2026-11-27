@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "DNS resolver (dns_resolver)"
-description: "DNSResolver is the node's caching resolver."
+description: "DNSResolver is the node's caching resolver. The kind's fields, validation, references and permissions."
 resource: "testudo:model/dns_resolver"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # DNS resolver

@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Certificate authority (certificate_authority)"
-description: "CertificateAuthority is an authority whose certificates are trusted: one of Testudo's own (internal/pki) or an existing PKI's (R11)."
+description: "CertificateAuthority is an authority whose certificates are trusted: one of Testudo's own (internal/pki) or an existing PKI's (R11). The kind's fields, validation, references and permissions."
 resource: "testudo:model/certificate_authority"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Certificate authority

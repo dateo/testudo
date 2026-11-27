@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Intelligence source (intel_source)"
-description: "IntelSource is a source of network intelligence: a country or AS database, a provider's list of its service ranges, or a threat list."
+description: "IntelSource is a source of network intelligence: a country or AS database, a provider's list of its service ranges, or a threat list. The kind's fields, validation, references and permissions."
 resource: "testudo:model/intel_source"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Intelligence source

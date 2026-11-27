@@ -1,12 +1,12 @@
 ---
 type: CLI Command
 title: "testudo cluster"
-description: "testudo cluster: lost quorum: make this member a cluster of one (daemon stopped)."
+description: "The command line, testudo cluster: lost quorum: make this member a cluster of one (daemon stopped)."
 resource: "testudo:cli/cluster"
 sources:
   - id: usage
     resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/main.go"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # testudo cluster

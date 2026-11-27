@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "RADIUS client (radius_client)"
-description: "RADIUSClient is a switch, access point or controller that may ask for network access, or a device that only reports accounting (a VPN concentrator: R9 moved the old accounting listener's sources here)."
+description: "RADIUSClient is a switch, access point or controller that may ask for network access, or a device that only reports accounting (a VPN concentrator: R9 moved the old accounting listener's sources here). The kind's fields, validation, references and permissions."
 resource: "testudo:model/radius_client"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # RADIUS client

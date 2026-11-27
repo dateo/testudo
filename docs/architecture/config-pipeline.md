@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: "The configuration pipeline"
-description: "How a change to the model becomes the running system: validate, render, dry run, commit, apply by stages, health check, and confirm or roll back."
+description: "What happens between saving an object and the kernel running it: validate, render, dry run, commit, apply by stages, health check, and confirm or roll back."
 status: draft
 tags: [configuration, apply, commit-confirm]
 sources:

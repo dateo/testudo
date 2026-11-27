@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Service group (service_group)"
-description: "ServiceGroup is a named set of services, service groups and entries of the built-in catalogue, for one purpose."
+description: "ServiceGroup is a named set of services, service groups and entries of the built-in catalogue, for one purpose. The kind's fields, validation, references and permissions."
 resource: "testudo:model/service_group"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Service group

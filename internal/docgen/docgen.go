@@ -289,6 +289,12 @@ func Check(root string) ([]Problem, error) {
 		for _, p := range stale {
 			add(p, "generated and not current: run make docs")
 		}
+		// The evaluation set finds its concepts.
+		ep, err := evalProblems(root, cs)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ep...)
 		// Every dependency has its Technology concept, with current facts.
 		fp, err := factProblems(root, cs)
 		if err != nil {

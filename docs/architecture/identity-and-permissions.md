@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: "Identity, roles and audit"
-description: "Every privileged action in Testudo is attributable to a human: the Web UI session user, the OS user at the TUI, or the CLI caller."
+description: "Who may do what and who did it: users, groups and roles, permissions as area:read or area:write scoped to a site or node, and every privileged action attributable to a person."
 generated: { by: docs-agent/1, at: 2026-11-21T21:02:57Z }
 ---
 

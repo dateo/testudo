@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "PPPoE link (pppoe)"
-description: "PPPoE is a dial-up link over Ethernet to a provider: a PPP device (such as ppp0) that an interface of the model can put in a zone."
+description: "PPPoE is a dial-up link over Ethernet to a provider: a PPP device (such as ppp0) that an interface of the model can put in a zone. The kind's fields, validation, references and permissions."
 resource: "testudo:model/pppoe"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # PPPoE link

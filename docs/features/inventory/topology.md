@@ -1,7 +1,7 @@
 ---
 type: Feature
 title: "Topology"
-description: "Topology: the network as layers (sites, zones, devices, links) built from the model and the network devices."
+description: "Topology: a map of the network as layers (sites, zones, devices, links) built from the model and the network devices."
 status: draft
 tags: [console, inventory]
 resource: "testudo:console/live/topology"

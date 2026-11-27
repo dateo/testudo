@@ -5,4 +5,4 @@
 * [Replay](replay-sessions.md) - Replay: recorded sessions of probes and alerts, opened on a timeline.
 * [Replay](replay.md) - Replay reconstructs a past session: flows, topology, firewall counters, NAT state, alerts, and metrics - all timeline-navigable.
 * [Sessions](sessions.md) - Sessions: the connection table (conntrack) with both sides of address translation.
-* [Traffic](traffic.md) - Traffic: live flows with both ends resolved to their device, host and user, top talkers and the Sankey of zones.
+* [Traffic](traffic.md) - Traffic: current and live flows by host, service and user, both ends resolved to their device, top talkers and the Sankey of zones.

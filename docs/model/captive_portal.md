@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Captive portal (captive_portal)"
-description: "CaptivePortal holds the devices on the networks of its zones until their user signs in on its page: with a voucher, an account of a directory, by accepting the terms, or by registering an email address."
+description: "CaptivePortal holds the devices on the networks of its zones until their user signs in on its page: with a voucher, an account of a directory, by accepting the terms, or by registering an email address. The kind's fields, validation, references and permissions."
 resource: "testudo:model/captive_portal"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Captive portal

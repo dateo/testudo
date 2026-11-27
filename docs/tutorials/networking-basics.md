@@ -1,7 +1,7 @@
 ---
 type: Tutorial
 title: "Networking basics for Testudo"
-description: "A learning path from addresses and ports to zones, NAT and DNS: the minimum to understand every page of the console."
+description: "Where to start if you are new to networking: a learning path from addresses and ports to zones, NAT and DNS, the minimum to understand every page of the console."
 status: draft
 tags: [learning-path, basics]
 sources:

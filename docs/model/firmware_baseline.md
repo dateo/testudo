@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Firmware baseline (firmware_baseline)"
-description: "FirmwareBaseline is the firmware the admin expects for a vendor's models (N8): the console runs offline and looks nothing up."
+description: "FirmwareBaseline is the firmware the admin expects for a vendor's models (N8): the console runs offline and looks nothing up. The kind's fields, validation, references and permissions."
 resource: "testudo:model/firmware_baseline"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Firmware baseline

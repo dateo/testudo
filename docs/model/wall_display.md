@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Wall display (wall_display)"
-description: "WallDisplay is a screen that shows overviews in wall mode (ADR O6, docs/design/dashboards/adr-overviews.md): paired once with a code the screen shows, it may read the overviews it rotates through for its scope and nothing else."
+description: "WallDisplay is a screen that shows overviews in wall mode (ADR O6, docs/design/dashboards/adr-overviews.md): paired once with a code the screen shows, it may read the overviews it rotates through for its scope and nothing else. The kind's fields, validation, references and permissions."
 resource: "testudo:model/wall_display"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Wall display

@@ -84,7 +84,7 @@ func cliCommands(root string) ([]file, error) {
 	for _, c := range cmds {
 		fs := byCmd[c]
 		var s strings.Builder
-		s.WriteString(frontmatter("CLI Command", "testudo "+c, "testudo "+c+": "+fs[0].doc+".", "testudo:cli/"+c,
+		s.WriteString(frontmatter("CLI Command", "testudo "+c, "The command line, testudo "+c+": "+fs[0].doc+".", "testudo:cli/"+c,
 			[][2]string{{"usage", "cmd/testudo/main.go"}}, "@AT@"))
 		fmt.Fprintf(&s, "# testudo %s\n\n| Form | What it does |\n| --- | --- |\n", c)
 		for _, f := range fs {

@@ -1,7 +1,7 @@
 ---
 type: How-to
 title: "Set up an HA pair"
-description: "Two nodes of a site sharing virtual addresses with VRRP and their connection state with conntrackd, and how a failover behaves."
+description: "Configure two firewalls of a site as active and standby: virtual addresses with VRRP, sessions with conntrackd, and how a failover behaves."
 status: draft
 tags: [ha, vrrp]
 sources:

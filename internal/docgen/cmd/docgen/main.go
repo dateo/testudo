@@ -4,6 +4,7 @@
 //	docgen index            write every index.md
 //	docgen check            report what is wrong; exit 1 if anything is
 //	docgen log -since REF   add the concepts changed since REF to log.md
+//	docgen eval [-v]        run the evaluation set; -v lists every miss
 package main
 
 import (
@@ -48,6 +49,18 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println("docs-check: ok")
+	case "eval":
+		cs, err := docgen.Load(root)
+		must(err)
+		qs, err := docgen.LoadEval(root)
+		must(err)
+		r := docgen.RunEval(cs, qs)
+		fmt.Printf("doc-eval: %d of %d questions find a concept in the top %d (%.1f %%)\n", r.Found, r.Questions, docgen.EvalTopK, 100*r.Recall())
+		if len(os.Args) > 2 && os.Args[2] == "-v" {
+			for _, m := range r.Misses {
+				fmt.Println("  miss", m)
+			}
+		}
 	case "log":
 		fs := flag.NewFlagSet("log", flag.ExitOnError)
 		since := fs.String("since", "origin/main", "the git ref the changes are counted from")

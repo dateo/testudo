@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Rollout policy (rollout_policy)"
-description: "RolloutPolicy says how a change spreads over the cluster: which member tries it first (the canary) and how many members may fail to apply it before it is taken back everywhere."
+description: "RolloutPolicy says how a change spreads over the cluster: which member tries it first (the canary) and how many members may fail to apply it before it is taken back everywhere. The kind's fields, validation, references and permissions."
 resource: "testudo:model/rollout_policy"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Rollout policy

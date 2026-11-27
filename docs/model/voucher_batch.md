@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Guest vouchers (voucher_batch)"
-description: "VoucherBatch is a set of voucher codes for a captive portal, made from a key the cluster keeps: the console shows them for printing."
+description: "VoucherBatch is a set of voucher codes for a captive portal, made from a key the cluster keeps: the console shows them for printing. The kind's fields, validation, references and permissions."
 resource: "testudo:model/voucher_batch"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Guest vouchers

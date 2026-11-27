@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "DHCPv6 client (dhcpv6_client)"
-description: "DHCPv6Client asks a provider's DHCPv6 server on an upstream interface for an address, a delegated prefix, or both."
+description: "DHCPv6Client asks a provider's DHCPv6 server on an upstream interface for an address, a delegated prefix, or both. The kind's fields, validation, references and permissions."
 resource: "testudo:model/dhcpv6_client"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # DHCPv6 client

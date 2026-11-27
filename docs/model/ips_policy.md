@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Intrusion prevention (ips_policy)"
-description: "IPSPolicy runs Suricata on the node's forwarded traffic: inline, where what its rules drop is dropped, or on a copy, where it only reports."
+description: "IPSPolicy runs Suricata on the node's forwarded traffic: inline, where what its rules drop is dropped, or on a copy, where it only reports. The kind's fields, validation, references and permissions."
 resource: "testudo:model/ips_policy"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Intrusion prevention

@@ -7,7 +7,7 @@
 * [Back up and restore](backup-and-restore.md) - Encrypted backups of a node, restoring onto a fresh install, and recovering a whole cluster from one member's archive.
 * [Build a cluster of sites](build-a-cluster.md) - Model the sites and nodes, start the cluster on the first node, join the others with tokens and plan the voters.
 * [First steps after installing](first-steps.md) - Who logs in, zones and interfaces, the policy and default-deny, then rules and services: the order to set up a new node.
-* [Set up an HA pair](ha-pair.md) - Two nodes of a site sharing virtual addresses with VRRP and their connection state with conntrackd, and how a failover behaves.
+* [Set up an HA pair](ha-pair.md) - Configure two firewalls of a site as active and standby: virtual addresses with VRRP, sessions with conntrackd, and how a failover behaves.
 * [Install Testudo](install.md) - Install the package on Debian or Ubuntu, add the daemons you need, and log in for the first time.
 * [Send logs to a SIEM](logs-and-siem.md) - Where logged packets go, exporting firewall, alert, access, audit and configuration records as syslog, CEF or JSON, and flow export.
 * [Monitor Testudo](monitoring.md) - Health and readiness endpoints, the Prometheus scrape with a read-only token, the metrics worth alerting on, and SNMP.

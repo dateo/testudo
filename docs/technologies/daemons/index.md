@@ -14,7 +14,7 @@
 * [keepalived](keepalived.md) - VRRP for HA pairs: the virtual addresses that move to the standby when the active member fails.
 * [Linux-PAM](linux-pam.md) - Host authentication: console users of type host log in with their system account through PAM.
 * [netplan](netplan.md) - Ubuntu's network configuration: Testudo reads it to show interfaces it does not manage and calls it where the host's own configuration has to apply.
-* [nftables](nftables.md) - The Linux packet filter Testudo renders its whole policy into: one table, loaded in one transaction and loaded again on drift.
+* [nftables](nftables.md) - The Linux kernel packet filter that enforces Testudo's firewall rules: the whole policy in one table, loaded in one transaction and loaded again on drift.
 * [nmap](nmap.md) - Active scans: scan jobs run nmap and turn its results into device evidence.
 * [ppp (PPPoE)](ppp.md) - pppd and its PPPoE plug-in for interfaces in PPPoE mode, the usual DSL uplink.
 * [radvd](radvd.md) - IPv6 router advertisements: prefixes, routes and DNS servers announced to the networks of an interface.

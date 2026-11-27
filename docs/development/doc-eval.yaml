@@ -1,0 +1,742 @@
+# The documentation's evaluation set (prompt 18, step 2.10): questions
+# people ask, the answer, and the concepts that hold it. docs-check runs a
+# BM25 retriever over the bundle and fails when fewer than 90 % of the
+# questions find one of their concepts in the top 5, when a concept named
+# here is gone, or when a Technology concept has no question.
+questions:
+  - id: q001
+    question: "Which program actually enforces the firewall rules in the kernel?"
+    answer: "nftables: the model is rendered into one table, inet testudo."
+    concepts: [technologies/daemons/nftables, architecture/firewall]
+  - id: q002
+    question: "Are rules that Docker loads through iptables shown anywhere?"
+    answer: "Yes, read-only: Testudo lists iptables tables but never writes through them."
+    concepts: [technologies/daemons/iptables]
+  - id: q003
+    question: "How does Testudo create VLANs and set addresses without calling the ip command?"
+    answer: "Over netlink with the vishvananda and mdlayher libraries; iproute2 stays for operators."
+    concepts: [technologies/daemons/iproute2-and-netlink]
+  - id: q004
+    question: "How do host accounts log in to the console?"
+    answer: "Through Linux-PAM with the service testudo, an opt-in cgo build."
+    concepts: [technologies/daemons/linux-pam, architecture/identity-and-permissions]
+  - id: q005
+    question: "Which routing suite runs BGP and OSPF?"
+    answer: "FRR, from one rendered frr.conf, reloaded with frr-reload.py."
+    concepts: [technologies/daemons/frr, explanations/routing-bgp-ospf]
+  - id: q006
+    question: "What moves the virtual IP addresses between two firewalls of a pair?"
+    answer: "keepalived with VRRP."
+    concepts: [technologies/daemons/keepalived, explanations/vrrp-and-ha]
+  - id: q007
+    question: "How do established connections survive when the standby takes over?"
+    answer: "conntrackd synchronises the connection-tracking table between the pair."
+    concepts: [technologies/daemons/conntrack-tools, explanations/vrrp-and-ha, faq/do-connections-survive-a-failover-of-an-ha-pair]
+  - id: q008
+    question: "Does Testudo call wg-quick to set up tunnels?"
+    answer: "No: wgctrl over generic netlink; wireguard-tools is only for the operator's wg show."
+    concepts: [technologies/daemons/wireguard]
+  - id: q009
+    question: "Which DHCP server hands out leases?"
+    answer: "ISC Kea, DHCPv4 and DHCPv6, rendered into /run/testudo-svc."
+    concepts: [technologies/daemons/kea, how-to/serve-dhcp-dns-ntp]
+  - id: q010
+    question: "Which DNS resolver does Testudo run and how does it feed flows?"
+    answer: "Unbound, which writes dnstap to a socket Testudo decodes."
+    concepts: [technologies/daemons/unbound, explanations/dns]
+  - id: q011
+    question: "What keeps the clock of the node and serves NTP?"
+    answer: "chrony."
+    concepts: [technologies/daemons/chrony, features/network/ntp]
+  - id: q012
+    question: "What sends IPv6 router advertisements?"
+    answer: "radvd, rendered from interfaces and DHCPv6 scopes."
+    concepts: [technologies/daemons/radvd, explanations/dhcp-and-slaac]
+  - id: q013
+    question: "Which DHCP client runs on an uplink in DHCP mode?"
+    answer: "dhclient as testudo-dhcp@, else dhcpcd; dhcpcd also for DHCPv6."
+    concepts: [technologies/daemons/dhcp-clients, how-to/configure-interfaces]
+  - id: q014
+    question: "How does Testudo dial a DSL line?"
+    answer: "pppd with the PPPoE plug-in as testudo-pppoe@<device>."
+    concepts: [technologies/daemons/ppp]
+  - id: q015
+    question: "What is dnsmasq used for?"
+    answer: "Only as a DHCP relay, with DNS switched off."
+    concepts: [technologies/daemons/dnsmasq]
+  - id: q016
+    question: "How does Testudo read LLDP and MAC tables from switches?"
+    answer: "With SNMP through gosnmp; snmpd is the agent others poll."
+    concepts: [technologies/daemons/snmp]
+  - id: q017
+    question: "Which software runs IPsec tunnels?"
+    answer: "strongSwan charon, configured over VICI with govici."
+    concepts: [technologies/daemons/strongswan, how-to/connect-a-site-with-ipsec]
+  - id: q018
+    question: "Which engine does intrusion prevention?"
+    answer: "Suricata, inline through NFQUEUE, as testudo-ips.service."
+    concepts: [technologies/daemons/suricata, explanations/ids-and-ips]
+  - id: q019
+    question: "How does a pair power off a broken member before taking over?"
+    answer: "fence agents such as fence_ipmilan or fence_redfish."
+    concepts: [technologies/daemons/fence-agents, explanations/vrrp-and-ha]
+  - id: q020
+    question: "Which RADIUS server answers the switches for 802.1X?"
+    answer: "FreeRADIUS, built by Testudo as testudo-radius and asking Testudo's decision API."
+    concepts: [technologies/daemons/freeradius, architecture/nac]
+  - id: q021
+    question: "Which reverse proxy publishes HTTPS sites?"
+    answer: "Traefik through its file provider."
+    concepts: [technologies/daemons/traefik, faq/why-does-testudo-use-traefik-and-not-haproxy]
+  - id: q022
+    question: "How are OS and open ports of a device detected?"
+    answer: "nmap scan jobs with XML output become device evidence."
+    concepts: [technologies/daemons/nmap, tutorials/from-discovery-to-policy]
+  - id: q023
+    question: "What writes packet captures?"
+    answer: "tcpdump, run by the helper with a filter and a size limit."
+    concepts: [technologies/daemons/tcpdump]
+  - id: q024
+    question: "How does Testudo read Wi-Fi stations on a wireless interface?"
+    answer: "mdlayher/wifi over nl80211, with iw as fallback."
+    concepts: [technologies/daemons/wireless]
+  - id: q025
+    question: "Does Testudo touch netplan configuration on Ubuntu?"
+    answer: "It reads it and calls netplan through the helper; it never writes behind it."
+    concepts: [technologies/daemons/netplan]
+  - id: q026
+    question: "What brokers browser SSH and RDP sessions?"
+    answer: "Apache Guacamole through its REST API."
+    concepts: [technologies/daemons/guacamole, architecture/privileged-access]
+  - id: q027
+    question: "Which library replicates the configuration across nodes?"
+    answer: "HashiCorp Raft with a BoltDB log."
+    concepts: [technologies/go/raft, explanations/consensus-and-quorum, decisions/0002-raft-library, architecture/cluster-and-ha]
+  - id: q028
+    question: "Which database stores metrics and logs, and does it need cgo?"
+    answer: "SQLite through modernc.org/sqlite, pure Go."
+    concepts: [technologies/go/sqlite, architecture/storage-and-retention]
+  - id: q029
+    question: "How are hostile networks dropped in the network driver?"
+    answer: "An XDP program assembled in Go and loaded with cilium/ebpf."
+    concepts: [technologies/go/ebpf, glossary/early-drop]
+  - id: q030
+    question: "Which library decodes packets for capture and DHCP fingerprints?"
+    answer: "gopacket."
+    concepts: [technologies/go/gopacket]
+  - id: q031
+    question: "What is the terminal UI built with?"
+    answer: "Bubble Tea and Lip Gloss."
+    concepts: [technologies/go/bubbletea, features/tui]
+  - id: q032
+    question: "How is single sign-on with an OpenID Connect provider verified?"
+    answer: "go-oidc with the code flow and PKCE from x/oauth2."
+    concepts: [technologies/go/oidc]
+  - id: q033
+    question: "Can I log in with a SAML identity provider?"
+    answer: "Yes, Testudo is a SAML service provider via crewjam/saml."
+    concepts: [technologies/go/saml]
+  - id: q034
+    question: "How are Active Directory users and groups looked up?"
+    answer: "LDAP with go-ldap: bind, then read groups for the role mapping."
+    concepts: [technologies/go/ldap]
+  - id: q035
+    question: "Can console users authenticate against TACACS+?"
+    answer: "Yes, with PAP; groups from an authorisation request."
+    concepts: [technologies/go/tacacs]
+  - id: q036
+    question: "Where does GeoIP country data come from?"
+    answer: "MaxMind DB files downloaded with the account's licence key."
+    concepts: [technologies/go/maxmind]
+  - id: q037
+    question: "How is the manufacturer of a device found?"
+    answer: "From the MAC address prefix with endobit/oui."
+    concepts: [technologies/go/oui]
+  - id: q038
+    question: "Can crashes be reported to Sentry?"
+    answer: "Yes, with a DSN in the settings; nothing is sent without one."
+    concepts: [technologies/go/sentry-go]
+  - id: q039
+    question: "What validates the fields of model objects?"
+    answer: "go-playground/validator tags on the generated types."
+    concepts: [technologies/go/validator]
+  - id: q040
+    question: "How are device IDs made the same on every member?"
+    answer: "UUIDv5 of the MAC address with google/uuid."
+    concepts: [technologies/go/uuid]
+  - id: q041
+    question: "How do MDM-managed devices get certificates for EAP-TLS?"
+    answer: "SCEP enrolment with a one-time code."
+    concepts: [technologies/go/scep, tutorials/network-access-with-8021x]
+  - id: q042
+    question: "Which Go team libraries does Testudo depend on?"
+    answer: "golang.org/x/sys, x/net and x/crypto."
+    concepts: [technologies/go/golang-x]
+  - id: q043
+    question: "What writes Traefik's configuration files?"
+    answer: "The load-balancer renderer with gopkg.in/yaml.v3."
+    concepts: [technologies/go/yaml]
+  - id: q044
+    question: "How does the helper drop privileges on every thread?"
+    answer: "libcap psx runs prctl and capset on all threads."
+    concepts: [technologies/go/psx]
+  - id: q045
+    question: "What draws the Sankey diagram of traffic?"
+    answer: "d3-sankey with d3-shape."
+    concepts: [technologies/frontend/d3]
+  - id: q046
+    question: "Which library renders the topology graph?"
+    answer: "Cytoscape.js."
+    concepts: [technologies/frontend/cytoscape]
+  - id: q047
+    question: "What draws the live charts?"
+    answer: "uPlot."
+    concepts: [technologies/frontend/uplot]
+  - id: q048
+    question: "What sorts and filters the console tables?"
+    answer: "TanStack Table core."
+    concepts: [technologies/frontend/table-core]
+  - id: q049
+    question: "How are WireGuard client QR codes drawn without the server seeing the key?"
+    answer: "qrcode-generator in the browser."
+    concepts: [technologies/frontend/qrcode-generator]
+  - id: q050
+    question: "Which icon set does the console use?"
+    answer: "Lucide, built into one SVG sprite."
+    concepts: [technologies/frontend/lucide]
+  - id: q051
+    question: "Which typefaces does the console use?"
+    answer: "IBM Plex Sans and IBM Plex Mono."
+    concepts: [technologies/frontend/ibm-plex]
+  - id: q052
+    question: "Which Go version is needed to build Testudo?"
+    answer: "The version in go.mod."
+    concepts: [technologies/tools/go]
+  - id: q053
+    question: "What is make ci?"
+    answer: "The local gate: vet, docs check, netns suite with coverage, browser tests."
+    concepts: [technologies/tools/make, faq/how-do-i-run-the-tests-before-pushing]
+  - id: q054
+    question: "Why do the real-kernel tests need Docker?"
+    answer: "They run in a privileged container image testudo-netns."
+    concepts: [technologies/tools/docker]
+  - id: q055
+    question: "How is the console tested in a browser with accessibility checks?"
+    answer: "Playwright with axe-core."
+    concepts: [technologies/tools/playwright]
+  - id: q056
+    question: "How are the architecture diagrams rendered and compared?"
+    answer: "Archify at a pinned commit, by make docs-check."
+    concepts: [technologies/tools/archify]
+  - id: q057
+    question: "Which diagrams can be written inside Markdown?"
+    answer: "Mermaid, always with a text equivalent."
+    concepts: [technologies/tools/mermaid]
+  - id: q058
+    question: "Which packages does the build produce?"
+    answer: "testudo and testudo-radius .deb packages."
+    concepts: [technologies/tools/debian-packaging]
+  - id: q059
+    question: "Where is the licence of each third-party component listed?"
+    answer: "In the third-party software reference."
+    concepts: [technologies/third-party-licences]
+  - id: q060
+    question: "What are the main parts of Testudo and how does data flow between them?"
+    answer: "Model, renderers, stages and helper on one side; collectors, event bus and engine on the other."
+    concepts: [architecture/overview]
+  - id: q061
+    question: "What happens between saving an object and the kernel running it?"
+    answer: "Validate, commit, render, stage with a dry run, apply through the helper, confirm or roll back."
+    concepts: [architecture/config-pipeline]
+  - id: q062
+    question: "Which processes run and which one has root privileges?"
+    answer: "The engine and a small privileged helper that does the narrow operations."
+    concepts: [architecture/process-model]
+  - id: q063
+    question: "How do the cluster and HA pairs relate?"
+    answer: "The cluster replicates the model; a pair shares traffic."
+    concepts: [architecture/cluster-and-ha]
+  - id: q064
+    question: "How does the console get live updates?"
+    answer: "Over the live channel from the engine."
+    concepts: [architecture/live-channel]
+  - id: q065
+    question: "How are flows, devices and anomalies produced from what collectors see?"
+    answer: "Collectors feed the event bus; the engine resolves against the model as of the time."
+    concepts: [architecture/observability, architecture/event-bus]
+  - id: q066
+    question: "How does Testudo build its device inventory?"
+    answer: "Evidence from many sources per device, precedence manual > rank > confidence and freshness."
+    concepts: [architecture/discovery-and-inventory]
+  - id: q067
+    question: "Which daemons does Testudo render, and how is each observed?"
+    answer: "The table of daemons: renderer, stage, observation."
+    concepts: [architecture/daemons]
+  - id: q068
+    question: "What are the security boundaries of Testudo?"
+    answer: "Privilege separation, secret store, audited helper, permissions."
+    concepts: [architecture/security-model]
+  - id: q069
+    question: "How are permissions structured?"
+    answer: "area:read|write, optionally scoped to a site or node."
+    concepts: [architecture/identity-and-permissions]
+  - id: q070
+    question: "How long are metrics and logs kept?"
+    answer: "Retention per layer: ring buffer, flows, metrics, selective pcap."
+    concepts: [architecture/storage-and-retention]
+  - id: q071
+    question: "How does network access control decide about a device?"
+    answer: "FreeRADIUS asks Testudo; policies map facts to roles; scopes say off, monitor or enforce."
+    concepts: [architecture/nac, explanations/8021x-and-eap]
+  - id: q072
+    question: "How are just-in-time grants torn down?"
+    answer: "Deleting the access_grant removes its rules and kills its sessions."
+    concepts: [architecture/privileged-access, how-to/grant-just-in-time-access]
+  - id: q073
+    question: "Which WireGuard state does Testudo monitor?"
+    answer: "Per peer: endpoint, allowed IPs, last handshake, bytes."
+    concepts: [architecture/wireguard]
+  - id: q074
+    question: "How do I install Testudo on a fresh Debian machine?"
+    answer: "Build the .deb, apt install it, add the daemons needed, read the first password from the journal."
+    concepts: [operations/install]
+  - id: q075
+    question: "Where do I put extra command-line arguments for the service?"
+    answer: "/etc/default/testudo."
+    concepts: [operations/install, operations/build-a-cluster]
+  - id: q076
+    question: "What is the first password of the console?"
+    answer: "A random password for the user testudo, printed once to the journal."
+    concepts: [operations/install, faq/how-do-i-reset-the-password-of-the-user-testudo]
+  - id: q077
+    question: "What happens to users.json and firewall.json when I upgrade to the model?"
+    answer: "They are migrated once and kept as .migrated files."
+    concepts: [operations/upgrade-from-before-the-model]
+  - id: q078
+    question: "In which order should I set up a new node?"
+    answer: "Who logs in, zones and interfaces, policy, then rules and services."
+    concepts: [operations/first-steps]
+  - id: q079
+    question: "How do I add a second site to the cluster?"
+    answer: "Make a voter token on a member and join with it on the new node."
+    concepts: [operations/build-a-cluster]
+  - id: q080
+    question: "How do I configure two firewalls as active and standby?"
+    answer: "Create an HA pair with sync addresses and VRRP instances."
+    concepts: [operations/ha-pair]
+  - id: q081
+    question: "How do I test a failover safely?"
+    answer: "Stop the active node in a maintenance window and watch the addresses move."
+    concepts: [operations/ha-pair]
+  - id: q082
+    question: "Which Prometheus metrics should I alert on?"
+    answer: "config_ready, config_pending, cluster_quorum, ha_daemon_up and others."
+    concepts: [operations/monitoring]
+  - id: q083
+    question: "Is there a health check endpoint for a load balancer in front of the console?"
+    answer: "/healthz for liveness and /readyz for readiness, without login."
+    concepts: [operations/monitoring]
+  - id: q084
+    question: "How do I forward firewall logs to Splunk or another collector?"
+    answer: "A log export with syslog, CEF or JSON over UDP, TCP or TLS."
+    concepts: [operations/logs-and-siem, faq/how-do-i-send-logs-to-my-siem]
+  - id: q085
+    question: "How do I check that nobody tampered with the configuration log?"
+    answer: "testudo config verify checks the hash chain; nodes check hourly."
+    concepts: [operations/logs-and-siem]
+  - id: q086
+    question: "How do I make an encrypted backup of a node?"
+    answer: "testudo backup create with a passphrase file."
+    concepts: [operations/backup-and-restore, cli/backup]
+  - id: q087
+    question: "How do I rebuild the whole cluster from one backup?"
+    answer: "Restore with --cluster, then testudo cluster recover --unsafe."
+    concepts: [operations/backup-and-restore]
+  - id: q088
+    question: "In which order do I upgrade the two nodes of a pair?"
+    answer: "The standby first, then the active node; never both together."
+    concepts: [operations/upgrades]
+  - id: q089
+    question: "I applied default-deny and the console stopped answering. What now?"
+    answer: "Wait 60 seconds for the rollback, or log in over SSH and revert."
+    concepts: [operations/runbooks/locked-out, faq/i-locked-myself-out-with-a-confirmed-change-how-do-i-get-back-in]
+  - id: q090
+    question: "Our Entra ID is down and nobody can log in. What can we do?"
+    answer: "Use a local user or a host account in testudo-admin, or reset the password from the host."
+    concepts: [operations/runbooks/identity-provider-down]
+  - id: q091
+    question: "A branch office lost its link to the cluster. Can I still change something there?"
+    answer: "An emergency override by a break-glass administrator."
+    concepts: [operations/runbooks/site-cut-off, faq/what-happens-to-traffic-when-the-cluster-loses-its-majority]
+  - id: q092
+    question: "Two of three cluster nodes are destroyed. How do I continue?"
+    answer: "testudo cluster recover --unsafe on the survivor, then join new members."
+    concepts: [operations/runbooks/quorum-lost]
+  - id: q093
+    question: "keepalived does not run on one member. Where are its logs?"
+    answer: "/var/lib/testudo/ha/keepalived.log."
+    concepts: [operations/runbooks/ha-daemons]
+  - id: q094
+    question: "chronyd refuses the configuration Testudo wrote. Why?"
+    answer: "An AppArmor profile not reloaded; dmesg shows DENIED."
+    concepts: [operations/runbooks/service-check-refused]
+  - id: q095
+    question: "A road warrior's VPN shows CRITICAL. What should I check?"
+    answer: "Reachability of the listen port, keys, endpoint, allowed IPs."
+    concepts: [operations/runbooks/wireguard-no-handshake, technologies/daemons/wireguard]
+  - id: q096
+    question: "Someone added an nft rule by hand and it disappeared. Why?"
+    answer: "The drift check reloads the model's table every 30 seconds."
+    concepts: [operations/runbooks/firewall-drift, faq/can-i-edit-the-nftables-rules-by-hand]
+  - id: q097
+    question: "How do I make an internal web server reachable from the internet on port 443?"
+    answer: "The Port forward wizard: a DNAT rule and a filter rule."
+    concepts: [how-to/publish-a-server, features/wizards/port-forward]
+  - id: q098
+    question: "How do I publish a website with a Let's Encrypt certificate?"
+    answer: "The Publish a web service wizard with Traefik and TLS-ALPN-01."
+    concepts: [how-to/publish-a-web-service, features/wizards/publish-web-service]
+  - id: q099
+    question: "How do I balance DNS queries over two servers?"
+    answer: "The Load balancing wizard with UDP in kernel mode."
+    concepts: [how-to/load-balance-a-service]
+  - id: q100
+    question: "How do I let the guest network reach only the web?"
+    answer: "Internet access for a zone with web and DNS only."
+    concepts: [how-to/give-a-zone-internet-access]
+  - id: q101
+    question: "How do I give employees VPN access from their laptops?"
+    answer: "The Remote access VPN wizard, then a peer per device."
+    concepts: [how-to/remote-access-vpn]
+  - id: q102
+    question: "How do I connect a branch firewall from another vendor?"
+    answer: "Site-to-site VPN with IPsec and a pre-shared key."
+    concepts: [how-to/connect-a-site-with-ipsec]
+  - id: q103
+    question: "How do I turn on the IPS for the DMZ?"
+    answer: "The Threat protection wizard: zones, mode, threat lists, early drop."
+    concepts: [how-to/turn-on-threat-protection]
+  - id: q104
+    question: "How do I start with 802.1X without locking anyone out?"
+    answer: "The Set up network access wizard starts every switch in Monitor."
+    concepts: [how-to/enable-nac-in-monitor-mode, tutorials/network-access-with-8021x, faq/what-does-monitor-mode-do-in-network-access]
+  - id: q105
+    question: "How does an operator get temporary SSH access to a production server?"
+    answer: "Request a grant under an access policy; an approver approves."
+    concepts: [how-to/grant-just-in-time-access, features/policy/zero-trust-access, architecture/privileged-access]
+  - id: q106
+    question: "How do I create a VLAN with its own DHCP range?"
+    answer: "The New network segment wizard or interfaces and a DHCP scope."
+    concepts: [how-to/configure-interfaces, features/wizards/new-network-segment]
+  - id: q107
+    question: "How do I make Testudo the DNS server for the LAN?"
+    answer: "A DNS resolver serving the LAN interface; disable the distribution's unbound first."
+    concepts: [how-to/serve-dhcp-dns-ntp]
+  - id: q108
+    question: "How do I forward a company domain to the domain controllers?"
+    answer: "A domain forward in the DNS resolver."
+    concepts: [how-to/serve-dhcp-dns-ntp, features/network/dns]
+  - id: q109
+    question: "What is a zone in a firewall?"
+    answer: "A named level of trust that collects interfaces."
+    concepts: [explanations/zones-and-policies, glossary/zone]
+  - id: q110
+    question: "Why does a reply packet not need its own allow rule?"
+    answer: "Connection tracking accepts established and related packets first."
+    concepts: [explanations/connection-tracking]
+  - id: q111
+    question: "What is the difference between SNAT and masquerade?"
+    answer: "SNAT rewrites to a fixed address; masquerade to the outgoing interface's address."
+    concepts: [explanations/nat]
+  - id: q112
+    question: "Why can a LAN client not reach our server through its public address?"
+    answer: "It needs hairpin NAT, which Testudo adds for translated traffic."
+    concepts: [explanations/nat, glossary/hairpin-nat]
+  - id: q113
+    question: "What is split brain in a firewall pair?"
+    answer: "Both nodes claiming the virtual address; avoided with a sync link and fencing."
+    concepts: [explanations/vrrp-and-ha]
+  - id: q114
+    question: "Why are two cluster voters no better than one?"
+    answer: "Losing either breaks the majority."
+    concepts: [explanations/consensus-and-quorum, faq/how-many-voters-does-a-cluster-need]
+  - id: q115
+    question: "What do supplicant, authenticator and authentication server mean?"
+    answer: "The device, the switch and the RADIUS server in 802.1X."
+    concepts: [explanations/8021x-and-eap]
+  - id: q116
+    question: "When should I use OSPF and when BGP?"
+    answer: "OSPF inside one network, BGP between networks and sites."
+    concepts: [explanations/routing-bgp-ospf]
+  - id: q117
+    question: "What does DNSSEC protect against?"
+    answer: "Forged DNS answers; validation fails with SERVFAIL."
+    concepts: [explanations/dns]
+  - id: q118
+    question: "What is DHCP option 55 good for?"
+    answer: "A fingerprint of the device's operating system."
+    concepts: [explanations/dhcp-and-slaac]
+  - id: q119
+    question: "What is the difference between SLAAC and DHCPv6?"
+    answer: "SLAAC lets devices form addresses; DHCPv6 hands them out and records them."
+    concepts: [explanations/dhcp-and-slaac]
+  - id: q120
+    question: "What is the difference between IDS and IPS?"
+    answer: "An IDS reports on a copy; an IPS drops inline."
+    concepts: [explanations/ids-and-ips]
+  - id: q121
+    question: "How does WireGuard decide which peer a packet goes to?"
+    answer: "Cryptokey routing by allowed IPs."
+    concepts: [explanations/vpns-wireguard-and-ipsec]
+  - id: q122
+    question: "Why does my IPsec tunnel come up but carry no traffic?"
+    answer: "The traffic selectors do not match on both ends."
+    concepts: [explanations/vpns-wireguard-and-ipsec, technologies/daemons/strongswan]
+  - id: q123
+    question: "What is a 5-tuple?"
+    answer: "Source and destination address and port plus protocol: one flow."
+    concepts: [explanations/flows, glossary/flow]
+  - id: q124
+    question: "I am new to networking. Where should I start?"
+    answer: "Networking basics for Testudo, then the learning paths."
+    concepts: [tutorials/networking-basics, tutorials/learning-paths]
+  - id: q125
+    question: "In which order are DNAT, the filter and the IPS applied to a forwarded packet?"
+    answer: "XDP, prerouting DNAT, routing, forward filter, IPS chain, postrouting SNAT."
+    concepts: [tutorials/how-a-packet-crosses-testudo]
+  - id: q126
+    question: "How do I turn a device I discovered into an object I can use in rules?"
+    answer: "Convert it to a host, which rules, DNS and DHCP can name."
+    concepts: [tutorials/from-discovery-to-policy]
+  - id: q127
+    question: "How do I configure the switch side of 802.1X?"
+    answer: "RADIUS server with the shared secret, accounting, CoA, 802.1X with MAB fallback."
+    concepts: [tutorials/network-access-with-8021x]
+  - id: q128
+    question: "What are the default thresholds for anomalies?"
+    answer: "Loss 2 %, DNS 120 ms, RTT 150 ms, jitter 20 ms, retransmissions 5 %."
+    concepts: [tutorials/reading-flows-and-anomalies]
+  - id: q129
+    question: "Where do I see which devices are on the network?"
+    answer: "Inventory › Devices."
+    concepts: [features/inventory/devices]
+  - id: q130
+    question: "Where are switches and access points managed?"
+    answer: "Inventory › Network devices."
+    concepts: [features/inventory/network-devices]
+  - id: q131
+    question: "Is there a map of the network?"
+    answer: "Inventory › Topology, a layered topology from the model."
+    concepts: [features/inventory/topology]
+  - id: q132
+    question: "Where do I search the firewall logs?"
+    answer: "Logs & monitoring › Logs."
+    concepts: [features/logs-monitoring/logs]
+  - id: q133
+    question: "Where do I see current traffic by host and service?"
+    answer: "Logs & monitoring › Traffic."
+    concepts: [features/logs-monitoring/traffic]
+  - id: q134
+    question: "Where can I list and kill active sessions?"
+    answer: "Logs & monitoring › Sessions."
+    concepts: [features/logs-monitoring/sessions]
+  - id: q135
+    question: "Where are guests registered through a captive portal?"
+    answer: "Policy › Guest access."
+    concepts: [features/policy/guest-access]
+  - id: q136
+    question: "How do I import or export threat intelligence?"
+    answer: "Threat intel: import, export and credentials."
+    concepts: [features/policy/threat-intel-import-export]
+  - id: q137
+    question: "Where are certificates and the local authority?"
+    answer: "System › Certificates & credentials."
+    concepts: [features/system/certificates]
+  - id: q138
+    question: "Where can I see the history of every change and roll one back?"
+    answer: "System › Changes."
+    concepts: [features/system/changes]
+  - id: q139
+    question: "Where do I check that every subsystem is healthy?"
+    answer: "System › Health."
+    concepts: [features/system/health]
+  - id: q140
+    question: "Where can I run a ping or traceroute from the firewall?"
+    answer: "System › Diagnostics."
+    concepts: [features/system/diagnostics]
+  - id: q141
+    question: "Can I compare two sites side by side?"
+    answer: "Overview › Compare sites."
+    concepts: [features/overview/compare-sites]
+  - id: q142
+    question: "Where do I define a group of servers for rules?"
+    answer: "Objects › Hosts & groups."
+    concepts: [features/objects/hosts]
+  - id: q143
+    question: "Where are static routes and BGP neighbours?"
+    answer: "Network › Routing."
+    concepts: [features/network/routing]
+  - id: q144
+    question: "Where do I manage API tokens and roles?"
+    answer: "System › Users & authentication."
+    concepts: [features/system/users-and-authentication]
+  - id: q145
+    question: "Which wizards does the console offer?"
+    answer: "Nine wizards from port forward to network access."
+    concepts: [features/wizards/port-forward, features/wizards/publish-web-service, features/wizards/load-balancing, features/wizards/internet-access-for-a-zone, features/wizards/site-to-site-vpn, features/wizards/remote-access-vpn, features/wizards/threat-protection, features/wizards/new-network-segment, features/wizards/set-up-network-access]
+  - id: q146
+    question: "Why did my firewall change disappear after one minute?"
+    answer: "It was not confirmed within 60 seconds and rolled back."
+    concepts: [faq/why-did-my-change-undo-itself-after-a-minute]
+  - id: q147
+    question: "Is iptables supported or only nftables?"
+    answer: "nftables; iptables read-only; firewalld later."
+    concepts: [faq/does-testudo-use-iptables-or-firewalld]
+  - id: q148
+    question: "Does Testudo record full packet captures all the time?"
+    answer: "No, flows; captures only on purpose."
+    concepts: [faq/does-testudo-store-every-packet]
+  - id: q149
+    question: "Are WireGuard private keys stored in the database?"
+    answer: "No, in the node's secret store only."
+    concepts: [faq/where-are-private-keys-and-passwords-stored]
+  - id: q150
+    question: "Why is my wg0 interface up while the tunnel does not work?"
+    answer: "Only the last handshake tells."
+    concepts: [faq/my-wireguard-interface-is-up-why-is-the-tunnel-dead]
+  - id: q151
+    question: "Can I run just one Testudo without a cluster?"
+    answer: "Yes."
+    concepts: [faq/do-i-need-a-cluster]
+  - id: q152
+    question: "Does traffic stop when the cluster has no majority?"
+    answer: "No, only changes stop."
+    concepts: [faq/what-happens-to-traffic-when-the-cluster-loses-its-majority]
+  - id: q153
+    question: "Why can't I enable PEAP in the wizard?"
+    answer: "MSCHAPv2 can be cracked offline."
+    concepts: [faq/why-is-peap-off-for-network-access]
+  - id: q154
+    question: "Can an operator approve their own access request?"
+    answer: "No."
+    concepts: [faq/can-i-approve-my-own-access-request]
+  - id: q155
+    question: "Does Testudo vault the root passwords of servers?"
+    answer: "No, brokers hold them."
+    concepts: [faq/does-testudo-keep-the-passwords-of-target-servers]
+  - id: q156
+    question: "My laptop is listed as two devices. Why?"
+    answer: "Two MAC addresses; merge them."
+    concepts: [faq/why-does-one-device-show-up-twice-in-the-inventory]
+  - id: q157
+    question: "Will the console work without internet access?"
+    answer: "Yes, everything is embedded."
+    concepts: [faq/does-the-console-load-anything-from-the-internet]
+  - id: q158
+    question: "Does the IPS decrypt HTTPS?"
+    answer: "No, it sees the handshake."
+    concepts: [faq/does-the-ips-see-inside-encrypted-traffic, explanations/ids-and-ips, technologies/daemons/suricata]
+  - id: q159
+    question: "Is the network down when Suricata crashes?"
+    answer: "No by default, bypass; fail-closed drops."
+    concepts: [faq/what-happens-to-traffic-when-the-ips-stops]
+  - id: q160
+    question: "Is Testudo open source and can I fork it?"
+    answer: "MPL-2.0; forks under their own name."
+    concepts: [faq/under-which-licence-is-testudo-and-may-i-fork-it]
+  - id: q161
+    question: "Is there documentation in German?"
+    answer: "Later, under docs/de."
+    concepts: [faq/is-the-documentation-available-in-german]
+  - id: q162
+    question: "Can I use Testudo on IPv6-only networks?"
+    answer: "Yes, rules, DHCPv6, RA and routing cover IPv6."
+    concepts: [faq/does-testudo-support-ipv6]
+  - id: q163
+    question: "What does Monitor mean in network access?"
+    answer: "Allow and record what Enforce would do."
+    concepts: [glossary/monitor-mode, faq/what-does-monitor-mode-do-in-network-access]
+  - id: q164
+    question: "What is a witness node?"
+    answer: "A small voter at a third place."
+    concepts: [glossary/witness]
+  - id: q165
+    question: "What is an access grant?"
+    answer: "Time-limited access rendered into rules for a user's peers."
+    concepts: [glossary/access-grant]
+  - id: q166
+    question: "What does the console call conntrack entries?"
+    answer: "Sessions."
+    concepts: [glossary/session]
+  - id: q167
+    question: "What is evidence in the device inventory?"
+    answer: "One fact from one source with time and confidence."
+    concepts: [glossary/evidence, architecture/discovery-and-inventory, tutorials/from-discovery-to-policy]
+  - id: q168
+    question: "What is a change set?"
+    answer: "Several changes applied and confirmed together."
+    concepts: [glossary/change-set]
+  - id: q169
+    question: "What is jitter?"
+    answer: "How much the round-trip time varies."
+    concepts: [glossary/jitter]
+  - id: q170
+    question: "What is MAB?"
+    answer: "MAC authentication bypass."
+    concepts: [glossary/mab]
+  - id: q171
+    question: "What is a dynamic list?"
+    answer: "A list fed from outside: threat feed, GeoIP, cloud ranges."
+    concepts: [glossary/dynamic-list]
+  - id: q172
+    question: "What is a binding?"
+    answer: "An address belonging to a device or user for a time."
+    concepts: [glossary/binding]
+  - id: q173
+    question: "Which fields does a host object have?"
+    answer: "The model kind host: addresses, FQDNs, MAC and more."
+    concepts: [model/host]
+  - id: q174
+    question: "Which fields does a NAC scope have?"
+    answer: "applies, client, mode off/monitor/enforce, ports, ssid, zone."
+    concepts: [model/nac_scope]
+  - id: q175
+    question: "Which API call confirms a pending change?"
+    answer: "POST /api/v1/apply/confirm."
+    concepts: [api/apply-confirm]
+  - id: q176
+    question: "Which API returns the objects related to a host?"
+    answer: "POST /api/v1/hosts/related."
+    concepts: [api/hosts-related]
+  - id: q177
+    question: "Is there an API that lists inconsistencies between objects?"
+    answer: "GET /api/v1/consistency."
+    concepts: [api/consistency]
+  - id: q178
+    question: "Which permission is needed to edit filter rules?"
+    answer: "firewall.filter_rule write."
+    concepts: [permissions/firewall.filter_rule]
+  - id: q179
+    question: "What is recorded in the audit log category?"
+    answer: "Every change, apply, rollback, login and override."
+    concepts: [logs/audit]
+  - id: q180
+    question: "What does testudo doctor do?"
+    answer: "Checks the host for what Testudo needs."
+    concepts: [cli/doctor]
+  - id: q181
+    question: "How do I list users from the command line?"
+    answer: "testudo user list."
+    concepts: [cli/user]
+  - id: q182
+    question: "Why did we choose Traefik over a native proxy?"
+    answer: "ADR 0001."
+    concepts: [decisions/0001-managed-traefik-vs-native-proxy]
+  - id: q183
+    question: "Why does a change roll back depending on its impact?"
+    answer: "ADR 0017 commit-confirm by impact."
+    concepts: [decisions/0017-commit-confirm-by-impact]
+  - id: q184
+    question: "What was decided about NAC?"
+    answer: "ADR 0026."
+    concepts: [decisions/0026-nac]

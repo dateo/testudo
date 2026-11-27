@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: "A WireGuard peer has no handshake"
-description: "A peer shows WARN, ERROR or CRITICAL for its handshake: reachability, keys and allowed IPs, then the rules."
+description: "A remote access or site-to-site WireGuard peer shows WARN, ERROR or CRITICAL for its handshake: reachability, keys and allowed IPs, then the rules."
 status: draft
 tags: [runbook, wireguard, vpn]
 sources:

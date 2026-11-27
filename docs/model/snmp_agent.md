@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "SNMP agent (snmp_agent)"
-description: "SNMPAgent answers SNMPv3 requests on the listed interfaces, from the listed networks only: the interface counters, addresses and routes of the node (IF-MIB, IP-MIB and the like), read-only."
+description: "SNMPAgent answers SNMPv3 requests on the listed interfaces, from the listed networks only: the interface counters, addresses and routes of the node (IF-MIB, IP-MIB and the like), read-only. The kind's fields, validation, references and permissions."
 resource: "testudo:model/snmp_agent"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # SNMP agent

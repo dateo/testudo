@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "DHCP scope (dhcp_scope)"
-description: "DHCPScope hands out addresses on one interface, for one address family: the family of its subnet."
+description: "DHCPScope hands out addresses on one interface, for one address family: the family of its subnet. The kind's fields, validation, references and permissions."
 resource: "testudo:model/dhcp_scope"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # DHCP scope

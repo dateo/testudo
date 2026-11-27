@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "NTP service (ntp_service)"
-description: "NTPService keeps the node's clock in step with upstream servers and serves time on the listed interfaces."
+description: "NTPService keeps the node's clock in step with upstream servers and serves time on the listed interfaces. The kind's fields, validation, references and permissions."
 resource: "testudo:model/ntp_service"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # NTP service

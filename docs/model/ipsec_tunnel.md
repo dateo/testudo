@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "IPsec tunnel (ipsec_tunnel)"
-description: "IPsecTunnel is a route-based IKEv2 site-to-site tunnel to another firewall, a cloud VPN gateway or a partner."
+description: "IPsecTunnel is a route-based IKEv2 site-to-site tunnel to another firewall, a cloud VPN gateway or a partner. The kind's fields, validation, references and permissions."
 resource: "testudo:model/ipsec_tunnel"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # IPsec tunnel

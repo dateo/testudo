@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Default data (data_defaults)"
-description: "DataDefaults is the ledger of the default data sources (ADR 0016): the mode chosen at the first start, and every default ever offered, so a source the operator deleted or switched off is not made again and a default new in a later release is offered, not added."
+description: "DataDefaults is the ledger of the default data sources (ADR 0016): the mode chosen at the first start, and every default ever offered, so a source the operator deleted or switched off is not made again and a default new in a later release is offered, not added. The kind's fields, validation, references and permissions."
 resource: "testudo:model/data_defaults"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Default data

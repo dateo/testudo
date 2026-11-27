@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: "Discovery and the device inventory"
-description: "A device is what every source said about it, each statement with its source, time and confidence; fields resolve by a fixed precedence, and devices that are one machine merge."
+description: "How the device inventory is built: a device is what every source said about it, each statement with its source, time and confidence; fields resolve by a fixed precedence, and devices that are one machine merge."
 status: draft
 tags: [discovery, devices, evidence, nmap, merge]
 sources:

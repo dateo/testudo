@@ -1,7 +1,7 @@
 ---
 type: How-to
 title: "Give a zone internet access"
-description: "Let a zone out through the uplink: source NAT and the rules, for all traffic or only the web and DNS."
+description: "Let a zone such as the guest network reach the internet through the uplink: source NAT and the rules, for all traffic or only the web and DNS."
 status: draft
 tags: [nat, egress]
 sources:

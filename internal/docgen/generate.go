@@ -184,7 +184,7 @@ func modelKinds() []file {
 	for _, k := range model.Kinds() {
 		d := k.Desc
 		var b strings.Builder
-		b.WriteString(frontmatter("Data Model Kind", fmt.Sprintf("%s (%s)", k.Title, k.Kind), firstSentence(d.Doc),
+		b.WriteString(frontmatter("Data Model Kind", fmt.Sprintf("%s (%s)", k.Title, k.Kind), firstSentence(d.Doc)+" The kind's fields, validation, references and permissions.",
 			"testudo:model/"+string(k.Kind), [][2]string{{"model", "internal/model"}, {"schema", "internal/model/schema/openapi.json"}}, "@AT@"))
 		fmt.Fprintf(&b, "# %s\n\n%s\n\n", k.Title, oneLine(d.Doc))
 		fmt.Fprintf(&b, "| | |\n| --- | --- |\n| Kind | `%s` |\n| API | [`/api/v1/%s`](../api/%s.md) |\n| Console | `%s` |\n| Scopes | %s |\n",

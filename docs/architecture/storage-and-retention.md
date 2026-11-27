@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: "Storage Layers"
-description: "Testudo deliberately avoids permanently storing every packet."
+description: "Where Testudo keeps what it observes and for how long: the live ring buffer, flows, metrics and logs in SQLite with their retention, and packet captures only around incidents."
 generated: { by: docs-agent/1, at: 2026-05-26T07:46:26Z }
 ---
 

@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Application rule (app_rule)"
-description: "AppRule accepts or drops connections by what the IPS recognises on them: the application and the server name the client asks for (TLS and QUIC server names, HTTP hosts)."
+description: "AppRule accepts or drops connections by what the IPS recognises on them: the application and the server name the client asks for (TLS and QUIC server names, HTTP hosts). The kind's fields, validation, references and permissions."
 resource: "testudo:model/app_rule"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Application rule

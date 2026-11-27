@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Policy route (policy_route)"
-description: "PolicyRoute sends traffic that a filter rule marked through a chosen gateway or gateway group instead of the main routing table."
+description: "PolicyRoute sends traffic that a filter rule marked through a chosen gateway or gateway group instead of the main routing table. The kind's fields, validation, references and permissions."
 resource: "testudo:model/policy_route"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Policy route

@@ -1,7 +1,7 @@
 ---
 type: Feature
 title: "Certificates & credentials"
-description: "Certificates and credentials: certificates (ACME, internal CA, uploaded), credentials (secrets by name) and certificate authorities."
+description: "Certificates and credentials: certificates (ACME, the local certificate authority, uploaded), credentials (secrets by name) and certificate authorities."
 status: draft
 tags: [console, system]
 resource: "testudo:console/live/certs"

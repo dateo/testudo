@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "SAML identity provider (saml_provider)"
-description: "SAMLProvider is a SAML 2.0 identity provider the console's login page offers (Entra ID, AD FS, Keycloak, Okta...)."
+description: "SAMLProvider is a SAML 2.0 identity provider the console's login page offers (Entra ID, AD FS, Keycloak, Okta...). The kind's fields, validation, references and permissions."
 resource: "testudo:model/saml_provider"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # SAML identity provider

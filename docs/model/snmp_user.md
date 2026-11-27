@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "SNMP user (snmp_user)"
-description: "SNMPUser is an SNMPv3 user of the node's SNMP agent: authenticated with SHA-256 and encrypted with AES, read-only."
+description: "SNMPUser is an SNMPv3 user of the node's SNMP agent: authenticated with SHA-256 and encrypted with AES, read-only. The kind's fields, validation, references and permissions."
 resource: "testudo:model/snmp_user"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # SNMP user

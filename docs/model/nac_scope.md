@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Network access scope (nac_scope)"
-description: "NACScope says where network access applies and how strictly: a site, a zone, a Wi-Fi network, a switch or a range of its ports."
+description: "NACScope says where network access applies and how strictly: a site, a zone, a Wi-Fi network, a switch or a range of its ports. The kind's fields, validation, references and permissions."
 resource: "testudo:model/nac_scope"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Network access scope

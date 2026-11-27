@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: "Architecture overview"
-description: "The parts of Testudo and how they connect: one replicated configuration model rendered into the kernel and the daemons, and one engine that resolves what it observes against that model."
+description: "The main parts of Testudo and how data flows between them: one replicated configuration model rendered into the kernel and the daemons, and one engine that resolves what it observes against that model."
 status: draft
 tags: [architecture, overview]
 sources:

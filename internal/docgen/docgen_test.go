@@ -180,3 +180,42 @@ func TestTechnologyFacts(t *testing.T) {
 		t.Errorf("still not current: %v", ps)
 	}
 }
+
+// The retriever ranks the concept that is about a question first, and the
+// evaluation check names a concept that is gone, a technology nobody asks
+// about and a set that is too small.
+func TestEvalRetrievesAndChecks(t *testing.T) {
+	cs := []Concept{
+		{Path: "explanations/nat.md", Type: "Explanation", Title: "Network address translation", Description: "Source NAT, masquerade and port forwards.", Body: "Rewrites addresses."},
+		{Path: "technologies/kea.md", Type: "Technology", Title: "Kea DHCP", Description: "The DHCP server that hands out leases.", Body: "Leases."},
+		{Path: "technologies/unbound.md", Type: "Technology", Title: "Unbound", Description: "The DNS resolver.", Body: "Names."},
+		{Path: "old.md", Type: "Reference", Title: "DHCP leases of old", Description: "Moved.", Status: "deprecated"},
+	}
+	ix := NewIndex(cs)
+	if got := ix.Search("Which server hands out DHCP leases?", 5); len(got) == 0 || got[0] != "technologies/kea" {
+		t.Errorf("search: %v", got)
+	}
+	if got := ix.Search("What does masquerading do?", 1); len(got) != 1 || got[0] != "explanations/nat" {
+		t.Errorf("stemmed search: %v", got)
+	}
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "development"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	set := "questions:\n  - id: q1\n    question: Which server hands out DHCP leases?\n    answer: Kea.\n    concepts: [technologies/kea]\n" +
+		"  - id: q2\n    question: What is gone?\n    answer: x\n    concepts: [gone/away]\n"
+	if err := os.WriteFile(filepath.Join(root, EvalFile), []byte(set), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ps, err := evalProblems(root, cs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := fmt.Sprint(ps)
+	for _, want := range []string{"2 questions; at least 150", "q2: concept gone/away is not in the bundle",
+		"no question asks about the technology technologies/unbound", "retrieval finds a concept of 1 of 2 questions"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in %s", want, got)
+		}
+	}
+}

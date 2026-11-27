@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "TACACS+ server (tacacs_server)"
-description: "TACACSServer proves console logins against TACACS+ servers (PAP); the groups come from an authorization request for the console's service."
+description: "TACACSServer proves console logins against TACACS+ servers (PAP); the groups come from an authorization request for the console's service. The kind's fields, validation, references and permissions."
 resource: "testudo:model/tacacs_server"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # TACACS+ server

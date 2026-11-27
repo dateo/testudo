@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Policy set (policy_set)"
-description: "PolicySet is the rules, in order."
+description: "PolicySet is the rules, in order. The kind's fields, validation, references and permissions."
 resource: "testudo:model/policy_set"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Policy set

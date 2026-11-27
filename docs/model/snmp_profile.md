@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "SNMP profile (snmp_profile)"
-description: "SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (or v2c with a community)."
+description: "SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (or v2c with a community). The kind's fields, validation, references and permissions."
 resource: "testudo:model/snmp_profile"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # SNMP profile

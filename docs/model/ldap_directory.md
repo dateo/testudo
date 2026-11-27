@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "LDAP directory (ldap_directory)"
-description: "LDAPDirectory proves console logins against an LDAP directory or Active Directory; the groups it reports map to the model's groups by their claim value (the group's common name or its DN)."
+description: "LDAPDirectory proves console logins against an LDAP directory or Active Directory; the groups it reports map to the model's groups by their claim value (the group's common name or its DN). The kind's fields, validation, references and permissions."
 resource: "testudo:model/ldap_directory"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # LDAP directory

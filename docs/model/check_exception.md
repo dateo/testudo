@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Intended finding (check_exception)"
-description: "CheckException records \"Mark as intended\" for a finding of the checks against Testudo (N8): the finding is shown as intended, not raised."
+description: "CheckException records \"Mark as intended\" for a finding of the checks against Testudo (N8): the finding is shown as intended, not raised. The kind's fields, validation, references and permissions."
 resource: "testudo:model/check_exception"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Intended finding

@@ -1,12 +1,12 @@
 ---
 type: CLI Command
 title: "testudo live"
-description: "testudo live: start live capture + TUI (default)."
+description: "The command line, testudo live: start live capture + TUI (default)."
 resource: "testudo:cli/live"
 sources:
   - id: usage
     resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/main.go"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # testudo live

@@ -9,8 +9,8 @@
 * [OpenID Connect and OAuth 2.0](oidc.md) - Single sign-on with OIDC providers: discovery, token validation and the OAuth 2.0 code flow.
 * [OUI vendor lookup](oui.md) - The manufacturer of a device from its MAC address prefix.
 * [libcap psx](psx.md) - Privilege dropping on every thread at once, for the privileged helper.
-* [HashiCorp Raft](raft.md) - The consensus behind the cluster: the configuration model is a replicated Raft log, stored in BoltDB.
-* [SAML](saml.md) - Single sign-on with SAML 2.0 identity providers.
+* [HashiCorp Raft](raft.md) - The consensus that replicates the configuration across the cluster's nodes: the model is a Raft log, stored in BoltDB.
+* [SAML](saml.md) - Logging in to the console with a SAML 2.0 identity provider (single sign-on).
 * [SCEP and PKCS #7](scep.md) - Certificate enrolment of devices for network access, over SCEP.
 * [Sentry SDK](sentry-go.md) - Optional crash and error reporting to a Sentry server named in the settings.
 * [SQLite (modernc.org/sqlite)](sqlite.md) - The local database of metrics, samples and the log store, in pure Go without cgo.

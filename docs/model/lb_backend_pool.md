@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Backend pool (lb_backend_pool)"
-description: "LBBackendPool is a set of backends with a balancing policy."
+description: "LBBackendPool is a set of backends with a balancing policy. The kind's fields, validation, references and permissions."
 resource: "testudo:model/lb_backend_pool"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Backend pool

@@ -1,7 +1,7 @@
 ---
 type: Technology
 title: "HashiCorp Raft"
-description: "The consensus behind the cluster: the configuration model is a replicated Raft log, stored in BoltDB."
+description: "The consensus that replicates the configuration across the cluster's nodes: the model is a Raft log, stored in BoltDB."
 tech: go:github.com/hashicorp/raft, go:github.com/hashicorp/raft-boltdb/v2, go:github.com/hashicorp/go-hclog
 status: draft
 tags: [cluster, raft]

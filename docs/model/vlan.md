@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "VLAN (vlan)"
-description: "VLAN is a tagged sub-interface of a node's device."
+description: "VLAN is a tagged sub-interface of a node's device. The kind's fields, validation, references and permissions."
 resource: "testudo:model/vlan"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # VLAN

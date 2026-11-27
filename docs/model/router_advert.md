@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Router advertisement (router_advert)"
-description: "RouterAdvert announces this node as an IPv6 router on one interface, with the prefixes clients configure addresses from."
+description: "RouterAdvert announces this node as an IPv6 router on one interface, with the prefixes clients configure addresses from. The kind's fields, validation, references and permissions."
 resource: "testudo:model/router_advert"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Router advertisement

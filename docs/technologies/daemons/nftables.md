@@ -1,7 +1,7 @@
 ---
 type: Technology
 title: "nftables"
-description: "The Linux packet filter Testudo renders its whole policy into: one table, loaded in one transaction and loaded again on drift."
+description: "The Linux kernel packet filter that enforces Testudo's firewall rules: the whole policy in one table, loaded in one transaction and loaded again on drift."
 tech: deb:nftables, go:github.com/google/nftables
 status: draft
 tags: [firewall, netfilter]

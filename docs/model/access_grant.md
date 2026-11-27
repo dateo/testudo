@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Access grant (access_grant)"
-description: "AccessGrant is access to a resource that one user has for a limited time: what an approved request, a policy without approval or a break-glass becomes."
+description: "AccessGrant is access to a resource that one user has for a limited time: what an approved request, a policy without approval or a break-glass becomes. The kind's fields, validation, references and permissions."
 resource: "testudo:model/access_grant"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Access grant

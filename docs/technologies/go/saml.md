@@ -1,7 +1,7 @@
 ---
 type: Technology
 title: "SAML"
-description: "Single sign-on with SAML 2.0 identity providers."
+description: "Logging in to the console with a SAML 2.0 identity provider (single sign-on)."
 tech: go:github.com/crewjam/saml, go:github.com/russellhaering/goxmldsig, go:github.com/beevik/etree
 status: draft
 tags: [sso, saml]

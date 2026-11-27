@@ -1,7 +1,7 @@
 ---
 type: Feature
 title: "Traffic"
-description: "Traffic: live flows with both ends resolved to their device, host and user, top talkers and the Sankey of zones."
+description: "Traffic: current and live flows by host, service and user, both ends resolved to their device, top talkers and the Sankey of zones."
 status: draft
 tags: [console, logs-monitoring]
 resource: "testudo:console/live/flows"

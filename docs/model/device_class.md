@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Device class (device_class)"
-description: "DeviceClass is an operator's word on what a device or host of the infrastructure map is: its class, and a name to show for it."
+description: "DeviceClass is an operator's word on what a device or host of the infrastructure map is: its class, and a name to show for it. The kind's fields, validation, references and permissions."
 resource: "testudo:model/device_class"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Device class

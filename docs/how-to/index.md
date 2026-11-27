@@ -3,7 +3,7 @@
 * [Configure interfaces](configure-interfaces.md) - Addresses, DHCP clients, MTU and link state of the node's devices, and bonds, bridges, VLANs, PPPoE and DHCPv6, as model objects.
 * [Connect a site with IPsec](connect-a-site-with-ipsec.md) - An IKEv2 tunnel to another site or a cloud VPN gateway, with a pre-shared key, a zone for the tunnel and the rules both ways.
 * [Enable network access control in Monitor mode](enable-nac-in-monitor-mode.md) - Switches and access points ask Testudo who may join; start every switch in Monitor, read what Enforce would do, then enforce.
-* [Give a zone internet access](give-a-zone-internet-access.md) - Let a zone out through the uplink: source NAT and the rules, for all traffic or only the web and DNS.
+* [Give a zone internet access](give-a-zone-internet-access.md) - Let a zone such as the guest network reach the internet through the uplink: source NAT and the rules, for all traffic or only the web and DNS.
 * [Grant just-in-time access](grant-just-in-time-access.md) - An operator requests access to a resource, an approver approves it, the grant opens firewall rules for the requester's peers and closes on expiry.
 * [Load-balance a service](load-balance-a-service.md) - Spread connections to a TCP, UDP or HTTP port over several servers with health checks, in the kernel or through the proxy.
 * [Publish a server](publish-a-server.md) - Forward a port from outside to a server inside: the NAT rule and the filter rule, with the Port forward wizard.

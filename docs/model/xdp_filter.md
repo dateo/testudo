@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Early drop (xdp_filter)"
-description: "XDPFilter drops packets from the networks of its aliases in the driver, before the packet filter and connection tracking see them: the first line against floods from hostile networks."
+description: "XDPFilter drops packets from the networks of its aliases in the driver, before the packet filter and connection tracking see them: the first line against floods from hostile networks. The kind's fields, validation, references and permissions."
 resource: "testudo:model/xdp_filter"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Early drop

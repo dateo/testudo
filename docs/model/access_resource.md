@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Access resource (access_resource)"
-description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session."
+description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session. The kind's fields, validation, references and permissions."
 resource: "testudo:model/access_resource"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Access resource

@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Static route (route)"
-description: "Route is a static route."
+description: "Route is a static route. The kind's fields, validation, references and permissions."
 resource: "testudo:model/route"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Static route

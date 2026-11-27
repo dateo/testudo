@@ -1,7 +1,7 @@
 ---
 type: Feature
 title: "Hosts & groups"
-description: "Hosts and host groups: the machines and networks rules, records and reservations refer to."
+description: "Hosts and host groups: the servers, machines, networks and groups of them that rules, records and reservations refer to."
 status: draft
 tags: [console, objects]
 resource: "testudo:console/live/objects"

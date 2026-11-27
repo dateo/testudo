@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "HA pair (ha_pair)"
-description: "HAPair makes two nodes of a site one router: VRRP moves the virtual addresses to whichever node is up, and conntrackd keeps the standby's connection table in step over a dedicated link, so connections survive the move."
+description: "HAPair makes two nodes of a site one router: VRRP moves the virtual addresses to whichever node is up, and conntrackd keeps the standby's connection table in step over a dedicated link, so connections survive the move. The kind's fields, validation, references and permissions."
 resource: "testudo:model/ha_pair"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # HA pair

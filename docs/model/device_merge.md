@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Device merge (device_merge)"
-description: "DeviceMerge says that the inventory's devices listed are one machine: a laptop on Wi-Fi and wired, a phone whose private address rotated."
+description: "DeviceMerge says that the inventory's devices listed are one machine: a laptop on Wi-Fi and wired, a phone whose private address rotated. The kind's fields, validation, references and permissions."
 resource: "testudo:model/device_merge"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Device merge

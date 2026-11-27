@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Firewall policy (firewall_policy)"
-description: "FirewallPolicy holds the packet filter's defaults: whether unmatched traffic is dropped and which baseline traffic is always let through so the operator cannot be locked out."
+description: "FirewallPolicy holds the packet filter's defaults: whether unmatched traffic is dropped and which baseline traffic is always let through so the operator cannot be locked out. The kind's fields, validation, references and permissions."
 resource: "testudo:model/firewall_policy"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Firewall policy

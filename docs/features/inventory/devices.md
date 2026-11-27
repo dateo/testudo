@@ -1,7 +1,7 @@
 ---
 type: Feature
 title: "Devices"
-description: "Devices: every machine seen on the network with what each source said about it, scans, merges and suggestions."
+description: "Devices: where to see every device on the network, with what each source said about it, scans, merges and suggestions."
 status: draft
 tags: [console, inventory]
 resource: "testudo:console/live/devices"

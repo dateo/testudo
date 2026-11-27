@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Endpoint (nac_endpoint)"
-description: "NACEndpoint is what is durable and decided about one device: who owns it, whether it is registered or quarantined, which certificate it uses."
+description: "NACEndpoint is what is durable and decided about one device: who owns it, whether it is registered or quarantined, which certificate it uses. The kind's fields, validation, references and permissions."
 resource: "testudo:model/nac_endpoint"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Endpoint

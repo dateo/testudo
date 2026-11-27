@@ -1,7 +1,7 @@
 ---
 type: Runbook
 title: "Lost quorum"
-description: "A majority of voters is gone for good: recover the surviving member as a cluster of one and join the others again."
+description: "Most voters of the cluster are destroyed or gone for good: recover the surviving node as a cluster of one and join the others again."
 status: draft
 tags: [runbook, cluster, raft]
 sources:

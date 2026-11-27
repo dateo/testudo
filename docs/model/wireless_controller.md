@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Wireless controller (wireless_controller)"
-description: "WirelessController is a controller the access point views read (network devices ADR N9), read only, with a read-only local account."
+description: "WirelessController is a controller the access point views read (network devices ADR N9), read only, with a read-only local account. The kind's fields, validation, references and permissions."
 resource: "testudo:model/wireless_controller"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Wireless controller

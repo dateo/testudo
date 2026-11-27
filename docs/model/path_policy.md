@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Path policy (path_policy)"
-description: "PathPolicy steers marked traffic to the other sites over a chosen kind of path."
+description: "PathPolicy steers marked traffic to the other sites over a chosen kind of path. The kind's fields, validation, references and permissions."
 resource: "testudo:model/path_policy"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Path policy

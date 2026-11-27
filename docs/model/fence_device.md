@@ -1,14 +1,14 @@
 ---
 type: Data Model Kind
 title: "Fence device (fence_device)"
-description: "FenceDevice powers one node off: its server's management controller (Redfish) or a fence agent (IPMI, a switched power strip, a hypervisor)."
+description: "FenceDevice powers one node off: its server's management controller (Redfish) or a fence agent (IPMI, a switched power strip, a hypervisor). The kind's fields, validation, references and permissions."
 resource: "testudo:model/fence_device"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # Fence device

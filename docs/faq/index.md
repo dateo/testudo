@@ -4,7 +4,7 @@
 * [Can I approve my own access request?](can-i-approve-my-own-access-request.md) - No: nobody approves their own request; an administrator can use break-glass for at most four hours.
 * [Can I edit the nftables rules by hand?](can-i-edit-the-nftables-rules-by-hand.md) - No: the table inet testudo is rendered from the model, and hand edits are removed by the drift check.
 * [Do connections survive a failover of an HA pair?](do-connections-survive-a-failover-of-an-ha-pair.md) - Yes: conntrackd keeps the session table of the standby in sync, and the virtual addresses move.
-* [Do I need a cluster?](do-i-need-a-cluster.md) - No: one node runs on its own; a cluster adds replication of the model across sites.
+* [Do I need a cluster?](do-i-need-a-cluster.md) - No: a single Testudo node runs on its own without a cluster; a cluster adds replication of the model across sites.
 * [Does Testudo keep the passwords of target servers?](does-testudo-keep-the-passwords-of-target-servers.md) - No: brokers such as Guacamole hold them; Testudo never vaults or rotates target passwords.
 * [Does Testudo store every packet?](does-testudo-store-every-packet.md) - No: it stores flows and captures packets only on purpose, around an incident.
 * [Does Testudo support IPv6?](does-testudo-support-ipv6.md) - Yes: rules, NAT, routing, DHCPv6, router advertisements and prefix delegation.

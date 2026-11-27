@@ -1,12 +1,12 @@
 ---
 type: CLI Command
 title: "testudo probe"
-description: "testudo probe: one-shot probe (icmp/tcp/udp/dns/throughput/traceroute)."
+description: "The command line, testudo probe: one-shot probe (icmp/tcp/udp/dns/throughput/traceroute)."
 resource: "testudo:cli/probe"
 sources:
   - id: usage
     resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/main.go"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 
 # testudo probe
