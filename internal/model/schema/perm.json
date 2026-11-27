@@ -2125,6 +2125,44 @@
       "risk": "low"
     },
     {
+      "resource": "settings.ai_endpoint",
+      "kind": "ai_endpoint",
+      "label": "AI model endpoint",
+      "area": "system",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "cost",
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site"
+      ],
+      "risk": "high"
+    },
+    {
+      "resource": "settings.assistant",
+      "kind": "",
+      "label": "Assistant",
+      "area": "settings",
+      "actions": [
+        "view"
+      ],
+      "field_groups": null,
+      "scopes": null,
+      "risk": "low"
+    },
+    {
       "resource": "settings.data_defaults",
       "kind": "data_defaults",
       "label": "Default data",
@@ -2163,6 +2201,7 @@
         "rollback"
       ],
       "field_groups": [
+        "assistant",
         "flow_export",
         "general",
         "geoip",

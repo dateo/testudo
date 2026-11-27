@@ -83,6 +83,8 @@
 * [services.router_advert](services.router_advert.md) - What a permission on Router advertisement (router_advert) allows: its actions, field groups and scopes.
 * [services.snmp_agent](services.snmp_agent.md) - What a permission on SNMP agent (snmp_agent) allows: its actions, field groups and scopes.
 * [services.snmp_user](services.snmp_user.md) - What a permission on SNMP user (snmp_user) allows: its actions, field groups and scopes.
+* [settings.ai_endpoint](settings.ai_endpoint.md) - What a permission on AI model endpoint (ai_endpoint) allows: its actions, field groups and scopes.
+* [settings.assistant](settings.assistant.md) - What a permission on Assistant allows: its actions, field groups and scopes.
 * [settings.data_defaults](settings.data_defaults.md) - What a permission on Default data (data_defaults) allows: its actions, field groups and scopes.
 * [settings.node_settings](settings.node_settings.md) - What a permission on Node settings (node_settings) allows: its actions, field groups and scopes.
 * [settings.wall_display](settings.wall_display.md) - What a permission on Wall display (wall_display) allows: its actions, field groups and scopes.

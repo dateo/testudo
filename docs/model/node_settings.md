@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T12:10:35Z }
 ---
 
 # Node settings
@@ -28,6 +28,14 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
+| `assistant_audit_text` | bool | - | none | assistant | read | Whether the audit log keeps the words of questions and answers (redacted); off keeps what was checked and proposed. |
+| `assistant_cloud_budget` | float64 | min=0,max=1000000 | none | assistant | read | What cloud models may cost in a month, in the endpoints' price currency; empty or 0: no cloud model is asked. |
+| `assistant_enabled` | bool | - | none | assistant | read | The assistant (docs/decisions/0034-ai-assistant.md, AI1): off until an endpoint is named; switched off here for a whole site at once. |
+| `assistant_endpoint` | Ref[AIEndpoint] | - | none | assistant | read | The endpoint the assistant asks. |
+| `assistant_local_only` | bool | - | none | assistant | read | Only local endpoints whose address is loopback or private at every call; nothing leaves the network. |
+| `assistant_retention_days` | int, count | min=0,max=3650 | none | assistant | read | How many days conversations are kept; empty is 30. |
+| `assistant_tokens_per_day` | int, count | min=0,max=100000000 | none | assistant | read | How many tokens a person's questions and answers may use in a day; empty is 400,000. |
+| `assistant_turns_per_hour` | int, count | min=0,max=10000 | none | assistant | read | How many questions a person may ask in an hour; empty is 60. |
 | `dhcp_default_dns` | string | omitempty,oneof=this_firewall global custom | none | name_resolution_time | read | This_firewall: the interface's address; global: the servers this firewall uses; custom: the list below. |
 | `dhcp_default_dns_servers` | []string | required_if=DHCPDefaultDNS custom,max=8,dive,ip | none | name_resolution_time | read | The DNS servers DHCP hands out when the default is custom. |
 | `dhcp_default_domain` | string | omitempty,fqdn_or_wildcard | none | name_resolution_time | read | The domain name DHCP hands out; empty hands out none. |
@@ -103,6 +111,7 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 
 # References
 
+- `assistant_endpoint` (uses: uses)
 - `guacamole_credential` (authenticates_with: authenticates with)
 - `maxmind_credential` (authenticates_with: authenticates with)
 - `scan_snmp_community` (authenticates_with: authenticates with)

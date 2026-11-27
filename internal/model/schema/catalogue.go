@@ -47,6 +47,9 @@ var Extra = []Resource{
 	// exports of it. Accepting a held-back version is an update of the
 	// source, firewall.intel_source.
 	{Resource: "firewall.extdata", Label: "External data", Area: "firewall", Actions: []string{"view", "export"}, Risk: "low"},
+	// The assistant (ADR 0034): view is asking it. What it may look up and
+	// propose is the person's own permissions, narrowed by the annotations.
+	{Resource: "settings.assistant", Label: "Assistant", Area: "settings", Actions: []string{"view"}, Risk: "low"},
 }
 
 // Perm is the permission catalogue.

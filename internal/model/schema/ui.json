@@ -1,6 +1,325 @@
 {
   "forms": [
     {
+      "kind": "ai_endpoint",
+      "plural": "ai-endpoints",
+      "title": "AI model endpoint",
+      "menu": "system/ai",
+      "scopes": [
+        "global",
+        "site"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5,
+          "doc": "A disabled endpoint is never asked.",
+          "perm_group": "general"
+        },
+        {
+          "name": "url",
+          "label": "Base URL",
+          "type": "string",
+          "order": 10,
+          "help": "The API's base such as http://lab-gpu:8000/v1; Testudo adds /chat/completions",
+          "doc": "The API's base URL; Testudo adds /chat/completions.",
+          "format": "url",
+          "perm_group": "general",
+          "required": true
+        },
+        {
+          "name": "model",
+          "label": "Model",
+          "type": "string",
+          "order": 20,
+          "help": "The model's name as the API knows it",
+          "doc": "The model's name as the API knows it.",
+          "perm_group": "general",
+          "required": true
+        },
+        {
+          "name": "credential",
+          "label": "Key",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 30,
+          "help": "A bearer credential when the API asks for a key",
+          "doc": "A bearer credential when the API asks for a key.",
+          "perm_group": "general"
+        },
+        {
+          "name": "location",
+          "label": "Runs",
+          "type": "string",
+          "widget": "select",
+          "order": 40,
+          "help": "local: on your network; it may see personal data a person may see. cloud: at a provider; it never sees personal data or secrets",
+          "doc": "Where the model runs: local (on your network) or cloud (at a provider). A cloud model never sees personal data or secrets.",
+          "perm_group": "general",
+          "required": true,
+          "enum": [
+            "local",
+            "cloud"
+          ]
+        },
+        {
+          "name": "model_class",
+          "label": "Size",
+          "type": "string",
+          "widget": "select",
+          "order": 50,
+          "help": "small: 7 to 14B on a laptop or CPU; medium: 27 to 70B; large: cloud models. Sets how many tools and how much context a turn gets",
+          "doc": "The model's size class; it sets how many tools and how much context a turn gets.",
+          "perm_group": "general",
+          "required": true,
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "name": "context_tokens",
+          "label": "Context window",
+          "type": "integer",
+          "order": 60,
+          "help": "Tokens; empty is the size class's default",
+          "doc": "The model's context window in tokens; empty is the size class's default.",
+          "unit": "count",
+          "perm_group": "general"
+        },
+        {
+          "name": "timeout_sec",
+          "label": "Timeout",
+          "type": "integer",
+          "order": 70,
+          "help": "Seconds a turn may take; empty is 60",
+          "doc": "Seconds one request may take; empty is 60.",
+          "unit": "s",
+          "perm_group": "general"
+        },
+        {
+          "name": "may_train",
+          "label": "The provider may train on what it is sent",
+          "type": "boolean",
+          "order": 80,
+          "help": "Such an endpoint is refused",
+          "doc": "Whether the provider may train on what it is sent; such an endpoint is refused.",
+          "perm_group": "general"
+        },
+        {
+          "name": "price_input",
+          "label": "Price per million input tokens",
+          "type": "number",
+          "group": "Cost",
+          "order": 100,
+          "doc": "The price of a million input tokens, in the site's budget currency.",
+          "unit": "none",
+          "perm_group": "cost"
+        },
+        {
+          "name": "price_output",
+          "label": "Price per million output tokens",
+          "type": "number",
+          "group": "Cost",
+          "order": 110,
+          "doc": "The price of a million output tokens, in the site's budget currency.",
+          "unit": "none",
+          "perm_group": "cost"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "credential",
       "plural": "credentials",
       "title": "Credential",
@@ -20126,6 +20445,92 @@
           "order": 670,
           "doc": "The credential with the webhook's URL or token the summary is posted to.",
           "perm_group": "morning_summary"
+        },
+        {
+          "name": "assistant_enabled",
+          "label": "Assistant",
+          "type": "boolean",
+          "group": "Assistant",
+          "order": 700,
+          "help": "Off stops every running turn of the members this applies to",
+          "doc": "The assistant (docs/decisions/0034-ai-assistant.md, AI1): off until an endpoint is named; switched off here for a whole site at once.",
+          "perm_group": "assistant"
+        },
+        {
+          "name": "assistant_endpoint",
+          "label": "Model",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "ai_endpoint",
+          "role": "uses",
+          "group": "Assistant",
+          "order": 710,
+          "doc": "The endpoint the assistant asks.",
+          "perm_group": "assistant"
+        },
+        {
+          "name": "assistant_local_only",
+          "label": "Local models only",
+          "type": "boolean",
+          "group": "Assistant",
+          "order": 720,
+          "help": "Only local endpoints whose address is private; nothing leaves the network",
+          "doc": "Only local endpoints whose address is loopback or private at every call; nothing leaves the network.",
+          "perm_group": "assistant"
+        },
+        {
+          "name": "assistant_turns_per_hour",
+          "label": "Questions per hour and person",
+          "type": "integer",
+          "group": "Assistant",
+          "order": 730,
+          "help": "Empty is 60",
+          "doc": "How many questions a person may ask in an hour; empty is 60.",
+          "unit": "count",
+          "perm_group": "assistant"
+        },
+        {
+          "name": "assistant_tokens_per_day",
+          "label": "Tokens per day and person",
+          "type": "integer",
+          "group": "Assistant",
+          "order": 740,
+          "help": "Empty is 400000",
+          "doc": "How many tokens a person's questions and answers may use in a day; empty is 400,000.",
+          "unit": "count",
+          "perm_group": "assistant"
+        },
+        {
+          "name": "assistant_cloud_budget",
+          "label": "Cloud budget per month",
+          "type": "number",
+          "group": "Assistant",
+          "order": 750,
+          "help": "In the endpoints' price currency; empty or 0: no cloud model is asked",
+          "doc": "What cloud models may cost in a month, in the endpoints' price currency; empty or 0: no cloud model is asked.",
+          "unit": "none",
+          "perm_group": "assistant"
+        },
+        {
+          "name": "assistant_retention_days",
+          "label": "Keep conversations",
+          "type": "integer",
+          "group": "Assistant",
+          "order": 760,
+          "help": "Days; empty is 30",
+          "doc": "How many days conversations are kept; empty is 30.",
+          "unit": "count",
+          "perm_group": "assistant"
+        },
+        {
+          "name": "assistant_audit_text",
+          "label": "Questions and answers in the audit log",
+          "type": "boolean",
+          "group": "Assistant",
+          "order": 770,
+          "help": "Off: the audit log keeps what was checked and proposed and not the words",
+          "doc": "Whether the audit log keeps the words of questions and answers (redacted); off keeps what was checked and proposed.",
+          "perm_group": "assistant"
         },
         {
           "name": "scope",

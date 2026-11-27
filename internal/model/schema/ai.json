@@ -7059,6 +7059,42 @@
       "propose": true,
       "fields": [
         {
+          "path": "assistant_audit_text",
+          "doc": "Whether the audit log keeps the words of questions and answers (redacted); off keeps what was checked and proposed."
+        },
+        {
+          "path": "assistant_cloud_budget",
+          "doc": "What cloud models may cost in a month, in the endpoints' price currency; empty or 0: no cloud model is asked.",
+          "unit": "none"
+        },
+        {
+          "path": "assistant_enabled",
+          "doc": "The assistant (docs/decisions/0034-ai-assistant.md, AI1): off until an endpoint is named; switched off here for a whole site at once."
+        },
+        {
+          "path": "assistant_endpoint",
+          "doc": "The endpoint the assistant asks."
+        },
+        {
+          "path": "assistant_local_only",
+          "doc": "Only local endpoints whose address is loopback or private at every call; nothing leaves the network."
+        },
+        {
+          "path": "assistant_retention_days",
+          "doc": "How many days conversations are kept; empty is 30.",
+          "unit": "count"
+        },
+        {
+          "path": "assistant_tokens_per_day",
+          "doc": "How many tokens a person's questions and answers may use in a day; empty is 400,000.",
+          "unit": "count"
+        },
+        {
+          "path": "assistant_turns_per_hour",
+          "doc": "How many questions a person may ask in an hour; empty is 60.",
+          "unit": "count"
+        },
+        {
           "path": "dhcp_default_dns",
           "doc": "This_firewall: the interface's address; global: the servers this firewall uses; custom: the list below."
         },

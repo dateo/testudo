@@ -229,6 +229,242 @@
       }
     },
     "schemas": {
+      "AIEndpoint": {
+        "additionalProperties": false,
+        "properties": {
+          "context_tokens": {
+            "description": "The model's context window in tokens; empty is the size class's default.",
+            "maximum": 4000000,
+            "minimum": 0,
+            "title": "Context window",
+            "type": "integer",
+            "x-unit": "count"
+          },
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "credential": {
+            "description": "A bearer credential when the API asks for a key.",
+            "format": "uuid",
+            "title": "Key",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "A disabled endpoint is never asked.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "location": {
+            "description": "Where the model runs: local (on your network) or cloud (at a provider). A cloud model never sees personal data or secrets.",
+            "enum": [
+              "local",
+              "cloud"
+            ],
+            "minLength": 1,
+            "title": "Runs",
+            "type": "string"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "may_train": {
+            "description": "Whether the provider may train on what it is sent; such an endpoint is refused.",
+            "title": "The provider may train on what it is sent",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "The model's name as the API knows it.",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "model_class": {
+            "description": "The model's size class; it sets how many tools and how much context a turn gets.",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ],
+            "minLength": 1,
+            "title": "Size",
+            "type": "string"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "price_input": {
+            "description": "The price of a million input tokens, in the site's budget currency.",
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Price per million input tokens",
+            "type": "number"
+          },
+          "price_output": {
+            "description": "The price of a million output tokens, in the site's budget currency.",
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Price per million output tokens",
+            "type": "number"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "timeout_sec": {
+            "description": "Seconds one request may take; empty is 60.",
+            "maximum": 600,
+            "minimum": 0,
+            "title": "Timeout",
+            "type": "integer",
+            "x-unit": "s"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "url": {
+            "description": "The API's base URL; Testudo adds /chat/completions.",
+            "format": "uri",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Base URL",
+            "type": "string"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "location",
+          "model",
+          "model_class",
+          "name",
+          "scope",
+          "url"
+        ],
+        "type": "object",
+        "x-kind": "ai_endpoint",
+        "x-menu": "system/ai",
+        "x-scopes": [
+          "global",
+          "site"
+        ]
+      },
       "APIToken": {
         "additionalProperties": false,
         "properties": {
@@ -12840,6 +13076,60 @@
       "NodeSettings": {
         "additionalProperties": false,
         "properties": {
+          "assistant_audit_text": {
+            "description": "Whether the audit log keeps the words of questions and answers (redacted); off keeps what was checked and proposed.",
+            "title": "Questions and answers in the audit log",
+            "type": "boolean"
+          },
+          "assistant_cloud_budget": {
+            "description": "What cloud models may cost in a month, in the endpoints' price currency; empty or 0: no cloud model is asked.",
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Cloud budget per month",
+            "type": "number"
+          },
+          "assistant_enabled": {
+            "description": "The assistant (docs/decisions/0034-ai-assistant.md, AI1): off until an endpoint is named; switched off here for a whole site at once.",
+            "title": "Assistant",
+            "type": "boolean"
+          },
+          "assistant_endpoint": {
+            "description": "The endpoint the assistant asks.",
+            "format": "uuid",
+            "title": "Model",
+            "type": "string",
+            "x-ref": "ai_endpoint",
+            "x-role": "uses"
+          },
+          "assistant_local_only": {
+            "description": "Only local endpoints whose address is loopback or private at every call; nothing leaves the network.",
+            "title": "Local models only",
+            "type": "boolean"
+          },
+          "assistant_retention_days": {
+            "description": "How many days conversations are kept; empty is 30.",
+            "maximum": 3650,
+            "minimum": 0,
+            "title": "Keep conversations",
+            "type": "integer",
+            "x-unit": "count"
+          },
+          "assistant_tokens_per_day": {
+            "description": "How many tokens a person's questions and answers may use in a day; empty is 400,000.",
+            "maximum": 100000000,
+            "minimum": 0,
+            "title": "Tokens per day and person",
+            "type": "integer",
+            "x-unit": "count"
+          },
+          "assistant_turns_per_hour": {
+            "description": "How many questions a person may ask in an hour; empty is 60.",
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Questions per hour and person",
+            "type": "integer",
+            "x-unit": "count"
+          },
           "created_at": {
             "description": "When the object was created; set by the server.",
             "format": "date-time",
@@ -21716,6 +22006,452 @@
         "summary": "List the objects this Access resource references",
         "tags": [
           "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/ai-endpoints": {
+      "get": {
+        "operationId": "list_ai_endpoint",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AIEndpoint"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List AI model endpoint objects",
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "create_ai_endpoint",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIEndpoint"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIEndpoint"
+                }
+              }
+            },
+            "description": "AI model endpoint",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a AI model endpoint",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/ai-endpoints/{id}": {
+      "delete": {
+        "operationId": "delete_ai_endpoint",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a AI model endpoint",
+        "tags": [
+          "system"
+        ]
+      },
+      "get": {
+        "operationId": "get_ai_endpoint",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIEndpoint"
+                }
+              }
+            },
+            "description": "AI model endpoint",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a AI model endpoint",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_ai_endpoint",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIEndpoint"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIEndpoint"
+                }
+              }
+            },
+            "description": "AI model endpoint",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a AI model endpoint",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/ai-endpoints/{id}/effective": {
+      "get": {
+        "operationId": "effective_ai_endpoint",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/AIEndpoint"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The AI model endpoint as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/ai-endpoints/{id}/references": {
+      "get": {
+        "operationId": "references_ai_endpoint",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this AI model endpoint uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/ai-endpoints/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_ai_endpoint",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this AI model endpoint",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/ai-endpoints/{id}/uses": {
+      "get": {
+        "operationId": "uses_ai_endpoint",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this AI model endpoint references",
+        "tags": [
+          "system"
         ]
       },
       "parameters": [

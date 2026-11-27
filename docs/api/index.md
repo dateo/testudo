@@ -18,6 +18,12 @@
 * [/api/v1/access-resources/{id}/uses](access-resources-id-uses.md) - GET List the objects this Access resource references.
 * [/api/v1/access-resources/{id}](access-resources-id.md) - DELETE Delete a Access resource; GET Read a Access resource; PUT Replace a Access resource.
 * [/api/v1/access-resources](access-resources.md) - GET List Access resource objects; POST Create a Access resource.
+* [/api/v1/ai-endpoints/{id}/effective](ai-endpoints-id-effective.md) - GET The AI model endpoint as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/ai-endpoints/{id}/references](ai-endpoints-id-references.md) - GET What this AI model endpoint uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/ai-endpoints/{id}/used-by](ai-endpoints-id-used-by.md) - GET List the objects that reference this AI model endpoint.
+* [/api/v1/ai-endpoints/{id}/uses](ai-endpoints-id-uses.md) - GET List the objects this AI model endpoint references.
+* [/api/v1/ai-endpoints/{id}](ai-endpoints-id.md) - DELETE Delete a AI model endpoint; GET Read a AI model endpoint; PUT Replace a AI model endpoint.
+* [/api/v1/ai-endpoints](ai-endpoints.md) - GET List AI model endpoint objects; POST Create a AI model endpoint.
 * [/api/v1/aliases/{id}/effective](aliases-id-effective.md) - GET The Alias as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/aliases/{id}/references](aliases-id-references.md) - GET What this Alias uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/aliases/{id}/used-by](aliases-id-used-by.md) - GET List the objects that reference this Alias.

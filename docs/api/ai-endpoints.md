@@ -1,0 +1,41 @@
+---
+type: API Endpoint
+title: "/api/v1/ai-endpoints"
+description: "GET List AI model endpoint objects; POST Create a AI model endpoint."
+resource: "testudo:api/api/v1/ai-endpoints"
+sources:
+  - id: openapi
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+generated: { by: process:docgen, at: 2026-11-27T12:10:35Z }
+---
+
+# /api/v1/ai-endpoints
+
+## GET
+
+List AI model endpoint objects
+
+| Parameter | In | Required | Meaning |
+| --- | --- | --- | --- |
+| `with` | query | false | used_by: add to every object how many other objects reference it |
+| `q` | query | false | Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b) |
+| `sort` | query | false | Fields to sort by, - for descending: -hits,name |
+| `offset` | query | false |  |
+| `limit` | query | false |  |
+
+| Status | Meaning |
+| --- | --- |
+| 200 | List |
+
+## POST
+
+Create a AI model endpoint
+
+| Parameter | In | Required | Meaning |
+| --- | --- | --- | --- |
+| `` |  | false |  |
+
+| Status | Meaning |
+| --- | --- |
+| 201 | AI model endpoint |
+| 422 |  |
