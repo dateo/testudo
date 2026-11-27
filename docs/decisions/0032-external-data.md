@@ -376,8 +376,11 @@ Playwright for every view against the drafts.
   page and the PreviewCard warn as well. *Closed 2026-11-27:* the rule
   editor shows the same warning under a side's locations while the rule
   is edited, with "Leave them out", which ticks hosting and cloud.
-  **Open:** the kernel memory of the kind sets has not been measured at
-  scale.
+  *Measured 2026-11-27* (`TestNetworkKindSetsMemory`, in
+  `scripts/scale-tests.sh`): hosting and cloud with 100,000 IPv4 and
+  50,000 IPv6 networks each, none of them adjacent, load in 1.5 s and take
+  52 MiB of kernel memory charged to the loading cgroup, about 180 bytes
+  per network; 14,000 networks take 2.3 MiB.
 * **E11 (stage H).** `GET /api/v1/extdata/attribution` names the
   reference sources that answer countries and networks, every enabled
   source with its publisher, licence and attribution, and what is built in
