@@ -17,7 +17,7 @@ NPX := cd $(E2E) && npx
 
 
 .PHONY: ci nightly test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots \
-	test-perf test-scale coverage test-all e2e-deps docs docs-check docs-log
+	test-perf test-scale coverage test-all e2e-deps docs docs-check docs-log docs-deps diagrams diagram-delta
 
 vet:
 	go build ./...
@@ -74,8 +74,21 @@ ci: vet docs-check coverage test-e2e
 docs:
 	go run ./internal/docgen/cmd/docgen generate
 
-docs-check:
+docs-check: docs-deps
 	go run ./internal/docgen/cmd/docgen check
+	sh scripts/diagrams.sh
+
+# Archify at a pinned commit (scripts/docs-deps.sh), for the diagrams.
+docs-deps:
+	sh scripts/docs-deps.sh
+
+# Renders docs/diagrams/*.json into docs/diagrams/rendered/; diagram-delta
+# shows what a branch changed in the architecture diagrams.
+diagrams: docs-deps
+	sh scripts/diagrams.sh --render
+
+diagram-delta: docs-deps
+	sh scripts/diagrams.sh --delta origin/main
 
 # Adds the concepts changed since origin/main to docs/log.md.
 docs-log:

@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Testudo runtime",
+    "subtitle": "One model decides; one engine sees",
+    "output": "rendered/runtime.html"
+  },
+  "components": [
+    {
+      "id": "people",
+      "type": "external",
+      "label": "People",
+      "sublabel": "admins, operators",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Console, TUI",
+      "sublabel": "CLI, API",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "authz",
+      "type": "security",
+      "label": "authz.Decide",
+      "sublabel": "every request",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "model",
+      "type": "database",
+      "label": "Model",
+      "sublabel": "Raft-replicated",
+      "pos": [
+        400,
+        330
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "render",
+      "type": "backend",
+      "label": "Renderers",
+      "sublabel": "pure",
+      "pos": [
+        580,
+        330
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "stages",
+      "type": "backend",
+      "label": "Stages",
+      "sublabel": "dry run, apply",
+      "pos": [
+        760,
+        330
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "helper",
+      "type": "security",
+      "label": "Helper",
+      "sublabel": "privileged",
+      "pos": [
+        940,
+        330
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "kernel",
+      "type": "external",
+      "label": "Kernel",
+      "sublabel": "nftables, routes",
+      "pos": [
+        940,
+        500
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "daemons",
+      "type": "external",
+      "label": "Daemons",
+      "sublabel": "Kea, Unbound, FRR",
+      "pos": [
+        760,
+        500
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "collectors",
+      "type": "backend",
+      "label": "Collectors",
+      "sublabel": "packets, leases",
+      "pos": [
+        580,
+        500
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "bus",
+      "type": "messagebus",
+      "label": "Event bus",
+      "sublabel": "in process",
+      "pos": [
+        400,
+        500
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "Engine",
+      "sublabel": "flows, devices",
+      "pos": [
+        220,
+        500
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Storage",
+      "sublabel": "SQLite, logs",
+      "pos": [
+        220,
+        650
+      ],
+      "size": [
+        130,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Deciding",
+      "wraps": [
+        "model",
+        "render",
+        "stages",
+        "helper"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Seeing",
+      "wraps": [
+        "collectors",
+        "bus",
+        "engine",
+        "store"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "people-ui",
+      "from": "people",
+      "to": "ui",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ui-authz",
+      "from": "ui",
+      "to": "authz"
+    },
+    {
+      "id": "authz-model",
+      "from": "authz",
+      "to": "model",
+      "label": "change",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        465,
+        254
+      ]
+    },
+    {
+      "id": "model-render",
+      "from": "model",
+      "to": "render"
+    },
+    {
+      "id": "render-stages",
+      "from": "render",
+      "to": "stages"
+    },
+    {
+      "id": "stages-helper",
+      "from": "stages",
+      "to": "helper"
+    },
+    {
+      "id": "helper-kernel",
+      "from": "helper",
+      "to": "kernel",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "daemons-collectors",
+      "from": "daemons",
+      "to": "collectors"
+    },
+    {
+      "id": "collectors-bus",
+      "from": "collectors",
+      "to": "bus"
+    },
+    {
+      "id": "bus-engine",
+      "from": "bus",
+      "to": "engine"
+    },
+    {
+      "id": "engine-store",
+      "from": "engine",
+      "to": "store",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "engine-ui",
+      "from": "engine",
+      "to": "ui",
+      "label": "live",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "variant": "dashed"
+    }
+  ],
+  "cards": []
+}

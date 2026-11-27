@@ -262,6 +262,12 @@ func Check(root string) ([]Problem, error) {
 				add(c.Path, "broken link %s", p)
 			}
 		}
+		// No information only in a picture: a diagram comes with its text
+		// equivalent.
+		if (strings.Contains(c.Body, "```mermaid") || strings.Contains(c.Body, "diagrams/rendered/")) && !strings.Contains(c.Body, "**In words") &&
+			c.Status != "deprecated" {
+			add(c.Path, "a diagram without its text equivalent (a paragraph starting with **In words**)")
+		}
 	}
 	// The generated concepts follow the code: only in the repository's
 	// bundle, where the code is.

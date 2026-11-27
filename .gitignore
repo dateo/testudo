@@ -21,3 +21,5 @@ skills-lock.json
 # Packages
 /dist/
 /.coverage/
+tests/docs/archify/
+docs/diagrams/rendered/delta/

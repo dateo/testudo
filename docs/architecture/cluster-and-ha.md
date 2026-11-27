@@ -1,0 +1,101 @@
+---
+type: Architecture
+title: "Cluster and high availability"
+description: "Members replicate the control plane with Raft; an HA pair shares a site's virtual addresses with keepalived and its connections with conntrackd; sites are joined by the WireGuard fabric."
+status: draft
+tags: [cluster, ha, raft, fabric]
+sources:
+  - id: cluster
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/cluster/manager.go"
+    title: "Package cluster"
+  - id: adr2
+    resource: "../decisions/0002-raft-library.md"
+    title: "ADR 0002: hashicorp/raft for the control-plane log"
+  - id: adr4
+    resource: "../decisions/0004-ha-pairs-as-raft-members.md"
+    title: "ADR 0004: HA pairs as Raft members"
+  - id: confapply
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/confapply/cluster.go"
+    title: "Applying in a cluster"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Cluster and high availability
+
+Three things are kept apart: what is **agreed** (the control plane),
+what **fails over** (a site's addresses and connections), and what
+**connects sites** (the fabric).
+
+```mermaid
+flowchart TB
+  subgraph Control plane: Raft
+    L[Leader] --- M1[Member] --- M2[Member]
+  end
+  subgraph Site A: HA pair
+    A1[fw1 active] -- keepalived VRRP,<br/>conntrackd sync --- A2[fw2 standby]
+  end
+  subgraph Site B
+    B1[fw3]
+  end
+  A1 -- WireGuard fabric,<br/>BGP over it --- B1
+  L -. model, change sets, rollout,<br/>sealed secrets .-> A1 & A2 & B1
+```
+
+**In words:** every member takes part in the Raft group. Raft replicates
+the model, change sets, the state of a rollout, sealed secrets and who
+the members are. Packets, sessions and flow records never go through it.
+Within a site, two members can form an HA pair:
+
+- keepalived moves the virtual addresses with VRRP;
+- conntrackd keeps the connection table in step, so connections survive
+  a failover.
+
+Between sites, the members build a WireGuard mesh, the fabric, and route
+over it with BGP.
+
+# The control plane
+
+The configuration store is Raft's state machine.[^cluster] A write is
+prepared on the leader, agreed on and applied by every member, and an
+object's version is the same number everywhere. A member that does not
+lead passes a change on to the leader with who is asking. The leader
+resolves that identity again before it decides.
+
+- **Upgrades.** Every log entry names its type and format version. The
+  leader proposes a command only when every voter can apply it, so mixed
+  builds during an upgrade never guess.[^cluster]
+- **Library.** Raft is [hashicorp/raft](../decisions/0002-raft-library.md)
+  with a BoltDB log.[^adr2]
+- **Pairs.** An HA pair counts in the quorum as described in ADR 0004.[^adr4]
+
+# Applying in a cluster
+
+A change is committed once and applied by every member itself:[^confapply]
+
+1. The pending confirmation travels in the same log entry as the
+   change, so whoever leads when the deadline passes can roll back.
+2. One member is the **canary** (the leader, or the one the rollout
+   policy names). It applies first, and the others follow once it is
+   healthy.
+3. Every member reports how applying went. More failures than the policy
+   allows roll the change back for everyone.
+
+# Failover of a pair
+
+The active member holds the virtual addresses. The standby keeps the
+same configuration and the same connection table. The services handle a
+failover in their own ways:
+
+- **DHCP** runs on both members, with Kea's HA hook.
+- **The resolver** binds the virtual addresses before the member holds
+  them (`ip-freebind`).
+- **NAC:** FreeRADIUS answers on the pair's shared address from the
+  active member.
+
+Fencing (Redfish and fence agents) keeps a member that lost contact from
+holding the addresses twice.
+
+[^cluster]: Package cluster
+[^adr2]: ADR 0002: hashicorp/raft for the control-plane log
+[^adr4]: ADR 0004: HA pairs as Raft members
+[^confapply]: Applying in a cluster

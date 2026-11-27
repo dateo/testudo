@@ -1,81 +1,76 @@
 ---
 type: Architecture
-title: "Architecture"
-description: "Testudo is organised as a set of loosely-coupled subsystems that communicate through an in-process event bus."
-generated: { by: docs-agent/1, at: 2026-05-26T07:46:26Z }
+title: "Architecture overview"
+description: "The parts of Testudo and how they connect: one replicated configuration model rendered into the kernel and the daemons, and one engine that resolves what it observes against that model."
+status: draft
+tags: [architecture, overview]
+sources:
+  - id: readme
+    resource: "https://github.com/noahzmr/testudo/blob/main/README.md"
+    title: "Project overview"
+  - id: confcore
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
+    title: "The engine's configuration core"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
-# Architecture
+# Architecture overview
 
-Testudo is organised as a set of loosely-coupled subsystems that communicate
-through an in-process event bus. The data plane (packet capture => flow
-aggregation) bypasses the bus to stay fast; the control plane (anomalies,
-lifecycle, alerts) rides on it.
-
-## Subsystem map
+Testudo is one Go binary with two halves that share one model[^readme]: it
+**decides** (the configuration pipeline[^confcore]) and it **sees** (collectors,
+engine, storage).
 
 ```mermaid
-flowchart TD
-    collectors["collectors<br/><sub>ICMP / DNS / mDNS probes</sub>"]
-    capture[capture]
-    flows[flows]
-    analyzers[analyzers]
-    incidents["incidents<br/><sub>(alerts)</sub>"]
-    topology[topology]
-    metrics[metrics]
-    storage[("storage<br/>SQLite")]
-    ui["TUI / Web"]
-    netops[netops]
-
-    collectors -- events --> flows
-    capture --> flows
-    flows --> analyzers
-    analyzers --> incidents
-    flows --> topology
-    analyzers --> metrics
-    metrics --> storage
-
-    flows --> ui
-    topology --> ui
-    incidents --> ui
-    storage --> ui
-
-    ui -. "gated by Writer.AllowWrites" .-> netops
+flowchart LR
+  subgraph People
+    P[Admins, operators,<br/>approvers]
+  end
+  subgraph Testudo
+    UI[Console, TUI, CLI, API] --> AZ[authz]
+    AZ --> M[(Configuration model<br/>Raft-replicated)]
+    M --> REN[Renderers] --> ST[Stages] --> H[Privileged helper]
+    COL[Collectors] --> BUS[Event bus] --> ENG[Engine]
+    ENG --> DB[(SQLite, log store,<br/>time series)]
+    ENG --> UI
+    M -.-> ENG
+  end
+  H --> K[Kernel: nftables, routes,<br/>links, WireGuard]
+  H --> D[Daemons: Kea, Unbound, FRR,<br/>strongSwan, Suricata, FreeRADIUS, Traefik]
+  K --> COL
+  D --> COL
+  N[Network: switches, devices,<br/>other sites] <--> K
 ```
 
-## Data flow
+An interactive version, with dark and light themes and export, is the
+[runtime diagram](../diagrams/rendered/runtime.html) (its source:
+[runtime.architecture.json](../diagrams/runtime.architecture.json)).
 
-1. `capture.Multi` opens an AF_PACKET handle per interface and parses each
-   frame into a `flows.FlowKey` + byte count.
-2. The flow aggregator stores per-key counters in memory, bounded by
-   `maxKeep` and evicted LRU-style.
-3. `flows.Decorate` enriches snapshots with process / DNS / service info.
-4. Analyzers (latency, loss, jitter, DNS timing) consume snapshots on a
-   tick and publish `KindAnomaly` events when thresholds trip.
-5. Incidents listens for anomalies, applies dedupe and severity policy,
-   and exposes the live alert list to the TUI / web.
-6. Replay sessions periodically snapshot flows, topology, firewall, and
-   metrics into SQLite under `storage/sessions/<id>.db`.
+**In words:**
 
-## Storage layers
+- **Who uses it.** People use the console, the terminal UI, the CLI or
+  the API. Every request is decided by one permission function.
+- **Deciding.** Changes go into the configuration model, which a cluster
+  replicates with Raft. Renderers turn the model into the kernel's and
+  the daemons' configuration, and stages apply it through the privileged
+  helper.
+- **Seeing.** Collectors read the kernel and the daemons (packets,
+  conntrack, leases, dnstap, LLDP, SNMP) onto an event bus. The engine
+  turns that into flows, devices, bindings, alerts and anomalies,
+  resolved against the model. It stores them in SQLite, the log store
+  and time series.
+- **Showing.** The console and the TUI show what the engine knows.
 
-See [storage.md](storage-and-retention.md). Briefly: ring buffer (RAM, seconds) => flow
-aggregation (RAM, minutes) => SQLite metrics (disk, days) => selective PCAP
-(disk, incident-scoped).
+# The concepts
 
-## Why the event bus skips packets
+| Area | Concept |
+| --- | --- |
+| Deciding | [The configuration pipeline](config-pipeline.md), [the managed daemons](daemons.md), [firewall](firewall.md) |
+| Processes and privilege | [Processes and privilege separation](process-model.md), [the security model](security-model.md) |
+| Many nodes | [Cluster and high availability](cluster-and-ha.md), [WireGuard](wireguard.md) |
+| Seeing | [Observability](observability.md), [the event bus](event-bus.md), [discovery and the device inventory](discovery-and-inventory.md) |
+| Access | [Identity and permissions](identity-and-permissions.md), [privileged access](privileged-access.md), [network access control](nac.md) |
+| Console | [The live channel](live-channel.md) |
+| Data | [Storage and retention](storage-and-retention.md) |
 
-A single 1 Gbit/s NIC can produce 80k+ packets per second. Fanning that
-through a channel-based bus would saturate the scheduler before any
-analysis happened. Capture writes directly into `flows.Aggregator`; the
-bus is reserved for low-frequency control signals.
-
-## Module boundaries
-
-* Subsystems never import each other's internals - they exchange typed
-  values (`flows.FlowStats`, `discovery.Device`, `topology.Graph`) or
-  events (`events.Event`).
-* Kernel writes funnel through `netops.Writer`, which honours an explicit
-  `AllowWrites` flag. The default in production is off.
-* The TUI and Web UI share the same engine handles - they're two
-  presentations of the same underlying state, not parallel implementations.
+[^readme]: Project overview
+[^confcore]: The engine's configuration core
