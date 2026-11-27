@@ -164,8 +164,9 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 	// The other side of that: requests members pass on to this one. Only
 	// members reach the endpoint; even so the leader works out who is
 	// asking itself (ADR Z1): a login is resolved again from the model, a
-	// token found again, and only a break-glass login is taken as the
-	// member states it, which is audited.
+	// token found again, the system actor gets write on the kinds it
+	// changes only, and only a break-glass login is taken as the member
+	// states it; the last two are audited.
 	s.Engine.SetClusterForwarded(func(w http.ResponseWriter, r *http.Request, id string) {
 		var fw forwarded
 		if json.Unmarshal([]byte(id), &fw) != nil || fw.Name == "" {
@@ -215,7 +216,15 @@ type forwarded struct {
 	Login      *identity.Login `json:"login,omitempty"`
 	TokenOwner string          `json:"token_owner,omitempty"`
 	TokenName  string          `json:"token_name,omitempty"`
+	// System is the member's own engine acting as the actor system (access
+	// grants; users a sign-in registers), not a person.
+	System bool `json:"system,omitempty"`
 }
+
+// systemKinds are what the system actor writes through the leader; its
+// rights on a forward are write on these kinds' areas, whatever the
+// member claims.
+var systemKinds = []model.Kind{model.KindAccessGrant, model.KindUser}
 
 func forwardedIdentity(rec *sessionRecord) forwarded {
 	fw := forwarded{Identity: apiIdentity(rec), Login: rec.login}
@@ -246,6 +255,27 @@ func (s *Server) verifyForwarded(st *confstore.State, fw forwarded, via string) 
 			return identity.Principal{}, err
 		}
 		return p, nil
+	case fw.System:
+		allowed := map[string]bool{}
+		for _, k := range systemKinds {
+			if info, ok := model.Lookup(string(k)); ok {
+				area, _, _ := strings.Cut(info.Menu, "/")
+				allowed[area+":write"] = true
+			}
+		}
+		var perms []string
+		for _, p := range fw.Permissions {
+			if allowed[p] {
+				perms = append(perms, p)
+			}
+		}
+		if len(perms) == 0 || fw.Name != "system" {
+			return identity.Principal{}, errors.New("the system actor asks for nothing it may do")
+		}
+		if s.Engine != nil {
+			s.Engine.Audit("system", "authz_forwarded_system", fmt.Sprintf(`{"via":%q,"permissions":%q}`, via, strings.Join(perms, ",")), nil)
+		}
+		return identity.Principal{Name: "system", Source: "system", Permissions: perms}, nil
 	case fw.BreakGlass:
 		p := identity.Principal{Name: fw.Name, Source: "cluster", Permissions: fw.Permissions, BreakGlass: true}
 		if s.Engine != nil {

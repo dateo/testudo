@@ -50,4 +50,18 @@ func TestTheLeaderDecidesWhoAForwardedRequestIs(t *testing.T) {
 	if _, err := s.verifyForwarded(st, forwarded{Identity: confapi.Identity{Name: "mallory", Permissions: []string{"*:write"}}}, "fw2"); err == nil {
 		t.Error("a bare claim was accepted")
 	}
+
+	// The member's engine as the system actor (a grant an approval makes on
+	// a member that is not the leader): write on grants and users only.
+	sys := forwarded{Identity: confapi.Identity{Name: "system", Permissions: []string{"access:write", "*:write", "firewall:write"}}, System: true}
+	p, err = s.verifyForwarded(st, sys, "fw2")
+	if err != nil || len(p.Permissions) != 1 || p.Permissions[0] != "access:write" || p.Name != "system" {
+		t.Errorf("the system actor: %+v %v", p, err)
+	}
+	if _, err := s.verifyForwarded(st, forwarded{Identity: confapi.Identity{Name: "system", Permissions: []string{"*:write"}}, System: true}, "fw2"); err == nil {
+		t.Error("the system actor got rights beyond grants and users")
+	}
+	if _, err := s.verifyForwarded(st, forwarded{Identity: confapi.Identity{Name: "carol", Permissions: []string{"access:write"}}, System: true}, "fw2"); err == nil {
+		t.Error("a person passed as the system actor")
+	}
 }

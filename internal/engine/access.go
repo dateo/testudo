@@ -291,7 +291,7 @@ func (e *Engine) systemChangeOnce(ctx context.Context, reason string, ops []conf
 	for p := range perms {
 		list = append(list, p)
 	}
-	id, _ := json.Marshal(map[string]any{"name": "system", "permissions": list})
+	id, _ := json.Marshal(map[string]any{"name": "system", "system": true, "permissions": list})
 	send := func(method, path string, body []byte, ifMatch int64) error {
 		req := httptest.NewRequest(method, path, bytes.NewReader(body)).WithContext(ctx)
 		req.Header.Set("Content-Type", "application/json")
