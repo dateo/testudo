@@ -697,3 +697,7 @@
 * [/api/v1/zones/{id}/uses](zones-id-uses.md) - GET List the objects this Zone references.
 * [/api/v1/zones/{id}](zones-id.md) - DELETE Delete a Zone; GET Read a Zone; PUT Replace a Zone.
 * [/api/v1/zones](zones.md) - GET List Zone objects; POST Create a Zone.
+
+# Moved
+
+* [/api/ip/](console-ip.md) - Removed: an address is looked up at GET /api/v1/extdata/lookup (ADR 0032, Q4); this stub stays for one release.
