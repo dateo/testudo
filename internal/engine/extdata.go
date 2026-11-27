@@ -3,8 +3,11 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"net/netip"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/aliasfeed"
+	"github.com/noahzmr/testudo/internal/dnstap"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/ips"
 	"github.com/noahzmr/testudo/internal/model"
@@ -77,4 +80,13 @@ func (e *Engine) AcceptHeld(ctx context.Context, source, actor string) error {
 		}
 	}
 	return err
+}
+
+// AddressNames is what the resolver's answers of the last day said of an
+// address: a reverse query's answer and the names clients resolved to it.
+func (e *Engine) AddressNames(a netip.Addr) (dnstap.Seen, bool) {
+	if e.answers == nil {
+		return dnstap.Seen{}, false
+	}
+	return e.answers.Names().Of(a, time.Now())
 }

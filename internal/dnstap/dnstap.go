@@ -18,6 +18,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -45,6 +46,8 @@ type Answer struct {
 	Name   string
 	Addrs  []netip.Addr
 	At     time.Time
+	// PTR is the name a reverse query answered, for the address in Addrs.
+	PTR string
 }
 
 // Window is how long after an answer a connection is joined with it.
@@ -57,7 +60,103 @@ type Recent struct {
 	by    map[netip.Addr][]Answer
 	keep  time.Duration
 	total uint64
+	names *Names
 }
+
+// Names is what the answers said of each address, kept a day (ADR 0032,
+// E4): the name a reverse query answered and the names clients resolved
+// to it. It answers "what is this address called" without a live query.
+// Safe for concurrent use.
+type Names struct {
+	mu  sync.Mutex
+	by  map[netip.Addr]*Seen
+	max int
+}
+
+// Seen is what the answers said of one address.
+type Seen struct {
+	PTR      string    `json:"ptr,omitempty"`
+	PTRAt    time.Time `json:"ptr_at,omitzero"`
+	Resolved []string  `json:"resolved,omitempty"` // names that answered with it, newest first, at most 5
+	At       time.Time `json:"at"`                 // when it was last seen in an answer
+}
+
+// NamesKeep is how long an address's names are kept; NamesMax how many
+// addresses at most.
+const (
+	NamesKeep = 24 * time.Hour
+	NamesMax  = 100_000
+)
+
+func (n *Names) add(a Answer) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, x := range a.Addrs {
+		s := n.by[x]
+		if s == nil {
+			if len(n.by) >= n.max {
+				n.evict(a.At)
+			}
+			s = &Seen{}
+			n.by[x] = s
+		}
+		s.At = a.At
+		if a.PTR != "" {
+			s.PTR, s.PTRAt = a.PTR, a.At
+			continue
+		}
+		if i := slices.Index(s.Resolved, a.Name); i >= 0 {
+			s.Resolved = slices.Delete(s.Resolved, i, i+1)
+		}
+		s.Resolved = append([]string{a.Name}, s.Resolved...)
+		if len(s.Resolved) > 5 {
+			s.Resolved = s.Resolved[:5]
+		}
+	}
+}
+
+// evict drops what is older than NamesKeep, and if that is not enough the
+// oldest tenth.
+func (n *Names) evict(now time.Time) {
+	for a, s := range n.by {
+		if now.Sub(s.At) > NamesKeep {
+			delete(n.by, a)
+		}
+	}
+	if len(n.by) < n.max {
+		return
+	}
+	ats := make([]time.Time, 0, len(n.by))
+	for _, s := range n.by {
+		ats = append(ats, s.At)
+	}
+	slices.SortFunc(ats, func(a, b time.Time) int { return a.Compare(b) })
+	cut := ats[len(ats)/10]
+	for a, s := range n.by {
+		if !s.At.After(cut) {
+			delete(n.by, a)
+		}
+	}
+}
+
+// Of is what the answers of the last day said of an address.
+func (n *Names) Of(a netip.Addr, now time.Time) (Seen, bool) {
+	if n == nil {
+		return Seen{}, false
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	s := n.by[a.Unmap()]
+	if s == nil || now.Sub(s.At) > NamesKeep {
+		return Seen{}, false
+	}
+	out := *s
+	out.Resolved = slices.Clone(s.Resolved)
+	return out, true
+}
+
+// Names is the store of names per address the answers fill.
+func (r *Recent) Names() *Names { return r.names }
 
 // Total is how many answers were added since start.
 func (r *Recent) Total() uint64 {
@@ -71,11 +170,17 @@ func NewRecent(keep time.Duration) *Recent {
 	if keep == 0 {
 		keep = Window
 	}
-	return &Recent{by: map[netip.Addr][]Answer{}, keep: keep}
+	return &Recent{by: map[netip.Addr][]Answer{}, keep: keep, names: &Names{by: map[netip.Addr]*Seen{}, max: NamesMax}}
 }
 
 // Add records an answer.
 func (r *Recent) Add(a Answer) {
+	if r.names != nil {
+		r.names.add(a)
+	}
+	if a.PTR != "" {
+		return // a reverse answer joins no connection
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.total++
@@ -261,11 +366,51 @@ func Decode(frame []byte) (Answer, bool) {
 			if err == nil {
 				a.Addrs = append(a.Addrs, netip.AddrFrom16(r.AAAA))
 			}
+		case dnsmessage.TypePTR:
+			r, err := p.PTRResource()
+			if addr, ok := reverseAddr(a.Name); err == nil && ok && a.PTR == "" {
+				a.PTR = strings.TrimSuffix(strings.ToLower(r.PTR.String()), ".")
+				a.Addrs = []netip.Addr{addr}
+			}
 		default:
 			_ = p.SkipAnswer()
 		}
 	}
 	return a, len(a.Addrs) > 0
+}
+
+// reverseAddr reads the address of a reverse name: 4.3.2.1.in-addr.arpa,
+// or the 32 nibbles of an ip6.arpa name.
+func reverseAddr(name string) (netip.Addr, bool) {
+	if rest, ok := strings.CutSuffix(name, ".in-addr.arpa"); ok {
+		p := strings.Split(rest, ".")
+		if len(p) != 4 {
+			return netip.Addr{}, false
+		}
+		slices.Reverse(p)
+		a, err := netip.ParseAddr(strings.Join(p, "."))
+		return a, err == nil && a.Is4()
+	}
+	if rest, ok := strings.CutSuffix(name, ".ip6.arpa"); ok {
+		p := strings.Split(rest, ".")
+		if len(p) != 32 {
+			return netip.Addr{}, false
+		}
+		slices.Reverse(p)
+		var b strings.Builder
+		for i, x := range p {
+			if len(x) != 1 {
+				return netip.Addr{}, false
+			}
+			if i > 0 && i%4 == 0 {
+				b.WriteByte(':')
+			}
+			b.WriteString(x)
+		}
+		a, err := netip.ParseAddr(b.String())
+		return a, err == nil
+	}
+	return netip.Addr{}, false
 }
 
 // field is the first length-delimited field num of a protobuf message.

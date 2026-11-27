@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/dnstap"
 	"github.com/noahzmr/testudo/internal/intel"
 )
 
@@ -27,6 +28,10 @@ type Lookup struct {
 	Aggregate *intel.Aggregate `json:"aggregate,omitempty"`
 	// Attribution is every source whose data the answer shows.
 	Attribution []string `json:"attribution,omitempty"`
+	// Names is what the resolver's answers of the last day said of an
+	// address: its reverse name, if a client asked, and the names clients
+	// resolved to it. Never a live query.
+	Names *dnstap.Seen `json:"names,omitempty"`
 }
 
 // ListAnswer is one list's answer.

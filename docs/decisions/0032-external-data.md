@@ -290,9 +290,11 @@ Playwright for every view against the drafts.
   lists), so the node's total for external data is above the 64 MiB.
   `GET /api/v1/extdata/lookup?q=` answers an address, a network, a domain
   or an AS with the facets and their sources, the network kind and why,
-  every threat list checked and the attribution of every source shown; the
-  reverse DNS name is not part of it yet (there is no resolver cache to
-  read without a live query). Country and AS entries carry their totals.
+  every threat list checked and the attribution of every source shown.
+  *Closed 2026-11-27:* the names of an address come from the resolver's
+  own answers (dnstap), kept a day for up to 100,000 addresses: the
+  answer to a reverse query a client made, and the names clients resolved
+  to the address. Never a live query. Country and AS entries carry their totals.
 * **Q1 changed in building (2026-11-27).** PeeringDB's Acceptable Use
   Policy allows storing its data only for Internet operational purposes
   and forbids passing it on in bulk, so PeeringDB is an offered catalogue

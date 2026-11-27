@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strconv"
 	"sync"
@@ -110,6 +111,11 @@ func (s *Server) extdataLookup(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fail(w, http.StatusBadRequest, "invalid", err.Error())
 		return
+	}
+	if a, err := netip.ParseAddr(out.Query); err == nil && out.Kind == "address" && s.AddressNames != nil {
+		if seen, ok := s.AddressNames(a); ok {
+			out.Names = &seen
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }

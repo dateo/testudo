@@ -27,6 +27,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/diagnose"
+	"github.com/noahzmr/testudo/internal/dnstap"
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/jobs"
@@ -228,6 +229,9 @@ type Server struct {
 	// Enrichment is the enrichment index (countries, AS, network kind);
 	// nil answers without it.
 	Enrichment func() *intel.Enrichment
+	// AddressNames is what the resolver's answers said of an address
+	// (dnstap); nil answers without names.
+	AddressNames func(netip.Addr) (dnstap.Seen, bool)
 	// Audit reads the audit log; nil disables the endpoint.
 	Audit AuditReader
 	// Heartbeat is the interval of keep-alive comments on the event stream.

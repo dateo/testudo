@@ -126,3 +126,53 @@ func TestJoinWithinTheWindow(t *testing.T) {
 		t.Errorf("too old: %q", got)
 	}
 }
+
+func ptrFrame(t *testing.T, client, reverse, ptr string, at time.Time) []byte {
+	t.Helper()
+	b := dnsmessage.NewBuilder(nil, dnsmessage.Header{Response: true})
+	_ = b.StartQuestions()
+	n := dnsmessage.MustNewName(reverse + ".")
+	_ = b.Question(dnsmessage.Question{Name: n, Type: dnsmessage.TypePTR, Class: dnsmessage.ClassINET})
+	_ = b.StartAnswers()
+	_ = b.PTRResource(dnsmessage.ResourceHeader{Name: n, Class: dnsmessage.ClassINET, TTL: 60}, dnsmessage.PTRResource{PTR: dnsmessage.MustNewName(ptr + ".")})
+	resp, err := b.Finish()
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := append(pbVarint(1, clientResponse), pbBytes(4, netip.MustParseAddr(client).AsSlice())...)
+	msg = append(msg, pbVarint(12, uint64(at.Unix()))...)
+	msg = append(msg, pbBytes(14, resp)...)
+	return append(pbVarint(15, 1), pbBytes(14, msg)...)
+}
+
+// The answers name addresses: a reverse query's answer, and the names
+// clients resolved to an address, newest first; a day later they are gone.
+func TestNames(t *testing.T) {
+	at := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	r := NewRecent(0)
+	for _, f := range [][]byte{
+		frame(t, "10.0.0.5", "www.example.com", at, "93.184.215.14"),
+		frame(t, "10.0.0.6", "example.com", at.Add(time.Minute), "93.184.215.14"),
+		ptrFrame(t, "10.0.0.5", "14.215.184.93.in-addr.arpa", "edge.example.net", at),
+		ptrFrame(t, "10.0.0.5", "1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa", "v6.example.net", at),
+	} {
+		a, ok := Decode(f)
+		if !ok {
+			t.Fatalf("not decoded")
+		}
+		r.Add(a)
+	}
+	s, ok := r.Names().Of(netip.MustParseAddr("93.184.215.14"), at.Add(time.Hour))
+	if !ok || s.PTR != "edge.example.net" || len(s.Resolved) != 2 || s.Resolved[0] != "example.com" {
+		t.Errorf("v4: %+v %v", s, ok)
+	}
+	if s, ok := r.Names().Of(netip.MustParseAddr("2001:db8::1"), at); !ok || s.PTR != "v6.example.net" {
+		t.Errorf("v6: %+v %v", s, ok)
+	}
+	if _, ok := r.Names().Of(netip.MustParseAddr("93.184.215.14"), at.Add(25*time.Hour)); ok {
+		t.Error("kept longer than a day")
+	}
+	if r.Total() != 2 {
+		t.Errorf("reverse answers join no connection: %d", r.Total())
+	}
+}

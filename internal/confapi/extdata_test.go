@@ -2,10 +2,12 @@ package confapi
 
 import (
 	"context"
+	"net/netip"
 	"testing"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/aliasfeed"
+	"github.com/noahzmr/testudo/internal/dnstap"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/ips"
 	"github.com/noahzmr/testudo/internal/storage"
@@ -126,5 +128,20 @@ func TestExtDataMatchesAPI(t *testing.T) {
 	}
 	if st := r.do("viewer", "GET", "/api/v1/extdata/country:DE/matches?range=1y", nil).status; st != 400 {
 		t.Errorf("bad range: %d", st)
+	}
+}
+
+// A lookup of an address carries what the answers said of it, if anything.
+func TestExtDataLookupNames(t *testing.T) {
+	r := newRig(t)
+	r.api.AddressNames = func(a netip.Addr) (dnstap.Seen, bool) {
+		return dnstap.Seen{PTR: "edge.example.net", Resolved: []string{"example.com"}}, a.String() == "93.184.215.14"
+	}
+	got := r.do("viewer", "GET", "/api/v1/extdata/lookup?q=93.184.215.14", nil).json(t)
+	if n, _ := got["names"].(map[string]any); n["ptr"] != "edge.example.net" {
+		t.Errorf("names: %v", got)
+	}
+	if got := r.do("viewer", "GET", "/api/v1/extdata/lookup?q=192.0.2.1", nil).json(t); got["names"] != nil {
+		t.Errorf("no names: %v", got)
 	}
 }

@@ -6,7 +6,7 @@ resource: "testudo:go/internal/dnstap"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/dnstap/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T07:42:15Z }
 ---
 
 # internal/dnstap
@@ -22,7 +22,9 @@ Package dnstap reads what the resolver answered whom (§6.1 of docs/development/
 
 ## Used by
 
+- [internal/confapi](confapi.md)
 - [internal/engine](engine.md)
+- [internal/extdata](extdata.md)
 
 ## Technologies
 
