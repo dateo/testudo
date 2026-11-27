@@ -42,8 +42,8 @@ test('every key named exists, and every entry is used', () => {
 });
 
 test('the docs list the catalogue as it is', () => {
-  const md = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'docs', 'features', 'console.md'), 'utf8');
+  const md = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'docs', 'development', 'design-system', 'empty-states.md'), 'utf8');
   const rows = md.split('\n').filter(l => /^\| `[\w.]+` \|/.test(l)).map(l => l.split('|').slice(1, -1).map(c => c.trim()));
   const doc = rows.map(([k, variant, title, text, action]) => ({ key: k.replace(/`/g, ''), variant, title, text, action }));
-  assert.deepEqual(doc, cat, 'regenerate the table in docs/features/console.md "Empty states"');
+  assert.deepEqual(doc, cat, 'regenerate the table in docs/development/design-system/empty-states.md');
 });

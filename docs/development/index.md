@@ -9,4 +9,5 @@
 
 # Reference
 
+* [The console: what is built, laws, words and tests](console-status.md) - What the web console has built and where, which law of UX each page applies, what is still open, the words it uses for one thing each, and how it is tested.
 * [Documentation audit (prompt 18, step 1)](documentation-audit.md) - Step 1 of prompt 18: audit only, no code.

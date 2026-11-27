@@ -13,6 +13,7 @@
 * [Laws of UX in Testudo](UX-laws.md) - Every screen of the console, the TUI and the websites is checked against these laws.
 * [Vocabulary](Vocabulary.md) - The console names what an administrator manages.
 * [Product and company websites](Websites.md) - testudo's product site and dateo.io follow the same tokens, logo rules and Taste rules as the console, with these additions for marketing pages.
+* [Empty states](empty-states.md) - One component for every empty page or table: an icon, a title, one sentence and at most one action, by variant; the catalogue of every empty state the console shows.
 * [Audit: firewall rules for users and groups (prompt 11, step 1)](identity-rules.md) - What the brief does not mention, and changes the work:
 * [List fields (prompt 10, audit)](list-fields.md) - List fields (prompt 10, audit).
 * [Audit: list inputs, granular rules, one rule base (prompt 10, step 1)](policy-matching.md) - on the server (dive,<rule>); internal/model/validate.go has a table of rules with a description and, where one exists, a JSON Schema pattern that the schema exports.
