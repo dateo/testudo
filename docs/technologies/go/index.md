@@ -1,0 +1,20 @@
+# Technology
+
+* [Bubble Tea and Lip Gloss](bubbletea.md) - The terminal UI: Bubble Tea's update loop, Lip Gloss's styles and the ANSI helpers.
+* [eBPF (cilium/ebpf)](ebpf.md) - XDP early drop: a program in the network driver drops packets from listed hostile networks before the kernel spends anything on them.
+* [Go extended libraries (golang.org/x)](golang-x.md) - The Go team's libraries outside the standard library: system calls, network protocols and cryptography.
+* [gopacket](gopacket.md) - Packet decoding for capture and passive discovery: Ethernet, IP, TCP, UDP, ARP and DHCP layers.
+* [LDAP](ldap.md) - Directory sign-in and group lookup against Active Directory and other LDAP servers.
+* [MaxMind DB](maxmind.md) - GeoIP: country and ASN data for aliases, flows and threat lists, read from MaxMind DB files.
+* [OpenID Connect and OAuth 2.0](oidc.md) - Single sign-on with OIDC providers: discovery, token validation and the OAuth 2.0 code flow.
+* [OUI vendor lookup](oui.md) - The manufacturer of a device from its MAC address prefix.
+* [libcap psx](psx.md) - Privilege dropping on every thread at once, for the privileged helper.
+* [HashiCorp Raft](raft.md) - The consensus behind the cluster: the configuration model is a replicated Raft log, stored in BoltDB.
+* [SAML](saml.md) - Single sign-on with SAML 2.0 identity providers.
+* [SCEP and PKCS #7](scep.md) - Certificate enrolment of devices for network access, over SCEP.
+* [Sentry SDK](sentry-go.md) - Optional crash and error reporting to a Sentry server named in the settings.
+* [SQLite (modernc.org/sqlite)](sqlite.md) - The local database of metrics, samples and the log store, in pure Go without cgo.
+* [TACACS+](tacacs.md) - Console sign-in against TACACS+ servers, as network equipment does.
+* [uuid](uuid.md) - UUIDs: object IDs of the model and the stable IDs of devices.
+* [validator](validator.md) - Field validation of the configuration model's objects.
+* [YAML (gopkg.in/yaml.v3)](yaml.md) - YAML for Traefik's configuration, netplan files, the golden test cases and the documentation's frontmatter.

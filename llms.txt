@@ -23,6 +23,7 @@
 - [Permissions](docs/permissions/index.md): the permission catalogue (generated)
 - [Log categories](docs/logs/index.md) and [CLI commands](docs/cli/index.md) (generated)
 - [Architecture decisions](docs/decisions/index.md)
+- [Technologies](docs/technologies/index.md): every daemon, library and tool Testudo uses, with version, licence and how to debug it
 
 ## Features and journeys
 

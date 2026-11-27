@@ -1,0 +1,60 @@
+---
+type: Technology
+title: "Traefik"
+description: "The reverse proxy of load balancing and published services: its file provider configured from the model, its access log read back."
+tech: run:traefik
+status: draft
+tags: [load-balancing, proxy]
+sources:
+  - id: lbrender
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbrender/render.go"
+    title: "The load-balancer renderer"
+  - id: lbstage
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbstage/stage.go"
+    title: "The load-balancer stage"
+  - id: proxy
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/proxy.go"
+    title: "Finding the binary"
+  - id: confcore
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
+    title: "The proxy's local addresses"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Traefik
+
+Traefik is an HTTP and TCP reverse proxy and load balancer configured through providers; the file provider reads YAML that can change at run time.
+
+## Why Testudo uses it
+
+Layer-7 load balancing with TLS, health checks and forward authentication is a solved problem; Traefik reloads its dynamic configuration without dropping connections.
+
+## How Testudo uses it
+
+The load-balancer renderer writes Traefik's static and dynamic configuration (YAML); the stage applies it.[^lbrender][^lbstage] Traefik's API listens on `127.0.0.1:18089`, the forward-auth endpoint on `127.0.0.1:18090`.[^confcore] The binary is found on `PATH`; it is not a package dependency.[^proxy]
+
+## Debugging
+
+- `curl http://127.0.0.1:18089/api/rawdata` shows the routers, services and their state as Traefik sees them.
+- `curl http://127.0.0.1:18089/ping` answers when Traefik runs; its metrics are on the same entry point.
+- A backend marked down: its health check path and the firewall between the node and the backend.
+
+## Upstream
+
+- [Traefik](https://traefik.io/traefik/)
+- [Traefik documentation](https://doc.traefik.io/traefik/)
+
+## Facts
+
+<!-- facts -->
+| Dependency | Version | Licence | Declared in |
+| --- | --- | --- | --- |
+| `traefik` | the host's | the distribution package's | `internal/netops/proxy.go` |
+
+This table is written by `make docs` from the repository.
+<!-- /facts -->
+
+[^lbrender]: The load-balancer renderer
+[^lbstage]: The load-balancer stage
+[^proxy]: Finding the binary
+[^confcore]: The proxy's local addresses

@@ -96,6 +96,12 @@ func Generate(root, at string) error {
 		}
 		made[f.path] = true
 	}
+	// The facts of the Technology concepts.
+	if _, err := os.Stat(filepath.Join(root, "..", "go.mod")); err == nil {
+		if err := WriteFacts(root); err != nil {
+			return err
+		}
+	}
 	// Remove what docgen made and makes no more.
 	for _, d := range genDirs {
 		_ = filepath.WalkDir(filepath.Join(root, d), func(p string, e os.DirEntry, err error) error {

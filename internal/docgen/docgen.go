@@ -107,6 +107,10 @@ var dirDescriptions = map[string]string{
 	"tutorials":                            "Learning paths from zero to a result",
 	"explanations":                         "The networking and security background Testudo builds on",
 	"technologies":                         "Every external technology and tool Testudo uses",
+	"technologies/daemons":                 "The daemons and host tools Testudo configures or runs",
+	"technologies/go":                      "The Go modules Testudo builds with",
+	"technologies/frontend":                "The libraries and fonts the console embeds",
+	"technologies/tools":                   "The tools that build, test and document Testudo",
 	"components":                           "The Go packages and services",
 	"model":                                "The kinds of the configuration model (generated)",
 	"api":                                  "The routes of the API (generated)",
@@ -279,6 +283,12 @@ func Check(root string) ([]Problem, error) {
 		for _, p := range stale {
 			add(p, "generated and not current: run make docs")
 		}
+		// Every dependency has its Technology concept, with current facts.
+		fp, err := factProblems(root, cs)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, fp...)
 		// Every navigation entry and wizard has its Feature concept.
 		miss, err := missingFeatures(filepath.Join(root, ".."), cs)
 		if err != nil {

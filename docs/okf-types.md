@@ -52,5 +52,12 @@ has a `type` from this table. `make docs-check` fails on any other.
   link to a file that does not exist.
 - **`index.md` and `log.md`.** `index.md` in every directory and the root
   `log.md` are written by `docgen`, never by hand.
+- **Technologies** name what they cover in `tech:` (`go:<module>`,
+  `deb:<package>`, `vendor:<package>`, `run:<binary>`, `build:<name>`,
+  `tool:<name>`, comma-separated; `other:<name>` for one the repository
+  declares nowhere). `make docs` writes the version, licence and where it
+  is declared between `<!-- facts -->` and `<!-- /facts -->`; the docs
+  check fails when a dependency of go.mod, the package control files, the
+  vendor table, the test tooling or a binary the code runs has no concept.
 - **Moved concepts** leave a stub at their old path (`status:
   deprecated`) for one release.

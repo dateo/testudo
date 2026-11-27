@@ -1,6 +1,7 @@
 package docgen
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -123,5 +124,58 @@ func TestGeneratedCoverTheCode(t *testing.T) {
 	ps, err := Check("../../docs")
 	if err != nil || len(ps) > 0 {
 		t.Fatalf("the bundle: %v %v", err, ps)
+	}
+}
+
+// A dependency without its Technology concept, a key named twice, a key
+// that is no dependency and facts that are not current all fail the check;
+// WriteFacts makes the facts current.
+func TestTechnologyFacts(t *testing.T) {
+	repo := t.TempDir()
+	root := filepath.Join(repo, "docs")
+	w := func(p, s string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(repo, p)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(repo, p), []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w("go.mod", "module x\n\ngo 1.25\n\nrequire (\n\texample.com/a v1.2.3\n\texample.com/b v0.1.0\n\texample.com/c v1.0.0 // indirect\n)\n")
+	w("packaging/debian/control.in", "Package: x\nDepends: libc6 (>= 2.36), nftables\n")
+	tech := func(keys string) string {
+		return "---\ntype: Technology\ntitle: T\ndescription: D.\ntech: " + keys + "\ngenerated: { by: docs-agent/1 }\n---\n\n# T\n\n<!-- facts -->\n<!-- /facts -->\n"
+	}
+	w("docs/technologies/a.md", tech("go:example.com/a, deb:nftables"))
+	w("docs/technologies/b.md", tech("go:example.com/a, go:example.com/nope, other:thing"))
+	cs, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ps, err := factProblems(root, cs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := fmt.Sprint(ps)
+	for _, want := range []string{"tech: go:example.com/a is named by technologies/a.md too", "go:example.com/nope is no dependency",
+		"no Technology concept names example.com/b", "technologies/a.md: facts not current"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in %s", want, got)
+		}
+	}
+	if strings.Contains(got, "example.com/c") || strings.Contains(got, "libc6") || strings.Contains(got, "other:thing") {
+		t.Errorf("indirect modules, libc6 and other: keys are no problem: %s", got)
+	}
+	if err := WriteFacts(root); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(root, "technologies/a.md"))
+	if !strings.Contains(string(b), "| `example.com/a` | v1.2.3 |") || !strings.Contains(string(b), "| `nftables` | the distribution's |") {
+		t.Errorf("facts:\n%s", b)
+	}
+	ps, _ = factProblems(root, cs)
+	if strings.Contains(fmt.Sprint(ps), "technologies/a.md: facts not current") {
+		t.Errorf("still not current: %v", ps)
 	}
 }
