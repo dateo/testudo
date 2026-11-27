@@ -64,7 +64,7 @@ okf_version: "0.2"
 * [Phase 9: Flow analysis for the new paths](phase-9-flows.md) - Moved to references/history/phase-9-flows.md; this stub stays for one release.
 * [Replay](replay.md) - Moved to features/logs-monitoring/replay.md; this stub stays for one release.
 * [Storage Layers](storage.md) - Moved to architecture/storage-and-retention.md; this stub stays for one release.
-* [Topology](topology.md) - Moved to features/inventory/topology.md; this stub stays for one release.
+* [Topology](topology.md) - Moved to references/history/topology-before-prompt-12.md; this stub stays for one release.
 * [Web console audit](webui-audit.md) - Moved to references/audits/webui-audit.md; this stub stays for one release.
 * [Web console, third round: concept](webui-concept-3.md) - Moved to references/history/webui-concept-3.md; this stub stays for one release.
 * [Web console, round 4: firewall first, an overview per area, answers that stay](webui-concept-4.md) - Moved to references/history/webui-concept-4.md; this stub stays for one release.

@@ -1,0 +1,45 @@
+---
+type: Feature
+title: "Hosts & groups"
+description: "Hosts and host groups: the machines and networks rules, records and reservations refer to."
+status: draft
+tags: [console, objects]
+resource: "testudo:console/live/objects"
+sources:
+  - id: nav
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    title: "The console's navigation"
+  - id: page
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/hostrelated.js"
+    title: "The page"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Hosts & groups
+
+Hosts and host groups: the machines and networks rules, records and reservations refer to.[^page]
+
+# Why
+
+A rule about "nas" stays right when nas moves; a host is the one place its address lives.
+
+# How to use it
+
+1. Create a host with its addresses, DNS names and MAC; the form offers its DNS records, reverse entries, DHCP reservation, services, groups and NAC endpoint.
+2. Apply: ticked objects are reviewed and applied with the host as one change.
+3. Objects › Consistency lists where the model disagrees with itself, with fixes.
+
+# Where
+
+| | |
+| --- | --- |
+| Navigation | Objects › Hosts & groups (`#/live/objects`) |
+| Tabs | Overview, Consistency |
+| Kinds of the model | [host](../../model/host.md), [host_group](../../model/host_group.md) |
+| Permissions | [`objects.host`](../../permissions/objects.host.md), [`objects.host_group`](../../permissions/objects.host_group.md) |
+
+# Limits and details
+
+Deleting a host offers to detach or delete what derives from it.
+
+[^page]: The page

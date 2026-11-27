@@ -1,3 +1,5 @@
 # Feature
 
-* [Topology](topology.md) - The topology subsystem builds an in-memory graph of devices and the conversations between them.
+* [Devices](devices.md) - Devices: every machine seen on the network with what each source said about it, scans, merges and suggestions.
+* [Network devices](network-devices.md) - Network devices: switches, routers and access points read over SNMP and LLDP, their ports, VLANs, MAC tables and checks against Testudo.
+* [Topology](topology.md) - Topology: the network as layers (sites, zones, devices, links) built from the model and the network devices.

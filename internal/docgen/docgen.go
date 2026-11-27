@@ -279,6 +279,14 @@ func Check(root string) ([]Problem, error) {
 		for _, p := range stale {
 			add(p, "generated and not current: run make docs")
 		}
+		// Every navigation entry and wizard has its Feature concept.
+		miss, err := missingFeatures(filepath.Join(root, ".."), cs)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range miss {
+			add("features", "no Feature concept titled %q (a navigation entry or wizard of the console)", m)
+		}
 		// The README and llms.txt beside the bundle link into it.
 		for _, f := range []string{"README.md", "llms.txt"} {
 			b, err := os.ReadFile(filepath.Join(root, "..", f))

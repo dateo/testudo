@@ -1,0 +1,11 @@
+# Feature
+
+* [Wizard: Internet access for a zone](internet-access-for-a-zone.md) - Let a zone out through the uplink: the address translation and the rule, all traffic or only the web and DNS.
+* [Wizard: Load balancing](load-balancing.md) - Spread connections to a port over several servers, with health checks.
+* [Wizard: New network segment](new-network-segment.md) - A VLAN or an interface with its zone, addresses, DHCP and the way out.
+* [Wizard: Port forward](port-forward.md) - Publish a port of a server inside: the NAT rule and the filter rule that lets the sources in.
+* [Wizard: Publish a web service](publish-web-service.md) - A site on HTTPS through the proxy: its certificate, the servers behind it, the host name and the rule that lets clients in.
+* [Wizard: Remote access VPN](remote-access-vpn.md) - A WireGuard tunnel for people on the road, with the zones they may reach; add their devices under Peers.
+* [Wizard: Set up network access](set-up-network-access.md) - Switches and access points ask Testudo who may join: their shared secret, the methods, registration and quarantine, started in Monitor.
+* [Wizard: Site-to-site VPN](site-to-site-vpn.md) - An IPsec tunnel to another site: its networks, a zone for the tunnel and the rules both ways.
+* [Wizard: Threat protection](threat-protection.md) - Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.

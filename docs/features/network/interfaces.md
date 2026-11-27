@@ -1,0 +1,45 @@
+---
+type: Feature
+title: "Interfaces"
+description: "Interfaces: physical, VLAN, bond, bridge, PPPoE and DHCPv6 client interfaces as model objects, with their zones."
+status: draft
+tags: [console, network]
+resource: "testudo:console/live/ifaces"
+sources:
+  - id: nav
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    title: "The console's navigation"
+  - id: page
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
+    title: "The page"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Interfaces
+
+Interfaces: physical, VLAN, bond, bridge, PPPoE and DHCPv6 client interfaces as model objects, with their zones.[^page]
+
+# Why
+
+Addresses and links are configured from the model, so they survive a reboot and replicate to the HA partner.
+
+# How to use it
+
+1. Create or adopt an interface; give it a zone and addresses or DHCP.
+2. The Wireless tab shows Wi-Fi interfaces.
+
+# Where
+
+| | |
+| --- | --- |
+| Navigation | Network › Interfaces (`#/live/ifaces`) |
+| Tabs | Overview, Wireless |
+| Kinds of the model | [interface](../../model/interface.md), [bond](../../model/bond.md), [bridge](../../model/bridge.md), [vlan](../../model/vlan.md), [pppoe](../../model/pppoe.md), [dhcpv6_client](../../model/dhcpv6_client.md) |
+| Permissions | [`interfaces.bond`](../../permissions/interfaces.bond.md), [`interfaces.bridge`](../../permissions/interfaces.bridge.md), [`interfaces.dhcpv6_client`](../../permissions/interfaces.dhcpv6_client.md), [`interfaces.interface`](../../permissions/interfaces.interface.md), [`interfaces.pppoe`](../../permissions/interfaces.pppoe.md), [`interfaces.vlan`](../../permissions/interfaces.vlan.md) |
+| Wizards | [New network segment](../wizards/new-network-segment.md) |
+
+# Limits and details
+
+Testudo changes only what an interface object sets, and undoes only what it set itself.
+
+[^page]: The page

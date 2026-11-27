@@ -1,0 +1,9 @@
+# Feature
+
+* [Certificates & credentials](certificates.md) - Certificates and credentials: certificates (ACME, internal CA, uploaded), credentials (secrets by name) and certificate authorities.
+* [Changes](changes.md) - Changes: the model's history, pending change sets, and confirm or roll back.
+* [Cluster & HA](cluster-and-ha.md) - Cluster and HA: sites, members, HA pairs, rollout policies and fencing devices.
+* [Diagnostics](diagnostics.md) - Diagnostics: diagnose connectivity layer by layer, the engine's rule set, probes and packet captures.
+* [Health](health.md) - Health: every subsystem's state, with why it failed and what to do.
+* [Settings](settings.md) - Settings: thresholds, retention, integrations and this node's own settings.
+* [Users & authentication](users-and-authentication.md) - Users and authentication: users, groups, roles, API tokens and identity providers (OIDC, SAML, LDAP, RADIUS, TACACS+), and who is signed in where.

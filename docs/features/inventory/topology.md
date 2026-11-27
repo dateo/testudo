@@ -1,57 +1,38 @@
 ---
 type: Feature
 title: "Topology"
-description: "The topology subsystem builds an in-memory graph of devices and the conversations between them."
-generated: { by: docs-agent/1, at: 2026-05-26T07:46:26Z }
+description: "Topology: the network as layers (sites, zones, devices, links) built from the model and the network devices."
+status: draft
+tags: [console, inventory]
+resource: "testudo:console/live/topology"
+sources:
+  - id: nav
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    title: "The console's navigation"
+  - id: page
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/topology.js"
+    title: "The page"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
 # Topology
 
-The topology subsystem builds an in-memory graph of devices and the
-conversations between them. It runs passively - no active scans are
-issued by `internal/topology/`. Scans, when needed, come from
-`internal/discovery/`.
+Topology: the network as layers (sites, zones, devices, links) built from the model and the network devices.[^page]
 
-## Inputs
+# Why
 
-* `discovery.Device` snapshots - the inventory of known hosts (IP, MAC,
-  hostname, vendor, interface, OS hint, last-seen).
-* `flows.FlowStats` snapshots - observed conversations with directional
-  byte counts and timestamps.
+How things connect should be seen, from the site down to a port.
 
-## Outputs
+# How to use it
 
-`topology.Graph`:
+1. Open Topology; switch between the logical and physical views.
+2. Select a node to see its details and paths.
 
-* `Nodes []Node` - one per IP we've ever seen, sorted by IP. Nodes that
-  appear in flows but not in discovery are still added (with only IP and
-  last-seen populated).
-* `Edges []Edge` - directed (src=>dst) per interface and protocol, sorted
-  by total bytes descending.
+# Where
 
-Each edge accumulates bytes and packets across every flow that matched
-its (src, dst, iface, proto) key. `LastSeen` is the most recent
-contribution.
+| | |
+| --- | --- |
+| Navigation | Inventory › Topology (`#/live/topology`) |
+| Permissions | view on discovery |
 
-## Lifecycle
-
-The TUI and Web topology tabs call `Builder.Build` on a tick (default
-2s). The Builder caches the last result so re-reads from the UI are
-free.
-
-## What this isn't
-
-* Not a network map in the SNMP / LLDP sense - it's a flow-derived view.
-  A device that doesn't talk doesn't appear in edges (it still appears
-  in nodes if discovery saw it).
-* Not authoritative for direction. A flow's "A => B" direction is chosen
-  by lexicographic ordering of the endpoints, then split into BytesAtoB
-  and BytesBtoA. The topology builder treats those as two directed edges.
-* Not transitive. We don't infer "host X reaches subnet Y via router Z"
-  - that requires routing-table awareness, which lives in `netops`.
-
-## Replay
-
-Topology snapshots are written to the per-session SQLite database on the
-cadence configured in Settings (default: 30s). Replay renders them
-verbatim - the graph at the cursor's timestamp.
+[^page]: The page

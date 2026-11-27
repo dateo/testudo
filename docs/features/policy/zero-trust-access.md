@@ -1,0 +1,45 @@
+---
+type: Feature
+title: "Zero-trust access"
+description: "Zero-trust access: resources, policies and just-in-time grants for people on the VPN, with brokered SSH and RDP sessions."
+status: draft
+tags: [console, policy]
+resource: "testudo:console/live/access"
+sources:
+  - id: nav
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    title: "The console's navigation"
+  - id: page
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/identity-pages.js"
+    title: "The page"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Zero-trust access
+
+Zero-trust access: resources, policies and just-in-time grants for people on the VPN, with brokered SSH and RDP sessions.[^page]
+
+# Why
+
+Administrators should reach a server only when they need to, approved by someone else, with every session recorded.
+
+# How to use it
+
+1. An operator requests access to a resource; an approver approves (never their own).
+2. The grant opens firewall rules for the requester's peers on every member and ends on its own.
+3. Break-glass is for admins only, at most 4 h, and raises a warning.
+
+# Where
+
+| | |
+| --- | --- |
+| Navigation | Policy › Zero-trust access (`#/live/access`) |
+| Tabs | Overview, Grants |
+| Kinds of the model | [access_resource](../../model/access_resource.md), [access_policy](../../model/access_policy.md), [access_grant](../../model/access_grant.md) |
+| Permissions | [`access.access_grant`](../../permissions/access.access_grant.md), [`access.access_policy`](../../permissions/access.access_policy.md), [`access.access_resource`](../../permissions/access.access_resource.md) |
+
+# Limits and details
+
+Grants are model objects; revoking one kills its live connections. Target passwords are never stored in Testudo.
+
+[^page]: The page

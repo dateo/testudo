@@ -1,0 +1,44 @@
+---
+type: Feature
+title: "The terminal UI"
+description: "testudo live: the engine in a terminal, with tabs for the dashboard, flows, devices, interfaces, routes, firewall, NAT, WireGuard, captures, talkers, probes, alerts, history and settings."
+status: draft
+tags: [tui, terminal]
+sources:
+  - id: chrome
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/tui/chrome.go"
+    title: "The TUI's chrome and commands"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# The terminal UI
+
+`testudo live` (also plain `testudo`) runs the engine with a terminal UI
+instead of the console. It is the same engine with different views.[^chrome]
+
+# How to use it
+
+| Key | What it does |
+| --- | --- |
+| `:` | the command bar: `:flows`, `:devices`, `:fw`, `:wg`, `:alerts`, `:q` |
+| `/` | filter the rows of the tab |
+| `?` | every key of the tab |
+
+# The tabs
+
+Dashboard, Flows, Devices, Interfaces, WiFi, Routes, Firewall, NAT,
+WireGuard, TCPDump, Talkers, Probes, Alerts, History (sessions and
+replay), Health and Settings. Each has short aliases on the command bar,
+for example `:if`, `:fw`, `:wg`, `:pcap` and `:top`.
+
+# Limits and details
+
+- **Fewer views than the console.** The TUI shows the running system and
+  the engine's views. Most configuration happens in the console or
+  through the API.
+- **Privileges.** Capture needs CAP_NET_RAW. Privileged operations go
+  through the helper, as in the console.
+
+See the [CLI commands](../cli/index.md) and [the console](console.md).
+
+[^chrome]: The TUI's chrome and commands
