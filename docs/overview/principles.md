@@ -51,7 +51,7 @@ generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
     how Linux does it; see the [vocabulary](../development/design-system/Vocabulary.md).
 
 The name: *Testudo* is Latin for tortoise and the Roman shield formation,
-a shell of interlocking shields without gaps. Testudo is a product
+a shell of interlocking shields without gaps; see [what the name means](the-name.md). Testudo is a product
 **by dateo**.
 
 [^fwstage]: The firewall stage and its drift check

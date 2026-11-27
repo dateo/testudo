@@ -8,6 +8,7 @@
 - [Concept types](docs/okf-types.md): the types used and the conventions
 - [README](README.md): why Testudo exists, what it does, how to try it
 - [Product principles](docs/overview/principles.md): the rules behind every part
+- [The name](docs/overview/the-name.md): what Testudo means, the tortoise and the Roman shield formation
 
 ## Architecture
 

@@ -55,6 +55,18 @@ category and command.
 - **People learning networking:** every feature links to the concepts
   behind it, from zones and NAT to 802.1X and BGP.
 
+## The name
+
+*Testudo* is Latin for **tortoise**, and the word lives in two worlds that
+both describe this tool. In biology it is the genus of the European land
+tortoises: slow, and "the network feels slow" is exactly the symptom
+Testudo was first built to diagnose. In the Roman legions a *testudo* was
+the formation in which soldiers locked their shields overhead and on the
+flanks into a shell without gaps: many small parts that cover each other,
+so nothing falls through. The turtle in the banner is the mascot, peeking
+out from under its shell. The whole story:
+[what the name means](docs/overview/the-name.md).
+
 ## How to try it
 
 Testudo runs on Debian and Ubuntu with systemd and nftables.

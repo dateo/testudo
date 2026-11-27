@@ -740,3 +740,7 @@ questions:
     question: "What was decided about NAC?"
     answer: "ADR 0026."
     concepts: [decisions/0026-nac]
+  - id: q185
+    question: "Why is the product called Testudo, and what is the turtle in the banner?"
+    answer: "Latin for tortoise: the tortoise genus and the Roman shield formation; the turtle is the mascot."
+    concepts: [overview/the-name]

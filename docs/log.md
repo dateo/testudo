@@ -1,6 +1,7 @@
 # Documentation log
 
 ## 2026-11-27
+* **Creation**: [what the name means](overview/the-name.md), the story of the old README (the tortoise genus, the Roman formation, the mascot) kept as a concept, with a short section in the root README.
 * **Update**: [the web console](features/console.md) split into concepts of one subject each: [where each object lives](features/console-navigation.md), [the rule table and the wizards](features/console-rules-and-wizards.md), [empty states](development/design-system/empty-states.md) (the catalogue `empty.test.cjs` checks) and [what is built, laws, words and tests](development/console-status.md).
 * **Creation**: the remaining checks (step 2.11): a [Component](components/index.md) concept per Go package, generated from its doc comment and imports; freshness (`docgen stale`, `make docs-stale`, `stale_after`); `docgen review` in `docs-check` lists stale and long concepts and fails on a move without a stub (48 missing stubs of the design system added); [product principles](overview/principles.md) and [how the documentation is kept](development/documentation.md). Code comments and doc tags now name the documents' new paths.
 * **Creation**: the evaluation set (step 2.10): [doc-eval.yaml](development/doc-eval.yaml) with 184 questions, each with its answer and the concepts that hold it, one or more for every technology; `docs-check` runs a BM25 retriever over the bundle and fails under 90 % top-5 recall (94.6 % now). The misses it showed led to better descriptions of the storage, identity and NAC concepts, among others.
