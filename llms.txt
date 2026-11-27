@@ -1,0 +1,35 @@
+# Testudo
+
+> Testudo is an enterprise firewall and network observability platform in one Linux appliance, written in Go: packet filter, NAT, VPN, routing, DHCP, DNS, network access control and load balancing, with flows, devices, topology, anomalies and replay resolved against one replicated configuration model. Its documentation is an Open Knowledge Format bundle under docs/: one concept per Markdown file with a type, a description and its sources.
+
+## Start here
+
+- [Documentation index](docs/index.md): every directory and concept of the bundle
+- [Concept types](docs/okf-types.md): the types used and the conventions
+- [README](README.md): why Testudo exists, what it does, how to try it
+
+## Architecture
+
+- [Architecture overview](docs/architecture/overview.md): subsystems, data flow, lifecycle
+- [Firewall](docs/architecture/firewall.md): the model rendered into one nftables table
+- [Identity and permissions](docs/architecture/identity-and-permissions.md): users, roles, permissions
+- [Privileged access](docs/architecture/privileged-access.md): just-in-time access grants
+- [Storage and retention](docs/architecture/storage-and-retention.md)
+
+## Reference
+
+- [Model kinds](docs/model/index.md): every kind of the configuration model with its fields (generated)
+- [API](docs/api/index.md): every route with its parameters, responses and permissions (generated)
+- [Permissions](docs/permissions/index.md): the permission catalogue (generated)
+- [Log categories](docs/logs/index.md) and [CLI commands](docs/cli/index.md) (generated)
+- [Architecture decisions](docs/decisions/index.md)
+
+## Features and journeys
+
+- [Features](docs/features/index.md): the console's areas and wizards
+- [Journeys](docs/development/testing/journeys.md): how hosts, DNS, DHCP, discovery and devices work together, with their tests
+
+## Optional
+
+- [History](docs/references/history/index.md): build phases and design rounds, no longer current
+- [Audits](docs/references/audits/index.md)

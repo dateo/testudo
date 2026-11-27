@@ -273,6 +273,19 @@ func Check(root string) ([]Problem, error) {
 		for _, p := range stale {
 			add(p, "generated and not current: run make docs")
 		}
+		// The README and llms.txt beside the bundle link into it.
+		for _, f := range []string{"README.md", "llms.txt"} {
+			b, err := os.ReadFile(filepath.Join(root, "..", f))
+			if err != nil {
+				add("../"+f, "missing")
+				continue
+			}
+			for _, m := range linkRe.FindAllStringSubmatch(string(b), -1) {
+				if p := brokenLink(filepath.Join(root, ".."), f, m[1]); p != "" {
+					add("../"+f, "broken link %s", p)
+				}
+			}
+		}
 	}
 	for p, want := range Indexes(root, cs) {
 		got, err := os.ReadFile(filepath.Join(root, p))

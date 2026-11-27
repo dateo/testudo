@@ -23,6 +23,7 @@
 * [Phase 8: The fabric between the sites](phase-8-fabric.md) - The network between the sites is not configured; it is derived.
 * [Phase 9: Flow analysis for the new paths](phase-9-flows.md) - The capture pipeline from before is unchanged in what it counts: one entry per interface and connection, bytes and packets per direction (the Phase 0 baseline guards it at every commit).
 * [Prompt 17 report: everything works together](prompt-17-report.md) - Step 4 of prompt 17: the journey map before and after, with every journey's tests and status, and what is left.
+* [The README before prompt 18](readme-before-prompt-18.md) - The root README as it was before the documentation became a bundle; its feature list, glossary, CLI reference and configuration move into concepts of their own.
 * [Web console, third round: concept](webui-concept-3.md) - The principle: every change is applied live, so each thing has one place.
 * [Web console, round 4: firewall first, an overview per area, answers that stay](webui-concept-4.md) - Audits: webui-ia.md §8 (navigation, tasks, tree test) and webui-feedback.md (toasts, dialogs, loading, empty states).
 * [Web console: tables, live views, dashboard (concept)](webui-concept.md) - Every page and every view state is a route, so back, forward, reload and a pasted link restore it (audit A1, M6):
