@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/extdata"
 	"github.com/noahzmr/testudo/internal/flows"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/model"
@@ -30,6 +31,7 @@ const (
 	matchFlows       = "flows"
 	matchFirewallLog = "firewall_log"
 	matchDNS         = "dns"
+	matchRules       = "rule_counters"
 )
 
 type matchCounter struct {
@@ -37,6 +39,8 @@ type matchCounter struct {
 	counts   map[[2]string]*storage.ExtMatch // key and day, who counted
 	flows    map[string]bool                 // flows counted today, by identity
 	flowsDay string
+	// lastHits are the rules' counters at the last reading.
+	lastHits map[string]uint64
 }
 
 func isPublic(a netip.Addr) bool {
@@ -271,10 +275,60 @@ func (e *Engine) flushLoop(ctx context.Context) {
 			return
 		case <-tick.C:
 		}
+		e.countRules(e.RuleHits(), time.Now())
 		e.flushMatches(ctx)
 		if time.Since(pruned) > 24*time.Hour && e.store != nil {
 			pruned = time.Now()
 			_ = e.store.PruneExtMatches(ctx, pruned)
+		}
+	}
+}
+
+// countRules adds what the rule counters grew by since the last reading,
+// for every rule that matches on one external data object and does not
+// log (a logged rule is counted from its log): blocked for drop and
+// reject, allowed for accept. A counter that went down was reset; its new
+// value is what it counted since.
+func (e *Engine) countRules(hits map[string]uint64, now time.Time) {
+	if e.conf.store == nil {
+		return
+	}
+	st := e.conf.store.Current()
+	keys := extdata.BuildUsage(extdata.UsageOf(st)).RuleKeys()
+	c := &e.extMatch
+	c.mu.Lock()
+	last := c.lastHits
+	c.lastHits = hits
+	c.mu.Unlock()
+	if last == nil {
+		return // the first reading is the baseline
+	}
+	for id, n := range hits {
+		ks := keys[id]
+		if len(ks) != 1 {
+			continue
+		}
+		o, ok := st.Get(model.KindFilterRule, id)
+		if !ok {
+			continue
+		}
+		r := o.(*model.FilterRule)
+		if r.Log {
+			continue
+		}
+		delta := n
+		if prev, ok := last[id]; ok && n >= prev {
+			delta = n - prev
+		}
+		if delta == 0 {
+			continue
+		}
+		d := int64(delta)
+		switch r.Action {
+		case "drop", "reject":
+			e.count(ks, matchRules, now, func(m *storage.ExtMatch) { m.Blocked += d })
+		case "accept":
+			e.count(ks, matchRules, now, func(m *storage.ExtMatch) { m.Allowed += d })
 		}
 	}
 }

@@ -6,7 +6,7 @@ resource: "testudo:go/internal/engine"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/"
-generated: { by: process:docgen, at: 2026-11-27T07:14:21Z }
+generated: { by: process:docgen, at: 2026-11-27T07:28:00Z }
 ---
 
 # internal/engine
@@ -39,6 +39,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [internal/discovery](discovery.md)
 - [internal/dnstap](dnstap.md)
 - [internal/events](events.md)
+- [internal/extdata](extdata.md)
 - [internal/fence](fence.md)
 - [internal/firewall](firewall.md)
 - [internal/flowattr](flowattr.md)

@@ -323,7 +323,13 @@ Playwright for every view against the drafts.
   **Open:** the per-list counter in the XDP program is not built (the
   program counts per reason), so `early_dropped` stays empty; blocked
   traffic is counted where it is logged (a rule with logging, the policy's
-  drop logging), not otherwise.
+  drop logging), not otherwise. *Closed 2026-11-27:* a rule that matches
+  on exactly one external data object (a country, a region, an AS, or what
+  one list it names selects) and does not log is counted from its nft
+  counter instead, the growth per minute added to the day as blocked or
+  allowed (`rule_counters`). Units differ by who counted: flows are
+  connections, the firewall log and the rule counters packets, DNS
+  answers.
 * **E8 (stage E).** PreviewCard and DataObjectHeader are specified in the
   design system (`components/PreviewCard`, `components/DataObjectHeader`).
   `GET /api/v1/extdata/{key}/preview` serves the card (contents, freshness,

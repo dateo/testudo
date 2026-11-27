@@ -1,6 +1,7 @@
 package extdata
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -89,7 +90,28 @@ func BuildUsage(in UsageInputs) Usage {
 			}
 		}
 	}
+	// What each intel and GeoIP alias names, for the rules that use them.
+	aliasKeys := map[string][]string{}
+	aliasName := map[string]string{}
+	for k, uses := range u {
+		for _, x := range uses {
+			if x.Kind == model.KindAlias {
+				aliasKeys[x.ID] = append(aliasKeys[x.ID], k)
+				aliasName[x.ID] = x.Name
+			}
+		}
+	}
 	for _, r := range in.Rules {
+		for field, ms := range map[string][]model.Match{"from_addresses": r.FromAddresses, "to_addresses": r.ToAddresses} {
+			for _, m := range ms {
+				if m.Ref == "" || m.Negate {
+					continue
+				}
+				for _, k := range aliasKeys[m.Ref] {
+					add(k, Use{Kind: model.KindFilterRule, ID: r.ID, Name: r.Name, Field: field, Via: "list " + aliasName[m.Ref]})
+				}
+			}
+		}
 		for field, l := range map[string]*model.Locations{"from_locations": r.FromLocations, "to_locations": r.ToLocations} {
 			if l == nil {
 				continue
@@ -153,4 +175,51 @@ func BuildUsage(in UsageInputs) Usage {
 		u[k] = out
 	}
 	return u
+}
+
+// RuleKeys are the external data objects each rule matches on directly:
+// its locations' countries, regions and AS, and what the lists it names
+// select (a region's countries count as the region).
+func (u Usage) RuleKeys() map[string][]string {
+	out := map[string][]string{}
+	for k, uses := range u {
+		for _, x := range uses {
+			// Derived uses (a region's countries, a category's sources) are
+			// not the rule's own.
+			if x.Kind != model.KindFilterRule || strings.HasPrefix(x.Via, "region ") || strings.HasPrefix(x.Via, "category ") || slices.Contains(out[x.ID], k) {
+				continue
+			}
+			out[x.ID] = append(out[x.ID], k)
+		}
+	}
+	return out
+}
+
+// Lister lists the objects of a kind (the model's current state).
+type Lister interface {
+	List(model.Kind) []model.Entity
+}
+
+// UsageOf collects the objects that can name external data.
+func UsageOf(st Lister) UsageInputs {
+	var in UsageInputs
+	for _, e := range st.List(model.KindIntelSource) {
+		in.Sources = append(in.Sources, e.(*model.IntelSource))
+	}
+	for _, e := range st.List(model.KindAlias) {
+		in.Aliases = append(in.Aliases, e.(*model.Alias))
+	}
+	for _, e := range st.List(model.KindFilterRule) {
+		in.Rules = append(in.Rules, e.(*model.FilterRule))
+	}
+	for _, e := range st.List(model.KindGeoRegion) {
+		in.Regions = append(in.Regions, e.(*model.GeoRegion))
+	}
+	for _, e := range st.List(model.KindDNSResolver) {
+		in.Resolvers = append(in.Resolvers, e.(*model.DNSResolver))
+	}
+	for _, e := range st.List(model.KindIPSPolicy) {
+		in.IPS = append(in.IPS, e.(*model.IPSPolicy))
+	}
+	return in
 }

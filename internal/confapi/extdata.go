@@ -117,32 +117,6 @@ func (s *Server) extdataLookup(w http.ResponseWriter, r *http.Request) {
 // ExtDataStatusFunc is what the node's stores say of their sources.
 type ExtDataStatusFunc func() (map[string]intel.Status, map[string]aliasfeed.Status, map[string]ips.SourceStatus)
 
-// usageInputs are the model's objects that can name external data.
-func usageInputs(st interface {
-	List(model.Kind) []model.Entity
-}) extdata.UsageInputs {
-	var in extdata.UsageInputs
-	for _, e := range st.List(model.KindIntelSource) {
-		in.Sources = append(in.Sources, e.(*model.IntelSource))
-	}
-	for _, e := range st.List(model.KindAlias) {
-		in.Aliases = append(in.Aliases, e.(*model.Alias))
-	}
-	for _, e := range st.List(model.KindFilterRule) {
-		in.Rules = append(in.Rules, e.(*model.FilterRule))
-	}
-	for _, e := range st.List(model.KindGeoRegion) {
-		in.Regions = append(in.Regions, e.(*model.GeoRegion))
-	}
-	for _, e := range st.List(model.KindDNSResolver) {
-		in.Resolvers = append(in.Resolvers, e.(*model.DNSResolver))
-	}
-	for _, e := range st.List(model.KindIPSPolicy) {
-		in.IPS = append(in.IPS, e.(*model.IPSPolicy))
-	}
-	return in
-}
-
 // extdataMatches is GET /api/v1/extdata/{key}/matches?range=7d|30d|90d:
 // per day how often traffic of the data object was blocked, allowed,
 // refused by DNS filtering or dropped early, by who counted it; and the
@@ -172,24 +146,16 @@ func (s *Server) extdataMatches(w http.ResponseWriter, r *http.Request) {
 		out["days"] = ms
 	}
 	// The rules that use this key and no other external data object.
-	usage := extdata.BuildUsage(usageInputs(s.Store.Current()))
-	perRule := map[string]map[string]bool{}
-	for key, uses := range usage {
-		for _, u := range uses {
-			if u.Kind == model.KindFilterRule && u.Via == "" {
-				if perRule[u.ID] == nil {
-					perRule[u.ID] = map[string]bool{}
-				}
-				perRule[u.ID][key] = true
-			}
-		}
-	}
+	usage := extdata.BuildUsage(extdata.UsageOf(s.Store.Current()))
+	perRule := usage.RuleKeys()
 	hits := s.ExtDataHistory.RuleHits()
 	var rules []map[string]any
+	seen := map[string]bool{}
 	for _, u := range usage[k.String()] {
-		if u.Kind != model.KindFilterRule || u.Via != "" || len(perRule[u.ID]) != 1 {
+		if u.Kind != model.KindFilterRule || seen[u.ID] || len(perRule[u.ID]) != 1 || perRule[u.ID][0] != k.String() {
 			continue
 		}
+		seen[u.ID] = true
 		rules = append(rules, map[string]any{"id": u.ID, "name": u.Name, "packets": hits[u.ID]})
 	}
 	if rules != nil {
@@ -205,7 +171,7 @@ func (s *Server) extdataUsage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	uses := extdata.BuildUsage(usageInputs(s.Store.Current()))[k.String()]
+	uses := extdata.BuildUsage(extdata.UsageOf(s.Store.Current()))[k.String()]
 	// Only what the caller may see of the model.
 	visible := uses[:0]
 	for _, u := range uses {
@@ -366,7 +332,7 @@ func (s *Server) extdataPreview(w http.ResponseWriter, r *http.Request) {
 		in := s.extdataInputs()
 		e, _ := in.Get(k)
 		parts = previewParts{at: now, entry: extdata.Describe(e, s.enrichment()),
-			uses: extdata.BuildUsage(usageInputs(s.Store.Current()))[key]}
+			uses: extdata.BuildUsage(extdata.UsageOf(s.Store.Current()))[key]}
 		if s.ExtDataHistory != nil {
 			day := now.UTC().Format("2006-01-02")
 			if ms, err := s.ExtDataHistory.ExtMatches(r.Context(), key, now); err == nil {

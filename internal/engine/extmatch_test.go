@@ -1,13 +1,16 @@
 package engine
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/storage"
 )
 
@@ -50,5 +53,39 @@ func TestReadRPZAndCount(t *testing.T) {
 	_ = os.WriteFile(path, []byte(""), 0o600)
 	if off := e.readRPZ(path, off); off != 0 {
 		t.Errorf("a rotated log is read from its start: %d", off)
+	}
+}
+
+// Rule counters count for the one external data object a rule matches on,
+// from the second reading on, unless the rule logs (its log counts it).
+func TestCountRules(t *testing.T) {
+	ctx := context.Background()
+	s, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	one, err := s.Create(ctx, "t", &model.FilterRule{Meta: model.Meta{Name: "from-de"}, Enabled: true, Action: "drop", Protocol: "any",
+		FromLocations: &model.Locations{Mode: "include", Countries: []string{"DE"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	two, _ := s.Create(ctx, "t", &model.FilterRule{Meta: model.Meta{Name: "de-fr"}, Enabled: true, Action: "drop", Protocol: "any",
+		FromLocations: &model.Locations{Mode: "include", Countries: []string{"DE", "FR"}}})
+	logged, _ := s.Create(ctx, "t", &model.FilterRule{Meta: model.Meta{Name: "logged"}, Enabled: true, Action: "accept", Protocol: "any", Log: true,
+		FromLocations: &model.Locations{Mode: "include", Countries: []string{"NL"}}})
+	e := &Engine{}
+	e.conf.store = s
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	id1, id2, id3 := one.GetMeta().ID, two.GetMeta().ID, logged.GetMeta().ID
+	e.countRules(map[string]uint64{id1: 100, id2: 50, id3: 10}, now)
+	e.countRules(map[string]uint64{id1: 130, id2: 80, id3: 20}, now)
+	e.countRules(map[string]uint64{id1: 5, id2: 80, id3: 20}, now) // reset: 5 since
+	got := map[string]int64{}
+	for _, m := range e.extMatch.counts {
+		got[m.Key+"/"+m.Source] += m.Blocked + m.Allowed
+	}
+	if got["country:DE/rule_counters"] != 35 || len(got) != 1 {
+		t.Errorf("%v", got)
 	}
 }

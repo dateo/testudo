@@ -6,7 +6,7 @@ resource: "testudo:go/internal/extdata"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/extdata/"
-generated: { by: process:docgen, at: 2026-11-27T07:18:06Z }
+generated: { by: process:docgen, at: 2026-11-27T07:28:00Z }
 ---
 
 # internal/extdata
@@ -30,5 +30,6 @@ Package extdata makes the node's external data readable (ADR 0032): one catalogu
 ## Used by
 
 - [internal/confapi](confapi.md)
+- [internal/engine](engine.md)
 
 [^package]: The package in the repository
