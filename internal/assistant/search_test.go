@@ -3,7 +3,7 @@ package assistant
 import (
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/docgen"
+	"github.com/noahzmr/testudo/internal/okf"
 )
 
 // The documentation's evaluation set (prompt 18): what docs_search shows
@@ -11,7 +11,7 @@ import (
 // of the questions. Builders' pages (design system, research, audits,
 // history) are left out of the library and hold none of them.
 func TestSearchFindsTheEvaluationConcepts(t *testing.T) {
-	qs, err := docgen.LoadEval("../../docs")
+	qs, err := okf.LoadEval("../../docs")
 	if err != nil {
 		t.Fatal(err)
 	}

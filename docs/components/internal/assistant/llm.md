@@ -6,7 +6,7 @@ resource: "testudo:go/internal/assistant/llm"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/llm/"
-generated: { by: process:docgen, at: 2026-11-27T12:19:01Z }
+generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
 ---
 
 # internal/assistant/llm
@@ -19,5 +19,9 @@ Package llm talks to language models over the OpenAI-compatible chat completions
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/assistant/llm` |
 | Files | 3 |
+
+## Used by
+
+- [internal/assistant](../assistant.md)
 
 [^package]: The package in the repository

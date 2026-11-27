@@ -81,11 +81,12 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 			}
 			return nil
 		},
-		Intel:             s.Engine.IntelIndex,
-		ExtDataStatus:     s.Engine.ExtDataStatus,
-		ExtDataHistory:    s.Engine,
-		ExtDataStore:      s.Engine,
-		AddressNames:      s.Engine.AddressNames,
+		Intel:          s.Engine.IntelIndex,
+		ExtDataStatus:  s.Engine.ExtDataStatus,
+		ExtDataHistory: s.Engine,
+		ExtDataStore:   s.Engine,
+		Assistant:      assistantAPI{s.Engine},
+		AddressNames:   s.Engine.AddressNames,
 		Enrichment: func() *intel.Enrichment {
 			if st := s.Engine.Intel(); st != nil {
 				return st.Enrichment()

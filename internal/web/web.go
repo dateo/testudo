@@ -361,7 +361,6 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/device/nmap-scan", s.protect(s.handleDeviceNmapScan))
 	mux.HandleFunc("/api/connect", s.protect(s.handleConnect))
 
-
 	if err := s.mountConfig(mux); err != nil {
 		return err
 	}

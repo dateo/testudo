@@ -236,6 +236,8 @@ type Server struct {
 	AddressNames func(netip.Addr) (dnstap.Seen, bool)
 	// Audit reads the audit log; nil disables the endpoint.
 	Audit AuditReader
+	// Assistant answers questions (ADR 0034); nil has none.
+	Assistant AssistantAPI
 	// Heartbeat is the interval of keep-alive comments on the event stream.
 	Heartbeat time.Duration
 	// Done, when closed, ends every open event stream. Set it to the
@@ -436,6 +438,12 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/extdata", s.extdataList)
 	m.HandleFunc("GET /api/v1/extdata/lookup", s.extdataLookup)
 	m.HandleFunc("GET /api/v1/extdata/attribution", s.extdataAttribution)
+	m.HandleFunc("GET /api/v1/assistant", s.assistantStatus)
+	m.HandleFunc("POST /api/v1/assistant/turns", s.assistantAsk)
+	m.HandleFunc("GET /api/v1/assistant-conversations", s.assistantConversations)
+	m.HandleFunc("GET /api/v1/assistant-conversations/{id}", s.assistantConversation)
+	m.HandleFunc("DELETE /api/v1/assistant-conversations/{id}", s.assistantDelete)
+	m.HandleFunc("GET /api/v1/assistant-conversations/{id}/export", s.assistantExport)
 	m.HandleFunc("GET /api/v1/extdata/{key}", s.extdataGet)
 	m.HandleFunc("GET /api/v1/extdata/{key}/history", s.extdataHistory)
 	m.HandleFunc("GET /api/v1/extdata/{key}/usage", s.extdataUsage)

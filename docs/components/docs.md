@@ -6,7 +6,7 @@ resource: "testudo:go/docs"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/docs/"
-generated: { by: process:docgen, at: 2026-11-27T12:10:35Z }
+generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
 ---
 
 # docs
@@ -19,5 +19,9 @@ Package docs embeds the documentation bundle's Markdown, which the assistant rea
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/docs` |
 | Files | 1 |
+
+## Used by
+
+- [internal/engine](internal/engine.md)
 
 [^package]: The package in the repository

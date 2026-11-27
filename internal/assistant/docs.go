@@ -4,15 +4,15 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/docgen"
+	"github.com/noahzmr/testudo/internal/okf"
 )
 
 // Library is the documentation the assistant reads and cites: the OKF
 // bundle embedded in the binary (package docs), searched with the same
 // BM25 index docs-check evaluates (ADR 0034, AI2: no vector store).
 type Library struct {
-	byID  map[string]docgen.Concept
-	index *docgen.Index
+	byID  map[string]okf.Concept
+	index *okf.Index
 }
 
 // notForAnswers are parts of the bundle written for those who build
@@ -22,11 +22,11 @@ var notForAnswers = []string{"development/design-system/", "ai/", "references/hi
 
 // NewLibrary indexes a bundle.
 func NewLibrary(fsys fs.FS) (*Library, error) {
-	all, err := docgen.LoadFS(fsys)
+	all, err := okf.LoadFS(fsys)
 	if err != nil {
 		return nil, err
 	}
-	var cs []docgen.Concept
+	var cs []okf.Concept
 	for _, c := range all {
 		keep := c.Err == nil
 		for _, p := range notForAnswers {
@@ -38,9 +38,9 @@ func NewLibrary(fsys fs.FS) (*Library, error) {
 			cs = append(cs, c)
 		}
 	}
-	l := &Library{byID: map[string]docgen.Concept{}, index: docgen.NewIndex(cs)}
+	l := &Library{byID: map[string]okf.Concept{}, index: okf.NewIndex(cs)}
 	for _, c := range cs {
-		l.byID[docgen.ConceptID(c.Path)] = c
+		l.byID[okf.ConceptID(c.Path)] = c
 	}
 	return l, nil
 }

@@ -976,6 +976,24 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/extdata/{key}/accept"] = map[string]any{"post": tagged(op("extdata_accept", "Make the version held back the source's records; needs update on the source and is audited",
 		map[string]any{"204": map[string]any{"description": "Accepted"}, "403": rr("Not allowed"), "404": rr("No such data object"), "409": problem("Nothing is held back", nil)},
 		map[string]any{"parameters": []any{keyParam}}), "firewall")}
+	// The assistant (docs/decisions/0034-ai-assistant.md): asked by people
+	// with settings.assistant:view, never by API tokens; a conversation is
+	// read by its owner only.
+	convParam := map[string]any{"name": "id", "in": "path", "required": true, "schema": map[string]any{"type": "string"}}
+	paths["/api/v1/assistant"] = map[string]any{"get": tagged(op("assistant_status", "Whether the assistant can be asked here, why not, its model's name, location and size, and whether the caller may ask",
+		ok("Status", obj(map[string]any{"enabled": map[string]any{"type": "boolean"}, "off": map[string]any{"type": "string"}, "may": map[string]any{"type": "boolean"}}))), "assistant")}
+	paths["/api/v1/assistant/turns"] = map[string]any{"post": tagged(op("assistant_ask", "Ask a question: the answer streams as server-sent events (step, a2ui, done, turn; error). The A2UI messages are built and checked by the server",
+		map[string]any{"200": map[string]any{"description": "An event stream"}, "400": rr("Not a question"), "403": rr("Not allowed"), "404": rr("No such conversation of yours"), "429": rr("A limit is reached"), "503": rr("The assistant is off")},
+		map[string]any{"requestBody": jsonBody(strs("conversation", "text", "page", "selection"))}), "assistant")}
+	paths["/api/v1/assistant-conversations"] = map[string]any{"get": tagged(op("assistant_conversations", "The caller's own conversations, newest first",
+		ok("Conversations", map[string]any{"type": "array", "items": map[string]any{"type": "object"}})), "assistant")}
+	paths["/api/v1/assistant-conversations/{id}"] = map[string]any{
+		"get": tagged(op("assistant_conversation", "One of the caller's conversations with its turns",
+			map[string]any{"200": resp("Conversation", map[string]any{"type": "object"}), "404": rr("No such conversation of yours")}, map[string]any{"parameters": []any{convParam}}), "assistant"),
+		"delete": tagged(op("assistant_conversation_delete", "Delete one of the caller's conversations",
+			map[string]any{"204": map[string]any{"description": "Deleted"}, "404": rr("No such conversation of yours")}, map[string]any{"parameters": []any{convParam}}), "assistant")}
+	paths["/api/v1/assistant-conversations/{id}/export"] = map[string]any{"get": tagged(op("assistant_conversation_export", "One of the caller's conversations as Markdown",
+		map[string]any{"200": map[string]any{"description": "Markdown"}, "404": rr("No such conversation of yours")}, map[string]any{"parameters": []any{convParam}}), "assistant")}
 	paths["/api/v1/oidc/client-secret"] = map[string]any{"post": tagged(op("oidc_client_secret", "Store the identity provider's client secret on the node; returns the entry name for the provider object",
 		map[string]any{"201": resp("Entry name", strs("client_secret_ref"))}, map[string]any{"requestBody": jsonBody(strs("secret"))}), "identity")}
 	clusterStatus := map[string]any{"type": "object", "description": "Members with role and last apply report, leader, quorum, pending change, rollout, consensus numbers, local override"}

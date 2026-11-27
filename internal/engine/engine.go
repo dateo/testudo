@@ -109,6 +109,7 @@ type Engine struct {
 	external externalFlows
 	// mergesFrom is the model state the inventory's merges were read from.
 	mergesFrom atomic.Pointer[confstore.State]
+	assistant  assistantState
 	store      *storage.Store
 	jobs       *jobs.Runner
 	logs       *logstore.Store
@@ -377,6 +378,7 @@ func (e *Engine) Start(parent context.Context) error {
 	e.startBandwidthPoller(ctx)
 	e.startDeviceBandwidthSampler(ctx)
 	e.startGeoAnnotator(ctx)
+	e.startAssistant(ctx)
 	return nil
 }
 

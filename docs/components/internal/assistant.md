@@ -1,0 +1,41 @@
+---
+type: Component
+title: "internal/assistant"
+description: "Package assistant is Testudo's assistant (docs/decisions/0034-ai-assistant.md): it answers from the documentation and, in later slices, finds pages, troubleshoots with read-only tools and drafts changes for a person to review."
+resource: "testudo:go/internal/assistant"
+sources:
+  - id: package
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/"
+generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
+---
+
+# internal/assistant
+
+## Responsibility
+
+Package assistant is Testudo's assistant (docs/decisions/0034-ai-assistant.md): it answers from the documentation and, in later slices, finds pages, troubleshoots with read-only tools and drafts changes for a person to review.[^package]
+
+| | |
+| --- | --- |
+| Package | `github.com/noahzmr/testudo/internal/assistant` |
+| Files | 4 |
+
+## Uses
+
+- [internal/a2ui](a2ui.md)
+- [internal/assistant/llm](assistant/llm.md)
+- [internal/authz](authz.md)
+- [internal/model](model.md)
+- [internal/storage](storage.md)
+
+## Used by
+
+- [internal/confapi](confapi.md)
+- [internal/engine](engine.md)
+- [internal/web](web.md)
+
+## External imports
+
+- `github.com/noahzmr/testudo/internal/okf`
+
+[^package]: The package in the repository

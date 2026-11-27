@@ -8,6 +8,7 @@ package docgen
 import (
 	"bytes"
 	"fmt"
+	"github.com/noahzmr/testudo/internal/okf"
 	"io/fs"
 	"os"
 	"path"
@@ -15,82 +16,22 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-
-	"gopkg.in/yaml.v3"
 )
 
 // Concept is one Markdown file of the bundle with its frontmatter.
-type Concept struct {
-	Path        string // relative to the bundle root, with "/"
-	Type        string
-	Title       string
-	Description string
-	Status      string
-	Question    string // FAQ concepts: the question as people ask it
-	Generated   map[string]any
-	Verified    []map[string]any // who checked it against the code, and when
-	StaleAfter  string           // set when its code changed after it
-	Body        string
-	Err         error // the frontmatter does not parse
-}
+type Concept = okf.Concept
 
-var fmRe = regexp.MustCompile(`(?s)^---\n(.*?)\n---\n?`)
+var fmRe = okf.FrontmatterRe
 
-// reserved files are not concepts (OKF §3.1).
-func reserved(name string) bool { return name == "index.md" || name == "log.md" }
+func reserved(name string) bool { return okf.Reserved(name) }
 
 // Load reads every concept under root.
-func Load(root string) ([]Concept, error) { return LoadFS(os.DirFS(root)) }
+func Load(root string) ([]Concept, error) { return okf.LoadFS(os.DirFS(root)) }
 
-// LoadFS reads every concept of a bundle held in fsys, such as the one
-// embedded in the binary (package docs).
-func LoadFS(fsys fs.FS) ([]Concept, error) {
-	var out []Concept
-	err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() || !strings.HasSuffix(p, ".md") || reserved(d.Name()) {
-			return nil
-		}
-		b, err := fs.ReadFile(fsys, p)
-		if err != nil {
-			return err
-		}
-		out = append(out, parse(p, string(b)))
-		return nil
-	})
-	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
-	return out, err
-}
+// LoadFS reads every concept of a bundle held in an fs.FS.
+func LoadFS(fsys fs.FS) ([]Concept, error) { return okf.LoadFS(fsys) }
 
-func parse(rel, text string) Concept {
-	c := Concept{Path: rel}
-	m := fmRe.FindStringSubmatch(text)
-	if m == nil {
-		c.Err = fmt.Errorf("no frontmatter")
-		c.Body = text
-		return c
-	}
-	c.Body = text[len(m[0]):]
-	var fm struct {
-		Type        string           `yaml:"type"`
-		Title       string           `yaml:"title"`
-		Description string           `yaml:"description"`
-		Status      string           `yaml:"status"`
-		Question    string           `yaml:"question"`
-		Generated   map[string]any   `yaml:"generated"`
-		Verified    []map[string]any `yaml:"verified"`
-		StaleAfter  string           `yaml:"stale_after"`
-	}
-	if err := yaml.Unmarshal([]byte(m[1]), &fm); err != nil {
-		c.Err = fmt.Errorf("frontmatter: %w", err)
-		return c
-	}
-	c.Type, c.Title, c.Description, c.Status, c.Question, c.Generated = fm.Type, fm.Title, fm.Description, fm.Status, fm.Question, fm.Generated
-	c.Verified, c.StaleAfter = fm.Verified, fm.StaleAfter
-	return c
-}
+func parse(rel, text string) Concept { return okf.Parse(rel, text) }
 
 // Types are the type values docs/okf-types.md allows.
 func Types(root string) (map[string]bool, error) {

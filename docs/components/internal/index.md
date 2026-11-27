@@ -17,6 +17,7 @@
 * [internal/aliasfeed](aliasfeed.md) - Package aliasfeed keeps the content of aliases that are filled at run time: URL tables (a list of addresses and networks fetched over HTTP) and GeoIP aliases (the networks of a set of countries, from a MaxMind database).
 * [internal/analyzers](analyzers.md) - Package analyzers consumes events and emits AnomalyEvents on the bus.
 * [internal/anomaly](anomaly.md) - Package anomaly finds and keeps the anomalies the overviews show (ADR O2, docs/decisions/0021-overview-dashboards.md).
+* [internal/assistant](assistant.md) - Package assistant is Testudo's assistant (docs/decisions/0034-ai-assistant.md): it answers from the documentation and, in later slices, finds pages, troubleshoots with read-only tools and drafts changes for a person to review.
 * [internal/auth](auth.md) - Package auth stores Web UI users in a JSON file at ~/.testudo/users.json: bcrypt password hashes, a role, and an optional TOTP secret.
 * [internal/authz](authz.md) - Package authz decides what a principal may do (docs/decisions/0031-annotations-and-permissions.md, P1 to P5 and Z1): one function, Decide, for every route, change, operational action and AI tool call.
 * [internal/backup](backup.md) - Package backup writes and restores an encrypted copy of what a node needs to come back after it is lost: the configuration model with its history, the secrets the model refers to (tunnel keys, certificate keys, the cluster's key and authority), the console's users, settings, the SSH user CA, TLS material and the ACME account.

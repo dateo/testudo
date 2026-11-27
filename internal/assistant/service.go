@@ -56,11 +56,13 @@ type Question struct {
 
 // Event is one piece of a turn as it happens, streamed to the browser.
 type Event struct {
-	Type  string        `json:"type"` // step, a2ui, done, error
-	Step  *Step         `json:"step,omitempty"`
-	A2UI  *a2ui.Message `json:"a2ui,omitempty"`
-	Turn  int           `json:"turn,omitempty"`
-	Error string        `json:"error,omitempty"`
+	Type string        `json:"type"` // step, a2ui, done, error, turn
+	Step *Step         `json:"step,omitempty"`
+	A2UI *a2ui.Message `json:"a2ui,omitempty"`
+	Turn int           `json:"turn,omitempty"`
+	// Conversation is set on the last event, "turn".
+	Conversation string `json:"conversation,omitempty"`
+	Error        string `json:"error,omitempty"`
 }
 
 // Step is one tool call as the person sees it.

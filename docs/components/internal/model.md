@@ -6,7 +6,7 @@ resource: "testudo:go/internal/model"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/"
-generated: { by: process:docgen, at: 2026-11-27T12:10:35Z }
+generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
 ---
 
 # internal/model
@@ -24,6 +24,7 @@ Package model is the single source of truth for everything the appliance can be 
 
 - [cmd/testudo](../cmd/testudo.md)
 - [internal/aliasfeed](aliasfeed.md)
+- [internal/assistant](assistant.md)
 - [internal/authz](authz.md)
 - [internal/cluster](cluster.md)
 - [internal/confapi](confapi.md)

@@ -23964,6 +23964,207 @@
         ]
       }
     },
+    "/api/v1/assistant": {
+      "get": {
+        "operationId": "assistant_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "may": {
+                      "type": "boolean"
+                    },
+                    "off": {
+                      "type": "string"
+                    }
+                  },
+                  "required": null,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Status"
+          }
+        },
+        "summary": "Whether the assistant can be asked here, why not, its model's name, location and size, and whether the caller may ask",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant-conversations": {
+      "get": {
+        "operationId": "assistant_conversations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Conversations"
+          }
+        },
+        "summary": "The caller's own conversations, newest first",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant-conversations/{id}": {
+      "delete": {
+        "operationId": "assistant_conversation_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such conversation of yours"
+          }
+        },
+        "summary": "Delete one of the caller's conversations",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "get": {
+        "operationId": "assistant_conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Conversation"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such conversation of yours"
+          }
+        },
+        "summary": "One of the caller's conversations with its turns",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant-conversations/{id}/export": {
+      "get": {
+        "operationId": "assistant_conversation_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Markdown"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such conversation of yours"
+          }
+        },
+        "summary": "One of the caller's conversations as Markdown",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant/turns": {
+      "post": {
+        "operationId": "assistant_ask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "conversation": {
+                    "type": "string"
+                  },
+                  "page": {
+                    "type": "string"
+                  },
+                  "selection": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "conversation",
+                  "page",
+                  "selection",
+                  "text"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An event stream"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a question"
+          },
+          "403": {
+            "$ref": "#/components/responses/Not allowed"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such conversation of yours"
+          },
+          "429": {
+            "$ref": "#/components/responses/A limit is reached"
+          },
+          "503": {
+            "$ref": "#/components/responses/The assistant is off"
+          }
+        },
+        "summary": "Ask a question: the answer streams as server-sent events (step, a2ui, done, turn; error). The A2UI messages are built and checked by the server",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "operationId": "audit",

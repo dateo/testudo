@@ -45,6 +45,11 @@
 * [/api/v1/apply/confirm](apply-confirm.md) - POST Keep the pending change.
 * [/api/v1/apply/rollback](apply-rollback.md) - POST Take the pending change back now.
 * [/api/v1/apply](apply.md) - GET The change waiting for confirmation, if any; POST Commit and apply several change sets as one transaction.
+* [/api/v1/assistant-conversations/{id}/export](assistant-conversations-id-export.md) - GET One of the caller's conversations as Markdown.
+* [/api/v1/assistant-conversations/{id}](assistant-conversations-id.md) - DELETE Delete one of the caller's conversations; GET One of the caller's conversations with its turns.
+* [/api/v1/assistant-conversations](assistant-conversations.md) - GET The caller's own conversations, newest first.
+* [/api/v1/assistant/turns](assistant-turns.md) - POST Ask a question: the answer streams as server-sent events (step, a2ui, done, turn; error). The A2UI messages are built and checked by the server.
+* [/api/v1/assistant](assistant.md) - GET Whether the assistant can be asked here, why not, its model's name, location and size, and whether the caller may ask.
 * [/api/v1/audit](audit.md) - GET The newest audit rows: logins, configuration changes, applies, rollbacks and privileged operations. Query: limit, op (prefix).
 * [/api/v1/bgp-neighbors/{id}/effective](bgp-neighbors-id-effective.md) - GET The BGP neighbor as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/bgp-neighbors/{id}/references](bgp-neighbors-id-references.md) - GET What this BGP neighbor uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.

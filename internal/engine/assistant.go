@@ -1,0 +1,184 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/noahzmr/testudo/docs"
+	"github.com/noahzmr/testudo/internal/a2ui"
+	"github.com/noahzmr/testudo/internal/assistant"
+	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/storage"
+)
+
+// The assistant (docs/decisions/0034-ai-assistant.md): the service is
+// built on first use (indexing the documentation takes a moment), reads
+// the node settings and the endpoint they name, and stops its running
+// turns when it is switched off.
+type assistantState struct {
+	once sync.Once
+	svc  *assistant.Service
+	err  error
+}
+
+// AssistantStatus is what the console shows of the assistant.
+type AssistantStatus struct {
+	Enabled   bool   `json:"enabled"`
+	Off       string `json:"off,omitempty"`
+	Endpoint  string `json:"endpoint,omitempty"`
+	Location  string `json:"location,omitempty"`
+	Class     string `json:"model_class,omitempty"`
+	LocalOnly bool   `json:"local_only,omitempty"`
+}
+
+// assistantSettings are the node settings' assistant fields and the
+// endpoint they name, as they apply to this node.
+func (e *Engine) assistantSettings() assistant.Settings {
+	out := assistant.Settings{Off: "No model is set up for the assistant."}
+	if e.conf.store == nil {
+		return out
+	}
+	st := e.conf.store.Current()
+	if st == nil {
+		return out
+	}
+	site, node := e.locate(st)
+	out.Site = site
+	ns := nodeSettings(st, site, node)
+	if ns == nil || ns.AssistantEndpoint.ID == "" {
+		return out
+	}
+	out.LocalOnly, out.TurnsPerHour, out.TokensPerDay = ns.AssistantLocalOnly, ns.AssistantTurnsPerHour, ns.AssistantTokensPerDay
+	out.CloudBudget, out.RetentionDays, out.AuditText = ns.AssistantCloudBudget, ns.AssistantRetentionDays, ns.AssistantAuditText
+	o, ok := st.Get(model.KindAIEndpoint, ns.AssistantEndpoint.ID)
+	if !ok {
+		out.Off = "The assistant's model is no longer in the configuration."
+		return out
+	}
+	ep := *o.(*model.AIEndpoint)
+	out.Endpoint = &ep
+	switch {
+	case !ns.AssistantEnabled:
+		out.Off = "The assistant is switched off in the node settings."
+	case !ep.Enabled:
+		out.Off = fmt.Sprintf("The model %s is disabled.", ep.Name)
+	case ep.MayTrain:
+		out.Off = fmt.Sprintf("The model %s may train on what it is sent and is refused.", ep.Name)
+	default:
+		out.Enabled, out.Off = true, ""
+	}
+	if ep.Credential.ID != "" && e.conf.secrets.Dir != "" {
+		if v, err := e.conf.secrets.Get(credName(ep.Credential.ID)); err == nil {
+			out.Key = strings.TrimSpace(string(v))
+		}
+	}
+	return out
+}
+
+// assistantService is the service, built on first use.
+func (e *Engine) assistantService() (*assistant.Service, error) {
+	a := &e.assistant
+	a.once.Do(func() {
+		lib, err := assistant.NewLibrary(docs.Bundle)
+		if err != nil {
+			a.err = err
+			return
+		}
+		cat, err := a2ui.Dateo()
+		if err != nil {
+			a.err = err
+			return
+		}
+		svc, err := assistant.New(lib, cat)
+		if err != nil {
+			a.err = err
+			return
+		}
+		svc.Settings, svc.Store = e.assistantSettings, e.store
+		svc.Audit = func(actor, op, args string, err error) { e.Audit(actor, op, args, err) }
+		a.svc = svc
+	})
+	return a.svc, a.err
+}
+
+// AssistantStatus says whether the assistant can be asked here.
+func (e *Engine) AssistantStatus() AssistantStatus {
+	st := e.assistantSettings()
+	out := AssistantStatus{Enabled: st.Enabled, Off: st.Off, LocalOnly: st.LocalOnly}
+	if st.Endpoint != nil {
+		out.Endpoint, out.Location, out.Class = st.Endpoint.Name, st.Endpoint.Location, st.Endpoint.ModelClass
+	}
+	return out
+}
+
+// AssistantAsk answers a question (ADR 0034).
+func (e *Engine) AssistantAsk(ctx context.Context, p assistant.Principal, conv string, q assistant.Question, emit func(assistant.Event)) (storage.AssistantTurn, error) {
+	svc, err := e.assistantService()
+	if err != nil {
+		return storage.AssistantTurn{}, err
+	}
+	if e.store == nil {
+		return storage.AssistantTurn{}, fmt.Errorf("no database on this node")
+	}
+	return svc.Ask(ctx, p, conv, q, emit)
+}
+
+// AssistantConversations are a person's conversations.
+func (e *Engine) AssistantConversations(ctx context.Context, owner string) ([]storage.AssistantConversation, error) {
+	return e.store.AssistantConversations(ctx, owner, 50)
+}
+
+// AssistantConversation is one of a person's conversations.
+func (e *Engine) AssistantConversation(ctx context.Context, id, owner string) (storage.AssistantConversation, []storage.AssistantTurn, error) {
+	return e.store.AssistantConversation(ctx, id, owner)
+}
+
+// DeleteAssistantConversation deletes one of a person's conversations.
+func (e *Engine) DeleteAssistantConversation(ctx context.Context, id, owner string) error {
+	return e.store.DeleteAssistantConversation(ctx, id, owner)
+}
+
+// startAssistant ends running turns when the assistant is switched off
+// and removes conversations past their retention, hourly.
+func (e *Engine) startAssistant(ctx context.Context) {
+	if e.conf.store == nil || e.store == nil {
+		return
+	}
+	events, cancel := e.conf.store.Subscribe(16)
+	go func() {
+		defer cancel()
+		tick := time.NewTicker(time.Hour)
+		defer tick.Stop()
+		prune := func() {
+			days := e.assistantSettings().RetentionDays
+			if days <= 0 {
+				days = 30
+			}
+			if err := e.store.PruneAssistant(ctx, time.Now().AddDate(0, 0, -days)); err != nil {
+				log.Printf("assistant: %v", err)
+			}
+		}
+		prune()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				prune()
+			case ev := <-events:
+				for _, c := range ev.Changes {
+					if c.Kind == model.KindNodeSettings || c.Kind == model.KindAIEndpoint {
+						if svc := e.assistant.svc; svc != nil && !e.assistantSettings().Enabled {
+							svc.StopAll()
+						}
+						break
+					}
+				}
+			}
+		}
+	}()
+}

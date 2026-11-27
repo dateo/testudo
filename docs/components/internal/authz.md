@@ -6,7 +6,7 @@ resource: "testudo:go/internal/authz"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/authz/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
 ---
 
 # internal/authz
@@ -27,6 +27,7 @@ Package authz decides what a principal may do (docs/decisions/0031-annotations-a
 
 ## Used by
 
+- [internal/assistant](assistant.md)
 - [internal/confapi](confapi.md)
 - [internal/identity](identity.md)
 - [internal/web](web.md)

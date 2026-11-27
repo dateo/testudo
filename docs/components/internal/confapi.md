@@ -6,7 +6,7 @@ resource: "testudo:go/internal/confapi"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/confapi/"
-generated: { by: process:docgen, at: 2026-11-27T07:50:06Z }
+generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
 ---
 
 # internal/confapi
@@ -18,11 +18,12 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/confapi` |
-| Files | 32 |
+| Files | 33 |
 
 ## Uses
 
 - [internal/aliasfeed](aliasfeed.md)
+- [internal/assistant](assistant.md)
 - [internal/authz](authz.md)
 - [internal/cluster](cluster.md)
 - [internal/confapply](confapply.md)
