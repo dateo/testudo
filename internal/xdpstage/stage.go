@@ -38,6 +38,11 @@ type Stage struct {
 	// State is the model Apply resolves the aliases against: the store's
 	// current state, which holds the change being applied.
 	State func() *confstore.State
+	// Lists, when set, resolves the aliases of external data (intel,
+	// GeoIP, URL tables) into named lists, one per selector, so that the
+	// drops are counted per data object (ADR 0032, E7); the aliases it
+	// leaves out are dropped without a name.
+	Lists func(st *confstore.State, aliases []string) (lists []netops.XDPList, rest []string)
 
 	mu      sync.Mutex
 	applied *artifact
@@ -157,7 +162,11 @@ func (s *Stage) spec(st *confstore.State, a artifact) (netops.XDPSpec, error) {
 	if s.Elements != nil {
 		opt.Elements = s.Elements(st)
 	}
-	nets, err := fwrender.AliasNetworks(st, opt, a.Aliases)
+	aliases := a.Aliases
+	if s.Lists != nil {
+		spec.Lists, aliases = s.Lists(st, aliases)
+	}
+	nets, err := fwrender.AliasNetworks(st, opt, aliases)
 	spec.Networks = nets
 	return spec, err
 }

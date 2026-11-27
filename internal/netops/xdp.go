@@ -19,16 +19,25 @@ const (
 // from, and the connection attempts a second it allows a source. No
 // interfaces releases it.
 type XDPSpec struct {
-	Interfaces  []xdp.Iface `json:"interfaces,omitempty"`
-	Networks    []string    `json:"networks,omitempty"`
-	Ports       []string    `json:"ports,omitempty"`
-	SourcePorts []string    `json:"source_ports,omitempty"`
-	SYNRate     uint32      `json:"syn_rate,omitempty"`
+	Interfaces []xdp.Iface `json:"interfaces,omitempty"`
+	// Networks are dropped without a list's name; Lists name what their
+	// networks' drops are counted under (ADR 0032, E7).
+	Networks    []string  `json:"networks,omitempty"`
+	Lists       []XDPList `json:"lists,omitempty"`
+	Ports       []string  `json:"ports,omitempty"`
+	SourcePorts []string  `json:"source_ports,omitempty"`
+	SYNRate     uint32    `json:"syn_rate,omitempty"`
+}
+
+// XDPList is a named list of the early-drop filter.
+type XDPList struct {
+	Key      string   `json:"key"`
+	Networks []string `json:"networks"`
 }
 
 // Validate checks names, networks and ports before the privileged side
 // sees them.
-func (s XDPSpec) Validate() ([]netip.Prefix, xdp.Rules, error) {
+func (s XDPSpec) Validate() ([]xdp.List, xdp.Rules, error) {
 	rules := xdp.Rules{SYNRate: s.SYNRate}
 	for _, i := range s.Interfaces {
 		if !ifaceRe.MatchString(i.Name) {
@@ -52,19 +61,38 @@ func (s XDPSpec) Validate() ([]netip.Prefix, xdp.Rules, error) {
 			*l.out = append(*l.out, r)
 		}
 	}
-	nets := make([]netip.Prefix, 0, len(s.Networks))
-	for _, n := range s.Networks {
-		p, err := netip.ParsePrefix(n)
-		if err != nil {
-			a, aerr := netip.ParseAddr(n)
-			if aerr != nil {
-				return nil, rules, fmt.Errorf("xdp: %q is not a network", n)
+	parse := func(in []string) ([]netip.Prefix, error) {
+		nets := make([]netip.Prefix, 0, len(in))
+		for _, n := range in {
+			p, err := netip.ParsePrefix(n)
+			if err != nil {
+				a, aerr := netip.ParseAddr(n)
+				if aerr != nil {
+					return nil, fmt.Errorf("xdp: %q is not a network", n)
+				}
+				p = netip.PrefixFrom(a, a.BitLen())
 			}
-			p = netip.PrefixFrom(a, a.BitLen())
+			nets = append(nets, p)
 		}
-		nets = append(nets, p)
+		return nets, nil
 	}
-	return nets, rules, nil
+	var lists []xdp.List
+	for _, l := range s.Lists {
+		if len(l.Key) > 128 {
+			return nil, rules, fmt.Errorf("xdp: a list key of %d bytes", len(l.Key))
+		}
+		nets, err := parse(l.Networks)
+		if err != nil {
+			return nil, rules, err
+		}
+		lists = append(lists, xdp.List{Key: l.Key, Nets: nets})
+	}
+	nets, err := parse(s.Networks)
+	if err != nil {
+		return nil, rules, err
+	}
+	lists = append(lists, xdp.List{Nets: nets})
+	return lists, rules, nil
 }
 
 // The helper holds the one filter of the node: its program lives as long
@@ -83,11 +111,11 @@ func (w *Writer) SyncXDP(spec XDPSpec) error {
 }
 
 func (w *Writer) syncXDPDirect(spec XDPSpec) error {
-	nets, rules, err := spec.Validate()
+	lists, rules, err := spec.Validate()
 	if err != nil {
 		return err
 	}
-	return xdpFilter.Sync(spec.Interfaces, nets, rules)
+	return xdpFilter.SyncLists(spec.Interfaces, lists, rules)
 }
 
 // XDPStatus reports the filter's interfaces, lists and drops.

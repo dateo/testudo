@@ -325,10 +325,13 @@ Playwright for every view against the drafts.
   followed from the end) as DNS-blocked. `GET
   /api/v1/extdata/{key}/matches?range=7d|30d|90d` adds the rules whose only
   external data object the key is, with their hits since applied.
-  **Open:** the per-list counter in the XDP program is not built (the
-  program counts per reason), so `early_dropped` stays empty; blocked
-  traffic is counted where it is logged (a rule with logging, the policy's
-  drop logging), not otherwise. *Closed 2026-11-27:* a rule that matches
+  The open points of the first build, closed on 2026-11-27: *Early
+  drop:* the XDP program's list entries carry their list's
+  number and a per-CPU counter per list (up to 256) counts the drops; the
+  stage makes one list per selector of an intel alias, per country of a
+  GeoIP alias and per URL table, keyed by its data object, and the engine
+  adds the counters' growth to `early_dropped` every minute. A network on
+  several lists counts for the first. *Rules without logging:* a rule that matches
   on exactly one external data object (a country, a region, an AS, or what
   one list it names selects) and does not log is counted from its nft
   counter instead, the growth per minute added to the day as blocked or

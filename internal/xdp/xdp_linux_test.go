@@ -104,6 +104,26 @@ func TestDropOnARealKernel(t *testing.T) {
 	if st := f.Status(); st.Dropped == 0 {
 		t.Errorf("no drops counted: %+v", st)
 	}
+	// Named lists (ADR 0032, E7): the drops of each list's networks count
+	// under its key; a network on two lists counts for the first.
+	testnet.Must(t, f.SyncLists([]Iface{{Name: "wan0"}}, []List{
+		{Key: "category:attacker", Nets: []netip.Prefix{netip.MustParsePrefix("10.3.0.64/30")}},
+		{Key: "country:ZZ", Nets: []netip.Prefix{netip.MustParsePrefix("10.3.0.64/30"), netip.MustParsePrefix("fd03::66/128")}},
+	}, Rules{}))
+	connect("10.3.0.66", "10.3.0.1")
+	connect("fd03::66", "fd03::1")
+	if st := f.Status(); st.ListDrops["category:attacker"] == 0 || st.ListDrops["country:ZZ"] == 0 {
+		t.Errorf("drops by list: %+v", st.ListDrops)
+	}
+	// A key that moves to another number starts again from zero.
+	testnet.Must(t, f.SyncLists([]Iface{{Name: "wan0"}}, []List{
+		{Key: "country:ZZ", Nets: []netip.Prefix{netip.MustParsePrefix("fd03::66/128")}},
+		{Key: "category:attacker", Nets: []netip.Prefix{netip.MustParsePrefix("10.3.0.64/30")}},
+	}, Rules{}))
+	if st := f.Status(); st.ListDrops["category:attacker"] != 0 {
+		t.Errorf("a list whose number changed kept another's counts: %+v", st.ListDrops)
+	}
+	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nets, Rules{}))
 	// Off the list: passes again.
 	testnet.Must(t, f.Sync([]Iface{{Name: "wan0"}}, nets[1:], Rules{}))
 	if !connect("10.3.0.66", "10.3.0.1") {

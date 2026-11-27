@@ -170,7 +170,7 @@ func (e *Engine) openConfig() {
 		c.ipsec.Runner = e.netops
 	}
 	e.openIPS()
-	c.xdp = &xdpstage.Stage{Locate: e.locate, Elements: e.runtimeElements, State: c.store.Current}
+	c.xdp = &xdpstage.Stage{Locate: e.locate, Elements: e.runtimeElements, State: c.store.Current, Lists: e.xdpLists}
 	if e.netops != nil {
 		c.xdp.Runner = e.netops
 	}

@@ -13,10 +13,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/extdata"
 	"github.com/noahzmr/testudo/internal/flows"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/storage"
 )
 
@@ -32,6 +34,7 @@ const (
 	matchFirewallLog = "firewall_log"
 	matchDNS         = "dns"
 	matchRules       = "rule_counters"
+	matchEarlyDrop   = "early_drop"
 )
 
 type matchCounter struct {
@@ -39,8 +42,10 @@ type matchCounter struct {
 	counts   map[[2]string]*storage.ExtMatch // key and day, who counted
 	flows    map[string]bool                 // flows counted today, by identity
 	flowsDay string
-	// lastHits are the rules' counters at the last reading.
-	lastHits map[string]uint64
+	// lastHits are the rules' counters at the last reading, lastDrops the
+	// early-drop lists'.
+	lastHits  map[string]uint64
+	lastDrops map[string]uint64
 }
 
 func isPublic(a netip.Addr) bool {
@@ -276,6 +281,11 @@ func (e *Engine) flushLoop(ctx context.Context) {
 		case <-tick.C:
 		}
 		e.countRules(e.RuleHits(), time.Now())
+		if e.conf.xdp != nil {
+			if st, ok := e.conf.xdp.Status(); ok {
+				e.countEarlyDrops(st.ListDrops, time.Now())
+			}
+		}
 		e.flushMatches(ctx)
 		if time.Since(pruned) > 24*time.Hour && e.store != nil {
 			pruned = time.Now()
@@ -384,4 +394,112 @@ func (e *Engine) RuleHits() map[string]uint64 {
 		out[id] = c.Packets
 	}
 	return out
+}
+
+// selectorKey is the data object an intel selector is about: its source,
+// else its category, country or AS ("" for none).
+func selectorKey(entry string, ids map[string]string) string {
+	var source, category, country, asn string
+	for _, part := range strings.Split(entry, "&") {
+		k, v, ok := strings.Cut(strings.TrimSpace(part), ":")
+		if !ok {
+			continue
+		}
+		v = strings.TrimSpace(v)
+		switch strings.ToLower(k) {
+		case "source":
+			if id, ok := ids[v]; ok {
+				v = id
+			}
+			source = "source:" + strings.ToLower(v)
+		case "category":
+			category = "category:" + strings.ToLower(v)
+		case "country":
+			country = "country:" + strings.ToUpper(v)
+		case "asn":
+			if n, err := strconv.ParseUint(strings.TrimPrefix(strings.ToUpper(v), "AS"), 10, 32); err == nil {
+				asn = "as:" + strconv.FormatUint(n, 10)
+			}
+		}
+	}
+	for _, k := range []string{source, category, country, asn} {
+		if k != "" {
+			return k
+		}
+	}
+	return ""
+}
+
+// xdpLists resolves the early-drop filter's aliases of external data into
+// one named list per selector (ADR 0032, E7): an intel alias's entries,
+// a GeoIP alias's countries, a URL table as itself. The other aliases are
+// left to the stage.
+func (e *Engine) xdpLists(st *confstore.State, aliases []string) ([]netops.XDPList, []string) {
+	x := e.IntelIndex()
+	ids := e.sourceIDs()
+	var elements map[string][]string
+	if e.conf.feed != nil {
+		elements = e.conf.feed.Snapshot()
+	}
+	var lists []netops.XDPList
+	var rest []string
+	strs := func(ps []netip.Prefix) []string {
+		out := make([]string, len(ps))
+		for i, p := range ps {
+			out[i] = p.String()
+		}
+		return out
+	}
+	for _, id := range aliases {
+		o, ok := st.Get(model.KindAlias, id)
+		if !ok {
+			rest = append(rest, id)
+			continue
+		}
+		a := o.(*model.Alias)
+		switch {
+		case a.Type == "intel" && x != nil:
+			for _, entry := range a.Entries {
+				f, err := intel.ParseSelector(entry)
+				if err != nil {
+					continue
+				}
+				lists = append(lists, netops.XDPList{Key: selectorKey(entry, ids), Networks: strs(x.Networks([]intel.Filter{f}))})
+			}
+		case a.Type == "geoip" && x != nil:
+			for _, c := range a.Entries {
+				c = strings.ToUpper(strings.TrimSpace(c))
+				lists = append(lists, netops.XDPList{Key: "country:" + c, Networks: strs(x.Networks([]intel.Filter{{Country: c}}))})
+			}
+		case a.Type == "url_table":
+			lists = append(lists, netops.XDPList{Key: "list:" + a.ID, Networks: elements[a.ID]})
+		default:
+			rest = append(rest, id)
+		}
+	}
+	return lists, rest
+}
+
+// countEarlyDrops adds what each list's drops grew by since the last
+// reading to its data object's day.
+func (e *Engine) countEarlyDrops(drops map[string]uint64, now time.Time) {
+	c := &e.extMatch
+	c.mu.Lock()
+	last := c.lastDrops
+	c.lastDrops = drops
+	c.mu.Unlock()
+	if last == nil {
+		return
+	}
+	for key, n := range drops {
+		delta := n
+		if prev, ok := last[key]; ok && n >= prev {
+			delta = n - prev
+		}
+		if delta == 0 {
+			continue
+		}
+		d := int64(delta)
+		e.count([]string{key}, matchEarlyDrop, now, func(m *storage.ExtMatch) { m.EarlyDropped += d })
+	}
 }

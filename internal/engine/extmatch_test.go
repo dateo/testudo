@@ -89,3 +89,28 @@ func TestCountRules(t *testing.T) {
 		t.Errorf("%v", got)
 	}
 }
+
+// A selector is about its source, else its category, country or AS; the
+// early-drop lists' growth counts for their data objects.
+func TestSelectorKeysAndEarlyDrops(t *testing.T) {
+	ids := map[string]string{"feodo-tracker": "id-1"}
+	for entry, want := range map[string]string{
+		"source:feodo-tracker": "source:id-1", "category:c2&confidence:80": "category:c2", "country:de": "country:DE",
+		"asn:AS3320": "as:3320", "category:c2&source:feodo-tracker": "source:id-1", "service:aws": "",
+	} {
+		if got := selectorKey(entry, ids); got != want {
+			t.Errorf("%s: %q, want %q", entry, got, want)
+		}
+	}
+	e := &Engine{}
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	e.countEarlyDrops(map[string]uint64{"category:c2": 10}, now)
+	e.countEarlyDrops(map[string]uint64{"category:c2": 25, "country:DE": 4}, now)
+	got := map[string]int64{}
+	for _, m := range e.extMatch.counts {
+		got[m.Key] += m.EarlyDropped
+	}
+	if got["category:c2"] != 15 || got["country:DE"] != 4 {
+		t.Errorf("%v", got)
+	}
+}

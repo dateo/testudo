@@ -29,6 +29,9 @@ import (
 const (
 	MaxV4 = 1 << 20
 	MaxV6 = 1 << 18
+	// MaxLists is how many named lists the drops are counted for (ADR
+	// 0032, E7); list 0 is whatever has no name or did not fit.
+	MaxLists = 256
 )
 
 // XDP verdicts.
@@ -255,7 +258,7 @@ func Spec() *ebpf.CollectionSpec {
 		asm.Mov.Reg(asm.R2, asm.RFP),
 		asm.Add.Imm(asm.R2, -8),
 		asm.FnMapLookupElem.Call(),
-		asm.JNE.Imm(asm.R0, 0, "drop_list"),
+		asm.JNE.Imm(asm.R0, 0, "list_hit"),
 		// Fragments after the first carry no ports.
 		asm.LoadMem(asm.R0, asm.R9, 6, asm.Half),
 		asm.And.Imm(asm.R0, fragMask),
@@ -288,7 +291,7 @@ func Spec() *ebpf.CollectionSpec {
 		asm.Mov.Reg(asm.R2, asm.RFP),
 		asm.Add.Imm(asm.R2, -24),
 		asm.FnMapLookupElem.Call(),
-		asm.JNE.Imm(asm.R0, 0, "drop_list"),
+		asm.JNE.Imm(asm.R0, 0, "list_hit"),
 		asm.LoadMem(asm.R5, asm.R9, 6, asm.Byte),
 		asm.Add.Imm(asm.R9, 40),
 	)
@@ -327,6 +330,18 @@ func Spec() *ebpf.CollectionSpec {
 	ins = append(ins, synCheck("syn4", -4)...)
 	ins = append(ins, synCheck("syn6", -20)...)
 	ins = append(ins,
+		// A listed source: count it for its list (the entry's value is
+		// the list's number), then by its reason.
+		asm.LoadMem(asm.R1, asm.R0, 0, asm.Half).WithSymbol("list_hit"),
+		asm.StoreMem(asm.RFP, -36, asm.R1, asm.Word),
+		asm.LoadMapPtr(asm.R1, 0).WithReference("lists"),
+		asm.Mov.Reg(asm.R2, asm.RFP),
+		asm.Add.Imm(asm.R2, -36),
+		asm.FnMapLookupElem.Call(),
+		asm.JEq.Imm(asm.R0, 0, "drop_list"),
+		asm.LoadMem(asm.R1, asm.R0, 0, asm.DWord),
+		asm.Add.Imm(asm.R1, 1),
+		asm.StoreMem(asm.R0, 0, asm.R1, asm.DWord),
 		// Count the drop by its reason (per CPU, no atomics needed).
 		asm.Mov.Imm(asm.R1, reasonList).WithSymbol("drop_list"),
 		asm.Ja.Label("count"),
@@ -349,8 +364,10 @@ func Spec() *ebpf.CollectionSpec {
 	)
 	return &ebpf.CollectionSpec{
 		Maps: map[string]*ebpf.MapSpec{
-			"v4":    {Name: "testudo_drop4", Type: ebpf.LPMTrie, KeySize: 8, ValueSize: 1, MaxEntries: MaxV4, Flags: unix.BPF_F_NO_PREALLOC},
-			"v6":    {Name: "testudo_drop6", Type: ebpf.LPMTrie, KeySize: 20, ValueSize: 1, MaxEntries: MaxV6, Flags: unix.BPF_F_NO_PREALLOC},
+			// The value of a listed network is its list's number.
+			"v4":    {Name: "testudo_drop4", Type: ebpf.LPMTrie, KeySize: 8, ValueSize: 2, MaxEntries: MaxV4, Flags: unix.BPF_F_NO_PREALLOC},
+			"v6":    {Name: "testudo_drop6", Type: ebpf.LPMTrie, KeySize: 20, ValueSize: 2, MaxEntries: MaxV6, Flags: unix.BPF_F_NO_PREALLOC},
+			"lists": {Name: "testudo_dlists", Type: ebpf.PerCPUArray, KeySize: 4, ValueSize: 8, MaxEntries: MaxLists},
 			"ports": {Name: "testudo_dports", Type: ebpf.Array, KeySize: 4, ValueSize: 1, MaxEntries: portsSize},
 			"conf":  {Name: "testudo_dconf", Type: ebpf.Array, KeySize: 4, ValueSize: 4, MaxEntries: 1},
 			"syn4":  {Name: "testudo_syn4", Type: ebpf.LRUHash, KeySize: 4, ValueSize: 16, MaxEntries: synSources},
@@ -431,6 +448,16 @@ type Status struct {
 	Dropped uint64 `json:"dropped"`
 	// Drops are the drops by reason: lists, ports, syn.
 	Drops map[string]uint64 `json:"drops"`
+	// ListDrops are the drops by list, by the list's key; a network on
+	// several lists counts for the first that names it.
+	ListDrops map[string]uint64 `json:"list_drops,omitempty"`
+}
+
+// List is a named list of networks: what the drops of its networks are
+// counted under.
+type List struct {
+	Key  string
+	Nets []netip.Prefix
 }
 
 // Filter is the loaded program and its lists. The zero value loads on
@@ -439,8 +466,9 @@ type Filter struct {
 	mu    sync.Mutex
 	coll  *ebpf.Collection
 	links map[string]attached
-	have  map[netip.Prefix]bool
-	ports map[uint32]bool // the ports map's entries that are set
+	have  map[netip.Prefix]uint16 // listed networks and their list's number
+	keys  []string                // list numbers' keys (0 is unnamed)
+	ports map[uint32]bool         // the ports map's entries that are set
 	syn   uint32
 }
 
@@ -461,7 +489,7 @@ func (f *Filter) load() error {
 		}
 		return fmt.Errorf("xdp: %w", err)
 	}
-	f.coll, f.links, f.have, f.ports, f.syn = coll, map[string]attached{}, map[netip.Prefix]bool{}, map[uint32]bool{}, 0
+	f.coll, f.links, f.have, f.ports, f.syn = coll, map[string]attached{}, map[netip.Prefix]uint16{}, map[uint32]bool{}, 0
 	return nil
 }
 
@@ -469,6 +497,12 @@ func (f *Filter) load() error {
 // hold exactly the networks and rules. With no interfaces everything is
 // released.
 func (f *Filter) Sync(ifaces []Iface, nets []netip.Prefix, rules Rules) error {
+	return f.SyncLists(ifaces, []List{{Nets: nets}}, rules)
+}
+
+// SyncLists is Sync with named lists: the drops of each list's networks
+// are counted under its key.
+func (f *Filter) SyncLists(ifaces []Iface, lists []List, rules Rules) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if len(ifaces) == 0 {
@@ -520,7 +554,7 @@ func (f *Filter) Sync(ifaces []Iface, nets []netip.Prefix, rules Rules) error {
 			errs = append(errs, fmt.Errorf("xdp: %s: %w", name, lastErr))
 		}
 	}
-	errs = append(errs, f.fillLocked(nets), f.rulesLocked(rules))
+	errs = append(errs, f.fillLocked(lists), f.rulesLocked(rules))
 	return errors.Join(errs...)
 }
 
@@ -573,31 +607,58 @@ func (f *Filter) rulesLocked(rules Rules) error {
 }
 
 // fillLocked brings the lists to nets.
-func (f *Filter) fillLocked(nets []netip.Prefix) error {
-	want := map[netip.Prefix]bool{}
+func (f *Filter) fillLocked(lists []List) error {
+	// Numbers: named lists from 1 in their order, as long as they fit;
+	// the rest and the unnamed are 0.
+	keys := []string{""}
+	number := map[string]uint16{"": 0}
+	want := map[netip.Prefix]uint16{}
 	v4, v6 := 0, 0
-	for _, p := range nets {
-		p = p.Masked()
-		if p.Addr().Is4In6() {
-			p = netip.PrefixFrom(p.Addr().Unmap(), p.Bits()-96).Masked()
+	for _, l := range lists {
+		n, ok := number[l.Key]
+		if !ok {
+			if len(keys) < MaxLists {
+				n = uint16(len(keys))
+				keys = append(keys, l.Key)
+			}
+			number[l.Key] = n
 		}
-		if !p.IsValid() {
-			continue
+		for _, p := range l.Nets {
+			p = p.Masked()
+			if p.Addr().Is4In6() {
+				p = netip.PrefixFrom(p.Addr().Unmap(), p.Bits()-96).Masked()
+			}
+			if !p.IsValid() {
+				continue
+			}
+			if _, seen := want[p]; seen {
+				continue // the first list that names it counts it
+			}
+			if p.Addr().Is4() {
+				v4++
+			} else {
+				v6++
+			}
+			want[p] = n
 		}
-		if p.Addr().Is4() {
-			v4++
-		} else {
-			v6++
-		}
-		want[p] = true
 	}
 	if v4 > MaxV4 || v6 > MaxV6 {
 		return fmt.Errorf("xdp: %d IPv4 and %d IPv6 networks are more than the lists hold (%d, %d)", v4, v6, MaxV4, MaxV6)
 	}
+	// A list's number may now count drops of another key: start the
+	// counters over where a number changed its key.
+	for n := range keys {
+		if n < len(f.keys) && f.keys[n] == keys[n] {
+			continue
+		}
+		zero := make([]uint64, ebpf.MustPossibleCPU())
+		_ = f.coll.Maps["lists"].Update(uint32(n), zero, ebpf.UpdateAny)
+	}
+	f.keys = keys
 	// What goes is removed first, so a list near the maps' size fits; a
-	// network in both versions is never touched.
+	// network in both versions with the same list is never touched.
 	for p := range f.have {
-		if want[p] {
+		if _, ok := want[p]; ok {
 			continue
 		}
 		m := f.coll.Maps["v4"]
@@ -609,19 +670,18 @@ func (f *Filter) fillLocked(nets []netip.Prefix) error {
 		}
 		delete(f.have, p)
 	}
-	one := []byte{1}
-	for p := range want {
-		if f.have[p] {
+	for p, n := range want {
+		if cur, ok := f.have[p]; ok && cur == n {
 			continue
 		}
 		m := f.coll.Maps["v4"]
 		if !p.Addr().Is4() {
 			m = f.coll.Maps["v6"]
 		}
-		if err := m.Update(key(p), one, ebpf.UpdateAny); err != nil {
+		if err := m.Update(key(p), binary.NativeEndian.AppendUint16(nil, n), ebpf.UpdateAny); err != nil {
 			return fmt.Errorf("xdp: %s: %w", p, err)
 		}
-		f.have[p] = true
+		f.have[p] = n
 	}
 	return nil
 }
@@ -633,7 +693,7 @@ func (f *Filter) closeLocked() {
 	if f.coll != nil {
 		f.coll.Close()
 	}
-	f.coll, f.links, f.have, f.ports, f.syn = nil, nil, nil, nil, 0
+	f.coll, f.links, f.have, f.keys, f.ports, f.syn = nil, nil, nil, nil, nil, 0
 }
 
 // Status reports the interfaces, the size of the lists and the drops.
@@ -648,6 +708,16 @@ func (f *Filter) Status() Status {
 		st.Interfaces[name] = a.mode
 	}
 	st.Networks, st.Ports, st.SYNRate = len(f.have), len(f.ports), f.syn
+	st.ListDrops = map[string]uint64{}
+	for n, k := range f.keys {
+		var per []uint64
+		if k == "" || f.coll.Maps["lists"].Lookup(uint32(n), &per) != nil {
+			continue
+		}
+		for _, v := range per {
+			st.ListDrops[k] += v
+		}
+	}
 	for reason, name := range reasonNames {
 		var per []uint64
 		if err := f.coll.Maps["stats"].Lookup(uint32(reason), &per); err == nil {
