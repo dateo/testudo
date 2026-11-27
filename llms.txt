@@ -36,6 +36,11 @@
 - [Learning paths](docs/tutorials/learning-paths.md): the tutorials in order, with prerequisites
 - [Explanations](docs/explanations/index.md): zones, connection tracking, NAT, VRRP, consensus, 802.1X, routing, DNS, DHCP, IPS, VPNs, flows
 
+## Questions and terms
+
+- [FAQ](docs/faq/index.md): the questions users ask, each with a short answer and its source
+- [Glossary](docs/glossary/index.md): one term per concept, with the console's name for it
+
 ## Features and journeys
 
 - [Features](docs/features/index.md): the console's areas and wizards

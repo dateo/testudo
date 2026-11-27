@@ -12,7 +12,9 @@ okf_version: "0.2"
 * [design](design/) - 29 concepts
 * [development](development/) - Contributing, tests, the design system, releases
 * [explanations](explanations/) - The networking and security background Testudo builds on
+* [faq](faq/) - Questions users ask, one per concept
 * [features](features/) - Every area of the console and every wizard: what it does and how to use it
+* [glossary](glossary/) - Terms, one per concept
 * [how-to](how-to/) - The steps of one task each
 * [integration](integration/) - 3 concepts
 * [logs](logs/) - The categories of the log store

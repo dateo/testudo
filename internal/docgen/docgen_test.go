@@ -33,6 +33,7 @@ func TestCheckFindsWhatIsWrong(t *testing.T) {
 		"features/bad.md":    "# No frontmatter\n",
 		"features/odd.md":    "---\ntype: Recipe\ntitle: X\ndescription: d\ngenerated: { by: human:a }\n---\n",
 		"features/empty.md":  "---\ntype: Feature\ntitle: X\ngenerated: { by: human:a }\n---\n[gone](gone.md) [web](https://example.com) [here](#top)\n",
+		"faq/q.md":           "---\ntype: FAQ\ntitle: Why?\ndescription: d\ngenerated: { by: human:a }\n---\n",
 	})
 	ps, err := Check(root)
 	if err != nil {
@@ -43,7 +44,7 @@ func TestCheckFindsWhatIsWrong(t *testing.T) {
 		got[p.String()] = true
 	}
 	for _, want := range []string{"features/bad.md: no frontmatter", `features/odd.md: type "Recipe" is not in okf-types.md`,
-		"features/empty.md: no description", "features/empty.md: broken link gone.md", "index.md: not current: run make docs"} {
+		"features/empty.md: no description", "features/empty.md: broken link gone.md", "faq/q.md: an FAQ without its question: frontmatter", "index.md: not current: run make docs"} {
 		if !got[want] {
 			t.Errorf("missing %q in %v", want, ps)
 		}

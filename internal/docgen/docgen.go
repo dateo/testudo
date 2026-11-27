@@ -26,6 +26,7 @@ type Concept struct {
 	Title       string
 	Description string
 	Status      string
+	Question    string // FAQ concepts: the question as people ask it
 	Generated   map[string]any
 	Body        string
 	Err         error // the frontmatter does not parse
@@ -72,13 +73,14 @@ func parse(rel, text string) Concept {
 		Title       string         `yaml:"title"`
 		Description string         `yaml:"description"`
 		Status      string         `yaml:"status"`
+		Question    string         `yaml:"question"`
 		Generated   map[string]any `yaml:"generated"`
 	}
 	if err := yaml.Unmarshal([]byte(m[1]), &fm); err != nil {
 		c.Err = fmt.Errorf("frontmatter: %w", err)
 		return c
 	}
-	c.Type, c.Title, c.Description, c.Status, c.Generated = fm.Type, fm.Title, fm.Description, fm.Status, fm.Generated
+	c.Type, c.Title, c.Description, c.Status, c.Question, c.Generated = fm.Type, fm.Title, fm.Description, fm.Status, fm.Question, fm.Generated
 	return c
 }
 
@@ -255,6 +257,9 @@ func Check(root string) ([]Problem, error) {
 		}
 		if c.Title == "" {
 			add(c.Path, "no title")
+		}
+		if c.Type == "FAQ" && strings.TrimSpace(c.Question) == "" {
+			add(c.Path, "an FAQ without its question: frontmatter")
 		}
 		if strings.TrimSpace(c.Description) == "" {
 			add(c.Path, "no description")

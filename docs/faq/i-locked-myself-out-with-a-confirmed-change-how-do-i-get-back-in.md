@@ -1,0 +1,23 @@
+---
+type: FAQ
+title: "I locked myself out with a confirmed change. How do I get back in?"
+question: "I locked myself out with a confirmed change. How do I get back in?"
+description: "SSH and the console port stay open under any policy; log in and revert the change."
+status: draft
+tags: [faq]
+sources:
+  - id: fwrender
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
+    title: "The firewall renderer"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# I locked myself out with a confirmed change. How do I get back in?
+
+**Short answer:** SSH and the console port stay open under any policy; log in and revert the change.
+
+SSH, the console's port, loopback, ICMP and established connections are always allowed, whatever the policy says.[^fwrender] Log in over SSH or the console and revert the record in System › Changes. If no login works, use a host account in `testudo-admin` or reset a password as root with `testudo user passwd`.
+
+**Read more:** [Locked out by a change](../operations/runbooks/locked-out.md), [Identity provider down](../operations/runbooks/identity-provider-down.md).
+
+[^fwrender]: The firewall renderer

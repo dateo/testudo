@@ -1,0 +1,23 @@
+---
+type: FAQ
+title: "Where are private keys and passwords stored?"
+question: "Where are private keys and passwords stored?"
+description: "In the node's secret store; never in the model, the logs, snapshots or the database."
+status: draft
+tags: [faq]
+sources:
+  - id: wgpeer
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/entities.go"
+    title: "The WireGuard peer and its preshared_ref"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Where are private keys and passwords stored?
+
+**Short answer:** In the node's secret store; never in the model, the logs, snapshots or the database.
+
+Private and preshared keys, password hashes, TOTP secrets and credentials live in the node's secret store. The model holds only references to them; a WireGuard peer, for example, has `preshared_ref`, never the key.[^wgpeer] A peer's key pair is made in the browser, and its configuration is shown once.
+
+**Read more:** [The security model](../architecture/security-model.md).
+
+[^wgpeer]: The WireGuard peer and its preshared_ref
