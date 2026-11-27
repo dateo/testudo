@@ -22,6 +22,10 @@ func TestIntents(t *testing.T) {
 		"What does the rule lan-to-web on our firewall allow?":   "explain",
 		"What is a policy set?":                                  "docs",
 		"Warum ist das Internet bei unseren Nutzern so langsam?": "troubleshoot-core",
+		"Allow the office to reach db-01 on 5432":                "propose",
+		"Put printers on VLAN 30 by MAC":                         "propose",
+		"Give the finance group the staff role":                  "propose",
+		"Quarantine devices with MAC prefix de:ad:be":            "propose",
 	} {
 		if got := intents(Question{Text: q})[0]; got != want {
 			t.Errorf("%q: %s, want %s", q, got, want)

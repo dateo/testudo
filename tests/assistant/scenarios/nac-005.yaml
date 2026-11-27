@@ -1,0 +1,23 @@
+# NAC proposal (ADR 0034, slice 5) on the fixture office-nac.
+id: nac-005
+goal: propose
+fixture: office-nac
+question: 'Reject unknown devices on the guest SSID that use MAB'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'nac:write'
+script:
+  steps:
+  - tool: propose_nac_policy
+    args:
+      result: 'reject'
+      ssids: ['guest']
+      methods: ['mab']
+expect:
+  tools:
+    required:
+    - propose_nac_policy
+    forbidden: []
+  sentence_has: 'reject'

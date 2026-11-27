@@ -1,0 +1,22 @@
+# NAC proposal (ADR 0034, slice 5) on the fixture office-nac.
+id: nac-004
+goal: propose
+fixture: office-nac
+question: 'Quarantine devices with MAC prefix de:ad:be'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'nac:write'
+script:
+  steps:
+  - tool: propose_nac_policy
+    args:
+      result: 'quarantine'
+      ouis: ['de:ad:be']
+expect:
+  tools:
+    required:
+    - propose_nac_policy
+    forbidden: []
+  sentence_has: 'quarantine'

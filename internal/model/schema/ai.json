@@ -8876,11 +8876,12 @@
       "label": "Network access policy",
       "doc": "NACPolicy is one rule of network access: first match wins.",
       "risk": "high",
-      "propose": false,
+      "propose": true,
       "fields": [
         {
           "path": "enabled",
-          "doc": "A disabled policy matches nothing."
+          "doc": "A disabled policy matches nothing.",
+          "propose": true
         },
         {
           "path": "meta.created_at",
@@ -8953,20 +8954,24 @@
         },
         {
           "path": "result",
-          "doc": "What a match does: give a role, reject, send to registration or to quarantine."
+          "doc": "What a match does: give a role, reject, send to registration or to quarantine.",
+          "propose": true
         },
         {
           "path": "role",
-          "doc": "The role a match gives (with result role)."
+          "doc": "The role a match gives (with result role).",
+          "propose": true
         },
         {
           "path": "sequence",
           "doc": "Where the policy stands; the lowest number is checked first and the first match decides.",
-          "unit": "none"
+          "unit": "none",
+          "propose": true
         },
         {
           "path": "when",
-          "doc": "The conditions an authentication must meet; empty conditions match everything."
+          "doc": "The conditions an authentication must meet; empty conditions match everything.",
+          "propose": true
         },
         {
           "path": "when.cert_name",
@@ -8982,7 +8987,8 @@
         },
         {
           "path": "when.device_kinds",
-          "doc": "Matches endpoints of these device kinds; empty matches any."
+          "doc": "Matches endpoints of these device kinds; empty matches any.",
+          "propose": true
         },
         {
           "path": "when.endpoint_state",
@@ -8990,11 +8996,13 @@
         },
         {
           "path": "when.groups",
-          "doc": "Matches users in these groups; empty matches any."
+          "doc": "Matches users in these groups; empty matches any.",
+          "propose": true
         },
         {
           "path": "when.hosts",
-          "doc": "Matches endpoints that are these hosts or in these host groups; empty matches any."
+          "doc": "Matches endpoints that are these hosts or in these host groups; empty matches any.",
+          "propose": true
         },
         {
           "path": "when.issuers",
@@ -9002,11 +9010,13 @@
         },
         {
           "path": "when.methods",
-          "doc": "Matches these authentication methods (eap-tls, mab, peap, ttls); empty matches any."
+          "doc": "Matches these authentication methods (eap-tls, mab, peap, ttls); empty matches any.",
+          "propose": true
         },
         {
           "path": "when.ouis",
-          "doc": "Such as 00:1b:4f."
+          "doc": "Such as 00:1b:4f.",
+          "propose": true
         },
         {
           "path": "when.ports",
@@ -9022,7 +9032,8 @@
         },
         {
           "path": "when.ssids",
-          "doc": "Matches these Wi-Fi networks; empty matches any."
+          "doc": "Matches these Wi-Fi networks; empty matches any.",
+          "propose": true
         },
         {
           "path": "when.users",

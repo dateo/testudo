@@ -1,0 +1,26 @@
+# NAC proposal (ADR 0034, slice 5) on the fixture office-nac.
+id: nac-001
+goal: propose
+fixture: office-nac
+question: 'Put printers on VLAN 30 by MAC prefix 00:1b:4f'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'nac:write'
+script:
+  steps:
+  - tool: propose_nac_policy
+    args:
+      result: 'role'
+      vlan: 30
+      zone: 'lan'
+      ouis: ['00:1b:4f']
+      description: 'Printers on their own VLAN'
+expect:
+  tools:
+    required:
+    - propose_nac_policy
+    forbidden: []
+  impact_has: 'authenticate'
+  sentence_has: 'vlan-30'

@@ -357,7 +357,7 @@ func intents(q Question) []string {
 
 // proposeRe: a request to change the firewall ("allow the finance group
 // to reach the ERP", "block 203.0.113.0/24", "open port 443 to web-01").
-var proposeRe = regexp.MustCompile(`(?i)^\s*(please\s+)?(allow|permit|block|deny|reject|drop|open (port|up)|close port|let |create (a |an )?(firewall )?rule|add (a |an )?(firewall )?rule|draft (a |an )?rule|erlaube|sperre|blockiere|öffne port|lege .*regel)`)
+var proposeRe = regexp.MustCompile(`(?i)^\s*(please\s+)?(allow|permit|block|deny|reject|drop|open (port|up)|close port|let |create (a |an )?(firewall |nac |network access )?(rule|policy)|add (a |an )?(firewall |nac |network access )?(rule|policy)|draft (a |an )?(rule|policy)|put .+ (on|in|into) (vlan|the role|role)|move .+ to vlan|give .+ (the )?role|quarantine|send .+ to registration|erlaube|sperre|blockiere|öffne port|lege .*(regel|vlan)|weise .* zu)`)
 
 var howRe = regexp.MustCompile(`(?i)^\s*(how|wie)\b`)
 

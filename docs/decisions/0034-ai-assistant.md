@@ -539,3 +539,33 @@ Each slice ships with its scenarios passing in `make ci`, and with a
     existing rules; the impact on the last day's connections
     (`/rule-impact`) beside the lookup; clarifying questions as A2UI form
     fields.
+* **Slice 5 (2026-11-27): NAC proposals.**
+  - **NAC policies take proposals.** The kind is now `ai=read+propose`;
+    the policy's own fields (enabled, sequence, conditions, result, role)
+    and the conditions the tool sets (methods, groups, hosts, device kinds,
+    MAC prefixes, SSIDs) are `read,propose`. Users (personal data),
+    certificate issuers and names, switches, ports, sites and schedules
+    stay read-only.
+  - `propose_nac_policy` (intent `propose`, routed from "put … on VLAN",
+    "give … the role", "quarantine…", "send … to registration"): matches
+    by MAC prefix, host or host group, device kind, user group, SSID or
+    method, resolved like a rule proposal; the result is a role (by name,
+    or the role that has the VLAN asked for, or a new role for that VLAN in
+    a named zone), reject, registration or quarantine; it stands after the
+    last policy or before a named one. A policy that would match everything
+    is refused. Each object is decided as the person (`create` on
+    `nac.nac_role` and `nac.nac_policy`); the change set is validated in a
+    preview of the store, the NAC plan must compile on it (`nac.Compile`),
+    and the stages' dry runs run; the impact is the engine's preview of the
+    sessions the change would answer differently (`NACImpactOf`). A
+    proposal may hold two objects (a new role and the policy); it goes
+    through the same `ChangeSetReview` and accept path as a rule.
+  - Evaluation: 15 NAC scenarios on a fixture with a staff role, a printers
+    host group, the finance group and one policy (a VLAN by MAC prefix with
+    a new role, an existing VLAN's role, a role by name, quarantine,
+    registration, reject; a missing zone, unknown groups, hosts and roles,
+    a short MAC prefix and a policy for everyone that must not become a
+    proposal; a person who may only read NAC): 165 scenarios, 98 % task
+    success in `make ci`.
+  - **Open:** changing or reordering existing policies; `nac_trace` and
+    "Ask about this" on NAC decisions; the reference models' measurements.

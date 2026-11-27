@@ -6,7 +6,7 @@ resource: "testudo:go/internal/nac"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/nac/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T15:38:14Z }
 ---
 
 # internal/nac
@@ -28,6 +28,7 @@ Package nac is Testudo's network access control (docs/development/design-system/
 
 ## Used by
 
+- [internal/assistant](assistant.md)
 - [internal/engine](engine.md)
 - [internal/radstage](radstage.md)
 - [internal/web](web.md)

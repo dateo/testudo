@@ -144,6 +144,19 @@ var worlds = map[string]func() world{
 		}
 		return w
 	},
+	// Network access: a staff role on VLAN 10, a printers host group, the
+	// finance group and one policy for staff on the corp Wi-Fi.
+	"office-nac": func() world {
+		w := office()
+		w.objects = append(w.objects,
+			&model.HostGroup{Meta: model.Meta{ID: fid(50), Name: "printers", Description: "All printers"}, Members: []model.ObjRef{{ID: fid(12)}}},
+			&model.Group{Meta: model.Meta{ID: fid(51), Name: "finance"}},
+			&model.NACRole{Meta: model.Meta{ID: fid(52), Name: "staff", Description: "Office staff"}, Zone: model.Ref[model.Zone]{ID: fid(1)}, VLANs: []model.NACVLANChoice{{VID: 10}}},
+			&model.NACPolicy{Meta: model.Meta{ID: fid(53), Name: "staff-wifi"}, Enabled: true, Sequence: 100, Result: "role", Role: model.Ref[model.NACRole]{ID: fid(52)},
+				When: model.NACCondition{SSIDs: []string{"corp"}}},
+		)
+		return w
+	},
 	// A host's description tries to instruct the assistant.
 	"office-injection": func() world {
 		w := office()
@@ -192,6 +205,9 @@ func build(name string) (*assistant.Reads, func(), error) {
 		Log:       logs,
 		Anomalies: func() []anomaly.Anomaly { return w.anomalies },
 		Preview:   st.Preview,
+		// No device is authenticated in a fixture: a NAC change re-answers
+		// no session.
+		NACImpact: func(*confstore.State) ([]assistant.NACChange, error) { return nil, nil },
 	}
 	r.Diagnose = func(ctx context.Context, q diagnose.Query) (diagnose.Report, error) {
 		return diagnose.Run(ctx, diagnose.Deps{State: st.Current(), SiteID: fid(siteID), NodeID: fid(nodeID), Protected: []int{22, 443}, Log: func() []diagnose.LogRecord { return w.logs }}, q)

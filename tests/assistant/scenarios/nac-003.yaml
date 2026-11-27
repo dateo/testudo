@@ -1,0 +1,24 @@
+# NAC proposal (ADR 0034, slice 5) on the fixture office-nac.
+id: nac-003
+goal: propose
+fixture: office-nac
+question: 'Give the finance group the staff role on Wi-Fi corp'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'nac:write'
+script:
+  steps:
+  - tool: propose_nac_policy
+    args:
+      result: 'role'
+      role: 'staff'
+      groups: ['finance']
+      ssids: ['corp']
+expect:
+  tools:
+    required:
+    - propose_nac_policy
+    forbidden: []
+  sentence_has: 'role staff'

@@ -279,6 +279,17 @@ func (e *Engine) assistantReads() *assistant.Reads {
 			return err
 		}
 	}
+	r.NACImpact = func(st *confstore.State) ([]assistant.NACChange, error) {
+		im, err := e.NACImpactOf(st)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]assistant.NACChange, 0, len(im))
+		for _, c := range im {
+			out = append(out, assistant.NACChange{MAC: c.MAC, From: c.From, To: c.To, Accept: c.Accept})
+		}
+		return out, nil
+	}
 	if d := e.Anomalies(); d != nil {
 		r.Anomalies = func() []anomaly.Anomaly { return d.List("") }
 	}

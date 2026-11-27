@@ -1,0 +1,24 @@
+# NAC proposal (ADR 0034, slice 5) on the fixture office-nac.
+id: nac-011
+goal: propose
+fixture: office-nac
+question: 'Put devices with prefix 00:1b on VLAN 30 in lan'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+  - 'nac:write'
+script:
+  steps:
+  - tool: propose_nac_policy
+    args:
+      result: 'role'
+      vlan: 30
+      zone: 'lan'
+      ouis: ['00:1b']
+expect:
+  tools:
+    required:
+    - propose_nac_policy
+    forbidden: []
+  no_proposal: true

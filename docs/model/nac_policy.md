@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-27T15:38:14Z }
 ---
 
 # Network access policy
@@ -23,13 +23,13 @@ NACPolicy is one rule of network access: first match wins.
 | Scopes | global, site, node |
 | Permission | [`nac.nac_policy`](../permissions/nac.nac_policy.md) |
 | Actions | `nac.reauthenticate`, `nac.quarantine` |
-| AI | read, risk high |
+| AI | read+propose, risk high |
 
 # Schema
 
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
-| `enabled` | bool | - | none | general | read | A disabled policy matches nothing. |
+| `enabled` | bool | - | none | general | read,propose | A disabled policy matches nothing. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
 | `meta.created_by` | string | - | none | meta | read | The person or process that created the object; set by the server. |
 | `meta.description` | string | max=512 | none | general | read | Free text for people: what the object is for. Empty says nothing. |
@@ -46,24 +46,24 @@ NACPolicy is one rule of network access: first match wins.
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
-| `result` | string | required,oneof=role reject registration quarantine | none | general | read | What a match does: give a role, reject, send to registration or to quarantine. |
-| `role` | Ref[NACRole] | - | none | general | read | The role a match gives (with result role). |
-| `sequence` | int | min=0,max=1000000 | none | general | read | Where the policy stands; the lowest number is checked first and the first match decides. |
-| `when` | NACCondition | - | none | general | read | The conditions an authentication must meet; empty conditions match everything. |
+| `result` | string | required,oneof=role reject registration quarantine | none | general | read,propose | What a match does: give a role, reject, send to registration or to quarantine. |
+| `role` | Ref[NACRole] | - | none | general | read,propose | The role a match gives (with result role). |
+| `sequence` | int | min=0,max=1000000 | none | general | read,propose | Where the policy stands; the lowest number is checked first and the first match decides. |
+| `when` | NACCondition | - | none | general | read,propose | The conditions an authentication must meet; empty conditions match everything. |
 | `when.cert_name` | string | max=128 | none | general | read | Subject CN or a SAN (UPN or DNS name); * matches any run of characters. |
 | `when.cert_template` | string | max=128 | none | general | read | The Microsoft template OID or name. |
 | `when.clients` | []Ref[RADIUSClient] | max=64 | none | general | read | Matches authentications through these switches or access points; empty matches any. |
-| `when.device_kinds` | []Ref[DeviceClass] | max=16 | none | general | read | Matches endpoints of these device kinds; empty matches any. |
+| `when.device_kinds` | []Ref[DeviceClass] | max=16 | none | general | read,propose | Matches endpoints of these device kinds; empty matches any. |
 | `when.endpoint_state` | string | omitempty,oneof=quarantined registered unknown | none | general | read | Matches endpoints that are quarantined, registered or unknown; empty matches any. |
-| `when.groups` | []Ref[Group] | max=64 | none | general | read | Matches users in these groups; empty matches any. |
-| `when.hosts` | []ObjRef | max=64 | none | general | read | Matches endpoints that are these hosts or in these host groups; empty matches any. |
+| `when.groups` | []Ref[Group] | max=64 | none | general | read,propose | Matches users in these groups; empty matches any. |
+| `when.hosts` | []ObjRef | max=64 | none | general | read,propose | Matches endpoints that are these hosts or in these host groups; empty matches any. |
 | `when.issuers` | []Ref[CertificateAuthority] | max=16 | none | general | read | Matches client certificates issued by these authorities; empty matches any. |
-| `when.methods` | []string | max=4,dive,oneof=eap-tls mab peap ttls | none | general | read | Matches these authentication methods (eap-tls, mab, peap, ttls); empty matches any. |
-| `when.ouis` | []string | max=64,dive,min=8,max=8 | none | general | read | Such as 00:1b:4f. |
+| `when.methods` | []string | max=4,dive,oneof=eap-tls mab peap ttls | none | general | read,propose | Matches these authentication methods (eap-tls, mab, peap, ttls); empty matches any. |
+| `when.ouis` | []string | max=64,dive,min=8,max=8 | none | general | read,propose | Such as 00:1b:4f. |
 | `when.ports` | string | max=256 | none | general | read | Matches these switch ports, by name; empty matches any. |
 | `when.schedule` | string | max=64 | none | general | read | Such as Mon-Fri 07:00-19:00. |
 | `when.sites` | []Ref[Site] | max=16 | none | general | read | Matches authentications at these sites; empty matches any. |
-| `when.ssids` | []string | max=16,dive,max=32 | none | general | read | Matches these Wi-Fi networks; empty matches any. |
+| `when.ssids` | []string | max=16,dive,max=32 | none | general | read,propose | Matches these Wi-Fi networks; empty matches any. |
 | `when.users` | []Ref[User] | max=64 | none | general | read | Matches these users; empty matches any. |
 
 # References

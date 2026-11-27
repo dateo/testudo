@@ -139,7 +139,7 @@ func proposeTools(s *Service) []Tool {
 			return Result{ForModel: t.data("propose_rule", out.String()), IDs: []string{p.ID}, Label: "Drafted " + p.Title}, nil
 		},
 	}
-	return []Tool{rule}
+	return []Tool{rule, proposeNACTool(s)}
 }
 
 // resolver turns names into the model's objects the person may see:

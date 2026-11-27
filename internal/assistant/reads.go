@@ -34,6 +34,9 @@ type Reads struct {
 	// (slice 4). Nothing is committed by either.
 	Preview func(actor string, ops []confstore.Op) (*confstore.State, []confstore.Change, error)
 	Plan    func(ctx context.Context, actor string, ops []confstore.Op) error
+	// NACImpact is the sessions a candidate state would answer differently
+	// (slice 5).
+	NACImpact func(st *confstore.State) ([]NACChange, error)
 }
 
 // evidence is a tool result a surface may show: only what a tool returned
