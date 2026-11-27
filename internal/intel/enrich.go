@@ -2,7 +2,9 @@ package intel
 
 import (
 	"net/netip"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -437,4 +439,87 @@ func (e *Enrichment) Ranges() int {
 		return 0
 	}
 	return len(e.v4) + len(e.v6)
+}
+
+// Networks are the merged ranges a filter of countries or AS numbers
+// selects, for the reference sources that are stubs in tables: a filter
+// that names a source selects the ranges where that source answered.
+// Filters on other facets (service, category) select nothing here.
+func (e *Enrichment) Networks(filters []Filter, tables []*table) []netip.Prefix {
+	if e == nil {
+		return nil
+	}
+	stubbed := map[string]bool{}
+	for _, t := range tables {
+		if t.stub() {
+			stubbed[t.id], stubbed[t.name] = true, true
+		}
+	}
+	if len(stubbed) == 0 {
+		return nil
+	}
+	type want struct {
+		cc, as uint32
+		src    map[uint8]bool
+	}
+	var ws []want
+	for _, f := range filters {
+		if f.Service != "" || f.Category != "" || f.Region != "" || f.Country == "" && f.ASN == 0 {
+			continue
+		}
+		w := want{}
+		if f.Country != "" {
+			i := slices.Index(e.ccs, strings.ToUpper(f.Country))
+			if i <= 0 {
+				continue
+			}
+			w.cc = uint32(i)
+		}
+		if f.ASN != 0 {
+			i := slices.Index(e.ases, f.ASN)
+			if i <= 0 {
+				continue
+			}
+			w.as = uint32(i)
+		}
+		if len(f.Sources) > 0 {
+			w.src = map[uint8]bool{}
+			for i, s := range e.srcs {
+				if i > 0 && (slices.Contains(f.Sources, s.ID) || slices.Contains(f.Sources, s.Name)) && stubbed[s.ID] {
+					w.src[uint8(i)] = true
+				}
+			}
+			if len(w.src) == 0 {
+				continue
+			}
+		}
+		ws = append(ws, w)
+	}
+	if len(ws) == 0 {
+		return nil
+	}
+	hit := func(cc uint16, as uint32, ccSrc, aSrc uint8) bool {
+		for _, w := range ws {
+			if w.cc != 0 && (uint32(cc) != w.cc || w.src != nil && !w.src[ccSrc]) {
+				continue
+			}
+			if w.as != 0 && (as != w.as || w.src != nil && !w.src[aSrc]) {
+				continue
+			}
+			return true
+		}
+		return false
+	}
+	var out []netip.Prefix
+	for _, r := range e.v4 {
+		if hit(r.cc, r.as, r.ccSrc, r.aSrc) {
+			out = append(out, RangePrefixes(fromU128(u128{0, uint64(r.lo)}, true), fromU128(u128{0, uint64(r.hi)}, true))...)
+		}
+	}
+	for _, r := range e.v6 {
+		if hit(r.cc, r.as, r.ccSrc, r.aSrc) {
+			out = append(out, RangePrefixes(fromU128(r.lo, false), fromU128(r.hi, false))...)
+		}
+	}
+	return out
 }

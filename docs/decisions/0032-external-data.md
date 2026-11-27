@@ -285,9 +285,12 @@ Playwright for every view against the drafts.
   kind, a country's ten biggest networks). The store rebuilds it in the
   background when a reference or network table changes. Budget test: 2.2
   million ranges take 51 MiB and a lookup 132 ns (limits 64 MiB, 5 µs).
-  **Open:** the per-source reference tables stay resident beside it (the
-  merged table does not yet replace them for the filter's country and AS
-  lists), so the node's total for external data is above the 64 MiB.
+  *Closed 2026-11-27:* once the enrichment is built, the per-source
+  country and AS tables keep only their names and counts; lookups and the
+  `country:` and `asn:` selectors (a selector naming a source takes the
+  ranges where that source answered) read the enrichment, so it is the one
+  resident copy of the reference data. A rebuild and an update's history
+  read the tables from their files for as long as they take.
   `GET /api/v1/extdata/lookup?q=` answers an address, a network, a domain
   or an AS with the facets and their sources, the network kind and why,
   every threat list checked and the attribution of every source shown.

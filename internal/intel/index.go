@@ -138,7 +138,13 @@ func (t *table) match(a netip.Addr, fn func(Attrs)) {
 // Index is an immutable view of every source's records.
 type Index struct {
 	tables []*table // by priority, then name
+	// enrich answers country and AS once the reference tables are only
+	// stubs (ADR 0032, E4: one resident copy of the reference data).
+	enrich *Enrichment
 }
+
+// stub is a reference table whose ranges live only in the enrichment.
+func (t *table) stub() bool { return (t.kind == KindGeo || t.kind == KindASN) && t.v4 == nil && t.v6 == nil && t.count > 0 }
 
 func newIndex(tables []*table) *Index {
 	ts := slices.Clone(tables)
@@ -201,6 +207,14 @@ func (x *Index) Lookup(a netip.Addr) Info {
 	var info Info
 	if x == nil || !a.IsValid() {
 		return info
+	}
+	if x.enrich != nil {
+		// The reference data, merged by priority.
+		en := x.enrich.Lookup(a)
+		info.Country = en.Country
+		if en.AS != nil {
+			info.ASN, info.Org = en.AS.ASN, en.AS.Org
+		}
 	}
 	for _, t := range x.tables {
 		t.match(a, func(at Attrs) { info.merge(t.name, at) })
@@ -280,7 +294,13 @@ func (x *Index) Networks(filters []Filter) []netip.Prefix {
 		return nil
 	}
 	var out []netip.Prefix
+	if x.enrich != nil {
+		out = append(out, x.enrich.Networks(filters, x.tables)...)
+	}
 	for _, t := range x.tables {
+		if t.stub() {
+			continue // in the enrichment
+		}
 		ok := make([]bool, len(t.attrs))
 		any := false
 		for i, a := range t.attrs {

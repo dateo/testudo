@@ -176,17 +176,38 @@ type Store struct {
 // Enrichment is the current enrichment index, or nil before the first.
 func (s *Store) Enrichment() *Enrichment { return s.enrich.Load() }
 
-// refKey names the reference and network tables of an index, so that a
-// change of a threat list does not rebuild the enrichment.
-func refKey(x *Index) string {
+// refKey names the reference and network tables by the hash of their
+// records, so that a change of a threat list, or a table becoming a stub,
+// does not rebuild the enrichment.
+func (s *Store) refKey() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	var parts []string
-	for _, t := range x.tables {
+	for id, t := range s.tables {
 		if t.kind == KindGeo || t.kind == KindASN || t.kind == KindNetwork {
-			parts = append(parts, fmt.Sprintf("%s@%p", t.id, t))
+			parts = append(parts, id+"@"+s.status[id].SHA256)
 		}
 	}
 	sort.Strings(parts)
 	return strings.Join(parts, ",")
+}
+
+// full is a reference table with its ranges: the table itself, or its
+// records read from disk when it is a stub.
+func (s *Store) full(t *table) *table {
+	if !t.stub() {
+		return t
+	}
+	f, err := s.load(Source{ID: t.id, Name: t.name, Priority: t.priority}, Importer{Kind: t.kind})
+	if err != nil {
+		return t
+	}
+	return f
+}
+
+// stubOf is a reference table without its ranges.
+func stubOf(t *table) *table {
+	return &table{id: t.id, name: t.name, kind: t.kind, priority: t.priority, count: t.count}
 }
 
 // scheduleEnrich builds the enrichment in the background; changes during a
@@ -199,9 +220,18 @@ func (s *Store) scheduleEnrich() {
 	go func() {
 		for {
 			s.enrichDirty.Store(false)
-			x := s.Index()
-			if key := refKey(x); key != s.enrichKey || s.enrich.Load() == nil {
-				e := BuildEnrichment(x, x.NetKinds(), s.now())
+			if key := s.refKey(); key != s.enrichKey || s.enrich.Load() == nil {
+				// The reference tables in full, from disk where they are
+				// stubs, only for the build.
+				var ts []*table
+				for _, t := range s.Index().tables {
+					if t.kind == KindGeo || t.kind == KindASN || t.kind == KindNetwork {
+						ts = append(ts, s.full(t))
+					}
+				}
+				x := newIndex(ts)
+				// Wall time: the build runs beside the store, never with its clock.
+				e := BuildEnrichment(x, x.NetKinds(), time.Now())
 				at := map[string]time.Time{}
 				for _, st := range s.Statuses() {
 					at[st.ID] = st.Updated
@@ -209,6 +239,16 @@ func (s *Store) scheduleEnrich() {
 				e.SetUpdated(at)
 				s.enrichKey = key
 				s.enrich.Store(e)
+				// From now on the enrichment is the one resident copy of
+				// the reference data: the tables keep their names and counts.
+				s.mu.Lock()
+				for id, t := range s.tables {
+					if (t.kind == KindGeo || t.kind == KindASN) && !t.stub() {
+						s.tables[id] = stubOf(t)
+					}
+				}
+				s.publishLocked()
+				s.mu.Unlock()
 			}
 			s.enrichBusy.Store(false)
 			if !s.enrichDirty.Load() || !s.enrichBusy.CompareAndSwap(false, true) {
@@ -318,12 +358,19 @@ func (s *Store) Sync(ctx context.Context, sources []Source) bool {
 }
 
 func (s *Store) rebuildLocked() {
+	s.publishLocked()
+	s.scheduleEnrich()
+}
+
+// publishLocked makes the current tables and enrichment the index.
+func (s *Store) publishLocked() {
 	ts := make([]*table, 0, len(s.tables))
 	for _, t := range s.tables {
 		ts = append(ts, t)
 	}
-	s.idx.Store(newIndex(ts))
-	s.scheduleEnrich()
+	x := newIndex(ts)
+	x.enrich = s.enrich.Load()
+	s.idx.Store(x)
 }
 
 func (s *Store) syncOne(ctx context.Context, src Source) bool {
@@ -644,16 +691,24 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 	if err := os.Chmod(f.Name(), 0o600); err != nil {
 		return nil, err
 	}
+	unchanged := st.SHA256 == sum
+	// The version before, in full, for the history: a stub is read from
+	// its file before the new one takes its place.
+	var old *table
+	if !unchanged {
+		s.mu.Lock()
+		old = s.tables[src.ID]
+		s.mu.Unlock()
+		if old != nil {
+			old = s.full(old)
+		}
+	}
 	if err := os.Rename(f.Name(), s.recordsPath(src.ID)); err != nil {
 		return nil, err
 	}
-	unchanged := st.SHA256 == sum
 	u := &Update{Result: ResultUnchanged, Records: t.count, SHA256: sum, Types: types}
 	if !unchanged {
 		u.Result = ResultApplied
-		s.mu.Lock()
-		old := s.tables[src.ID]
-		s.mu.Unlock()
 		diff(old, t, u)
 	}
 	st.update = u

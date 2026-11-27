@@ -84,15 +84,18 @@ func (s *Store) AcceptHeld(src Source, by string) error {
 		return err
 	}
 	t := b.done()
+	s.mu.Lock()
+	old := s.tables[src.ID]
+	s.mu.Unlock()
+	if old != nil {
+		old = s.full(old) // before the held file takes the stub's place
+	}
 	if err := os.Rename(s.heldPath(src.ID), s.recordsPath(src.ID)); err != nil {
 		return err
 	}
 	_ = os.Remove(s.heldInfoPath(src.ID))
 	now := s.now()
 	u := &Update{Result: ResultApplied, Reason: "held-back version accepted by " + by, Records: t.count, SHA256: h.SHA256, Types: h.Types}
-	s.mu.Lock()
-	old := s.tables[src.ID]
-	s.mu.Unlock()
 	diff(old, t, u)
 	s.mu.Lock()
 	st := s.status[src.ID]

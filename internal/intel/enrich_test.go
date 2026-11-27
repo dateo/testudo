@@ -161,3 +161,52 @@ func TestStoreBuildsTheEnrichment(t *testing.T) {
 	}
 	t.Fatalf("no enrichment: %+v", s.Enrichment())
 }
+
+// Once built, the enrichment is the one resident copy of the reference
+// data: the tables are stubs, lookups and country lists still answer, and
+// an update's history still compares against the version before.
+func TestReferenceTablesBecomeStubs(t *testing.T) {
+	s := NewStore(t.TempDir())
+	var got []Update
+	s.OnUpdate = func(u Update) { got = append(got, u) }
+	src := Source{ID: "geo", Name: "geo", Importer: "dbip-country-csv", Transport: "local",
+		Entries: []string{"192.0.2.0,192.0.2.255,DE", "198.51.100.0,198.51.100.255,NL"}}
+	wait := func(cond func() bool) {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+			if cond() {
+				return
+			}
+		}
+		t.Fatal("not in time")
+	}
+	s.Sync(context.Background(), []Source{src})
+	wait(func() bool { s.mu.Lock(); defer s.mu.Unlock(); return s.tables["geo"].stub() && s.Index().enrich != nil })
+	x := s.Index()
+	if c := x.Lookup(netip.MustParseAddr("192.0.2.9")).Country; c != "DE" {
+		t.Errorf("lookup through the enrichment: %q", c)
+	}
+	nets := x.Networks([]Filter{{Country: "NL"}})
+	if len(nets) != 1 || nets[0].String() != "198.51.100.0/24" {
+		t.Errorf("networks of NL: %v", nets)
+	}
+	if n := x.Networks([]Filter{{Country: "NL", Sources: []string{"other"}}}); len(n) != 0 {
+		t.Errorf("another source's NL: %v", n)
+	}
+	if !x.HasKind(KindGeo) {
+		t.Error("a stub still says what the node has")
+	}
+	// An update compares with the version on disk.
+	src.Entries = []string{"192.0.2.0,192.0.2.255,FR", "198.51.100.0,198.51.100.255,NL"}
+	s.mu.Lock()
+	st := s.status["geo"]
+	st.Next = st.Checked
+	s.status["geo"] = st
+	s.mu.Unlock()
+	s.Sync(context.Background(), []Source{src})
+	last := got[len(got)-1]
+	if last.Result != ResultApplied || len(last.Moves) != 1 || last.Moves[0].From != "country:DE" || last.Moves[0].To != "country:FR" {
+		t.Fatalf("history: %+v", last)
+	}
+	wait(func() bool { return s.Index().Lookup(netip.MustParseAddr("192.0.2.9")).Country == "FR" })
+}
