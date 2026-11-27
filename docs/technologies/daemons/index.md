@@ -2,7 +2,7 @@
 
 * [chrony](chrony.md) - Time: chronyd keeps the clock and serves NTP to the networks the model allows.
 * [conntrack-tools](conntrack-tools.md) - conntrackd keeps the connection-tracking tables of an HA pair in sync, so established connections survive a failover.
-* [dhcpcd and dhclient](dhcp-clients.md) - The DHCP clients of interfaces set to DHCP: dhcpcd for IPv4 and IPv6 prefix delegation, dhclient where dhcpcd is not installed.
+* [dhcpcd and dhclient](dhcp-clients.md) - The DHCP clients of interfaces set to DHCP: dhclient for IPv4 (dhcpcd where dhclient is missing), dhcpcd for DHCPv6 and prefix delegation.
 * [dnsmasq](dnsmasq.md) - Used only as a DHCP relay, for networks whose DHCP server is elsewhere.
 * [fence-agents](fence-agents.md) - Fencing for HA pairs: the agents that power off a failed member through its management controller before the standby takes over.
 * [FreeRADIUS](freeradius.md) - The RADIUS server of network access control (802.1X and MAB): built by Testudo as its own package, configured from the model, deciding through Testudo.

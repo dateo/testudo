@@ -29,7 +29,7 @@ The HA renderer writes `conntrackd.conf`; its control socket lives in `/run/test
 
 ## Debugging
 
-- `conntrackd -C <conf> -s` shows the sync statistics; `conntrackd -C <conf> -i` the internal cache.
+- `conntrackd -C /var/lib/testudo/ha/conntrackd.conf -s` shows the sync statistics, `-i` and `-e` the internal and external caches; `conntrackd.log` is next to it.
 - `conntrack -L` lists the tracked connections; `conntrack -E` follows events.
 
 ## Upstream

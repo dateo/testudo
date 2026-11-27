@@ -1,0 +1,39 @@
+---
+type: Runbook
+title: "Lost quorum"
+description: "A majority of voters is gone for good: recover the surviving member as a cluster of one and join the others again."
+status: draft
+tags: [runbook, cluster, raft]
+sources:
+  - id: clustercmd
+    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/cluster_cmd.go"
+    title: "testudo cluster recover"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Lost quorum
+
+## Symptom
+
+`testudo_cluster_quorum == 0`; the API answers 503 to changes; the
+members that are gone will not come back.
+
+## Steps
+
+On the surviving member:
+
+```sh
+systemctl stop testudo
+testudo cluster recover --unsafe --cluster-raft <addr>
+systemctl start testudo
+```
+
+Then join the other members again, after wiping their storage, with
+fresh tokens.[^clustercmd]
+
+## What is lost
+
+Whatever the lost members agreed on and this one never received is gone.
+If the whole cluster is lost, start from a backup: see [Back up and restore](../backup-and-restore.md).
+
+[^clustercmd]: testudo cluster recover

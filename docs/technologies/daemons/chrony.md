@@ -27,6 +27,8 @@ The services renderer writes `chrony.conf` with the upstream servers and the net
 ## Debugging
 
 - `chronyc sources -v` and `chronyc tracking` show the upstream servers and the offset.
+- With no source reachable, the node keeps serving its own clock at stratum 10.
+- The distribution's `chrony` and `systemd-timesyncd` units must be disabled before Testudo runs NTP.
 - `chronyc clients` shows who asks this node for time.
 
 ## Upstream

@@ -118,6 +118,7 @@ var dirDescriptions = map[string]string{
 	"logs":                                 "The categories of the log store",
 	"cli":                                  "The commands of the CLI and the TUI",
 	"operations":                           "Install, upgrade, back up, run in HA, monitor, troubleshoot",
+	"operations/runbooks":                  "What to do when something is broken",
 	"development":                          "Contributing, tests, the design system, releases",
 	"development/design-system":            "The console's design system: rules and components",
 	"development/design-system/components": "The specification of each UI component",

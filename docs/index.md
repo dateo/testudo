@@ -12,6 +12,7 @@ okf_version: "0.2"
 * [design](design/) - 29 concepts
 * [development](development/) - Contributing, tests, the design system, releases
 * [features](features/) - Every area of the console and every wizard: what it does and how to use it
+* [how-to](how-to/) - The steps of one task each
 * [integration](integration/) - 3 concepts
 * [logs](logs/) - The categories of the log store
 * [model](model/) - The kinds of the configuration model (generated)

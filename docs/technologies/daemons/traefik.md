@@ -31,7 +31,7 @@ Layer-7 load balancing with TLS, health checks and forward authentication is a s
 
 ## How Testudo uses it
 
-The load-balancer renderer writes Traefik's static and dynamic configuration (YAML); the stage applies it.[^lbrender][^lbstage] Traefik's API listens on `127.0.0.1:18089`, the forward-auth endpoint on `127.0.0.1:18090`.[^confcore] The binary is found on `PATH`; it is not a package dependency.[^proxy]
+The load-balancer renderer writes Traefik's static and dynamic configuration (YAML); the stage applies it.[^lbrender][^lbstage] Traefik's API listens on `127.0.0.1:18089`, the forward-auth endpoint on `127.0.0.1:18090`.[^confcore] The binary is found on `PATH`; Debian does not package Traefik, so the release binary goes to `/usr/local/bin/traefik` (the tests run 3.3.4). Kernel-mode load balancing needs no Traefik.[^proxy]
 
 ## Debugging
 

@@ -1,0 +1,35 @@
+---
+type: Runbook
+title: "Locked out by a change"
+description: "A change cut you off from the console: wait for the rollback, or revert a confirmed change over SSH."
+status: draft
+tags: [runbook, commit-confirm]
+sources:
+  - id: web
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/config.go"
+    title: "Apply, confirm and rollback"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Locked out by a change
+
+## Symptom
+
+The console or SSH stops answering right after a change.
+
+## Steps
+
+1. **An unconfirmed change: wait 60 seconds.** Every change rolls back by
+   itself unless it is confirmed within 60 seconds.[^web]
+2. **A confirmed change that locks you out:** SSH and the console port
+   stay open under any policy, as do loopback, ICMP and established
+   connections. Log in over SSH or on the console port and revert the
+   record in System › [Changes](../../features/system/changes.md) (History).
+3. **No console login works:** see [Identity provider down](identity-provider-down.md).
+
+## Why
+
+Default-deny and every other model change are commit-confirm. See the
+[firewall](../../architecture/firewall.md).
+
+[^web]: Apply, confirm and rollback

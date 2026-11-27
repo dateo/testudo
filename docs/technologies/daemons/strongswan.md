@@ -30,6 +30,8 @@ The IPsec stage writes charon's `strongswan.conf` and loads connections, secrets
 ## Debugging
 
 - `swanctl --list-conns`, `--list-sas` and `--log` (against the socket) show configuration, security associations and IKE live.
+- `journalctl -u testudo-ipsec` and `/var/lib/testudo/ipsec/charon.log` show the negotiation.
+- Only one charon can run: the distribution's `strongswan-starter` must be disabled (`systemctl disable --now strongswan-starter`).
 - `ip xfrm state` and `ip xfrm policy` show what the kernel installed.
 - A tunnel up without traffic: the traffic selectors on both ends, then the firewall's forward chain.
 

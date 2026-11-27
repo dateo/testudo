@@ -26,7 +26,7 @@ The HA renderer writes `keepalived.conf` from the pair's model objects, and the 
 
 ## Debugging
 
-- `journalctl -u testudo | grep -i vrrp` and keepalived's own log lines show transitions.
+- `/var/lib/testudo/ha` holds the rendered configuration and `keepalived.log`, which shows every transition.
 - `ip addr` on both members shows which one holds the virtual addresses.
 - `tcpdump -ni <iface> vrrp` shows the advertisements; two members both claiming master means they cannot hear each other.
 

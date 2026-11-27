@@ -25,10 +25,12 @@ An enterprise firewall needs intrusion prevention. Suricata is the maintained op
 
 ## How Testudo uses it
 
-The IPS renderer writes Suricata's configuration and rule selection; the IPS stage applies it and runs `testudo-ips.service`.[^ips][^ipsstage] Its EVE log goes into the log store.
+The IPS renderer writes Suricata's configuration and rule selection; the IPS stage writes them with the command line to `/var/lib/testudo/ips` and runs `testudo-ips.service` while a policy wants it.[^ips][^ipsstage] Suricata keeps inspecting while Testudo restarts; Testudo restarts it only when its configuration changed. Its EVE log (`eve.json`) goes into the log store.
 
 ## Debugging
 
+- `journalctl -u testudo-ips` is Suricata's own log; `/var/lib/testudo/ips/eve.json` its events.
+- Debian's `suricata.service` is not used: `systemctl disable --now suricata`.
 - `suricata -T -c <conf>` tests a configuration; `suricatasc` talks to the running engine.
 - Traffic stopping with the IPS on: the nfqueue bypass setting and Suricata's own health in System › Health.
 

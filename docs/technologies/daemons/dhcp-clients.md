@@ -1,7 +1,7 @@
 ---
 type: Technology
 title: "dhcpcd and dhclient"
-description: "The DHCP clients of interfaces set to DHCP: dhcpcd for IPv4 and IPv6 prefix delegation, dhclient where dhcpcd is not installed."
+description: "The DHCP clients of interfaces set to DHCP: dhclient for IPv4 (dhcpcd where dhclient is missing), dhcpcd for DHCPv6 and prefix delegation."
 tech: deb:dhcpcd-base, deb:isc-dhcp-client
 status: draft
 tags: [dhcp, interfaces]
@@ -25,11 +25,11 @@ A WAN interface usually gets its address from the provider. Testudo manages that
 
 ## How Testudo uses it
 
-An interface in DHCP mode gets a client run as a unit per interface (`testudo-dhcpcd@`, `testudo-dhcpcd6@` or `testudo-dhcp@`), supervised from `/run/testudo-if`.[^ifstage][^units] The addresses it sets show up like any other.
+An interface in DHCP mode gets an IPv4 client run as a unit per device: dhclient as `testudo-dhcp@<device>`, else dhcpcd as `testudo-dhcpcd@<device>`. A DHCPv6 client runs as `testudo-dhcpcd6@<device>` and can ask for a prefix to hand /64s of it to LAN interfaces. They are supervised from `/run/testudo-if`.[^ifstage][^units] The client's script sets the routes and name servers of the lease, and the lease is kept while Testudo restarts.
 
 ## Debugging
 
-- `systemctl status testudo-dhcpcd@<iface>` and its journal show the client's exchanges.
+- `systemctl status testudo-dhcp@<device>` and `journalctl -u testudo-dhcp@<device>` show the client's exchanges (or the `testudo-dhcpcd@` unit).
 - `tcpdump -ni <iface> port 67 or port 68` shows whether offers arrive.
 
 ## Upstream

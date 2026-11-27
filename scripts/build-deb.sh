@@ -41,7 +41,9 @@ docker run --rm --network none \
 		install -m 0644 packaging/apparmor/* $root/etc/apparmor.d/testudo/
 		install -m 0644 packaging/default/testudo $root/etc/default/testudo
 		install -m 0644 LICENSE $root/usr/share/doc/testudo/copyright
-		for d in README.md docs/operations/operating-testudo.md; do [ -f "$d" ] && install -m 0644 "$d" $root/usr/share/doc/testudo/; done
+		install -m 0644 README.md $root/usr/share/doc/testudo/
+		# The operating guide and the how-tos, as their concepts (docs/operations, docs/how-to).
+		cp -R docs/operations docs/how-to $root/usr/share/doc/testudo/ && chmod -R u=rwX,go=rX $root/usr/share/doc/testudo
 		install -m 0644 packaging/debian/conffiles $root/DEBIAN/
 		install -m 0755 packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm $root/DEBIAN/
 		size=$(du -sk --exclude=DEBIAN $root | cut -f1)

@@ -32,7 +32,7 @@ The services renderer writes `unbound.conf` with the local domain (default `home
 
 ## Debugging
 
-- `unbound-checkconf /run/testudo-svc/unbound.conf` repeats the stage's check.
+- `unbound-checkconf /run/testudo-svc/unbound.conf` repeats the stage's check; Unbound's log is `/var/lib/testudo/services/unbound.log`.
 - `unbound-control -c /run/testudo-svc/unbound.conf list_local_data` shows the local names; `lookup <name>` shows where a query goes.
 - A name blocked unexpectedly: search it in the blocklist (`blocklist.rpz`) and in the DNS filtering's sources.
 - `dig @<address> <name> +dnssec` checks validation; `SERVFAIL` with a correct time and trust anchor usually means a broken zone upstream.

@@ -31,6 +31,8 @@ The services renderer writes `kea-dhcp4.conf` and `kea-dhcp6.conf` into `/run/te
 
 - `kea-dhcp4 -t /run/testudo-svc/kea-dhcp4.conf` repeats the stage's check.
 - `echo '{"command":"lease4-get-all"}' | socat - UNIX:/run/testudo-svc/kea4.sock` shows the leases Testudo reads.
+- Kea runs as `testudo-kea-dhcp4.service` and `testudo-kea-dhcp6.service`; its log is `/var/lib/testudo/services/kea-dhcp4.log` and the leases are in `/var/lib/testudo/services`.
+- A refused check naming a file under `/run/testudo-svc` usually means an AppArmor profile was not reloaded: `dmesg | grep DENIED`.
 - No offer reaching a client on another network: the relay (see [dnsmasq](dnsmasq.md)) and the firewall's UDP 67/68.
 
 ## Upstream

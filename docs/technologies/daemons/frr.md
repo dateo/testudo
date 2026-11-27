@@ -29,6 +29,7 @@ The FRR renderer writes one complete `frr.conf` from the model's routing objects
 
 ## Debugging
 
+- FRR runs only the daemons enabled in `/etc/frr/daemons` (`bgpd`, `ospfd`, `ospf6d`, `bfdd`); a change that needs one that does not run is refused, and the message names it.
 - `vtysh -c 'show running-config'` against the rendered file shows what FRR took.
 - `vtysh -c 'show bgp summary'`, `show ip ospf neighbor` and `show ip route` show sessions and routes.
 - `journalctl -u frr` holds FRR's own errors when a reload is refused.

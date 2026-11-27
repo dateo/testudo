@@ -1,0 +1,51 @@
+---
+type: How-to
+title: "Grant just-in-time access"
+description: "An operator requests access to a resource, an approver approves it, the grant opens firewall rules for the requester's peers and closes on expiry."
+status: draft
+tags: [pam, zero-trust, access-grant]
+sources:
+  - id: pam
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/pam/pam.go"
+    title: "Privileged access"
+generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+---
+
+# Grant just-in-time access
+
+Privileged access on top of WireGuard: resources and policies are model
+objects, and a grant opens firewall rules for the requester's peers on
+every member until it expires or is revoked.[^pam] Where: Policy ›
+[Zero-trust access](../features/policy/zero-trust-access.md). Background:
+[privileged access](../architecture/privileged-access.md).
+
+## Before
+
+- The person has a [WireGuard peer](../model/wg_peer.md) that names them as its user
+  ([Set up a remote access VPN](remote-access-vpn.md)).
+- An [access resource](../model/access_resource.md) describes the target, and an
+  [access policy](../model/access_policy.md) says who may request it (users, groups or
+  everyone), for how long at most (`max_duration`, for example `4h`), and
+  whether a request needs an approver and a second factor.
+
+## Steps
+
+1. The **operator** requests access to the resource, with a reason and a
+   duration.
+2. An **approver** or administrator approves it; nobody approves their
+   own request. A policy without `requires_approval` grants at once.
+3. The grant becomes an [access grant](../model/access_grant.md) object and renders into
+   filter rules for the requester's peers, on every member. Its rules show
+   the grant as their owner.
+4. On expiry or revocation the grant object is deleted, its rules go, and
+   the live connections it allowed are killed.
+
+## Break-glass
+
+An administrator can grant themselves access without approval for at most
+four hours; it raises a WARN.
+
+Every step is in the hash-chained access-event log, with the person
+(`actor`) next to the process.
+
+[^pam]: Privileged access
