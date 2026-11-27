@@ -235,12 +235,7 @@ async function ruleTable(form) {
   // dataCentres flags a rule that allows a country or region whose hosting
   // and cloud share is above 5 % (ADR 0032, E10), with the one-click
   // exclusion "Not from hosting networks". The shares come from the
-  // preview cards' answers, asked once per key.
-  const shares = new Map();
-  const shareOf = key => {
-    if (!shares.has(key)) shares.set(key, api('GET', `/extdata/${encodeURIComponent(key)}/preview`).then(r => r.ok ? r.data.hosting_share || 0 : 0));
-    return shares.get(key);
-  };
+  // preview cards' answers (hostingShare, shared with the rule editor).
   async function dataCentres(r, row) {
     if (!r.enabled || r.action !== 'accept') return;
     for (const side of ['from', 'to']) {
@@ -248,7 +243,7 @@ async function ruleTable(form) {
       if (!loc || loc.mode === 'exclude' || (loc.exclude_network_kinds || []).includes('hosting')) continue;
       const keys = [...(loc.countries || []).map(c => 'country:' + c.toUpperCase()), ...(loc.regions || []).map(id => 'region:' + id)];
       if (!keys.length) continue;
-      const share = Math.max(0, ...await Promise.all(keys.map(shareOf)));
+      const share = Math.max(0, ...await Promise.all(keys.map(hostingShare)));
       if (share <= 5) continue;
       const cell = row.querySelector('td:last-child .rule-pills');
       const fix = el('button', { type: 'button', class: 'flag warn', title: `Includes data centres: ${share.toFixed(0)} % of these addresses are hosting and cloud networks, servers anyone can rent. Leave them out of this rule.`,

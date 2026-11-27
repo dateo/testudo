@@ -1293,7 +1293,7 @@ function widget(field, value, ctx) {
     get = () => input.checked;
   } else if (field.enum && field.list) {
     const boxes = field.enum.map(v => [v, el('input', { type: 'checkbox', checked: (value || []).includes(v), disabled: ro })]);
-    input = el('span', {}, boxes.map(([v, b]) => el('label', { class: 'inline' }, b, ' ' + v)));
+    input = el('span', { class: 'checks' }, boxes.map(([v, b]) => el('label', { class: 'inline' }, b, ' ' + v)));
     get = () => boxes.filter(([, b]) => b.checked).map(([v]) => v);
   } else if (field.enum) {
     input = el('select', { disabled: ro }, field.required ? null : el('option', { value: '', text: '–' }),
@@ -1370,9 +1370,11 @@ function widget(field, value, ctx) {
   // A field with several controls (the ObjectPicker's chips) is a group
   // whose label names its input; a label around it would forward every
   // click to the first chip's remove button.
-  const group = input?.classList?.contains('picker-wrap') || input?.classList?.contains('li');
-  const pickInput = group ? input.querySelector('input') : null;
-  const node = el(group ? 'div' : 'label', { class: 'cfg-field', role: group ? 'group' : null },
+  // A list of check boxes is a group too: each box has its own label.
+  const checks = input?.classList?.contains('checks');
+  const group = checks || input?.classList?.contains('picker-wrap') || input?.classList?.contains('li');
+  const pickInput = group && !checks ? input.querySelector('input') : null;
+  const node = el(group ? 'div' : 'label', { class: 'cfg-field', role: group ? 'group' : null, 'aria-label': checks ? field.label : null },
     el(group ? 'label' : 'span', { class: 'lbl', for: pickInput?.id || null }, field.label, field.required || field.type === 'boolean' || field.widget === 'readonly' ? '' : el('span', { class: 'subtle', text: ' (optional)' }),
       origin ? el('span', { class: 'badge', title: 'The effective value comes from this scope', text: origin }) : null),
     input, field.help ? el('small', { text: field.help }) : null, msg);
@@ -1551,7 +1553,7 @@ function ruleEditor(ws, node, obj) {
     const LABEL = { accept: ['Allow', 'circle-check-big'], inspect: ['Allow + inspect', 'shield-check'], drop: ['Block', 'ban'], reject: ['Reject', 'circle-x'] };
     const seg = el('div', { class: 'seg rule-action', role: 'radiogroup', 'aria-label': 'Action' });
     const paint = () => fill(seg, ...['accept', 'inspect', 'drop', 'reject'].map(v => el('button', { type: 'button', role: 'radio',
-      class: 'act-' + v, 'aria-checked': String(sel.value === v), 'aria-pressed': String(sel.value === v),
+      class: 'act-' + v, 'aria-checked': String(sel.value === v),
       onclick: () => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); paint(); } }, Sheet.icon(LABEL[v][1]), LABEL[v][0])));
     paint();
     sel.hidden = true;
@@ -1578,7 +1580,7 @@ function ruleEditor(ws, node, obj) {
       const seg = el('div', { class: 'seg seg-sm', role: 'radiogroup', 'aria-label': 'Location match' });
       const paint = () => {
         fill(seg, ...[['include', `Only ${word}`, 'map-pin'], ['exclude', `Not ${word}`, 'map-pin-off']].map(([v, t, i]) => el('button', { type: 'button', role: 'radio',
-          'aria-checked': String(mode.value === v), 'aria-pressed': String(mode.value === v),
+          'aria-checked': String(mode.value === v),
           onclick: () => { mode.value = v; mode.dispatchEvent(new Event('change', { bubbles: true })); paint(); } }, Sheet.icon(i), t)));
         note.textContent = `Uses the ${word === 'from' ? 'source' : 'destination'} address's country. Addresses without a known country ${mode.value === 'exclude' ? 'do match' : 'do not match'}.`;
       };
@@ -1668,12 +1670,51 @@ function ruleEditor(ws, node, obj) {
       fill(impact, ...impactWords(r, obj));
     }, 600);
   };
-  node.addEventListener('input', () => { say(); measure(); });
-  node.addEventListener('change', () => { say(); measure(); });
+  // ---- data centres in an allowed country or region (ADR 0032, E10) ----
+  // The same flag as the rule table's, while the rule is edited: above
+  // 5 % hosting and cloud, with the fix that ticks both kinds.
+  const dcChecks = ['from_locations', 'to_locations'].map(side => {
+    const lw = w(side);
+    if (!lw) return () => {};
+    const kinds = [...lw.node.querySelectorAll('.cfg-field')].find(f => f.querySelector('.lbl')?.textContent.startsWith('Not from these network kinds'));
+    const box = v => [...(kinds?.querySelectorAll('label.inline') || [])].find(l => l.textContent.trim() === v)?.querySelector('input');
+    const warn = el('div', { class: 'banner banner-warning rule-dc', role: 'status' });
+    warn.hidden = true;
+    lw.node.append(warn);
+    let asked = 0;
+    return async () => {
+      const n = ++asked;
+      const loc = value(side);
+      const keys = [...(loc?.countries || []).map(c => 'country:' + String(c).toUpperCase()), ...(loc?.regions || []).map(r => 'region:' + (r?.id || r))];
+      if (value('action') !== 'accept' || !keys.length || loc.mode === 'exclude' || (loc.exclude_network_kinds || []).includes('hosting') || !box('hosting')) { warn.hidden = true; return; }
+      const share = Math.max(0, ...await Promise.all(keys.map(hostingShare)));
+      if (n !== asked) return;
+      warn.hidden = share <= 5;
+      if (warn.hidden) return;
+      fill(warn, Sheet.icon('triangle-alert'), el('div', {}, el('b', { text: 'Includes data centres. ' }),
+        `${share.toFixed(0)} % of these addresses are hosting and cloud networks, servers anyone can rent.`,
+        el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn btn-sm', text: 'Leave them out', onclick: () => {
+          for (const v of ['hosting', 'cloud']) { const b = box(v); if (b && !b.checked) { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); } }
+        } }))));
+    };
+  });
+  let dcTimer = 0;
+  const dataCentres = () => { clearTimeout(dcTimer); dcTimer = setTimeout(() => dcChecks.forEach(f => f()), 400); };
+  node.addEventListener('input', () => { say(); measure(); dataCentres(); });
+  node.addEventListener('change', () => { say(); measure(); dataCentres(); });
   say();
   measure();
+  dataCentres();
   loadRuleNames().finally(() => { named = true; say(); });
   if (obj?.id) identityAliasOffer(obj, node);
+}
+
+// hostingShare is the hosting and cloud share of a country's or region's
+// addresses, from its preview card, asked once per key.
+const hostingShares = new Map();
+function hostingShare(key) {
+  if (!hostingShares.has(key)) hostingShares.set(key, api('GET', `/extdata/${encodeURIComponent(key)}/preview`).then(r => r.ok ? r.data.hosting_share || 0 : 0));
+  return hostingShares.get(key);
 }
 
 // identityAliasOffer offers, on a rule that matches an identity alias, to

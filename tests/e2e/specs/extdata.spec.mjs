@@ -94,6 +94,31 @@ test('a rule leaving out hosting networks shows it', async ({ page, api }) => {
   await api.send('POST', '/api/v1/apply/confirm');
 });
 
+// The rule editor flags an allowed country with many data centres and
+// leaves them out in one click (E10). The share is the preview card's,
+// answered here: the test server has no reference data.
+test('the rule editor warns of data centres in an allowed country', async ({ page, api }) => {
+  await page.route('**/extdata/country%3ADE/preview', route => route.fulfill({ json: { key: 'country:DE', kind: 'country', title: 'DE', hosting_share: 12 } }));
+  const name = 'e2e-dc-' + Date.now().toString(36);
+  const r = await api.send('POST', '/api/v1/filter-rules', { name, enabled: true, sequence: 903, action: 'accept', protocol: 'tcp', services: [{ literal: '443' }],
+    from_locations: { mode: 'include', countries: ['DE'] } });
+  expect(r.status, JSON.stringify(r.body)).toBe(201);
+  await api.send('POST', '/api/v1/apply/confirm');
+  await page.evaluate(id => { location.hash = '#/filter-rules/' + id; }, r.body.id);
+  const warn = page.locator('.rule-dc').first();
+  await expect(warn).toBeVisible({ timeout: 15000 });
+  await expect(warn).toContainText('Includes data centres');
+  await expect(warn).toContainText('12 %');
+  await a11y(page, 'the data-centre warning in the rule editor');
+  await warn.getByRole('button', { name: 'Leave them out' }).click();
+  await expect(warn).toBeHidden();
+  const kinds = page.locator('.cfg-field', { hasText: 'Not from these network kinds' }).first();
+  await expect(kinds.getByRole('checkbox', { name: 'hosting', exact: true })).toBeChecked();
+  await expect(kinds.getByRole('checkbox', { name: 'cloud', exact: true })).toBeChecked();
+  await api.send('DELETE', '/api/v1/filter-rules/' + r.body.id, null, { 'If-Match': `"${r.body.version}"` });
+  await api.send('POST', '/api/v1/apply/confirm');
+});
+
 // Attribution wherever enriched data shows (E11): the tables with
 // countries and networks say where they come from and lead to the About
 // page, which lists every source and what is built in.

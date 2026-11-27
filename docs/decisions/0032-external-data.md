@@ -373,9 +373,11 @@ Playwright for every view against the drafts.
   published ranges). The rule table flags an allowing rule whose country or
   region has more than 5 % hosting and cloud ("Includes data centres") with
   the one-click fix, and shows the kinds a rule leaves out; the country
-  page and the PreviewCard warn as well. **Open:** the warning is not yet
-  in the rule editor's form, and the kernel memory of the kind sets has
-  not been measured at scale.
+  page and the PreviewCard warn as well. *Closed 2026-11-27:* the rule
+  editor shows the same warning under a side's locations while the rule
+  is edited, with "Leave them out", which ticks hosting and cloud.
+  **Open:** the kernel memory of the kind sets has not been measured at
+  scale.
 * **E11 (stage H).** `GET /api/v1/extdata/attribution` names the
   reference sources that answer countries and networks, every enabled
   source with its publisher, licence and attribution, and what is built in

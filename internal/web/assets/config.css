@@ -174,10 +174,10 @@
   .rule-words .rw-verb { font-weight: 600; }
   .rule-words .rw-accept { color: var(--verdict-allow); } .rule-words .rw-inspect { color: var(--verdict-inspect); }
   .rule-words .rw-drop { color: var(--verdict-block); } .rule-words .rw-reject { color: var(--verdict-reject); }
-  .rule-action button[aria-pressed="true"].act-accept { color: var(--verdict-allow); }
-  .rule-action button[aria-pressed="true"].act-inspect { color: var(--verdict-inspect); }
-  .rule-action button[aria-pressed="true"].act-drop { color: var(--verdict-block); }
-  .rule-action button[aria-pressed="true"].act-reject { color: var(--verdict-reject); }
+  .rule-action button[aria-checked="true"].act-accept { color: var(--verdict-allow); }
+  .rule-action button[aria-checked="true"].act-inspect { color: var(--verdict-inspect); }
+  .rule-action button[aria-checked="true"].act-drop { color: var(--verdict-block); }
+  .rule-action button[aria-checked="true"].act-reject { color: var(--verdict-reject); }
   .rule-action button .i, .seg-sm button .i { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
   .rule-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); margin: var(--space-3) 0; }
   .rule-block { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); min-width: 0; }

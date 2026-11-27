@@ -251,7 +251,7 @@
   .rule-views button, .range-pick button, .seg button { height: var(--control-h); padding: 0 var(--space-3); border: 0; border-right: 1px solid var(--border-strong); background: var(--bg-surface);
     color: var(--fg); font: var(--type-label); cursor: pointer; }
   .rule-views button:last-child, .range-pick button:last-child, .seg button:last-child { border-right: 0; }
-  .rule-views button.active, .rule-views button[aria-pressed="true"], .range-pick button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand); }
+  .rule-views button.active, .rule-views button[aria-pressed="true"], .range-pick button[aria-pressed="true"], .seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--brand-soft); color: var(--brand); }
   /* The one rule base (ADR P4): sections by zone pair, what traffic each
      is, the note, pills of zones, interfaces and locations. */
   .rule-table .rule-note td { padding: var(--space-2) var(--space-3); font: var(--type-caption); color: var(--fg-muted); background: var(--bg-subtle); }
