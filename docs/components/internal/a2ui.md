@@ -6,7 +6,7 @@ resource: "testudo:go/internal/a2ui"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/a2ui/"
-generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
+generated: { by: process:docgen, at: 2026-11-27T12:39:16Z }
 ---
 
 # internal/a2ui
@@ -23,6 +23,7 @@ Package a2ui is the agent side of A2UI v1.0 (https://a2ui.org, the schemas in sp
 ## Used by
 
 - [internal/a2ui/gen](a2ui/gen.md)
+- [internal/assistant/eval](assistant/eval.md)
 - [internal/assistant](assistant.md)
 - [internal/engine](engine.md)
 

@@ -1,5 +1,6 @@
 # Feature
 
+* [Assistant](assistant.md) - The assistant answers questions about Testudo from its documentation and names its sources; it never changes anything.
 * [Certificates & credentials](certificates.md) - Certificates and credentials: certificates (ACME, the local certificate authority, uploaded), credentials (secrets by name) and certificate authorities.
 * [Changes](changes.md) - Changes: the model's history, pending change sets, and confirm or roll back.
 * [Cluster & HA](cluster-and-ha.md) - Cluster and HA: sites, members, HA pairs, rollout policies and fencing devices.

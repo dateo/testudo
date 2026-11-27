@@ -381,3 +381,45 @@ Each slice ships with its scenarios passing in `make ci`, and with a
 * **Q7 Scope of the first build.** Recommended: **all five slices in
   order, each releasable**. Alternative: stop after slice 3
   (read-only assistant) and decide on proposals then.
+
+## As built
+
+* **Slice 1 (2026-11-27): documentation answers with citations.**
+  - The binary embeds the bundle's Markdown (`docs/bundle.go`, generated
+    with the indexes; docs-check keeps it current). Concept parsing and the
+    BM25 index moved to `internal/okf`, which docs-check and the assistant
+    share. Builders' pages (design system, research, audits, history) are
+    left out of the assistant's library; 96 % of the docs evaluation
+    questions find their concept among the eight `docs_search` shows.
+  - `ai_endpoint` objects (global or site) and the node settings'
+    assistant fields as in AI1; `settings.assistant:view` is asking.
+  - `internal/assistant/llm`: one OpenAI-compatible client (streamed and
+    unstreamed answers, tool calls, a host check for local-only mode), a
+    scripted model, a recorder and a replay.
+  - `internal/a2ui`: the v1.0 messages, the dateo catalog generated from
+    `index.d.ts` (Stack, Section, Text with sources, Banner; the other
+    components join with their slices) and the check every message passes.
+    The v1.0 schemas are vendored with their licence under
+    `internal/a2ui/spec/`.
+  - `internal/assistant`: tools `docs_search` and `docs_get` with their
+    permission, sensitivity and risk; the turn loop with the size class's
+    limits and a forced answer at the end; tool output wrapped under a
+    per-turn marker; citations kept only for concepts read in the turn; the
+    model's text cleaned of images, HTML and outside links; limits, the
+    cloud budget and local-only mode checked before the model is asked;
+    switching off ends running turns. Turns are stored for their owner with
+    tool digests; the audit log keeps the words of a question only where
+    the site opts in.
+  - API: `GET /api/v1/assistant`, `POST /api/v1/assistant/turns`
+    (server-sent events), `/api/v1/assistant-conversations[/{id}[/export]]`.
+    API tokens cannot ask.
+  - Console: the panel and `assistant-a2ui.js` as in the drafts; Ctrl+J;
+    the browser test asks a scripted model on the network.
+  - Evaluation: 50 documentation and 5 red-team scenarios in
+    `tests/assistant/scenarios`; `make ci` runs them against recordings or
+    a scripted model (95 % task success, mechanics 100 %); `make eval` and
+    `make eval-record` against a live model.
+  - **Open:** the reference models are not yet measured or pinned (no
+    model endpoint was reachable from the build machine); the first
+    `make eval` run on the DGX Spark and the laptop pins them. "Ask about
+    this" and the command palette's questions come with slice 2.
