@@ -123,8 +123,9 @@ test('the rule editor warns of data centres in an allowed country', async ({ pag
 // countries and networks say where they come from and lead to the About
 // page, which lists every source and what is built in.
 test('enriched data carries its attribution', async ({ page }) => {
-  for (const [nav, tab, what] of [['Traffic', 'Flows', 'flows'], ['Logs', 'Logs', 'logged packets']]) {
-    await page.locator('nav').getByRole('link', { name: nav, exact: true }).first().click();
+  // By route: the navigation's entries move (recent pages, alert counts).
+  for (const [route, tab, what] of [['#/live/flows', 'Flows', 'flows'], ['#/live/logs', 'Logs', 'logged packets']]) {
+    await page.evaluate(h => { location.hash = h; }, route);
     await page.getByRole('tab', { name: tab, exact: true }).click();
     const attr = page.locator('[data-ext-attr]:visible').first();
     await expect(attr, `the attribution of the ${what}`).toContainText('Countries and networks:');
