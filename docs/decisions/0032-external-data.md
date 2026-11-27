@@ -364,4 +364,16 @@ Playwright for every view against the drafts.
   `firewall.extdata:export`, which every built-in role that reads has. A
   catalogue source with terms (PeeringDB) is added only after the operator
   confirms them.
+* **E10 (stage G).** A rule's location has `exclude_network_kinds`
+  (hosting, cloud, access, business, education), applied whatever its
+  mode: the rule matches outside one shared set per kind (`nk4_<kind>`,
+  `nk6_<kind>`), declared once whatever rules use it and filled by the
+  engine from the enrichment (the kind's AS ranges; for hosting also the
+  ranges a licensed database flags; for cloud also the providers'
+  published ranges). The rule table flags an allowing rule whose country or
+  region has more than 5 % hosting and cloud ("Includes data centres") with
+  the one-click fix, and shows the kinds a rule leaves out; the country
+  page and the PreviewCard warn as well. **Open:** the warning is not yet
+  in the rule editor's form, and the kernel memory of the kind sets has
+  not been measured at scale.
 

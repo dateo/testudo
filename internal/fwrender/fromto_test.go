@@ -250,3 +250,35 @@ func TestIdentitySets(t *testing.T) {
 		t.Error("a new binding changed more than the set's content")
 	}
 }
+
+// A location that leaves out hosting networks (ADR 0032, E10): the rule
+// matches outside one shared set per kind, whatever its countries' mode,
+// and the set holds the kind's ranges.
+func TestExcludeNetworkKinds(t *testing.T) {
+	f := policyBase(t)
+	f.add(
+		&model.FilterRule{Meta: meta(431, "ssh-from-de-people"), Enabled: true, Action: "accept", FromZones: zs(zone(wan)), ToZones: zs(fw), Protocol: "tcp",
+			FromLocations: &model.Locations{Mode: "include", Countries: []string{"DE"}, ExcludeNetworkKinds: []string{"hosting", "cloud"}}, Services: model.LiteralMatches("22")},
+		&model.FilterRule{Meta: meta(432, "web-not-hosting"), Enabled: true, Action: "accept", FromZones: zs(zone(wan)), ToZones: zs(fw), Protocol: "tcp",
+			FromLocations: &model.Locations{ExcludeNetworkKinds: []string{"hosting"}}, Services: model.LiteralMatches("443")},
+	)
+	opt := opts()
+	opt.Elements = map[string][]string{"loc:DE|": {"192.0.2.0/24"}, NetworkKindKey("hosting"): {"198.51.100.0/24", "2001:db8:5::/48"}, NetworkKindKey("cloud"): {"203.0.113.0/24"}}
+	b, err := Render(f.store.Current(), opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(b)
+	for _, want := range []string{"ip saddr != @nk4_hosting", "ip saddr != @nk4_cloud", "ip6 saddr != @nk6_hosting",
+		"set nk4_hosting", "198.51.100.0/24", "2001:db8:5::/48", "203.0.113.0/24"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+	if strings.Count(text, "set nk4_hosting {") != 1 {
+		t.Errorf("the hosting set is declared more than once")
+	}
+	if got := NetworkKindsUsed(f.store.Current(), "", ""); len(got) != 2 || got[0] != "cloud" || got[1] != "hosting" {
+		t.Errorf("kinds used: %v", got)
+	}
+}

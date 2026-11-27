@@ -152,6 +152,11 @@ async function ruleTable(form) {
       for (const id of loc.regions || []) lp('', 'Region ' + (regionOf[id]?.name || id.slice(0, 8)).toUpperCase(), 'region ' + (regionOf[id]?.name || id), 'region:' + id);
       for (const a of loc.asns || []) lp('', a, a, 'as:' + String(a).replace(/^AS/i, ''));
     }
+    // Network kinds left out (ADR 0032, E10), whatever the mode.
+    for (const k of loc?.exclude_network_kinds || []) {
+      const p = el('span', { class: 'pill pill-loc pill-neg', title: `not ${k} networks` }, Sheet.icon('server'), el('span', { class: 't', text: `not ${k} networks` }));
+      add(p, `not ${k} networks`);
+    }
     if (which === 'from') for (const id of r.from_identities || []) {
       const p = idData ? window.IdentityViews.idPill(idData, id) : literal('users', id);
       add(p, idData?.byID.get(id)?.name || (id === 'any-signed-in' ? 'Any signed-in user' : id));
@@ -227,6 +232,32 @@ async function ruleTable(form) {
       })(),
       el('button', { type: 'button', class: 'link', text: 'Clear', onclick: () => { picked.clear(); for (const c of body.querySelectorAll('.rule-pick')) c.checked = false; paintBulk(); } }));
   };
+  // dataCentres flags a rule that allows a country or region whose hosting
+  // and cloud share is above 5 % (ADR 0032, E10), with the one-click
+  // exclusion "Not from hosting networks". The shares come from the
+  // preview cards' answers, asked once per key.
+  const shares = new Map();
+  const shareOf = key => {
+    if (!shares.has(key)) shares.set(key, api('GET', `/extdata/${encodeURIComponent(key)}/preview`).then(r => r.ok ? r.data.hosting_share || 0 : 0));
+    return shares.get(key);
+  };
+  async function dataCentres(r, row) {
+    if (!r.enabled || r.action !== 'accept') return;
+    for (const side of ['from', 'to']) {
+      const loc = r[side + '_locations'];
+      if (!loc || loc.mode === 'exclude' || (loc.exclude_network_kinds || []).includes('hosting')) continue;
+      const keys = [...(loc.countries || []).map(c => 'country:' + c.toUpperCase()), ...(loc.regions || []).map(id => 'region:' + id)];
+      if (!keys.length) continue;
+      const share = Math.max(0, ...await Promise.all(keys.map(shareOf)));
+      if (share <= 5) continue;
+      const cell = row.querySelector('td:last-child .rule-pills');
+      const fix = el('button', { type: 'button', class: 'flag warn', title: `Includes data centres: ${share.toFixed(0)} % of these addresses are hosting and cloud networks, servers anyone can rent. Leave them out of this rule.`,
+        text: 'Includes data centres', onclick: () => bulkChange([r], x => ({ ...x, [side + '_locations']: { ...x[side + '_locations'],
+          exclude_network_kinds: [...new Set([...(x[side + '_locations'].exclude_network_kinds || []), 'hosting', 'cloud'])] } }), 'not from hosting networks') });
+      cell?.prepend(fix);
+      return;
+    }
+  }
   // bulkChange applies one change to the selected rules: a change set with
   // every rule in it, its combined diff in the sheet, then Apply or Discard.
   async function bulkChange(rs, change, what) {
@@ -414,6 +445,7 @@ async function ruleTable(form) {
       el('td', {}, el('div', { class: 'rule-pills' }, flags, mayCreate ? el('button', { type: 'button', class: 'rule-add', title: `Add a rule after ${r.name}`,
         onclick: () => draft({ from_zones: r.from_zones || [], to_zones: r.to_zones || [] }, r, row) }, '+ after') : null,
         el('button', { type: 'button', class: 'rule-add', title: `Rules like ${r.name}`, onclick: () => similar(r) }, 'Similar'))));
+    dataCentres(r, row);
     if (mayMove) {
       row.addEventListener('dragstart', e => { dragged = r; e.dataTransfer.effectAllowed = 'move'; row.classList.add('dragging'); });
       row.addEventListener('dragend', () => row.classList.remove('dragging'));

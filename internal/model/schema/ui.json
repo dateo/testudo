@@ -3586,6 +3586,24 @@
               "rules": [
                 "asn"
               ]
+            },
+            {
+              "name": "exclude_network_kinds",
+              "label": "Not from these network kinds",
+              "type": "string",
+              "widget": "multi-select",
+              "order": 50,
+              "help": "Hosting and cloud networks are servers anyone can rent: leaving them out keeps a country's or network's rule to its people",
+              "doc": "Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases).",
+              "perm_group": "general",
+              "list": true,
+              "enum": [
+                "hosting",
+                "cloud",
+                "access",
+                "business",
+                "education"
+              ]
             }
           ]
         },
@@ -3701,6 +3719,24 @@
               "max": 256,
               "rules": [
                 "asn"
+              ]
+            },
+            {
+              "name": "exclude_network_kinds",
+              "label": "Not from these network kinds",
+              "type": "string",
+              "widget": "multi-select",
+              "order": 50,
+              "help": "Hosting and cloud networks are servers anyone can rent: leaving them out keeps a country's or network's rule to its people",
+              "doc": "Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases).",
+              "perm_group": "general",
+              "list": true,
+              "enum": [
+                "hosting",
+                "cloud",
+                "access",
+                "business",
+                "education"
               ]
             }
           ]

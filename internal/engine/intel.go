@@ -240,6 +240,24 @@ func (e *Engine) intelElements(st *confstore.State, out map[string][]string) {
 	// The location sets of the rules (ADR P3): their countries and
 	// autonomous systems, from the default country and AS data.
 	site, node := e.locate(st)
+	// The network kinds rules leave out (ADR 0032, E10): the kind's AS
+	// ranges from the enrichment; cloud also the providers' published
+	// ranges.
+	for _, k := range fwrender.NetworkKindsUsed(st, site, node) {
+		var en *intel.Enrichment
+		if s := e.Intel(); s != nil {
+			en = s.Enrichment()
+		}
+		nets := en.KindNetworks(intel.NetKind(k))
+		if k == string(intel.KindCloud) {
+			nets = append(nets, x.Networks(intel.CloudServices)...)
+		}
+		elems := make([]string, 0, len(nets))
+		for _, p := range nets {
+			elems = append(elems, p.String())
+		}
+		out[fwrender.NetworkKindKey(k)] = elems
+	}
 	for key, sel := range fwrender.LocationSelections(st, site, node) {
 		var filters []intel.Filter
 		for _, c := range sel.Countries {

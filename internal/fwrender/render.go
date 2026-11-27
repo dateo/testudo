@@ -138,6 +138,8 @@ type renderer struct {
 	// locSets and idSets are the location and identity selections the
 	// rules use, by key.
 	locSets, idSets map[string]bool
+	// kindSets are the network kinds the rules leave out (ADR 0032, E10).
+	kindSets map[string]bool
 	// ifDev and ifZone are each interface's and tunnel's device and zone,
 	// by ID: what a rule's From and To interfaces narrow (ADR P2).
 	ifDev, ifZone map[string]string
@@ -257,6 +259,14 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		for _, l := range []*model.Locations{fr.FromLocations, fr.ToLocations} {
 			if fr.Enabled && !l.Empty() {
 				r.locationSets(l)
+			}
+			if fr.Enabled && l != nil {
+				for _, k := range l.ExcludeNetworkKinds {
+					if r.kindSets == nil {
+						r.kindSets = map[string]bool{}
+					}
+					r.kindSets[k] = true
+				}
 			}
 		}
 		if fr.Enabled && len(fr.FromIdentities) > 0 {
@@ -935,6 +945,20 @@ func (r *renderer) sets() map[string][]string {
 		}
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
+	for _, kind := range sortedKeys(r.kindSets, func(k string) string { return k }) {
+		n4, n6 := netKindNames(kind)
+		r.set(n4, "ipv4_addr", true, nil, false)
+		r.set(n6, "ipv6_addr", true, nil, false)
+		var v4, v6 []string
+		for _, e := range r.opt.Elements[NetworkKindKey(kind)] {
+			if isV6(e) {
+				v6 = append(v6, e)
+			} else {
+				v4 = append(v4, e)
+			}
+		}
+		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
+	}
 	for _, key := range sortedKeys(r.idSets, func(k string) string { return k }) {
 		n4, n6 := idNames(key)
 		r.set(n4, "ipv4_addr", true, nil, false)
@@ -1296,6 +1320,19 @@ func (r *renderer) rule(fr *model.FilterRule, chain string) {
 		dir string
 		loc *model.Locations
 	}{{"saddr", fr.FromLocations}, {"daddr", fr.ToLocations}} {
+		// Network kinds left out (ADR 0032, E10), whatever the mode: one
+		// shared set per kind.
+		if side.loc != nil {
+			for _, k := range uniq(append([]string(nil), side.loc.ExcludeNetworkKinds...)) {
+				if r.kindSets == nil {
+					r.kindSets = map[string]bool{}
+				}
+				r.kindSets[k] = true
+				n4, n6 := netKindNames(k)
+				neg[0] = append(neg[0], fmt.Sprintf("ip %s != @%s", side.dir, n4))
+				neg[1] = append(neg[1], fmt.Sprintf("ip6 %s != @%s", side.dir, n6))
+			}
+		}
 		if side.loc.Empty() {
 			continue
 		}

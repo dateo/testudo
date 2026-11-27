@@ -230,3 +230,16 @@ func TestEntriesAndRanges(t *testing.T) {
 		t.Errorf("ranges: %v %d %d", got, total, next)
 	}
 }
+
+func TestKindNetworks(t *testing.T) {
+	asn := tableOf("a", KindASN, 0, ref("192.0.2.0/24", Attrs{ASN: 24940}), ref("198.51.100.0/24", Attrs{ASN: 3320}))
+	geo := tableOf("g", KindGeo, 0, ref("203.0.113.0/24", Attrs{Country: "DE", Tags: []string{"hosting"}}))
+	e := BuildEnrichment(newIndex([]*table{asn, geo}), map[uint32]ASInfo{24940: {Kind: KindHosting}, 3320: {Kind: KindAccess}}, time.Now())
+	got := e.KindNetworks(KindHosting)
+	if len(got) != 2 || got[0].String() != "192.0.2.0/24" || got[1].String() != "203.0.113.0/24" {
+		t.Errorf("hosting: %v", got)
+	}
+	if got := e.KindNetworks(KindAccess); len(got) != 1 {
+		t.Errorf("access: %v", got)
+	}
+}

@@ -523,3 +523,39 @@ func (e *Enrichment) Networks(filters []Filter, tables []*table) []netip.Prefix 
 	}
 	return out
 }
+
+// KindNetworks are the ranges of the networks of a kind (ADR 0032, E10):
+// those of every AS of that kind, and for hosting the ranges a licensed
+// database flags as hosting.
+func (e *Enrichment) KindNetworks(kind NetKind) []netip.Prefix {
+	if e == nil {
+		return nil
+	}
+	of := map[uint32]bool{}
+	for i, asn := range e.ases {
+		if info := e.asi[asn]; info != nil && info.Kind == kind {
+			of[uint32(i)] = true
+		}
+	}
+	var out []netip.Prefix
+	for _, r := range e.v4 {
+		if of[r.as] {
+			out = append(out, RangePrefixes(fromU128(u128{0, uint64(r.lo)}, true), fromU128(u128{0, uint64(r.hi)}, true))...)
+		}
+	}
+	for _, r := range e.v6 {
+		if of[r.as] {
+			out = append(out, RangePrefixes(fromU128(r.lo, false), fromU128(r.hi, false))...)
+		}
+	}
+	if kind == KindHosting {
+		for _, h := range e.hosting {
+			out = append(out, RangePrefixes(fromU128(h.lo, h.v4), fromU128(h.hi, h.v4))...)
+		}
+	}
+	return out
+}
+
+// CloudServices are the services of the catalogue whose ranges anyone can
+// rent compute in: they are cloud, exactly.
+var CloudServices = []Filter{{Service: "aws"}, {Service: "google/cloud"}, {Service: "azure"}}

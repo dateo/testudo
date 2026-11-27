@@ -1216,6 +1216,10 @@
           "doc": "ISO 3166-1 codes such as DE."
         },
         {
+          "path": "from_locations.exclude_network_kinds",
+          "doc": "Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases)."
+        },
+        {
           "path": "from_locations.mode",
           "doc": "Include: only from or to these; exclude: not from or to these."
         },
@@ -1385,6 +1389,10 @@
         {
           "path": "to_locations.countries",
           "doc": "ISO 3166-1 codes such as DE."
+        },
+        {
+          "path": "to_locations.exclude_network_kinds",
+          "doc": "Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases)."
         },
         {
           "path": "to_locations.mode",

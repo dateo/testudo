@@ -77,3 +77,19 @@ test('external data pages: catalogue, a country, the lookup', async ({ page, api
     await api.send('POST', '/api/v1/apply/confirm');
   }
 });
+
+// A rule that leaves hosting networks out says so in the rule table (E10).
+test('a rule leaving out hosting networks shows it', async ({ page, api }) => {
+  const name = 'e2e-not-hosting-' + Date.now().toString(36);
+  const r = await api.send('POST', '/api/v1/filter-rules', { name, enabled: true, sequence: 902, action: 'accept', protocol: 'tcp', services: [{ literal: '443' }],
+    from_locations: { mode: 'include', countries: ['DE'], exclude_network_kinds: ['hosting', 'cloud'] } });
+  expect(r.status, JSON.stringify(r.body)).toBe(201);
+  await api.send('POST', '/api/v1/apply/confirm');
+  await page.locator('nav').getByRole('link', { name: 'Firewall rules', exact: true }).first().click();
+  await page.getByRole('tab', { name: 'Rules', exact: true }).click();
+  const row = page.locator('tr.rule-row', { hasText: name });
+  await expect(row.locator('.pill-neg', { hasText: 'not hosting networks' })).toBeVisible();
+  await expect(row.locator('.pill-neg', { hasText: 'not cloud networks' })).toBeVisible();
+  await api.send('DELETE', '/api/v1/filter-rules/' + r.body.id, null, { 'If-Match': `"${r.body.version}"` });
+  await api.send('POST', '/api/v1/apply/confirm');
+});

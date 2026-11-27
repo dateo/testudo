@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T08:27:40Z }
 ---
 
 # Filter rule
@@ -40,6 +40,7 @@ FilterRule is one ordered packet-filter rule. It matches From one side To the ot
 | `from_locations` | *Locations | omitempty | none | from | read | Countries regions and autonomous systems of the source address. |
 | `from_locations.asns` | []string | max=256,dive,asn | none | general | read | Autonomous systems such as AS14061. |
 | `from_locations.countries` | []string | max=256,dive,country | none | general | read | ISO 3166-1 codes such as DE. |
+| `from_locations.exclude_network_kinds` | []string | max=5,dive,oneof=hosting cloud access business education | none | general | read,propose | Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases). |
 | `from_locations.mode` | string | omitempty,oneof=include exclude | none | general | read | Include: only from or to these; exclude: not from or to these. |
 | `from_locations.regions` | []Ref[GeoRegion] | max=32 | none | general | read | Geographic regions matched, by their countries. |
 | `from_zones` | []Ref[Zone] | max=32 | none | from | read | Empty is any zone; This firewall for traffic the firewall sends. |
@@ -81,6 +82,7 @@ FilterRule is one ordered packet-filter rule. It matches From one side To the ot
 | `to_locations` | *Locations | omitempty | none | to | read | Countries regions and autonomous systems of the destination address. |
 | `to_locations.asns` | []string | max=256,dive,asn | none | general | read | Autonomous systems such as AS14061. |
 | `to_locations.countries` | []string | max=256,dive,country | none | general | read | ISO 3166-1 codes such as DE. |
+| `to_locations.exclude_network_kinds` | []string | max=5,dive,oneof=hosting cloud access business education | none | general | read,propose | Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases). |
 | `to_locations.mode` | string | omitempty,oneof=include exclude | none | general | read | Include: only from or to these; exclude: not from or to these. |
 | `to_locations.regions` | []Ref[GeoRegion] | max=32 | none | general | read | Geographic regions matched, by their countries. |
 | `to_zones` | []Ref[Zone] | max=32 | none | to | read | Empty is any zone; This firewall for traffic addressed to the firewall. |

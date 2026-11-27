@@ -118,3 +118,35 @@ func IdentitySelections(st *confstore.State, siteID, nodeID string) map[string]I
 }
 
 func has(st *confstore.State, k model.Kind, id string) bool { _, ok := st.Get(k, id); return ok }
+
+// NetworkKindKey is the key Options.Elements fills a network kind's set
+// by (ADR 0032, E10): the ranges of the networks of that kind.
+func NetworkKindKey(kind string) string { return "netkind:" + kind }
+
+// netKindNames are a network kind's set names, shared by every rule that
+// leaves the kind out.
+func netKindNames(kind string) (n4, n6 string) { return "nk4_" + kind, "nk6_" + kind }
+
+// NetworkKindsUsed are the network kinds the node's enabled rules leave
+// out: what the engine fills from the external data.
+func NetworkKindsUsed(st *confstore.State, siteID, nodeID string) []string {
+	r := &renderer{st: st, opt: Options{SiteID: siteID, NodeID: nodeID}}
+	seen := map[string]bool{}
+	for _, fr := range effective[*model.FilterRule](r, model.KindFilterRule) {
+		if !fr.Enabled {
+			continue
+		}
+		for _, l := range []*model.Locations{fr.FromLocations, fr.ToLocations} {
+			if l != nil {
+				for _, k := range l.ExcludeNetworkKinds {
+					seen[k] = true
+				}
+			}
+		}
+	}
+	var out []string
+	for k := range seen {
+		out = append(out, k)
+	}
+	return uniq(out)
+}

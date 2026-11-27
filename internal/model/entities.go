@@ -230,6 +230,9 @@ type Locations struct {
 	Countries []string         `json:"countries,omitempty" yaml:"countries,omitempty" validate:"max=256,dive,country" ui:"label=Countries,widget=list,list=text,order=20,help=ISO 3166-1 codes such as DE" doc:"ISO 3166-1 codes such as DE." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Regions   []Ref[GeoRegion] `json:"regions,omitempty" yaml:"regions,omitempty" validate:"max=32" ui:"label=Regions,widget=ref-picker,ref=geo_region,role=located_in,order=30" ref:"role=located_in" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Geographic regions matched, by their countries."`
 	ASNs      []string         `json:"asns,omitempty" yaml:"asns,omitempty" validate:"max=256,dive,asn" ui:"label=Networks (AS),widget=list,list=asn,order=40,help=Autonomous systems such as AS14061" doc:"Autonomous systems such as AS14061." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	// ExcludeNetworkKinds keeps out the networks of these kinds, whatever
+	// the mode (ADR 0032, E10): "Not from: hosting networks".
+	ExcludeNetworkKinds []string `json:"exclude_network_kinds,omitempty" yaml:"exclude_network_kinds,omitempty" validate:"max=5,dive,oneof=hosting cloud access business education" ui:"label=Not from these network kinds,widget=multi-select,order=50,help=Hosting and cloud networks are servers anyone can rent: leaving them out keeps a country's or network's rule to its people" doc:"Network kinds whose addresses the rule leaves out on this side, whatever the mode: their ranges come from the external data (the cloud providers, a curated hosting list, PeeringDB when it is on, licensed databases)." sensitive:"none" perm:"field=general" audit:"diff" ai:"read,propose"`
 }
 
 // Empty reports a location match that matches everything.
