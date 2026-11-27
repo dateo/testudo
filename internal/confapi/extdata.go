@@ -1,9 +1,11 @@
 package confapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 
 	"github.com/noahzmr/testudo/internal/aliasfeed"
 	"github.com/noahzmr/testudo/internal/authz"
@@ -11,6 +13,7 @@ import (
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/ips"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/storage"
 )
 
 // ExtDataResource is the permission resource of external data (ADR 0032,
@@ -84,3 +87,114 @@ func (s *Server) extdataGet(w http.ResponseWriter, r *http.Request) {
 
 // ExtDataStatusFunc is what the node's stores say of their sources.
 type ExtDataStatusFunc func() (map[string]intel.Status, map[string]aliasfeed.Status, map[string]ips.SourceStatus)
+
+// ExtDataHistory is the history of external data (ADR 0032, E3).
+type ExtDataHistory interface {
+	ExtUpdates(ctx context.Context, source string, limit int) ([]storage.ExtUpdate, error)
+	ExtUpdate(ctx context.Context, id int64) (storage.ExtUpdate, error)
+	HeldBack(source string) (intel.Held, bool)
+	AcceptHeld(ctx context.Context, source, actor string) error
+}
+
+// extdataKey reads and checks the key of a request on a data object.
+func (s *Server) extdataKey(w http.ResponseWriter, r *http.Request) (extdata.Key, bool) {
+	if !who(r).canExtData("view") {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+ExtDataResource+":view")
+		return extdata.Key{}, false
+	}
+	k, err := extdata.ParseKey(r.PathValue("key"))
+	if err != nil {
+		fail(w, http.StatusBadRequest, "invalid", err.Error())
+		return k, false
+	}
+	if _, err := s.extdataInputs().Get(k); err != nil {
+		fail(w, http.StatusNotFound, "not_found", "no such data object")
+		return k, false
+	}
+	return k, true
+}
+
+// extdataHistory is GET /api/v1/extdata/{key}/history: the updates of a
+// source, newest first, and the version held back, if any. Other data
+// objects have no history of their own yet.
+func (s *Server) extdataHistory(w http.ResponseWriter, r *http.Request) {
+	k, ok := s.extdataKey(w, r)
+	if !ok {
+		return
+	}
+	out := map[string]any{"updates": []storage.ExtUpdate{}}
+	if k.Kind == extdata.KeySource && s.ExtDataHistory != nil {
+		limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+		us, err := s.ExtDataHistory.ExtUpdates(r.Context(), k.ID, limit)
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "internal", err.Error())
+			return
+		}
+		if us != nil {
+			out["updates"] = us
+		}
+		if h, ok := s.ExtDataHistory.HeldBack(k.ID); ok {
+			out["held"] = h
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// extdataUpdate is GET /api/v1/extdata/{key}/history/{update}: one update
+// with what it added and removed.
+func (s *Server) extdataUpdate(w http.ResponseWriter, r *http.Request) {
+	k, ok := s.extdataKey(w, r)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("update"), 10, 64)
+	if err != nil || s.ExtDataHistory == nil || k.Kind != extdata.KeySource {
+		fail(w, http.StatusNotFound, "not_found", "no such update")
+		return
+	}
+	u, err := s.ExtDataHistory.ExtUpdate(r.Context(), id)
+	if errors.Is(err, storage.ErrNoExtUpdate) || err == nil && u.Source != k.ID {
+		fail(w, http.StatusNotFound, "not_found", "no such update of this source")
+		return
+	}
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "internal", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, u)
+}
+
+// extdataAccept is POST /api/v1/extdata/{key}/accept: the version held back
+// becomes the source's records. It is an update of the source.
+func (s *Server) extdataAccept(w http.ResponseWriter, r *http.Request) {
+	k, ok := s.extdataKey(w, r)
+	if !ok {
+		return
+	}
+	st := s.Store.Current()
+	info, _ := model.Lookup(string(model.KindIntelSource))
+	req := authz.Request{Action: "update", Resource: info.Desc.Perm, Anywhere: true}
+	if o, ok := st.Get(model.KindIntelSource, k.ID); ok && k.Kind == extdata.KeySource {
+		req.Scope, req.Anywhere = o.GetMeta().Scope, false
+	}
+	d := authz.Decide(who(r).Permissions, req, SiteOf(st))
+	if s.Decided != nil {
+		s.Decided(who(r).Name, req, d)
+	}
+	if !d.Allow {
+		fail(w, http.StatusForbidden, "forbidden", d.Reason)
+		return
+	}
+	if k.Kind != extdata.KeySource || s.ExtDataHistory == nil {
+		fail(w, http.StatusConflict, "nothing_held", "only an intelligence source holds versions back")
+		return
+	}
+	switch err := s.ExtDataHistory.AcceptHeld(r.Context(), k.ID, who(r).Name); {
+	case errors.Is(err, intel.ErrNothingHeld):
+		fail(w, http.StatusConflict, "nothing_held", "no version of this source is held back")
+	case err != nil:
+		fail(w, http.StatusInternalServerError, "internal", err.Error())
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

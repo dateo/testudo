@@ -31773,6 +31773,149 @@
         ]
       }
     },
+    "/api/v1/extdata/{key}/accept": {
+      "post": {
+        "operationId": "extdata_accept",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Accepted"
+          },
+          "403": {
+            "$ref": "#/components/responses/Not allowed"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such data object"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Nothing is held back"
+          }
+        },
+        "summary": "Make the version held back the source's records; needs update on the source and is audited",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/extdata/{key}/history": {
+      "get": {
+        "operationId": "extdata_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "held": {
+                      "type": "object"
+                    },
+                    "updates": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "updates"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "History"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a key"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such data object"
+          }
+        },
+        "summary": "A source's updates, newest first, each with its result (applied, unchanged, held back, failed), counts and summary; and the version held back, if any. Kept 90 days",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/extdata/{key}/history/{update}": {
+      "get": {
+        "operationId": "extdata_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "update",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The update"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a key"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such update of this source"
+          }
+        },
+        "summary": "One update of a source with the entries it added and removed (lists, up to 20,000) or its per-country and per-AS summary and moves (reference sources)",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
     "/api/v1/fabrics": {
       "get": {
         "operationId": "list_fabric",

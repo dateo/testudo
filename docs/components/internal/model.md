@@ -6,7 +6,7 @@ resource: "testudo:go/internal/model"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/"
-generated: { by: process:docgen, at: 2026-11-27T06:47:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 
 # internal/model
@@ -34,6 +34,7 @@ Package model is the single source of truth for everything the appliance can be 
 - [internal/dirauth](dirauth.md)
 - [internal/docgen](docgen.md)
 - [internal/engine](engine.md)
+- [internal/extdata](extdata.md)
 - [internal/flowattr](flowattr.md)
 - [internal/frrender](frrender.md)
 - [internal/frrstage](frrstage.md)

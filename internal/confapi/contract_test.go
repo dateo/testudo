@@ -25,20 +25,23 @@ type contractCase struct {
 // allowed. Every route has an entry or is listed in
 // docs/development/testing/api-routes-missing.txt, which may only shrink.
 var contract = map[string]contractCase{
-	"GET /api/v1/{plural}":              {"GET", "/api/v1/hosts", contractRoles},
-	"GET /api/v1/{plural}/{id}":         {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", contractRoles},
-	"POST /api/v1/{plural}":             {"POST", "/api/v1/hosts", []string{"admin"}},
-	"PUT /api/v1/{plural}/{id}":         {"PUT", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", []string{"admin"}},
-	"DELETE /api/v1/{plural}/{id}":      {"DELETE", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", []string{"admin"}},
-	"GET /api/v1/{plural}/{id}/used-by": {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001/used-by", contractRoles},
-	"POST /api/v1/import":               {"POST", "/api/v1/import", []string{"admin"}},
-	"GET /api/v1/schema/perm.json":      {"GET", "/api/v1/schema/perm.json", contractRoles},
-	"GET /api/v1/users/{id}/rights":     {"GET", "/api/v1/users/x/rights", contractRoles},
-	"POST /api/v1/hosts/related":        {"POST", "/api/v1/hosts/related", contractRoles},
-	"GET /api/v1/hosts/{id}/release":    {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001/release", contractRoles},
-	"GET /api/v1/consistency":           {"GET", "/api/v1/consistency", contractRoles},
-	"GET /api/v1/extdata":               {"GET", "/api/v1/extdata", contractRoles},
-	"GET /api/v1/extdata/{key}":         {"GET", "/api/v1/extdata/country:DE", contractRoles},
+	"GET /api/v1/{plural}":                       {"GET", "/api/v1/hosts", contractRoles},
+	"GET /api/v1/{plural}/{id}":                  {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", contractRoles},
+	"POST /api/v1/{plural}":                      {"POST", "/api/v1/hosts", []string{"admin"}},
+	"PUT /api/v1/{plural}/{id}":                  {"PUT", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", []string{"admin"}},
+	"DELETE /api/v1/{plural}/{id}":               {"DELETE", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", []string{"admin"}},
+	"GET /api/v1/{plural}/{id}/used-by":          {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001/used-by", contractRoles},
+	"POST /api/v1/import":                        {"POST", "/api/v1/import", []string{"admin"}},
+	"GET /api/v1/schema/perm.json":               {"GET", "/api/v1/schema/perm.json", contractRoles},
+	"GET /api/v1/users/{id}/rights":              {"GET", "/api/v1/users/x/rights", contractRoles},
+	"POST /api/v1/hosts/related":                 {"POST", "/api/v1/hosts/related", contractRoles},
+	"GET /api/v1/hosts/{id}/release":             {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001/release", contractRoles},
+	"GET /api/v1/consistency":                    {"GET", "/api/v1/consistency", contractRoles},
+	"GET /api/v1/extdata":                        {"GET", "/api/v1/extdata", contractRoles},
+	"GET /api/v1/extdata/{key}":                  {"GET", "/api/v1/extdata/country:DE", contractRoles},
+	"GET /api/v1/extdata/{key}/history":          {"GET", "/api/v1/extdata/country:DE/history", contractRoles},
+	"GET /api/v1/extdata/{key}/history/{update}": {"GET", "/api/v1/extdata/country:DE/history/1", contractRoles},
+	"POST /api/v1/extdata/{key}/accept":          {"POST", "/api/v1/extdata/country:DE/accept", []string{"admin", "operator"}},
 }
 
 func contractUsers() map[string]Identity {

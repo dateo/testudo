@@ -1,9 +1,14 @@
 package engine
 
 import (
+	"context"
+	"encoding/json"
+
 	"github.com/noahzmr/testudo/internal/aliasfeed"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/ips"
+	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/storage"
 )
 
 // ExtDataStatus is what each store of external data says of its sources
@@ -24,4 +29,52 @@ func (e *Engine) ExtDataStatus() (map[string]intel.Status, map[string]aliasfeed.
 		rules[s.ID] = s
 	}
 	return in, feeds, rules
+}
+
+// ExtUpdates are a source's updates, newest first (ADR 0032, E3).
+func (e *Engine) ExtUpdates(ctx context.Context, source string, limit int) ([]storage.ExtUpdate, error) {
+	if e.store == nil {
+		return nil, nil
+	}
+	return e.store.ExtUpdates(ctx, source, limit)
+}
+
+// ExtUpdate is one update with its changes.
+func (e *Engine) ExtUpdate(ctx context.Context, id int64) (storage.ExtUpdate, error) {
+	if e.store == nil {
+		return storage.ExtUpdate{}, storage.ErrNoExtUpdate
+	}
+	return e.store.ExtUpdate(ctx, id)
+}
+
+// HeldBack is the version of an intel source the sanity bounds held back.
+func (e *Engine) HeldBack(source string) (intel.Held, bool) {
+	if e.intel.store == nil {
+		return intel.Held{}, false
+	}
+	return e.intel.store.HeldBack(source)
+}
+
+// AcceptHeld makes a held-back version of a source its records, as actor
+// decided; the decision is audited.
+func (e *Engine) AcceptHeld(ctx context.Context, source, actor string) error {
+	if e.intel.store == nil || e.conf.store == nil {
+		return intel.ErrNothingHeld
+	}
+	o, ok := e.conf.store.Current().Get(model.KindIntelSource, source)
+	if !ok {
+		return intel.ErrNothingHeld
+	}
+	h, _ := e.intel.store.HeldBack(source)
+	err := e.intel.store.AcceptHeld(toIntelSource(o.(*model.IntelSource)), actor)
+	args, _ := json.Marshal(map[string]any{"source": source, "name": o.GetMeta().Name, "records": h.Records, "reason": h.Reason})
+	e.Audit(actor, "extdata_accept_held", string(args), err)
+	if err == nil {
+		// The filter, DNS and IPS read the new records on the next pass.
+		select {
+		case e.intel.poke <- struct{}{}:
+		default:
+		}
+	}
+	return err
 }

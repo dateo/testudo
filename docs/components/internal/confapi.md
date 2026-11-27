@@ -6,7 +6,7 @@ resource: "testudo:go/internal/confapi"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/confapi/"
-generated: { by: process:docgen, at: 2026-11-27T06:47:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 
 # internal/confapi
@@ -29,6 +29,7 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 - [internal/confstore](confstore.md)
 - [internal/diagnose](diagnose.md)
 - [internal/discovery](discovery.md)
+- [internal/extdata](extdata.md)
 - [internal/fwrender](fwrender.md)
 - [internal/identity](identity.md)
 - [internal/intel](intel.md)
@@ -44,14 +45,11 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 - [internal/policylookup](policylookup.md)
 - [internal/query](query.md)
 - [internal/services](services.md)
+- [internal/storage](storage.md)
 - [internal/wgrender](wgrender.md)
 
 ## Used by
 
 - [internal/web](web.md)
-
-## External imports
-
-- `github.com/noahzmr/testudo/internal/extdata`
 
 [^package]: The package in the repository

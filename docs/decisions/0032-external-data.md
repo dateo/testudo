@@ -265,4 +265,17 @@ Playwright for every view against the drafts.
   again at once. Feodo Tracker is read from its JSON blocklist (family,
   port, status, first seen; same terms). URL-table aliases have the key
   `list:` rather than `source:`, since they are no intel source.
+* **E3 (stage B).** The intel store reports every attempt that read a
+  version (`Store.OnUpdate`): applied with the entries added and removed
+  (lists; 20,000 kept, the rest counted per category or service),
+  unchanged, held back (empty, under half, over four times the last good;
+  its file kept as `held.jsonl.gz` until a good version comes or it is
+  accepted) or failed. Reference sources are summarised per country and
+  per AS by walking both versions' ranges together, with moves per
+  from/to pair and up to 50 examples. The engine keeps it in SQLite
+  (`extdata_update`, `extdata_change`, 90 days). A cluster member does not
+  apply the bounds to the leader's records: the leader judged them.
+  `GET /api/v1/extdata/{key}/history[/{update}]`, and
+  `POST /api/v1/extdata/{key}/accept`, which needs update on the source
+  and is audited as `extdata_accept_held`.
 

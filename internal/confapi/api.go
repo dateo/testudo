@@ -223,6 +223,8 @@ type Server struct {
 	// ExtDataStatus is what the stores of external data say of their
 	// sources (ADR 0032); nil lists the model's objects without it.
 	ExtDataStatus ExtDataStatusFunc
+	// ExtDataHistory is the history of external data; nil has none.
+	ExtDataHistory ExtDataHistory
 	// Audit reads the audit log; nil disables the endpoint.
 	Audit AuditReader
 	// Heartbeat is the interval of keep-alive comments on the event stream.
@@ -422,6 +424,9 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
 	m.HandleFunc("GET /api/v1/extdata", s.extdataList)
 	m.HandleFunc("GET /api/v1/extdata/{key}", s.extdataGet)
+	m.HandleFunc("GET /api/v1/extdata/{key}/history", s.extdataHistory)
+	m.HandleFunc("GET /api/v1/extdata/{key}/history/{update}", s.extdataUpdate)
+	m.HandleFunc("POST /api/v1/extdata/{key}/accept", s.extdataAccept)
 	m.HandleFunc("POST /api/v1/intel-sources/{id}/upload", s.intelUpload)
 	m.HandleFunc("POST /api/v1/intel/preview", s.intelPreview)
 	m.HandleFunc("GET /api/v1/intel-sources/{id}/export", s.intelExport)

@@ -939,6 +939,17 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/extdata/{key}"] = map[string]any{"get": tagged(op("extdata_get", "One data object by its key: source:<id>, list:<id>, ips:<id>, region:<id>, country:DE, as:3320 or category:c2",
 		map[string]any{"200": resp("The entry", extEntry), "400": rr("Not a key"), "404": rr("No such data object")},
 		map[string]any{"parameters": []any{map[string]any{"name": "key", "in": "path", "required": true, "schema": map[string]any{"type": "string"}}}}), "firewall")}
+	keyParam := map[string]any{"name": "key", "in": "path", "required": true, "schema": map[string]any{"type": "string"}}
+	paths["/api/v1/extdata/{key}/history"] = map[string]any{"get": tagged(op("extdata_history", "A source's updates, newest first, each with its result (applied, unchanged, held back, failed), counts and summary; and the version held back, if any. Kept 90 days",
+		map[string]any{"200": resp("History", obj(map[string]any{"updates": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}, "held": map[string]any{"type": "object"}}, "updates")),
+			"400": rr("Not a key"), "404": rr("No such data object")},
+		map[string]any{"parameters": []any{keyParam, map[string]any{"name": "limit", "in": "query", "schema": map[string]any{"type": "integer"}}}}), "firewall")}
+	paths["/api/v1/extdata/{key}/history/{update}"] = map[string]any{"get": tagged(op("extdata_update", "One update of a source with the entries it added and removed (lists, up to 20,000) or its per-country and per-AS summary and moves (reference sources)",
+		map[string]any{"200": resp("The update", map[string]any{"type": "object"}), "400": rr("Not a key"), "404": rr("No such update of this source")},
+		map[string]any{"parameters": []any{keyParam, map[string]any{"name": "update", "in": "path", "required": true, "schema": map[string]any{"type": "integer"}}}}), "firewall")}
+	paths["/api/v1/extdata/{key}/accept"] = map[string]any{"post": tagged(op("extdata_accept", "Make the version held back the source's records; needs update on the source and is audited",
+		map[string]any{"204": map[string]any{"description": "Accepted"}, "403": rr("Not allowed"), "404": rr("No such data object"), "409": problem("Nothing is held back", nil)},
+		map[string]any{"parameters": []any{keyParam}}), "firewall")}
 	paths["/api/v1/oidc/client-secret"] = map[string]any{"post": tagged(op("oidc_client_secret", "Store the identity provider's client secret on the node; returns the entry name for the provider object",
 		map[string]any{"201": resp("Entry name", strs("client_secret_ref"))}, map[string]any{"requestBody": jsonBody(strs("secret"))}), "identity")}
 	clusterStatus := map[string]any{"type": "object", "description": "Members with role and last apply report, leader, quorum, pending change, rollout, consensus numbers, local override"}

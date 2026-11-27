@@ -6,7 +6,7 @@ resource: "testudo:go/internal/storage"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/storage/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 
 # internal/storage
@@ -18,17 +18,19 @@ Package storage persists sessions, metric samples, and operational events to SQL
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/storage` |
-| Files | 14 |
+| Files | 15 |
 
 ## Uses
 
 - [internal/bindings](bindings.md)
 - [internal/infra](infra.md)
+- [internal/intel](intel.md)
 - [internal/jobs](jobs.md)
 
 ## Used by
 
 - [cmd/testudo](../cmd/testudo.md)
+- [internal/confapi](confapi.md)
 - [internal/engine](engine.md)
 - [internal/incidents](incidents.md)
 - [internal/pam](pam.md)

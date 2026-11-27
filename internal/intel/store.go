@@ -80,6 +80,9 @@ type Status struct {
 	// fields' names), for the catalogue (ADR 0032, E1).
 	Types  map[Type]int `json:"types,omitempty"`
 	Fields []string     `json:"fields,omitempty"`
+
+	// update is the last attempt's history entry, handed to OnUpdate.
+	update *Update
 }
 
 // RecordsFormat is the version of the records file. A file of an older
@@ -152,6 +155,10 @@ type Store struct {
 	// makes it a job (ADR 0012), shown while it runs and stoppable. It
 	// returns what the download returned.
 	Around func(ctx context.Context, src Source, fn func(ctx context.Context) (string, error)) error
+	// OnUpdate, when set, gets every attempt that read a version of a
+	// source: applied, unchanged, held back or failed, with what changed
+	// (ADR 0032, E3). It is called without the store's lock held.
+	OnUpdate func(Update)
 
 	mu     sync.Mutex
 	tables map[string]*table
@@ -324,6 +331,8 @@ func (s *Store) syncOne(ctx context.Context, src Source) bool {
 		st.Error, st.Failures = "", 0
 		st.Next = now.Add(refresh)
 	}
+	u := st.update
+	st.update = nil
 	s.mu.Lock()
 	if t != nil {
 		s.tables[src.ID] = t
@@ -332,7 +341,17 @@ func (s *Store) syncOne(ctx context.Context, src Source) bool {
 	s.status[src.ID] = st
 	s.mu.Unlock()
 	s.saveStatus(st)
+	s.report(u, src, imp, now)
 	return changed
+}
+
+// report hands an update's history entry to OnUpdate.
+func (s *Store) report(u *Update, src Source, imp Importer, at time.Time) {
+	if u == nil || s.OnUpdate == nil {
+		return
+	}
+	u.Source, u.Name, u.Kind, u.At = src.ID, src.Name, imp.Kind, at
+	s.OnUpdate(*u)
 }
 
 // load reads kept records back into a table.
@@ -512,6 +531,7 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 		return enc.Encode(r)
 	})
 	if err != nil {
+		st.update = &Update{Result: ResultFailed, Reason: err.Error()}
 		return nil, err
 	}
 	meta = boundExtra(meta)
@@ -534,22 +554,35 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 		return nil, err
 	}
 	t := b.done()
-	if t.count == 0 && st.Records > 0 {
-		return nil, fmt.Errorf("intel: the new version has no records; the last one is kept")
-	}
-	// Sanity (ADR 0016): a version less than half or more than four times
-	// the last good one is more likely a provider's error page, a cut
-	// download or a changed format than the list; the last one is kept
-	// and the source says why.
-	if st.Records >= shrinkGuard && (t.count*2 < st.Records || t.count > st.Records*4) {
+	sum := hex.EncodeToString(h.Sum(nil))
+	// Sanity (ADR 0016): an empty version, or one less than half or more
+	// than four times the last good one, is more likely a provider's error
+	// page, a cut download or a changed format than the list; the last one
+	// is kept, the new one is held back with the reason (E3), and an
+	// operator may accept it.
+	// A copy of the leader's records (sha set) was judged by the leader:
+	// what it accepted, a member takes.
+	var held error
+	switch {
+	case sha != "":
+	case t.count == 0 && st.Records > 0:
+		held = fmt.Errorf("intel: the new version has no records; the last one is kept")
+	case st.Records >= shrinkGuard && (t.count*2 < st.Records || t.count > st.Records*4):
 		what := "less than half"
 		if t.count > st.Records {
 			what = "more than four times"
 		}
-		return nil, fmt.Errorf("intel: the new version has %d records, %s the last good one (%d); the last one is kept", t.count, what, st.Records)
+		held = fmt.Errorf("intel: the new version has %d records, %s the last good one (%d); the last one is kept", t.count, what, st.Records)
 	}
-	sum := hex.EncodeToString(h.Sum(nil))
+	if held != nil {
+		if err := f.Close(); err == nil {
+			s.holdBack(src.ID, f.Name(), Held{At: s.now(), Reason: held.Error(), Records: t.count, SHA256: sum, Types: types})
+		}
+		st.update = &Update{Result: ResultHeldBack, Reason: held.Error(), Records: t.count, SHA256: sum, Types: types}
+		return nil, held
+	}
 	if sha != "" && sha != sum {
+		st.update = &Update{Result: ResultFailed, Reason: "the records do not match their hash"}
 		return nil, errors.New("intel: the records do not match their hash")
 	}
 	if err := f.Close(); err != nil {
@@ -562,6 +595,16 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 		return nil, err
 	}
 	unchanged := st.SHA256 == sum
+	u := &Update{Result: ResultUnchanged, Records: t.count, SHA256: sum, Types: types}
+	if !unchanged {
+		u.Result = ResultApplied
+		s.mu.Lock()
+		old := s.tables[src.ID]
+		s.mu.Unlock()
+		diff(old, t, u)
+	}
+	st.update = u
+	s.dropHeld(src.ID) // a good version makes the held one moot
 	st.Records, st.SHA256, st.Meta, st.Types = t.count, sum, meta, types
 	st.Fields = nil // a new slice: the old one may be read elsewhere
 	for f := range fields {
@@ -615,6 +658,8 @@ func (s *Store) Upload(src Source, r io.Reader) (Status, error) {
 		keep = true
 		_ = os.Chmod(f.Name(), 0o600)
 	}
+	u := st.update
+	st.update = nil
 	s.mu.Lock()
 	if t != nil {
 		s.tables[src.ID] = t
@@ -623,6 +668,7 @@ func (s *Store) Upload(src Source, r io.Reader) (Status, error) {
 	s.status[src.ID] = st
 	s.mu.Unlock()
 	s.saveStatus(st)
+	s.report(u, src, imp, now)
 	// The last few files stay, the oldest go.
 	if ents, _ := os.ReadDir(dir); len(ents) > keepUploads {
 		for _, e := range ents[:len(ents)-keepUploads] {

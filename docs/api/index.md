@@ -215,6 +215,9 @@
 * [/api/v1/enforcement](enforcement.md) - GET Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node.
 * [/api/v1/events](events.md) - GET Server-sent events: 'change' per committed record, 'apply' per apply outcome.
 * [/api/v1/export](export.md) - GET The whole model including secrets (backup); needs system:write.
+* [/api/v1/extdata/{key}/accept](extdata-key-accept.md) - POST Make the version held back the source's records; needs update on the source and is audited.
+* [/api/v1/extdata/{key}/history/{update}](extdata-key-history-update.md) - GET One update of a source with the entries it added and removed (lists, up to 20,000) or its per-country and per-AS summary and moves (reference sources).
+* [/api/v1/extdata/{key}/history](extdata-key-history.md) - GET A source's updates, newest first, each with its result (applied, unchanged, held back, failed), counts and summary; and the version held back, if any. Kept 90 days.
 * [/api/v1/extdata/{key}](extdata-key.md) - GET One data object by its key: source:<id>, list:<id>, ips:<id>, region:<id>, country:DE, as:3320 or category:c2.
 * [/api/v1/extdata](extdata.md) - GET The catalogue of external data: every threat list, service range, reference source, operator list, IPS rule source, region and category, with what its store says of it.
 * [/api/v1/fabrics/{id}/effective](fabrics-id-effective.md) - GET The Fabric as one site or node sees it, with the origin of every overridden field.

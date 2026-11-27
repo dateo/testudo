@@ -1,11 +1,13 @@
 package confapi
 
 import (
+	"context"
 	"testing"
 
 	"github.com/noahzmr/testudo/internal/aliasfeed"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/ips"
+	"github.com/noahzmr/testudo/internal/storage"
 )
 
 // The catalogue lists the model's data objects with their stores' status,
@@ -39,5 +41,62 @@ func TestExtDataCatalogue(t *testing.T) {
 	defer delete(users, "nofw")
 	if got := r.do("nofw", "GET", "/api/v1/extdata", nil).status; got != 403 {
 		t.Errorf("without firewall: %d", got)
+	}
+}
+
+type fakeHistory struct {
+	held     map[string]bool
+	accepted []string
+}
+
+func (f *fakeHistory) ExtUpdates(_ context.Context, source string, _ int) ([]storage.ExtUpdate, error) {
+	return []storage.ExtUpdate{{ID: 7, Update: intel.Update{Source: source, Result: intel.ResultApplied, Added: 1}}}, nil
+}
+
+func (f *fakeHistory) ExtUpdate(_ context.Context, id int64) (storage.ExtUpdate, error) {
+	if id != 7 {
+		return storage.ExtUpdate{}, storage.ErrNoExtUpdate
+	}
+	return storage.ExtUpdate{ID: 7, Update: intel.Update{Source: "other", Result: intel.ResultApplied}}, nil
+}
+
+func (f *fakeHistory) HeldBack(source string) (intel.Held, bool) {
+	return intel.Held{Records: 3, Reason: "less than half"}, f.held[source]
+}
+
+func (f *fakeHistory) AcceptHeld(_ context.Context, source, actor string) error {
+	if !f.held[source] {
+		return intel.ErrNothingHeld
+	}
+	f.held[source] = false
+	f.accepted = append(f.accepted, actor)
+	return nil
+}
+
+// A source's history lists its updates and the version held back; an
+// update of another source is not this one's; accepting needs update on
+// the source and answers 409 when nothing is held (ADR 0032, E3).
+func TestExtDataHistoryAPI(t *testing.T) {
+	r := newRig(t)
+	src := r.mustCreate("admin", "intel-sources", map[string]any{"name": "our-list", "enabled": true, "importer": "lines",
+		"transport": "local", "entries": []string{"192.0.2.7"}})
+	id := src["id"].(string)
+	h := &fakeHistory{held: map[string]bool{id: true}}
+	r.api.ExtDataHistory = h
+	got := r.do("viewer", "GET", "/api/v1/extdata/source:"+id+"/history", nil).json(t)
+	if us, _ := got["updates"].([]any); len(us) != 1 || got["held"] == nil {
+		t.Fatalf("history: %v", got)
+	}
+	if st := r.do("viewer", "GET", "/api/v1/extdata/source:"+id+"/history/7", nil).status; st != 404 {
+		t.Errorf("another source's update: %d", st)
+	}
+	if st := r.do("viewer", "POST", "/api/v1/extdata/source:"+id+"/accept", nil).status; st != 403 {
+		t.Errorf("viewer accepts: %d", st)
+	}
+	if st := r.do("bob", "POST", "/api/v1/extdata/source:"+id+"/accept", nil).status; st != 204 || len(h.accepted) != 1 || h.accepted[0] != "bob" {
+		t.Errorf("bob accepts: %d %v", st, h.accepted)
+	}
+	if st := r.do("bob", "POST", "/api/v1/extdata/source:"+id+"/accept", nil).status; st != 409 {
+		t.Errorf("accept twice: %d", st)
 	}
 }

@@ -115,6 +115,22 @@ func (e *Engine) openIntel(dir string) {
 		}
 		return nil
 	}
+	// Every update that read a version goes into the history (ADR 0032,
+	// E3), kept 90 days.
+	var pruned time.Time
+	s.OnUpdate = func(u intel.Update) {
+		if e.store == nil {
+			return
+		}
+		ctx := context.Background()
+		if _, err := e.store.SaveExtUpdate(ctx, u); err != nil {
+			log.Printf("intel: history of %s: %v", u.Name, err)
+		}
+		if time.Since(pruned) > time.Hour {
+			pruned = time.Now()
+			_ = e.store.PruneExtData(ctx, pruned)
+		}
+	}
 	s.Fetch = func(ctx context.Context, src intel.Source, st intel.Status) (io.ReadCloser, string, error) {
 		rc, sha, fromSource, err := e.leaderCopy(ctx, "/cluster/v1/intel/"+src.ID, st.SHA256)
 		if fromSource {

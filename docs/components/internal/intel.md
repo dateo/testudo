@@ -6,7 +6,7 @@ resource: "testudo:go/internal/intel"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/intel/"
-generated: { by: process:docgen, at: 2026-11-27T06:47:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 
 # internal/intel
@@ -18,16 +18,18 @@ Package intel keeps network intelligence on the node: where addresses are (count
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/intel` |
-| Files | 13 |
+| Files | 15 |
 
 ## Used by
 
 - [internal/confapi](confapi.md)
 - [internal/diagnose](diagnose.md)
 - [internal/engine](engine.md)
+- [internal/extdata](extdata.md)
 - [internal/flowattr](flowattr.md)
 - [internal/fwrender](fwrender.md)
 - [internal/ips](ips.md)
+- [internal/storage](storage.md)
 - [internal/web](web.md)
 
 ## Technologies

@@ -6,7 +6,7 @@ resource: "testudo:go/internal/aliasfeed"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/aliasfeed/"
-generated: { by: process:docgen, at: 2026-11-27T06:47:56Z }
+generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 
 # internal/aliasfeed
@@ -28,6 +28,7 @@ Package aliasfeed keeps the content of aliases that are filled at run time: URL 
 
 - [internal/confapi](confapi.md)
 - [internal/engine](engine.md)
+- [internal/extdata](extdata.md)
 
 ## Technologies
 
