@@ -9019,6 +9019,7 @@
               "urls",
               "urlhaus-csv",
               "urlhaus-csv-hosts",
+              "feodo-json",
               "spamhaus-drop",
               "dbip-country-csv",
               "dbip-asn-csv",
@@ -31679,6 +31680,96 @@
         "summary": "The whole model including secrets (backup); needs system:write",
         "tags": [
           "changes"
+        ]
+      }
+    },
+    "/api/v1/extdata": {
+      "get": {
+        "operationId": "extdata_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "entries": {
+                      "items": {
+                        "description": "A data object of the catalogue (ADR 0032, E1): key, name, kind, publisher, link, licence, attribution, description and its origin, false-positive note, entries per type, interval, last good update, last attempt and its result, confidence, the source's fields",
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "kinds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "entries",
+                    "kinds"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Catalogue"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a kind"
+          }
+        },
+        "summary": "The catalogue of external data: every threat list, service range, reference source, operator list, IPS rule source, region and category, with what its store says of it",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/extdata/{key}": {
+      "get": {
+        "operationId": "extdata_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "A data object of the catalogue (ADR 0032, E1): key, name, kind, publisher, link, licence, attribution, description and its origin, false-positive note, entries per type, interval, last good update, last attempt and its result, confidence, the source's fields",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The entry"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a key"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such data object"
+          }
+        },
+        "summary": "One data object by its key: source:<id>, list:<id>, ips:<id>, region:<id>, country:DE, as:3320 or category:c2",
+        "tags": [
+          "firewall"
         ]
       }
     },

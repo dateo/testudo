@@ -13331,6 +13331,7 @@
             "urls",
             "urlhaus-csv",
             "urlhaus-csv-hosts",
+            "feodo-json",
             "spamhaus-drop",
             "dbip-country-csv",
             "dbip-asn-csv",

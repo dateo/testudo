@@ -220,6 +220,9 @@ type Server struct {
 	// Intel is the node's view of its intelligence records; nil disables
 	// the lookup.
 	Intel func() *intel.Index
+	// ExtDataStatus is what the stores of external data say of their
+	// sources (ADR 0032); nil lists the model's objects without it.
+	ExtDataStatus ExtDataStatusFunc
 	// Audit reads the audit log; nil disables the endpoint.
 	Audit AuditReader
 	// Heartbeat is the interval of keep-alive comments on the event stream.
@@ -417,6 +420,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/lb/firewall-hints", s.lbFirewallHints)
 	m.HandleFunc("GET /api/v1/intel/catalog", s.intelCatalog)
 	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
+	m.HandleFunc("GET /api/v1/extdata", s.extdataList)
+	m.HandleFunc("GET /api/v1/extdata/{key}", s.extdataGet)
 	m.HandleFunc("POST /api/v1/intel-sources/{id}/upload", s.intelUpload)
 	m.HandleFunc("POST /api/v1/intel/preview", s.intelPreview)
 	m.HandleFunc("GET /api/v1/intel-sources/{id}/export", s.intelExport)

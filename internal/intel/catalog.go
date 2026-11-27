@@ -26,6 +26,94 @@ type Entry struct {
 	Default string `json:"default,omitempty"`
 	// Size is about how big a download is, for the first-run list.
 	Size string `json:"size,omitempty"`
+
+	// Curated for the catalogue (ADR 0032, E1): written for Testudo,
+	// reviewed like code and never generated. Publisher is who makes the
+	// data, Attribution the text its licence or terms ask to be shown next
+	// to it, Description what it is, FalsePositive what to keep in mind
+	// before blocking with it. Empty says nothing.
+	Publisher     string `json:"publisher,omitempty"`
+	Attribution   string `json:"attribution,omitempty"`
+	Description   string `json:"description,omitempty"`
+	FalsePositive string `json:"false_positive,omitempty"`
+}
+
+// curated holds the catalogue text by entry name; init puts it on the
+// entries so that Catalog stays readable.
+var curated = map[string][4]string{ // publisher, attribution, description, false positives
+	"dbip-country-lite": {"DB-IP", "IP Geolocation by DB-IP (https://db-ip.com)",
+		"The country of IPv4 and IPv6 address ranges: the free monthly edition of DB-IP's database.", ""},
+	"dbip-asn-lite": {"DB-IP", "IP Geolocation by DB-IP (https://db-ip.com)",
+		"The autonomous system number and organisation of address ranges: the free monthly edition of DB-IP's database.", ""},
+	"iptoasn": {"iptoasn.com", "IP to ASN data from iptoasn.com",
+		"Address ranges with the autonomous system that announces them, its country of registration and its description, built from BGP data.", ""},
+	"geolite2-country": {"MaxMind", "This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com",
+		"The country of address ranges: MaxMind's free GeoLite2 database, for account holders.", ""},
+	"geolite2-asn": {"MaxMind", "This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com",
+		"The autonomous system and organisation of address ranges: MaxMind's free GeoLite2 database, for account holders.", ""},
+	"ipinfo-lite": {"IPinfo", "IP address data powered by IPinfo",
+		"Country and autonomous system of address ranges: IPinfo's free Lite database, for account holders.", ""},
+	"aws": {"Amazon Web Services", "IP ranges published by Amazon Web Services",
+		"The address ranges of Amazon Web Services, by service and region, as Amazon publishes them for firewalls.", ""},
+	"google-cloud": {"Google", "IP ranges published by Google",
+		"The address ranges of Google Cloud customers' resources, by region.",
+		"Anyone can rent these addresses: they say Google Cloud, not Google."},
+	"google": {"Google", "IP ranges published by Google",
+		"Every address range Google announces on the internet; with google-cloud it tells Google's own services from Cloud customers.", ""},
+	"microsoft365": {"Microsoft", "Endpoints published by Microsoft",
+		"The endpoints of Microsoft 365: addresses and names per service area, with Microsoft's category (Optimize, Allow, Default) and ports.", ""},
+	"github": {"GitHub", "IP ranges published by GitHub",
+		"GitHub's address ranges per function: web, API, Git, hooks, Actions, Pages and others.",
+		"Actions runners are shared: an address of theirs says GitHub Actions, not whose workflow."},
+	"fastly": {"Fastly", "IP ranges published by Fastly",
+		"The address ranges of Fastly's content delivery network.",
+		"Many sites share a CDN: an address of it says Fastly, not which site."},
+	"cloudflare-v4": {"Cloudflare", "IP ranges published by Cloudflare",
+		"The IPv4 ranges of Cloudflare's network.",
+		"Many sites share Cloudflare: an address of it says Cloudflare, not which site."},
+	"cloudflare-v6": {"Cloudflare", "IP ranges published by Cloudflare",
+		"The IPv6 ranges of Cloudflare's network.",
+		"Many sites share Cloudflare: an address of it says Cloudflare, not which site."},
+	"spamhaus-drop-v4": {"The Spamhaus Project", "Spamhaus DROP list, (c) The Spamhaus Project",
+		"IPv4 netblocks hijacked or leased by professional spam or cyber-crime operations; Spamhaus advises dropping all traffic to and from them.",
+		"Rare: the list holds whole netblocks under criminal control and is meant to be dropped."},
+	"spamhaus-drop-v6": {"The Spamhaus Project", "Spamhaus DROP list, (c) The Spamhaus Project",
+		"IPv6 netblocks hijacked or leased by professional spam or cyber-crime operations; Spamhaus advises dropping all traffic to and from them.",
+		"Rare: the list holds whole netblocks under criminal control and is meant to be dropped."},
+	"feodo-tracker": {"abuse.ch", "Feodo Tracker by abuse.ch",
+		"Command-and-control servers of botnets such as Dridex, Emotet and QakBot, each with its malware family, port, status and when it was first seen.",
+		"Low for entries online; an offline server's address may since have been cleaned or given to someone else."},
+	"urlhaus-hosts": {"abuse.ch", "URLhaus by abuse.ch",
+		"The hosts of URLs that distribute malware and are online, reported by the community and checked by abuse.ch.",
+		"Shared hosting: a host listed for one URL can serve many harmless sites."},
+	"urlhaus-urls": {"abuse.ch", "URLhaus by abuse.ch",
+		"URLs that distribute malware and are online, reported by the community and checked by abuse.ch.", ""},
+	"tor-exits": {"The Tor Project", "Tor exit list by the Tor Project",
+		"The addresses of the Tor network's current exit relays.",
+		"Not hostile in itself: Tor's users include journalists, researchers and people protecting their privacy."},
+	"et-compromised": {"Proofpoint Emerging Threats", "Emerging Threats compromised IP list by Proofpoint",
+		"Addresses Emerging Threats has seen compromised or attacking.",
+		"Infected home connections change hands as their addresses are reassigned."},
+	"firehol-level1": {"FireHOL", "FireHOL IP lists (firehol_level1)",
+		"An aggregate of several lists (among them Spamhaus DROP, Feodo Tracker and dshield) meant to be safe to block by default; it also holds unroutable addresses.",
+		"It includes private and reserved ranges (bogons): do not apply it to inside traffic."},
+	"cins-army": {"Sentinel IPS", "CINS Army list by Sentinel IPS",
+		"Addresses with a poor reputation in Sentinel IPS's CINS score, mostly scanners and attackers.",
+		"Moderate: scanners include research projects, and the list changes daily."},
+	"blocklist-de": {"blocklist.de", "blocklist.de",
+		"Addresses that attacked the servers of blocklist.de's reporters (SSH, mail, web logins) in the last 48 hours.",
+		"Moderate: dynamic addresses change hands; entries age out after 48 hours."},
+	"stevenblack-hosts": {"Steven Black", "StevenBlack/hosts",
+		"Names of advertising and tracking servers, a consolidated hosts file.",
+		"Blocking ads breaks some sites and links in newsletters."},
+}
+
+func init() {
+	for i := range Catalog {
+		if c, ok := curated[Catalog[i].Name]; ok {
+			Catalog[i].Publisher, Catalog[i].Attribution, Catalog[i].Description, Catalog[i].FalsePositive = c[0], c[1], c[2], c[3]
+		}
+	}
 }
 
 // Defaults lists the catalogue entries of the default data for a mode:
@@ -96,7 +184,7 @@ var Catalog = []Entry{
 		License: "Spamhaus DROP terms (free)", Homepage: "https://www.spamhaus.org/blocklists/do-not-route-or-peer/"},
 	{Name: "spamhaus-drop-v6", Default: "reference", Size: "10 kB", Importer: "spamhaus-drop", URL: "https://www.spamhaus.org/drop/drop_v6.json", Category: "attacker", Confidence: 95,
 		License: "Spamhaus DROP terms (free)", Homepage: "https://www.spamhaus.org/blocklists/do-not-route-or-peer/"},
-	{Name: "feodo-tracker", Default: "reference", Size: "10 kB", Importer: "addresses", URL: "https://feodotracker.abuse.ch/downloads/ipblocklist.txt", Category: "c2", Confidence: 90,
+	{Name: "feodo-tracker", Default: "reference", Size: "30 kB", Importer: "feodo-json", URL: "https://feodotracker.abuse.ch/downloads/ipblocklist.json", Category: "c2", Confidence: 90,
 		License: "CC0", Homepage: "https://feodotracker.abuse.ch/blocklist/"},
 	// URLhaus asks for an abuse.ch Auth-Key since June 2025; its exports
 	// carry the key in the path. The keyless downloads answer 410.

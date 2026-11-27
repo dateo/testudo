@@ -22,6 +22,7 @@
 * [discovery.wireless_controller](discovery.wireless_controller.md) - What a permission on Wireless controller (wireless_controller) allows: its actions, field groups and scopes.
 * [firewall.alias](firewall.alias.md) - What a permission on Alias (alias) allows: its actions, field groups and scopes.
 * [firewall.app_rule](firewall.app_rule.md) - What a permission on Application rule (app_rule) allows: its actions, field groups and scopes.
+* [firewall.extdata](firewall.extdata.md) - What a permission on External data allows: its actions, field groups and scopes.
 * [firewall.filter_rule](firewall.filter_rule.md) - What a permission on Filter rule (filter_rule) allows: its actions, field groups and scopes.
 * [firewall.firewall_policy](firewall.firewall_policy.md) - What a permission on Firewall policy (firewall_policy) allows: its actions, field groups and scopes.
 * [firewall.geo_region](firewall.geo_region.md) - What a permission on Region (geo_region) allows: its actions, field groups and scopes.

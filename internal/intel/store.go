@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -71,6 +72,62 @@ type Status struct {
 	LastModified string `json:"last_modified,omitempty"`
 	URL          string `json:"url,omitempty"` // as asked, without the token
 	Failures     int    `json:"failures,omitempty"`
+	// Meta is what the file said about itself (its build date, a sync
+	// token), as the importer read it (ADR 0032, E2).
+	Meta map[string]string `json:"meta,omitempty"`
+	// Types counts the records per type; Fields are the fields of its
+	// own the source fills (family, first_listed, status and the extra
+	// fields' names), for the catalogue (ADR 0032, E1).
+	Types  map[Type]int `json:"types,omitempty"`
+	Fields []string     `json:"fields,omitempty"`
+}
+
+// RecordsFormat is the version of the records file. A file of an older
+// version is rebuilt from the source on the next sync; nothing on disk is
+// migrated.
+const RecordsFormat = 2
+
+// fileHeader is the first line of a records file.
+type fileHeader struct {
+	Format int               `json:"format"`
+	Meta   map[string]string `json:"meta,omitempty"`
+}
+
+var errOldFormat = errors.New("intel: the records file is of an older format")
+
+// readRecords reads a records file (gzipped JSON lines): its header and
+// every record. A file without a header is of format 1.
+func readRecords(r io.Reader, fn func(Record) error) (fileHeader, error) {
+	zr, err := gzip.NewReader(r)
+	if err != nil {
+		return fileHeader{}, err
+	}
+	dec := json.NewDecoder(bufio.NewReader(zr))
+	h := fileHeader{Format: 1}
+	first := true
+	for {
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); errors.Is(err, io.EOF) {
+			return h, nil
+		} else if err != nil {
+			return h, err
+		}
+		if first {
+			first = false
+			var fh fileHeader
+			if json.Unmarshal(raw, &fh) == nil && fh.Format > 0 {
+				h = fh
+				continue
+			}
+		}
+		var rec Record
+		if err := json.Unmarshal(raw, &rec); err != nil {
+			return h, err
+		}
+		if err := fn(rec); err != nil {
+			return h, err
+		}
+	}
 }
 
 const (
@@ -224,18 +281,24 @@ func (s *Store) syncOne(ctx context.Context, src Source) bool {
 	}
 	cfg := src.config()
 	changed := false
+	rebuild := false
 	// Records kept from before are used until the source is asked again.
+	// A file of an older format is asked for again now, without the
+	// validators that would let the source answer "unchanged".
 	if known && !loaded && st.Config == cfg && st.SHA256 != "" {
 		if t, err := s.load(src, imp); err == nil {
 			s.mu.Lock()
 			s.tables[src.ID] = t
 			s.mu.Unlock()
 			changed = true
+		} else if errors.Is(err, errOldFormat) && src.Transport == "" {
+			rebuild = true
+			st.ETag, st.LastModified, st.SHA256 = "", "", ""
 		}
 	}
 	now := s.now()
 	st.ID, st.Name, st.Importer, st.Kind, st.License = src.ID, src.Name, src.Importer, imp.Kind, src.License
-	if known && st.Config == cfg && now.Before(st.Next) {
+	if known && st.Config == cfg && now.Before(st.Next) && !rebuild {
 		s.mu.Lock()
 		s.status[src.ID] = st
 		s.mu.Unlock()
@@ -279,20 +342,13 @@ func (s *Store) load(src Source, imp Importer) (*table, error) {
 		return nil, err
 	}
 	defer f.Close()
-	zr, err := gzip.NewReader(f)
+	b := newBuilder(src.ID, src.Name, imp.Kind, src.Priority)
+	h, err := readRecords(f, func(r Record) error { b.add(r); return nil })
 	if err != nil {
 		return nil, err
 	}
-	b := newBuilder(src.ID, src.Name, imp.Kind, src.Priority)
-	dec := json.NewDecoder(bufio.NewReader(zr))
-	for {
-		var r Record
-		if err := dec.Decode(&r); errors.Is(err, io.EOF) {
-			break
-		} else if err != nil {
-			return nil, err
-		}
-		b.add(r)
+	if h.Format < RecordsFormat {
+		return nil, errOldFormat
 	}
 	return b.done(), nil
 }
@@ -305,7 +361,7 @@ func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status
 		// The entries are the list; nobody is asked.
 		body := strings.Join(src.Entries, "\n")
 		return s.storeTrusted(src, imp, st, func(emit func(Record) error) error {
-			return imp.Read(strings.NewReader(body), src.Options, emit)
+			return imp.ReadWithMeta(strings.NewReader(body), src.Options, emit)
 		})
 	case "upload":
 		// The records come with each upload (Upload).
@@ -324,22 +380,12 @@ func (s *Store) update(ctx context.Context, src Source, imp Importer, st *Status
 		}
 		defer rc.Close()
 		return s.store(src, imp, st, func(emit func(Record) error) error {
-			zr, err := gzip.NewReader(rc)
-			if err != nil {
-				return err
+			// The leader's file: its header's meta travels as a meta record.
+			h, err := readRecords(rc, emit)
+			if err == nil && len(h.Meta) > 0 {
+				err = emit(Record{Type: Meta, Extra: h.Meta})
 			}
-			dec := json.NewDecoder(bufio.NewReader(zr))
-			for {
-				var r Record
-				if err := dec.Decode(&r); errors.Is(err, io.EOF) {
-					return nil
-				} else if err != nil {
-					return err
-				}
-				if err := emit(r); err != nil {
-					return err
-				}
-			}
+			return err
 		}, etag)
 	}
 	return s.download(ctx, src, imp, st)
@@ -382,7 +428,7 @@ func (s *Store) downloadNow(ctx context.Context, src Source, imp Importer, st *S
 	if err != nil {
 		return nil, err
 	}
-	t, err := s.store(src, imp, st, func(emit func(Record) error) error { return imp.Read(body, src.Options, emit) }, "")
+	t, err := s.store(src, imp, st, func(emit func(Record) error) error { return imp.ReadWithMeta(body, src.Options, emit) }, "")
 	if err != nil {
 		return nil, err
 	}
@@ -409,7 +455,26 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 	enc := json.NewEncoder(bw)
 	b := newBuilder(src.ID, src.Name, imp.Kind, src.Priority)
 	d := src.Defaults
+	// The records go to a temporary file first: the header, which carries
+	// what the file said about itself, is known only at the end.
+	body, err := os.CreateTemp(dir, "body-*")
+	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(body.Name())
+	defer body.Close()
+	bodyW := bufio.NewWriterSize(body, 1<<16)
+	enc = json.NewEncoder(bodyW)
+	meta := map[string]string{}
+	types := map[Type]int{}
+	fields := map[string]bool{}
 	err = parse(func(r Record) error {
+		if r.Type == Meta {
+			for k, v := range r.Extra {
+				meta[k] = v
+			}
+			return nil
+		}
 		if r.Country == "" {
 			r.Country = d.Country
 		}
@@ -429,9 +494,37 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 			return nil // the importer's tolerance counted it already
 		}
 		b.add(r)
+		types[r.Type]++
+		if r.Family != "" {
+			fields["family"] = true
+		}
+		if r.FirstListed != "" {
+			fields["first_listed"] = true
+		}
+		if r.Status != "" {
+			fields["status"] = true
+		}
+		if len(fields) < 64 {
+			for k := range r.Extra {
+				fields[k] = true
+			}
+		}
 		return enc.Encode(r)
 	})
 	if err != nil {
+		return nil, err
+	}
+	meta = boundExtra(meta)
+	if err := json.NewEncoder(bw).Encode(fileHeader{Format: RecordsFormat, Meta: meta}); err != nil {
+		return nil, err
+	}
+	if err := bodyW.Flush(); err != nil {
+		return nil, err
+	}
+	if _, err := body.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
+	if _, err := io.Copy(bw, body); err != nil {
 		return nil, err
 	}
 	if err := bw.Flush(); err != nil {
@@ -469,7 +562,12 @@ func (s *Store) store(src Source, imp Importer, st *Status, parse func(func(Reco
 		return nil, err
 	}
 	unchanged := st.SHA256 == sum
-	st.Records, st.SHA256 = t.count, sum
+	st.Records, st.SHA256, st.Meta, st.Types = t.count, sum, meta, types
+	st.Fields = nil // a new slice: the old one may be read elsewhere
+	for f := range fields {
+		st.Fields = append(st.Fields, f)
+	}
+	sort.Strings(st.Fields)
 	if unchanged {
 		return nil, nil
 	}
@@ -507,7 +605,7 @@ func (s *Store) Upload(src Source, r io.Reader) (Status, error) {
 	s.mu.Unlock()
 	st.ID, st.Name, st.Importer, st.Kind, st.License = src.ID, src.Name, src.Importer, imp.Kind, src.License
 	body := io.TeeReader(io.LimitReader(r, maxDownload), f)
-	t, err := s.storeTrusted(src, imp, &st, func(emit func(Record) error) error { return imp.Read(body, src.Options, emit) })
+	t, err := s.storeTrusted(src, imp, &st, func(emit func(Record) error) error { return imp.ReadWithMeta(body, src.Options, emit) })
 	now := s.now()
 	st.Checked, st.Config = now, src.config()
 	if err != nil {

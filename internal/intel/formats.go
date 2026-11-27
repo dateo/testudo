@@ -76,16 +76,31 @@ func init() {
 			t := &tolerant{emit: emit}
 			if err := lines(r, false, func(_ int, line string) error {
 				var v struct {
-					CIDR  string `json:"cidr"`
-					SBLID string `json:"sblid"`
-					Type  string `json:"type"`
+					CIDR      string `json:"cidr"`
+					SBLID     string `json:"sblid"`
+					RIR       string `json:"rir"`
+					Type      string `json:"type"`
+					Timestamp int64  `json:"timestamp"`
+					Copyright string `json:"copyright"`
+					Terms     string `json:"terms"`
 				}
-				if err := json.Unmarshal([]byte(line), &v); err != nil || v.Type == "metadata" {
+				if err := json.Unmarshal([]byte(line), &v); err != nil {
 					return nil
+				}
+				if v.Type == "metadata" {
+					// The file's own line: when Spamhaus built it, and its terms.
+					m := map[string]string{"copyright": v.Copyright, "terms": v.Terms}
+					if v.Timestamp > 0 {
+						m["built"] = time.Unix(v.Timestamp, 0).UTC().Format(time.RFC3339)
+					}
+					return emit(Record{Type: Meta, Extra: m})
 				}
 				rec := Record{Type: Network, Value: v.CIDR}
 				if v.SBLID != "" {
 					rec.Tags = []string{strings.ToLower(v.SBLID)}
+				}
+				if v.RIR != "" {
+					rec.Extra = map[string]string{"rir": v.RIR}
 				}
 				return t.add(rec, line)
 			}); err != nil {
@@ -93,6 +108,9 @@ func init() {
 			}
 			return t.done()
 		}})
+	register(Importer{Name: "feodo-json", Kind: KindThreat, Refresh: time.Hour, MinRefresh: 5 * time.Minute,
+		Doc: "Feodo Tracker's botnet C2 blocklist as JSON (ipblocklist.json): each address with its malware family, port, status and first seen",
+		Parse: parseFeodo})
 	register(Importer{Name: "dbip-country-csv", Kind: KindGeo, Member: ".csv", Refresh: 7 * 24 * time.Hour, MinRefresh: 24 * time.Hour,
 		Doc: "DB-IP's country CSV (start,end,country), such as the free IP to Country Lite (CC BY 4.0)",
 		Parse: func(r io.Reader, emit func(Record) error) error {
@@ -268,7 +286,9 @@ func decodeJSON(r io.Reader, v any) error {
 
 func parseAWS(r io.Reader, emit func(Record) error) error {
 	var doc struct {
-		Prefixes []struct {
+		SyncToken  string `json:"syncToken"`
+		CreateDate string `json:"createDate"`
+		Prefixes   []struct {
 			IP      string `json:"ip_prefix"`
 			Region  string `json:"region"`
 			Service string `json:"service"`
@@ -283,6 +303,14 @@ func parseAWS(r io.Reader, emit func(Record) error) error {
 		return err
 	}
 	t := &tolerant{emit: emit}
+	// createDate is "2026-11-27-08-13-04", UTC.
+	built := doc.CreateDate
+	if at, err := time.Parse("2006-01-02-15-04-05", doc.CreateDate); err == nil {
+		built = at.UTC().Format(time.RFC3339)
+	}
+	if err := emit(Record{Type: Meta, Extra: map[string]string{"sync_token": doc.SyncToken, "built": built}}); err != nil {
+		return err
+	}
 	for _, p := range doc.Prefixes {
 		if err := t.add(Record{Type: Network, Value: p.IP, Attrs: Attrs{Service: serviceName("aws", p.Service), Region: p.Region, Org: "Amazon"}}, p.IP); err != nil {
 			return err
@@ -298,7 +326,9 @@ func parseAWS(r io.Reader, emit func(Record) error) error {
 
 func parseGCP(r io.Reader, emit func(Record) error) error {
 	var doc struct {
-		Prefixes []struct {
+		SyncToken    string `json:"syncToken"`
+		CreationTime string `json:"creationTime"`
+		Prefixes     []struct {
 			V4      string `json:"ipv4Prefix"`
 			V6      string `json:"ipv6Prefix"`
 			Service string `json:"service"`
@@ -309,6 +339,9 @@ func parseGCP(r io.Reader, emit func(Record) error) error {
 		return err
 	}
 	t := &tolerant{emit: emit}
+	if err := emit(Record{Type: Meta, Extra: map[string]string{"sync_token": doc.SyncToken, "built": listedAt(doc.CreationTime)}}); err != nil {
+		return err
+	}
 	for _, p := range doc.Prefixes {
 		svc := "google"
 		if p.Service != "" {
@@ -357,7 +390,12 @@ func parseAzure(r io.Reader, emit func(Record) error) error {
 
 func parseM365(r io.Reader, emit func(Record) error) error {
 	var doc []struct {
+		ID          int      `json:"id"`
 		ServiceArea string   `json:"serviceArea"`
+		Category    string   `json:"category"` // Optimize, Allow, Default
+		Required    bool     `json:"required"`
+		TCPPorts    string   `json:"tcpPorts"`
+		UDPPorts    string   `json:"udpPorts"`
 		IPs         []string `json:"ips"`
 		URLs        []string `json:"urls"`
 	}
@@ -367,8 +405,16 @@ func parseM365(r io.Reader, emit func(Record) error) error {
 	t := &tolerant{emit: emit}
 	for _, e := range doc {
 		a := Attrs{Service: serviceName("microsoft365", e.ServiceArea), Org: "Microsoft"}
+		// Microsoft's category and ports of the endpoint set (ADR 0032, E2).
+		x := map[string]string{"m365_category": e.Category, "tcp_ports": e.TCPPorts, "udp_ports": e.UDPPorts}
+		if e.ID > 0 {
+			x["endpoint_set"] = strconv.Itoa(e.ID)
+		}
+		if e.Required {
+			x["required"] = "true"
+		}
 		for _, ip := range e.IPs {
-			if err := t.add(Record{Type: Network, Value: ip, Attrs: a}, ip); err != nil {
+			if err := t.add(Record{Type: Network, Value: ip, Attrs: a, Extra: x}, ip); err != nil {
 				return err
 			}
 		}
@@ -376,7 +422,7 @@ func parseM365(r io.Reader, emit func(Record) error) error {
 			if strings.Contains(strings.TrimPrefix(u, "*."), "*") {
 				continue // a pattern inside a name: no domain to match
 			}
-			if err := t.add(Record{Type: Domain, Value: u, Attrs: a}, u); err != nil {
+			if err := t.add(Record{Type: Domain, Value: u, Attrs: a, Extra: x}, u); err != nil {
 				return err
 			}
 		}
@@ -418,6 +464,45 @@ func parseFastly(r io.Reader, emit func(Record) error) error {
 	t := &tolerant{emit: emit}
 	for _, v := range append(doc.V4, doc.V6...) {
 		if err := t.add(Record{Type: Network, Value: v, Attrs: Attrs{Service: "fastly", Org: "Fastly"}}, v); err != nil {
+			return err
+		}
+	}
+	return t.done()
+}
+
+// parseFeodo reads abuse.ch Feodo Tracker's JSON blocklist, keeping what it
+// says of each address (ADR 0032, E2). The AS and country stay in the
+// record's extra fields: facets of a threat list would split its table.
+func parseFeodo(r io.Reader, emit func(Record) error) error {
+	var doc []struct {
+		IP         string  `json:"ip_address"`
+		Port       int     `json:"port"`
+		Status     string  `json:"status"`
+		Hostname   *string `json:"hostname"`
+		ASN        uint32  `json:"as_number"`
+		ASName     string  `json:"as_name"`
+		Country    string  `json:"country"`
+		FirstSeen  string  `json:"first_seen"`
+		LastOnline string  `json:"last_online"`
+		Malware    string  `json:"malware"`
+	}
+	if err := decodeJSON(r, &doc); err != nil {
+		return err
+	}
+	t := &tolerant{emit: emit}
+	for _, e := range doc {
+		x := map[string]string{"last_online": e.LastOnline, "as_name": e.ASName, "country": e.Country}
+		if e.Port > 0 {
+			x["port"] = strconv.Itoa(e.Port)
+		}
+		if e.ASN > 0 {
+			x["asn"] = strconv.FormatUint(uint64(e.ASN), 10)
+		}
+		if e.Hostname != nil {
+			x["hostname"] = *e.Hostname
+		}
+		rec := Record{Type: Network, Value: e.IP, Family: e.Malware, FirstListed: e.FirstSeen, Status: e.Status, Extra: x}
+		if err := t.add(rec, e.IP); err != nil {
 			return err
 		}
 	}

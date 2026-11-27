@@ -41,6 +41,14 @@ type Resource struct {
 	Risk   string   `json:"risk"`
 }
 
+// Extra are the resources that are no kind of the model.
+var Extra = []Resource{
+	// External data (ADR 0032, E9): its catalogue, pages and lookup, and
+	// exports of it. Accepting a held-back version is an update of the
+	// source, firewall.intel_source.
+	{Resource: "firewall.extdata", Label: "External data", Area: "firewall", Actions: []string{"view", "export"}, Risk: "low"},
+}
+
 // Perm is the permission catalogue.
 func Perm() ([]byte, error) {
 	notes := byKind()
@@ -65,6 +73,7 @@ func Perm() ([]byte, error) {
 		sort.Strings(r.FieldGroups)
 		out = append(out, r)
 	}
+	out = append(out, Extra...)
 	sort.Slice(out, func(i, j int) bool { return out[i].Resource < out[j].Resource })
 	return marshal(map[string]any{"resources": out})
 }

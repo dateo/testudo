@@ -16,6 +16,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Type is what a record's value is.
@@ -26,6 +27,10 @@ const (
 	Domain  Type = "domain" // a DNS name and everything below it
 	URL     Type = "url"
 	SHA256  Type = "sha256" // a file's hash
+	// Meta is no record: what a file says about itself (when it was
+	// built, its sync token), which the store keeps on the source's status
+	// (ADR 0032, E2). An importer emits it with Extra.
+	Meta Type = "meta"
 )
 
 // Category is what a hostile record is known for. The vocabulary is fixed
@@ -67,10 +72,70 @@ type Attrs struct {
 }
 
 // Record is one piece of intelligence in the form every importer emits.
+// Besides the facets the index uses, it keeps what the source says about
+// the entry (ADR 0032, E2): the malware family, when the source first
+// listed it, its status there, and a few more of the source's fields.
 type Record struct {
 	Type  Type   `json:"t"`
 	Value string `json:"v"`
 	Attrs
+	Family      string            `json:"fam,omitempty"`
+	FirstListed string            `json:"first,omitempty"` // as the source writes it, normalised to RFC 3339 where it can be read
+	Status      string            `json:"st,omitempty"`    // the source's status of the entry, such as online
+	Extra       map[string]string `json:"x,omitempty"`
+}
+
+// Bounds of what a record keeps from its source.
+const (
+	maxExtra      = 8
+	maxExtraKey   = 32
+	maxExtraValue = 128
+)
+
+// boundExtra keeps at most maxExtra fields, each cut to its bounds, the
+// first by name: the source's own fields never grow a record without end.
+func boundExtra(x map[string]string) map[string]string {
+	if len(x) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(x))
+	for k := range x {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := map[string]string{}
+	for _, k := range keys {
+		v := strings.TrimSpace(x[k])
+		if v == "" || k == "" || len(k) > maxExtraKey {
+			continue
+		}
+		if len(out) == maxExtra {
+			break
+		}
+		if len(v) > maxExtraValue {
+			v = v[:maxExtraValue]
+		}
+		out[k] = v
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// listedAt reads the dates sources write (RFC 3339, "2006-01-02 15:04:05",
+// a date) into RFC 3339; what it cannot read stays as written.
+func listedAt(s string) string {
+	s = strings.TrimSpace(s)
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05", "2006-01-02T15:04:05", "2006-01-02"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.UTC().Format(time.RFC3339)
+		}
+	}
+	if len(s) > maxExtraValue {
+		s = s[:maxExtraValue]
+	}
+	return s
 }
 
 // Normalize brings a record into its canonical form: networks as masked
@@ -123,6 +188,18 @@ func (r *Record) Normalize() error {
 		sort.Strings(r.Tags)
 		r.Tags = slices.Compact(r.Tags)
 	}
+	r.Family = strings.ToLower(strings.TrimSpace(r.Family))
+	if len(r.Family) > maxExtraValue {
+		r.Family = r.Family[:maxExtraValue]
+	}
+	r.Status = strings.ToLower(strings.TrimSpace(r.Status))
+	if len(r.Status) > maxExtraKey {
+		r.Status = r.Status[:maxExtraKey]
+	}
+	if r.FirstListed != "" {
+		r.FirstListed = listedAt(r.FirstListed)
+	}
+	r.Extra = boundExtra(r.Extra)
 	return nil
 }
 

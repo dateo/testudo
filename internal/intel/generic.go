@@ -228,6 +228,8 @@ func parseSTIX(r io.Reader, o Options, emit func(Record) error) error {
 			Confidence *int     `json:"confidence"`
 			Revoked    bool     `json:"revoked"`
 			ValidUntil string   `json:"valid_until"`
+			ValidFrom  string   `json:"valid_from"`
+			Created    string   `json:"created"`
 		}
 		if json.Unmarshal(raw, &obj) != nil {
 			reject(string(raw), "not a STIX object")
@@ -265,6 +267,15 @@ func parseSTIX(r io.Reader, o Options, emit func(Record) error) error {
 		}
 		for _, rec := range values {
 			rec.Tags = obj.Labels
+			// When the source first listed it: the indicator's valid_from,
+			// else when the object was created (ADR 0032, E2).
+			rec.FirstListed = obj.ValidFrom
+			if rec.FirstListed == "" {
+				rec.FirstListed = obj.Created
+			}
+			if obj.ID != "" {
+				rec.Extra = map[string]string{"stix_id": obj.ID}
+			}
 			if obj.Confidence != nil && *obj.Confidence > 0 && *obj.Confidence <= 100 {
 				rec.Confidence = uint8(*obj.Confidence)
 			}

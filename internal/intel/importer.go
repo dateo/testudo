@@ -37,8 +37,20 @@ type Importer struct {
 	ParseOpts func(r io.Reader, o Options, emit func(Record) error) error
 }
 
-// Read parses r as the importer reads it, with o for a generic format.
+// Read parses r as the importer reads it, with o for a generic format:
+// the records only.
 func (i Importer) Read(r io.Reader, o Options, emit func(Record) error) error {
+	return i.ReadWithMeta(r, o, func(rec Record) error {
+		if rec.Type == Meta {
+			return nil
+		}
+		return emit(rec)
+	})
+}
+
+// ReadWithMeta is Read with what the file says about itself, as Meta
+// records: the store keeps them on the source's status.
+func (i Importer) ReadWithMeta(r io.Reader, o Options, emit func(Record) error) error {
 	if i.ParseOpts != nil {
 		return i.ParseOpts(r, o, emit)
 	}

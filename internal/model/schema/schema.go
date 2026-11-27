@@ -931,6 +931,14 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/intel/lookup"] = map[string]any{"get": tagged(op("intel_lookup", "What the node's intelligence records say about an address or a DNS name (country and AS and services and threats); answered from the local store",
 		map[string]any{"200": resp("What is known", map[string]any{"type": "object"}), "400": rr("Not an address or a name")},
 		map[string]any{"parameters": []any{map[string]any{"name": "q", "in": "query", "required": true, "schema": map[string]any{"type": "string"}}}}), "firewall")}
+	extEntry := map[string]any{"type": "object", "description": "A data object of the catalogue (ADR 0032, E1): key, name, kind, publisher, link, licence, attribution, description and its origin, false-positive note, entries per type, interval, last good update, last attempt and its result, confidence, the source's fields"}
+	paths["/api/v1/extdata"] = map[string]any{"get": tagged(op("extdata_list", "The catalogue of external data: every threat list, service range, reference source, operator list, IPS rule source, region and category, with what its store says of it",
+		map[string]any{"200": resp("Catalogue", obj(map[string]any{"entries": map[string]any{"type": "array", "items": extEntry}, "kinds": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "entries", "kinds")),
+			"400": rr("Not a kind")},
+		map[string]any{"parameters": []any{map[string]any{"name": "kind", "in": "query", "schema": map[string]any{"type": "string"}}}}), "firewall")}
+	paths["/api/v1/extdata/{key}"] = map[string]any{"get": tagged(op("extdata_get", "One data object by its key: source:<id>, list:<id>, ips:<id>, region:<id>, country:DE, as:3320 or category:c2",
+		map[string]any{"200": resp("The entry", extEntry), "400": rr("Not a key"), "404": rr("No such data object")},
+		map[string]any{"parameters": []any{map[string]any{"name": "key", "in": "path", "required": true, "schema": map[string]any{"type": "string"}}}}), "firewall")}
 	paths["/api/v1/oidc/client-secret"] = map[string]any{"post": tagged(op("oidc_client_secret", "Store the identity provider's client secret on the node; returns the entry name for the provider object",
 		map[string]any{"201": resp("Entry name", strs("client_secret_ref"))}, map[string]any{"requestBody": jsonBody(strs("secret"))}), "identity")}
 	clusterStatus := map[string]any{"type": "object", "description": "Members with role and last apply report, leader, quorum, pending change, rollout, consensus numbers, local override"}

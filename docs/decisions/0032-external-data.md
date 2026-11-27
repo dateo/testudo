@@ -7,8 +7,8 @@ generated: { by: docs-agent/1, at: 2026-11-26T14:17:52Z }
 
 # ADR: external data made readable (prompt 16, step 2)
 
-Status: **proposed 2026-11-26, waiting for approval** (questions Q1–Q5 at
-the end). Context: the audit [audit.md](../references/audits/external-data-audit.md) and the drafts beside
+Status: **accepted 2026-11-26** with every recommended answer to Q1–Q5;
+built in the order of work below (see "As built"). Context: the audit [audit.md](../references/audits/external-data-audit.md) and the drafts beside
 this file ([Ext-ThreatList](../development/design-system/external-data/Ext-ThreatList.dc.html),
 [Ext-Country](../development/design-system/external-data/Ext-Country.dc.html), [Ext-Lookup](../development/design-system/external-data/Ext-Lookup.dc.html),
 [Ext-PickerPreview](../development/design-system/external-data/Ext-PickerPreview.dc.html)). The annotation standard
@@ -248,3 +248,21 @@ Playwright for every view against the drafts.
   the separate path and `/api/ip/`. Alternative: keep both.
 * **Q5 Memory budget.** Recommended: 64 MiB resident for external data on
   a 1 GiB appliance, enforced by a scale test (E4).
+
+## As built
+
+* **E1, E2 (stage A).** `internal/extdata`: keys (`source:`, `list:` for an
+  operator's URL-table alias, `ips:`, `region:`, `country:`, `as:`,
+  `category:`), the catalogue entry and `GET /api/v1/extdata[?kind=]` and
+  `GET /api/v1/extdata/{key}` under the permission resource
+  `firewall.extdata` (view, export). Publisher, attribution, description
+  and false-positive note of every well-known source are curated in
+  `internal/intel/catalog.go`, and a test fails on an entry without them.
+  Records keep `fam`, `first`, `st` and up to eight extra fields; what a
+  file says of itself (Spamhaus's build time and terms, AWS's and Google's
+  sync token and date) is kept on the source's status. The records file has
+  a format version in its first line; a file of an older format is fetched
+  again at once. Feodo Tracker is read from its JSON blocklist (family,
+  port, status, first seen; same terms). URL-table aliases have the key
+  `list:` rather than `source:`, since they are no intel source.
+

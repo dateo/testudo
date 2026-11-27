@@ -6,7 +6,7 @@ resource: "testudo:go/internal/intel"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/intel/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T06:47:56Z }
 ---
 
 # internal/intel

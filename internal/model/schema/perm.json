@@ -557,6 +557,19 @@
       "risk": "low"
     },
     {
+      "resource": "firewall.extdata",
+      "kind": "",
+      "label": "External data",
+      "area": "firewall",
+      "actions": [
+        "view",
+        "export"
+      ],
+      "field_groups": null,
+      "scopes": null,
+      "risk": "low"
+    },
+    {
       "resource": "firewall.filter_rule",
       "kind": "filter_rule",
       "label": "Filter rule",

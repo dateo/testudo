@@ -6,7 +6,7 @@ resource: "testudo:go/internal/ips"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/ips/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T06:47:56Z }
 ---
 
 # internal/ips
@@ -26,6 +26,7 @@ Package ips runs Suricata as the appliance's intrusion prevention: its configura
 
 ## Used by
 
+- [internal/confapi](confapi.md)
 - [internal/engine](engine.md)
 - [internal/ipsstage](ipsstage.md)
 

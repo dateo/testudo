@@ -215,6 +215,8 @@
 * [/api/v1/enforcement](enforcement.md) - GET Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node.
 * [/api/v1/events](events.md) - GET Server-sent events: 'change' per committed record, 'apply' per apply outcome.
 * [/api/v1/export](export.md) - GET The whole model including secrets (backup); needs system:write.
+* [/api/v1/extdata/{key}](extdata-key.md) - GET One data object by its key: source:<id>, list:<id>, ips:<id>, region:<id>, country:DE, as:3320 or category:c2.
+* [/api/v1/extdata](extdata.md) - GET The catalogue of external data: every threat list, service range, reference source, operator list, IPS rule source, region and category, with what its store says of it.
 * [/api/v1/fabrics/{id}/effective](fabrics-id-effective.md) - GET The Fabric as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/fabrics/{id}/references](fabrics-id-references.md) - GET What this Fabric uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/fabrics/{id}/used-by](fabrics-id-used-by.md) - GET List the objects that reference this Fabric.

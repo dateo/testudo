@@ -49,13 +49,17 @@ func (s *Store) Export(w io.Writer, id, name, format string) error {
 	}
 	dec := json.NewDecoder(bufio.NewReader(zr))
 	next := func() (Record, bool, error) {
-		var r Record
-		if err := dec.Decode(&r); errors.Is(err, io.EOF) {
-			return r, false, nil
-		} else if err != nil {
-			return r, false, err
+		for {
+			var r Record
+			if err := dec.Decode(&r); errors.Is(err, io.EOF) {
+				return r, false, nil
+			} else if err != nil {
+				return r, false, err
+			}
+			if r.Type != "" { // the file's header is no record
+				return r, true, nil
+			}
 		}
-		return r, true, nil
 	}
 	return encode(w, name, format, next, time.Now().UTC())
 }

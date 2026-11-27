@@ -265,9 +265,13 @@ func permissions(root string) ([]file, error) {
 	var out []file
 	for _, r := range cat.Resources {
 		var s strings.Builder
-		s.WriteString(frontmatter("Permission", r.Resource, fmt.Sprintf("What a permission on %s (%s) allows: its actions, field groups and scopes.", r.Label, r.Kind),
+		of, about := r.Label+" ("+r.Kind+")", fmt.Sprintf("[%s](../model/%s.md)", r.Label, r.Kind)
+		if r.Kind == "" { // a resource that is no kind of the model
+			of, about = r.Label, r.Label
+		}
+		s.WriteString(frontmatter("Permission", r.Resource, fmt.Sprintf("What a permission on %s allows: its actions, field groups and scopes.", of),
 			"testudo:permission/"+r.Resource, [][2]string{{"catalogue", "internal/model/schema/perm.json"}, {"authz", "internal/authz/authz.go"}}, "@AT@"))
-		fmt.Fprintf(&s, "# %s\n\nThe permission resource of [%s](../model/%s.md) in the area `%s`; risk %s.\n\n", r.Resource, r.Label, r.Kind, r.Area, orDash(r.Risk))
+		fmt.Fprintf(&s, "# %s\n\nThe permission resource of %s in the area `%s`; risk %s.\n\n", r.Resource, about, r.Area, orDash(r.Risk))
 		fmt.Fprintf(&s, "| | |\n| --- | --- |\n| Actions | %s |\n| Field groups | %s |\n| Scopes | %s |\n\n",
 			"`"+strings.Join(r.Actions, "`, `")+"`", "`"+strings.Join(r.FieldGroups, "`, `")+"`", strings.Join(r.Scopes, ", "))
 		fmt.Fprintf(&s, "# Examples\n\n```\n%s:view\n%s:update[%s]@site:<uuid>\n%s.*:write\n```\n\n", r.Resource, r.Resource, first(r.FieldGroups), r.Area)

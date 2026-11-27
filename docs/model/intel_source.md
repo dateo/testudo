@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-27T06:47:56Z }
 ---
 
 # Intelligence source
@@ -36,7 +36,7 @@ IntelSource is a source of network intelligence: a country or AS database, a pro
 | `delimiter` | string | omitempty,oneof=comma semicolon tab pipe | none | format | read | Csv: empty is a comma. |
 | `enabled` | bool | - | none | general | read | A disabled source is not fetched and matches nothing. |
 | `entries` | []string | max=4096,dive,min=1,max=2048 | none | general | read | For local: one address or network or domain or URL each. |
-| `importer` | string | required,oneof=lines csv json stix21 addresses domains urls urlhaus-csv urlhaus-csv-hosts spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly | none | general | read | Lines csv json and stix21 read any feed as the fields under Format say; the others are one provider's format. |
+| `importer` | string | required,oneof=lines csv json stix21 addresses domains urls urlhaus-csv urlhaus-csv-hosts feodo-json spamhaus-drop dbip-country-csv dbip-asn-csv iptoasn mmdb aws gcp azure m365 github fastly | none | general | read | Lines csv json and stix21 read any feed as the fields under Format say; the others are one provider's format. |
 | `json_path` | string | max=256 | none | format | read | Json: dotted names to the values such as data.ip; empty: the document is a list of values. |
 | `license` | string | max=256 | none | general | read | The terms the data comes under. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |

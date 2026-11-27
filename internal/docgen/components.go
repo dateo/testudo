@@ -36,6 +36,20 @@ func goPackages(repo string) ([]goPackage, error) {
 	if err != nil {
 		return nil, fmt.Errorf("go list: %w", err)
 	}
+	// Only packages of the repository: go list also finds Go code in
+	// ignored directories (the fetched Archify under tests/docs).
+	ls := exec.Command("git", "ls-files", "*.go")
+	ls.Dir = repo
+	tracked, err := ls.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git ls-files: %w", err)
+	}
+	dirs := map[string]bool{}
+	for _, f := range strings.Split(string(tracked), "\n") {
+		if f != "" {
+			dirs[path.Dir(f)] = true
+		}
+	}
 	var ps []goPackage
 	dec := json.NewDecoder(bytes.NewReader(out))
 	for dec.More() {
@@ -43,7 +57,9 @@ func goPackages(repo string) ([]goPackage, error) {
 		if err := dec.Decode(&p); err != nil {
 			return nil, err
 		}
-		ps = append(ps, p)
+		if dirs[rel(p.ImportPath)] {
+			ps = append(ps, p)
+		}
 	}
 	return ps, nil
 }

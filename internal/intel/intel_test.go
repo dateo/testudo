@@ -79,7 +79,7 @@ func parse(t *testing.T, importer, file string) []Record {
 	}
 	defer f.Close()
 	var out []Record
-	if err := imp.Parse(f, func(r Record) error { out = append(out, r); return nil }); err != nil {
+	if err := imp.Read(f, Options{}, func(r Record) error { out = append(out, r); return nil }); err != nil {
 		t.Fatalf("%s: %v", importer, err)
 	}
 	return out
@@ -469,5 +469,114 @@ func TestStoreFromLeader(t *testing.T) {
 	member.Sync(ctx, []Source{src})
 	if st := member.Statuses()[0]; st.Error != "" || st.URL == "" {
 		t.Errorf("leading, the member did not ask the source: %+v", st)
+	}
+}
+
+// The importers keep what the source says of each entry and of the file
+// (ADR 0032, E2).
+func TestImportersKeepTheSourcesFields(t *testing.T) {
+	drop := parse(t, "spamhaus-drop", "drop_v4.json")
+	if drop[0].Extra["rir"] != "arin" {
+		t.Errorf("spamhaus rir: %+v", drop[0])
+	}
+	feodo := parse(t, "feodo-json", "feodo.json")
+	if len(feodo) != 2 || feodo[0].Family != "emotet" || feodo[0].Status != "offline" ||
+		feodo[0].FirstListed != "2022-06-04T21:24:53Z" || feodo[1].Extra["port"] != "443" || feodo[1].Extra["hostname"] != "host.example" {
+		t.Errorf("feodo: %+v", feodo)
+	}
+	m365 := parse(t, "m365", "m365.json")
+	if len(m365) == 0 || m365[0].Extra["endpoint_set"] != "1" {
+		t.Errorf("m365: %+v", m365)
+	}
+	// What the file says of itself comes as a meta record, kept apart.
+	imp, _ := ImporterNamed("spamhaus-drop")
+	f, _ := os.Open("testdata/drop_v4.json")
+	defer f.Close()
+	var meta map[string]string
+	_ = imp.ReadWithMeta(f, Options{}, func(r Record) error {
+		if r.Type == Meta {
+			meta = r.Extra
+		}
+		return nil
+	})
+	if meta["built"] != "2023-11-14T22:13:20Z" || meta["terms"] != "y" {
+		t.Errorf("spamhaus meta: %v", meta)
+	}
+}
+
+// Extra fields are bounded, whatever a source sends.
+func TestRecordExtraIsBounded(t *testing.T) {
+	x := map[string]string{}
+	for i := 0; i < 20; i++ {
+		x[fmt.Sprintf("k%02d", i)] = strings.Repeat("v", 500)
+	}
+	x[strings.Repeat("k", 40)] = "too long a key"
+	r := Record{Type: Network, Value: "192.0.2.1", Extra: x, FirstListed: "2024-01-02"}
+	if err := r.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Extra) != maxExtra || len(r.Extra["k00"]) != maxExtraValue || r.FirstListed != "2024-01-02T00:00:00Z" {
+		t.Errorf("bounded: %d fields, %d bytes, %q", len(r.Extra), len(r.Extra["k00"]), r.FirstListed)
+	}
+}
+
+// The records file carries its format and the file's meta; a file of an
+// older format is rebuilt from the source at once, without validators.
+func TestRecordsFormatAndRebuild(t *testing.T) {
+	body, _ := os.ReadFile("testdata/drop_v4.json")
+	asked := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked++
+		if r.Header.Get("If-None-Match") != "" {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("ETag", `"v1"`)
+		w.Write(body)
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	src := Source{ID: "drop", Name: "drop", Importer: "spamhaus-drop", URL: srv.URL, Defaults: Attrs{Category: "attacker"}}
+	s := NewStore(dir)
+	s.Sync(context.Background(), []Source{src})
+	st := s.Statuses()[0]
+	if st.Records != 2 || st.Meta["built"] != "2023-11-14T22:13:20Z" {
+		t.Fatalf("status: %+v", st)
+	}
+	f, _ := os.Open(s.recordsPath("drop"))
+	h, err := readRecords(f, func(Record) error { return nil })
+	f.Close()
+	if err != nil || h.Format != RecordsFormat || h.Meta["terms"] != "y" {
+		t.Fatalf("header %+v %v", h, err)
+	}
+	// An old file: the same records without a header.
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	zw.Write([]byte(`{"t":"net","v":"203.0.113.0/24"}` + "\n"))
+	zw.Close()
+	if err := os.WriteFile(s.recordsPath("drop"), buf.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s2 := NewStore(dir)
+	s2.Sync(context.Background(), []Source{src})
+	if asked != 2 || s2.Statuses()[0].Records != 2 || len(s2.Index().Lookup(netip.MustParseAddr("198.18.0.1")).Threats) == 0 {
+		t.Fatalf("not rebuilt: asked %d, %+v", asked, s2.Statuses()[0])
+	}
+}
+
+// Every catalogue entry has its curated publisher, attribution and
+// description (ADR 0032, E1), and nothing is curated for no entry.
+func TestCatalogueIsCurated(t *testing.T) {
+	names := map[string]bool{}
+	for _, e := range Catalog {
+		names[e.Name] = true
+		if e.Publisher == "" || e.Attribution == "" || e.Description == "" {
+			t.Errorf("%s: publisher, attribution and description are curated", e.Name)
+		}
+	}
+	for n := range curated {
+		if !names[n] {
+			t.Errorf("curated text for %s, which is no catalogue entry", n)
+		}
 	}
 }
