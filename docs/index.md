@@ -11,6 +11,7 @@ okf_version: "0.2"
 * [decisions](decisions/) - Architecture decisions (ADRs)
 * [design](design/) - 29 concepts
 * [development](development/) - Contributing, tests, the design system, releases
+* [explanations](explanations/) - The networking and security background Testudo builds on
 * [features](features/) - Every area of the console and every wizard: what it does and how to use it
 * [how-to](how-to/) - The steps of one task each
 * [integration](integration/) - 3 concepts
@@ -21,6 +22,7 @@ okf_version: "0.2"
 * [references](references/) - Material the docs rely on: audits, history and mirrors
 * [technologies](technologies/) - Every external technology and tool Testudo uses
 * [testing](testing/) - 5 concepts
+* [tutorials](tutorials/) - Learning paths from zero to a result
 
 # Overview
 

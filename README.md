@@ -116,6 +116,10 @@ the TUI read the engine and write to the model. The
 ## Where to learn more
 
 - [Documentation index](docs/index.md): every concept, by area.
+- [Learning paths](docs/tutorials/learning-paths.md): tutorials from
+  networking basics to 802.1X, with the explanations behind them.
+- [Operating Testudo](docs/operations/operating-testudo.md) and the
+  [how-tos](docs/how-to/index.md).
 - [Concept types](docs/okf-types.md) and how the bundle is kept current.
 - [Contributing and development](DEVELOPER.md): building, tests
   (`make ci`) and the design system.

@@ -31,6 +31,11 @@
 - [How-tos](docs/how-to/index.md): one task each, such as publishing a server or enabling NAC in Monitor mode
 - [Runbooks](docs/operations/runbooks/index.md): what to do when something is broken
 
+## Learning
+
+- [Learning paths](docs/tutorials/learning-paths.md): the tutorials in order, with prerequisites
+- [Explanations](docs/explanations/index.md): zones, connection tracking, NAT, VRRP, consensus, 802.1X, routing, DNS, DHCP, IPS, VPNs, flows
+
 ## Features and journeys
 
 - [Features](docs/features/index.md): the console's areas and wizards
