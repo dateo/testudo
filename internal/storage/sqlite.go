@@ -321,6 +321,10 @@ func Open(path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply external data schema: %w", err)
 	}
+	if _, err := db.Exec(assistantSchema); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("apply assistant schema: %w", err)
+	}
 	s := &Store{db: db, samples: newSampleBatcher()}
 	s.startSampleWriter()
 	return s, nil

@@ -6,7 +6,7 @@ resource: "testudo:go/internal/storage"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/storage/"
-generated: { by: process:docgen, at: 2026-11-27T08:34:29Z }
+generated: { by: process:docgen, at: 2026-11-27T12:19:12Z }
 ---
 
 # internal/storage
@@ -18,7 +18,7 @@ Package storage persists sessions, metric samples, and operational events to SQL
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/storage` |
-| Files | 14 |
+| Files | 15 |
 
 ## Uses
 
