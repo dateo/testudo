@@ -9,8 +9,9 @@ generated: { by: docs-agent/1, at: 2026-11-27T13:00:00Z }
 
 # ADR: the AI assistant (AI integration, part 2)
 
-Status: **proposed 2026-11-27**, waiting for approval (questions at the
-end). Nothing is built yet.
+Status: **accepted 2026-11-27** with every recommended answer to Q1–Q7
+(Q3: the reference models are picked and pinned in slice 1, see the
+answer below). Next: the design drafts, then a review stop.
 
 Inputs: the research in [docs/ai/research](../ai/research/summary.md) and
 the decisions recorded there ([questions.md](../ai/research/questions.md),
@@ -362,6 +363,13 @@ Each slice ships with its scenarios passing in `make ci`, and with a
   development laptop; for the medium class, a 30B-class model on the DGX
   Spark; for the large class, the cloud model you would actually use.
   Please name them, or confirm that I pick and pin them.
+  **Answer:** picked and pinned in slice 1, with the evaluation harness:
+  for the medium class the Qwen3.5-27B FP8 model the DGX Spark already
+  serves (see [ml](../ai/research/ml.md)); for the small class an
+  8B-class instruct model with tool calling, quantised to 4 bits, on the
+  development laptop; for the large class the cloud model configured
+  first. Each is pinned by name and revision in
+  `tests/assistant/results/`.
 * **Q4 Conversation text.** Recommended: **stored for the owner** (30 days)
   and kept out of the audit unless a site opts in. Alternative: store
   metadata only, so history is lost when the panel closes.

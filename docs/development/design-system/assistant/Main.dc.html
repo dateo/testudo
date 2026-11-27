@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistant panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#f4f6f9;color:#121823;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased}
+a{color:#1f5fd1;text-decoration:none} a:hover{text-decoration:underline}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;background:#f4f6f9">
+  <nav aria-label="Main" style="flex:1 1 248px;max-width:248px;background:#0f1724;color:#c5cedb;padding:12px 0;display:flex;flex-direction:column;gap:2px;font-size:13px">
+    <div style="color:#ffffff;font-weight:600;font-size:15px;padding:6px 16px 14px">Testudo</div>
+    <div style="font:600 11px/16px 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8794a8;padding:10px 16px 4px">Policy</div>
+    <a href="#" style="color:#ffffff;background:#1b2536;padding:6px 16px">Firewall rules</a>
+    <a href="#" style="color:#c5cedb;padding:6px 16px">NAT</a>
+    <a href="#" style="color:#c5cedb;padding:6px 16px">Network access</a>
+    <div style="font:600 11px/16px 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8794a8;padding:10px 16px 4px">Monitor</div>
+    <a href="#" style="color:#c5cedb;padding:6px 16px">Traffic</a>
+    <a href="#" style="color:#c5cedb;padding:6px 16px">Logs</a>
+    <a href="#" style="color:#c5cedb;padding:6px 16px">Topology</a>
+  </nav>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <header style="height:52px;background:#ffffff;border-bottom:1px solid #dbe0e7;display:flex;align-items:center;gap:12px;padding:0 16px;box-sizing:border-box">
+      <div style="flex:1;max-width:420px;height:32px;border:1px solid #dbe0e7;border-radius:6px;display:flex;align-items:center;padding:0 10px;color:#5f6a7b;font-size:13px;box-sizing:border-box">Search or ask… <span style="margin-left:auto;font-size:12px">Ctrl+K</span></div>
+      <div style="flex:1"></div>
+      <button type="button" aria-pressed="true" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;border:1px solid #1f5fd1;background:#e5eefc;color:#1f5fd1;font:500 13px/18px 'IBM Plex Sans',sans-serif;cursor:pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Assistant <span style="color:#465163;font-weight:400">Ctrl+J</span></button>
+      <div style="width:32px;height:32px;border-radius:999px;background:#eef1f5;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#465163">NZ</div>
+    </header>
+    <div style="flex:1;display:flex;flex-wrap:wrap;min-height:0">
+      <main style="flex:999 1 480px;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="display:flex;align-items:center;gap:12px">
+          <h1 style="margin:0;font-size:20px;line-height:28px;font-weight:600">Firewall rules</h1>
+          <span style="display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:500;background:#e4f4ea;color:#1b7a44">Applied</span>
+          <div style="flex:1"></div>
+          <button type="button" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #aeb7c4;background:#ffffff;font:500 13px/18px 'IBM Plex Sans',sans-serif">Draft with assistant</button>
+          <button type="button" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #1f5fd1;background:#1f5fd1;color:#ffffff;font:500 13px/18px 'IBM Plex Sans',sans-serif">Create rule</button>
+        </div>
+        <div style="background:#ffffff;border:1px solid #dbe0e7;border-radius:10px;box-shadow:0 1px 2px rgba(16,24,40,.06);overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px">
+            <thead><tr style="background:#eef1f5;color:#465163;text-align:left"><th style="padding:8px 12px;font-weight:500">#</th><th style="padding:8px 12px;font-weight:500">Rule</th><th style="padding:8px 12px;font-weight:500">Action</th><th style="padding:8px 12px;font-weight:500">Last hit</th></tr></thead>
+            <tbody>
+              <tr style="border-top:1px solid #dbe0e7"><td style="padding:8px 12px;color:#5f6a7b">9</td><td style="padding:8px 12px">Block lab to servers</td><td style="padding:8px 12px;color:#c0302a">Block</td><td style="padding:8px 12px;color:#5f6a7b">2 min ago</td></tr>
+              <tr style="border-top:1px solid #dbe0e7"><td style="padding:8px 12px;color:#5f6a7b">14</td><td style="padding:8px 12px">Office to internet</td><td style="padding:8px 12px;color:#1b7a44">Allow</td><td style="padding:8px 12px;color:#5f6a7b">now</td></tr>
+              <tr style="border-top:1px solid #dbe0e7;background:#e2ecfc"><td style="padding:8px 12px;color:#5f6a7b">15</td><td style="padding:8px 12px">Lab to git</td><td style="padding:8px 12px;color:#1b7a44">Allow</td><td style="padding:8px 12px;color:#9a5800">never</td></tr>
+              <tr style="border-top:1px solid #dbe0e7"><td style="padding:8px 12px;color:#5f6a7b">16</td><td style="padding:8px 12px">VPN users to file server</td><td style="padding:8px 12px;color:#1b7a44">Allow</td><td style="padding:8px 12px;color:#5f6a7b">1 h ago</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+      <aside aria-label="Assistant" style="flex:1 1 440px;max-width:480px;background:#ffffff;border-left:1px solid #dbe0e7;box-shadow:0 16px 40px rgba(16,24,40,.18);display:flex;flex-direction:column;min-height:848px">
+        <div style="display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 20px;border-bottom:1px solid #dbe0e7;box-sizing:border-box">
+          <h2 style="margin:0;font-size:15px;line-height:20px;font-weight:600">Assistant</h2>
+          <span style="display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:500;background:#e4f4ea;color:#1b7a44">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>Local model</span>
+          <div style="flex:1"></div>
+          <button type="button" aria-label="New conversation" style="width:32px;height:32px;border:0;background:transparent;border-radius:6px;color:#465163;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" aria-label="Conversations" style="width:32px;height:32px;border:0;background:transparent;border-radius:6px;color:#465163;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></button>
+          <button type="button" aria-label="Close the assistant" style="width:32px;height:32px;border:0;background:transparent;border-radius:6px;color:#465163;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div style="flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:20px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:15px;font-weight:600">Ask about this page, your network or the documentation</div>
+            <div style="font-size:13px;color:#465163">I can find pages, explain, troubleshoot with read-only checks and draft changes for you to review. I never apply anything.</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="font:600 11px/16px 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#5f6a7b">For rule 15 · Lab to git</div>
+            <button type="button" style="text-align:left;padding:10px 12px;border:1px solid #dbe0e7;border-radius:6px;background:#ffffff;font:400 13px/18px 'IBM Plex Sans',sans-serif;color:#121823">Why has rule 15 never been hit?</button>
+            <button type="button" style="text-align:left;padding:10px 12px;border:1px solid #dbe0e7;border-radius:6px;background:#ffffff;font:400 13px/18px 'IBM Plex Sans',sans-serif;color:#121823">Explain what rule 15 allows</button>
+            <div style="font:600 11px/16px 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#5f6a7b;margin-top:8px">On this page</div>
+            <button type="button" style="text-align:left;padding:10px 12px;border:1px solid #dbe0e7;border-radius:6px;background:#ffffff;font:400 13px/18px 'IBM Plex Sans',sans-serif;color:#121823">Draft a rule: allow finance to the ERP over HTTPS</button>
+            <button type="button" style="text-align:left;padding:10px 12px;border:1px solid #dbe0e7;border-radius:6px;background:#ffffff;font:400 13px/18px 'IBM Plex Sans',sans-serif;color:#121823">Which rules are shadowed?</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="font:600 11px/16px 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#5f6a7b;margin-bottom:6px">Recent</div>
+            <a href="#" style="display:flex;gap:8px;padding:8px;margin:0 -8px;border-radius:6px;color:#121823;font-size:13px"><span style="flex:1">Printers on VLAN 30</span><span style="color:#5f6a7b">yesterday</span></a>
+            <a href="#" style="display:flex;gap:8px;padding:8px;margin:0 -8px;border-radius:6px;color:#121823;font-size:13px"><span style="flex:1">Slow Wi-Fi in building B</span><span style="color:#5f6a7b">3 days ago</span></a>
+          </div>
+        </div>
+        <form style="border-top:1px solid #dbe0e7;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px;background:#ffffff">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 8px;border:1px solid #dbe0e7;border-radius:4px;background:#eef1f5;font-size:12px;color:#465163">Page: Firewall rules
+              <button type="button" aria-label="Leave the page out" style="width:18px;height:18px;border:0;background:transparent;color:#465163;display:flex;align-items:center;justify-content:center;padding:0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+            <span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 8px;border:1px solid #dbe0e7;border-radius:4px;background:#eef1f5;font-size:12px;color:#465163">Selected: rule 15
+              <button type="button" aria-label="Leave the selection out" style="width:18px;height:18px;border:0;background:transparent;color:#465163;display:flex;align-items:center;justify-content:center;padding:0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+          </div>
+          <label for="ask" style="position:absolute;left:-9999px">Ask the assistant</label>
+          <div style="display:flex;gap:8px;align-items:flex-end;border:1px solid #aeb7c4;border-radius:6px;padding:8px 8px 8px 12px">
+            <textarea id="ask" rows="2" placeholder="Ask, or describe a change…" style="flex:1;border:0;resize:none;font:400 14px/20px 'IBM Plex Sans',sans-serif;color:#121823;outline:none;background:transparent"></textarea>
+            <button type="submit" aria-label="Send" style="width:32px;height:32px;border-radius:6px;border:1px solid #1f5fd1;background:#1f5fd1;color:#ffffff;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+          </div>
+          <div style="font-size:12px;color:#5f6a7b">Local model on lab-gpu · nothing leaves this site · answers can be wrong, so check the sources</div>
+        </form>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

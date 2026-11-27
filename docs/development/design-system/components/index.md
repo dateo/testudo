@@ -1,6 +1,7 @@
 # Directories
 
 * [AppShell](AppShell/) - 1 concepts
+* [Assistant](Assistant/) - 1 concepts
 * [Button](Button/) - 1 concepts
 * [ChartPanel](ChartPanel/) - 1 concepts
 * [CommandPalette](CommandPalette/) - 1 concepts

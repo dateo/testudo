@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rule proposal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#f4f6f9;color:#121823;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased}
+a{color:#1f5fd1;text-decoration:none} a:hover{text-decoration:underline}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;background:#f4f6f9">
+  <nav aria-label="Main" style="flex:1 1 248px;max-width:248px;background:#0f1724;color:#c5cedb;padding:12px 0;display:flex;flex-direction:column;gap:2px;font-size:13px">
+    <div style="color:#ffffff;font-weight:600;font-size:15px;padding:6px 16px 14px">Testudo</div>
+    <a href="#" style="color:#ffffff;background:#1b2536;padding:6px 16px">Firewall rules</a>
+    <a href="#" style="color:#c5cedb;padding:6px 16px">NAT</a>
+  </nav>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <header style="height:52px;background:#ffffff;border-bottom:1px solid #dbe0e7;display:flex;align-items:center;gap:12px;padding:0 16px;box-sizing:border-box">
+      <div style="flex:1;max-width:420px;height:32px;border:1px solid #dbe0e7;border-radius:6px;display:flex;align-items:center;padding:0 10px;color:#5f6a7b;font-size:13px;box-sizing:border-box">Search or ask…</div>
+      <div style="flex:1"></div>
+      <span style="display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;background:#eef1f5;color:#465163;font-size:12.5px">Draft: 2 changes</span>
+      <button type="button" aria-pressed="true" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #1f5fd1;background:#e5eefc;color:#1f5fd1;font:500 13px/18px 'IBM Plex Sans',sans-serif">Assistant</button>
+    </header>
+    <div style="flex:1;display:flex;flex-wrap:wrap;min-height:0">
+      <main style="flex:999 1 400px;min-width:0;padding:24px;box-sizing:border-box">
+        <h1 style="margin:0 0 16px;font-size:20px;line-height:28px;font-weight:600">Firewall rules</h1>
+        <div style="height:280px;background:#ffffff;border:1px solid #dbe0e7;border-radius:10px"></div>
+      </main>
+      <aside aria-label="Assistant" style="flex:1 1 480px;max-width:560px;background:#ffffff;border-left:1px solid #dbe0e7;box-shadow:0 16px 40px rgba(16,24,40,.18);display:flex;flex-direction:column;min-height:848px">
+        <div style="display:flex;align-items:center;gap:8px;height:52px;padding:0 16px 0 20px;border-bottom:1px solid #dbe0e7;box-sizing:border-box">
+          <h2 style="margin:0;font-size:15px;font-weight:600">Assistant</h2>
+          <span style="display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:500;background:#e4f4ea;color:#1b7a44">Local model</span>
+        </div>
+        <div style="flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:16px">
+          <div style="align-self:flex-end;max-width:85%;background:#e5eefc;border-radius:10px;padding:8px 12px">Allow the finance group to reach the ERP over HTTPS</div>
+          <details style="font-size:12px;color:#5f6a7b"><summary style="cursor:pointer">Checked 4 things · found the group, the host and the service · checked the rule order · dry run</summary></details>
+          <p style="margin:0">I used what exists: the group Finance, the host erp-01 and the service HTTPS. Here is the rule for your review.</p>
+          <section aria-label="Proposed change" style="border:1px solid #dbe0e7;border-radius:10px;overflow:hidden">
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#eef1f5;border-bottom:1px solid #dbe0e7">
+              <span style="font-weight:600;font-size:13px">Proposal</span>
+              <span style="font-size:12px;color:#5f6a7b">1 new rule · 0 new objects</span>
+              <span style="flex:1"></span>
+              <span style="display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:500;background:#e4f4ea;color:#1b7a44">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Checked</span>
+            </div>
+            <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+              <p style="margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;line-height:26px">
+                <span style="display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:4px;background:#e4f4ea;color:#1b7a44;font-weight:600;font-size:12.5px">Allow</span>
+                <span style="color:#465163">from</span>
+                <a href="#" style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px 0 6px;border:1px solid #dbe0e7;border-radius:4px;background:#ffffff;color:#121823;font-size:12.5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#465163" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 010 6M21 20c0-2-1-4-3-5"/></svg>Finance</a>
+                <span style="color:#465163">to</span>
+                <a href="#" style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px 0 6px;border:1px solid #dbe0e7;border-radius:4px;background:#ffffff;color:#121823;font-size:12.5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#465163" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1"/><rect x="4" y="13" width="16" height="7" rx="1"/></svg>erp-01</a>
+                <span style="color:#465163">on</span>
+                <a href="#" style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px 0 6px;border:1px solid #dbe0e7;border-radius:4px;background:#ffffff;color:#121823;font-size:12.5px">HTTPS <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#5f6a7b">443/TCP</span></a>
+                <span style="color:#465163">· logged</span>
+              </p>
+              <div style="font-size:13px;color:#465163">Placed as rule <b style="color:#121823;font-weight:600">14</b>, above rule 15 “Block LAN to servers”, which would otherwise drop it.</div>
+              <div style="border:1px solid #dbe0e7;border-radius:6px;font-size:12.5px;overflow:hidden">
+                <div style="display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 12px;padding:8px 10px;background:#e4f4ea33">
+                  <span style="color:#5f6a7b">name</span><span style="color:#1b7a44">+ Finance to ERP</span>
+                  <span style="color:#5f6a7b">from identities</span><span style="color:#1b7a44">+ Finance</span>
+                  <span style="color:#5f6a7b">to addresses</span><span style="color:#1b7a44">+ erp-01</span>
+                  <span style="color:#5f6a7b">services</span><span style="color:#1b7a44">+ HTTPS</span>
+                  <span style="color:#5f6a7b">sequence</span><span style="color:#1b7a44">+ 14 <span style="color:#5f6a7b">(rules 14–31 move down one)</span></span>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
+                <div style="font:600 11px/16px 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#5f6a7b">Impact</div>
+                <div>Opens 1 path: <b style="font-weight:600">23 people</b> in Finance to 1 host on 443/TCP.</div>
+                <div>No rule hides it, and it hides none.</div>
+                <div style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:#fcf1dd">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a5800" stroke-width="1.8" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>
+                  <span>Not sure it reaches everyone: 2 members of Finance have no device bound yet, so they match only after they sign in through VPN or 802.1X.</span></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid #dbe0e7;background:#eef1f5">
+              <button type="button" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #1f5fd1;background:#1f5fd1;color:#ffffff;font:500 13px/18px 'IBM Plex Sans',sans-serif">Add to my draft</button>
+              <button type="button" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid #aeb7c4;background:#ffffff;font:500 13px/18px 'IBM Plex Sans',sans-serif">Edit first</button>
+              <button type="button" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid transparent;background:transparent;color:#465163;font:500 13px/18px 'IBM Plex Sans',sans-serif">Dismiss</button>
+              <span style="flex:1"></span>
+              <span style="font-size:12px;color:#5f6a7b">Nothing changes until you commit and confirm</span>
+            </div>
+          </section>
+        </div>
+        <form style="border-top:1px solid #dbe0e7;padding:12px 16px 16px">
+          <label for="ask4" style="position:absolute;left:-9999px">Ask the assistant</label>
+          <div style="display:flex;gap:8px;align-items:flex-end;border:1px solid #aeb7c4;border-radius:6px;padding:8px 8px 8px 12px">
+            <textarea id="ask4" rows="1" placeholder="Change the proposal, or ask…" style="flex:1;border:0;resize:none;font:400 14px/20px 'IBM Plex Sans',sans-serif;outline:none;background:transparent"></textarea>
+            <button type="submit" aria-label="Send" style="width:32px;height:32px;border-radius:6px;border:1px solid #1f5fd1;background:#1f5fd1;color:#ffffff">›</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
