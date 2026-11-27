@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "AI research: summary"
+description: "Summary of the AI research (part 1 of the AI integration): the files, the findings and the recommended direction."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # AI research: summary
 
 Part 1 of the AI-integration prompt, 2026-11-26. Read-only analysis of four

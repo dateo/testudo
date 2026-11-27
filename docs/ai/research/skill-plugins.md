@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "skill-plugins: AI integration"
+description: "How the skill plugins package knowledge and tools for an agent."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # skill-plugins: AI integration
 
 Snapshot 2026-11-26. Read-only analysis. Commits per sub-repo:

@@ -5,6 +5,7 @@ okf_version: "0.2"
 # Directories
 
 * [adr](adr/) - 19 concepts
+* [ai](ai/) - 12 concepts
 * [api](api/) - The routes of the API (generated)
 * [architecture](architecture/) - Components, boundaries, and the data and control flows between them
 * [cli](cli/) - The commands of the CLI and the TUI

@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "AI research: fit with Testudo"
+description: "How the research findings fit Testudo: the annotated model, authorisation, redaction and the console."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # AI research: fit with Testudo
 
 How the findings map onto Testudo's constraints and the groundwork that

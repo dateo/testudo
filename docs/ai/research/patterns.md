@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "AI research: patterns to adopt and to avoid"
+description: "Patterns from the four code bases that Testudo adopts, and the ones it avoids."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # AI research: patterns to adopt and to avoid
 
 What the four code bases teach, judged against Testudo's goals (navigation,

@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "AI research: comparison matrix"
+description: "How the four internal code bases compare on model access, tools, safety, UI and evaluation."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # AI research: comparison matrix
 
 One line per topic and code base, with one reference each. Details and

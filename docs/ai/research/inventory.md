@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "AI research: inventory and reading plan"
+description: "What the four internal code bases contain and the order they were read in."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # AI research: inventory and reading plan
 
 Part 1, step 1 of the AI-integration research. Lists what each of the four

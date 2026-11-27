@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "AI research: candidate use cases"
+description: "Candidate use cases for an assistant in Testudo, ranked."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # AI research: candidate use cases
 
 Ranked by value for Testudo's operators against risk and build cost.

@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "security-engine: AI integration"
+description: "How the security engine integrates AI: agent loop, MCP tools, A2UI, safety and pseudonymisation."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # security-engine: AI integration
 
 Snapshot 2026-11-26, commit `748daa96a3eb` (security-engine). The A2UI renderer sits in a

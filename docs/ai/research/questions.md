@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "AI research: open questions"
+description: "The open questions of the AI research and the decisions taken on them."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # AI research: open questions
 
 Decisions Part 2 needs before the ADRs can be written. Each has a

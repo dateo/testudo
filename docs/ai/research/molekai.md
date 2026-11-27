@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "molekai: AI integration"
+description: "How molekai integrates AI: agent loop, server-built A2UI surfaces and tools."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # molekai: AI integration
 
 Snapshot 2026-11-26. Read-only analysis. molekai is a folder of 12 Git

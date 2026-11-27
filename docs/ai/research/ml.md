@@ -1,3 +1,12 @@
+---
+type: Reference
+title: "ml: AI integration"
+description: "How the ml code base integrates AI: models, serving and evaluation."
+status: draft
+tags: [ai, research]
+generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
+---
+
 # ml: AI integration
 
 Snapshot 2026-11-26. Read-only analysis. The folder `ml` holds two Git repos:
