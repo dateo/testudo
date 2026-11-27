@@ -93,3 +93,20 @@ test('a rule leaving out hosting networks shows it', async ({ page, api }) => {
   await api.send('DELETE', '/api/v1/filter-rules/' + r.body.id, null, { 'If-Match': `"${r.body.version}"` });
   await api.send('POST', '/api/v1/apply/confirm');
 });
+
+// Attribution wherever enriched data shows (E11): the tables with
+// countries and networks say where they come from and lead to the About
+// page, which lists every source and what is built in.
+test('enriched data carries its attribution', async ({ page }) => {
+  for (const [nav, tab, what] of [['Traffic', 'Flows', 'flows'], ['Logs', 'Logs', 'logged packets']]) {
+    await page.locator('nav').getByRole('link', { name: nav, exact: true }).first().click();
+    await page.getByRole('tab', { name: tab, exact: true }).click();
+    const attr = page.locator('[data-ext-attr]:visible').first();
+    await expect(attr, `the attribution of the ${what}`).toContainText('Countries and networks:');
+    await expect(attr.getByRole('link', { name: 'About the sources' })).toHaveAttribute('href', '#/data/about');
+  }
+  await page.evaluate(() => { location.hash = '#/data/about'; });
+  await expect(page.getByRole('heading', { name: 'About the sources', level: 2 })).toBeVisible();
+  await expect(page.locator('.ed-section', { hasText: 'Built in' })).toContainText('IEEE');
+  await a11y(page, 'the About page of the sources');
+});

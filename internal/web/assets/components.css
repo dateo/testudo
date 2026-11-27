@@ -251,3 +251,4 @@ p, .help, .empty p { text-wrap: pretty; }
 .preview-card .pc-warning .i { color: var(--warning); flex: none; }
 .preview-card .pc-open { justify-self: start; }
 .pill-ext { cursor: default; }
+.ext-attr { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-2) 0 0; color: var(--fg-muted); font-size: var(--font-size-caption); }

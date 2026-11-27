@@ -156,7 +156,8 @@
     const by = {};
     for (const e of r.data.entries) (by[e.kind] ||= []).push(e);
     const head = el('header', {}, el('h2', { text: 'External data' }), el('p', { class: 'muted', text: 'Every list, range and reference source this node uses, with where it comes from and how fresh it is.' }),
-      el('a', { class: 'btn', href: '#/data/lookup' }, icon('search'), 'Look up an address, name or network'));
+      el('a', { class: 'btn', href: '#/data/lookup' }, icon('search'), 'Look up an address, name or network'), ' ',
+      el('a', { class: 'btn', href: '#/data/about' }, icon('info'), 'About the sources'));
     const groups = (r.data.kinds || []).filter(k => by[k]).map(k => section(KIND[k] || k, el('table', { class: 'ed-table' },
       el('thead', {}, el('tr', {}, el('th', { text: 'Name' }), el('th', { text: 'Publisher' }), el('th', { text: 'Entries' }), el('th', { text: 'Updated' }), el('th', { text: 'State' }))),
       el('tbody', {}, by[k].map(e => el('tr', {}, el('td', {}, el('a', { href: '#/data/' + enc(e.key), 'data-extkey': e.key, text: e.name })),
@@ -192,6 +193,23 @@
       a.attribution?.length ? el('p', { class: 'ed-attr', text: a.attribution.join(' · ') }) : null);
   }
 
+  // aboutView lists every source of the node's external data with its
+  // publisher, licence and attribution, and the registries built in (E11).
+  async function aboutView(main, g0) {
+    const r = await api('GET', '/extdata/attribution');
+    if (g0 !== gen) return;
+    if (!r.ok) return fill(main, Empty.failed(r.data?.message || 'The sources could not be read', () => aboutView(main, gen)));
+    const row = s => el('tr', {}, el('td', {}, s.key ? el('a', { href: '#/data/' + enc(s.key), text: s.name }) : s.name),
+      el('td', {}, s.link ? el('a', { href: s.link, rel: 'noopener', target: '_blank', text: s.publisher || s.link }) : s.publisher || ''),
+      el('td', { text: s.licence || '' }), el('td', { text: s.attribution || '' }));
+    const table = rows => el('table', { class: 'ed-table' }, el('thead', {}, el('tr', {}, ['Source', 'Publisher', 'Licence and terms', 'Attribution'].map(t => el('th', { text: t })))),
+      el('tbody', {}, rows.map(row)));
+    fill(main, el('header', {}, el('h2', { text: 'About the sources' }),
+      el('p', { class: 'muted', text: 'The external data this node uses, who publishes it and on which terms. Its attribution is shown wherever its data is.' })),
+      section('Sources', (r.data.sources || []).length ? table(r.data.sources) : Empty.node('extdata.none', { compact: true })),
+      section('Built in', table(r.data.builtin || [])));
+  }
+
   // view routes #/data, #/data/lookup and #/data/<key>.
   window.ExtDataPages = {
     view(id, query) {
@@ -201,6 +219,7 @@
       const done = p => p.finally(stop);
       if (!id) return done(catalogueView(main, g0));
       if (id === 'lookup') return done(lookupView(main, g0, query.get('q') || ''));
+      if (id === 'about') return done(aboutView(main, g0));
       return done(objectView(decodeURIComponent(id), main, g0));
     },
   };

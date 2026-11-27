@@ -31768,6 +31768,52 @@
         ]
       }
     },
+    "/api/v1/extdata/attribution": {
+      "get": {
+        "operationId": "extdata_attribution",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "builtin": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "reference": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "sources": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "builtin",
+                    "reference",
+                    "sources"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Attribution"
+          }
+        },
+        "summary": "What to show next to enriched values: the reference sources that answer countries and networks, every enabled source with its publisher, licence and attribution, and the registries built in (OUI, IANA)",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
     "/api/v1/extdata/lookup": {
       "get": {
         "operationId": "extdata_lookup",

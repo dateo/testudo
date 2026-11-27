@@ -376,4 +376,12 @@ Playwright for every view against the drafts.
   page and the PreviewCard warn as well. **Open:** the warning is not yet
   in the rule editor's form, and the kernel memory of the kind sets has
   not been measured at scale.
+* **E11 (stage H).** `GET /api/v1/extdata/attribution` names the
+  reference sources that answer countries and networks, every enabled
+  source with its publisher, licence and attribution, and what is built in
+  (the IEEE OUI registry, IANA's special-purpose ranges). The flows and the
+  logged packets say under their tables where their countries and networks
+  come from, with a link to the About page (`#/data/about`); the card, the
+  pages, the lookup and the exports carry the attribution of what they
+  show. A browser test walks these views and fails on one without it.
 

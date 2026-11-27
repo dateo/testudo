@@ -169,6 +169,24 @@
   }, true);
   addEventListener('hashchange', hide);
 
+  // Attribution (ADR 0032, E11): every element with data-ext-attr says
+  // which reference sources the countries and networks beside it come
+  // from, and leads to the About page of the sources.
+  let attribution = null;
+  async function attribute() {
+    const hosts = document.querySelectorAll('[data-ext-attr]');
+    if (!hosts.length) return;
+    attribution ||= fetch('/api/v1/extdata/attribution', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const a = await attribution;
+    const refs = (a?.reference || []).map(r => r.attribution || r.name);
+    for (const h of hosts) {
+      const link = mk('a', '', 'About the sources');
+      link.href = '#/data/about';
+      h.replaceChildren(icon('globe'), mk('span', '', ' Countries and networks: ' + (refs.length ? [...new Set(refs)].join(' · ') : 'no reference data on this node') + ' · '), link);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attribute); else attribute();
+
   // A pill of a data object, for any page: kind icon and name.
   window.PreviewCard = {
     pill(key, label) {

@@ -435,6 +435,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
 	m.HandleFunc("GET /api/v1/extdata", s.extdataList)
 	m.HandleFunc("GET /api/v1/extdata/lookup", s.extdataLookup)
+	m.HandleFunc("GET /api/v1/extdata/attribution", s.extdataAttribution)
 	m.HandleFunc("GET /api/v1/extdata/{key}", s.extdataGet)
 	m.HandleFunc("GET /api/v1/extdata/{key}/history", s.extdataHistory)
 	m.HandleFunc("GET /api/v1/extdata/{key}/usage", s.extdataUsage)

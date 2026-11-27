@@ -225,3 +225,44 @@ func (s *Server) referenceAttribution() (string, string) {
 	}
 	return strings.Join(attr, "; "), strings.Join(lic, "; ")
 }
+
+// extdataAttribution is GET /api/v1/extdata/attribution: what to show next
+// to enriched values (E11): the reference sources that answer countries and
+// networks, and every source with its terms, for the About page.
+func (s *Server) extdataAttribution(w http.ResponseWriter, r *http.Request) {
+	if !who(r).canExtData("view") {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+ExtDataResource+":view")
+		return
+	}
+	type src struct {
+		Key         string `json:"key"`
+		Name        string `json:"name"`
+		Kind        string `json:"kind"`
+		Publisher   string `json:"publisher,omitempty"`
+		Link        string `json:"link,omitempty"`
+		Licence     string `json:"licence,omitempty"`
+		Attribution string `json:"attribution,omitempty"`
+	}
+	var refs, all []src
+	for _, e := range s.extdataInputs().Catalogue() {
+		if e.Kind == extdata.KindCategory || e.Kind == extdata.KindRegion || !e.Enabled {
+			continue
+		}
+		x := src{Key: e.Key, Name: e.Name, Kind: e.Kind, Publisher: e.Publisher, Link: e.Link, Licence: e.Licence, Attribution: e.Attribution}
+		all = append(all, x)
+		if e.Kind == extdata.KindReference && e.Entries > 0 {
+			refs = append(refs, x)
+		}
+	}
+	// Data the node uses besides its sources.
+	builtin := []src{
+		{Name: "IEEE registration authority (OUI)", Kind: "builtin", Publisher: "IEEE", Link: "https://standards.ieee.org/products-programs/regauth/",
+			Licence: "public registry, compiled into the endobit/oui module (Apache-2.0)", Attribution: "Vendor names from the IEEE OUI registry"},
+		{Name: "IANA special-purpose address registries", Kind: "builtin", Publisher: "IANA", Link: "https://www.iana.org/assignments/iana-ipv4-special-registry/",
+			Licence: "public registry", Attribution: "Special-purpose address ranges from IANA"},
+	}
+	if refs == nil {
+		refs = []src{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"reference": refs, "sources": all, "builtin": builtin})
+}

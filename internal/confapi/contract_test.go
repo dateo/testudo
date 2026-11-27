@@ -39,6 +39,7 @@ var contract = map[string]contractCase{
 	"GET /api/v1/consistency":                    {"GET", "/api/v1/consistency", contractRoles},
 	"GET /api/v1/extdata":                        {"GET", "/api/v1/extdata", contractRoles},
 	"GET /api/v1/extdata/lookup":                 {"GET", "/api/v1/extdata/lookup?q=192.0.2.1", contractRoles},
+	"GET /api/v1/extdata/attribution":            {"GET", "/api/v1/extdata/attribution", contractRoles},
 	"GET /api/v1/extdata/{key}":                  {"GET", "/api/v1/extdata/country:DE", contractRoles},
 	"GET /api/v1/extdata/{key}/history":          {"GET", "/api/v1/extdata/country:DE/history", contractRoles},
 	"GET /api/v1/extdata/{key}/usage":            {"GET", "/api/v1/extdata/country:DE/usage", contractRoles},

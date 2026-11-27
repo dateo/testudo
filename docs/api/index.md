@@ -215,6 +215,7 @@
 * [/api/v1/enforcement](enforcement.md) - GET Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node.
 * [/api/v1/events](events.md) - GET Server-sent events: 'change' per committed record, 'apply' per apply outcome.
 * [/api/v1/export](export.md) - GET The whole model including secrets (backup); needs system:write.
+* [/api/v1/extdata/attribution](extdata-attribution.md) - GET What to show next to enriched values: the reference sources that answer countries and networks, every enabled source with its publisher, licence and attribution, and the registries built in (OUI, IANA).
 * [/api/v1/extdata/{key}/accept](extdata-key-accept.md) - POST Make the version held back the source's records; needs update on the source and is audited.
 * [/api/v1/extdata/{key}/entries](extdata-key-entries.md) - GET A data object's entries, searched and paged: a source's records with the fields it keeps, a list's networks, a country's or an AS's ranges, a region's countries, a category's sources.
 * [/api/v1/extdata/{key}/export](extdata-key-export.md) - GET A data object's entries as a file: a source as plain, csv, json or stix21; a list, a country or an AS as plain or csv. The attribution and licence are in X-Attribution and X-Licence, and in a first comment line of plain and csv; needs firewall.extdata:export.
