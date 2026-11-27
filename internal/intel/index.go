@@ -248,7 +248,9 @@ type Filter struct {
 }
 
 func (f Filter) matches(t *table, a Attrs) bool {
-	if len(f.Sources) > 0 && !slices.Contains(f.Sources, t.name) {
+	// A source by its ID (source:<uuid>, ADR 0008) or, as written before,
+	// its name.
+	if len(f.Sources) > 0 && !slices.Contains(f.Sources, t.id) && !slices.Contains(f.Sources, t.name) {
 		return false
 	}
 	if f.Country != "" && !strings.EqualFold(a.Country, f.Country) {

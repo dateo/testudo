@@ -863,6 +863,12 @@ func (e *Engine) migrateModel(ctx context.Context) {
 	} else if n > 0 {
 		log.Printf("config: %d aliases of addresses and ports are hosts and services now", n)
 	}
+	// Intel selectors name their source by ID (ADR 0008, 0032 E6).
+	if n, err := c.store.MigrateIntelSelectors(ctx); err != nil {
+		log.Printf("config: intel selectors keep naming sources for now: %v", err)
+	} else if n > 0 {
+		log.Printf("config: %d intel aliases select their sources by ID now", n)
+	}
 	// Keys that sources kept inline become credentials (ADR 0007).
 	if n, err := c.store.MoveSecrets(ctx, func(id string, v []byte) error { return c.secrets.Put(credName(id), v) }); err != nil {
 		log.Printf("config: source keys stay in their sources for now: %v", err)

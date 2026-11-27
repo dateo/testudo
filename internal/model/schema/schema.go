@@ -950,6 +950,10 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/extdata/{key}/history/{update}"] = map[string]any{"get": tagged(op("extdata_update", "One update of a source with the entries it added and removed (lists, up to 20,000) or its per-country and per-AS summary and moves (reference sources)",
 		map[string]any{"200": resp("The update", map[string]any{"type": "object"}), "400": rr("Not a key"), "404": rr("No such update of this source")},
 		map[string]any{"parameters": []any{keyParam, map[string]any{"name": "update", "in": "path", "required": true, "schema": map[string]any{"type": "integer"}}}}), "firewall")}
+	paths["/api/v1/extdata/{key}/usage"] = map[string]any{"get": tagged(op("extdata_usage", "The objects of the model that use a data object: intel aliases' selectors, rule locations, regions, DNS filtering and IPS categories, and for a source whatever uses its category; derived, never stored",
+		map[string]any{"200": resp("Used by", obj(map[string]any{"used_by": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "used_by")),
+			"400": rr("Not a key"), "404": rr("No such data object")},
+		map[string]any{"parameters": []any{keyParam}}), "firewall")}
 	paths["/api/v1/extdata/{key}/accept"] = map[string]any{"post": tagged(op("extdata_accept", "Make the version held back the source's records; needs update on the source and is audited",
 		map[string]any{"204": map[string]any{"description": "Accepted"}, "403": rr("Not allowed"), "404": rr("No such data object"), "409": problem("Nothing is held back", nil)},
 		map[string]any{"parameters": []any{keyParam}}), "firewall")}

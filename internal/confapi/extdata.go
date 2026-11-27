@@ -115,6 +115,48 @@ func (s *Server) extdataLookup(w http.ResponseWriter, r *http.Request) {
 // ExtDataStatusFunc is what the node's stores say of their sources.
 type ExtDataStatusFunc func() (map[string]intel.Status, map[string]aliasfeed.Status, map[string]ips.SourceStatus)
 
+// extdataUsage is GET /api/v1/extdata/{key}/usage: the objects of the
+// model that use a data object, derived from the current model (E6).
+func (s *Server) extdataUsage(w http.ResponseWriter, r *http.Request) {
+	k, ok := s.extdataKey(w, r)
+	if !ok {
+		return
+	}
+	st := s.Store.Current()
+	var in extdata.UsageInputs
+	for _, e := range st.List(model.KindIntelSource) {
+		in.Sources = append(in.Sources, e.(*model.IntelSource))
+	}
+	for _, e := range st.List(model.KindAlias) {
+		in.Aliases = append(in.Aliases, e.(*model.Alias))
+	}
+	for _, e := range st.List(model.KindFilterRule) {
+		in.Rules = append(in.Rules, e.(*model.FilterRule))
+	}
+	for _, e := range st.List(model.KindGeoRegion) {
+		in.Regions = append(in.Regions, e.(*model.GeoRegion))
+	}
+	for _, e := range st.List(model.KindDNSResolver) {
+		in.Resolvers = append(in.Resolvers, e.(*model.DNSResolver))
+	}
+	for _, e := range st.List(model.KindIPSPolicy) {
+		in.IPS = append(in.IPS, e.(*model.IPSPolicy))
+	}
+	uses := extdata.BuildUsage(in)[k.String()]
+	// Only what the caller may see of the model.
+	visible := uses[:0]
+	for _, u := range uses {
+		info, ok := model.Lookup(string(u.Kind))
+		if ok && who(r).CanAnywhere(Area(info), "read") {
+			visible = append(visible, u)
+		}
+	}
+	if visible == nil {
+		visible = []extdata.Use{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"used_by": visible})
+}
+
 // ExtDataHistory is the history of external data (ADR 0032, E3).
 type ExtDataHistory interface {
 	ExtUpdates(ctx context.Context, source string, limit int) ([]storage.ExtUpdate, error)

@@ -302,4 +302,13 @@ Playwright for every view against the drafts.
   numbers (`intel.HostingASNs`, each with its reference), PeeringDB's type
   when the operator turned it on, and the hosting flags of licensed MaxMind
   or IPinfo databases; everything else is `unknown`.
+* **E6 (stage D).** Intel aliases' `source:<name>` selectors become
+  `source:<uuid>` once (`MigrateIntelSelectors`, run with the other model
+  migrations); filters match a source by ID or, as written before, by
+  name. `extdata.BuildUsage` derives, from the current model and never
+  stored, which objects use each key: intel and GeoIP aliases' entries,
+  rule locations (a region's countries count through the region), regions'
+  countries, DNS filtering's and the IPS's categories; a source is used by
+  whatever uses its category. `GET /api/v1/extdata/{key}/usage` lists them,
+  only those the caller may read.
 

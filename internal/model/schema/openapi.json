@@ -31951,6 +31951,54 @@
         ]
       }
     },
+    "/api/v1/extdata/{key}/usage": {
+      "get": {
+        "operationId": "extdata_usage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "used_by": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "used_by"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Used by"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a key"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such data object"
+          }
+        },
+        "summary": "The objects of the model that use a data object: intel aliases' selectors, rule locations, regions, DNS filtering and IPS categories, and for a source whatever uses its category; derived, never stored",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
     "/api/v1/fabrics": {
       "get": {
         "operationId": "list_fabric",
