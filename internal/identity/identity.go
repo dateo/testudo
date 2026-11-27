@@ -87,6 +87,19 @@ var BuiltinRoles = map[string][]string{
 	RoleAuditor: {"*:read", "*:view.personal"},
 }
 
+func init() {
+	// Exporting external data is part of reading it (ADR 0032, E9): every
+	// built-in role that reads may; a role of one's own may leave it out.
+	for name, perms := range BuiltinRoles {
+		for _, p := range perms {
+			if p == "*:read" || p == "*:write" {
+				BuiltinRoles[name] = append(perms, "firewall.extdata:export")
+				break
+			}
+		}
+	}
+}
+
 var (
 	// ErrDisabled: the model has the user, switched off.
 	ErrDisabled = errors.New("the account is disabled")

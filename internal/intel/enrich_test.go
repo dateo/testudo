@@ -210,3 +210,23 @@ func TestReferenceTablesBecomeStubs(t *testing.T) {
 	}
 	wait(func() bool { return s.Index().Lookup(netip.MustParseAddr("192.0.2.9")).Country == "FR" })
 }
+
+func TestEntriesAndRanges(t *testing.T) {
+	s := NewStore(t.TempDir())
+	src := Source{ID: "l", Name: "l", Importer: "addresses", Transport: "local", Defaults: Attrs{Category: "attacker"},
+		Entries: []string{"192.0.2.1", "192.0.2.2", "198.51.100.7", "2001:db8::1"}}
+	s.Sync(context.Background(), []Source{src})
+	p, err := s.Entries("l", "192.0.2", "", 0, 1)
+	if err != nil || p.Total != 2 || len(p.Entries) != 1 || p.Next != 1 {
+		t.Fatalf("page: %+v %v", p, err)
+	}
+	if p, _ := s.Entries("l", "", Network, 3, 10); p.Total != 4 || len(p.Entries) != 1 || p.Next != -1 {
+		t.Errorf("last page: %+v", p)
+	}
+	geo := tableOf("g", KindGeo, 0, ref("192.0.2.0/24", Attrs{Country: "DE"}), ref("198.51.100.0/24", Attrs{Country: "DE"}), ref("203.0.113.0/24", Attrs{Country: "FR"}))
+	e := BuildEnrichment(newIndex([]*table{geo}), nil, time.Now())
+	got, total, next := e.RangesOf("DE", 0, 0, 1)
+	if total != 2 || len(got) != 1 || got[0] != "192.0.2.0/24" || next != 1 {
+		t.Errorf("ranges: %v %d %d", got, total, next)
+	}
+}

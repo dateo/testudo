@@ -226,6 +226,8 @@ type Server struct {
 	ExtDataStatus ExtDataStatusFunc
 	// ExtDataHistory is the history of external data; nil has none.
 	ExtDataHistory ExtDataHistory
+	// ExtDataStore reads the entries of external data; nil has none.
+	ExtDataStore ExtDataStore
 	// Enrichment is the enrichment index (countries, AS, network kind);
 	// nil answers without it.
 	Enrichment func() *intel.Enrichment
@@ -438,6 +440,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/extdata/{key}/usage", s.extdataUsage)
 	m.HandleFunc("GET /api/v1/extdata/{key}/matches", s.extdataMatches)
 	m.HandleFunc("GET /api/v1/extdata/{key}/preview", s.extdataPreview)
+	m.HandleFunc("GET /api/v1/extdata/{key}/entries", s.extdataEntries)
+	m.HandleFunc("GET /api/v1/extdata/{key}/export", s.extdataExport)
 	m.HandleFunc("GET /api/v1/extdata/{key}/history/{update}", s.extdataUpdate)
 	m.HandleFunc("POST /api/v1/extdata/{key}/accept", s.extdataAccept)
 	m.HandleFunc("POST /api/v1/intel-sources/{id}/upload", s.intelUpload)

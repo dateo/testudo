@@ -84,6 +84,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Intel:             s.Engine.IntelIndex,
 		ExtDataStatus:     s.Engine.ExtDataStatus,
 		ExtDataHistory:    s.Engine,
+		ExtDataStore:      s.Engine,
 		AddressNames:      s.Engine.AddressNames,
 		Enrichment: func() *intel.Enrichment {
 			if st := s.Engine.Intel(); st != nil {

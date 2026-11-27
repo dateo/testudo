@@ -136,6 +136,8 @@ type Entry struct {
 	Enabled bool   `json:"enabled"`
 	// Object is the model object behind the entry, if any.
 	Object *ObjectRef `json:"object,omitempty"`
+	// Aggregate is a country's or an AS's totals (E4).
+	Aggregate *intel.Aggregate `json:"aggregate,omitempty"`
 
 	countries []string // a region's
 }

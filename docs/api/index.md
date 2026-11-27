@@ -216,6 +216,8 @@
 * [/api/v1/events](events.md) - GET Server-sent events: 'change' per committed record, 'apply' per apply outcome.
 * [/api/v1/export](export.md) - GET The whole model including secrets (backup); needs system:write.
 * [/api/v1/extdata/{key}/accept](extdata-key-accept.md) - POST Make the version held back the source's records; needs update on the source and is audited.
+* [/api/v1/extdata/{key}/entries](extdata-key-entries.md) - GET A data object's entries, searched and paged: a source's records with the fields it keeps, a list's networks, a country's or an AS's ranges, a region's countries, a category's sources.
+* [/api/v1/extdata/{key}/export](extdata-key-export.md) - GET A data object's entries as a file: a source as plain, csv, json or stix21; a list, a country or an AS as plain or csv. The attribution and licence are in X-Attribution and X-Licence, and in a first comment line of plain and csv; needs firewall.extdata:export.
 * [/api/v1/extdata/{key}/history/{update}](extdata-key-history-update.md) - GET One update of a source with the entries it added and removed (lists, up to 20,000) or its per-country and per-AS summary and moves (reference sources).
 * [/api/v1/extdata/{key}/history](extdata-key-history.md) - GET A source's updates, newest first, each with its result (applied, unchanged, held back, failed), counts and summary; and the version held back, if any. Kept 90 days.
 * [/api/v1/extdata/{key}/matches](extdata-key-matches.md) - GET Per day how often traffic of a data object was blocked, allowed, refused by DNS filtering or dropped early, by who counted it (flows, the firewall log, DNS); and the rules whose only external data object it is, with their hits since applied. Kept 90 days.

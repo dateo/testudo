@@ -350,4 +350,18 @@ Playwright for every view against the drafts.
   a highlighted region, source or operator list. Browser test:
   `tests/e2e/specs/extdata.spec.mjs`. DataObjectHeader is built with the
   pages (stage F).
+* **E9 (stage F).** Pages in Objects › Dynamic lists, tab External data:
+  the catalogue (`#/data`, grouped by kind, each with publisher, entries,
+  last update and health), one page per data object (`#/data/<key>`:
+  DataObjectHeader with Look up, Export, Edit and Accept held-back
+  version; a country's or AS's breakdown with network kinds, the
+  data-centre warning and the biggest networks; the updates and the
+  changes of the last one; used by; matches in 30 days; the entries,
+  searched and paged) and the lookup (`#/data/lookup?q=`), which the
+  sources list's lookup now opens. API: `GET /api/v1/extdata/{key}/entries`
+  and `/export` (plain, csv, json, stix21; attribution and licence in
+  `X-Attribution` and `X-Licence` and a first comment line), export needing
+  `firewall.extdata:export`, which every built-in role that reads has. A
+  catalogue source with terms (PeeringDB) is added only after the operator
+  confirms them.
 

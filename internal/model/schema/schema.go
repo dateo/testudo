@@ -961,6 +961,16 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/extdata/{key}/preview"] = map[string]any{"get": tagged(op("extdata_preview", "What the PreviewCard shows of a data object: contents, freshness, today's matches, what uses it (what the caller may read) and the one warning that matters; cached for a minute",
 		map[string]any{"200": resp("The card", map[string]any{"type": "object"}), "400": rr("Not a key"), "404": rr("No such data object")},
 		map[string]any{"parameters": []any{keyParam}}), "firewall")}
+	paths["/api/v1/extdata/{key}/entries"] = map[string]any{"get": tagged(op("extdata_entries", "A data object's entries, searched and paged: a source's records with the fields it keeps, a list's networks, a country's or an AS's ranges, a region's countries, a category's sources",
+		map[string]any{"200": resp("A page", obj(map[string]any{"entries": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}, "total": map[string]any{"type": "integer"}, "next": map[string]any{"type": "integer"}}, "entries", "total", "next")),
+			"400": rr("Not a key"), "404": rr("No such data object")},
+		map[string]any{"parameters": []any{keyParam, map[string]any{"name": "q", "in": "query", "schema": map[string]any{"type": "string"}},
+			map[string]any{"name": "type", "in": "query", "schema": map[string]any{"type": "string"}},
+			map[string]any{"name": "cursor", "in": "query", "schema": map[string]any{"type": "integer"}},
+			map[string]any{"name": "limit", "in": "query", "schema": map[string]any{"type": "integer"}}}}), "firewall")}
+	paths["/api/v1/extdata/{key}/export"] = map[string]any{"get": tagged(op("extdata_export", "A data object's entries as a file: a source as plain, csv, json or stix21; a list, a country or an AS as plain or csv. The attribution and licence are in X-Attribution and X-Licence, and in a first comment line of plain and csv; needs firewall.extdata:export",
+		map[string]any{"200": map[string]any{"description": "The file"}, "400": rr("Not a key or format"), "403": rr("Not allowed"), "404": rr("No such data object"), "409": problem("No records yet", nil)},
+		map[string]any{"parameters": []any{keyParam, map[string]any{"name": "format", "in": "query", "schema": map[string]any{"type": "string", "enum": []any{"plain", "csv", "json", "stix21"}}}}}), "firewall")}
 	paths["/api/v1/extdata/{key}/accept"] = map[string]any{"post": tagged(op("extdata_accept", "Make the version held back the source's records; needs update on the source and is audited",
 		map[string]any{"204": map[string]any{"description": "Accepted"}, "403": rr("Not allowed"), "404": rr("No such data object"), "409": problem("Nothing is held back", nil)},
 		map[string]any{"parameters": []any{keyParam}}), "firewall")}

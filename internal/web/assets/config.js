@@ -159,7 +159,8 @@ const OPENS_ON = { firewall: 'filter-rules', nat: 'nat-rules', routes: 'routes',
   guests: 'captive-portals' };
 // Views that are not a kind, and the entry each belongs to.
 const VIEW_PANE = { 'integrations-overview': 'settings', 'service-catalog': 'svccat', 'dhcp-overview': 'dhcp', 'dhcp-leases': 'dhcp',
-  'dns-overview': 'dns', 'ntp-overview': 'ntp', naming: 'settings', 'default-data': 'settings', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes' };
+  'dns-overview': 'dns', 'ntp-overview': 'ntp', naming: 'settings', 'default-data': 'settings', 'cluster-overview': 'cluster', 'site-flows': 'cluster', changesets: 'changes', history: 'changes', audit: 'changes',
+  data: 'intel' };
 const paneOf = seg => VIEW_PANE[seg] || PANE[S.forms.find(f => f.plural === seg)?.kind];
 const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 
@@ -230,6 +231,8 @@ function buildBars() {
   (byPane.dns ||= []).unshift({ plural: 'dns-overview', label: 'DNS service' });
   (byPane.ntp ||= []).unshift({ plural: 'ntp-overview', label: 'Overview' });
   (byPane.settings ||= []).push({ plural: 'naming', label: 'Name resolution & time' }, { plural: 'default-data', label: 'Data & first run' });
+  // External data (ADR 0032, E9): the catalogue beside the sources.
+  (byPane.intel ||= []).push({ plural: 'data', label: 'External data' });
   (byPane.cluster ||= []).unshift({ plural: 'cluster-overview', label: 'Cluster status' }, { plural: 'site-flows', label: 'Flows across sites' });
   const sections = new Set([...Object.keys(byPane), ...Object.keys(LIVE_VIEWS)]);
   for (const sec of sections) {
@@ -367,6 +370,7 @@ async function route(ev) {
   if (/^(dhcp|dns|ntp)-overview$/.test(seg)) { S.form = null; return serviceOverview(seg.split('-')[0]); }
   if (seg === 'naming') { S.form = null; return namingView(); }
   if (seg === 'default-data') { S.form = null; return dataView(); }
+  if (seg === 'data') { S.form = null; return ExtDataPages.view(id, query); }
   if (seg === 'dhcp-leases') { S.form = null; return leasesView(); }
   if (seg === 'service-catalog') { S.form = null; return serviceCatalogView(); }
   if (seg === 'integrations-overview') { S.form = null; return integrationsView(); }
@@ -1079,27 +1083,12 @@ async function intelPanel(form, have) {
   const q = el('input', { type: 'text', placeholder: 'Address or DNS name, e.g. 1.1.1.1 or example.com', 'aria-label': 'Address or DNS name' });
   // The answer as a result: where it is, what it is, what the lists say,
   // and where it shows in this firewall's traffic.
-  const look = async () => {
+  // The lookup is its own page now (ADR 0032, E9): it says which source
+  // answered each fact and which lists were checked.
+  const look = () => {
     const term = q.value.trim();
     if (!term) return q.focus();
-    const res = await api('GET', '/intel/lookup?q=' + encodeURIComponent(term));
-    if (!res.ok) return fill(out, el('p', { class: 'err', text: problem(res, 'The lookup did not work') }));
-    const x = res.data || {};
-    const row = (k, v) => v ? [el('dt', { text: k }), el('dd', {}, v)] : [];
-    const isAddr = /^[0-9a-f.:]+$/i.test(term);
-    const where = isAddr ? el('dd', {}, el('a', { href: '#/live/flows?q=' + encodeURIComponent('addr:' + term), text: 'Flows with this address' }), ', ',
-      el('a', { href: '#/live/logs?q=' + encodeURIComponent('addr:' + term), text: 'logged packets' })) : null;
-    const known = x.country || x.asn || (x.services || []).length || (x.threats || []).length;
-    fill(out, el('h3', { text: term }),
-      known ? null : el('p', { class: 'dim', text: 'The sources on this node know nothing about it.' }),
-      el('dl', { class: 'intel-dl' },
-        row('Country', x.country), row('Network', x.asn ? `AS${x.asn}${x.org ? ' ' + x.org : ''}` : ''),
-        row('Service', (x.services || []).join(', ') + (x.region ? ` (${x.region})` : '')),
-        where ? [el('dt', { text: 'Here' }), where] : []),
-      (x.threats || []).length ? el('table', { class: 'cfg-table' },
-        el('thead', {}, el('tr', {}, ['Listed by', 'Category', 'Confidence', 'Tags'].map(t => el('th', { text: t })))),
-        el('tbody', {}, x.threats.map(t => el('tr', {}, el('td', { text: t.source }), el('td', { class: 'err', text: t.category }),
-          el('td', { text: t.confidence ? t.confidence + ' %' : '' }), el('td', { text: (t.tags || []).join(', ') }))))) : null);
+    location.hash = '#/data/lookup?q=' + encodeURIComponent(term);
   };
   q.addEventListener('keydown', ev => { if (ev.key === 'Enter') look(); });
   const known = new Set(have.map(o => o.url));
@@ -1108,6 +1097,9 @@ async function intelPanel(form, have) {
   // A source that needs a key is made with its credential in one change:
   // it never exists without the key, and is enabled from the start.
   const add = async (e, key) => {
+    // A source with terms of use is added only once they are confirmed
+    // (PeeringDB: operational use only, never passed on).
+    if (e.terms && !await Feedback.confirm({ title: `The terms of ${e.name}`, body: e.terms, confirmLabel: 'Confirm and add' })) return;
     const body = { id: uuid(), name: e.name, enabled: true, importer: e.importer, url: e.url, license: e.license };
     if (e.refresh) body.refresh = e.refresh;
     if (e.category) body.category = e.category;

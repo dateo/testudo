@@ -2,7 +2,9 @@ package confapi
 
 import (
 	"context"
+	"io"
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
@@ -143,5 +145,50 @@ func TestExtDataLookupNames(t *testing.T) {
 	}
 	if got := r.do("viewer", "GET", "/api/v1/extdata/lookup?q=192.0.2.1", nil).json(t); got["names"] != nil {
 		t.Errorf("no names: %v", got)
+	}
+}
+
+type fakeStore struct{}
+
+func (fakeStore) ExtEntries(id, q, typ string, cursor, limit int) (intel.EntryPage, error) {
+	return intel.EntryPage{Entries: []intel.Record{{Type: intel.Network, Value: "192.0.2.1/32", Family: "emotet"}}, Total: 3, Next: 1}, nil
+}
+func (fakeStore) ListElements(string) []string { return []string{"192.0.2.0/24", "198.51.100.0/24"} }
+func (fakeStore) ExtExport(w io.Writer, id, name, format string) error {
+	_, err := io.WriteString(w, "192.0.2.1\n")
+	return err
+}
+
+// Entries page a data object; an export carries its source's attribution
+// in headers and a first comment line, and needs export.
+func TestExtDataEntriesAndExport(t *testing.T) {
+	r := newRig(t)
+	var feodo string
+	for _, e := range intel.Catalog {
+		if e.Name == "feodo-tracker" {
+			feodo = e.URL
+		}
+	}
+	src := r.mustCreate("admin", "intel-sources", map[string]any{"name": "feodo-tracker", "enabled": true, "importer": "feodo-json", "url": feodo})
+	list := r.mustCreate("admin", "aliases", map[string]any{"name": "partner", "type": "url_table", "url": "https://example.com/l.txt"})
+	r.api.ExtDataStore = fakeStore{}
+	got := r.do("viewer", "GET", "/api/v1/extdata/source:"+src["id"].(string)+"/entries?limit=1", nil).json(t)
+	if es, _ := got["entries"].([]any); len(es) != 1 || got["total"].(float64) != 3 || es[0].(map[string]any)["fam"] != "emotet" {
+		t.Errorf("entries: %v", got)
+	}
+	got = r.do("viewer", "GET", "/api/v1/extdata/list:"+list["id"].(string)+"/entries?q=198", nil).json(t)
+	if es, _ := got["entries"].([]any); len(es) != 1 || got["total"].(float64) != 1 {
+		t.Errorf("list entries: %v", got)
+	}
+	users["exporter"] = Identity{Name: "exporter", Permissions: []string{"*:read", "firewall.extdata:export"}}
+	defer delete(users, "exporter")
+	res := r.do("exporter", "GET", "/api/v1/extdata/source:"+src["id"].(string)+"/export?format=plain", nil)
+	if res.status != 200 || !strings.HasPrefix(string(res.body), "# Feodo Tracker by abuse.ch · CC0\n192.0.2.1") || res.header.Get("X-Attribution") == "" {
+		t.Errorf("export: %d %q %v", res.status, res.body, res.header)
+	}
+	users["noexport"] = Identity{Name: "noexport", Permissions: []string{"firewall.extdata:view"}}
+	defer delete(users, "noexport")
+	if st := r.do("noexport", "GET", "/api/v1/extdata/source:"+src["id"].(string)+"/export", nil).status; st != 403 {
+		t.Errorf("export without the permission: %d", st)
 	}
 }

@@ -174,12 +174,14 @@ func Describe(en Entry, e *intel.Enrichment) Entry {
 		if ag, ok := e.Countries[k.ID]; ok {
 			en.Entries = ag.Ranges
 			en.Types = map[string]int{"net": ag.Ranges}
+			en.Aggregate = ag
 		}
 	case KeyAS:
 		n, _ := strconv.ParseUint(k.ID, 10, 32)
 		if ag, ok := e.ASes[uint32(n)]; ok {
 			en.Entries = ag.Ranges
 			en.Types = map[string]int{"net": ag.Ranges}
+			en.Aggregate = ag
 			if ag.AS != nil && ag.AS.Org != "" {
 				en.Name = "AS" + k.ID + " " + ag.AS.Org
 			}

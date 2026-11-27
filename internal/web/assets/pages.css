@@ -384,3 +384,28 @@ th.num, td.num { text-align: right; }
 .flow-end { display: inline-grid; gap: 2px; justify-items: start; }
 .flow-end .flow-addr { font-size: var(--fs-small, 12px); color: var(--fg-muted); }
 .flow-end .flow-unknown { font-size: var(--fs-small, 12px); }
+
+/* External data pages (DataObjectHeader, ADR 0032 E9). */
+.ed-header { display: grid; gap: var(--space-2); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); margin-bottom: var(--space-4); }
+.ed-kind { color: var(--fg-muted); font-size: var(--font-size-caption); text-transform: uppercase; letter-spacing: .04em; }
+.ed-title-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.ed-title-row h2 { margin: 0; }
+.ed-actions { margin-left: auto; display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.ed-facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); }
+.ed-facts-col { flex-direction: column; gap: var(--space-2); }
+.ed-fact { display: grid; gap: 2px; }
+.ed-fact-label { color: var(--fg-muted); font-size: var(--font-size-caption); }
+.ed-desc, .ed-fp { margin: 0; max-width: 72ch; }
+.ed-origin, .ed-attr { color: var(--fg-muted); font-size: var(--font-size-caption); }
+.ed-attr { margin: 0; }
+.ed-section { margin: var(--space-6) 0; }
+.ed-section h3 { font-size: var(--font-size-section-title); margin: 0 0 var(--space-2); }
+.ed-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ed-table th, .ed-table td { text-align: left; padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border); vertical-align: top; }
+.ed-table th { color: var(--fg-muted); font-weight: 500; font-size: var(--font-size-caption); }
+.ed-warn { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--warning-soft); }
+.ed-warn .i { color: var(--warning); }
+.ed-changes { list-style: none; padding: 0; margin: 0; max-height: 24em; overflow: auto; }
+.ed-uses { margin: 0; padding-left: 1.2em; }
+.ed-lookup-form { display: flex; gap: var(--space-2); margin: var(--space-3) 0; }
+.ed-lookup-input { flex: 1; max-width: 32em; }

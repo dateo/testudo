@@ -43,3 +43,37 @@ test('a country of a rule shows its preview card', async ({ page, api }) => {
     await api.send('POST', '/api/v1/apply/confirm');
   }
 });
+
+// The catalogue, a country's page with what uses it, and the lookup (E9).
+test('external data pages: catalogue, a country, the lookup', async ({ page, api }) => {
+  const name = 'e2e-from-fr-' + Date.now().toString(36);
+  const r = await api.send('POST', '/api/v1/filter-rules', { name, enabled: true, sequence: 901, action: 'drop', protocol: 'any',
+    from_locations: { mode: 'include', countries: ['FR'] } });
+  expect(r.status, JSON.stringify(r.body)).toBe(201);
+  await api.send('POST', '/api/v1/apply/confirm');
+
+  await page.evaluate(() => { location.hash = '#/data'; });
+  await expect(page.getByRole('heading', { name: 'External data', level: 2 })).toBeVisible();
+  await a11y(page, 'the external data catalogue');
+
+  await page.evaluate(() => { location.hash = '#/data/country%3AFR'; });
+  const header = page.locator('.ed-header');
+  await expect(header).toContainText('Country');
+  await expect(header.getByRole('heading', { name: 'FR' })).toBeVisible();
+  const sec = title => page.locator('.ed-section').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  await expect(sec('Used by')).toContainText(name);
+  await expect(sec('Entries')).toBeVisible();
+  await a11y(page, 'a country page');
+
+  await page.evaluate(() => { location.hash = '#/data/lookup?q=192.0.2.1'; });
+  await expect(page.getByRole('heading', { name: 'Look up', level: 2 })).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Look up' })).toHaveValue('192.0.2.1');
+  await a11y(page, 'the lookup');
+
+  const rules = await api.send('GET', '/api/v1/filter-rules');
+  const mine = (rules.body.items || rules.body || []).find(x => x.name === name);
+  if (mine) {
+    await api.send('DELETE', '/api/v1/filter-rules/' + mine.id, null, { 'If-Match': `"${mine.version}"` });
+    await api.send('POST', '/api/v1/apply/confirm');
+  }
+});

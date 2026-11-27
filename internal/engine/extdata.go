@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/netip"
 	"time"
 
@@ -89,4 +90,28 @@ func (e *Engine) AddressNames(a netip.Addr) (dnstap.Seen, bool) {
 		return dnstap.Seen{}, false
 	}
 	return e.answers.Names().Of(a, time.Now())
+}
+
+// ExtEntries pages through an intel source's records (ADR 0032, E9).
+func (e *Engine) ExtEntries(id, q, typ string, cursor, limit int) (intel.EntryPage, error) {
+	if e.intel.store == nil {
+		return intel.EntryPage{Next: -1}, intel.ErrNoRecords
+	}
+	return e.intel.store.Entries(id, q, intel.Type(typ), cursor, limit)
+}
+
+// ListElements is a URL table's current content.
+func (e *Engine) ListElements(id string) []string {
+	if e.conf.feed == nil {
+		return nil
+	}
+	return e.conf.feed.Snapshot()[id]
+}
+
+// ExtExport writes an intel source's records in a format.
+func (e *Engine) ExtExport(w io.Writer, id, name, format string) error {
+	if e.intel.store == nil {
+		return intel.ErrNoRecords
+	}
+	return e.intel.store.Export(w, id, name, format)
 }
