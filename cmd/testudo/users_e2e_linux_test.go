@@ -120,7 +120,7 @@ func TestLocalUsersEndToEnd(t *testing.T) {
 	if st != http.StatusSeeOther {
 		t.Fatalf("bob: %d", st)
 	}
-	if perms := strings.Join(toStrings(me(bob)["permissions"]), ","); perms != "*:read" {
+	if perms := strings.Join(toStrings(me(bob)["permissions"]), ","); perms != "*:read,firewall.extdata:export" { // a reader may export what it reads (ADR 0032)
 		t.Errorf("bob may: %s", perms)
 	}
 	out, err := cli("", "user", "list")
