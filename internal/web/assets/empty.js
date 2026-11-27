@@ -55,6 +55,7 @@
     'extdata.unused': ['running', 'Not used', 'No rule, list, region, DNS filtering or IPS policy names it.'],
     'extdata.nomatches': ['running', 'No matches in 30 days', 'Traffic to or from it is counted here as it is blocked, allowed, refused by DNS or dropped early.'],
     'extdata.missing': ['running', 'No such data object', 'It may have been removed, or the reference data does not know it yet.'],
+    'assistant.none': ['first', 'No conversations yet', 'Your questions to the assistant are kept here for 30 days, or as long as your administrator set.'],
     'objects.consistent': ['running', 'The model agrees with itself and the network', 'No record answers a missing address, no host is copied, no lease or endpoint disagrees with its host.'],
     'objects.hostRelated': ['first', 'Nothing comes with this host', 'No local zone, DHCP scope, service or group fits its name and addresses yet.'],
     // Users

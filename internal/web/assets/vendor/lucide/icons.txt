@@ -123,6 +123,7 @@ map-pin              # Location: only from
 map-pin-off          # Location: not from
 laptop               # A user's device (WireGuard peer)
 link                 # A group's mapping from an identity provider
+message-square       # The assistant (docs/decisions/0034-ai-assistant.md)
 # Topology (docs/design/topology)
 minus
 maximize

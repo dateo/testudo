@@ -83,6 +83,7 @@
 * [internal/netops](netops.md) - Package netops wraps Linux netlink operations (interfaces, routes, firewall, NAT) behind a uniform read/write API.
 * [internal/nflog](nflog.md) - Package nflog reads the packets that nftables rules log to a netfilter log group ("log group N"), over the kernel's nfnetlink_log interface.
 * [internal/oidcauth](oidcauth.md) - Package oidcauth is the OpenID Connect relying party: the authorization code flow with PKCE, strict validation of ID tokens, refresh, logout at the provider and logout by the provider (back-channel).
+* [internal/okf](okf.md) - Package okf reads an OKF documentation bundle: its concepts with their frontmatter, and a BM25 index over them.
 * [internal/overview](overview.md) - Package overview holds the overview dashboards as data (ADR O5, docs/decisions/0021-overview-dashboards.md): one definition per area names its question, the sources of its attention line, exactly four KPIs and at most two rows of panels.
 * [internal/pam](pam.md) - Package pam is Testudo's privileged-access control plane: requests for access, their approval, and grants - the just-in-time, time-boxed permissions a request turns into, which end on time with their live connections cut.
 * [internal/pamauth](pamauth.md) - Package pamauth authenticates people through the host's PAM stack, the way login and sshd do.

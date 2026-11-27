@@ -6,7 +6,7 @@ resource: "testudo:go/internal/docgen"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/docgen/"
-generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
+generated: { by: process:docgen, at: 2026-11-27T12:30:26Z }
 ---
 
 # internal/docgen
@@ -24,14 +24,11 @@ Package docgen keeps docs/ a valid Open Knowledge Format bundle (prompt 18, docs
 
 - [internal/logstore](logstore.md)
 - [internal/model](model.md)
+- [internal/okf](okf.md)
 - [internal/web](web.md)
 
 ## Used by
 
 - [internal/docgen/cmd/docgen](docgen/cmd/docgen.md)
-
-## External imports
-
-- `github.com/noahzmr/testudo/internal/okf`
 
 [^package]: The package in the repository
