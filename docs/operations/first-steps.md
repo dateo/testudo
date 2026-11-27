@@ -14,7 +14,7 @@ sources:
   - id: configcmd
     resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/config_cmd.go"
     title: "testudo config"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # First steps after installing

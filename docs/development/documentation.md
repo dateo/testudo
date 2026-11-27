@@ -11,7 +11,7 @@ sources:
   - id: makefile
     resource: "https://github.com/noahzmr/testudo/blob/main/Makefile"
     title: "The Makefile"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Write and keep the documentation current
@@ -39,8 +39,8 @@ When a person has checked a concept, they add
 
 ## Generated concepts
 
-Model kinds, permissions, API routes, log categories, CLI commands, Go
-packages (`components/`) and the facts of the technologies are written
+Model kinds, permissions, API routes, log categories, CLI commands, the
+Go packages git tracks (`components/`) and the facts of the technologies are written
 by `make docs`. Never edit them; change the code or its doc comment and run
 `make docs`.
 

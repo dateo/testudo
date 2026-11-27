@@ -11,7 +11,7 @@ sources:
   - id: fwrender
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
     title: "The firewall renderer"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Publish a server
@@ -44,6 +44,11 @@ or the search (Ctrl K).[^wizards]
 
 Both render into the one table `inet testudo`.[^fwrender] The filter rule
 records that it was made with the NAT rule, so each shows the other.
+
+A country or region in **Who may** also lets in the servers anyone can
+rent there. When more than 5 % of it is hosting and cloud networks, the
+rule table marks the filter rule **Includes data centres**; one click
+leaves those network kinds out of the rule (`exclude_network_kinds`).
 
 ## Better: name the server
 

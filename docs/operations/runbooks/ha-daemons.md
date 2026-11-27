@@ -11,7 +11,7 @@ sources:
   - id: confcore
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
     title: "Run directories"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # HA daemons not running

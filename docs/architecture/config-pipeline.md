@@ -14,7 +14,7 @@ sources:
   - id: adr17
     resource: "../decisions/0017-commit-confirm-by-impact.md"
     title: "ADR 0017: confirmation by what a commit changes"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # The configuration pipeline

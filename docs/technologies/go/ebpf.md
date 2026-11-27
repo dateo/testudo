@@ -9,7 +9,7 @@ sources:
   - id: xdp
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/xdp/xdp.go"
     title: "XDP early drop"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # eBPF (cilium/ebpf)
@@ -22,7 +22,7 @@ A flood from known-bad networks is cheapest to drop before a socket buffer exist
 
 ## How Testudo uses it
 
-The program is assembled in Go; its lists are longest-prefix-match maps filled from the packet filter's aliases; it is attached through a BPF link, so it goes away with the process.[^xdp]
+The program is assembled in Go; its lists are longest-prefix-match maps filled from the packet filter's aliases; it is attached through a BPF link, so it goes away with the process.[^xdp] Each listed network carries its list's number, and a per-CPU array (`testudo_dlists`, up to 256 lists) counts the drops per list; the engine adds their growth to the matches of the list's data object every minute. A network on several lists counts for the first.
 
 ## Debugging
 

@@ -14,7 +14,7 @@ sources:
   - id: svcstage
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/svcstage/stage.go"
     title: "The services stage and its dry runs"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # The managed daemons
@@ -33,7 +33,7 @@ runner.[^daemons]
 | strongSwan (charon, swanctl) | `ipsecstage` | swanctl over VICI | VICI: security associations |
 | keepalived, conntrackd | `harender` | `hastage` | VRRP role; conntrackd sync |
 | Kea DHCPv4 and v6 | `svcrender` | `svcstage`: `kea-dhcp4 -t`, then reload | the control socket: leases (`lease4-get-all`); DNS registration of clients |
-| Unbound | `svcrender` | `svcstage`: `unbound-checkconf`, then reload | `unbound-control`; dnstap: the answers flows are joined with |
+| Unbound | `svcrender` | `svcstage`: `unbound-checkconf`, then reload | `unbound-control`; dnstap: the answers flows are joined with, and the names of addresses (PTR answers, resolved names) kept a day for the lookup |
 | chrony | `svcrender` | `svcstage`: its check, then reload | chronyc |
 | radvd | `svcrender` | `svcstage` | its state |
 | dnsmasq | `svcrender`: a DHCP relay only | `svcstage`: `dnsmasq --test` | its state |

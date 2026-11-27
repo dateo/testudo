@@ -17,7 +17,7 @@ sources:
   - id: rfc8375
     resource: "https://www.rfc-editor.org/rfc/rfc8375"
     title: "RFC 8375: home.arpa"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # DNS
@@ -57,7 +57,10 @@ local zone holds hosts, DNS records and the names DHCP clients register;
 the blocklist is an RPZ.[^svcrender] Unbound writes every answer to a
 **dnstap** socket; Testudo joins each flow with the name its client
 asked for within the last 60 seconds, so a flow to a CDN address still
-says which site it was.[^dnstap] See [DNS](../features/network/dns.md) and
+says which site it was.[^dnstap] The answers are also kept a day as
+the names of each address (reverse answers and the names clients
+resolved to it), which the address lookup shows without a live query.
+See [DNS](../features/network/dns.md) and
 [Unbound](../technologies/daemons/unbound.md).
 
 [^rfc1034]: RFC 1034: Domain names, concepts

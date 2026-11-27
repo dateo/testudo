@@ -14,7 +14,7 @@ sources:
   - id: rfc3022
     resource: "https://www.rfc-editor.org/rfc/rfc3022"
     title: "RFC 3022: Traditional NAT"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Network address translation

@@ -20,7 +20,7 @@ sources:
   - id: adr
     resource: "../decisions/0033-journeys.md"
     title: "ADR: everything works together (I6)"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Observability: from packets to relations
@@ -85,6 +85,11 @@ Unbound writes its client responses over dnstap to a Unix socket the
 engine reads.[^dnstap] A flow whose server address was in an answer to the
 same client within the last minute carries the name asked for
 (`qname`): `graph.microsoft.com`, not only an address.
+
+The same answers are kept a day as the names of an address, for up to
+100,000 addresses: the answer to a reverse (PTR) query a client made and
+the names clients resolved to it. The lookup of an address
+(`#/data/lookup`) shows them; Testudo never asks a resolver live.
 
 # Exported flows
 

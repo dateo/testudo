@@ -15,7 +15,7 @@ sources:
   - id: nftconn
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/nftconn.go"
     title: "Reading rules and counters over netlink"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # nftables
@@ -28,7 +28,7 @@ Testudo is a firewall first, and nftables is the firewall of every current Debia
 
 ## How Testudo uses it
 
-The firewall renderer turns the model (rules, zones, NAT, access grants, the policy object) into one table, `inet testudo`.[^fwrender] The firewall stage checks it with `nft -c`, loads it with `nft -f` through the privileged helper and loads it again when the kernel drifts from it, checked every 30 seconds.[^fwstage] Rule counters and the running ruleset are read back over netlink with the google/nftables library, keyed by the object ID each rule carries as its comment.[^nftconn] Nothing else writes to nftables: see [the firewall](../../architecture/firewall.md).
+The firewall renderer turns the model (rules, zones, NAT, access grants, the policy object) into one table, `inet testudo`.[^fwrender] The network kinds a rule's location leaves out (hosting, cloud, access, business, education) are one shared set per kind and family, `nk4_<kind>` and `nk6_<kind>`, declared once and filled by the engine from the external data. The firewall stage checks the table with `nft -c`, loads it with `nft -f` through the privileged helper and loads it again when the kernel drifts from it, checked every 30 seconds.[^fwstage] Rule counters and the running ruleset are read back over netlink with the google/nftables library, keyed by the object ID each rule carries as its comment.[^nftconn] Nothing else writes to nftables: see [the firewall](../../architecture/firewall.md).
 
 ## Debugging
 

@@ -11,7 +11,7 @@ sources:
   - id: web
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/web.go"
     title: "The readiness endpoint"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Upgrade Testudo
@@ -33,6 +33,10 @@ curl -fsk https://localhost:8443/readyz
 ```
 
 `/readyz` answers once the configuration is applied again.[^web]
+
+The first start of a new version migrates the model where needed and
+logs each migration; [Upgrade from before the model](upgrade-from-before-the-model.md)
+lists them.
 
 [^hacmd]: HA pairs
 [^web]: The readiness endpoint

@@ -12,7 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/logs.js"
     title: "The page"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Logs
@@ -40,5 +40,7 @@ What happened is searched in one place, and what is unusual is pointed out.
 # Limits and details
 
 Each category has its own retention.
+
+A line under the logged packets (category Traffic) names the sources of the countries and networks shown and links to their attribution (`#/data/about`).
 
 [^page]: The page

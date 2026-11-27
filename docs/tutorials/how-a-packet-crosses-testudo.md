@@ -20,7 +20,7 @@ sources:
   - id: nfhooks
     resource: "https://wiki.nftables.org/wiki-nftables/index.php/Netfilter_hooks"
     title: "Netfilter hooks"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # How a packet crosses Testudo
@@ -111,6 +111,8 @@ hairpin traffic (a LAN client using the public address) is masqueraded.
 ## What Testudo records
 
 - **Counters** of every rule, by object ID, on the rule's page.
+- **Early drops** of XDP, counted per list, on the list's page under
+  Objects › Dynamic lists › External data.
 - **Logged packets** (rules with logging on, the policy's drops) through
   NFLOG group 7 into the logs.[^nflog]
 - **Flows** from connection tracking and capture, resolved to device,

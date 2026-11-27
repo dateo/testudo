@@ -9,7 +9,7 @@ sources:
   - id: gomod
     resource: "https://github.com/noahzmr/testudo/blob/main/go.mod"
     title: "The module's dependencies"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Is Testudo written in pure Go?

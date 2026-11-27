@@ -12,7 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Settings
@@ -39,5 +39,7 @@ Defaults that fit most networks, changed globally, per site or per node.
 # Limits and details
 
 Only the switch for kernel writes is the node's own.
+
+The MaxMind fields of the node settings are read-only: an enabled MaxMind integration became `mmdb` intelligence sources on the first start of this build. The Integrations card for MaxMind links to External data (`#/data`).
 
 [^page]: The page

@@ -12,7 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Threat prevention
@@ -41,6 +41,6 @@ Known attacks and hostile sources should be stopped before they reach a server, 
 
 # Limits and details
 
-Inspection costs throughput; the Overview shows alerts and what was dropped early.
+Inspection costs throughput; the Overview shows alerts and what was dropped early. Early drops are counted per list too, and each list's page under [External data](../objects/dynamic-lists.md) shows them.
 
 [^page]: The page

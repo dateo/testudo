@@ -12,7 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # DNS
@@ -39,6 +39,6 @@ Clients resolve through the firewall, names of hosts are published, and blocked 
 
 # Limits and details
 
-The resolver's answers feed the names flows are joined with.
+The resolver's answers feed the names flows are joined with. They are kept a day as the names of addresses, which the lookup of [external data](../objects/dynamic-lists.md) shows.
 
 [^page]: The page

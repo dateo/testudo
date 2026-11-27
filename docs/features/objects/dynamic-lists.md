@@ -12,7 +12,10 @@ sources:
   - id: page
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+  - id: extdata
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/extdata-pages.js"
+    title: "The external data pages"
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Dynamic lists
@@ -26,19 +29,24 @@ Lists that change (a provider's ranges, a threat feed) should change rules witho
 # How to use it
 
 1. Create an alias (hosts, networks, ports, URL tables) or a region.
-2. Add an intelligence source; it is fetched, checked and replicated to every member.
+2. Add an intelligence source; it is fetched, checked and replicated to every member. A source with terms of use (PeeringDB) is added only after you confirm them.
+3. Open the tab External data for the catalogue of every data object: sources, operator lists, countries, AS and regions. Each has its own page (`#/data/<key>`) with its entries, updates, held-back versions, what uses it and its matches of the last 30 days.[^extdata]
+4. Look up an address, network, domain or AS at `#/data/lookup?q=`; the sources list's lookup opens this page. It names the source of every fact and every list it checked.
 
 # Where
 
 | | |
 | --- | --- |
 | Navigation | Objects › Dynamic lists (`#/live/intel`) |
-| Tabs | Overview |
+| Tabs | Overview, External data (`#/data`) |
 | Kinds of the model | [alias](../../model/alias.md), [geo_region](../../model/geo_region.md), [intel_source](../../model/intel_source.md) |
-| Permissions | [`firewall.alias`](../../permissions/firewall.alias.md), [`firewall.geo_region`](../../permissions/firewall.geo_region.md), [`firewall.intel_source`](../../permissions/firewall.intel_source.md) |
+| Permissions | [`firewall.alias`](../../permissions/firewall.alias.md), [`firewall.geo_region`](../../permissions/firewall.geo_region.md), [`firewall.intel_source`](../../permissions/firewall.intel_source.md), [`firewall.extdata`](../../permissions/firewall.extdata.md) |
 
 # Limits and details
 
 See also threat intelligence import and export.
 
+Exporting a data object's entries needs `firewall.extdata:export`; every built-in role that reads has it. Hovering a data object anywhere in the console shows its preview card. Where the data comes from and under which licence is on `#/data/about`. Country and AS data come from intelligence sources only: a MaxMind integration of the node settings became `mmdb` sources on the first start of this version. See [ADR 0032](../../decisions/0032-external-data.md).
+
 [^page]: The page
+[^extdata]: The external data pages

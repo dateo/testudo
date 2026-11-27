@@ -15,7 +15,7 @@ sources:
   - id: confcore
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
     title: "Run directories and sockets"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Unbound
@@ -29,6 +29,8 @@ Every flow is more useful with the name the client asked for. Unbound validates 
 ## How Testudo uses it
 
 The services renderer writes `unbound.conf` with the local domain (default `home.arpa`), the names of DHCP clients (`dns-leases.conf`) and the blocklist zone; the trust anchor is `/usr/share/dns/root.key`.[^svcrender] Unbound writes its answers to `/run/testudo-svc/dnstap.sock`, which Testudo decodes itself.[^confcore][^dnstap]
+
+The answers also name addresses: the answer to a reverse query a client made and the names clients resolved to an address are kept a day, for up to 100,000 addresses, and the lookup of External data shows them. Testudo never asks Unbound itself for them. The names the response policy refused (`rpz: applied [testudo-block]` in Unbound's log) count as DNS-blocked matches of the data objects they come from.
 
 ## Debugging
 

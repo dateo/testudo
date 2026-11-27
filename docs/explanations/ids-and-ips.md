@@ -14,7 +14,7 @@ sources:
   - id: suricata
     resource: "https://docs.suricata.io/"
     title: "Suricata documentation"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Intrusion detection and prevention
@@ -50,6 +50,8 @@ go into the logs and enrich flows.
 **Before all of that**, an XDP program on the uplinks can drop sources of
 threat lists in the network driver, before the kernel spends anything on
 them; it is the first line against floods from known-hostile networks.[^xdp]
+It counts its drops per list, and each list's page under External data
+shows them.
 
 ## Limits
 

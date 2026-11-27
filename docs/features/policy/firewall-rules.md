@@ -12,7 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/rules.js"
     title: "The page"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Firewall rules
@@ -43,5 +43,7 @@ What may pass between zones is the core of the firewall; one table from one mode
 # Limits and details
 
 The kernel is checked every 30 s and loaded again on drift. iptables rules are shown read-only.
+
+A rule's location (countries, regions, AS) can leave out network kinds: hosting, cloud, access, business, education. An allowing rule whose countries or regions are more than 5 % hosting and cloud networks shows "Includes data centres" in the rule table; one click leaves hosting and cloud out. Hovering a location pill shows its data object, and the logged packets name the sources of their countries and networks under the table.
 
 [^page]: The page

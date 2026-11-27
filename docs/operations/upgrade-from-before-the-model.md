@@ -11,7 +11,7 @@ sources:
   - id: confcore
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
     title: "The engine's configuration core"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
 # Upgrade from a build before the model
@@ -42,8 +42,14 @@ What could not be carried over is in the log and in the audit row
 
 Older forms move to the current ones by themselves: interfaces named by
 their device become references to interface objects; aliases of
-addresses and ports become hosts and services; secrets kept inline (a
-directory's bind password, a source's key) become credentials. A single
+addresses and ports become hosts and services; intel aliases that named
+their source by name name it by ID; secrets kept inline (a directory's
+bind password, a source's key) become credentials. After the keys, an
+enabled MaxMind integration of the node settings becomes one `mmdb`
+intelligence source per edition, with its licence key as a credential,
+and the setting is switched off; one without an account ID or key is
+only switched off, with a log line. The node settings' MaxMind fields are
+read-only from then on. A single
 node does that when it starts; in a cluster the leader does it, through
 the cluster's log, also after an import of an older snapshot.
 
