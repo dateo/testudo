@@ -34,7 +34,7 @@ test('the assistant, not set up, says how to set it up', async ({ page }) => {
   const panel = page.getByRole('complementary', { name: 'Assistant' });
   await expect(panel.getByText('Not set up here.')).toBeVisible();
   await expect(panel.getByRole('link', { name: 'Settings › Assistant models' })).toHaveAttribute('href', '#/ai-endpoints');
-  await expect(panel.getByRole('link', { name: 'Settings › Node settings' })).toHaveAttribute('href', '#/node-settings');
+  await expect(panel.getByRole('link', { name: /node settings/i }).first()).toHaveAttribute('href', /^#\/node-settings/);
   await expect(panel.locator('.as-model')).toHaveText('Off');
   await a11y(page, 'the assistant, not set up');
   await page.keyboard.press('Escape');

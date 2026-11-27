@@ -113,8 +113,14 @@
       // Off: why, and how it is set up (two places in Settings).
       const setup = h('div', { class: 'as-setup' }, h('div', { class: 'as-label', text: 'To set it up' }),
         h('ol', {},
-          h('li', {}, 'Add a model your network can reach under ', h('a', { href: '#/ai-endpoints', text: 'Settings › Assistant models' }), ' (an OpenAI-compatible address such as vLLM or Ollama).'),
-          h('li', {}, 'Switch the assistant on and choose that model in ', h('a', { href: '#/node-settings', text: 'Settings › Node settings' }), ', section Assistant.')),
+          h('li', {}, 'Add a model this node can reach under ', h('a', { href: '#/ai-endpoints', text: 'Settings › Assistant models' }),
+            ' (an OpenAI-compatible address such as vLLM or Ollama), and switch it on (Enabled).'),
+          status.settings_id
+            // The narrowest node settings apply as a whole: name the ones
+            // that count here, or switching on elsewhere does nothing.
+            ? h('li', {}, 'Open ', h('a', { href: '#/node-settings?open=' + encodeURIComponent(status.settings_id), text: 'Settings › Node settings › ' + (status.settings_name || 'this node') }),
+              ', the node settings that apply on this node, choose Edit, and in the section Assistant switch it on and choose that model.')
+            : h('li', {}, 'Create ', h('a', { href: '#/node-settings', text: 'node settings' }), ' for this node or its site, and in the section Assistant switch it on and choose that model.')),
         h('p', { class: 'as-muted', text: 'Both need the right to change settings; ask an administrator otherwise.' }));
       log.replaceChildren(intro, note('info', 'Not set up here.', status.off || 'The assistant is off.'), setup);
       form.hidden = true;

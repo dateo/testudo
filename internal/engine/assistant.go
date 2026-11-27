@@ -37,6 +37,10 @@ type AssistantStatus struct {
 	Location  string `json:"location,omitempty"`
 	Class     string `json:"model_class,omitempty"`
 	LocalOnly bool   `json:"local_only,omitempty"`
+	// The node settings that apply on this node (the narrowest scope wins
+	// as a whole): where the assistant is switched on for it.
+	SettingsID   string `json:"settings_id,omitempty"`
+	SettingsName string `json:"settings_name,omitempty"`
 }
 
 // assistantSettings are the node settings' assistant fields and the
@@ -117,6 +121,13 @@ func (e *Engine) AssistantStatus() AssistantStatus {
 	out := AssistantStatus{Enabled: st.Enabled, Off: st.Off, LocalOnly: st.LocalOnly}
 	if st.Endpoint != nil {
 		out.Endpoint, out.Location, out.Class = st.Endpoint.Name, st.Endpoint.Location, st.Endpoint.ModelClass
+	}
+	if e.conf.store != nil {
+		cur := e.conf.store.Current()
+		site, node := e.locate(cur)
+		if ns := nodeSettings(cur, site, node); ns != nil {
+			out.SettingsID, out.SettingsName = ns.ID, ns.Name
+		}
 	}
 	return out
 }
