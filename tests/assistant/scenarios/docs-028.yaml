@@ -1,0 +1,18 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-028
+goal: docs
+source: docs/development/doc-eval.yaml q100
+question: How do I let the guest network reach only the web?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - how-to/give-a-zone-internet-access
+  answer: Internet access for a zone with web and DNS only.

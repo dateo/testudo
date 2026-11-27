@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-006
+goal: docs
+source: docs/development/doc-eval.yaml q019
+question: How does a pair power off a broken member before taking over?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - technologies/daemons/fence-agents
+  - explanations/vrrp-and-ha
+  answer: fence agents such as fence_ipmilan or fence_redfish.

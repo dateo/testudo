@@ -1,0 +1,18 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-032
+goal: docs
+source: docs/development/doc-eval.yaml q115
+question: What do supplicant, authenticator and authentication server mean?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - explanations/8021x-and-eap
+  answer: The device, the switch and the RADIUS server in 802.1X.

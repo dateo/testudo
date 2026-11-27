@@ -1,0 +1,18 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-018
+goal: docs
+source: docs/development/doc-eval.yaml q063
+question: How do the cluster and HA pairs relate?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - architecture/cluster-and-ha
+  answer: The cluster replicates the model; a pair shares traffic.

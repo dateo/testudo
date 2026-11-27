@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-008
+goal: docs
+source: docs/development/doc-eval.yaml q026
+question: What brokers browser SSH and RDP sessions?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - technologies/daemons/guacamole
+  - architecture/privileged-access
+  answer: Apache Guacamole through its REST API.

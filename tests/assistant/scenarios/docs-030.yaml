@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-030
+goal: docs
+source: docs/development/doc-eval.yaml q108
+question: How do I forward a company domain to the domain controllers?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - how-to/serve-dhcp-dns-ntp
+  - features/network/dns
+  answer: A domain forward in the DNS resolver.

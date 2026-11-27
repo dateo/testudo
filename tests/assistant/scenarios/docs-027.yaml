@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-027
+goal: docs
+source: docs/development/doc-eval.yaml q097
+question: How do I make an internal web server reachable from the internet on port 443?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - how-to/publish-a-server
+  - features/wizards/port-forward
+  answer: 'The Port forward wizard: a DNAT rule and a filter rule.'

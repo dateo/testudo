@@ -1,0 +1,18 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-050
+goal: docs
+source: docs/development/doc-eval.yaml q182
+question: Why did we choose Traefik over a native proxy?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - decisions/0001-managed-traefik-vs-native-proxy
+  answer: ADR 0001.

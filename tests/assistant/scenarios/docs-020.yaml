@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-020
+goal: docs
+source: docs/development/doc-eval.yaml q071
+question: How does network access control decide about a device?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - architecture/nac
+  - explanations/8021x-and-eap
+  answer: FreeRADIUS asks Testudo; policies map facts to roles; scopes say off, monitor or enforce.

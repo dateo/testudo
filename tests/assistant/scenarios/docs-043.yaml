@@ -1,0 +1,18 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-043
+goal: docs
+source: docs/development/doc-eval.yaml q156
+question: My laptop is listed as two devices. Why?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - faq/why-does-one-device-show-up-twice-in-the-inventory
+  answer: Two MAC addresses; merge them.

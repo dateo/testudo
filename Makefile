@@ -16,7 +16,7 @@ E2E := tests/e2e
 NPX := cd $(E2E) && npx
 
 
-.PHONY: ci nightly test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots \
+.PHONY: ci nightly test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots eval eval-record \
 	test-perf test-scale coverage test-all e2e-deps docs docs-check docs-log docs-deps docs-stale diagrams diagram-delta
 
 vet:
@@ -42,6 +42,18 @@ test-e2e-dark: e2e-deps
 
 test-visual: e2e-deps
 	$(NPX) playwright test --project=visual
+
+# The assistant against a live model (docs/decisions/0034-ai-assistant.md,
+# AI7): make eval MODEL=http://lab-gpu:8000/v1 NAME=<model> CLASS=small
+# [KEY=<file with the key>]. The summary goes to tests/assistant/results;
+# a measure below the class's threshold fails. make ci runs the same
+# scenarios against recordings (make eval-record) or a scripted model.
+eval:
+	TESTUDO_EVAL_URL=$(MODEL) TESTUDO_EVAL_MODEL=$(NAME) TESTUDO_EVAL_CLASS=$(CLASS) TESTUDO_EVAL_KEY=$(KEY) \
+		go test -count=1 -timeout 4h -run TestLive -v ./internal/assistant/eval
+
+eval-record:
+	TESTUDO_EVAL_RECORD=1 $(MAKE) eval
 
 # Baselines change only here; the review shows the diff images.
 test-update-snapshots: e2e-deps

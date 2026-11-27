@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-025
+goal: docs
+source: docs/development/doc-eval.yaml q089
+question: I applied default-deny and the console stopped answering. What now?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - operations/runbooks/locked-out
+  - faq/i-locked-myself-out-with-a-confirmed-change-how-do-i-get-back-in
+  answer: Wait 60 seconds for the rollback, or log in over SSH and revert.

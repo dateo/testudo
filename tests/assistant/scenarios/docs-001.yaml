@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-001
+goal: docs
+source: docs/development/doc-eval.yaml q001
+question: Which program actually enforces the firewall rules in the kernel?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - technologies/daemons/nftables
+  - architecture/firewall
+  answer: 'nftables: the model is rendered into one table, inet testudo.'

@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-031
+goal: docs
+source: docs/development/doc-eval.yaml q112
+question: Why can a LAN client not reach our server through its public address?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - explanations/nat
+  - glossary/hairpin-nat
+  answer: It needs hairpin NAT, which Testudo adds for translated traffic.

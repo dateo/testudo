@@ -1,0 +1,18 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-038
+goal: docs
+source: docs/development/doc-eval.yaml q137
+question: Where are certificates and the local authority?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - features/system/certificates
+  answer: System › Certificates & credentials.

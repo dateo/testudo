@@ -1,0 +1,18 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-016
+goal: docs
+source: docs/development/doc-eval.yaml q056
+question: How are the architecture diagrams rendered and compared?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - technologies/tools/archify
+  answer: Archify at a pinned commit, by make docs-check.
