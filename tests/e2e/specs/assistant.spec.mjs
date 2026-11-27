@@ -22,6 +22,24 @@ test('model endpoints: listed, and one that may train is refused', async ({ page
   await api.send('POST', '/api/v1/apply/confirm');
 });
 
+// Not set up: the button is there for everyone who may ask, and the panel
+// says how the assistant is set up instead of hiding it.
+test('the assistant, not set up, says how to set it up', async ({ page }) => {
+  await page.reload();
+  await page.waitForSelector('.nav-group-label', { state: 'attached' });
+  const open = page.getByRole('button', { name: /Assistant/ });
+  await expect(open).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#ctx-assistant')).toHaveCount(1);
+  await page.keyboard.press('Control+j');
+  const panel = page.getByRole('complementary', { name: 'Assistant' });
+  await expect(panel.getByText('Not set up here.')).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'Settings › Assistant models' })).toHaveAttribute('href', '#/ai-endpoints');
+  await expect(panel.getByRole('link', { name: 'Settings › Node settings' })).toHaveAttribute('href', '#/node-settings');
+  await expect(panel.locator('.as-model')).toHaveText('Off');
+  await a11y(page, 'the assistant, not set up');
+  await page.keyboard.press('Escape');
+});
+
 // A model on the network, scripted: it searches, reads the first concept
 // found and answers citing it, as a small model that follows the
 // instructions does; a "where" question goes to find_page and is

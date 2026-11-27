@@ -65,6 +65,8 @@ const seeded = await page.evaluate(async () => {
   return made;
 });
 
+// A step that throws is a failure, and the clean-up still runs.
+try {
 // ---- Signed-in addresses ----
 await page.goto(base + '#/live/signed-in');
 await page.waitForSelector('.id-page');
@@ -80,12 +82,14 @@ await page.locator('#cfg-main a', { hasText: 'idwalk-jane' }).first().click();
 await page.getByRole('tab', { name: 'Access' }).click();
 await page.waitForSelector('.id-access');
 check((await page.locator('.id-access').innerText()).includes('idwalk-finance-db'), 'what she can reach names the rule and the group');
-await page.fill('.id-check input[aria-label="Destination address"]', '203.0.113.20');
-await page.fill('.id-check input[aria-label="Port"]', '1433');
-await page.locator('.id-check select[aria-label="From device"]').selectOption({ index: 1 });
-await page.locator('.id-check button[type=submit]').click();
-await page.waitForSelector('.id-check-out .banner');
-const answer = await page.locator('.id-check-out').innerText();
+// The connection check's card (a user's Access tab also has Check access).
+const conn = page.locator('.id-card', { has: page.locator('input[aria-label="Destination address"]') });
+await conn.locator('input[aria-label="Destination address"]').fill('203.0.113.20');
+await conn.locator('input[aria-label="Port"]').fill('1433');
+await conn.locator('select[aria-label="From device"]').selectOption({ index: 1 });
+await conn.locator('button[type=submit]').click();
+await conn.locator('.id-check-out .banner').waitFor();
+const answer = await conn.locator('.id-check-out').innerText();
 check(/Allowed|Blocked/.test(answer) && /idwalk-finance-db/.test(answer), 'Check a connection answers with the rule: ' + answer.split('\n')[0]);
 await shot('user-access-light');
 
@@ -120,6 +124,10 @@ if (await discard.count()) await discard.first().click();
 await page.goto(base + '#/live/signed-in');
 await page.waitForSelector('.id-page');
 await shot('signed-in-dark', true);
+
+} catch (e) {
+  check(false, 'the walk ran to its end: ' + String(e.message).split('\n')[0]);
+}
 
 // ---- clean up, newest first ----
 await page.evaluate(async made => {

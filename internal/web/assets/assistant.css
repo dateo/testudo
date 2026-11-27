@@ -70,6 +70,9 @@ body.assistant-open .sheet { right: var(--assistant-w); max-width: calc(90vw - v
 .as-send, .as-stop { flex: none; }
 .as-send svg, .as-stop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 .as-send[hidden], .as-stop[hidden] { display: none; }
+.as-setup ol { margin: var(--space-1) 0 var(--space-2); padding-left: var(--space-5); }
+.as-setup li { margin-bottom: var(--space-1); }
+.as-model-off { background: var(--bg-subtle); color: var(--fg-muted); }
 .as-caption { color: var(--fg-subtle); font: var(--type-caption); }
 
 /* What the renderer draws (assistant-a2ui.js). */

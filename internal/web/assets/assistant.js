@@ -110,7 +110,13 @@
       h('p', { class: 'as-start-title', text: 'Ask about Testudo' }),
       h('p', { class: 'as-muted', text: 'I answer from the documentation and name my sources. I never change anything.' }));
     if (status && !status.enabled) {
-      log.replaceChildren(intro, note('warning', 'Not available here.', status.off || 'The assistant is off.'));
+      // Off: why, and how it is set up (two places in Settings).
+      const setup = h('div', { class: 'as-setup' }, h('div', { class: 'as-label', text: 'To set it up' }),
+        h('ol', {},
+          h('li', {}, 'Add a model your network can reach under ', h('a', { href: '#/ai-endpoints', text: 'Settings › Assistant models' }), ' (an OpenAI-compatible address such as vLLM or Ollama).'),
+          h('li', {}, 'Switch the assistant on and choose that model in ', h('a', { href: '#/node-settings', text: 'Settings › Node settings' }), ', section Assistant.')),
+        h('p', { class: 'as-muted', text: 'Both need the right to change settings; ask an administrator otherwise.' }));
+      log.replaceChildren(intro, note('info', 'Not set up here.', status.off || 'The assistant is off.'), setup);
       form.hidden = true;
       return;
     }
@@ -255,12 +261,20 @@
     const res = await fetch('/api/v1/assistant').catch(() => null);
     if (!res || !res.ok) return;
     status = await res.json();
-    if (!status.may || !status.endpoint) return;
-    badge.textContent = status.location === 'cloud' ? 'Cloud model · no personal data' : 'Local model';
-    badge.className = 'as-model ' + (status.location === 'cloud' ? 'as-model-cloud' : 'as-model-local');
-    caption.textContent = status.location === 'cloud'
-      ? status.endpoint + ' at a provider, by your administrator\'s choice. It never sees personal data or secrets. Answers can be wrong: check the sources.'
-      : status.endpoint + ' on your network. Nothing leaves it. Answers can be wrong: check the sources.';
+    // Everyone who may ask sees the button; while no model is set up the
+    // panel says how to set it up.
+    if (!status.may) return;
+    if (!status.enabled || !status.endpoint) {
+      badge.textContent = 'Off';
+      badge.className = 'as-model as-model-off';
+      caption.textContent = 'The assistant is not set up on this node.';
+    } else {
+      badge.textContent = status.location === 'cloud' ? 'Cloud model · no personal data' : 'Local model';
+      badge.className = 'as-model ' + (status.location === 'cloud' ? 'as-model-cloud' : 'as-model-local');
+      caption.textContent = status.location === 'cloud'
+        ? status.endpoint + ' at a provider, by your administrator\'s choice. It never sees personal data or secrets. Answers can be wrong: check the sources.'
+        : status.endpoint + ' on your network. Nothing leaves it. Answers can be wrong: check the sources.';
+    }
     const anchor = document.getElementById('ctx-drafts') || document.getElementById('ctx-activity');
     if (anchor) anchor.before(button);
     const app = document.querySelector('.app');
