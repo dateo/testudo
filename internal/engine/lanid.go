@@ -28,7 +28,7 @@ type lanIdentity struct {
 
 	mu sync.Mutex
 	// acct applies accounting reports (from FreeRADIUS through the
-	// decision API, docs/design/nac/adr-nac.md R9).
+	// decision API, docs/decisions/0026-nac.md R9).
 	acct lanid.Accounting
 	// bound is what the identity log last recorded: address -> user and
 	// source (ADR I1: every bind and unbind is logged).

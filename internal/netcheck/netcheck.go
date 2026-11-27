@@ -1,5 +1,5 @@
 // Package netcheck finds where the network devices and Testudo disagree,
-// and what on a device needs a look (N8 of docs/design/network-devices/
+// and what on a device needs a look (N8 of docs/development/design-system/network-devices/
 // adr-network-devices.md). Every finding names both sides, says what
 // follows from it, and offers a fix of Testudo's side, a command to copy
 // for the device (Testudo never sends it) and "Mark as intended".

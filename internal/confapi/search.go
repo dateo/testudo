@@ -11,8 +11,8 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// The ObjectPicker's and the command palette's search (docs/design/
-// adr-rollout.md, D5): one query over every kind a field accepts. It
+// The ObjectPicker's and the command palette's search (docs/decisions/
+// 0020-design-system-rollout.md, D5): one query over every kind a field accepts. It
 // matches names, descriptions, member names, addresses, networks, ports
 // and the other identifying values; an address finds the objects whose
 // networks contain it and a network the objects inside it. Typed values

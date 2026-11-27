@@ -1,5 +1,5 @@
 // Package topograph builds the topology's graphs (ADR T4-T6 in
-// docs/design/topology/adr-topology.md) from the annotated data model and
+// docs/decisions/0025-topology.md) from the annotated data model and
 // what is observed: the Logical view (WAN uplinks, the firewalls with
 // their HA pair, zones with their segments, sites and tunnels), the Sites
 // view, and the Physical view (firewalls, core, distribution, access and

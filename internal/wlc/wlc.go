@@ -1,5 +1,5 @@
 // Package wlc reads wireless controllers for the access point views (N9 of
-// docs/design/network-devices/adr-network-devices.md): the access points,
+// docs/decisions/0022-network-devices.md): the access points,
 // their radios (channel, width, power, utilisation, clients), the wireless
 // networks they send and the VLAN each lands in. Read only: nothing is
 // ever changed on a controller.

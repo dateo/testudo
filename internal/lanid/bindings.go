@@ -10,7 +10,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Who is at which address (ADR I1 in docs/design/identity): the bindings
+// Who is at which address (ADR I1 in docs/development/design-system/identity): the bindings
 // of every source, with how sure each is. A WireGuard peer bound to a user
 // is exact (its tunnel address is that user's while the peer is
 // configured); a captive portal or RADIUS session holds for the session;

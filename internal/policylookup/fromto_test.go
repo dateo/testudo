@@ -11,7 +11,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// The lookup with the From/To model (ADR P2-P4 and P6 in docs/design/policy):
+// The lookup with the From/To model (ADR P2-P4 and P6 in docs/development/design-system/policy):
 // interfaces narrow their zone, locations decide from the country and AS
 // data, an unknown country fails an include and passes an exclude, and
 // This firewall is a zone.

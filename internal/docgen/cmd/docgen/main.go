@@ -5,6 +5,11 @@
 //	docgen check            report what is wrong; exit 1 if anything is
 //	docgen log -since REF   add the concepts changed since REF to log.md
 //	docgen eval [-v]        run the evaluation set; -v lists every miss
+//	docgen stale [-mark]    list the written concepts whose code changed after
+//	                        them; -mark sets or clears their stale_after
+//	docgen review -since REF  what a pull request shows: stale and long
+//	                        concepts, and fails on a concept moved or deleted
+//	                        since REF without a stub at its old path
 package main
 
 import (
@@ -61,6 +66,36 @@ func main() {
 				fmt.Println("  miss", m)
 			}
 		}
+	case "stale":
+		st, err := docgen.StaleConcepts(root)
+		must(err)
+		printStale(st)
+		if len(os.Args) > 2 && os.Args[2] == "-mark" {
+			must(docgen.MarkStale(root, st, time.Now()))
+		}
+	case "review":
+		fs := flag.NewFlagSet("review", flag.ExitOnError)
+		since := fs.String("since", "origin/main", "the git ref the pull request starts from")
+		_ = fs.Parse(os.Args[2:])
+		st, err := docgen.StaleConcepts(root)
+		must(err)
+		printStale(st)
+		long, err := docgen.LongConcepts(root, 1500)
+		must(err)
+		if len(long) > 0 {
+			fmt.Printf("docs-review: %d written concepts over 1,500 words (split them when they are about more than one thing):\n", len(long))
+			for _, l := range long {
+				fmt.Println("  " + l)
+			}
+		}
+		moved, err := docgen.MovedWithoutStub(root, *since)
+		must(err)
+		for _, m := range moved {
+			fmt.Printf("%s: moved or deleted since %s without a deprecated stub at its old path\n", m, *since)
+		}
+		if len(moved) > 0 {
+			os.Exit(1)
+		}
 	case "log":
 		fs := flag.NewFlagSet("log", flag.ExitOnError)
 		since := fs.String("since", "origin/main", "the git ref the changes are counted from")
@@ -80,5 +115,16 @@ func must(err error) {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "docgen:", err)
 		os.Exit(1)
+	}
+}
+
+func printStale(st []docgen.Stale) {
+	if len(st) == 0 {
+		fmt.Println("docs-stale: no written concept is older than its code")
+		return
+	}
+	fmt.Printf("docs-stale: %d written concepts are older than their code (update them; make docs-stale marks them stale_after):\n", len(st))
+	for _, s := range st {
+		fmt.Printf("  %s: %s changed %s, the concept %s\n", s.Path, s.Source, s.Changed.Format("2006-01-02"), s.Since.Format("2006-01-02"))
 	}
 }

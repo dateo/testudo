@@ -6,7 +6,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Schema 3 to 4 (ADR P2, docs/design/policy/adr-policy.md): a firewall
+// Schema 3 to 4 (ADR P2, docs/decisions/0024-policy.md): a firewall
 // rule and a policy set instance match From and To blocks instead of a
 // direction and two zones. The conversion is the one the API applies to
 // a request in the old form (model.LegacyZones): in is To This firewall,

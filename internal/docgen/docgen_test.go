@@ -3,9 +3,11 @@ package docgen
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/logstore"
 	"github.com/noahzmr/testudo/internal/model"
@@ -217,5 +219,80 @@ func TestEvalRetrievesAndChecks(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in %s", want, got)
 		}
+	}
+}
+
+// A written concept is stale when its code changed after it, not when a
+// documentation commit touched the code; marking sets and clears
+// stale_after; a move without a stub is found.
+func TestFreshness(t *testing.T) {
+	repo := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.invalid",
+			"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.invalid")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	w := func(p, s string) {
+		t.Helper()
+		_ = os.MkdirAll(filepath.Dir(filepath.Join(repo, p)), 0o755)
+		if err := os.WriteFile(filepath.Join(repo, p), []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	commit := func(msg, date string) {
+		t.Helper()
+		git("add", "-A")
+		cmd := exec.Command("git", "commit", "-q", "-m", msg)
+		cmd.Dir = repo
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.invalid",
+			"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.invalid", "GIT_AUTHOR_DATE="+date, "GIT_COMMITTER_DATE="+date)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("commit: %v\n%s", err, out)
+		}
+	}
+	git("init", "-q")
+	concept := "---\ntype: Explanation\ntitle: T\ndescription: D.\nsources:\n  - id: c\n    resource: \"" + repoURL + "internal/x/x.go\"\ngenerated: { by: human:a }\n---\n\n# T\n"
+	w("internal/x/x.go", "package x\n")
+	w("docs/explanations/t.md", concept)
+	w("docs/old.md", concept)
+	commit("first", "2026-01-01T00:00:00Z")
+	root := filepath.Join(repo, "docs")
+	if st, _ := StaleConcepts(root); len(st) != 0 {
+		t.Fatalf("fresh concepts reported: %v", st)
+	}
+	w("internal/x/x.go", "package x\n\n// A comment.\n")
+	commit("docs: a comment", "2026-01-02T00:00:00Z")
+	if st, _ := StaleConcepts(root); len(st) != 0 {
+		t.Fatalf("a docs commit made a concept stale: %v", st)
+	}
+	w("internal/x/x.go", "package x\n\nconst Y = 1\n")
+	commit("feat: y", "2026-01-03T00:00:00Z")
+	st, err := StaleConcepts(root)
+	if err != nil || len(st) != 2 || st[0].Path != "explanations/t.md" || st[0].Source != "internal/x/x.go" {
+		t.Fatalf("stale: %v %v", st, err)
+	}
+	if err := MarkStale(root, st[:1], time.Date(2026, 1, 4, 0, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(root, "explanations/t.md"))
+	if !strings.Contains(string(b), "stale_after: 2026-01-04T00:00:00Z\ngenerated:") {
+		t.Fatalf("not marked:\n%s", b)
+	}
+	if err := MarkStale(root, nil, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(root, "explanations/t.md")); strings.Contains(string(b), "stale_after") {
+		t.Fatalf("not cleared:\n%s", b)
+	}
+	git("tag", "base")
+	_ = os.Remove(filepath.Join(root, "old.md"))
+	commit("docs: drop old", "2026-01-05T00:00:00Z")
+	if m, err := MovedWithoutStub(root, "base"); err != nil || len(m) != 1 || m[0] != "docs/old.md" {
+		t.Fatalf("moved without stub: %v %v", m, err)
 	}
 }

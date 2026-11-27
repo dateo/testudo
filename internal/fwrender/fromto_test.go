@@ -9,7 +9,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Rules of the From/To model (ADR P2-P4 in docs/design/policy).
+// Rules of the From/To model (ADR P2-P4 in docs/development/design-system/policy).
 
 var fw = model.Ref[model.Zone]{ID: model.ThisFirewall}
 

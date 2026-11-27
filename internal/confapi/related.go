@@ -15,8 +15,8 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// What a host brings with it (step 3.6 of docs/integration/
-// adr-journeys.md, ADR I4): POST /api/v1/hosts/related takes a host as the
+// What a host brings with it (step 3.6 of docs/decisions/
+// 0033-journeys.md, ADR I4): POST /api/v1/hosts/related takes a host as the
 // form has it and answers the objects that would publish and serve it,
 // each with its consequence in one line, the defaults it took from where,
 // and its conflicts with their fixes. It changes nothing: the form puts

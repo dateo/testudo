@@ -13,7 +13,7 @@ import (
 
 // SNMP in the active scan: one SNMPv2c GET of the system group to every
 // host the scan found, through gosnmp (the client the infrastructure
-// discovery uses; docs/design/network-devices/adr-network-devices.md, N1).
+// discovery uses; docs/decisions/0022-network-devices.md, N1).
 //
 // An explicit opt-in (N2): there is no default community. The scan asks
 // only when a community is set (the node settings' scan community, or

@@ -17,7 +17,7 @@ import (
 	"github.com/noahzmr/testudo/internal/tsdb"
 )
 
-// The topology's graph (ADR T4 in docs/design/topology): built on the
+// The topology's graph (ADR T4 in docs/development/design-system/topology): built on the
 // server from the model and what this node observes, laid out in the
 // browser. With the console started with --topology-fixtures, ?fixture=
 // answers from the drafts' scenarios built into the binary (ADR T9).

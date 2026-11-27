@@ -14,7 +14,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model/schema"
 )
 
-// The console's design lints (docs/design/Review-gate.md, "Automated"):
+// The console's design lints (docs/development/design-system/Review-gate.md, "Automated"):
 // tokens only, Lucide icons from the catalogue, Vocabulary and Taste in
 // user-visible strings. Files written before the design guide still break
 // these rules; their counts are frozen in lint_baseline.json and may only
@@ -189,7 +189,7 @@ func TestDesignLints(t *testing.T) {
 		t.Logf("lower lint_baseline.json (TESTUDO_UPDATE_LINT_BASELINE=1 go test -run TestDesignLints ./internal/web/):\n  %s", strings.Join(better, "\n  "))
 	}
 	if len(worse) > 0 {
-		t.Fatalf("design lints (docs/design/Review-gate.md):\n  %s", strings.Join(worse, "\n  "))
+		t.Fatalf("design lints (docs/development/design-system/Review-gate.md):\n  %s", strings.Join(worse, "\n  "))
 	}
 }
 

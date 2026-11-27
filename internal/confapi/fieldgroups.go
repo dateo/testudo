@@ -12,7 +12,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Field groups (docs/model/adr-annotations-permissions.md, P1 and Z2): an
+// Field groups (docs/decisions/0031-annotations-and-permissions.md, P1 and Z2): an
 // update needs a permission for every group of fields it changes. A
 // top-level field's group is its perm:"field=..." tag; what is nested in
 // it goes with it.

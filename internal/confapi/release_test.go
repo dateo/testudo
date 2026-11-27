@@ -10,7 +10,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// J3 of docs/integration/journeys.md: deleting a host lists what derives
+// J3 of docs/development/testing/journeys.md: deleting a host lists what derives
 // from it with detach or delete, and what still blocks; detaching all and
 // deleting the host commits as one change, the dependents keeping the
 // host's values.

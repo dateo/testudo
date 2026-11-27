@@ -32,7 +32,7 @@ import (
 	"github.com/noahzmr/testudo/internal/radstage"
 )
 
-// Network access (docs/design/nac/adr-nac.md): FreeRADIUS is configured by
+// Network access (docs/decisions/0026-nac.md): FreeRADIUS is configured by
 // the nac stage and asks the decision API here, over a UNIX socket, for
 // every request. The plan is compiled once per model change.
 

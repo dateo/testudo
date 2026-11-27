@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Network access control (docs/design/nac/adr-nac.md R3): switches,
+// Network access control (docs/decisions/0026-nac.md R3): switches,
 // access points and controllers ask FreeRADIUS, FreeRADIUS asks Testudo,
 // and these objects are what Testudo decides with.
 

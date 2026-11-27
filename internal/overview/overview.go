@@ -1,5 +1,5 @@
 // Package overview holds the overview dashboards as data (ADR O5,
-// docs/design/dashboards/adr-overviews.md): one definition per area names
+// docs/decisions/0021-overview-dashboards.md): one definition per area names
 // its question, the sources of its attention line, exactly four KPIs and
 // at most two rows of panels. Build answers a definition from named
 // sources in one call, so the console renders every overview with one

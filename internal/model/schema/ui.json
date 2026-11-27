@@ -6598,7 +6598,7 @@
           "widget": "readonly",
           "order": 75,
           "help": "Registered through single sign-on",
-          "doc": "Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/design/identity): rules and access policies can name them before they are online; without a role they get no console.",
+          "doc": "Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/development/design-system/identity): rules and access policies can name them before they are online; without a role they get no console.",
           "readonly": true,
           "perm_group": "general"
         },
@@ -19952,7 +19952,7 @@
           "group": "Sign-in page",
           "order": 500,
           "help": "Shown beside the sign-in form; the first line is bold; at most four lines",
-          "doc": "The sign-in page (docs/design/components/LoginPage).",
+          "doc": "The sign-in page (docs/development/design-system/components/LoginPage).",
           "perm_group": "sign_in_page"
         },
         {
@@ -19984,7 +19984,7 @@
           "group": "Morning summary",
           "order": 600,
           "help": "Local time such as 07:30; empty sends none",
-          "doc": "The morning summary (docs/design/dashboards/adr-overviews.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it.",
+          "doc": "The morning summary (docs/decisions/0021-overview-dashboards.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it.",
           "perm_group": "morning_summary"
         },
         {
@@ -21815,7 +21815,7 @@
           "type": "string",
           "order": 52,
           "help": "Groups it on the topology; empty: from its sysLocation such as Building B / Floor 2",
-          "doc": "Where the device is (ADR T6 in docs/design/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation.",
+          "doc": "Where the device is (ADR T6 in docs/development/design-system/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation.",
           "perm_group": "general"
         },
         {

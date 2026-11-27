@@ -53,7 +53,7 @@ func (e *Engine) attrLoop(ctx context.Context) {
 	for {
 		in := flowattr.Input{Access: access.Read(time.Now()), LocalIPs: localIPs(), Now: time.Now()}
 		// The ends of a flow as of its start: who had each address then,
-		// and the inventory's device (§6 of docs/integration/journeys.md).
+		// and the inventory's device (§6 of docs/development/testing/journeys.md).
 		if e.bindings != nil {
 			in.Resolve = e.bindings.Resolve
 		}

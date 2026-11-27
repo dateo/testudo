@@ -12,7 +12,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// TestIdentityRuleFollowsBindings (ADR I3, I4 in docs/design/identity): a
+// TestIdentityRuleFollowsBindings (ADR I3, I4 in docs/development/design-system/identity): a
 // rule for a group holds a member's peer address; it lets go when the
 // peer is removed or the user leaves the group (at the next sign-in's
 // mapping); a peer without a user never matches; Any signed-in user holds

@@ -17,7 +17,7 @@ import (
 )
 
 // DHCPListener reads the DHCP requests clients broadcast and records what
-// they say about themselves (docs/integration/adr-journeys.md, step 3.3):
+// they say about themselves (docs/decisions/0033-journeys.md, step 3.3):
 // the name they ask for (option 12), their client ID (61), the options
 // they ask for (55, the fingerprint) and their vendor class (60). A lease
 // says none of 55 and 60, and Kea does not keep them, so they come from

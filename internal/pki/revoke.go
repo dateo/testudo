@@ -15,7 +15,7 @@ import (
 )
 
 // Revocation for the authorities that issue client certificates (network
-// access, docs/design/nac/adr-nac.md R11): the revoked serials are kept in
+// access, docs/decisions/0026-nac.md R11): the revoked serials are kept in
 // the secret store beside the CA's key (replicated with it), and the CA
 // signs a CRL of them.
 

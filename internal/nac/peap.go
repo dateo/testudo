@@ -24,7 +24,7 @@ type PEAPProblem struct {
 	Problem, Fix string
 }
 
-// Check looks at what ntlm_auth needs (docs/design/nac/adr-nac.md Q2):
+// Check looks at what ntlm_auth needs (docs/decisions/0026-nac.md Q2):
 // Samba's ntlm_auth, winbind running (its privileged pipe) and, under
 // systemd, the daemon's user in winbind's privileged group.
 func (h PEAPHost) Check() PEAPProblem {

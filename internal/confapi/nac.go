@@ -8,7 +8,7 @@ import (
 	"net/http"
 )
 
-// NAC is what the API needs of network access (docs/design/nac/adr-nac.md).
+// NAC is what the API needs of network access (docs/decisions/0026-nac.md).
 type NAC interface {
 	// Sessions are the sessions in force on this node with their
 	// decisions ("Why this role").

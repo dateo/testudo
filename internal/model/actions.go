@@ -1,7 +1,7 @@
 package model
 
 // Action is one of an object's common next steps: shown beside Edit in the
-// console's SideSheet (docs/design/components/SideSheet) and offered by
+// console's SideSheet (docs/development/design-system/components/SideSheet) and offered by
 // the TUI and CLI. Href is a console address; {id}, {name} and {address}
 // (the object's first address) are filled in, URL-encoded.
 type Action struct {

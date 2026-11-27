@@ -1,5 +1,5 @@
 // Package radrender turns what Testudo decided about network access into
-// FreeRADIUS's configuration (docs/design/nac/adr-nac.md R2). The input is
+// FreeRADIUS's configuration (docs/decisions/0026-nac.md R2). The input is
 // independent of the FreeRADIUS version; each version has its own renderer
 // (v3 for FreeRADIUS 3.2), and nothing outside it knows unlang or file
 // names. Rendering is pure: the same input gives the same files.

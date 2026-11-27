@@ -9,7 +9,7 @@ import (
 )
 
 // Several devices of the inventory that are one machine
-// (docs/integration/adr-journeys.md, I2).
+// (docs/decisions/0033-journeys.md, I2).
 //
 //   - A merge (a model object, model.DeviceMerge) shows its devices as one,
 //     the first device's ID naming it. Each keeps its own evidence, so

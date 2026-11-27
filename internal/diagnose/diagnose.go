@@ -1,7 +1,7 @@
 // Package diagnose answers "why can't A reach B": it follows one
 // connection through the node as the kernel and the model see it, step by
 // step, each with its evidence and where to look further
-// (docs/webui-concept-3.md §9).
+// (docs/references/history/webui-concept-3.md §9).
 //
 // The steps: the route the kernel takes, the zones, a destination NAT,
 // the rule that decides, a source NAT on the way out, IPS inspection,

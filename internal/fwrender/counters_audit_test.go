@@ -8,7 +8,7 @@ import (
 )
 
 // TestFlowCountersOffloadFlowtableCounts (cause 2, flow counter audit,
-// docs/testing/flow-counters-audit.md): once a connection is on the
+// docs/references/audits/flow-counters-audit.md): once a connection is on the
 // flowtable its packets bypass the forward chain and conntrack's slow path.
 // The kernel updates the connection's counters from the fast path only when
 // the flowtable is declared with `counter` (NF_FLOWTABLE_COUNTER); without

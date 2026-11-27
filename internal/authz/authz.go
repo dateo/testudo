@@ -1,5 +1,5 @@
 // Package authz decides what a principal may do
-// (docs/model/adr-annotations-permissions.md, P1 to P5 and Z1): one
+// (docs/decisions/0031-annotations-and-permissions.md, P1 to P5 and Z1): one
 // function, Decide, for every route, change, operational action and AI
 // tool call.
 //

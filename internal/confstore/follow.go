@@ -8,8 +8,8 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Derived objects follow their source (I3 of docs/integration/
-// adr-journeys.md): a DNS record of a host publishes the host's addresses,
+// Derived objects follow their source (I3 of docs/decisions/
+// 0033-journeys.md): a DNS record of a host publishes the host's addresses,
 // a DHCP reservation for a host gives out the host's address in the subnet
 // to the host's hardware address under its name. The checks and the
 // renderers read them through these functions, so they agree.

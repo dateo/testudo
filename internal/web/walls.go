@@ -18,7 +18,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Wall mode (ADR O6, docs/design/dashboards/adr-overviews.md). A screen
+// Wall mode (ADR O6, docs/decisions/0021-overview-dashboards.md). A screen
 // opens /console/wall and, without a wall cookie or a session, shows a
 // pairing code. An administrator enters the code in Users &
 // authentication (POST /api/v1/wall-displays/pair): that makes a

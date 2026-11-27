@@ -28,7 +28,7 @@ type Host struct {
 	MAC       string   `json:"mac,omitempty" yaml:"mac,omitempty" validate:"omitempty,mac" ui:"label=Hardware address,order=30,fact=3" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"mac" doc:"The host's hardware address; used to find it on the network and for DHCP."`
 	Tags      []string `json:"tags,omitempty" yaml:"tags,omitempty" validate:"max=32,dive,objname" ui:"label=Tags,widget=list,list=text,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Words for grouping and filtering hosts."`
 	// Devices are the inventory's devices this host is (J6 of
-	// docs/integration/journeys.md): the link holds when the device's
+	// docs/development/testing/journeys.md): the link holds when the device's
 	// address or private MAC changes.
 	Devices []string `json:"devices,omitempty" yaml:"devices,omitempty" validate:"max=16,dive,deviceid" ui:"label=Devices,widget=list,list=text,order=45,help=The inventory's devices this host is; set when a device is made a host" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"uuid" doc:"The inventory's devices this host is; set when a device is made a host."`
 }

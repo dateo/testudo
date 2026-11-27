@@ -7,7 +7,7 @@ import (
 )
 
 // Sources of entries that RADIUS accounting reports. FreeRADIUS takes all
-// RADIUS traffic (docs/design/nac/adr-nac.md R9) and hands each report to
+// RADIUS traffic (docs/decisions/0026-nac.md R9) and hands each report to
 // Testudo's decision API, which applies it here.
 const (
 	// SourceRADIUS: a client that only reports accounting (a VPN

@@ -20,7 +20,7 @@ import (
 	"github.com/noahzmr/testudo/internal/overview"
 )
 
-// The morning summary (docs/design/dashboards/adr-overviews.md): once a
+// The morning summary (docs/decisions/0021-overview-dashboards.md): once a
 // day, at the node settings' "Send at", what the Overview says: its one
 // green line when all is quiet, else what needs attention, then the four
 // figures and the first entries of its lists. By mail, by webhook (a JSON

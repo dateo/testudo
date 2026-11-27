@@ -14,7 +14,7 @@ import (
 )
 
 // TestFlowCountersConntrackExactOnARealKernel (causes 1 and 3, flow counter
-// audit, docs/testing/flow-counters-audit.md): known UDP traffic between a
+// audit, docs/references/audits/flow-counters-audit.md): known UDP traffic between a
 // client namespace and this one, read back through ListConntrackQuery.
 //
 //   - A fresh namespace starts with nf_conntrack_acct=0 (the module default,

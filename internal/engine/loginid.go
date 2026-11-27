@@ -7,7 +7,7 @@ import (
 )
 
 // LoginIdentity is what the sign-in page shows before anyone signs in, so
-// an administrator can tell they are on the right box (docs/design/
+// an administrator can tell they are on the right box (docs/development/design-system/
 // components/LoginPage): the node's name, its role in a cluster, whether it
 // is healthy, and the build.
 type LoginIdentity struct {

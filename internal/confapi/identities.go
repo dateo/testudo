@@ -10,7 +10,7 @@ import (
 )
 
 // identityBindings answers GET /api/v1/identity-bindings (ADR I1 in
-// docs/design/identity): who is at which address now, with how sure, the
+// docs/development/design-system/identity): who is at which address now, with how sure, the
 // conflicting claims and the peers bound to nobody; ?address=, ?user= (a
 // name or ID), ?group= (a name or ID) and ?source= narrow it.
 func (s *Server) identityBindings(w http.ResponseWriter, r *http.Request) {

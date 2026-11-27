@@ -1,5 +1,8 @@
 # Directories
 
+* [assets](assets/) - 3 concepts
+* [audit](audit/) - 4 concepts
+* [components](components/) - 43 concepts
 * [dashboards](dashboards/) - 2 concepts
 * [external-data](external-data/) - 2 concepts
 * [flows](flows/) - 1 concepts

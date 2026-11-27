@@ -16,7 +16,7 @@ type RefRole struct {
 // RefRoles is the closed list of reference roles.
 var RefRoles = map[string]RefRole{
 	"in_zone": {"is in", "contains"},
-	// Derived objects of a host (docs/integration/adr-journeys.md, I3).
+	// Derived objects of a host (docs/decisions/0033-journeys.md, I3).
 	"publishes":          {"publishes in DNS", "is published by"},
 	"reserves_for":       {"reserves an address for", "has an address reserved by"},
 	"in_vrf":             {"routes in", "routes"},
@@ -63,7 +63,7 @@ var RefRoles = map[string]RefRole{
 	"scoped_to":          {"applies at", "has"},
 	"admitted_by":        {"admits", "is admitted by"},
 	"authenticates_with": {"authenticates with", "is the credential of"},
-	// Network access (docs/design/nac/adr-nac.md R3).
+	// Network access (docs/decisions/0026-nac.md R3).
 	"authenticates":  {"asks for network access for", "asks through"},
 	"assigns_zone":   {"puts sessions into", "receives sessions of"},
 	"applies_to":     {"sets network access for", "has network access set by"},

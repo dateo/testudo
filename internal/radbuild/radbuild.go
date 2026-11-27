@@ -1,5 +1,5 @@
 // Package radbuild checks that the FreeRADIUS on this node is the build
-// shipped with Testudo (docs/design/nac/adr-nac.md R1): the manifest of
+// shipped with Testudo (docs/decisions/0026-nac.md R1): the manifest of
 // that build is embedded here (scripts/freeradius/build.sh writes it), and
 // the installed files must have exactly its hashes. Network access does
 // not start on any other binary.

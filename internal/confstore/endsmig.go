@@ -7,7 +7,7 @@ import (
 )
 
 // Schema 3 adds the filter rule's optional end time (ADR O7,
-// docs/design/dashboards/adr-overviews.md). Nothing is converted; the step
+// docs/decisions/0021-overview-dashboards.md). Nothing is converted; the step
 // exists so a cluster lets no member write the field before every member
 // reads it.
 func init() {

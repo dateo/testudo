@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// The second step of a sign-in (docs/design/components/LoginPage): after
+// The second step of a sign-in (docs/development/design-system/components/LoginPage): after
 // the password was right, the page asks only for the one-time code. What
 // the first step proved is held here for a few minutes under a random
 // token in an HttpOnly cookie bound to the client's address; it is used
@@ -95,7 +95,7 @@ func setLoginStepCookie(w http.ResponseWriter, r *http.Request, tok string) {
 	http.SetCookie(w, c)
 }
 
-// What the sign-in page says (docs/design/components/LoginPage, Errors):
+// What the sign-in page says (docs/development/design-system/components/LoginPage, Errors):
 // what happened and what is left. Never whether a user name exists.
 const (
 	msgInvalid     = "Username or password is incorrect."

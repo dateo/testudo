@@ -12594,7 +12594,7 @@
             "type": "boolean"
           },
           "building": {
-            "description": "Where the device is (ADR T6 in docs/design/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation.",
+            "description": "Where the device is (ADR T6 in docs/development/design-system/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation.",
             "maxLength": 64,
             "title": "Building",
             "type": "string"
@@ -13056,7 +13056,7 @@
             "type": "boolean"
           },
           "login_notice": {
-            "description": "The sign-in page (docs/design/components/LoginPage).",
+            "description": "The sign-in page (docs/development/design-system/components/LoginPage).",
             "maxLength": 600,
             "title": "Sign-in notice",
             "type": "string"
@@ -13272,7 +13272,7 @@
             "x-sensitive": "secret"
           },
           "summary_at": {
-            "description": "The morning summary (docs/design/dashboards/adr-overviews.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it.",
+            "description": "The morning summary (docs/decisions/0021-overview-dashboards.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it.",
             "title": "Send at",
             "type": "string",
             "x-datetime": "15:04"
@@ -18354,7 +18354,7 @@
             "type": "array"
           },
           "remote": {
-            "description": "Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/design/identity): rules and access policies can name them before they are online; without a role they get no console.",
+            "description": "Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/development/design-system/identity): rules and access policies can name them before they are online; without a role they get no console.",
             "readOnly": true,
             "title": "Remote user",
             "type": "boolean"

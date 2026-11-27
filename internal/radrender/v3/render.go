@@ -1,5 +1,5 @@
 // Package v3 renders FreeRADIUS 3.2's configuration (ADR R2 in
-// docs/design/nac/adr-nac.md). It is the only place that knows unlang and
+// docs/decisions/0026-nac.md). It is the only place that knows unlang and
 // the 3.2 file layout. Rendering is pure and deterministic; the golden
 // files in testdata are the contract, and radstage checks every result
 // with "radiusd -XC" before it is used.

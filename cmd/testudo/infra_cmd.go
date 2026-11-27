@@ -16,7 +16,7 @@ import (
 )
 
 // cmdInfra: `testudo infra record` walks network devices for test
-// fixtures (N1 of docs/design/network-devices/adr-network-devices.md).
+// fixtures (N1 of docs/decisions/0022-network-devices.md).
 // Read only, like every poll: nothing is ever set on a device.
 func cmdInfra(args []string) error {
 	if len(args) == 0 || args[0] != "record" {

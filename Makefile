@@ -17,7 +17,7 @@ NPX := cd $(E2E) && npx
 
 
 .PHONY: ci nightly test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots \
-	test-perf test-scale coverage test-all e2e-deps docs docs-check docs-log docs-deps diagrams diagram-delta
+	test-perf test-scale coverage test-all e2e-deps docs docs-check docs-log docs-deps docs-stale diagrams diagram-delta
 
 vet:
 	go build ./...
@@ -77,6 +77,12 @@ docs:
 docs-check: docs-deps
 	go run ./internal/docgen/cmd/docgen check
 	sh scripts/diagrams.sh
+	@if git rev-parse -q --verify origin/main >/dev/null; then go run ./internal/docgen/cmd/docgen review -since origin/main; fi
+
+# Sets stale_after on the written concepts whose code changed after them
+# (and clears it where the concept caught up).
+docs-stale:
+	go run ./internal/docgen/cmd/docgen stale -mark
 
 # Archify at a pinned commit (scripts/docs-deps.sh), for the diagrams.
 docs-deps:

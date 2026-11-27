@@ -7,7 +7,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// J11 of docs/integration/journeys.md: a port forward to a host leads to
+// J11 of docs/development/testing/journeys.md: a port forward to a host leads to
 // the host's address as it is now (ADR I3).
 func TestPortForwardFollowsItsHost(t *testing.T) {
 	f := full(t)

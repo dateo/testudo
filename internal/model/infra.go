@@ -109,7 +109,7 @@ func init() {
 	register("infra-discoveries", "Infrastructure discovery", "discovery/infrastructure", allLevels, func() Entity { return &InfraDiscovery{} })
 }
 
-// The network devices (docs/design/network-devices/adr-network-devices.md,
+// The network devices (docs/decisions/0022-network-devices.md,
 // N6, N8): adopting a device, recording a decision about a finding, and
 // the firmware the admin expects.
 
@@ -127,10 +127,10 @@ type NetworkDevice struct {
 	// AllowV2C is needed for a v2c profile, as on a discovery (N2).
 	AllowV2C bool   `json:"allow_v2c,omitempty" yaml:"allow_v2c,omitempty" validate:"-" ui:"label=Allow SNMPv2c,order=45,help=SNMPv2c sends its community in clear text; without this a v2c profile is not used" doc:"AllowV2C is needed for a v2c profile, as on a discovery (N2)." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Role     string `json:"role,omitempty" yaml:"role,omitempty" validate:"omitempty,oneof=core distribution access access-point router firewall other" ui:"label=Role,widget=select,order=50,help=What it is for; the checks use it" doc:"What it is for; the checks use it." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
-	// Where the device is (ADR T6 in docs/design/topology): the topology
+	// Where the device is (ADR T6 in docs/development/design-system/topology): the topology
 	// groups switches by building and floor, from these when they are set,
 	// else from the device's sysLocation.
-	Building string `json:"building,omitempty" yaml:"building,omitempty" validate:"max=64" ui:"label=Building,order=52,help=Groups it on the topology; empty: from its sysLocation such as Building B / Floor 2" doc:"Where the device is (ADR T6 in docs/design/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	Building string `json:"building,omitempty" yaml:"building,omitempty" validate:"max=64" ui:"label=Building,order=52,help=Groups it on the topology; empty: from its sysLocation such as Building B / Floor 2" doc:"Where the device is (ADR T6 in docs/development/design-system/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Floor    string `json:"floor,omitempty" yaml:"floor,omitempty" validate:"max=64" ui:"label=Floor,order=54,help=Empty: from its sysLocation" doc:"Empty: from its sysLocation." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Adapter  string `json:"adapter,omitempty" yaml:"adapter,omitempty" validate:"omitempty,oneof=generic cisco aruba-cx" ui:"label=Vendor adapter,widget=select,order=60,help=Empty: chosen by what the device reports" doc:"Empty: chosen by what the device reports." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	// Interval overrides (N3): a slow agent may need longer.

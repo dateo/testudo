@@ -9,7 +9,7 @@ import (
 	"github.com/noahzmr/testudo/internal/testutil/golden"
 )
 
-// The contract of the configuration API (docs/testing/adr-testing.md T1
+// The contract of the configuration API (docs/decisions/0027-test-architecture.md T1
 // layer 4): per route, which of today's built-in roles may call it. A
 // role that may is never answered 403; one that may not always is. The
 // roles become those of the permission catalogue with prompt 15.
@@ -23,7 +23,7 @@ type contractCase struct {
 
 // contract maps a registered route to a request for it and the roles
 // allowed. Every route has an entry or is listed in
-// docs/testing/api-routes-missing.txt, which may only shrink.
+// docs/development/testing/api-routes-missing.txt, which may only shrink.
 var contract = map[string]contractCase{
 	"GET /api/v1/{plural}":              {"GET", "/api/v1/hosts", contractRoles},
 	"GET /api/v1/{plural}/{id}":         {"GET", "/api/v1/hosts/00000000-0000-4000-8000-000000000001", contractRoles},

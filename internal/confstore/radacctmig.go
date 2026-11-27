@@ -10,7 +10,7 @@ import (
 )
 
 // MigrateRADIUSAccounting moves the old accounting listeners onto
-// FreeRADIUS (docs/design/nac/adr-nac.md R9): each radius_accounting
+// FreeRADIUS (docs/decisions/0026-nac.md R9): each radius_accounting
 // becomes one radius_client that only reports accounting, with its client
 // networks, its shared secret's credential and its options (group
 // attribute, group lookup, session timeout, a port other than 1813), in

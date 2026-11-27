@@ -8,7 +8,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// The topology's graph (docs/design/topology, ADR T4): built from the
+// The topology's graph (docs/development/design-system/topology, ADR T4): built from the
 // model and what the node observes by the web server's Topology.
 
 // TopologyViews are the views the graph answers.

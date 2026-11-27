@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
 # User
@@ -50,7 +50,7 @@ User is an identity known to the appliance. Credentials are not stored here: loc
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
-| `remote` | bool | - | none | general | read | Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/design/identity): rules and access policies can name them before they are online; without a role they get no console. |
+| `remote` | bool | - | none | general | read | Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/development/design-system/identity): rules and access policies can name them before they are online; without a role they get no console. |
 | `roles` | []Ref[Role] | max=16 | none | general | read | The roles the user has directly, besides those of their groups. |
 | `source` | string | required,oneof=local host oidc ldap radius tacacs saml | none | general | read | Local: a password (and code) kept by Testudo on every member; host: the host's PAM stack; oidc and saml: the identity provider; ldap and radius and tacacs: a directory. |
 | `subject` | string | max=255 | personal | general | read | The user's subject at the OIDC provider; set at the first sign-in. |

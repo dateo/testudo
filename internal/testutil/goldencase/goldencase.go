@@ -1,5 +1,5 @@
 // Package goldencase runs a renderer over cases laid out as files
-// (docs/testing/adr-testing.md, T1 layer 2):
+// (docs/decisions/0027-test-architecture.md, T1 layer 2):
 //
 //	testdata/cases/<case>/model.yaml   the model: kind -> list of objects
 //	testdata/cases/<case>/out/<file>   what the renderer must produce

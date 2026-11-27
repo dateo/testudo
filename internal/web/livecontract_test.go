@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// The live-update contract (docs/design/adr-ui-state.md, U2 and U3): live
+// The live-update contract (docs/decisions/0028-ui-state.md, U2 and U3): live
 // data and model changes update what a view shows in place; only
 // navigation draws a view again. These tests read the console's scripts.
 

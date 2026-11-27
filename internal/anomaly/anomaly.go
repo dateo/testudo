@@ -1,5 +1,5 @@
 // Package anomaly finds and keeps the anomalies the overviews show (ADR
-// O2, docs/design/dashboards/adr-overviews.md).
+// O2, docs/decisions/0021-overview-dashboards.md).
 //
 // A series' usual range at a moment is its band for that weekday and hour:
 // the median and the 10th and 90th percentile of its 5-minute points in

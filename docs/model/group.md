@@ -1,19 +1,19 @@
 ---
 type: Data Model Kind
 title: "Group (group)"
-description: "Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/design/identity). The kind's fields, validation, references and permissions."
+description: "Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/development/design-system/identity). The kind's fields, validation, references and permissions."
 resource: "testudo:model/group"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
 # Group
 
-Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/design/identity). Its roles apply to its members.
+Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/development/design-system/identity). Its roles apply to its members.
 
 | | |
 | --- | --- |

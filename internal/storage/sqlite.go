@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS incidents (
 );
 CREATE INDEX IF NOT EXISTS idx_incidents_session ON incidents(session_id);
 
--- Devices and their evidence (docs/integration/adr-journeys.md, I1). The
+-- Devices and their evidence (docs/decisions/0033-journeys.md, I1). The
 -- table of before, one row per address, was written and never read.
 DROP TABLE IF EXISTS devices;
 CREATE TABLE IF NOT EXISTS device_records (

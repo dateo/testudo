@@ -14,7 +14,7 @@ import (
 var ErrUnknownUser = errors.New("no directory knows the user")
 
 // DirCache keeps the directory's answer to "which groups is this user
-// in" for decisions (docs/design/nac/adr-nac.md: directory groups from the
+// in" for decisions (docs/decisions/0026-nac.md: directory groups from the
 // cache, the last known membership kept while the directory cannot be
 // asked). A decision never waits longer than Wait: FreeRADIUS gives it a
 // second.

@@ -375,7 +375,7 @@ func (e *Engine) ScansSeeing(ctx context.Context, ip string) ([]ScanSighting, er
 }
 
 // driftAlerts raises a warning when a scan finds a host of the model
-// changed (docs/webui-concept-4.md §2.4): a port open that was closed in
+// changed (docs/references/history/webui-concept-4.md §2.4): a port open that was closed in
 // the scan before, or the host's hardware address answering at an address
 // the host does not have.
 func (e *Engine) driftAlerts(res ScanResultView) {

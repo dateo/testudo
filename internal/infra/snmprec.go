@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-// Recordings of walks (N1 of docs/design/network-devices/
+// Recordings of walks (N1 of docs/development/design-system/network-devices/
 // adr-network-devices.md) are kept in snmpsim's .snmprec format, one
 // variable a line, `OID|TAG|VALUE`, so a recording can also be served by
 // snmpsim for a manual test. Two additions, both comment lines snmpsim

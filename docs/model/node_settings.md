@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
 # Node settings
@@ -57,7 +57,7 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 | `ipfix_protocol` | string | omitempty,oneof=ipfix netflow9 | none | flow_export | read | Empty is IPFIX; netflow9 for collectors that only speak NetFlow v9. |
 | `jitter_ms` | float64, ms | min=0 | none | thresholds | read | Jitter above this raises an alert. |
 | `login_hide_identity` | bool | - | none | sign_in_page | read | Hides the node's name and version on the sign-in page. |
-| `login_notice` | string | max=600 | none | sign_in_page | read | The sign-in page (docs/design/components/LoginPage). |
+| `login_notice` | string | max=600 | none | sign_in_page | read | The sign-in page (docs/development/design-system/components/LoginPage). |
 | `maxmind_account_id` | string | max=64 | none | geoip | read | The MaxMind account the databases are downloaded with. |
 | `maxmind_auto_update` | bool | - | none | geoip | read | Downloads new MaxMind databases on their schedule. |
 | `maxmind_credential` | Ref[Credential] | - | none | geoip | read | The credential with the MaxMind licence key. |
@@ -91,7 +91,7 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 | `search_domains` | []string | max=6,dive,fqdn_or_wildcard | none | name_resolution_time | read | The domains the node appends to short names, in order. |
 | `sentry_credential` | Ref[Credential] | - | none | integrations | read | The credential with the Sentry DSN crash reports go to; empty sends none. |
 | `sentry_dsn` | string | max=512 | secret | integrations | none | Kept in a credential now; see Sentry DSN. Deprecated: use sentry_credential. |
-| `summary_at` | string | omitempty,datetime=15:04 | none | morning_summary | read | The morning summary (docs/design/dashboards/adr-overviews.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it. |
+| `summary_at` | string | omitempty,datetime=15:04 | none | morning_summary | read | The morning summary (docs/decisions/0021-overview-dashboards.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it. |
 | `summary_mail_credential` | Ref[Credential] | - | none | morning_summary | read | The credential with the password of the mail account the summary is sent from. |
 | `summary_mail_from` | string | required_with=SummaryMailTo,omitempty,email | none | morning_summary | read | The sender address of the morning summary. |
 | `summary_mail_server` | string | required_with=SummaryMailTo,omitempty,hostport | none | morning_summary | read | Host:port (STARTTLS when offered). |

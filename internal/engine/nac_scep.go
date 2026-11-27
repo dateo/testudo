@@ -14,7 +14,7 @@ import (
 	"github.com/noahzmr/testudo/internal/pki"
 )
 
-// SCEP (RFC 8894) for network access (docs/design/nac/adr-nac.md R11):
+// SCEP (RFC 8894) for network access (docs/decisions/0026-nac.md R11):
 // devices that speak SCEP (Intune, MDMs, network gear) enrol with the
 // one-time code as the challenge password. Testudo's authority signs; its
 // registration authority (RSA) decrypts the requests and signs the answers.

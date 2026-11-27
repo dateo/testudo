@@ -1,5 +1,5 @@
 // Package invsnap keeps hourly snapshots of the inventory-like state the
-// overviews compare over time (ADR O4, docs/design/dashboards/
+// overviews compare over time (ADR O4, docs/development/design-system/dashboards/
 // adr-overviews.md): devices, neighbours, tunnels, intel feeds,
 // certificates, listening services, destination countries and networks.
 // A snapshot is one compressed JSON file per hour; 30 days are kept. Diff

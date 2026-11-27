@@ -11,9 +11,9 @@ import (
 	"github.com/noahzmr/testudo/internal/testutil/golden"
 )
 
-// Completeness gates (docs/testing/adr-testing.md, T3): every page and
+// Completeness gates (docs/decisions/0027-test-architecture.md, T3): every page and
 // wizard of the console has a browser spec, and every console route has a
-// contract entry. What has none today is listed in docs/testing/*-missing.txt;
+// contract entry. What has none today is listed in docs/development/testing/*-missing.txt;
 // the lists may only shrink: a new page or route without a spec or entry
 // fails, and so does one listed although it has one now. -update rewrites
 // the lists (for review).

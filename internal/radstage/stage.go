@@ -1,4 +1,4 @@
-// Package radstage applies network access (docs/design/nac/adr-nac.md):
+// Package radstage applies network access (docs/decisions/0026-nac.md):
 // it renders FreeRADIUS's configuration from the model through
 // internal/radrender, checks it with "radiusd -XC" of Testudo's own build,
 // swaps it in atomically and restarts the daemon. It implements

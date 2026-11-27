@@ -11,7 +11,7 @@ import (
 )
 
 // TestSchema3RulesRenderTheSame is the From/To migration's promise (ADR P2
-// in docs/design/policy): rules of every direction and zone combination,
+// in docs/development/design-system/policy): rules of every direction and zone combination,
 // stored with schema 3 and rendered by the code before the change
 // (testdata/schema3.nft), migrate through the store's own migration and
 // render the same nftables text.

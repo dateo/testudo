@@ -8,7 +8,7 @@ import (
 )
 
 // TestFlowCountersDeltaGrantObservedBytesAccumulates (cause 4, flow counter
-// audit, docs/testing/flow-counters-audit.md): a grant's "Seen" figure (the
+// audit, docs/references/audits/flow-counters-audit.md): a grant's "Seen" figure (the
 // only per-user traffic counter) keeps the largest conntrack SUM it ever saw
 // at one moment, not the traffic. A connection that ends between two samples
 // takes its bytes with it, and the next connection counts only once it is

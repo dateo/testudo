@@ -67,7 +67,7 @@ func LocationSelections(st *confstore.State, siteID, nodeID string) map[string]S
 }
 
 // IdentitySelection is one rule's From identities (ADR I3 in
-// docs/design/identity): users, groups and WireGuard peers by ID, or any
+// docs/development/design-system/identity): users, groups and WireGuard peers by ID, or any
 // signed-in user.
 type IdentitySelection struct {
 	Users, Groups, Devices []string

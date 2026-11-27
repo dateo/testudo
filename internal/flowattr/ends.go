@@ -10,7 +10,7 @@ import (
 )
 
 // ends resolves a flow's two sides to what was known at its start (§6 of
-// docs/integration/journeys.md): the device, host and user by ID, the
+// docs/development/testing/journeys.md): the device, host and user by ID, the
 // switch port and NAC role, a snapshot of the name, and how sure. A
 // translated flow's server side is the address the translation leads to:
 // an inbound port forward shows the host behind it.

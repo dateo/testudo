@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Configuration snapshots (N5 of docs/design/network-devices/
+// Configuration snapshots (N5 of docs/development/design-system/network-devices/
 // adr-network-devices.md): what a device reports of its configuration and
 // inventory, canonical so that two reads of an unchanged device are
 // equal; kept when it changes and once a day, compared row by row.

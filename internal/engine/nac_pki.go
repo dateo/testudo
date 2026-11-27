@@ -19,7 +19,7 @@ import (
 	"github.com/noahzmr/testudo/internal/pki"
 )
 
-// Certificates for network access (docs/design/nac/adr-nac.md R11): the
+// Certificates for network access (docs/decisions/0026-nac.md R11): the
 // CRLs of the trusted authorities, Testudo's own authority's revocations,
 // and the check of each client certificate during the handshake.
 

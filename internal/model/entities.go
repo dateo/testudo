@@ -188,11 +188,11 @@ type Alias struct {
 func (Alias) Kind() Kind { return KindAlias }
 
 // FilterRule is one ordered packet-filter rule. It matches From one side
-// To the other (ADR P2 in docs/design/policy): zones (This firewall is a
+// To the other (ADR P2 in docs/development/design-system/policy): zones (This firewall is a
 // zone of its own), the interfaces that narrow them, addresses and
 // locations; the kernel chain follows from the zones (Chains).
 type FilterRule struct {
-	_              KindDesc `kind:"name=filter_rule,label=Filter rule,group=firewall,perm=firewall.filter_rule,ai=read,risk=high" doc:"FilterRule is one ordered packet-filter rule. It matches From one side To the other (ADR P2 in docs/design/policy): zones (This firewall is a zone of its own), the interfaces that narrow them, addresses and locations; the kernel chain follows from the zones (Chains)."`
+	_              KindDesc `kind:"name=filter_rule,label=Filter rule,group=firewall,perm=firewall.filter_rule,ai=read,risk=high" doc:"FilterRule is one ordered packet-filter rule. It matches From one side To the other (ADR P2 in docs/development/design-system/policy): zones (This firewall is a zone of its own), the interfaces that narrow them, addresses and locations; the kernel chain follows from the zones (Chains)."`
 	Meta           `yaml:",inline"`
 	Sequence       int           `json:"sequence" yaml:"sequence" validate:"min=0,max=1000000" ui:"label=Order,order=10,help=Rules are evaluated from low to high" doc:"Rules are evaluated from low to high." sensitive:"none" perm:"field=order" audit:"diff" ai:"read" unit:"none"`
 	Enabled        bool          `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=enable" audit:"diff" ai:"read" doc:"A disabled rule is kept but not rendered into the firewall."`
@@ -245,7 +245,7 @@ func (l *Locations) Exclude() bool { return l != nil && l.Mode == "exclude" }
 const ThisFirewall = "this-firewall"
 
 // AnySignedIn is the reserved identity "Any signed-in user" of a rule's
-// From block (ADR I3 in docs/design/identity), never an object.
+// From block (ADR I3 in docs/development/design-system/identity), never an object.
 const AnySignedIn = "any-signed-in"
 
 // Chain names, as the kernel's hooks.
@@ -458,7 +458,7 @@ type NATRule struct {
 	Port        string         `json:"port,omitempty" yaml:"port,omitempty" validate:"omitempty,portrange" ui:"label=Original port,order=70" sensitive:"none" perm:"field=match" audit:"diff" ai:"read" format:"port-range" doc:"The original destination port matched; empty matches any."`
 	TranslateTo string         `json:"translate_to,omitempty" yaml:"translate_to,omitempty" validate:"omitempty,cidr_or_ip" ui:"label=Translate to,order=80,fact=4" sensitive:"none" perm:"field=translation" audit:"diff" ai:"read" format:"ip-or-cidr" doc:"The address the traffic is translated to; empty for masquerade or with a host."`
 	// TranslateHost is the host a port forward leads to (I3 of
-	// docs/integration/adr-journeys.md): its address is the translation's
+	// docs/decisions/0033-journeys.md): its address is the translation's
 	// and follows it.
 	TranslateHost Ref[Host] `json:"translate_host,omitzero" yaml:"translate_host,omitempty" validate:"-" ui:"label=Translate to host,widget=ref-picker,ref=host,role=forwards_to,order=85,help=Instead of an address: the host's address and it follows the host" ref:"role=forwards_to" sensitive:"none" perm:"field=translation" audit:"diff" ai:"read" doc:"Instead of an address: the host's address and it follows the host."`
 	TranslatePort string    `json:"translate_port,omitempty" yaml:"translate_port,omitempty" validate:"omitempty,portrange" ui:"label=Translated port,order=90" sensitive:"none" perm:"field=translation" audit:"diff" ai:"read" format:"port-range" doc:"The port the destination is changed to; empty keeps it."`
@@ -600,9 +600,9 @@ type User struct {
 	Roles    []Ref[Role]  `json:"roles,omitempty" yaml:"roles,omitempty" validate:"max=16" ui:"label=Roles,widget=ref-picker,ref=role,role=has_role,order=60" ref:"role=has_role" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The roles the user has directly, besides those of their groups."`
 	Disabled bool         `json:"disabled,omitempty" yaml:"disabled,omitempty" validate:"-" ui:"label=Disabled,order=70" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled user cannot sign in; their sessions end."`
 	// Remote marks a user a single sign-on wrote at their first sign-in
-	// (ADR I1 in docs/design/identity): rules and access policies can name
+	// (ADR I1 in docs/development/design-system/identity): rules and access policies can name
 	// them before they are online; without a role they get no console.
-	Remote bool `json:"remote,omitempty" yaml:"remote,omitempty" validate:"-" ui:"label=Remote user,widget=readonly,order=75,help=Registered through single sign-on" doc:"Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/design/identity): rules and access policies can name them before they are online; without a role they get no console." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server"`
+	Remote bool `json:"remote,omitempty" yaml:"remote,omitempty" validate:"-" ui:"label=Remote user,widget=readonly,order=75,help=Registered through single sign-on" doc:"Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/development/design-system/identity): rules and access policies can name them before they are online; without a role they get no console." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server"`
 	// MappedGroups are the groups the user's last sign-in mapped from its
 	// claims (ADR I2), replaced at every sign-in; MappedAt is when.
 	MappedGroups []Ref[Group] `json:"mapped_groups,omitempty" yaml:"mapped_groups,omitempty" validate:"max=128" ui:"label=Mapped groups,widget=ref-picker,ref=group,role=member_of,order=80,help=From the group mapping at the last sign-in; replaced at the next one" doc:"MappedGroups are the groups the user's last sign-in mapped from its claims (ADR I2), replaced at every sign-in; MappedAt is when." ref:"role=member_of" sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
@@ -614,9 +614,9 @@ func (User) Kind() Kind { return KindUser }
 
 // Group is a group of users: given by the model, mapped from an identity
 // provider's group (a claim value), and nested in other groups (ADR I2 in
-// docs/design/identity). Its roles apply to its members.
+// docs/development/design-system/identity). Its roles apply to its members.
 type Group struct {
-	_        KindDesc `kind:"name=group,label=Group,group=iam,perm=iam.group,ai=read,risk=high" doc:"Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/design/identity). Its roles apply to its members."`
+	_        KindDesc `kind:"name=group,label=Group,group=iam,perm=iam.group,ai=read,risk=high" doc:"Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/development/design-system/identity). Its roles apply to its members."`
 	Meta     `yaml:",inline"`
 	Mappings []GroupMapping `json:"mappings,omitempty" yaml:"mappings,omitempty" validate:"max=32,dive" ui:"label=Mapped from,order=10,help=The identity providers' groups whose members are in this group" doc:"The identity providers' groups whose members are in this group." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	MemberOf []Ref[Group]   `json:"member_of,omitempty" yaml:"member_of,omitempty" validate:"max=32" ui:"label=Member of,widget=ref-picker,ref=group,role=member_of,order=15,help=Groups this group is in: its members are theirs too" doc:"Groups this group is in: its members are theirs too." ref:"role=member_of" sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
@@ -936,12 +936,12 @@ type APIToken struct {
 func (APIToken) Kind() Kind { return KindAPIToken }
 
 // WallDisplay is a screen that shows overviews in wall mode (ADR O6,
-// docs/design/dashboards/adr-overviews.md): paired once with a code the
+// docs/decisions/0021-overview-dashboards.md): paired once with a code the
 // screen shows, it may read the overviews it rotates through for its
 // scope and nothing else. The secret it holds is stored as a hash;
 // deleting or disabling the object signs the screen out.
 type WallDisplay struct {
-	_         KindDesc `kind:"name=wall_display,label=Wall display,group=settings,perm=settings.wall_display,ai=none,risk=low" doc:"WallDisplay is a screen that shows overviews in wall mode (ADR O6, docs/design/dashboards/adr-overviews.md): paired once with a code the screen shows, it may read the overviews it rotates through for its scope and nothing else. The secret it holds is stored as a hash; deleting or disabling the…"`
+	_         KindDesc `kind:"name=wall_display,label=Wall display,group=settings,perm=settings.wall_display,ai=none,risk=low" doc:"WallDisplay is a screen that shows overviews in wall mode (ADR O6, docs/decisions/0021-overview-dashboards.md): paired once with a code the screen shows, it may read the overviews it rotates through for its scope and nothing else. The secret it holds is stored as a hash; deleting or disabling the…"`
 	Meta      `yaml:",inline"`
 	Site      Ref[Site] `json:"site,omitzero" yaml:"site,omitempty" validate:"-" ui:"label=Site,widget=ref-picker,ref=site,role=shows,order=10,help=Empty shows every site" doc:"Empty shows every site." ref:"role=shows" sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Overviews []string  `json:"overviews" yaml:"overviews" validate:"required,min=1,max=24,dive,oneof=home sites firewall traffic threat interfaces vpn devices netdev logs routing dhcp dns nat hosts services lists sessions lb users health certs integrations access guest nac" ui:"label=Overviews,widget=multi-select,order=20,help=Shown in this order; one stays without rotating" doc:"Shown in this order; one stays without rotating." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
@@ -1043,7 +1043,7 @@ func (DHCPScope) Kind() Kind { return KindDHCPScope }
 // by its hardware address; an IPv6 client by its DUID or hardware address.
 type DHCPReservation struct {
 	// HostRef is the host the reservation is for (I3 of
-	// docs/integration/adr-journeys.md): set, its hardware address,
+	// docs/decisions/0033-journeys.md): set, its hardware address,
 	// address in the scope's subnet and name are the host's, and follow it.
 	HostRef  Ref[Host] `json:"host,omitzero" yaml:"host,omitempty" validate:"-" ui:"label=Host,widget=ref-picker,ref=host,role=reserves_for,order=5,help=Set: the hardware address and the address in this subnet and the name are the host's and follow it" ref:"role=reserves_for" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Set: the hardware address, the address in this subnet and the name are the host's and follow it."`
 	MAC      string    `json:"mac,omitempty" yaml:"mac,omitempty" validate:"omitempty,mac" ui:"label=Hardware address,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"mac" doc:"The client's hardware address; set it or the DUID."`
@@ -1106,7 +1106,7 @@ type DNSRecord struct {
 	Host string `json:"host" yaml:"host" validate:"required,hostname_rfc1123" ui:"label=Name,order=10,help=Fully qualified such as nas.home.arpa" doc:"Fully qualified such as nas.home.arpa." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"fqdn"`
 	Type string `json:"type" yaml:"type" validate:"required,oneof=A AAAA CNAME TXT" ui:"label=Type,widget=select,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The record type: A, AAAA, CNAME or TXT."`
 	// Target is the host an A or AAAA record publishes (I3 of
-	// docs/integration/adr-journeys.md): its addresses are the record's,
+	// docs/decisions/0033-journeys.md): its addresses are the record's,
 	// and follow it; the reverse entries come with them.
 	Target Ref[Host] `json:"target_host,omitzero" yaml:"target_host,omitempty" validate:"-" ui:"label=Host,widget=ref-picker,ref=host,role=publishes,order=25,help=An A or AAAA record of a host: its addresses are the record's and follow it" ref:"role=publishes" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"An A or AAAA record of a host: its addresses are the record's and follow it."`
 	Value  string    `json:"value,omitempty" yaml:"value,omitempty" validate:"max=255" ui:"label=Value,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The record's data: an address for A and AAAA, a name for CNAME, text for TXT; empty with a host."`
@@ -1191,16 +1191,16 @@ type NodeSettings struct {
 	DHCPDefaultNTP        string   `json:"dhcp_default_ntp,omitempty" yaml:"dhcp_default_ntp,omitempty" validate:"omitempty,oneof=this_firewall global" ui:"label=DHCP hands out as NTP,widget=select,group=Name resolution & time,order=480" sensitive:"none" perm:"field=name_resolution_time" audit:"diff" ai:"read" doc:"What DHCP hands out as time server: this firewall or the global servers; empty hands out none."`
 	DHCPDefaultDomain     string   `json:"dhcp_default_domain,omitempty" yaml:"dhcp_default_domain,omitempty" validate:"omitempty,fqdn_or_wildcard" ui:"label=DHCP domain,group=Name resolution & time,order=490" sensitive:"none" perm:"field=name_resolution_time" audit:"diff" ai:"read" doc:"The domain name DHCP hands out; empty hands out none."`
 	DHCPDefaultLease      string   `json:"dhcp_default_lease,omitempty" yaml:"dhcp_default_lease,omitempty" validate:"omitempty,duration" ui:"label=DHCP lease,group=Name resolution & time,order=495,help=Such as 12h; empty is 1h" doc:"Such as 12h; empty is 1h." sensitive:"none" perm:"field=name_resolution_time" audit:"diff" ai:"read"`
-	// The sign-in page (docs/design/components/LoginPage).
-	LoginNotice       string `json:"login_notice,omitempty" yaml:"login_notice,omitempty" validate:"max=600" ui:"label=Sign-in notice,widget=textarea,group=Sign-in page,order=500,help=Shown beside the sign-in form; the first line is bold; at most four lines" doc:"The sign-in page (docs/design/components/LoginPage)." sensitive:"none" perm:"field=sign_in_page" audit:"diff" ai:"read"`
+	// The sign-in page (docs/development/design-system/components/LoginPage).
+	LoginNotice       string `json:"login_notice,omitempty" yaml:"login_notice,omitempty" validate:"max=600" ui:"label=Sign-in notice,widget=textarea,group=Sign-in page,order=500,help=Shown beside the sign-in form; the first line is bold; at most four lines" doc:"The sign-in page (docs/development/design-system/components/LoginPage)." sensitive:"none" perm:"field=sign_in_page" audit:"diff" ai:"read"`
 	LoginHideIdentity bool   `json:"login_hide_identity,omitempty" yaml:"login_hide_identity,omitempty" validate:"-" ui:"label=Hide this node's name and version before sign-in,group=Sign-in page,order=510" sensitive:"none" perm:"field=sign_in_page" audit:"diff" ai:"read" doc:"Hides the node's name and version on the sign-in page."`
 	// The active scan's SNMPv2c probe (network devices ADR N2): off unless a
 	// community is named here.
 	ScanSNMPCommunity Ref[Credential] `json:"scan_snmp_community,omitzero" yaml:"scan_snmp_community,omitempty" validate:"-" ui:"label=SNMPv2c community for scans,widget=ref-picker,ref=credential,role=authenticates_with,group=Network scan,order=590,help=Active scans ask every host they find for its name with this community in clear text; empty: no SNMP. Switches are read with SNMPv3 profiles under Network devices" doc:"The active scan's SNMPv2c probe (network devices ADR N2): off unless a community is named here." ref:"role=authenticates_with" sensitive:"none" perm:"field=network_scan" audit:"diff" ai:"read"`
-	// The morning summary (docs/design/dashboards/adr-overviews.md): once a
+	// The morning summary (docs/decisions/0021-overview-dashboards.md): once a
 	// day what the Overview says, by mail, webhook or both. The cluster's
 	// leader sends it.
-	SummaryAt                string          `json:"summary_at,omitempty" yaml:"summary_at,omitempty" validate:"omitempty,datetime=15:04" ui:"label=Send at,group=Morning summary,order=600,help=Local time such as 07:30; empty sends none" doc:"The morning summary (docs/design/dashboards/adr-overviews.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it." sensitive:"none" perm:"field=morning_summary" audit:"diff" ai:"read"`
+	SummaryAt                string          `json:"summary_at,omitempty" yaml:"summary_at,omitempty" validate:"omitempty,datetime=15:04" ui:"label=Send at,group=Morning summary,order=600,help=Local time such as 07:30; empty sends none" doc:"The morning summary (docs/decisions/0021-overview-dashboards.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it." sensitive:"none" perm:"field=morning_summary" audit:"diff" ai:"read"`
 	SummaryMailTo            []string        `json:"summary_mail_to,omitempty" yaml:"summary_mail_to,omitempty" validate:"max=16,dive,email" ui:"label=Mail to,widget=list,list=email,group=Morning summary,order=610" sensitive:"none" perm:"field=morning_summary" audit:"diff" ai:"read" format:"email" doc:"Who gets the morning summary by mail; empty sends none."`
 	SummaryMailServer        string          `json:"summary_mail_server,omitempty" yaml:"summary_mail_server,omitempty" validate:"required_with=SummaryMailTo,omitempty,hostport" ui:"label=Mail server,group=Morning summary,order=620,help=host:port (STARTTLS when offered)" doc:"Host:port (STARTTLS when offered)." sensitive:"none" perm:"field=morning_summary" audit:"diff" ai:"read" format:"host-port"`
 	SummaryMailUser          string          `json:"summary_mail_user,omitempty" yaml:"summary_mail_user,omitempty" validate:"max=256" ui:"label=Mail user,group=Morning summary,order=630" sensitive:"none" perm:"field=morning_summary" audit:"diff" ai:"read" doc:"The account name for the mail server; empty sends without logging in."`

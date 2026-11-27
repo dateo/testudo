@@ -12,7 +12,7 @@ import (
 	"github.com/noahzmr/testudo/internal/identity"
 )
 
-// The console's route table (docs/model/adr-annotations-permissions.md,
+// The console's route table (docs/decisions/0031-annotations-and-permissions.md,
 // Z1): every route behind protect() says what it needs, decided by
 // internal/authz; a route without an entry is refused, and a test fails
 // when a registered route has none. This replaces the ranks derived from

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Flow counter audit (docs/testing/flow-counters-audit.md). These tests
+// Flow counter audit (docs/references/audits/flow-counters-audit.md). These tests
 // describe what the conntrack read must provide for byte and packet counters
 // to be right; they failed on the code as audited and guard the fixes (ADR flow counters).
 

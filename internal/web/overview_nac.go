@@ -11,7 +11,7 @@ import (
 	"github.com/noahzmr/testudo/internal/overview"
 )
 
-// The Network access overview (docs/design/nac, NAC-Overview;
+// The Network access overview (docs/development/design-system/nac, NAC-Overview;
 // internal/overview/defs/nac.json): where network access applies and how
 // strictly, who is on the network now and how, what Monitor would have
 // done, and the recent rejects with their reason.

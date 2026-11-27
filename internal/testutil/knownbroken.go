@@ -9,7 +9,7 @@ import (
 )
 
 // KnownBroken runs a test of something the product does not do yet
-// (docs/integration/journeys.md): the body is expected to fail, and the
+// (docs/development/testing/journeys.md): the body is expected to fail, and the
 // test passes while it does. When the body passes, the test fails and says
 // to remove the marker, so a journey that starts working is noticed and
 // its test becomes an ordinary one. TESTUDO_KNOWN_BROKEN=run runs the body
@@ -33,7 +33,7 @@ func KnownBroken(t *testing.T, journey string, body func(t testing.TB)) {
 	}()
 	<-done
 	if !r.Failed() {
-		t.Fatalf("%s works now: remove testutil.KnownBroken from this test and mark the journey in docs/integration/journeys.md", journey)
+		t.Fatalf("%s works now: remove testutil.KnownBroken from this test and mark the journey in docs/development/testing/journeys.md", journey)
 	}
 	t.Logf("%s is still broken, as expected: %s", journey, r.first())
 }

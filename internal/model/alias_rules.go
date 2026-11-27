@@ -6,7 +6,7 @@ import (
 )
 
 // Rules checks an alias's entries by its type, value by value (ADR P1 in
-// docs/design/policy): what the packet filter can render, said per entry
+// docs/development/design-system/policy): what the packet filter can render, said per entry
 // so the console marks the one that is wrong. Intelligence selectors are
 // checked where they are understood (fwrender, internal/intel).
 func (a *Alias) Rules() []FieldError {

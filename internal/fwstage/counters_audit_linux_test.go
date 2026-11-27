@@ -19,7 +19,7 @@ import (
 )
 
 // TestFlowCountersOffloadedFlowKeepsCountingOnARealKernel (cause 2, flow
-// counter audit, docs/testing/flow-counters-audit.md): with flow offload on,
+// counter audit, docs/references/audits/flow-counters-audit.md): with flow offload on,
 // a forwarded TCP connection moves to the flowtable. Connection-tracking
 // accounting is switched on here so only the offload is under test. After
 // the move, 256 KiB are echoed through the connection; conntrack - the

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Journeys of docs/integration/journeys.md about the inventory. Those
+// Journeys of docs/development/testing/journeys.md about the inventory. Those
 // marked KnownBroken are not built yet.
 
 // J7: a device that changes its address is the same device: a laptop

@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// The collection scheduler (N3 of docs/design/network-devices/
+// The collection scheduler (N3 of docs/development/design-system/network-devices/
 // adr-network-devices.md): each known device is read by section on the
 // section's interval, one session per device at a time, a few devices at
 // once; a device that does not answer is asked again after 1, 2, 4 … up

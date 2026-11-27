@@ -12,7 +12,7 @@ import (
 )
 
 // Flows that switches and routers export (§6.1 of
-// docs/integration/journeys.md, Q7): received on the node setting's port,
+// docs/development/testing/journeys.md, Q7): received on the node setting's port,
 // resolved like the node's own flows and labelled with their exporter.
 
 // externalKeep bounds the received flows kept for the console.

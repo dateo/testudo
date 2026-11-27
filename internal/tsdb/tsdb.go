@@ -1,5 +1,5 @@
 // Package tsdb keeps the series the overview dashboards draw (ADR O1,
-// docs/design/dashboards/adr-overviews.md). Each series is one file of
+// docs/decisions/0021-overview-dashboards.md). Each series is one file of
 // fixed size holding three rings: one point a minute for 48 hours, one
 // every five minutes for 30 days and one an hour for 13 months. A point
 // is the bucket's number, its average, its maximum and how many values

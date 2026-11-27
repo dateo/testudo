@@ -20,7 +20,7 @@ import (
 	"github.com/noahzmr/testudo/internal/pki"
 )
 
-// Enrolment over EST (RFC 7030, docs/design/nac/adr-nac.md R11): a device
+// Enrolment over EST (RFC 7030, docs/decisions/0026-nac.md R11): a device
 // makes its key and sends a request with a one-time code an admin made for
 // its endpoint; Testudo's authority signs it (or the external authority's
 // EST service does, through Testudo) and the endpoint is bound to the

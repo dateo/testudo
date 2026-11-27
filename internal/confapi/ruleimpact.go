@@ -13,7 +13,7 @@ import (
 )
 
 // ruleImpact answers POST /api/v1/rule-impact with a filter rule as the
-// editor holds it (ADR P6 in docs/design/policy): of the connections of the
+// editor holds it (ADR P6 in docs/development/design-system/policy): of the connections of the
 // last 24 hours (the ones tracked now when there is no flow history), how
 // many the rule as saved meets, how many it would still meet as edited,
 // which it would newly meet, and where those it no longer meets would go.

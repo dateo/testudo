@@ -6,7 +6,7 @@ import (
 )
 
 // Physical topology and "Where is it plugged in?" (N7 of
-// docs/design/network-devices/adr-network-devices.md).
+// docs/decisions/0022-network-devices.md).
 
 // Port roles.
 const (

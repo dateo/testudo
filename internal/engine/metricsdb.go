@@ -15,7 +15,7 @@ import (
 )
 
 // SeriesStore is the node's series store for the overview dashboards (ADR O1,
-// docs/design/dashboards/adr-overviews.md); nil when the node keeps no
+// docs/decisions/0021-overview-dashboards.md); nil when the node keeps no
 // storage.
 func (e *Engine) SeriesStore() *tsdb.DB { return e.tsdb }
 

@@ -7,7 +7,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// J1-J3 of docs/integration/journeys.md: what DNS and DHCP publish about a
+// J1-J3 of docs/development/testing/journeys.md: what DNS and DHCP publish about a
 // host follows the host. The record and the reservation refer to the host
 // (ADR I3); nas2 was made at .60 with its record and reservation, then
 // moved to .61 and got a new network card.

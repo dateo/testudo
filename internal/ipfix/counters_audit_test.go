@@ -9,7 +9,7 @@ import (
 	"github.com/noahzmr/testudo/internal/flows"
 )
 
-// Flow counter audit (docs/testing/flow-counters-audit.md). These tests failed
+// Flow counter audit (docs/references/audits/flow-counters-audit.md). These tests failed
 // on the code as audited; they guard the fixes (ADR flow counters).
 
 type auditRec struct {

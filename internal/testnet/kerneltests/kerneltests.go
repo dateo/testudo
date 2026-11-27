@@ -1,6 +1,6 @@
 // Package kerneltests finds the tests that need a real kernel (network
 // namespaces, nftables, the managed daemons), so scripts/netns-tests.sh
-// runs every one of them and none is forgotten (docs/testing/adr-testing.md,
+// runs every one of them and none is forgotten (docs/decisions/0027-test-architecture.md,
 // T1 layer 5). A test needs a real kernel when
 //
 //   - its body, or a function of its package it calls, calls

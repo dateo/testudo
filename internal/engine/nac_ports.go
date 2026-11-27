@@ -14,7 +14,7 @@ import (
 )
 
 // Zone scopes and the VLANs a switch carries come from the switches'
-// polls (docs/design/nac/adr-nac.md R3a and zone scopes): each RADIUS
+// polls (docs/decisions/0026-nac.md R3a and zone scopes): each RADIUS
 // client's switch is found among the polled devices, and its ports' access
 // VLANs and its VLANs are kept here for decisions and FreeRADIUS's
 // fallback table. A change goes to FreeRADIUS as a run-time file.

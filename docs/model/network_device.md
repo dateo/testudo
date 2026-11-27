@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
 # Network device
@@ -31,7 +31,7 @@ NetworkDevice adopts a device a discovery found: it gets a name, a site, a role 
 | `adapter` | string | omitempty,oneof=generic cisco aruba-cx | none | general | read | Empty: chosen by what the device reports. |
 | `address` | string | required,ip | none | general | read | The address the device is managed and polled at. |
 | `allow_v2c` | bool | - | none | general | read | AllowV2C is needed for a v2c profile, as on a discovery (N2). |
-| `building` | string | max=64 | none | general | read | Where the device is (ADR T6 in docs/design/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation. |
+| `building` | string | max=64 | none | general | read | Where the device is (ADR T6 in docs/development/design-system/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation. |
 | `config_every` | string | omitempty,duration | none | intervals | read | Default 15m. |
 | `floor` | string | max=64 | none | general | read | Empty: from its sysLocation. |
 | `match` | string | required,max=128 | none | general | read | Its LLDP chassis id (a MAC) or its management address. |

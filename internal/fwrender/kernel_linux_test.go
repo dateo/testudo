@@ -100,7 +100,7 @@ func TestObjectsLoadIntoAKernel(t *testing.T) {
 }
 
 // TestFromToLoadsIntoAKernel: the From/To model's forms (ADR P2-P5 in
-// docs/design/policy) load into a kernel: This firewall on either side,
+// docs/development/design-system/policy) load into a kernel: This firewall on either side,
 // interfaces narrowing a zone, several zones, a location set filled from
 // the country data, an exclusion; and new country data refreshes the set
 // without touching the rules.

@@ -9,7 +9,7 @@ import (
 )
 
 // TestFlowCountersUnitsSameBytesOnL2AndL3 (causes 5 and 6, flow counter
-// audit, docs/testing/flow-counters-audit.md): the capture counts the
+// audit, docs/references/audits/flow-counters-audit.md): the capture counts the
 // captured frame length. On an Ethernet interface that includes the 14-byte
 // MAC header; on a tunnel (wg0, tun0, ppp0) it does not, and conntrack and
 // the nftables counters count the IP packet without it. The same 128-byte

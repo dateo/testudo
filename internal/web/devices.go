@@ -10,7 +10,7 @@ import (
 
 // deviceDetail is one device with everything said about it: the resolved
 // fields, and every evidence entry with its source, time and confidence,
-// history included (docs/integration/adr-journeys.md, step 3.4).
+// history included (docs/decisions/0033-journeys.md, step 3.4).
 type deviceDetail struct {
 	deviceView
 	// Personal, with view.personal on discovery only.

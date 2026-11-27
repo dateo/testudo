@@ -7,8 +7,8 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Records and reservations of a host (I3 of docs/integration/
-// adr-journeys.md): the checks hold them to their host, and the host
+// Records and reservations of a host (I3 of docs/decisions/
+// 0033-journeys.md): the checks hold them to their host, and the host
 // cannot be deleted while they refer to it.
 func TestDerivedObjectsOfAHost(t *testing.T) {
 	s := open(t)

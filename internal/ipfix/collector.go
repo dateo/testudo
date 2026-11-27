@@ -13,7 +13,7 @@ import (
 	"github.com/noahzmr/testudo/internal/flows"
 )
 
-// The receiving side (§6.1 of docs/integration/journeys.md, Q7): flows
+// The receiving side (§6.1 of docs/development/testing/journeys.md, Q7): flows
 // that switches and routers export as IPFIX (RFC 7011) or NetFlow v9 (RFC
 // 3954) are decoded into the same flow records Testudo makes itself,
 // resolved the same way, and labelled with the exporter that observed

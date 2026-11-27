@@ -8,12 +8,12 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
 # Filter rule
 
-FilterRule is one ordered packet-filter rule. It matches From one side To the other (ADR P2 in docs/design/policy): zones (This firewall is a zone of its own), the interfaces that narrow them, addresses and locations; the kernel chain follows from the zones (Chains).
+FilterRule is one ordered packet-filter rule. It matches From one side To the other (ADR P2 in docs/development/design-system/policy): zones (This firewall is a zone of its own), the interfaces that narrow them, addresses and locations; the kernel chain follows from the zones (Chains).
 
 | | |
 | --- | --- |

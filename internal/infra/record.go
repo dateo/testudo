@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// What a recording walks (N1, N4 of docs/design/network-devices/
+// What a recording walks (N1, N4 of docs/development/design-system/network-devices/
 // adr-network-devices.md): every standard subtree the poller reads or will
 // read, whole, so a recording made today serves the parsers to come;
 // then what a vendor keeps in its own MIBs. Vendor OIDs are named here by

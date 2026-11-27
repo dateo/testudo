@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Flow counter audit (docs/testing/flow-counters-audit.md). These tests failed
+// Flow counter audit (docs/references/audits/flow-counters-audit.md). These tests failed
 // on the code as audited; they guard the fixes (ADR flow counters).
 
 // TestFlowCountersUnitsOverviewMatchesTables (cause 6): the tables, the

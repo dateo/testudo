@@ -1,0 +1,43 @@
+---
+type: Component
+title: "internal/storage"
+description: "Package storage persists sessions, metric samples, and operational events to SQLite."
+resource: "testudo:go/internal/storage"
+sources:
+  - id: package
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/storage/"
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+---
+
+# internal/storage
+
+## Responsibility
+
+Package storage persists sessions, metric samples, and operational events to SQLite.[^package]
+
+| | |
+| --- | --- |
+| Package | `github.com/noahzmr/testudo/internal/storage` |
+| Files | 14 |
+
+## Uses
+
+- [internal/bindings](bindings.md)
+- [internal/infra](infra.md)
+- [internal/jobs](jobs.md)
+
+## Used by
+
+- [cmd/testudo](../cmd/testudo.md)
+- [internal/engine](engine.md)
+- [internal/incidents](incidents.md)
+- [internal/pam](pam.md)
+- [internal/replay](replay.md)
+- [internal/tui](tui.md)
+- [internal/web](web.md)
+
+## Technologies
+
+- [sqlite](../../technologies/go/sqlite.md)
+
+[^package]: The package in the repository

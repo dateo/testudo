@@ -1,6 +1,6 @@
 package model
 
-// Devices of the inventory (docs/integration/adr-journeys.md, I1 and I2):
+// Devices of the inventory (docs/decisions/0033-journeys.md, I1 and I2):
 // what sources say about a device stays on the node that heard it; what
 // a person decides about devices is a model object and replicates.
 

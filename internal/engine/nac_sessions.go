@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Network access sessions are run-time records (docs/design/nac/adr-nac.md
+// Network access sessions are run-time records (docs/decisions/0026-nac.md
 // R6): this node's own, from its decisions, and its HA partner's, handed
 // over the way identity entries are (/cluster/v1/nac-sessions), so a
 // failover keeps them and the next interim update confirms them. A Stop

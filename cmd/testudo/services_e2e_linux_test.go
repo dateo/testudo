@@ -215,7 +215,7 @@ func TestServicesEndToEnd(t *testing.T) {
 		t.Errorf("no DNS opening in the ruleset:\n%s", out)
 	}
 
-	// Journeys J1, J2 and J4 (docs/integration/journeys.md) with the real
+	// Journeys J1, J2 and J4 (docs/development/testing/journeys.md) with the real
 	// daemons: the leased client becomes a host whose record, reverse
 	// entry and reservation come from POST /api/v1/hosts/related and apply
 	// as one change set; DHCP then hands out the reserved address, and dig

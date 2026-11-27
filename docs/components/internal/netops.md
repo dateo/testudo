@@ -1,0 +1,67 @@
+---
+type: Component
+title: "internal/netops"
+description: "Package netops wraps Linux netlink operations (interfaces, routes, firewall, NAT) behind a uniform read/write API."
+resource: "testudo:go/internal/netops"
+sources:
+  - id: package
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/"
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+---
+
+# internal/netops
+
+## Responsibility
+
+Package netops wraps Linux netlink operations (interfaces, routes, firewall, NAT) behind a uniform read/write API.[^package]
+
+| | |
+| --- | --- |
+| Package | `github.com/noahzmr/testudo/internal/netops` |
+| Files | 30 |
+
+## Uses
+
+- [internal/flows](flows.md)
+- [internal/nflog](nflog.md)
+- [internal/pamauth](pamauth.md)
+- [internal/privsep](privsep.md)
+- [internal/secrets](secrets.md)
+- [internal/xdp](xdp.md)
+
+## Used by
+
+- [cmd/testudo](../cmd/testudo.md)
+- [internal/collectors](collectors.md)
+- [internal/confimport](confimport.md)
+- [internal/diagnose](diagnose.md)
+- [internal/doctor](doctor.md)
+- [internal/engine](engine.md)
+- [internal/firewall](firewall.md)
+- [internal/flowattr](flowattr.md)
+- [internal/frrstage](frrstage.md)
+- [internal/fwstage](fwstage.md)
+- [internal/hastage](hastage.md)
+- [internal/ifstage](ifstage.md)
+- [internal/ipsecstage](ipsecstage.md)
+- [internal/ipsstage](ipsstage.md)
+- [internal/lbstage](lbstage.md)
+- [internal/pam](pam.md)
+- [internal/radstage](radstage.md)
+- [internal/svcstage](svcstage.md)
+- [internal/tui](tui.md)
+- [internal/web](web.md)
+- [internal/wgrender](wgrender.md)
+- [internal/wgstage](wgstage.md)
+- [internal/wireguard](wireguard.md)
+- [internal/xdpstage](xdpstage.md)
+
+## Technologies
+
+- [golang-x](../../technologies/go/golang-x.md)
+- [iproute2-and-netlink](../../technologies/daemons/iproute2-and-netlink.md)
+- [nftables](../../technologies/daemons/nftables.md)
+- [strongswan](../../technologies/daemons/strongswan.md)
+- [wireguard](../../technologies/daemons/wireguard.md)
+
+[^package]: The package in the repository

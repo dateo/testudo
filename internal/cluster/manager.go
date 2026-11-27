@@ -98,7 +98,7 @@ type Config struct {
 	LANIdentity func(from string, body []byte) error
 	// NACSessions takes the network access sessions another member (its
 	// HA partner) decided, so a failover keeps them
-	// (docs/design/nac/adr-nac.md R6).
+	// (docs/decisions/0026-nac.md R6).
 	NACSessions func(from string, body []byte) error
 	// LocalOnly names the secrets that belong to this member alone; every
 	// other secret the node has when it starts a cluster goes to the

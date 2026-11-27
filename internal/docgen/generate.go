@@ -22,7 +22,7 @@ import (
 const genActor = "process:docgen"
 
 // genDirs are the directories docgen owns, with what it makes there.
-var genDirs = []string{"model", "permissions", "api", "cli", "logs"}
+var genDirs = []string{"model", "permissions", "api", "cli", "logs", "components"}
 
 // file is one generated concept.
 type file struct {
@@ -143,6 +143,11 @@ func generated(root string) ([]file, error) {
 		return nil, err
 	}
 	fs = append(fs, cli...)
+	comps, err := components(root)
+	if err != nil {
+		return nil, err
+	}
+	fs = append(fs, comps...)
 	return fs, nil
 }
 

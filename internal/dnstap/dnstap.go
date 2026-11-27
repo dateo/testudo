@@ -1,5 +1,5 @@
 // Package dnstap reads what the resolver answered whom (§6.1 of
-// docs/integration/journeys.md, ADR I6): Unbound writes dnstap to a Unix
+// docs/development/testing/journeys.md, ADR I6): Unbound writes dnstap to a Unix
 // socket, this reads its client responses, and a flow to an address is
 // joined with the name its client asked for just before ("the client
 // resolved graph.microsoft.com"), not only the address.

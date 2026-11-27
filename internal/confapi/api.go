@@ -204,7 +204,7 @@ type Server struct {
 	Infra Infra
 	// NAC is network access (FreeRADIUS and its decisions), or nil.
 	NAC NAC
-	// Topology builds the topology's graph (docs/design/topology); nil
+	// Topology builds the topology's graph (docs/development/design-system/topology); nil
 	// answers 503.
 	Topology Topology
 	// Logs is the node's log store (ADR 0011); nil answers 503.

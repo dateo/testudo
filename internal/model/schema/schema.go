@@ -95,7 +95,7 @@ type UITag struct {
 	// objects: "address" or "port".
 	Literals string
 	// List is the value type of a widget=list field (ADR P1 in
-	// docs/design/policy): how the console shows and normalises a value.
+	// docs/development/design-system/policy): how the console shows and normalises a value.
 	List string
 	// Ordered marks a list whose order the service uses.
 	Ordered bool
@@ -166,7 +166,7 @@ func ParseUITag(tag string) (UITag, error) {
 		return t, fmt.Errorf("ui tag has no label")
 	}
 	if t.Widget == "list" && t.List == "" {
-		return t, fmt.Errorf("ui tag widget=list needs list=<type> (docs/design/list-fields.md)")
+		return t, fmt.Errorf("ui tag widget=list needs list=<type> (docs/development/design-system/list-fields.md)")
 	}
 	if t.List != "" && t.Widget != "list" {
 		return t, fmt.Errorf("ui tag list=%s needs widget=list", t.List)
@@ -188,7 +188,7 @@ type Field struct {
 	Literals string `json:"literals,omitempty"`
 	Help     string `json:"help,omitempty"`
 	// Doc, Unit, Format, Sensitive and Readonly come from the annotation
-	// tags (docs/model/adr-annotations-permissions.md).
+	// tags (docs/decisions/0031-annotations-and-permissions.md).
 	Doc       string `json:"doc,omitempty"`
 	Unit      string `json:"unit,omitempty"`
 	Format    string `json:"format,omitempty"`
@@ -818,7 +818,7 @@ func OpenAPI() ([]byte, error) {
 	}
 	paths["/api/v1/wlc"] = map[string]any{"get": op("wireless_controllers", "The wireless controllers' newest reads: each access point with its radios (channel, width, power, utilisation, clients), the wireless networks it sends with their VLAN, and its uplink; read only",
 		ok("Controllers", map[string]any{"type": "array", "items": map[string]any{"type": "object"}}))}
-	// Network access (docs/design/nac/adr-nac.md).
+	// Network access (docs/decisions/0026-nac.md).
 	nacObj := map[string]any{"type": "object"}
 	macParam := map[string]any{"name": "mac", "in": "path", "required": true, "schema": map[string]any{"type": "string"}, "description": "The endpoint's MAC in any common form"}
 	paths["/api/v1/nac/sessions"] = map[string]any{"get": op("nac_sessions", "The network access sessions in force on this node, each with its request and its decision: role, VLAN, mode, scope, the policy that matched and every policy evaluated with its conditions (Why this role)",
@@ -1012,7 +1012,7 @@ func OpenAPI() ([]byte, error) {
 			"403": problem("The token would carry a permission the caller does not hold.", nil)},
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"name": map[string]any{"type": "string"}, "ttl_hours": map[string]any{"type": "integer"},
 			"permissions": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "name", "permissions"))}), "identity")}
-	// What a host brings with it (docs/integration/adr-journeys.md, I4).
+	// What a host brings with it (docs/decisions/0033-journeys.md, I4).
 	paths["/api/v1/hosts/related"] = map[string]any{"post": op("host_related", "The objects a host brings with it: DNS records, reverse entries, a DHCP reservation, bound services, groups and a NAC endpoint, each with its consequence, defaults, conflicts and fixes; changes nothing",
 		ok("Proposals", obj(map[string]any{"proposals": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "proposals")),
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"id": map[string]any{"type": "string", "format": "uuid"}, "name": map[string]any{"type": "string"},

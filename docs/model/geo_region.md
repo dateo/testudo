@@ -1,19 +1,19 @@
 ---
 type: Data Model Kind
 title: "Region (geo_region)"
-description: "GeoRegion is a named set of countries a firewall rule's location can name (ADR P3 in docs/design/policy): EU, DACH, a continent, or one an operator makes. The kind's fields, validation, references and permissions."
+description: "GeoRegion is a named set of countries a firewall rule's location can name (ADR P3 in docs/development/design-system/policy): EU, DACH, a continent, or one an operator makes. The kind's fields, validation, references and permissions."
 resource: "testudo:model/geo_region"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
 # Region
 
-GeoRegion is a named set of countries a firewall rule's location can name (ADR P3 in docs/design/policy): EU, DACH, a continent, or one an operator makes. Changing it changes every rule that names it.
+GeoRegion is a named set of countries a firewall rule's location can name (ADR P3 in docs/development/design-system/policy): EU, DACH, a continent, or one an operator makes. Changing it changes every rule that names it.
 
 | | |
 | --- | --- |

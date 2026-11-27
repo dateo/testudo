@@ -6,7 +6,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Schema 1 to 2 (docs/design/adr-rollout.md, D6): a firewall rule's
+// Schema 1 to 2 (docs/decisions/0020-design-system-rollout.md, D6): a firewall rule's
 // objects and typed values become one list per side. source and
 // source_nets become source, destination and destination_nets become
 // destination, port_aliases and ports become services; references first,

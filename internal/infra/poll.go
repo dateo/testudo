@@ -57,7 +57,7 @@ const (
 )
 
 // Sections of a device, each read on its own interval (N3 of
-// docs/design/network-devices/adr-network-devices.md): what changes by the
+// docs/decisions/0022-network-devices.md): what changes by the
 // second (state), the learned addresses, the configuration, and what the
 // device is (inventory).
 const (

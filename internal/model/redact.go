@@ -2,7 +2,7 @@ package model
 
 import "reflect"
 
-// Redaction from the annotation tags (docs/model/adr-annotations-permissions.md,
+// Redaction from the annotation tags (docs/decisions/0031-annotations-and-permissions.md,
 // A4): what leaves the model in each context, decided by a field's
 // sensitive and audit tags, through structs, pointers, slices and maps at
 // any depth.

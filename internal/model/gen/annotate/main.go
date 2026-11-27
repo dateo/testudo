@@ -1,5 +1,5 @@
 // Command annotate fills in the annotation tags of the model
-// (docs/model/adr-annotations-permissions.md, A3) that follow from what a
+// (docs/decisions/0031-annotations-and-permissions.md, A3) that follow from what a
 // field already says, and inserts each kind's descriptor. It only adds
 // what is missing; a value set by hand is never changed. What it cannot
 // know (most docs, personal data beyond the obvious names, the field

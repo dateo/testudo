@@ -9,7 +9,7 @@ import (
 	"github.com/noahzmr/testudo/internal/logstore"
 )
 
-// The captive portal's quarantine page (docs/design/nac: "Quarantine ·
+// The captive portal's quarantine page (docs/development/design-system/nac: "Quarantine ·
 // remediation page only"): a device in quarantine that opens a web page
 // is shown why, since when and what to do, and may ask for a check; it is
 // never offered a sign-in.

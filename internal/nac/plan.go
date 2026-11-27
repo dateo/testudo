@@ -1,4 +1,4 @@
-// Package nac is Testudo's network access control (docs/design/nac/
+// Package nac is Testudo's network access control (docs/development/design-system/nac/
 // adr-nac.md): what one node's FreeRADIUS is configured with, and how a
 // request is decided. Plan compiles the model once per change; the
 // renderer input and the decision API both read it.

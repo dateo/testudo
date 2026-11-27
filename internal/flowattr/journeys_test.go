@@ -15,7 +15,7 @@ import (
 	"github.com/noahzmr/testudo/internal/netops"
 )
 
-// The relations of §6 of docs/integration/journeys.md: a flow's ends are
+// The relations of §6 of docs/development/testing/journeys.md: a flow's ends are
 // resolved to the model's objects as of the flow's start.
 
 func endsState(t *testing.T) *confstore.Store {

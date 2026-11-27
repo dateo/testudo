@@ -296,7 +296,7 @@ func (s *Server) buildMux() error {
 	// User management (admin only - see adminOnly).
 
 	// Privileged access: JIT grants compiled into firewall rules for the
-	// requester's WireGuard peers. See internal/pam and docs/pam.md.
+	// requester's WireGuard peers. See internal/pam and docs/architecture/privileged-access.md.
 	mux.HandleFunc("/api/pam", s.protect(s.handlePAM))
 	mux.HandleFunc("/api/pam/request", s.protect(s.handlePAMRequest))
 	mux.HandleFunc("/api/pam/approve", s.protect(s.handlePAMApprove))
@@ -762,7 +762,7 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	s.index.write(w, r)
 }
 
-// handleGallery serves the component gallery (docs/design/adr-rollout.md,
+// handleGallery serves the component gallery (docs/decisions/0020-design-system-rollout.md,
 // D10): every component of the design guide in every state, drawn from
 // fixtures, to compare with the guide's previews. Administrators only;
 // nothing links to it.

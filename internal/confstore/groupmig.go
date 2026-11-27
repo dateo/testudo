@@ -6,7 +6,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Schema 4 to 5 (ADR I2, docs/design/identity/adr-identity-rules.md): a
+// Schema 4 to 5 (ADR I2, docs/decisions/0023-identity-rules.md): a
 // group's one claim value becomes a mapping from any identity provider,
 // the conversion the API applies to a request in the old form.
 func init() { RegisterMigration(4, migrateGroupMappings) }

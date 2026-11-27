@@ -8,8 +8,9 @@ okf_version: "0.2"
 * [api](api/) - The routes of the API (generated)
 * [architecture](architecture/) - Components, boundaries, and the data and control flows between them
 * [cli](cli/) - The commands of the CLI and the TUI
+* [components](components/) - The Go packages and services
 * [decisions](decisions/) - Architecture decisions (ADRs)
-* [design](design/) - 29 concepts
+* [design](design/) - 79 concepts
 * [development](development/) - Contributing, tests, the design system, releases
 * [explanations](explanations/) - The networking and security background Testudo builds on
 * [faq](faq/) - Questions users ask, one per concept
@@ -20,6 +21,7 @@ okf_version: "0.2"
 * [logs](logs/) - The categories of the log store
 * [model](model/) - The kinds of the configuration model (generated)
 * [operations](operations/) - Install, upgrade, back up, run in HA, monitor, troubleshoot
+* [overview](overview/) - What Testudo is, its principles, and who makes it
 * [permissions](permissions/) - The permission catalogue (generated)
 * [references](references/) - Material the docs rely on: audits, history and mirrors
 * [technologies](technologies/) - Every external technology and tool Testudo uses

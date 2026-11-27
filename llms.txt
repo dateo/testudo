@@ -7,6 +7,7 @@
 - [Documentation index](docs/index.md): every directory and concept of the bundle
 - [Concept types](docs/okf-types.md): the types used and the conventions
 - [README](README.md): why Testudo exists, what it does, how to try it
+- [Product principles](docs/overview/principles.md): the rules behind every part
 
 ## Architecture
 
@@ -23,6 +24,7 @@
 - [Permissions](docs/permissions/index.md): the permission catalogue (generated)
 - [Log categories](docs/logs/index.md) and [CLI commands](docs/cli/index.md) (generated)
 - [Architecture decisions](docs/decisions/index.md)
+- [Components](docs/components/index.md): every Go package with its responsibility, what it uses and what uses it (generated)
 - [Technologies](docs/technologies/index.md): every daemon, library and tool Testudo uses, with version, licence and how to debug it
 
 ## Operating and tasks

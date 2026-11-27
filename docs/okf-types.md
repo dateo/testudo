@@ -59,5 +59,9 @@ has a `type` from this table. `make docs-check` fails on any other.
   is declared between `<!-- facts -->` and `<!-- /facts -->`; the docs
   check fails when a dependency of go.mod, the package control files, the
   vendor table, the test tooling or a binary the code runs has no concept.
+- **Freshness.** A written concept is stale when code in its `sources`
+  changed after it (commits whose subject starts with `docs` excepted);
+  `make docs-stale` sets `stale_after`, `docgen review` lists them. See
+  [Write and keep the documentation current](development/documentation.md).
 - **Moved concepts** leave a stub at their old path (`status:
   deprecated`) for one release.

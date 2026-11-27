@@ -1,0 +1,71 @@
+---
+type: Component
+title: "internal/confstore"
+description: "Package confstore is the versioned store behind the configuration model."
+resource: "testudo:go/internal/confstore"
+sources:
+  - id: package
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/confstore/"
+generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+---
+
+# internal/confstore
+
+## Responsibility
+
+Package confstore is the versioned store behind the configuration model.[^package]
+
+| | |
+| --- | --- |
+| Package | `github.com/noahzmr/testudo/internal/confstore` |
+| Files | 18 |
+
+## Uses
+
+- [internal/model](model.md)
+- [internal/services](services.md)
+
+## Used by
+
+- [cmd/testudo](../cmd/testudo.md)
+- [internal/backup](backup.md)
+- [internal/cluster](cluster.md)
+- [internal/confapi](confapi.md)
+- [internal/confapply](confapply.md)
+- [internal/confimport](confimport.md)
+- [internal/diagnose](diagnose.md)
+- [internal/engine](engine.md)
+- [internal/flowattr](flowattr.md)
+- [internal/frrender](frrender.md)
+- [internal/frrstage](frrstage.md)
+- [internal/fwrender](fwrender.md)
+- [internal/fwstage](fwstage.md)
+- [internal/harender](harender.md)
+- [internal/hastage](hastage.md)
+- [internal/identity](identity.md)
+- [internal/ifstage](ifstage.md)
+- [internal/ipsecstage](ipsecstage.md)
+- [internal/ipsstage](ipsstage.md)
+- [internal/lanid](lanid.md)
+- [internal/lbrender](lbrender.md)
+- [internal/lbstage](lbstage.md)
+- [internal/localauth](localauth.md)
+- [internal/mesh](mesh.md)
+- [internal/nac](nac.md)
+- [internal/policylookup](policylookup.md)
+- [internal/radstage](radstage.md)
+- [internal/svcrender](svcrender.md)
+- [internal/svcstage](svcstage.md)
+- [internal/testutil/goldencase](testutil/goldencase.md)
+- [internal/topograph](topograph.md)
+- [internal/web](web.md)
+- [internal/wgrender](wgrender.md)
+- [internal/wgstage](wgstage.md)
+- [internal/xdpstage](xdpstage.md)
+
+## Technologies
+
+- [golang-x](../../technologies/go/golang-x.md)
+- [uuid](../../technologies/go/uuid.md)
+
+[^package]: The package in the repository

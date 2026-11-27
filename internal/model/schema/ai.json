@@ -1162,7 +1162,7 @@
     {
       "kind": "filter_rule",
       "label": "Filter rule",
-      "doc": "FilterRule is one ordered packet-filter rule. It matches From one side To the other (ADR P2 in docs/design/policy): zones (This firewall is a zone of its own), the interfaces that narrow them, addresses and locations; the kernel chain follows from the zones (Chains).",
+      "doc": "FilterRule is one ordered packet-filter rule. It matches From one side To the other (ADR P2 in docs/development/design-system/policy): zones (This firewall is a zone of its own), the interfaces that narrow them, addresses and locations; the kernel chain follows from the zones (Chains).",
       "risk": "high",
       "propose": false,
       "fields": [
@@ -2454,7 +2454,7 @@
         },
         {
           "path": "remote",
-          "doc": "Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/design/identity): rules and access policies can name them before they are online; without a role they get no console."
+          "doc": "Remote marks a user a single sign-on wrote at their first sign-in (ADR I1 in docs/development/design-system/identity): rules and access policies can name them before they are online; without a role they get no console."
         },
         {
           "path": "roles",
@@ -2479,7 +2479,7 @@
     {
       "kind": "group",
       "label": "Group",
-      "doc": "Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/design/identity). Its roles apply to its members.",
+      "doc": "Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/development/design-system/identity). Its roles apply to its members.",
       "risk": "high",
       "propose": false,
       "fields": [
@@ -7175,7 +7175,7 @@
         },
         {
           "path": "login_notice",
-          "doc": "The sign-in page (docs/design/components/LoginPage)."
+          "doc": "The sign-in page (docs/development/design-system/components/LoginPage)."
         },
         {
           "path": "maxmind_account_id",
@@ -7312,7 +7312,7 @@
         },
         {
           "path": "summary_at",
-          "doc": "The morning summary (docs/design/dashboards/adr-overviews.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it."
+          "doc": "The morning summary (docs/decisions/0021-overview-dashboards.md): once a day what the Overview says, by mail, webhook or both. The cluster's leader sends it."
         },
         {
           "path": "summary_mail_credential",
@@ -7467,7 +7467,7 @@
     {
       "kind": "geo_region",
       "label": "Region",
-      "doc": "GeoRegion is a named set of countries a firewall rule's location can name (ADR P3 in docs/design/policy): EU, DACH, a continent, or one an operator makes. Changing it changes every rule that names it.",
+      "doc": "GeoRegion is a named set of countries a firewall rule's location can name (ADR P3 in docs/development/design-system/policy): EU, DACH, a continent, or one an operator makes. Changing it changes every rule that names it.",
       "risk": "low",
       "propose": true,
       "fields": [
@@ -7908,7 +7908,7 @@
         },
         {
           "path": "building",
-          "doc": "Where the device is (ADR T6 in docs/design/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation."
+          "doc": "Where the device is (ADR T6 in docs/development/design-system/topology): the topology groups switches by building and floor, from these when they are set, else from the device's sysLocation."
         },
         {
           "path": "config_every",

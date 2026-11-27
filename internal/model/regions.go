@@ -3,7 +3,7 @@ package model
 import "strings"
 
 // BuiltInRegions are the regions written on first start (ADR P3 in
-// docs/design/policy; the owner chose more than EU, EEA and DACH without
+// docs/development/design-system/policy; the owner chose more than EU, EEA and DACH without
 // naming them): the continents and the common political and geographic
 // groupings that do not change by the week. Political lists that do
 // (sanctions, alliances) are left to the operator. Each is an ordinary

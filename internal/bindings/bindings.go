@@ -1,5 +1,5 @@
 // Package bindings keeps who had an address when (§6.2 of
-// docs/integration/journeys.md, ADR I6): the address ↔ device, host, user
+// docs/development/testing/journeys.md, ADR I6): the address ↔ device, host, user
 // and MAC history that observations are resolved against, so traffic of
 // an address that moved is still attributed to whoever had it at the
 // time, never to whoever has it now.

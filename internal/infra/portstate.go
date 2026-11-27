@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// What the poller reads beyond ADR 0018 (N4 of docs/design/network-devices/
+// What the poller reads beyond ADR 0018 (N4 of docs/development/design-system/network-devices/
 // adr-network-devices.md): traffic and error counters, duplex, spanning
 // tree, PoE, link aggregation and where each port sits on the device.
 // Every column is checked against its MIB in mib_test.go.

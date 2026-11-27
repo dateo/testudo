@@ -5,7 +5,7 @@ import (
 	"github.com/noahzmr/testudo/internal/perm"
 )
 
-// AI principals (docs/model/adr-annotations-permissions.md, P4): an AI
+// AI principals (docs/decisions/0031-annotations-and-permissions.md, P4): an AI
 // feature acts for a person. What it may do is the person's permissions,
 // narrowed by what the kind and its fields expose to AI (the annotation
 // tags) and by the feature's risk ceiling. Secrets never reach it

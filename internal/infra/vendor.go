@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Vendor adapters (N4 of docs/design/network-devices/adr-network-devices.md)
+// Vendor adapters (N4 of docs/decisions/0022-network-devices.md)
 // read what a vendor keeps in its own MIBs and fill the device the
 // standard tables left empty or wrong. One adapter per vendor, chosen by
 // the sysObjectID's enterprise; each is small and tested against fixtures.

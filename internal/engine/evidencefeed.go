@@ -15,7 +15,7 @@ import (
 )
 
 // What the rest of Testudo knows about devices becomes evidence in the
-// inventory (docs/integration/adr-journeys.md, step 3.3): the DHCP
+// inventory (docs/decisions/0033-journeys.md, step 3.3): the DHCP
 // server's leases, NAC's RADIUS requests, the identity map and where the
 // switches learned each MAC. The packets clients send come in through
 // discovery.DHCPListener; LLDP and SNMP observe on their own.

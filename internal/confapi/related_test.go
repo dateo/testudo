@@ -11,7 +11,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// J1 of docs/integration/journeys.md: a new host's related objects, their
+// J1 of docs/development/testing/journeys.md: a new host's related objects, their
 // defaults and conflicts; taken together they commit as one change.
 func TestJourneyJ1HostRelatedObjects(t *testing.T) {
 	ctx := context.Background()

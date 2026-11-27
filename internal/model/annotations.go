@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// The annotation standard (docs/model/adr-annotations-permissions.md, A1
+// The annotation standard (docs/decisions/0031-annotations-and-permissions.md, A1
 // and A2): every kind carries a descriptor and every field of it the tags
 // that say what it is, who may change it, how it is audited, what an AI
 // feature may do with it and how it is shown. The UI form description,

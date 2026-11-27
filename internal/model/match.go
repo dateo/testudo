@@ -8,7 +8,7 @@ import (
 )
 
 // Match is one entry of a firewall rule's source, destination or services
-// (docs/design/adr-rollout.md, D6): a reference to an object, or a value
+// (docs/decisions/0020-design-system-rollout.md, D6): a reference to an object, or a value
 // typed in (an address or network for an address side, a port or port
 // range for services). Negate makes an address entry "not …": the rule
 // matches only traffic outside it; services cannot be negated.

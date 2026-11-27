@@ -10,8 +10,8 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Deleting a host that others derive from (I3 of docs/integration/
-// adr-journeys.md): GET /api/v1/hosts/{id}/release lists the objects
+// Deleting a host that others derive from (I3 of docs/decisions/
+// 0033-journeys.md): GET /api/v1/hosts/{id}/release lists the objects
 // derived from the host, each with what can be done: detach (it keeps the
 // host's values as its own) or delete it with the host. References that
 // are not derived (rules, groups, services) still block: they change

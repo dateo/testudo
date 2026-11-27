@@ -372,7 +372,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 // neighbor's address, and BFD where the neighbor asks for it; OSPF on each
 // area's interfaces. Each rule carries the id of its object.
 // radiusInput lets the RADIUS clients reach FreeRADIUS (network access,
-// docs/design/nac/adr-nac.md R6): from their addresses only, and on an HA
+// docs/decisions/0026-nac.md R6): from their addresses only, and on an HA
 // pair only to its shared addresses, which only the active node holds, so
 // only it answers. Access requests (1812) only from clients that may ask;
 // accounting (1813 and a client's own port) from every one; RADIUS over TLS

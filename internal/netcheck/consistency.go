@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// The consistency checks (ADR I5 of docs/integration/adr-journeys.md):
+// The consistency checks (ADR I5 of docs/decisions/0033-journeys.md):
 // where the model disagrees with itself or with what the network shows.
 // Like the device checks they are pure: the engine gathers the facts.
 const (

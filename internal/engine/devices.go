@@ -12,7 +12,7 @@ import (
 )
 
 // deviceRetention is how long a device no source has seen is kept, with
-// its evidence (docs/integration/adr-journeys.md, I1).
+// its evidence (docs/decisions/0033-journeys.md, I1).
 const deviceRetention = 90 * 24 * time.Hour
 
 // loadDevices puts the stored devices back into the inventory.
@@ -41,7 +41,7 @@ func (e *Engine) loadDevices(ctx context.Context) {
 }
 
 // Bindings is who had an address when, for resolving observations as of
-// their time (§6.2 of docs/integration/journeys.md).
+// their time (§6.2 of docs/development/testing/journeys.md).
 func (e *Engine) Bindings() *bindings.History { return e.bindings }
 
 // syncMerges gives the inventory the model's device merges when the model

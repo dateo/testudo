@@ -164,7 +164,7 @@ type Attrs struct {
 	Conversation string `json:"conversation,omitempty"`
 	// Ends are the flow's two endpoints resolved to what the model and
 	// the inventory knew at the flow's start (§6 of
-	// docs/integration/journeys.md); nil when neither is known.
+	// docs/development/testing/journeys.md); nil when neither is known.
 	Ends *Ends `json:"ends,omitempty"`
 }
 

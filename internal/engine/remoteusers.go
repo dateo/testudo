@@ -14,7 +14,7 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// Remote users (ADR I1 in docs/design/identity): a single sign-on (OIDC,
+// Remote users (ADR I1 in docs/development/design-system/identity): a single sign-on (OIDC,
 // SAML) the provider proved registers the person as a user of the model
 // at the first sign-in, without roles, so rules and access policies can
 // name them and their groups before they are online. Every later sign-in

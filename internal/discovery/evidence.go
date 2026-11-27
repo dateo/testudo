@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// The device evidence model (docs/integration/adr-journeys.md, I1): a
+// The device evidence model (docs/decisions/0033-journeys.md, I1): a
 // device is what every source said about it, each statement an Evidence
 // entry with its source, time and confidence. The fields a Device shows
 // are resolved from the entries by a fixed precedence, and nothing a

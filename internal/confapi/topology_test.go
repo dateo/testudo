@@ -6,7 +6,7 @@ import (
 )
 
 // The topology route checks the view and the reader's areas, and maps the
-// source's errors (docs/design/topology, ADR T4 and T9).
+// source's errors (docs/development/design-system/topology, ADR T4 and T9).
 func TestTopologyRoute(t *testing.T) {
 	r := newRig(t)
 	if res := r.do("viewer", "GET", "/api/v1/topology", nil); res.status != 503 {

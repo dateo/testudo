@@ -1,6 +1,6 @@
 // Package jobs runs the node's long tasks (scans, imports, feed
 // refreshes, applies) so they outlive the request that started them, show
-// progress and can be cancelled ([ADR 0012](../../docs/adr/0012-discovery-jobs.md)).
+// progress and can be cancelled ([ADR 0012](../../docs/decisions/0012-discovery-jobs.md)).
 //
 // A job is kept in memory while it runs and among the last ones after;
 // a Store, when given, keeps the finished ones across restarts.

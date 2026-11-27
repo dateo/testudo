@@ -15,7 +15,7 @@ import (
 	"github.com/noahzmr/testudo/internal/netcheck"
 )
 
-// The consistency checker (ADR I5 of docs/integration/adr-journeys.md):
+// The consistency checker (ADR I5 of docs/decisions/0033-journeys.md):
 // where the model disagrees with itself or with what the network shows,
 // as findings with fixes. It runs on demand and every five minutes, and
 // System › Health says how many are open.

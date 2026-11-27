@@ -9,7 +9,7 @@ import (
 // SwitchData is what a RADIUS client's switch reported in its last poll
 // (internal/infra): its ports with their access VLAN and the VLANs it
 // carries. Zone scopes and the VLAN a role gets on that switch come from
-// here (docs/design/nac/adr-nac.md R3a, zone scopes).
+// here (docs/decisions/0026-nac.md R3a, zone scopes).
 type SwitchData struct {
 	Ports []SwitchPort
 	// Carried are the VLANs the switch has (nil: unknown).

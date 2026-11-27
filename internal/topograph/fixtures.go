@@ -12,14 +12,14 @@ import (
 	"github.com/noahzmr/testudo/internal/model"
 )
 
-// The drafts' scenarios (ADR T9 in docs/design/topology), as content of
+// The drafts' scenarios (ADR T9 in docs/development/design-system/topology), as content of
 // the data model: model objects, checked by the store like any write, and
 // the observed records (devices, the LLDP map, the live figures). The
 // console started with --topology-fixtures answers ?fixture=<name> from
 // them, through the same builders as live data; the tests use them too.
 
 // Scenarios names the fixtures. The perf-* ones are the sizes of the
-// topology's performance profile (docs/design/topology/perf.md): a small
+// topology's performance profile (docs/references/audits/topology-performance-profile.md): a small
 // site, a normal one and one at scale.
 var Scenarios = []string{"logical", "physical", "scale", "perf-small", "perf-normal", "perf-scale"}
 
