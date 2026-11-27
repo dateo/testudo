@@ -263,6 +263,17 @@ func Check(root string) ([]Problem, error) {
 			}
 		}
 	}
+	// The generated concepts follow the code: only in the repository's
+	// bundle, where the code is.
+	if _, err := os.Stat(filepath.Join(root, "..", "internal/model/schema/perm.json")); err == nil {
+		stale, err := staleGenerated(root)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range stale {
+			add(p, "generated and not current: run make docs")
+		}
+	}
 	for p, want := range Indexes(root, cs) {
 		got, err := os.ReadFile(filepath.Join(root, p))
 		if err != nil || string(got) != want {

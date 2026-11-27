@@ -1,0 +1,59 @@
+---
+type: Data Model Kind
+title: "Gateway (gateway)"
+description: "Gateway is a next hop that can be monitored and grouped for multi-WAN."
+resource: "testudo:model/gateway"
+sources:
+  - id: model
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
+  - id: schema
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+---
+
+# Gateway
+
+Gateway is a next hop that can be monitored and grouped for multi-WAN.
+
+| | |
+| --- | --- |
+| Kind | `gateway` |
+| API | [`/api/v1/gateways`](../api/gateways.md) |
+| Console | `routing/gateways` |
+| Scopes | site, node |
+| Permission | [`routing.gateway`](../permissions/routing.gateway.md) |
+| AI | read+propose, risk medium |
+
+# Schema
+
+| Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `address` | string | required,ip | none | general | read | The gateway's address on its interface. |
+| `enabled` | bool | - | none | general | read | A disabled gateway is not used for routes. |
+| `group` | string | omitempty,objname | none | general | read | Gateways of one group share or back each other up by weight; empty is a group of its own. |
+| `interface` | Ref[Interface] | required | none | general | read | The interface the gateway is reached on. |
+| `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
+| `meta.created_by` | string | - | none | meta | read | The person or process that created the object; set by the server. |
+| `meta.description` | string | max=512 | none | general | read | Free text for people: what the object is for. Empty says nothing. |
+| `meta.id` | string | required,uuid4 | none | meta | read | The object's identifier (a UUID), stable for its whole life; references and kernel rules name it. |
+| `meta.labels` | map[string]string | max=32,dive,keys,objname,endkeys,max=128 | none | meta | read | Key and value pairs for grouping and filtering objects; Testudo itself reads none of them. |
+| `meta.made_with` | *OwnerRef | omitempty | none | meta | read | MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made. |
+| `meta.made_with.id` | string | required,uuid4 | none | general | read | The identifier of the object named. |
+| `meta.made_with.kind` | Kind | required,max=64 | none | general | read | The kind of the object named, such as nat_rule. |
+| `meta.name` | string | required,objname | none | general | read | Unique per type; letters digits dot dash underscore. |
+| `meta.overrides` | []Override | dive | none | scope | read | Values that replace the object's own fields at one site or node; empty means the same everywhere. |
+| `meta.overrides.scope` | Scope | required,scope,ne=global | none | general | read | The site or node where the values apply. |
+| `meta.overrides.values` | map[string]interface {} | required,min=1 | none | general | read | The fields replaced there and their values, by JSON name. |
+| `meta.scope` | Scope | required,scope | none | scope | read | Global or one site or one node. |
+| `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
+| `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
+| `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+| `monitor` | string | omitempty,ip | none | general | read | Probed to decide whether the gateway is up. |
+| `priority` | int | min=0,max=255 | none | general | read | Lower tiers are preferred; equal tiers balance. |
+| `vrf` | Ref[VRF] | - | none | general | read | The VRF the gateway routes for; empty is the main table. |
+| `weight` | int | min=0,max=255 | none | general | read | The gateway's share of traffic within its group; 0 makes it a backup. |
+
+# References
+
+- `interface` (reached_on: is reached on)
+- `vrf` (in_vrf: routes in)

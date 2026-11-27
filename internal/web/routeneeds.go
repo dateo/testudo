@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/noahzmr/testudo/internal/authz"
@@ -192,4 +193,37 @@ func (s *Server) auditDecision(actor string, req authz.Request, d authz.Decision
 		err = errors.New(d.Reason)
 	}
 	s.Engine.Audit(actor, "authz", string(b), err)
+}
+
+// RouteDoc is a console route and what it needs, for the documentation
+// (internal/docgen): the routes outside the configuration API.
+type RouteDoc struct{ Pattern, Needs string }
+
+// Routes lists the console's route table.
+func Routes() []RouteDoc {
+	var out []RouteDoc
+	for p, n := range routeNeeds {
+		out = append(out, RouteDoc{Pattern: p, Needs: n.words()})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Pattern < out[j].Pattern })
+	return out
+}
+
+// words says what a route needs.
+func (n routeNeed) words() string {
+	switch {
+	case n.session:
+		return "a signed-in session"
+	case n.approve:
+		return "an approver's or an administrator's role"
+	case n.overview:
+		return "view on the area the overview shows"
+	case len(n.areas) == 1 && n.areas[0] == "*":
+		return "a permission for everything (an administrator)"
+	}
+	w := n.action + " on " + strings.Join(n.areas, " or ")
+	if n.readOnly {
+		w = "a session to read; " + w + " to change"
+	}
+	return w
 }

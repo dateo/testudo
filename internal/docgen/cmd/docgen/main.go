@@ -1,5 +1,6 @@
 // Command docgen keeps docs/ a valid OKF bundle (internal/docgen):
 //
+//	docgen generate         write the generated concepts and every index.md
 //	docgen index            write every index.md
 //	docgen check            report what is wrong; exit 1 if anything is
 //	docgen log -since REF   add the concepts changed since REF to log.md
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/docgen"
@@ -23,6 +25,17 @@ func main() {
 	}
 	switch os.Args[1] {
 	case "index":
+		must(docgen.WriteIndexes(root))
+	case "generate":
+		// The time of the last commit: a run changes nothing when nothing
+		// else did.
+		at := docgen.Now()
+		if out, err := exec.Command("git", "log", "-1", "--format=%cI").Output(); err == nil && len(out) > 10 {
+			if t, err := time.Parse(time.RFC3339, strings.TrimSpace(string(out))); err == nil {
+				at = t.UTC().Format(time.RFC3339)
+			}
+		}
+		must(docgen.Generate(root, at))
 		must(docgen.WriteIndexes(root))
 	case "check":
 		ps, err := docgen.Check(root)

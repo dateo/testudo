@@ -5,14 +5,18 @@ okf_version: "0.2"
 # Directories
 
 * [adr](adr/) - 19 concepts
+* [api](api/) - The routes of the API (generated)
 * [architecture](architecture/) - Components, boundaries, and the data and control flows between them
+* [cli](cli/) - The commands of the CLI and the TUI
 * [decisions](decisions/) - Architecture decisions (ADRs)
 * [design](design/) - 29 concepts
 * [development](development/) - Contributing, tests, the design system, releases
 * [features](features/) - Every area of the console and every wizard: what it does and how to use it
 * [integration](integration/) - 3 concepts
+* [logs](logs/) - The categories of the log store
 * [model](model/) - The kinds of the configuration model (generated)
 * [operations](operations/) - Install, upgrade, back up, run in HA, monitor, troubleshoot
+* [permissions](permissions/) - The permission catalogue (generated)
 * [references](references/) - Material the docs rely on: audits, history and mirrors
 * [technologies](technologies/) - Every external technology and tool Testudo uses
 * [testing](testing/) - 5 concepts

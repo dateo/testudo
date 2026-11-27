@@ -1,0 +1,54 @@
+---
+type: API Endpoint
+title: "/api/v1/voucher-batches/{id}"
+description: "DELETE Delete a Guest vouchers; GET Read a Guest vouchers; PUT Replace a Guest vouchers."
+resource: "testudo:api/api/v1/voucher-batches/{id}"
+sources:
+  - id: openapi
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+---
+
+# /api/v1/voucher-batches/{id}
+
+## DELETE
+
+Delete a Guest vouchers
+
+| Parameter | In | Required | Meaning |
+| --- | --- | --- | --- |
+| `` |  | false |  |
+| `` |  | false |  |
+
+| Status | Meaning |
+| --- | --- |
+| 204 | Deleted |
+| 404 |  |
+| 409 |  |
+| 428 |  |
+
+## GET
+
+Read a Guest vouchers
+
+| Status | Meaning |
+| --- | --- |
+| 200 | Guest vouchers |
+| 404 |  |
+
+## PUT
+
+Replace a Guest vouchers
+
+| Parameter | In | Required | Meaning |
+| --- | --- | --- | --- |
+| `` |  | false |  |
+| `` |  | false |  |
+
+| Status | Meaning |
+| --- | --- |
+| 200 | Guest vouchers |
+| 404 |  |
+| 409 |  |
+| 422 |  |
+| 428 |  |

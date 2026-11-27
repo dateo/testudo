@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/noahzmr/testudo/internal/logstore"
+	"github.com/noahzmr/testudo/internal/model"
 )
 
 func bundle(t *testing.T, files map[string]string) string {
@@ -90,5 +93,35 @@ func TestLog(t *testing.T) {
 	want := "# Documentation log\n\n## 2026-11-27\n* **Removal**: old.md\n\n## 2026-11-26\n* **Creation**: [Alerts](features/alerts.md)\n"
 	if string(b) != want {
 		t.Fatalf("log.md:\n%s", b)
+	}
+}
+
+// Every kind, permission resource, log category and command has its
+// generated concept, and the repository's bundle checks clean.
+func TestGeneratedCoverTheCode(t *testing.T) {
+	fs, err := generated("../../docs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := map[string]int{}
+	paths := map[string]bool{}
+	for _, f := range fs {
+		n[strings.Split(f.path, "/")[0]]++
+		if paths[f.path] {
+			t.Errorf("two concepts at %s", f.path)
+		}
+		paths[f.path] = true
+	}
+	if n["model"] != len(model.Kinds()) || n["logs"] != len(logstore.Categories) || n["permissions"] < len(model.Kinds()) {
+		t.Errorf("counts: %v", n)
+	}
+	for _, want := range []string{"cli/discover.md", "cli/user.md", "cli/web.md", "api/hosts.md", "api/hosts-related.md", "api/console-snapshot.md"} {
+		if !paths[want] {
+			t.Errorf("no %s", want)
+		}
+	}
+	ps, err := Check("../../docs")
+	if err != nil || len(ps) > 0 {
+		t.Fatalf("the bundle: %v %v", err, ps)
 	}
 }

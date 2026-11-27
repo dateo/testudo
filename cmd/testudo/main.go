@@ -132,7 +132,7 @@ func usage() {
 	fmt.Println("  backup restore --in FILE [--force]             put an archive back (daemon stopped)")
 	fmt.Println("  firewall status                                the model's rules, counters, whether the kernel holds them")
 	fmt.Println("  firewall rules                                 the ruleset as nft loads it")
-	fmt.Println("  discover [--active] [--lldp] [--snmp-community] one-shot scan (ARP/ICMP/mDNS/LLDP/SNMP)")
+	fmt.Println("  discover [--active] [--lldp] [--snmp-community]  one-shot scan (ARP/ICMP/mDNS/LLDP/SNMP)")
 	fmt.Println("  infra record --address <ip> ...                  walk network devices for anonymised test fixtures")
 	fmt.Println("  probe <kind> <target> [port]                   one-shot probe (icmp/tcp/udp/dns/throughput/traceroute)")
 	fmt.Println("  doctor [--target-ip] [--json] [--no-captive]   layered connectivity diagnosis (first failing layer = root cause)")

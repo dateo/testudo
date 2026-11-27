@@ -1,0 +1,32 @@
+---
+type: Permission
+title: "cluster.site"
+description: "What a permission on Site (site) allows: its actions, field groups and scopes."
+resource: "testudo:permission/cluster.site"
+sources:
+  - id: catalogue
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/perm.json"
+  - id: authz
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/authz/authz.go"
+generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+---
+
+# cluster.site
+
+The permission resource of [Site](../model/site.md) in the area `cluster`; risk low.
+
+| | |
+| --- | --- |
+| Actions | `view`, `create`, `update`, `delete`, `apply`, `confirm`, `rollback` |
+| Field groups | `` |
+| Scopes | global |
+
+# Examples
+
+```
+cluster.site:view
+cluster.site:update[]@site:<uuid>
+cluster.*:write
+```
+
+The grammar is `<resource>:<action>[<field groups>]@<scope>`; `cluster:read` and `cluster:write` of before still work (read is view; write is view, create, update, delete, apply, confirm and rollback).

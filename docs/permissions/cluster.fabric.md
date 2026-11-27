@@ -1,0 +1,32 @@
+---
+type: Permission
+title: "cluster.fabric"
+description: "What a permission on Fabric (fabric) allows: its actions, field groups and scopes."
+resource: "testudo:permission/cluster.fabric"
+sources:
+  - id: catalogue
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/perm.json"
+  - id: authz
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/authz/authz.go"
+generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+---
+
+# cluster.fabric
+
+The permission resource of [Fabric](../model/fabric.md) in the area `cluster`; risk high.
+
+| | |
+| --- | --- |
+| Actions | `view`, `create`, `update`, `delete`, `apply`, `confirm`, `rollback` |
+| Field groups | `` |
+| Scopes | global |
+
+# Examples
+
+```
+cluster.fabric:view
+cluster.fabric:update[]@site:<uuid>
+cluster.*:write
+```
+
+The grammar is `<resource>:<action>[<field groups>]@<scope>`; `cluster:read` and `cluster:write` of before still work (read is view; write is view, create, update, delete, apply, confirm and rollback).

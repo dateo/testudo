@@ -72,7 +72,7 @@ ci: vet docs-check coverage test-e2e
 # The documentation bundle (docs/, prompt 18): index.md everywhere and the
 # generated concepts; docs-check fails on what makes it invalid.
 docs:
-	go run ./internal/docgen/cmd/docgen index
+	go run ./internal/docgen/cmd/docgen generate
 
 docs-check:
 	go run ./internal/docgen/cmd/docgen check
