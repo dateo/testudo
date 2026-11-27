@@ -1,4 +1,4 @@
-// pages: objects/ai-endpoints, assistant, objects/hosts
+// pages: objects/ai-endpoints, assistant, objects/hosts, assistant-health
 // The assistant (docs/decisions/0034-ai-assistant.md): its model endpoints
 // are objects; one whose provider may train on the data is refused.
 import http from 'node:http';
