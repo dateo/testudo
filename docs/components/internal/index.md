@@ -1,5 +1,7 @@
 # Directories
 
+* [a2ui](a2ui/) - 1 concepts
+* [assistant](assistant/) - 1 concepts
 * [docgen](docgen/) - 1 concepts
 * [integrations](integrations/) - 3 concepts
 * [model](model/) - 3 concepts
@@ -11,6 +13,7 @@
 
 # Component
 
+* [internal/a2ui](a2ui.md) - Package a2ui is the agent side of A2UI v1.0 (https://a2ui.org, the schemas in spec/) for Testudo's assistant (docs/decisions/0034-ai-assistant.md, AI4 and AI5): the messages that build a surface in the browser, the dateo catalog of components the assistant may compose, and the validation every message passes before it is sent.
 * [internal/aliasfeed](aliasfeed.md) - Package aliasfeed keeps the content of aliases that are filled at run time: URL tables (a list of addresses and networks fetched over HTTP) and GeoIP aliases (the networks of a set of countries, from a MaxMind database).
 * [internal/analyzers](analyzers.md) - Package analyzers consumes events and emits AnomalyEvents on the bus.
 * [internal/anomaly](anomaly.md) - Package anomaly finds and keeps the anomalies the overviews show (ADR O2, docs/decisions/0021-overview-dashboards.md).

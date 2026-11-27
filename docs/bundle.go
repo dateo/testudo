@@ -17,6 +17,8 @@ import "embed"
 //go:embed components/*.md
 //go:embed components/cmd/*.md
 //go:embed components/internal/*.md
+//go:embed components/internal/a2ui/*.md
+//go:embed components/internal/assistant/*.md
 //go:embed components/internal/docgen/*.md
 //go:embed components/internal/docgen/cmd/*.md
 //go:embed components/internal/integrations/*.md
