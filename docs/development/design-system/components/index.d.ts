@@ -106,3 +106,14 @@ export interface KeyValueProps {
   readOnly?: boolean;
   onChange?(): void;
 }
+
+/** The assistant's A2UI catalog (docs/decisions/0034-ai-assistant.md, AI4;
+ *  components/Assistant): what the assistant may compose. Props are data
+ *  only: no callbacks, no HTML, no styles. internal/a2ui generates the
+ *  catalog from these interfaces. */
+export interface AssistantSource { n: number; id: string; title: string; trust: "verified" | "not_reviewed"; stale?: boolean; }
+/** A Markdown subset (paragraphs, lists, emphasis, code, links to console
+ *  routes "#/…" and concepts "docs:<id>"); [n] marks a citation of sources[n-1]. */
+export interface TextProps { text: string; sources?: AssistantSource[]; }
+export interface StackProps { children: string[]; }
+export interface SectionProps { title: string; children: string[]; }

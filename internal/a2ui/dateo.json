@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/noahzmr/testudo/a2ui/catalogs/dateo/v1",
+  "protocolVersion": "1.0",
+  "title": "dateo",
+  "description": "The components Testudo's assistant may compose (docs/decisions/0034-ai-assistant.md). Generated from docs/development/design-system/components/index.d.ts; do not edit.",
+  "catalogId": "https://github.com/noahzmr/testudo/a2ui/catalogs/dateo/v1",
+  "components": {
+    "Banner": {
+      "type": "object",
+      "description": "A note: info for not sure, warning for not permitted, danger for an error.",
+      "properties": {
+        "component": {
+          "const": "Banner"
+        },
+        "text": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warning",
+            "danger"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "tone",
+        "title",
+        "text"
+      ]
+    },
+    "Section": {
+      "type": "object",
+      "description": "A titled group of children.",
+      "properties": {
+        "children": {
+          "description": "The IDs of its children.",
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "component": {
+          "const": "Section"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "children"
+      ]
+    },
+    "Stack": {
+      "type": "object",
+      "description": "Its children one under the other.",
+      "properties": {
+        "children": {
+          "description": "The IDs of its children.",
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "component": {
+          "const": "Stack"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Text": {
+      "type": "object",
+      "description": "Text in a Markdown subset; [n] cites sources[n-1]. Links only to console routes (#/…) and concepts (docs:<id>).",
+      "properties": {
+        "component": {
+          "const": "Text"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "n": {
+                "type": "number"
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "title": {
+                "type": "string"
+              },
+              "trust": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "not_reviewed"
+                ]
+              }
+            },
+            "required": [
+              "n",
+              "id",
+              "title",
+              "trust"
+            ]
+          }
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    }
+  }
+}

@@ -33,6 +33,7 @@ been copied from any of them.**
 | etcd-io/raft | Apache-2.0 | evaluated alternative | as a module |
 | etcd-io/bbolt | MIT | Go dependency, through the Raft log store | as a module |
 | Linux-PAM (`libpam.so.0`) | BSD-3-Clause or GPL (dual) | runtime, optional: linked dynamically when built with the `pam` tag; no binding library, the few functions used are declared in `internal/pamauth` | not applicable; nothing copied |
+| A2UI (`a2ui-project/a2ui`) | Apache-2.0 | the protocol of the assistant's interface ([ADR 0034](../decisions/0034-ai-assistant.md)); its v1.0 JSON schemas are copied unchanged into `internal/a2ui/spec/` with the licence, and the tests check the messages against them. The renderer is Testudo's own | the schemas, with the licence; no code reused |
 | Keycloak | Apache-2.0 | test only: the provider in `scripts/oidc-test` | no |
 | nftables (`nft`) | GPL-2.0 | runtime dependency: executed by the nft runner to check and load rulesets | no. Run as a separate program only |
 | keepalived | GPL-2.0 | runtime dependency: separate daemon | no |
