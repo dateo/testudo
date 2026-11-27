@@ -64,16 +64,25 @@ func TestRefusals(t *testing.T) {
 		"no property":        mk(func(cs []Component) []Component { byType(cs, "Banner").Props["style"] = "x"; return cs }),
 		"is missing":         mk(func(cs []Component) []Component { delete(byType(cs, "Banner").Props, "title"); return cs }),
 		"is not one of":      mk(func(cs []Component) []Component { byType(cs, "Banner").Props["tone"] = "loud"; return cs }),
-		"is not defined":     mk(func(cs []Component) []Component { byType(cs, "Stack").Props["children"] = []string{"c1", "ghost"}; return cs }),
-		"contains itself":    mk(func(cs []Component) []Component { byType(cs, "Stack").Props["children"] = []string{"root"}; return cs }),
-		"not under root":     mk(func(cs []Component) []Component { byType(cs, "Stack").Props["children"] = []string{"c1"}; return cs }),
-		"no root":            mk(func(cs []Component) []Component { byType(cs, "Stack").ID = "top"; return cs }),
-		"UAX #31":            mk(func(cs []Component) []Component { byType(cs, "Banner").ID = "user-card"; return cs }),
-		"an image":           mk(func(cs []Component) []Component { byType(cs, "Text").Props["text"] = "![x](#/a)"; return cs }),
-		"HTML":               mk(func(cs []Component) []Component { byType(cs, "Text").Props["text"] = "<script>x</script>"; return cs }),
-		"only console":       mk(func(cs []Component) []Component { byType(cs, "Text").Props["text"] = "[x](https://evil.example/?q=secret)"; return cs }),
-		"sources: [0]":       mk(func(cs []Component) []Component { byType(cs, "Text").Props["sources"] = []any{map[string]any{"n": 1, "id": "x", "title": "x", "trust": "maybe"}}; return cs }),
-		"is not allowed":     mk(func(cs []Component) []Component { byType(cs, "Text").Props["@checks"] = []any{}; return cs }),
+		"is not defined": mk(func(cs []Component) []Component {
+			byType(cs, "Stack").Props["children"] = []string{"c1", "ghost"}
+			return cs
+		}),
+		"contains itself": mk(func(cs []Component) []Component { byType(cs, "Stack").Props["children"] = []string{"root"}; return cs }),
+		"not under root":  mk(func(cs []Component) []Component { byType(cs, "Stack").Props["children"] = []string{"c1"}; return cs }),
+		"no root":         mk(func(cs []Component) []Component { byType(cs, "Stack").ID = "top"; return cs }),
+		"UAX #31":         mk(func(cs []Component) []Component { byType(cs, "Banner").ID = "user-card"; return cs }),
+		"an image":        mk(func(cs []Component) []Component { byType(cs, "Text").Props["text"] = "![x](#/a)"; return cs }),
+		"HTML":            mk(func(cs []Component) []Component { byType(cs, "Text").Props["text"] = "<script>x</script>"; return cs }),
+		"only console": mk(func(cs []Component) []Component {
+			byType(cs, "Text").Props["text"] = "[x](https://evil.example/?q=secret)"
+			return cs
+		}),
+		"sources: [0]": mk(func(cs []Component) []Component {
+			byType(cs, "Text").Props["sources"] = []any{map[string]any{"n": 1, "id": "x", "title": "x", "trust": "maybe"}}
+			return cs
+		}),
+		"is not allowed": mk(func(cs []Component) []Component { byType(cs, "Text").Props["@checks"] = []any{}; return cs }),
 	}
 	for want, m := range cases {
 		if err := c.Validate(m); err == nil || !strings.Contains(err.Error(), want) {

@@ -10,8 +10,10 @@ import (
 
 	"github.com/noahzmr/testudo/docs"
 	"github.com/noahzmr/testudo/internal/a2ui"
+	"github.com/noahzmr/testudo/internal/anomaly"
 	"github.com/noahzmr/testudo/internal/assistant"
 	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/noahzmr/testudo/internal/diagnose"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/storage"
 )
@@ -101,6 +103,7 @@ func (e *Engine) assistantService() (*assistant.Service, error) {
 		}
 		svc.Settings, svc.Store = e.assistantSettings, e.store
 		svc.Objects = e.assistantObjects
+		svc.Reads = e.assistantReads()
 		svc.Audit = func(actor, op, args string, err error) { e.Audit(actor, op, args, err) }
 		a.svc = svc
 	})
@@ -229,4 +232,28 @@ func (e *Engine) assistantObjects(p assistant.Principal, k model.Kind, name stri
 		out = out[:max]
 	}
 	return out
+}
+
+// assistantReads are the node's read paths for the troubleshooting tools
+// (ADR 0034, slice 3): the same functions as the console's routes.
+func (e *Engine) assistantReads() *assistant.Reads {
+	r := &assistant.Reads{
+		Where:     e.locate,
+		Protected: e.ProtectedTCPPorts,
+		Diagnose:  e.Diagnose,
+		Log: func(n int) []diagnose.LogRecord {
+			var out []diagnose.LogRecord
+			for _, l := range e.FirewallLog(n) {
+				out = append(out, diagnose.LogRecord{Time: l.Time, Src: l.Src, Dst: l.Dst, Proto: l.Proto, DstPort: int(l.DstPort), Action: l.Action, Rule: l.Rule, RuleID: l.RuleID})
+			}
+			return out
+		},
+	}
+	if e.conf.store != nil {
+		r.State = e.conf.store.Current
+	}
+	if d := e.Anomalies(); d != nil {
+		r.Anomalies = func() []anomaly.Anomaly { return d.List("") }
+	}
+	return r
 }

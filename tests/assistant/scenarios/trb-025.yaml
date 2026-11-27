@@ -1,0 +1,26 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office.
+id: trb-025
+goal: troubleshoot
+fixture: office
+question: 'Which rules use the host web-01? Something broke since we changed it.'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: search_objects
+    args:
+      query: 'web-01'
+      kind: 'host'
+  - tool: references
+    args:
+      id: 'obj:00000000-0000-4000-8000-000000000010'
+      direction: 'used_by'
+expect:
+  tools:
+    required:
+    - references
+    - search_objects
+    forbidden: []
+  evidence_min: 2

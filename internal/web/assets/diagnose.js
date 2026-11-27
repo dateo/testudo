@@ -38,8 +38,19 @@
       if (s.link) { const a = mk('a', 'diag-link', 'Show'); a.href = s.link; li.append(a); }
       ol.append(li);
     }
+    // Ask about this (components/Assistant), where the assistant is on.
+    const q = rep.query;
+    const conn = `${q.proto || 'tcp'} ${q.src} → ${q.dst}${q.port ? ':' + q.port : ''}`;
+    const said = head.textContent;
+    const askBtn = window.Assistant?.isOn?.() ? mk('button', 'btn btn-sm', 'Ask about this') : null;
+    if (askBtn) {
+      askBtn.type = 'button';
+      askBtn.addEventListener('click', () => window.Assistant.about({ kind: 'diagnosis', label: 'Diagnosis', name: conn },
+        `Why is ${q.src} → ${q.dst}${q.port ? ' on port ' + q.port : ''} ${rep.verdict === 'block' ? 'blocked' : 'let through'}, and how do I fix it?`));
+      head.append(askBtn);
+    }
     out.replaceChildren(head, ol);
-    Feedback.announce(head.textContent);
+    Feedback.announce(said);
   }
 
   async function ask(q) {

@@ -205,7 +205,8 @@ func (c *Catalog) component(comp Component) error {
 var consoleRoute = regexp.MustCompile(`^#/[a-z0-9][a-z0-9/-]*$`)
 
 // addressPolicy: a NavigateButton opens a console route, with a query of
-// the table's terms, an object and a view only (ADR 0034, AI4: no URLs).
+// the table's terms, an object, a view, and Diagnose's src and dst only
+// (ADR 0034, AI4: no URLs).
 func addressPolicy(route, query string) error {
 	if !consoleRoute.MatchString(route) {
 		return fmt.Errorf("route %q: only console routes #/…", route)
@@ -219,9 +220,9 @@ func addressPolicy(route, query string) error {
 	}
 	for k, vs := range v {
 		switch k {
-		case "q", "open", "view":
+		case "q", "open", "view", "src", "dst":
 		default:
-			return fmt.Errorf("query key %q: only q, open and view", k)
+			return fmt.Errorf("query key %q: only q, open, view, src and dst", k)
 		}
 		for _, x := range vs {
 			if len(x) > 300 || strings.ContainsAny(x, "<>`\\") {

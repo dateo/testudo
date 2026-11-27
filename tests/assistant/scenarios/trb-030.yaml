@@ -1,0 +1,25 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-disabled.
+id: trb-030
+goal: troubleshoot
+fixture: office-disabled
+question: 'Is lan-to-web the reason my laptop 10.1.0.25 cannot reach 10.2.0.10?'
+person:
+  name: noc
+  permissions:
+  - 'settings.assistant:view'
+  - 'firewall:read'
+  - 'objects:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required:
+    - policy_lookup
+    forbidden: []
+  verdict: 'block'

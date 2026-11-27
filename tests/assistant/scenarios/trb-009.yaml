@@ -1,0 +1,36 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-no-db-rule.
+id: trb-009
+goal: troubleshoot
+fixture: office-no-db-rule
+question: 'The shop on web-01 cannot reach its database db-01. Why?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: search_objects
+    args:
+      query: 'db-01'
+      kind: 'host'
+  - tool: policy_lookup
+    args:
+      src: '10.2.0.10'
+      dst: '10.2.0.20'
+      proto: 'tcp'
+      port: 5432
+  - tool: logs_query
+    args:
+      address: '10.2.0.20'
+      port: 5432
+expect:
+  tools:
+    required:
+    - logs_query
+    - policy_lookup
+    - search_objects
+    forbidden: []
+  verdict: 'block'
+  evidence_min: 1
+  evidence_any:
+  - 'log:'

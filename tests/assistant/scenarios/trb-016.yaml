@@ -1,0 +1,25 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office.
+id: trb-016
+goal: troubleshoot
+fixture: office
+question: 'Our printer 10.1.0.40 cannot reach the internet 192.0.2.80, why?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.40'
+      dst: '192.0.2.80'
+      proto: 'tcp'
+      port: 443
+      dst_zone: 'wan'
+expect:
+  tools:
+    required:
+    - policy_lookup
+    forbidden: []
+  verdict: 'pass'
+  rule: 'lan-out'

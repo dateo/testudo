@@ -1,7 +1,7 @@
 // A2UI v1.0 for the assistant (docs/decisions/0034-ai-assistant.md, AI4):
 // the part of the protocol the server sends, drawn with the console's own
 // components from the dateo catalog (Stack, Section, Text, Banner,
-// NavigateButton). The
+// NavigateButton, DiagnoseResult, EvidenceList). The
 // server builds and checks every message; this renderer still draws only
 // what it knows, as text, never as HTML, and links only inside the console.
 //
@@ -81,13 +81,14 @@
   }
 
   // A NavigateButton opens a console route with the table's terms, an
-  // object or a view; the server built the address, this checks it again.
+  // object, a view or Diagnose's src and dst; the server built the
+  // address, this checks it again.
   const ROUTE = /^#\/[a-z0-9][a-z0-9/-]*$/;
   function address(route, query) {
     if (!ROUTE.test(route || '')) return null;
     if (!query) return route;
     const q = new URLSearchParams(query);
-    for (const k of q.keys()) if (!['q', 'open', 'view'].includes(k)) return null;
+    for (const k of q.keys()) if (!['q', 'open', 'view', 'src', 'dst'].includes(k)) return null;
     return route + '?' + q.toString().replace(/\+/g, '%20');
   }
 
@@ -111,6 +112,34 @@
     },
     Banner: c => h('div', { class: 'banner banner-' + (c.tone === 'danger' ? 'danger' : c.tone === 'warning' ? 'warning' : 'info') + ' a2-banner', role: c.tone === 'danger' ? 'alert' : null },
       icon(TONE[c.tone] || 'info'), h('div', {}, h('b', { text: (c.title || '') + ' ' }), h('span', { text: c.text || '' }))),
+    // DiagnoseResult: the verdict first (verdict tokens), where it stops,
+    // the deciding rule, then the stages, the stopping one marked.
+    DiagnoseResult: c => {
+      const v = ['pass', 'block'].includes(c.verdict) ? c.verdict : 'unknown';
+      const word = { pass: 'Passes', block: 'Blocked', unknown: 'Not determined' }[v];
+      const steps = Array.isArray(c.steps) ? c.steps : [];
+      return h('div', { class: 'a2-diag', role: 'group', 'aria-label': c.title || 'Check' },
+        h('div', { class: 'a2-diag-head' }, h('span', { class: 'a2-verdict ' + v, text: word }), h('span', { class: 'a2-diag-title', text: c.title || '' })),
+        c.where ? h('div', { class: 'a2-diag-line' }, h('span', { class: 'a2-k', text: 'Stops at ' }), h('span', { text: c.where })) : null,
+        c.rule ? h('div', { class: 'a2-diag-line' }, h('span', { class: 'a2-k', text: 'Rule ' }), h('span', { class: 'a2-mono', text: c.rule })) : null,
+        steps.length ? h('ol', { class: 'a2-steps' }, steps.map(s => {
+          const st = ['pass', 'block', 'warn', 'info'].includes(s.state) ? s.state : 'unknown';
+          return h('li', { class: 'a2-step ' + st }, h('span', { class: 'a2-step-dot', 'aria-hidden': 'true' }),
+            h('span', { class: 'a2-step-main' }, h('span', { class: 'a2-step-title', text: s.title || '' }), h('span', { class: 'a2-step-text', text: s.text || '' })),
+            h('span', { class: 'visually-hidden', text: ' (' + st + ')' }));
+        })) : null);
+    },
+    // EvidenceList: the records the answer rests on.
+    EvidenceList: c => {
+      const items = Array.isArray(c.items) ? c.items : [];
+      const kind = { log: 'Log', anomaly: 'Anomaly', object: 'Object', diagnose: 'Diagnose', lookup: 'Lookup' };
+      return h('div', { class: 'a2-evidence' }, h('div', { class: 'a2-src-head', text: 'Evidence' }),
+        h('ul', { class: 'a2-ev-list' }, items.map(it => h('li', { 'data-id': String(it.id || '') },
+          h('span', { class: 'a2-ev-kind', text: kind[it.kind] || 'Record' }),
+          h('span', { class: 'a2-ev-main' }, h('span', { class: 'a2-ev-title', text: it.title || '' }),
+            it.detail ? h('span', { class: 'a2-ev-detail', text: it.detail }) : null),
+          it.time ? h('time', { class: 'a2-ev-time', datetime: it.time, text: new Date(it.time).toLocaleString() }) : null))));
+    },
     NavigateButton: c => {
       const href = address(c.route, c.query);
       if (!href) return null;

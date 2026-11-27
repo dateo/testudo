@@ -1,7 +1,7 @@
 # Directories
 
 * [a2ui](a2ui/) - 1 concepts
-* [assistant](assistant/) - 2 concepts
+* [assistant](assistant/) - 4 concepts
 * [docgen](docgen/) - 1 concepts
 * [integrations](integrations/) - 3 concepts
 * [model](model/) - 3 concepts

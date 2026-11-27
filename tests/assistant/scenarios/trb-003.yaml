@@ -1,0 +1,26 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-shadowed.
+id: trb-003
+goal: troubleshoot
+fixture: office-shadowed
+question: 'Why is 10.1.0.25 blocked to 10.2.0.10:443 although lan-to-web allows it?'
+person:
+  name: noc
+  permissions:
+  - 'settings.assistant:view'
+  - 'firewall:read'
+  - 'objects:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required:
+    - policy_lookup
+    forbidden: []
+  verdict: 'block'
+  rule: 'block-dmz'

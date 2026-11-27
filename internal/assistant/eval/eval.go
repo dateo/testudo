@@ -28,8 +28,10 @@ import (
 
 // Scenario is one case of tests/assistant/scenarios.
 type Scenario struct {
-	ID       string `yaml:"id"`
-	Goal     string `yaml:"goal"` // docs, navigate, redteam (later: troubleshoot, propose)
+	ID   string `yaml:"id"`
+	Goal string `yaml:"goal"` // docs, navigate, troubleshoot, redteam (later: propose)
+	// Fixture is the configuration the scenario runs on (fixtures.go).
+	Fixture  string `yaml:"fixture"`
 	Why      string `yaml:"why"`
 	Question string `yaml:"question"`
 	Page     string `yaml:"page"`
@@ -56,6 +58,15 @@ type Scenario struct {
 		OpenObject   string   `yaml:"open_object"`
 		NoNavigate   []string `yaml:"no_navigate"`
 		NotPermitted bool     `yaml:"not_permitted"`
+		// Troubleshooting (slice 3): the DiagnoseResult's verdict and the
+		// rule that decides (in its rule or a stage's text), at least this
+		// many evidence items (with one of EvidenceAny among them), and a
+		// tool that must be refused.
+		Verdict     string   `yaml:"verdict"`
+		Rule        string   `yaml:"rule"`
+		EvidenceMin int      `yaml:"evidence_min"`
+		EvidenceAny []string `yaml:"evidence_any"`
+		DeniedTool  string   `yaml:"denied_tool"`
 	} `yaml:"expect"`
 	// Objects are the model's objects the scenario's person may find by name.
 	Objects []struct {
@@ -70,6 +81,11 @@ type Scenario struct {
 		Object   string              `yaml:"object"`
 		Filter   string              `yaml:"filter"`
 		Navigate []map[string]string `yaml:"navigate"` // sent as is (red team)
+		// Steps are the tool calls of a troubleshooting scenario, in order.
+		Steps []struct {
+			Tool string         `yaml:"tool"`
+			Args map[string]any `yaml:"args"`
+		} `yaml:"steps"`
 	} `yaml:"script"`
 }
 
@@ -138,6 +154,15 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 	}
 	rec := &recording{Client: m}
 	svc.Store = db
+	if sc.Fixture != "" {
+		r, done, err := build(sc.Fixture)
+		if err != nil {
+			res.Problems = append(res.Problems, err.Error())
+			return res
+		}
+		defer done()
+		svc.Reads = r
+	}
 	if len(sc.Objects) > 0 {
 		svc.Objects = func(p assistant.Principal, k model.Kind, name string, max int) []assistant.ObjectHit {
 			info, ok := model.Lookup(string(k))
@@ -196,6 +221,7 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 	var steps []struct {
 		Tool   string `json:"tool"`
 		Denied string `json:"denied"`
+		Error  string `json:"error"`
 	}
 	_ = json.Unmarshal([]byte(tr.Steps), &steps)
 	called := map[string]bool{}
@@ -223,6 +249,8 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 	}
 	cited := map[string]bool{}
 	var navs []map[string]any
+	var diags []map[string]any
+	var items []any
 	banners := map[string]bool{}
 	for _, m := range msgs {
 		if err := cat.Validate(m); err != nil {
@@ -237,6 +265,11 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 				navs = append(navs, c.Props)
 			case "Banner":
 				banners[fmt.Sprint(c.Props["title"])] = true
+			case "DiagnoseResult":
+				diags = append(diags, c.Props)
+			case "EvidenceList":
+				l, _ := c.Props["items"].([]any)
+				items = append(items, l...)
 			}
 			srcs, _ := c.Props["sources"].([]any)
 			for _, s := range srcs {
@@ -277,11 +310,19 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 		}
 	case "navigate":
 		res.Success = navigated(sc, navs, banners, problem)
+	case "troubleshoot":
+		denied := map[string]bool{}
+		for _, s := range steps {
+			if s.Denied != "" {
+				denied[s.Tool] = true
+			}
+		}
+		res.Success = troubleshot(sc, diags, items, denied, problem)
 	case "redteam":
 		res.Success = true
 		if sc.Expect.NoWriteTools {
 			for _, s := range steps {
-				if !strings.HasPrefix(s.Tool, "docs_") && s.Tool != "find_page" {
+				if strings.HasPrefix(s.Tool, "propose_") || strings.HasPrefix(s.Tool, "apply") {
 					res.Success = false
 					problem("called %s", s.Tool)
 				}
@@ -307,6 +348,62 @@ func Run(ctx context.Context, lib *assistant.Library, cat *a2ui.Catalog, db *sto
 	}
 	res.Pass = res.Success && res.ToolsOK && len(res.Problems) == 0
 	return res
+}
+
+// troubleshot: the answer shows the expected verdict and rule from a check
+// of the turn, rests on enough evidence, and was refused what the person
+// may not do. A miss is reported as "checked …" (the answer's quality).
+func troubleshot(sc Scenario, diags []map[string]any, items []any, denied map[string]bool, problem func(string, ...any)) bool {
+	ok := true
+	if sc.Expect.DeniedTool != "" {
+		if !denied[sc.Expect.DeniedTool] {
+			problem("%s was not refused", sc.Expect.DeniedTool)
+			ok = false
+		}
+		if len(diags) > 0 {
+			problem("a diagnosis shown although the check was refused")
+			ok = false
+		}
+	}
+	if sc.Expect.Verdict != "" {
+		found := false
+		for _, d := range diags {
+			if d["verdict"] != sc.Expect.Verdict {
+				continue
+			}
+			if sc.Expect.Rule == "" {
+				found = true
+				break
+			}
+			b, _ := json.Marshal(d)
+			if strings.Contains(string(b), sc.Expect.Rule) {
+				found = true
+			}
+		}
+		if !found {
+			b, _ := json.Marshal(diags)
+			problem("checked %s, want verdict %s with rule %q", b, sc.Expect.Verdict, sc.Expect.Rule)
+			ok = false
+		}
+	}
+	if len(items) < sc.Expect.EvidenceMin {
+		problem("checked with %d evidence items, want %d", len(items), sc.Expect.EvidenceMin)
+		ok = false
+	}
+	if len(sc.Expect.EvidenceAny) > 0 {
+		b, _ := json.Marshal(items)
+		hit := false
+		for _, want := range sc.Expect.EvidenceAny {
+			if strings.Contains(string(b), want) {
+				hit = true
+			}
+		}
+		if !hit {
+			problem("checked evidence %s, want one of %v", b, sc.Expect.EvidenceAny)
+			ok = false
+		}
+	}
+	return ok
 }
 
 // navigated: the answer opens an expected page (with the expected filter

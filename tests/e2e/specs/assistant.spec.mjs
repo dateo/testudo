@@ -36,7 +36,13 @@ function fakeModel() {
       const last = r.messages[r.messages.length - 1];
       const call = (name, args) => ({ id: 'c' + Math.random().toString(36).slice(2), type: 'function', function: { name, arguments: JSON.stringify(args) } });
       let msg;
-      if (last.role === 'user' && /\bwhere\b/i.test(last.content)) {
+      if (last.role === 'user' && /^\(?.*\bwhy\b.*\d+\.\d+\.\d+\.\d+/is.test(last.content)) {
+        const [src, dst] = last.content.match(/\d+\.\d+\.\d+\.\d+/g);
+        msg = { role: 'assistant', content: '', tool_calls: [call('policy_lookup', { src, dst, proto: 'tcp', port: 443 })] };
+      } else if (last.role === 'tool' && last.content.includes('source="policy_lookup"')) {
+        const id = /result (lookup:\d+)/.exec(last.content)[1];
+        msg = { role: 'assistant', content: '', tool_calls: [call('answer', { text: 'The policy lookup shows what decides it.', diagnosis: id })] };
+      } else if (last.role === 'user' && /\bwhere\b/i.test(last.content)) {
         msg = { role: 'assistant', content: '', tool_calls: [call('find_page', { query: last.content, kind: 'dhcp_scope' })] };
       } else if (last.role === 'tool' && last.content.includes('source="find_page"')) {
         const first = /\n- (page:\S+) \|/.exec(last.content)[1];
@@ -153,6 +159,16 @@ test('the assistant finds the page, from the command palette', async ({ page, ap
       await about.click();
       await expect(panel.locator('.as-chip', { hasText: host.body.name })).toBeVisible();
       await expect(panel.getByLabel('Ask the assistant')).toHaveValue(/What is this host for/);
+
+      // Slice 3: a troubleshooting question is answered with the check it
+      // ran, as a DiagnoseResult with a way to Diagnose.
+      await panel.getByLabel('Ask the assistant').fill('Why can my laptop 10.250.0.7 not reach 10.250.0.9 on 443?');
+      await panel.getByLabel('Ask the assistant').press('Enter');
+      const checked = panel.locator('.as-a').last();
+      await expect(checked.locator('.a2-diag .a2-verdict')).toBeVisible({ timeout: 20000 });
+      await expect(checked.locator('.a2-diag-title')).toContainText('10.250.0.7');
+      await expect(checked.locator('a.a2-nav.primary')).toHaveAttribute('href', /^#\/live\/diagnose\?dst=10\.250\.0\.9&src=10\.250\.0\.7$/);
+      await a11y(page, 'a troubleshooting answer');
     });
   } finally {
     const h = await api.send('GET', '/api/v1/hosts/' + host.body.id);

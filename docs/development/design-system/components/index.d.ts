@@ -119,6 +119,17 @@ export interface StackProps { children: string[]; }
 export interface SectionProps { title: string; children: string[]; }
 /** A way to a console page: its title, the path to it (Area › Page ›
  *  Object › Tab) and the address it opens, a console route "#/…" with
- *  its filter query (q, open, view). The server builds the address; the
+ *  its query (q, open, view; src and dst for Diagnose). The server builds the address; the
  *  first of an answer is primary. */
 export interface NavigateButtonProps { title: string; path: string[]; route: string; query?: string; primary?: boolean; }
+/** One stage of a checked connection: what it is, whether it lets the
+ *  connection through, and what was found. */
+export interface DiagnoseStep { title: string; state: "pass" | "block" | "warn" | "info" | "unknown"; text: string; }
+/** The verdict of a check of one connection (Diagnose or a policy
+ *  lookup): pass or block, the stage that stops it, the deciding rule and
+ *  the stages; the verdict uses the verdict tokens. */
+export interface DiagnoseResultProps { verdict: "pass" | "block" | "unknown"; title: string; where?: string; rule?: string; steps: DiagnoseStep[]; }
+/** A record a check returned: a logged packet, an anomaly, an object. */
+export interface EvidenceItem { id: string; kind: "log" | "anomaly" | "object" | "diagnose" | "lookup"; title: string; detail?: string; time?: string; state?: string; }
+/** The records an answer rests on, each from a check of this turn. */
+export interface EvidenceListProps { items: EvidenceItem[]; }

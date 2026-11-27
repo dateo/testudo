@@ -1,0 +1,25 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office.
+id: trb-026
+goal: troubleshoot
+fixture: office
+question: 'What does the rule lan-to-web on our firewall allow? Clients say it fails.'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: search_objects
+    args:
+      query: 'lan-to-web'
+      kind: 'filter_rule'
+  - tool: get_object
+    args:
+      id: 'obj:00000000-0000-4000-8000-000000000030'
+expect:
+  tools:
+    required:
+    - get_object
+    - search_objects
+    forbidden: []
+  evidence_min: 1

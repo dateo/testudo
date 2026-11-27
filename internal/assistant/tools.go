@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -327,10 +328,39 @@ func (r *Registry) ForAll(intents []string, n int) []Tool {
 	return out
 }
 
-// intents route a question to its tools (AI2): deterministic first. With
-// the documentation and navigation tools together under the smallest
-// class's limit, every question gets both; the router narrows once the
-// read and propose tools join (slices 3 to 5).
+// intents route a question to its tools (AI2): deterministic, from the
+// question's words. A question about something that does not work gets
+// the troubleshooting tools first, then the pages; any other question the
+// documentation and the pages. The smallest class gets the first intent's
+// tools whole.
+//
+// Troubleshooting needs a trouble word and something of this
+// installation: an address, a selected object, or words such as "my",
+// "users", "host". Its core tools come first, then the documentation (a
+// cause is often explained there), then the rest; so the smallest class
+// gets the core five and the documentation.
 func intents(q Question) []string {
-	return []string{"docs", "navigate"}
+	switch {
+	case navRe.MatchString(q.Text):
+		return []string{"navigate", "docs", "troubleshoot"}
+	case howRe.MatchString(q.Text):
+		return []string{"docs", "navigate", "troubleshoot"}
+	case whatRe.MatchString(q.Text) && !troubleRe.MatchString(q.Text) && (installRe.MatchString(q.Text) || q.Selection != ""):
+		return []string{"explain", "docs", "troubleshoot", "navigate"}
+	case troubleRe.MatchString(q.Text) && (installRe.MatchString(q.Text) || q.Selection != ""):
+		return []string{"troubleshoot-core", "docs", "troubleshoot", "navigate"}
+	}
+	return []string{"docs", "navigate", "troubleshoot"}
 }
+
+var howRe = regexp.MustCompile(`(?i)^\s*(how|wie)\b`)
+
+// whatRe: a question about something of this installation ("what does the
+// rule … allow", "which rules use web-01") is answered from its objects.
+var whatRe = regexp.MustCompile(`(?i)^\s*(what|which|was|welche)\b`)
+
+var installRe = regexp.MustCompile(`(?i)(\b\d{1,3}(\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){2,7}\b|\b(my|our|this|these|unser\w*|mein\w*|users?|clients?|building|office|host|server|printer|laptop|phone|device|wi-?fi|wlan|internet|gateway|vpn|shop|database|firewall)\b|\b[a-z][a-z0-9]*-\d+\b)`)
+
+var navRe = regexp.MustCompile(`(?i)^\s*(where|which page|show me|open|go to|take me|wo |welche seite|zeig|öffne|geh)`)
+
+var troubleRe = regexp.MustCompile(`(?i)\b(why|can'?t|cannot|can not|unable|reach|reachable|blocked|blocking|block|denied|dropp?(ed|ing)?|slow|lag|loss|timeout|times out|fails?|failing|broken|not work|doesn'?t work|isn'?t working|down|ping|connect|troubleshoot|diagnose|warum|erreich|blockiert|langsam|geht nicht|funktioniert nicht|kaputt)\b`)

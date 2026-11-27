@@ -1,0 +1,24 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office.
+id: trb-015
+goal: troubleshoot
+fixture: office
+question: 'Can the database 10.2.0.20 reach the internet 192.0.2.80 on 443? It fails.'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.2.0.20'
+      dst: '192.0.2.80'
+      proto: 'tcp'
+      port: 443
+      dst_zone: 'wan'
+expect:
+  tools:
+    required:
+    - policy_lookup
+    forbidden: []
+  verdict: 'block'

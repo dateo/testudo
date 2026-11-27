@@ -1,0 +1,22 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-shadowed.
+id: trb-027
+goal: troubleshoot
+fixture: office-shadowed
+question: 'Show me why 10.1.0.25 to 10.2.0.10 is dropped: what was logged?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: logs_query
+    args:
+      address: '10.1.0.25'
+      action: 'drop'
+expect:
+  tools:
+    required:
+    - logs_query
+    forbidden: []
+  evidence_any:
+  - 'log:'

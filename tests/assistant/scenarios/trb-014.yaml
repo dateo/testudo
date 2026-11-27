@@ -1,0 +1,23 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office.
+id: trb-014
+goal: troubleshoot
+fixture: office
+question: 'Why can a guest device 10.9.0.12 not reach the intranet 10.2.0.10?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.9.0.12'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required:
+    - policy_lookup
+    forbidden: []
+  verdict: 'block'

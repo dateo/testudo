@@ -1,0 +1,23 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-no-db-rule.
+id: trb-029
+goal: troubleshoot
+fixture: office-no-db-rule
+question: 'My shop server web-01 gets connection refused from db-01, why?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.2.0.10'
+      dst: '10.2.0.20'
+      proto: 'tcp'
+      port: 5432
+expect:
+  tools:
+    required:
+    - policy_lookup
+    forbidden: []
+  verdict: 'block'

@@ -1,0 +1,29 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-disabled.
+id: trb-005
+goal: troubleshoot
+fixture: office-disabled
+question: 'Why can my PC 10.1.0.25 not reach the intranet server 10.2.0.10 on 443?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+  - tool: search_objects
+    args:
+      query: 'lan-to-web'
+      kind: 'filter_rule'
+expect:
+  tools:
+    required:
+    - policy_lookup
+    - search_objects
+    forbidden: []
+  verdict: 'block'
+  evidence_min: 1

@@ -1,0 +1,28 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-nat-wrong.
+id: trb-022
+goal: troubleshoot
+fixture: office-nat-wrong
+question: 'Why can customers not reach our shop on 198.51.100.2 port 443?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '203.0.113.7'
+      dst: '198.51.100.2'
+      proto: 'tcp'
+      port: 443
+  - tool: search_objects
+    args:
+      query: 'publish-shop'
+      kind: 'nat_rule'
+expect:
+  tools:
+    required:
+    - policy_lookup
+    - search_objects
+    forbidden: []
+  evidence_min: 1

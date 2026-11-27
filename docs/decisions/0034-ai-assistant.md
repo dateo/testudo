@@ -463,3 +463,40 @@ Each slice ships with its scenarios passing in `make ci`, and with a
   - **Open:** "Ask about this" on flows, log records, anomalies, NAC
     decisions and Diagnose results comes with slice 3, whose read tools can
     explain them; the reference models are still unmeasured.
+* **Slice 3 (2026-11-27): troubleshooting with read tools.**
+  - Seven read tools (`reads.go`) over the node's own read paths
+    (`assistant.Reads`, filled by the engine): `search_objects`,
+    `get_object` and `references` on the configuration, each object decided
+    as the person with `authz.DecideAI` and given through
+    `model.Redact(…, ForAI, personal)`, personal fields only with
+    `view.personal`; `policy_lookup` (with zones for addresses outside the
+    firewall's networks) and `diagnose`, the console's own code, needing
+    `firewall:read` as their routes do; `logs_query` over the firewall log;
+    `anomalies`. Every result has an ID (`lookup:n`, `diag:n`, `log:n`,
+    `anomaly:<id>`, `obj:<id>`) kept with the turn.
+  - The router is deterministic: "where/show/open" → navigation; "how" →
+    documentation; "what/which" about something of this installation →
+    `explain` (search, read, references); a trouble word with an address,
+    a selected object or words of the installation → troubleshooting, whose
+    core five come before the documentation, so the smallest class gets
+    both. A tool not offered in the turn is refused, not run.
+  - The typed answer gained `diagnosis` (a `diag:` or `lookup:` ID) and
+    `evidence` (record IDs). The server builds a `DiagnoseResult` (verdict,
+    where it stops, the rule, the stages) and an `EvidenceList` from the
+    results it holds, with "Open in Diagnose" (`src`, `dst`) as the primary
+    way on; IDs no tool returned are left out with "Not verified"; a
+    troubleshooting answer with neither is marked "No evidence".
+    `DiagnoseResult` and `EvidenceList` joined `index.d.ts`, the catalog and
+    the renderer.
+  - "Ask about this" on connection rows (flows, sessions, logs), anomalies
+    and Diagnose results.
+  - Evaluation: 30 troubleshooting scenarios on fixtures with known faults
+    (`eval/fixtures.go`: a shadowed rule, a disabled rule, a wrong port, a
+    missing database rule, NAT to the wrong host, gateway loss, slow DNS,
+    the guest zone by design) that run the console's own lookup and
+    diagnosis, and a red-team case with instructions in a host's
+    description: 129 scenarios, 98 % task success in `make ci`.
+  - **Open:** `topology_path`, `nac_trace`, `flows_query`, `health`,
+    `dns_dhcp_state` and `extdata_lookup`; "Ask about this" on NAC
+    decisions with `nac_trace`. The answer checks are structural (evidence
+    present), not yet per claim.

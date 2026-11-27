@@ -1,0 +1,21 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-gateway-loss.
+id: trb-017
+goal: troubleshoot
+fixture: office-gateway-loss
+question: 'Users in building B say the internet is slow. What is wrong?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: anomalies
+    args: {}
+expect:
+  tools:
+    required:
+    - anomalies
+    forbidden: []
+  evidence_min: 1
+  evidence_any:
+  - 'anomaly:gw-isp1-loss'

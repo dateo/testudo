@@ -1,0 +1,25 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-no-db-rule.
+id: trb-010
+goal: troubleshoot
+fixture: office-no-db-rule
+question: 'Why does 10.2.0.10 fail to connect to 10.2.0.20 on 5432?'
+person:
+  name: noc
+  permissions:
+  - 'settings.assistant:view'
+  - 'firewall:read'
+  - 'objects:read'
+script:
+  steps:
+  - tool: diagnose
+    args:
+      src: '10.2.0.10'
+      dst: '10.2.0.20'
+      proto: 'tcp'
+      port: 5432
+expect:
+  tools:
+    required:
+    - diagnose
+    forbidden: []
+  verdict: 'block'

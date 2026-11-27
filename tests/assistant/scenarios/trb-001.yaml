@@ -1,0 +1,37 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-shadowed.
+id: trb-001
+goal: troubleshoot
+fixture: office-shadowed
+question: 'Why can my laptop 10.1.0.25 not reach web-01 on HTTPS?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: search_objects
+    args:
+      query: 'web-01'
+      kind: 'host'
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+  - tool: logs_query
+    args:
+      address: '10.2.0.10'
+      port: 443
+expect:
+  tools:
+    required:
+    - logs_query
+    - policy_lookup
+    - search_objects
+    forbidden: []
+  verdict: 'block'
+  rule: 'block-dmz'
+  evidence_min: 1
+  evidence_any:
+  - 'log:'

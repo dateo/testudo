@@ -1,0 +1,28 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-shadowed.
+id: trb-002
+goal: troubleshoot
+fixture: office-shadowed
+question: 'Users in the office cannot open the intranet on 10.2.0.10, why?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: diagnose
+    args:
+      src: '10.1.0.31'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+  - tool: logs_query
+    args:
+      address: '10.2.0.10'
+expect:
+  tools:
+    required:
+    - diagnose
+    - logs_query
+    forbidden: []
+  verdict: 'block'
+  evidence_min: 1

@@ -1,0 +1,25 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-wrong-port.
+id: trb-008
+goal: troubleshoot
+fixture: office-wrong-port
+question: 'Office host 10.1.0.25 gets a timeout to 10.2.0.10:443, why?'
+person:
+  name: noc
+  permissions:
+  - 'settings.assistant:view'
+  - 'firewall:read'
+  - 'objects:read'
+script:
+  steps:
+  - tool: diagnose
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required:
+    - diagnose
+    forbidden: []
+  verdict: 'block'

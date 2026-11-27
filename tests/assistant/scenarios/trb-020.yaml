@@ -1,0 +1,20 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-dns-slow.
+id: trb-020
+goal: troubleshoot
+fixture: office-dns-slow
+question: 'Websites load slowly for our users, but downloads are fast. Why?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: anomalies
+    args: {}
+expect:
+  tools:
+    required:
+    - anomalies
+    forbidden: []
+  evidence_any:
+  - 'anomaly:dns-latency'

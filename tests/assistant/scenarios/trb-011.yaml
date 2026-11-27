@@ -1,0 +1,24 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office.
+id: trb-011
+goal: troubleshoot
+fixture: office
+question: 'Can my laptop 10.1.0.25 reach web-01 on 443, or is it blocked?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required:
+    - policy_lookup
+    forbidden: []
+  verdict: 'pass'
+  rule: 'lan-to-web'

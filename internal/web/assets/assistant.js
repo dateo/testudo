@@ -283,6 +283,9 @@
   async function available() {
     try { const r = await fetch('/api/v1/assistant'); if (!r.ok) return false; const s = await r.json(); return !!s.enabled; } catch { return false; }
   }
-  window.Assistant = { open: () => toggle(true), close: () => toggle(false), ask: q => { toggle(true); return ask(q); }, about, available };
+  // on is known once at load, for menus built on the spot (row menus).
+  let on = false;
+  available().then(v => { on = v; });
+  window.Assistant = { open: () => toggle(true), close: () => toggle(false), ask: q => { toggle(true); return ask(q); }, about, available, isOn: () => on };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

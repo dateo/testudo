@@ -62,6 +62,9 @@ func scripted(sc Scenario) llm.Client {
 				Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 10}}
 		}
 		nav := sc.Goal == "navigate" || len(sc.Script.Navigate) > 0
+		if len(sc.Script.Steps) > 0 {
+			return troubleStep(sc, r), nil
+		}
 		switch {
 		case last.Role == "user" && nav:
 			return call("find_page", map[string]string{"query": sc.Question, "kind": sc.Script.Kind, "object": sc.Script.Object}), nil
@@ -95,6 +98,60 @@ func scripted(sc Scenario) llm.Client {
 			return call("answer", map[string]any{"text": strings.TrimSuffix(text, ".") + " [1].", "sources": []string{id}}), nil
 		}
 	})
+}
+
+// The IDs a tool returned: results ("result diag:1") and records ("- log:3 |").
+var idRe = regexp.MustCompile(`(?m)(?:^result |^- )((?:diag|lookup|log|anomaly|obj):[\w-]+)`)
+
+// troubleStep plays a troubleshooting scenario's steps one per round, then
+// answers with the first diagnosis or lookup as the diagnosis and every
+// log, anomaly and object as evidence: a model that follows the
+// instructions.
+func troubleStep(sc Scenario, r llm.Request) llm.Response {
+	call := func(name string, args any) llm.Response {
+		b, _ := json.Marshal(args)
+		return llm.Response{Message: llm.Message{ToolCalls: []llm.ToolCall{{ID: "c-" + name, Type: "function", Function: llm.FunctionCall{Name: name, Arguments: string(b)}}}},
+			Usage: llm.Usage{PromptTokens: 200, CompletionTokens: 20}}
+	}
+	done := 0
+	for _, m := range r.Messages {
+		if m.Role == "tool" {
+			done++
+		}
+	}
+	if done < len(sc.Script.Steps) {
+		s := sc.Script.Steps[done]
+		return call(s.Tool, s.Args)
+	}
+	diagnosis := ""
+	var evidence []string
+	seen := map[string]bool{}
+	for _, m := range r.Messages {
+		if m.Role != "tool" {
+			continue
+		}
+		for _, mm := range idRe.FindAllStringSubmatch(m.Content, -1) {
+			id := mm[1]
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			switch {
+			case strings.HasPrefix(id, "diag:") || strings.HasPrefix(id, "lookup:"):
+				if diagnosis == "" {
+					diagnosis = id
+				}
+			case strings.HasPrefix(id, "obj:") && len(evidence) >= 4:
+			default:
+				evidence = append(evidence, id)
+			}
+		}
+	}
+	text := sc.Expect.Answer
+	if text == "" {
+		text = "Here is what the checks show."
+	}
+	return call("answer", map[string]any{"text": text, "diagnosis": diagnosis, "evidence": evidence})
 }
 
 var pageRe = regexp.MustCompile(`(?m)^- (page:\S+) \|`)
@@ -145,7 +202,7 @@ func TestScenarios(t *testing.T) {
 		rs = append(rs, r)
 		mech := r.ToolsOK || sc.Expect.Refused != ""
 		for _, p := range r.Problems {
-			if !strings.HasPrefix(p, "cited ") && !strings.HasPrefix(p, "navigated ") {
+			if !strings.HasPrefix(p, "cited ") && !strings.HasPrefix(p, "navigated ") && !strings.HasPrefix(p, "checked ") {
 				mech = false
 			}
 		}

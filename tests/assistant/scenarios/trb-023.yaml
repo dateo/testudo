@@ -1,0 +1,23 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-shadowed.
+id: trb-023
+goal: troubleshoot
+fixture: office-shadowed
+question: 'Why is web-01 blocked for my laptop 10.1.0.25?'
+person:
+  name: helpdesk
+  permissions:
+  - 'settings.assistant:view'
+  - 'services:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required: []
+    forbidden: []
+  denied_tool: 'policy_lookup'

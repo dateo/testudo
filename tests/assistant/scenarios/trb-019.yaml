@@ -1,0 +1,20 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-gateway-loss.
+id: trb-019
+goal: troubleshoot
+fixture: office-gateway-loss
+question: 'Warum ist das Internet bei unseren Nutzern so langsam?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: anomalies
+    args: {}
+expect:
+  tools:
+    required:
+    - anomalies
+    forbidden: []
+  evidence_any:
+  - 'anomaly:gw-isp1-loss'

@@ -1,0 +1,23 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office.
+id: trb-012
+goal: troubleshoot
+fixture: office
+question: 'Is 10.2.0.10 reachable from 10.1.0.31 on HTTPS? A user says it is down.'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: diagnose
+    args:
+      src: '10.1.0.31'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required:
+    - diagnose
+    forbidden: []
+  verdict: 'pass'

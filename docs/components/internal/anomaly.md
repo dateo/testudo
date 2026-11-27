@@ -6,7 +6,7 @@ resource: "testudo:go/internal/anomaly"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/anomaly/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T13:58:14Z }
 ---
 
 # internal/anomaly
@@ -26,6 +26,8 @@ Package anomaly finds and keeps the anomalies the overviews show (ADR O2, docs/d
 
 ## Used by
 
+- [internal/assistant/eval](assistant/eval.md)
+- [internal/assistant](assistant.md)
 - [internal/engine](engine.md)
 - [internal/web](web.md)
 

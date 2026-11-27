@@ -1,7 +1,7 @@
 # Navigation question (ADR 0034, slice 2).
 id: nav-004
 goal: navigate
-question: 'Why can''t host A reach host B?'
+question: 'Where do I check why host A cannot reach host B?'
 person:
   name: operator
   permissions:

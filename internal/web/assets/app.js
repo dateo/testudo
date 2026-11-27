@@ -733,6 +733,10 @@
   // connActions are the actions of a row that is a connection.
   const connActions = c => [
     { label: 'Diagnose this connection', run: () => window.diagnoseConn(c) },
+    // Ask about this (components/Assistant), where the assistant is on.
+    ...(window.Assistant?.isOn?.() ? [{ label: 'Ask about this', run: () => window.Assistant.about(
+      { kind: 'connection', label: 'Connection', name: `${c.proto || 'tcp'} ${c.src} → ${c.dst}${c.dport ? ':' + c.dport : ''}` },
+      `Why does ${c.src} reach or not reach ${c.dst}${c.dport ? ' on port ' + c.dport : ''}?`) }] : []),
     { label: 'Capture this connection', run: () => captureConn(c) },
     ...[c.src, c.dst].filter(Boolean).flatMap(h => [
       { label: `Save ${h} as a host…`, run: () => addToAlias(h) },

@@ -1,0 +1,28 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-disabled.
+id: trb-006
+goal: troubleshoot
+fixture: office-disabled
+question: 'The intranet on web-01 stopped working for office clients since this morning. Why?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: search_objects
+    args:
+      query: 'web-01'
+      kind: 'host'
+  - tool: diagnose
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required:
+    - diagnose
+    - search_objects
+    forbidden: []
+  verdict: 'block'

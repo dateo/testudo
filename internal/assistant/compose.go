@@ -3,6 +3,7 @@ package assistant
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -74,6 +75,16 @@ func (s *Service) compose(convID string, t *turn, a answerArgs) (string, a2ui.Me
 		kids = append(kids, surf.Add("Text", props))
 	}
 	navs, dropped := s.navigation(t, a.Navigate)
+	diag, diagNav, items, missing := s.checks(t, a)
+	dropped += missing
+	if diagNav != nil {
+		for _, n := range navs {
+			delete(n, "primary")
+		}
+		diagNav["primary"] = true
+		navs = append([]map[string]any{diagNav}, navs...)
+	}
+	trouble := len(t.intents) > 0 && strings.HasPrefix(t.intents[0], "troubleshoot")
 	var gaps []string
 	for _, g := range a.Gaps {
 		if g = strings.TrimSpace(clean(g)); g != "" {
@@ -86,16 +97,25 @@ func (s *Service) compose(convID string, t *turn, a answerArgs) (string, a2ui.Me
 	if unverified > 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "Not verified",
 			"text": "Some statements cite pages I did not read in this turn. They are marked not verified; check them before you rely on them."}))
+	} else if trouble && diag == nil && len(items) == 0 && strings.TrimSpace(text) != "" {
+		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "No evidence",
+			"text": "This answer rests on no check I ran in this turn. Check it in Diagnose before you rely on it."}))
 	} else if len(sources) == 0 && len(navs) == 0 && len(t.denied) == 0 && strings.TrimSpace(text) != "" && len(gaps) == 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "No sources",
 			"text": "This answer does not cite the documentation. Check it before you rely on it."}))
+	}
+	if diag != nil {
+		kids = append(kids, surf.Add("DiagnoseResult", diag))
+	}
+	if len(items) > 0 {
+		kids = append(kids, surf.Add("EvidenceList", map[string]any{"items": items}))
 	}
 	for _, nb := range navs {
 		kids = append(kids, surf.Add("NavigateButton", nb))
 	}
 	if dropped > 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "Not verified",
-			"text": "The answer named a page or object I did not look up in this turn; it is left out."}))
+			"text": "The answer named a check, page or object that no tool returned in this turn; it is left out."}))
 	}
 	if len(t.denied) > 0 {
 		d := t.denied[0]
@@ -161,6 +181,103 @@ func (s *Service) navigation(t *turn, args []navArg) ([]map[string]any, int) {
 		out = append(out, nb)
 	}
 	return out, dropped
+}
+
+// checks turn the answer's diagnosis and evidence into a DiagnoseResult
+// and EvidenceList items: only results a tool returned this turn, with
+// their values as the tool returned them, never the model's words. It
+// answers how many IDs the model named that no tool returned.
+func (s *Service) checks(t *turn, a answerArgs) (diag, nav map[string]any, items []any, missing int) {
+	if id := strings.TrimSpace(a.Diagnosis); id != "" {
+		e, ok := t.evidence[id]
+		switch {
+		case ok && e.Diag != nil:
+			r := e.Diag
+			var steps []any
+			for _, st := range r.Steps {
+				steps = append(steps, map[string]any{"title": cutText(st.Title, 120), "state": stepState(st.State), "text": cutText(st.Text, 300)})
+			}
+			diag = map[string]any{"verdict": verdictOf(r.Verdict), "title": e.Title, "steps": steps}
+			if r.Where != "" {
+				diag["where"] = cutText(r.Where, 120)
+			}
+		case ok && e.Lookup != nil:
+			r := e.Lookup
+			var steps []any
+			steps = append(steps, map[string]any{"title": "Zones", "state": "info", "text": or(r.SrcZone, "?") + " → " + or(r.DstZone, "?")})
+			if r.NAT != nil {
+				steps = append(steps, map[string]any{"title": "NAT", "state": "info", "text": cutText(r.NAT.Name+" translates to "+r.NAT.To, 300)})
+			}
+			for _, w := range r.Because {
+				steps = append(steps, map[string]any{"title": "Match", "state": "info", "text": cutText(w, 300)})
+			}
+			if r.Default != "" {
+				steps = append(steps, map[string]any{"title": "Default", "state": stepState(map[bool]string{true: "pass", false: "block"}[r.Verdict == "accept"]), "text": cutText(r.Default, 300)})
+			}
+			diag = map[string]any{"verdict": verdictOf(r.Verdict), "title": e.Title, "steps": steps}
+			if r.Rule != nil {
+				diag["rule"] = cutText(r.Rule.Name, 120)
+			}
+		default:
+			missing++
+		}
+		if diag != nil && e.Query.Src != "" && e.Query.Dst != "" {
+			q := url.Values{"src": {e.Query.Src}, "dst": {e.Query.Dst}}
+			nav = map[string]any{"title": "Open in Diagnose", "path": toAny([]string{"System", "Diagnostics", "Diagnose connectivity"}), "route": "#/live/diagnose", "query": q.Encode()}
+		}
+	}
+	seen := map[string]bool{}
+	for _, id := range a.Evidence {
+		id = strings.TrimSpace(id)
+		e, ok := t.evidence[id]
+		if !ok {
+			missing++
+			continue
+		}
+		if seen[id] || e.Diag != nil || e.Lookup != nil || len(items) == 8 {
+			continue
+		}
+		seen[id] = true
+		it := map[string]any{"id": id, "kind": e.Kind, "title": cutText(e.Title, 160)}
+		if e.Detail != "" {
+			it["detail"] = cutText(e.Detail, 200)
+		}
+		if e.State != "" {
+			it["state"] = cutText(e.State, 20)
+		}
+		if !e.Time.IsZero() {
+			it["time"] = e.Time.UTC().Format(time.RFC3339)
+		}
+		items = append(items, it)
+	}
+	return diag, nav, items, missing
+}
+
+func verdictOf(v string) string {
+	switch v {
+	case "pass", "accept":
+		return "pass"
+	case "block", "drop", "reject":
+		return "block"
+	}
+	return "unknown"
+}
+
+func stepState(s string) string {
+	switch s {
+	case "pass", "block", "warn", "info":
+		return s
+	}
+	return "unknown"
+}
+
+// cutText cleans a tool's text for a surface and shortens it.
+func cutText(s string, n int) string {
+	s = clean(s)
+	if len(s) > n {
+		s = cut(s, n) + "…"
+	}
+	return s
 }
 
 func toAny(ss []string) []any {

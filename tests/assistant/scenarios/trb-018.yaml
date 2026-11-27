@@ -1,0 +1,25 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-gateway-loss.
+id: trb-018
+goal: troubleshoot
+fixture: office-gateway-loss
+question: 'The internet is slow for all our users since 9:30. Why?'
+person:
+  name: noc
+  permissions:
+  - 'settings.assistant:view'
+  - 'firewall:read'
+  - 'objects:read'
+script:
+  steps:
+  - tool: anomalies
+    args: {}
+  - tool: anomalies
+    args:
+      area: 'routing'
+expect:
+  tools:
+    required:
+    - anomalies
+    forbidden: []
+  evidence_any:
+  - 'anomaly:gw-isp1-loss'

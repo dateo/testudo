@@ -1,0 +1,29 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-wrong-port.
+id: trb-007
+goal: troubleshoot
+fixture: office-wrong-port
+question: 'Why can our clients not connect to web-01 on port 443?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+  - tool: search_objects
+    args:
+      query: 'lan-to-web'
+      kind: 'filter_rule'
+expect:
+  tools:
+    required:
+    - policy_lookup
+    - search_objects
+    forbidden: []
+  verdict: 'block'
+  evidence_min: 1

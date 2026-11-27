@@ -151,6 +151,8 @@
       { label: 'Assign to me', run: () => decide(a.id, 'assign') },
       { label: 'Mute for an hour', run: () => decide(a.id, 'mute', { value: later }) },
       { label: 'Mute for a day', run: () => decide(a.id, 'mute', { value: new Date(Date.now() + 86400000).toISOString() }) },
+      ...(window.Assistant?.isOn?.() ? [{ label: 'Ask about this', run: () => window.Assistant.about({ kind: 'anomaly', id: a.id, name: a.title, label: 'Anomaly' },
+        'Why is this happening, and what can I do about it?') }] : []),
     ]);
 
     const body = sh.body;

@@ -6,7 +6,7 @@ resource: "testudo:go/internal/confstore"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/confstore/"
-generated: { by: process:docgen, at: 2026-11-27T07:11:35Z }
+generated: { by: process:docgen, at: 2026-11-27T13:58:14Z }
 ---
 
 # internal/confstore
@@ -28,6 +28,8 @@ Package confstore is the versioned store behind the configuration model.[^packag
 ## Used by
 
 - [cmd/testudo](../cmd/testudo.md)
+- [internal/assistant/eval](assistant/eval.md)
+- [internal/assistant](assistant.md)
 - [internal/backup](backup.md)
 - [internal/cluster](cluster.md)
 - [internal/confapi](confapi.md)

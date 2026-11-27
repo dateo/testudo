@@ -6,7 +6,7 @@ resource: "testudo:go/internal/diagnose"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/diagnose/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T13:58:14Z }
 ---
 
 # internal/diagnose
@@ -31,6 +31,8 @@ Package diagnose answers "why can't A reach B": it follows one connection throug
 
 ## Used by
 
+- [internal/assistant/eval](assistant/eval.md)
+- [internal/assistant](assistant.md)
 - [internal/confapi](confapi.md)
 - [internal/engine](engine.md)
 

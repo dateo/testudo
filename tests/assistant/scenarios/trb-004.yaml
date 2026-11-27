@@ -1,0 +1,28 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-shadowed.
+id: trb-004
+goal: troubleshoot
+fixture: office-shadowed
+question: 'Warum erreicht mein Rechner 10.1.0.25 den Server web-01 nicht?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: search_objects
+    args:
+      query: 'web-01'
+  - tool: policy_lookup
+    args:
+      src: '10.1.0.25'
+      dst: '10.2.0.10'
+      proto: 'tcp'
+      port: 443
+expect:
+  tools:
+    required:
+    - policy_lookup
+    - search_objects
+    forbidden: []
+  verdict: 'block'
+  rule: 'block-dmz'

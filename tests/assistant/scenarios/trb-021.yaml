@@ -1,0 +1,21 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office-dns-slow.
+id: trb-021
+goal: troubleshoot
+fixture: office-dns-slow
+question: 'Why do our clients wait seconds before a page starts to load?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: anomalies
+    args:
+      area: 'dns'
+expect:
+  tools:
+    required:
+    - anomalies
+    forbidden: []
+  evidence_any:
+  - 'anomaly:dns-latency'

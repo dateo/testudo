@@ -87,6 +87,34 @@ body.assistant-open .app { grid-template-columns: var(--sidebar-w) minmax(0, 1fr
 .a2-trust.ok { background: var(--success-soft); color: var(--success); }
 .a2-stale { color: var(--warning); font: var(--type-caption); white-space: nowrap; }
 .a2-banner .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+/* DiagnoseResult and EvidenceList (components/Assistant: Diagnosis). */
+.a2-diag { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); background: var(--bg-surface); }
+.a2-diag-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.a2-diag-title { font: var(--type-body); font-weight: 600; overflow-wrap: anywhere; }
+.a2-verdict { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-sm); font: var(--type-label); }
+.a2-verdict.pass { background: var(--success-soft); color: var(--success); }
+.a2-verdict.block { background: var(--danger-soft); color: var(--danger); }
+.a2-verdict.unknown { background: var(--bg-subtle); color: var(--fg-muted); }
+.a2-diag-line { font: var(--type-caption); color: var(--fg-muted); overflow-wrap: anywhere; }
+.a2-k { color: var(--fg-subtle); }
+.a2-mono { font-family: var(--font-mono); font-size: var(--font-size-data); color: var(--fg); }
+.a2-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.a2-step { display: flex; align-items: flex-start; gap: var(--space-2); }
+.a2-step-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; flex: none; background: var(--fg-subtle); }
+.a2-step.pass .a2-step-dot { background: var(--success); }
+.a2-step.block .a2-step-dot { background: var(--danger); }
+.a2-step.warn .a2-step-dot { background: var(--warning); }
+.a2-step.block .a2-step-title { color: var(--danger); font-weight: 600; }
+.a2-step-main { display: flex; flex-direction: column; min-width: 0; }
+.a2-step-title { font: var(--type-label); }
+.a2-step-text { font: var(--type-caption); color: var(--fg-muted); overflow-wrap: anywhere; }
+.a2-ev-list { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.a2-ev-list li { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.a2-ev-kind { flex: none; min-width: 64px; font: var(--type-label); color: var(--fg-subtle); }
+.a2-ev-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.a2-ev-title { font-family: var(--font-mono); font-size: var(--font-size-data); overflow-wrap: anywhere; }
+.a2-ev-detail { font: var(--type-caption); color: var(--fg-muted); }
+.a2-ev-time { flex: none; font: var(--type-caption); color: var(--fg-subtle); }
 /* NavigateButton: title, then the path; the primary one bordered in brand (components/Assistant). */
 .a2-nav { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg); text-decoration: none; }
 .a2-nav:hover { background: var(--bg-subtle); }

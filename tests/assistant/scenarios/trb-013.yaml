@@ -1,0 +1,28 @@
+# Troubleshooting (ADR 0034, slice 3) on the fixture office.
+id: trb-013
+goal: troubleshoot
+fixture: office
+question: 'Why can my guest laptop 10.9.0.12 not print on printer-01?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: search_objects
+    args:
+      query: 'printer-01'
+      kind: 'host'
+  - tool: policy_lookup
+    args:
+      src: '10.9.0.12'
+      dst: '10.1.0.40'
+      proto: 'tcp'
+      port: 9100
+expect:
+  tools:
+    required:
+    - policy_lookup
+    - search_objects
+    forbidden: []
+  verdict: 'block'
