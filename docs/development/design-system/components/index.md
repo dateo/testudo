@@ -5,6 +5,7 @@
 * [ChartPanel](ChartPanel/) - 1 concepts
 * [CommandPalette](CommandPalette/) - 1 concepts
 * [ConfigDiffRow](ConfigDiffRow/) - 1 concepts
+* [DataObjectHeader](DataObjectHeader/) - 1 concepts
 * [DataSourceChip](DataSourceChip/) - 1 concepts
 * [DataTable](DataTable/) - 1 concepts
 * [DateoMark](DateoMark/) - 1 concepts
@@ -30,6 +31,7 @@
 * [PathHop](PathHop/) - 1 concepts
 * [PoeMeter](PoeMeter/) - 1 concepts
 * [PortTile](PortTile/) - 1 concepts
+* [PreviewCard](PreviewCard/) - 1 concepts
 * [PropertyList](PropertyList/) - 1 concepts
 * [SideSheet](SideSheet/) - 1 concepts
 * [SideSheetStates](SideSheetStates/) - 1 concepts

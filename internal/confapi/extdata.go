@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/aliasfeed"
@@ -332,4 +333,68 @@ func (s *Server) extdataAccept(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+// previewCache keeps what a card needs for a minute (E8): cards open on
+// hover, many times over.
+type previewCache struct {
+	mu   sync.Mutex
+	byID map[string]previewParts
+}
+
+type previewParts struct {
+	at    time.Time
+	entry extdata.Entry
+	today extdata.Today
+	uses  []extdata.Use
+	held  bool
+}
+
+// extdataPreview is GET /api/v1/extdata/{key}/preview: what the
+// PreviewCard shows.
+func (s *Server) extdataPreview(w http.ResponseWriter, r *http.Request) {
+	k, ok := s.extdataKey(w, r)
+	if !ok {
+		return
+	}
+	key := k.String()
+	now := time.Now()
+	s.previews.mu.Lock()
+	parts, ok := s.previews.byID[key]
+	s.previews.mu.Unlock()
+	if !ok || now.Sub(parts.at) > time.Minute {
+		in := s.extdataInputs()
+		e, _ := in.Get(k)
+		parts = previewParts{at: now, entry: extdata.Describe(e, s.enrichment()),
+			uses: extdata.BuildUsage(usageInputs(s.Store.Current()))[key]}
+		if s.ExtDataHistory != nil {
+			day := now.UTC().Format("2006-01-02")
+			if ms, err := s.ExtDataHistory.ExtMatches(r.Context(), key, now); err == nil {
+				for _, m := range ms {
+					if m.Day == day {
+						parts.today.Blocked += m.Blocked
+						parts.today.Allowed += m.Allowed
+						parts.today.DNSBlocked += m.DNSBlocked
+					}
+				}
+			}
+			if k.Kind == extdata.KeySource {
+				_, parts.held = s.ExtDataHistory.HeldBack(k.ID)
+			}
+		}
+		s.previews.mu.Lock()
+		if s.previews.byID == nil || len(s.previews.byID) > 4096 {
+			s.previews.byID = map[string]previewParts{}
+		}
+		s.previews.byID[key] = parts
+		s.previews.mu.Unlock()
+	}
+	// Used by: only what the caller may read.
+	var visible []extdata.Use
+	for _, u := range parts.uses {
+		if info, ok := model.Lookup(string(u.Kind)); ok && who(r).CanAnywhere(Area(info), "read") {
+			visible = append(visible, u)
+		}
+	}
+	writeJSON(w, http.StatusOK, extdata.MakePreview(parts.entry, s.enrichment(), parts.today, visible, parts.held, now))
 }

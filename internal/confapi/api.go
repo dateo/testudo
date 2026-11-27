@@ -243,6 +243,8 @@ type Server struct {
 
 	mu      sync.Mutex
 	notices map[chan confapply.Notice]struct{}
+
+	previews previewCache
 }
 
 // Notice forwards an apply outcome to the event stream. Wire it to the
@@ -431,6 +433,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/extdata/{key}/history", s.extdataHistory)
 	m.HandleFunc("GET /api/v1/extdata/{key}/usage", s.extdataUsage)
 	m.HandleFunc("GET /api/v1/extdata/{key}/matches", s.extdataMatches)
+	m.HandleFunc("GET /api/v1/extdata/{key}/preview", s.extdataPreview)
 	m.HandleFunc("GET /api/v1/extdata/{key}/history/{update}", s.extdataUpdate)
 	m.HandleFunc("POST /api/v1/extdata/{key}/accept", s.extdataAccept)
 	m.HandleFunc("POST /api/v1/intel-sources/{id}/upload", s.intelUpload)

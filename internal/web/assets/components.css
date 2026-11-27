@@ -233,3 +233,21 @@ p, .help, .empty p { text-wrap: pretty; }
 .perm-chips .chip { display: flex; align-items: center; gap: var(--space-2); }
 .perm-builder { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .perm-groups { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* PreviewCard (docs/development/design-system/components/PreviewCard). */
+.preview-card {
+  position: fixed; z-index: 60; width: 320px; max-width: calc(100vw - 16px);
+  background: var(--bg-surface); color: var(--fg); border: 1px solid var(--border);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+  font-size: var(--font-size-body); font-variant-numeric: tabular-nums;
+}
+.preview-card[hidden] { display: none; }
+.preview-card .pc-body { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+.preview-card .pc-title { font-weight: 600; }
+.preview-card .pc-sub, .preview-card .pc-label, .preview-card .pc-muted, .preview-card .pc-attr { color: var(--fg-muted); font-size: var(--font-size-caption); }
+.preview-card .pc-row { display: grid; grid-template-columns: 9.5em 1fr; gap: var(--space-2); }
+.preview-card .pc-warning { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2); border-radius: var(--radius-sm);
+  background: var(--warning-soft); color: var(--fg); }
+.preview-card .pc-warning .i { color: var(--warning); flex: none; }
+.preview-card .pc-open { justify-self: start; }
+.pill-ext { cursor: default; }

@@ -12,7 +12,6 @@ dhcp
 diagnose
 diagnostics
 dns
-firewall
 firewall-overview
 guests
 health

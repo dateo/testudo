@@ -199,6 +199,10 @@ export function ObjectPicker(o) {
         const opt = h('div', { class: 'opt' + (sel ? ' chosen' : ''), role: 'option', id: `${id}-o${options.length}`, 'aria-selected': String(sel) },
           icon(d.source.icon), h('span', { class: 'opt-name', text: obj.name }),
           h('span', { class: 'd mono', translate: 'no', text: obj._value || d.source.value?.(obj) || '' }));
+        // An external data object's option shows its PreviewCard beside the
+        // list while highlighted (ADR 0032, E8).
+        const ext = { geo_region: 'region', intel_source: 'source' }[d.source.kind] || (d.source.kind === 'alias' && obj.type === 'url_table' ? 'list' : '');
+        if (ext) opt.dataset.extkey = ext + ':' + obj.id;
         opt.addEventListener('mousedown', e => e.preventDefault());
         opt.addEventListener('click', () => { if (!byId.has(obj.id)) byId.set(obj.id, { obj, source: d.source }); add({ ref: obj.id }); });
         options.push(opt);
@@ -229,6 +233,8 @@ export function ObjectPicker(o) {
     options.forEach((x, i) => x.classList.toggle('active', i === active));
     if (active >= 0) { input.setAttribute('aria-activedescendant', options[active].id); options[active].scrollIntoView({ block: 'nearest' }); }
     else input.removeAttribute('aria-activedescendant');
+    const ext = active >= 0 && options[active].dataset.extkey;
+    if (ext) window.PreviewCard?.follow(options[active]); else window.PreviewCard?.hide();
   }
   function paintTabs() {
     if (o.sources.length < 2) { tabs.hidden = true; return; }
@@ -246,6 +252,7 @@ export function ObjectPicker(o) {
     render();
   }
   function close() {
+    window.PreviewCard?.hide();
     pop.hidden = true;
     box.classList.remove('open');
     input.setAttribute('aria-expanded', 'false');

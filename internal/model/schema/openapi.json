@@ -32022,6 +32022,43 @@
         ]
       }
     },
+    "/api/v1/extdata/{key}/preview": {
+      "get": {
+        "operationId": "extdata_preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The card"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a key"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such data object"
+          }
+        },
+        "summary": "What the PreviewCard shows of a data object: contents, freshness, today's matches, what uses it (what the caller may read) and the one warning that matters; cached for a minute",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
     "/api/v1/extdata/{key}/usage": {
       "get": {
         "operationId": "extdata_usage",

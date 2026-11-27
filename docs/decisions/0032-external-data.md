@@ -324,4 +324,16 @@ Playwright for every view against the drafts.
   program counts per reason), so `early_dropped` stays empty; blocked
   traffic is counted where it is logged (a rule with logging, the policy's
   drop logging), not otherwise.
+* **E8 (stage E).** PreviewCard and DataObjectHeader are specified in the
+  design system (`components/PreviewCard`, `components/DataObjectHeader`).
+  `GET /api/v1/extdata/{key}/preview` serves the card (contents, freshness,
+  today's matches, used by as far as the caller may read, the one warning:
+  held back, failed, stale or data centres above 5 %), its parts cached a
+  minute. `previewcard.js` attaches the card to every element with
+  `data-extkey`: 300 ms after hover, at once on focus, Escape closes, Enter
+  opens `#/data/<key>`. The rule table's location pills (countries,
+  regions, AS) carry their keys, and the ObjectPicker shows the card beside
+  a highlighted region, source or operator list. Browser test:
+  `tests/e2e/specs/extdata.spec.mjs`. DataObjectHeader is built with the
+  pages (stage F).
 

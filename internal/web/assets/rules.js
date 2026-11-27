@@ -141,14 +141,16 @@ async function ruleTable(form) {
     const loc = r[which + '_locations'];
     if (loc) {
       const neg = loc.mode === 'exclude';
-      const lp = (code, name, title) => {
-        const p = el('span', { class: 'pill pill-loc' + (neg ? ' pill-neg' : ''), title: (neg ? 'not ' : '') + title }, Sheet.icon('globe'),
+      // Each location is an external data object: its PreviewCard opens on
+      // hover and focus (ADR 0032, E8).
+      const lp = (code, name, title, key) => {
+        const p = el('span', { class: 'pill pill-loc' + (neg ? ' pill-neg' : ''), title: (neg ? 'not ' : '') + title, 'data-extkey': key, tabindex: '0' }, Sheet.icon('globe'),
           code ? el('span', { class: 'pill-code mono', text: code }) : null, el('span', { class: 't', text: name }));
         add(p, (neg ? 'not ' : '') + title);
       };
-      for (const c of loc.countries || []) lp(c.toUpperCase(), countryName(c), countryName(c));
-      for (const id of loc.regions || []) lp('', 'Region ' + (regionOf[id]?.name || id.slice(0, 8)).toUpperCase(), 'region ' + (regionOf[id]?.name || id));
-      for (const a of loc.asns || []) lp('', a, a);
+      for (const c of loc.countries || []) lp(c.toUpperCase(), countryName(c), countryName(c), 'country:' + c.toUpperCase());
+      for (const id of loc.regions || []) lp('', 'Region ' + (regionOf[id]?.name || id.slice(0, 8)).toUpperCase(), 'region ' + (regionOf[id]?.name || id), 'region:' + id);
+      for (const a of loc.asns || []) lp('', a, a, 'as:' + String(a).replace(/^AS/i, ''));
     }
     if (which === 'from') for (const id of r.from_identities || []) {
       const p = idData ? window.IdentityViews.idPill(idData, id) : literal('users', id);

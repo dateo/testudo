@@ -958,6 +958,9 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"200": resp("Matches", obj(map[string]any{"days": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}, "rules": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}, "range_days": map[string]any{"type": "integer"}}, "days", "rules", "range_days")),
 			"400": rr("Not a key or a range"), "404": rr("No such data object")},
 		map[string]any{"parameters": []any{keyParam, map[string]any{"name": "range", "in": "query", "schema": map[string]any{"type": "string", "enum": []any{"7d", "30d", "90d"}}}}}), "firewall")}
+	paths["/api/v1/extdata/{key}/preview"] = map[string]any{"get": tagged(op("extdata_preview", "What the PreviewCard shows of a data object: contents, freshness, today's matches, what uses it (what the caller may read) and the one warning that matters; cached for a minute",
+		map[string]any{"200": resp("The card", map[string]any{"type": "object"}), "400": rr("Not a key"), "404": rr("No such data object")},
+		map[string]any{"parameters": []any{keyParam}}), "firewall")}
 	paths["/api/v1/extdata/{key}/accept"] = map[string]any{"post": tagged(op("extdata_accept", "Make the version held back the source's records; needs update on the source and is audited",
 		map[string]any{"204": map[string]any{"description": "Accepted"}, "403": rr("Not allowed"), "404": rr("No such data object"), "409": problem("Nothing is held back", nil)},
 		map[string]any{"parameters": []any{keyParam}}), "firewall")}

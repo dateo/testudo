@@ -136,6 +136,8 @@ type Entry struct {
 	Enabled bool   `json:"enabled"`
 	// Object is the model object behind the entry, if any.
 	Object *ObjectRef `json:"object,omitempty"`
+
+	countries []string // a region's
 }
 
 // ObjectRef names a model object.
@@ -260,7 +262,8 @@ func (in Inputs) ips(s *model.IPSRuleSource) Entry {
 
 func (in Inputs) region(r *model.GeoRegion) Entry {
 	e := Entry{Key: Key{KeyRegion, r.ID}.String(), Name: r.Name, Kind: KindRegion, Enabled: true,
-		Entries: len(r.Countries), Types: map[string]int{"country": len(r.Countries)}, Object: &ObjectRef{model.KindGeoRegion, r.ID}}
+		Entries: len(r.Countries), Types: map[string]int{"country": len(r.Countries)}, Object: &ObjectRef{model.KindGeoRegion, r.ID},
+		countries: r.Countries}
 	if r.Description != "" {
 		e.Description, e.DescriptionOrigin = r.Description, OriginOperator
 	}
