@@ -13332,6 +13332,7 @@
             "urlhaus-csv",
             "urlhaus-csv-hosts",
             "feodo-json",
+            "peeringdb-net",
             "spamhaus-drop",
             "dbip-country-csv",
             "dbip-asn-csv",

@@ -224,6 +224,13 @@ type mmdbRecord struct {
 	CountryCode string `maxminddb:"country_code"` // IPinfo
 	IPinfoASN   string `maxminddb:"asn"`          // IPinfo: "AS13335"
 	ASName      string `maxminddb:"as_name"`      // IPinfo
+	// Hosting flags of licensed databases (ADR 0032, E5): MaxMind's
+	// anonymous IP and insights traits, IPinfo's privacy data.
+	HostingProvider bool `maxminddb:"is_hosting_provider"`
+	Traits          struct {
+		HostingProvider bool `maxminddb:"is_hosting_provider"`
+	} `maxminddb:"traits"`
+	Hosting bool `maxminddb:"hosting"`
 }
 
 func parseMMDB(r io.Reader, emit func(Record) error) error {
@@ -245,6 +252,9 @@ func parseMMDB(r io.Reader, emit func(Record) error) error {
 			return fmt.Errorf("intel: %w", err)
 		}
 		a := Attrs{Country: rec.Country.ISO, ASN: rec.ASN, Org: rec.ASOrg}
+		if rec.HostingProvider || rec.Traits.HostingProvider || rec.Hosting {
+			a.Tags = []string{"hosting"}
+		}
 		if a.Country == "" {
 			a.Country = rec.Registered.ISO
 		}
@@ -255,7 +265,7 @@ func parseMMDB(r io.Reader, emit func(Record) error) error {
 			v, _ := strconv.ParseUint(rec.IPinfoASN[2:], 10, 32)
 			a.ASN, a.Org = uint32(v), rec.ASName
 		}
-		if a.Country == "" && a.ASN == 0 {
+		if a.Country == "" && a.ASN == 0 && len(a.Tags) == 0 {
 			continue
 		}
 		if err := t.add(Record{Type: Network, Value: n.String(), Attrs: a}, n.String()); err != nil {

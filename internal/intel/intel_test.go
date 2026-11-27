@@ -364,6 +364,8 @@ func TestMMDB(t *testing.T) {
 	add("81.2.69.0/24", mmdbtype.Map{"country": mmdbtype.Map{"iso_code": mmdbtype.String("GB")},
 		"autonomous_system_number": mmdbtype.Uint32(20712), "autonomous_system_organization": mmdbtype.String("Andrews & Arnold")})
 	add("2a01:4f8::/32", mmdbtype.Map{"country_code": mmdbtype.String("DE"), "asn": mmdbtype.String("AS3320"), "as_name": mmdbtype.String("Telekom")})
+	add("5.9.10.0/24", mmdbtype.Map{"is_hosting_provider": mmdbtype.Bool(true)})
+	add("45.33.0.0/24", mmdbtype.Map{"country_code": mmdbtype.String("US"), "hosting": mmdbtype.Bool(true)})
 	var buf bytes.Buffer
 	if _, err := w.WriteTo(&buf); err != nil {
 		t.Fatal(err)
@@ -382,6 +384,16 @@ func TestMMDB(t *testing.T) {
 	}
 	if r := byValue["2a01:4f8::/32"]; r.Country != "DE" || r.ASN != 3320 || r.Org != "Telekom" {
 		t.Errorf("ipinfo shape: %+v", r)
+	}
+	// Hosting flags of licensed databases (ADR 0032, E5).
+	if r := byValue["5.9.10.0/24"]; len(r.Tags) != 1 || r.Tags[0] != "hosting" {
+		t.Errorf("maxmind hosting: %+v", r)
+	}
+	if r := byValue["45.33.0.0/24"]; len(r.Tags) != 1 || r.Country != "US" {
+		t.Errorf("ipinfo hosting: %+v", r)
+	}
+	if r := byValue["81.2.69.0/24"]; len(r.Tags) != 0 {
+		t.Errorf("no flag, no tag: %+v", r)
 	}
 	if err := imp.Parse(strings.NewReader("not a database"), func(Record) error { return nil }); err == nil {
 		t.Error("a text file was taken for a database")

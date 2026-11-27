@@ -164,6 +164,58 @@ type Store struct {
 	tables map[string]*table
 	status map[string]Status
 	idx    atomic.Pointer[Index]
+
+	// The enrichment index (ADR 0032, E4), rebuilt off the request path
+	// when a reference table changes.
+	enrich      atomic.Pointer[Enrichment]
+	enrichBusy  atomic.Bool
+	enrichDirty atomic.Bool
+	enrichKey   string // the reference tables it was built from
+}
+
+// Enrichment is the current enrichment index, or nil before the first.
+func (s *Store) Enrichment() *Enrichment { return s.enrich.Load() }
+
+// refKey names the reference and network tables of an index, so that a
+// change of a threat list does not rebuild the enrichment.
+func refKey(x *Index) string {
+	var parts []string
+	for _, t := range x.tables {
+		if t.kind == KindGeo || t.kind == KindASN || t.kind == KindNetwork {
+			parts = append(parts, fmt.Sprintf("%s@%p", t.id, t))
+		}
+	}
+	sort.Strings(parts)
+	return strings.Join(parts, ",")
+}
+
+// scheduleEnrich builds the enrichment in the background; changes during a
+// build start another one after it.
+func (s *Store) scheduleEnrich() {
+	s.enrichDirty.Store(true)
+	if !s.enrichBusy.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		for {
+			s.enrichDirty.Store(false)
+			x := s.Index()
+			if key := refKey(x); key != s.enrichKey || s.enrich.Load() == nil {
+				e := BuildEnrichment(x, x.NetKinds(), s.now())
+				at := map[string]time.Time{}
+				for _, st := range s.Statuses() {
+					at[st.ID] = st.Updated
+				}
+				e.SetUpdated(at)
+				s.enrichKey = key
+				s.enrich.Store(e)
+			}
+			s.enrichBusy.Store(false)
+			if !s.enrichDirty.Load() || !s.enrichBusy.CompareAndSwap(false, true) {
+				return
+			}
+		}
+	}()
 }
 
 // NewStore opens the store, loading what was kept.
@@ -271,6 +323,7 @@ func (s *Store) rebuildLocked() {
 		ts = append(ts, t)
 	}
 	s.idx.Store(newIndex(ts))
+	s.scheduleEnrich()
 }
 
 func (s *Store) syncOne(ctx context.Context, src Source) bool {

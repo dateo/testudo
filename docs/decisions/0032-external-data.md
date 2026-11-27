@@ -278,4 +278,28 @@ Playwright for every view against the drafts.
   `GET /api/v1/extdata/{key}/history[/{update}]`, and
   `POST /api/v1/extdata/{key}/accept`, which needs update on the source
   and is audited as `extdata_accept_held`.
+* **E4, E5 (stage C).** `intel.Enrichment`: the country and AS sources
+  painted into one table of ranges that do not overlap (the lowest
+  priority number wins), with the source of each facet, per-country and
+  per-AS aggregates (ranges, IPv4 addresses, IPv6 /48s, IPv4 per network
+  kind, a country's ten biggest networks). The store rebuilds it in the
+  background when a reference or network table changes. Budget test: 2.2
+  million ranges take 51 MiB and a lookup 132 ns (limits 64 MiB, 5 µs).
+  **Open:** the per-source reference tables stay resident beside it (the
+  merged table does not yet replace them for the filter's country and AS
+  lists), so the node's total for external data is above the 64 MiB.
+  `GET /api/v1/extdata/lookup?q=` answers an address, a network, a domain
+  or an AS with the facets and their sources, the network kind and why,
+  every threat list checked and the attribution of every source shown; the
+  reverse DNS name is not part of it yet (there is no resolver cache to
+  read without a live query). Country and AS entries carry their totals.
+* **Q1 changed in building (2026-11-27).** PeeringDB's Acceptable Use
+  Policy allows storing its data only for Internet operational purposes
+  and forbids passing it on in bulk, so PeeringDB is an offered catalogue
+  source, never a default: its entry carries the terms, which the console
+  asks the operator to confirm. Network kind comes from the cloud
+  providers' AS numbers and published ranges, a curated list of hosting AS
+  numbers (`intel.HostingASNs`, each with its reference), PeeringDB's type
+  when the operator turned it on, and the hosting flags of licensed MaxMind
+  or IPinfo databases; everything else is `unknown`.
 

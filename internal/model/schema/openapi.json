@@ -9020,6 +9020,7 @@
               "urlhaus-csv",
               "urlhaus-csv-hosts",
               "feodo-json",
+              "peeringdb-net",
               "spamhaus-drop",
               "dbip-country-csv",
               "dbip-asn-csv",
@@ -31730,6 +31731,40 @@
           }
         },
         "summary": "The catalogue of external data: every threat list, service range, reference source, operator list, IPS rule source, region and category, with what its store says of it",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
+    "/api/v1/extdata/lookup": {
+      "get": {
+        "operationId": "extdata_lookup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The answer"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not an address, network, domain or AS"
+          }
+        },
+        "summary": "What the external data says of an address, a network, a domain or an AS (AS3320): the matched range and its size, country and AS with the source and update time of each, the network kind and why, services, every threat list checked (listed or not), an AS's totals, and the attribution of every source shown; answered from the node's stores only",
         "tags": [
           "firewall"
         ]

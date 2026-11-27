@@ -24,7 +24,10 @@ type table struct {
 	domains map[string]uint32
 	urls    map[string]uint32
 	hashes  map[string]uint32
-	count   int
+	// netTypes are what a network source (PeeringDB) says each AS is, in
+	// its own words (its network type).
+	netTypes map[uint32]string
+	count    int
 }
 
 type r4 struct{ lo, hi, a uint32 }
@@ -81,6 +84,11 @@ func (b *builder) add(r Record) {
 		b.t.urls[r.Value] = ai
 	case SHA256:
 		b.t.hashes[r.Value] = ai
+	case ASNum:
+		if b.t.netTypes == nil {
+			b.t.netTypes = map[uint32]string{}
+		}
+		b.t.netTypes[r.ASN] = r.Extra["info_type"]
 	}
 }
 
@@ -328,7 +336,21 @@ func (x *Index) Domains(filters []Filter) []string {
 func IndexOf(sources map[string][]Record) *Index {
 	var ts []*table
 	for name, recs := range sources {
-		b := newBuilder(name, name, "", 0)
+		// The kind, as the records tell: threats, services, AS, countries.
+		var kind Kind
+		for _, r := range recs {
+			switch {
+			case r.Category != "":
+				kind = KindThreat
+			case r.Service != "" && kind != KindThreat:
+				kind = KindService
+			case r.ASN != 0 && kind == "":
+				kind = KindASN
+			case r.Country != "" && kind == "":
+				kind = KindGeo
+			}
+		}
+		b := newBuilder(name, name, kind, 0)
 		for _, r := range recs {
 			if r.Normalize() == nil {
 				b.add(r)

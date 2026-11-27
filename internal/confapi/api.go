@@ -225,6 +225,9 @@ type Server struct {
 	ExtDataStatus ExtDataStatusFunc
 	// ExtDataHistory is the history of external data; nil has none.
 	ExtDataHistory ExtDataHistory
+	// Enrichment is the enrichment index (countries, AS, network kind);
+	// nil answers without it.
+	Enrichment func() *intel.Enrichment
 	// Audit reads the audit log; nil disables the endpoint.
 	Audit AuditReader
 	// Heartbeat is the interval of keep-alive comments on the event stream.
@@ -423,6 +426,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/intel/catalog", s.intelCatalog)
 	m.HandleFunc("GET /api/v1/intel/lookup", s.intelLookup)
 	m.HandleFunc("GET /api/v1/extdata", s.extdataList)
+	m.HandleFunc("GET /api/v1/extdata/lookup", s.extdataLookup)
 	m.HandleFunc("GET /api/v1/extdata/{key}", s.extdataGet)
 	m.HandleFunc("GET /api/v1/extdata/{key}/history", s.extdataHistory)
 	m.HandleFunc("GET /api/v1/extdata/{key}/history/{update}", s.extdataUpdate)

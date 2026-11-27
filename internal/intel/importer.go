@@ -18,6 +18,7 @@ const (
 	KindASN     Kind = "asn"     // autonomous systems of networks
 	KindService Kind = "service" // networks and domains of cloud and SaaS services
 	KindThreat  Kind = "threat"  // hostile addresses, domains, URLs
+	KindNetwork Kind = "network" // what kind of network an AS is (ADR 0032, E5)
 )
 
 // Importer turns one format into records.

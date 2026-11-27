@@ -15,6 +15,7 @@ import (
 	"net/netip"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -27,6 +28,7 @@ const (
 	Domain  Type = "domain" // a DNS name and everything below it
 	URL     Type = "url"
 	SHA256  Type = "sha256" // a file's hash
+	ASNum   Type = "asn"    // an autonomous system, by number: facts about a network, not addresses
 	// Meta is no record: what a file says about itself (when it was
 	// built, its sync token), which the store keeps on the source's status
 	// (ADR 0032, E2). An importer emits it with Extra.
@@ -160,6 +162,13 @@ func (r *Record) Normalize() error {
 		if !strings.HasPrefix(r.Value, "http://") && !strings.HasPrefix(r.Value, "https://") {
 			return fmt.Errorf("intel: %q is not a URL", r.Value)
 		}
+	case ASNum:
+		n, err := strconv.ParseUint(strings.TrimPrefix(strings.ToUpper(strings.TrimSpace(r.Value)), "AS"), 10, 32)
+		if err != nil || n == 0 {
+			return fmt.Errorf("intel: %q is not an AS number", r.Value)
+		}
+		r.Value = strconv.FormatUint(n, 10)
+		r.ASN = uint32(n)
 	case SHA256:
 		v := strings.ToLower(r.Value)
 		if len(v) != 64 || strings.Trim(v, "0123456789abcdef") != "" {

@@ -82,7 +82,34 @@ func (s *Server) extdataGet(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "not_found", "no such data object")
 		return
 	}
-	writeJSON(w, http.StatusOK, e)
+	writeJSON(w, http.StatusOK, extdata.Describe(e, s.enrichment()))
+}
+
+func (s *Server) enrichment() *intel.Enrichment {
+	if s.Enrichment == nil {
+		return nil
+	}
+	return s.Enrichment()
+}
+
+// extdataLookup is GET /api/v1/extdata/lookup?q=: what the external data
+// says of an address, a network, a domain or an AS, from the node's own
+// stores only.
+func (s *Server) extdataLookup(w http.ResponseWriter, r *http.Request) {
+	if !who(r).canExtData("view") {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+ExtDataResource+":view")
+		return
+	}
+	var x *intel.Index
+	if s.Intel != nil {
+		x = s.Intel()
+	}
+	out, err := s.extdataInputs().Lookup(r.URL.Query().Get("q"), x, s.enrichment())
+	if err != nil {
+		fail(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // ExtDataStatusFunc is what the node's stores say of their sources.

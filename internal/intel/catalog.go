@@ -36,6 +36,9 @@ type Entry struct {
 	Attribution   string `json:"attribution,omitempty"`
 	Description   string `json:"description,omitempty"`
 	FalsePositive string `json:"false_positive,omitempty"`
+	// Terms, when set, are terms of use an operator confirms before the
+	// source is added (never a default source).
+	Terms string `json:"terms,omitempty"`
 }
 
 // curated holds the catalogue text by entry name; init puts it on the
@@ -74,6 +77,9 @@ var curated = map[string][4]string{ // publisher, attribution, description, fals
 	"cloudflare-v6": {"Cloudflare", "IP ranges published by Cloudflare",
 		"The IPv6 ranges of Cloudflare's network.",
 		"Many sites share Cloudflare: an address of it says Cloudflare, not which site."},
+	"peeringdb": {"PeeringDB", "Network data from PeeringDB",
+		"Every network registered with PeeringDB, with its type (NSP, Content, Cable/DSL/ISP, Enterprise, Educational/Research, ...); it tells hosting from access networks.",
+		"Content covers hosting and CDNs alike, and many hosting providers call themselves NSPs: a curated list corrects the best known."},
 	"spamhaus-drop-v4": {"The Spamhaus Project", "Spamhaus DROP list, (c) The Spamhaus Project",
 		"IPv4 netblocks hijacked or leased by professional spam or cyber-crime operations; Spamhaus advises dropping all traffic to and from them.",
 		"Rare: the list holds whole netblocks under criminal control and is meant to be dropped."},
@@ -178,6 +184,12 @@ var Catalog = []Entry{
 		License: "published by Cloudflare for customers' firewalls", Homepage: "https://www.cloudflare.com/ips/"},
 	{Name: "cloudflare-v6", Default: "reference", Size: "1 kB", Importer: "addresses", URL: "https://www.cloudflare.com/ips-v6", Service: "cloudflare", Refresh: "24h",
 		License: "published by Cloudflare for customers' firewalls", Homepage: "https://www.cloudflare.com/ips/"},
+
+	// What kind of network an AS is (ADR 0032, E5): offered, never a
+	// default, since its terms allow operational use only.
+	{Name: "peeringdb", Size: "3 MB", Importer: "peeringdb-net", URL: "https://www.peeringdb.com/api/net?fields=asn,name,info_type,info_types",
+		License: "PeeringDB Acceptable Use Policy", Homepage: "https://www.peeringdb.com/aup",
+		Terms: "PeeringDB's Acceptable Use Policy allows its data to be stored only for Internet operational purposes, such as network troubleshooting and abuse handling, and forbids passing it on in bulk. This node fetches it for its own use and never passes it on. Confirm that your use is operational."},
 
 	// Threats.
 	{Name: "spamhaus-drop-v4", Default: "reference", Size: "100 kB", Importer: "spamhaus-drop", URL: "https://www.spamhaus.org/drop/drop_v4.json", Category: "attacker", Confidence: 95,

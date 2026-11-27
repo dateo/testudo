@@ -939,6 +939,9 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/extdata/{key}"] = map[string]any{"get": tagged(op("extdata_get", "One data object by its key: source:<id>, list:<id>, ips:<id>, region:<id>, country:DE, as:3320 or category:c2",
 		map[string]any{"200": resp("The entry", extEntry), "400": rr("Not a key"), "404": rr("No such data object")},
 		map[string]any{"parameters": []any{map[string]any{"name": "key", "in": "path", "required": true, "schema": map[string]any{"type": "string"}}}}), "firewall")}
+	paths["/api/v1/extdata/lookup"] = map[string]any{"get": tagged(op("extdata_lookup", "What the external data says of an address, a network, a domain or an AS (AS3320): the matched range and its size, country and AS with the source and update time of each, the network kind and why, services, every threat list checked (listed or not), an AS's totals, and the attribution of every source shown; answered from the node's stores only",
+		map[string]any{"200": resp("The answer", map[string]any{"type": "object"}), "400": rr("Not an address, network, domain or AS")},
+		map[string]any{"parameters": []any{map[string]any{"name": "q", "in": "query", "required": true, "schema": map[string]any{"type": "string"}}}}), "firewall")}
 	keyParam := map[string]any{"name": "key", "in": "path", "required": true, "schema": map[string]any{"type": "string"}}
 	paths["/api/v1/extdata/{key}/history"] = map[string]any{"get": tagged(op("extdata_history", "A source's updates, newest first, each with its result (applied, unchanged, held back, failed), counts and summary; and the version held back, if any. Kept 90 days",
 		map[string]any{"200": resp("History", obj(map[string]any{"updates": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}, "held": map[string]any{"type": "object"}}, "updates")),
