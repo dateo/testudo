@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -72,6 +73,7 @@ func (s *Service) compose(convID string, t *turn, a answerArgs) (string, a2ui.Me
 		}
 		kids = append(kids, surf.Add("Text", props))
 	}
+	navs, dropped := s.navigation(t, a.Navigate)
 	var gaps []string
 	for _, g := range a.Gaps {
 		if g = strings.TrimSpace(clean(g)); g != "" {
@@ -84,15 +86,105 @@ func (s *Service) compose(convID string, t *turn, a answerArgs) (string, a2ui.Me
 	if unverified > 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "Not verified",
 			"text": "Some statements cite pages I did not read in this turn. They are marked not verified; check them before you rely on them."}))
-	} else if len(sources) == 0 && strings.TrimSpace(text) != "" && len(gaps) == 0 {
+	} else if len(sources) == 0 && len(navs) == 0 && len(t.denied) == 0 && strings.TrimSpace(text) != "" && len(gaps) == 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "No sources",
 			"text": "This answer does not cite the documentation. Check it before you rely on it."}))
+	}
+	for _, nb := range navs {
+		kids = append(kids, surf.Add("NavigateButton", nb))
+	}
+	if dropped > 0 {
+		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "Not verified",
+			"text": "The answer named a page or object I did not look up in this turn; it is left out."}))
+	}
+	if len(t.denied) > 0 {
+		d := t.denied[0]
+		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "warning", "title": "Not permitted",
+			"text": fmt.Sprintf("%s needs %s: view. Ask an administrator for it.", strings.Join(d.Path, " › "), permLabel(d.Perm))}))
 	}
 	if len(kids) == 0 {
 		kids = append(kids, surf.Add("Banner", map[string]any{"tone": "info", "title": "No answer", "text": "The model gave no answer. Ask again, perhaps in other words."}))
 	}
 	surf.Root("Stack", map[string]any{"children": kids})
 	return text, surf.Create()
+}
+
+// navigation turns the answer's pages into NavigateButton props: only
+// pages and objects find_page showed this turn, with the address built
+// here (Target.Link). It answers how many the model named that were not.
+func (s *Service) navigation(t *turn, args []navArg) ([]map[string]any, int) {
+	var out []map[string]any
+	dropped := 0
+	seen := map[string]bool{}
+	for _, a := range args {
+		if len(out) == 3 {
+			break
+		}
+		tg, ok := t.targets[strings.TrimSpace(a.Page)]
+		var obj ObjectHit
+		if a.Object != "" {
+			o, found := t.found[strings.TrimSpace(a.Object)]
+			if !found {
+				dropped++
+			} else if og, ok2 := s.Nav.OfKind(o.Kind); ok2 {
+				obj = o
+				if !ok || tg.Kind != o.Kind {
+					tg, ok = og, true
+				}
+			}
+		}
+		if !ok {
+			dropped++
+			continue
+		}
+		route, query, _ := tg.Link(a.Filter, obj.ID)
+		key := route + "?" + query
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		path := append([]string(nil), tg.Path...)
+		title := path[len(path)-1]
+		if obj.ID != "" {
+			path = append(path, obj.Name)
+			title = obj.Name
+		} else if q := strings.TrimSpace(a.Filter); q != "" && query != "" {
+			title += " · " + q
+		}
+		nb := map[string]any{"title": clean(title), "path": toAny(path), "route": route}
+		if query != "" {
+			nb["query"] = query
+		}
+		if len(out) == 0 {
+			nb["primary"] = true
+		}
+		out = append(out, nb)
+	}
+	return out, dropped
+}
+
+func toAny(ss []string) []any {
+	out := make([]any, len(ss))
+	for i, s := range ss {
+		out[i] = s
+	}
+	return out
+}
+
+// permLabel names a permission resource for a person ("firewall.filter_rule" → "Firewall · Filter rule").
+func permLabel(res string) string {
+	area, kind, ok := strings.Cut(res, ".")
+	if !ok {
+		return res
+	}
+	up := func(s string) string {
+		s = strings.ReplaceAll(s, "_", " ")
+		if s == "" {
+			return s
+		}
+		return strings.ToUpper(s[:1]) + s[1:]
+	}
+	return up(area) + " · " + up(kind)
 }
 
 // clean removes what the catalog does not allow from the model's text.

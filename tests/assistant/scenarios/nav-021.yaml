@@ -1,0 +1,16 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-021
+goal: navigate
+question: 'Where do I manage users and their roles?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/users'
+  - '#/roles'

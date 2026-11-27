@@ -6,7 +6,7 @@ resource: "testudo:go/internal/assistant/eval"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/eval/"
-generated: { by: process:docgen, at: 2026-11-27T12:39:16Z }
+generated: { by: process:docgen, at: 2026-11-27T13:14:17Z }
 ---
 
 # internal/assistant/eval
@@ -25,6 +25,7 @@ Package eval runs the assistant's evaluation scenarios (docs/decisions/0034-ai-a
 - [internal/a2ui](../a2ui.md)
 - [internal/assistant](../assistant.md)
 - [internal/assistant/llm](llm.md)
+- [internal/authz](../authz.md)
 - [internal/model](../model.md)
 - [internal/storage](../storage.md)
 

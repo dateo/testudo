@@ -1,0 +1,17 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-012
+goal: navigate
+question: 'Where do I add a DNS record for the NAS?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  kind: 'dns_record'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/dns-records'

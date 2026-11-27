@@ -1,0 +1,23 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-038
+goal: navigate
+question: 'Open the DHCP scope office'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+objects:
+- kind: dhcp_scope
+  id: s-office
+  name: office
+script:
+  kind: 'dhcp_scope'
+  object: 'office'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/dhcp-scopes'
+  open_object: 's-office'

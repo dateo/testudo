@@ -1,0 +1,635 @@
+{
+  "sections": [
+    {
+      "tab": "dashboard",
+      "title": "Overview",
+      "group": "",
+      "route": "#/live/dashboard"
+    },
+    {
+      "tab": "sites",
+      "title": "Compare sites",
+      "group": "",
+      "route": "#/live/sites"
+    },
+    {
+      "tab": "firewall",
+      "title": "Firewall rules",
+      "group": "Policy",
+      "route": "#/live/firewall"
+    },
+    {
+      "tab": "nat",
+      "title": "NAT \u0026 port forwarding",
+      "group": "Policy",
+      "route": "#/live/nat"
+    },
+    {
+      "tab": "ips",
+      "title": "Threat prevention",
+      "group": "Policy",
+      "route": "#/live/ips"
+    },
+    {
+      "tab": "nac",
+      "title": "Network access",
+      "group": "Policy",
+      "route": "#/live/nac-overview"
+    },
+    {
+      "tab": "access",
+      "title": "Zero-trust access",
+      "group": "Policy",
+      "route": "#/live/access"
+    },
+    {
+      "tab": "guests",
+      "title": "Guest access",
+      "group": "Policy",
+      "route": "#/live/guests"
+    },
+    {
+      "tab": "objects",
+      "title": "Hosts \u0026 groups",
+      "group": "Objects",
+      "route": "#/live/objects"
+    },
+    {
+      "tab": "svccat",
+      "title": "Services \u0026 groups",
+      "group": "Objects",
+      "route": "#/live/svccat"
+    },
+    {
+      "tab": "intel",
+      "title": "Dynamic lists",
+      "group": "Objects",
+      "route": "#/live/intel"
+    },
+    {
+      "tab": "logs",
+      "title": "Logs",
+      "group": "Logs \u0026 monitoring",
+      "route": "#/live/logs"
+    },
+    {
+      "tab": "flows",
+      "title": "Traffic",
+      "group": "Logs \u0026 monitoring",
+      "route": "#/live/flows"
+    },
+    {
+      "tab": "sessions",
+      "title": "Sessions",
+      "group": "Logs \u0026 monitoring",
+      "route": "#/live/sessions"
+    },
+    {
+      "tab": "history",
+      "title": "Replay",
+      "group": "Logs \u0026 monitoring",
+      "route": "#/live/history"
+    },
+    {
+      "tab": "ifaces",
+      "title": "Interfaces",
+      "group": "Network",
+      "route": "#/live/ifaces"
+    },
+    {
+      "tab": "routes",
+      "title": "Routing",
+      "group": "Network",
+      "route": "#/live/routes"
+    },
+    {
+      "tab": "dhcp",
+      "title": "DHCP",
+      "group": "Network",
+      "route": "#/live/dhcp"
+    },
+    {
+      "tab": "dns",
+      "title": "DNS",
+      "group": "Network",
+      "route": "#/live/dns"
+    },
+    {
+      "tab": "ntp",
+      "title": "NTP",
+      "group": "Network",
+      "route": "#/live/ntp"
+    },
+    {
+      "tab": "wireguard",
+      "title": "VPN",
+      "group": "Network",
+      "route": "#/live/wireguard"
+    },
+    {
+      "tab": "lb",
+      "title": "Load balancing",
+      "group": "Network",
+      "route": "#/live/lb"
+    },
+    {
+      "tab": "devices",
+      "title": "Devices",
+      "group": "Inventory",
+      "route": "#/live/devices"
+    },
+    {
+      "tab": "netdev",
+      "title": "Network devices",
+      "group": "Inventory",
+      "route": "#/live/netdev-overview"
+    },
+    {
+      "tab": "topology",
+      "title": "Topology",
+      "group": "Inventory",
+      "route": "#/live/topology"
+    },
+    {
+      "tab": "identity",
+      "title": "Users \u0026 authentication",
+      "group": "System",
+      "route": "#/live/identity"
+    },
+    {
+      "tab": "health",
+      "title": "Health",
+      "group": "System",
+      "route": "#/live/health"
+    },
+    {
+      "tab": "diagnostics",
+      "title": "Diagnostics",
+      "group": "System",
+      "route": "#/live/diagnostics"
+    },
+    {
+      "tab": "changes",
+      "title": "Changes",
+      "group": "System",
+      "route": "#/live/changes"
+    },
+    {
+      "tab": "cluster",
+      "title": "Cluster \u0026 HA",
+      "group": "System",
+      "route": "#/live/cluster"
+    },
+    {
+      "tab": "certs",
+      "title": "Certificates \u0026 credentials",
+      "group": "System",
+      "route": "#/live/certs"
+    },
+    {
+      "tab": "settings",
+      "title": "Settings",
+      "group": "System",
+      "route": "#/live/settings"
+    }
+  ],
+  "pane": {
+    "access_grant": "access",
+    "access_policy": "access",
+    "access_resource": "access",
+    "ai_endpoint": "settings",
+    "alias": "intel",
+    "api_token": "identity",
+    "app_rule": "ips",
+    "bgp_neighbor": "routes",
+    "bond": "ifaces",
+    "bridge": "ifaces",
+    "captive_portal": "guests",
+    "certificate": "certs",
+    "certificate_authority": "certs",
+    "check_exception": "netdev",
+    "cluster_node": "cluster",
+    "credential": "certs",
+    "device_class": "netdev",
+    "device_merge": "devices",
+    "dhcp_relay": "dhcp",
+    "dhcp_scope": "dhcp",
+    "dhcpv6_client": "ifaces",
+    "dns_record": "dns",
+    "dns_resolver": "dns",
+    "fabric": "wireguard",
+    "fence_device": "cluster",
+    "filter_rule": "firewall",
+    "firewall_policy": "firewall",
+    "firmware_baseline": "netdev",
+    "gateway": "routes",
+    "geo_region": "intel",
+    "group": "identity",
+    "ha_pair": "cluster",
+    "host": "objects",
+    "host_group": "objects",
+    "infra_discovery": "netdev",
+    "intel_source": "intel",
+    "interface": "ifaces",
+    "ips_policy": "ips",
+    "ips_rule_source": "ips",
+    "ipsec_tunnel": "wireguard",
+    "lb_backend_pool": "lb",
+    "lb_router": "lb",
+    "lb_service": "lb",
+    "ldap_directory": "identity",
+    "log_export": "settings",
+    "middleware": "lb",
+    "nac_endpoint": "nac",
+    "nac_policy": "nac",
+    "nac_role": "nac",
+    "nac_scope": "nac",
+    "nac_settings": "nac",
+    "nat_rule": "nat",
+    "network_device": "netdev",
+    "node_settings": "settings",
+    "ntp_service": "ntp",
+    "oidc_provider": "identity",
+    "ospf_area": "routes",
+    "path_policy": "routes",
+    "policy_route": "routes",
+    "policy_set": "firewall",
+    "policy_set_instance": "firewall",
+    "pppoe": "ifaces",
+    "radius_accounting": "identity",
+    "radius_client": "nac",
+    "radius_server": "identity",
+    "role": "identity",
+    "rollout_policy": "cluster",
+    "route": "routes",
+    "router_advert": "dhcp",
+    "saml_provider": "identity",
+    "scan_schedule": "devices",
+    "service": "svccat",
+    "service_group": "svccat",
+    "site": "cluster",
+    "snmp_agent": "settings",
+    "snmp_profile": "netdev",
+    "snmp_user": "settings",
+    "tacacs_server": "identity",
+    "user": "identity",
+    "vlan": "ifaces",
+    "voucher_batch": "guests",
+    "vrf": "routes",
+    "wall_display": "identity",
+    "wg_peer": "wireguard",
+    "wg_tunnel": "wireguard",
+    "wireless_controller": "netdev",
+    "xdp_filter": "ips",
+    "zone": "firewall"
+  },
+  "views": [
+    {
+      "section": "flows",
+      "pane": "traffic",
+      "label": "Overview"
+    },
+    {
+      "section": "flows",
+      "pane": "flows",
+      "label": "Flows"
+    },
+    {
+      "section": "flows",
+      "pane": "talkers",
+      "label": "Top talkers"
+    },
+    {
+      "section": "sessions",
+      "pane": "sessions-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "sessions",
+      "pane": "sessions",
+      "label": "Sessions"
+    },
+    {
+      "section": "firewall",
+      "pane": "firewall-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "devices",
+      "pane": "devices-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "devices",
+      "pane": "devices",
+      "label": "Devices"
+    },
+    {
+      "section": "devices",
+      "pane": "scans",
+      "label": "Scans"
+    },
+    {
+      "section": "netdev",
+      "pane": "netdev-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "netdev",
+      "pane": "netdev-devices",
+      "label": "All devices"
+    },
+    {
+      "section": "netdev",
+      "pane": "topology?view=physical",
+      "label": "Physical topology"
+    },
+    {
+      "section": "logs",
+      "pane": "ov-logs",
+      "label": "Overview"
+    },
+    {
+      "section": "logs",
+      "pane": "logs",
+      "label": "Logs"
+    },
+    {
+      "section": "logs",
+      "pane": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "section": "logs",
+      "pane": "anomalies",
+      "label": "Anomalies"
+    },
+    {
+      "section": "routes",
+      "pane": "routing-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "routes",
+      "pane": "kroutes",
+      "label": "Routing table",
+      "after": true
+    },
+    {
+      "section": "routes",
+      "pane": "neighbours",
+      "label": "Neighbours",
+      "after": true
+    },
+    {
+      "section": "health",
+      "pane": "health-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "health",
+      "pane": "health",
+      "label": "Subsystems"
+    },
+    {
+      "section": "ifaces",
+      "pane": "ifaces-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "ifaces",
+      "pane": "wifi",
+      "label": "Wireless",
+      "after": true
+    },
+    {
+      "section": "wireguard",
+      "pane": "vpn-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "diagnostics",
+      "pane": "diagnose",
+      "label": "Diagnose connectivity"
+    },
+    {
+      "section": "diagnostics",
+      "pane": "diagnostics",
+      "label": "Engine rule set"
+    },
+    {
+      "section": "diagnostics",
+      "pane": "probes",
+      "label": "Probes"
+    },
+    {
+      "section": "diagnostics",
+      "pane": "tcpdump",
+      "label": "Captures"
+    },
+    {
+      "section": "access",
+      "pane": "ov-access",
+      "label": "Overview"
+    },
+    {
+      "section": "access",
+      "pane": "access",
+      "label": "Grants"
+    },
+    {
+      "section": "settings",
+      "pane": "ov-integrations",
+      "label": "Integrations status",
+      "after": true
+    },
+    {
+      "section": "settings",
+      "pane": "settings",
+      "label": "This node",
+      "after": true
+    },
+    {
+      "section": "ips",
+      "pane": "ov-threat",
+      "label": "Overview"
+    },
+    {
+      "section": "nat",
+      "pane": "ov-nat",
+      "label": "Overview"
+    },
+    {
+      "section": "objects",
+      "pane": "ov-hosts",
+      "label": "Overview"
+    },
+    {
+      "section": "objects",
+      "pane": "consistency",
+      "label": "Consistency",
+      "after": true
+    },
+    {
+      "section": "svccat",
+      "pane": "ov-services",
+      "label": "Overview"
+    },
+    {
+      "section": "intel",
+      "pane": "ov-lists",
+      "label": "Overview"
+    },
+    {
+      "section": "dhcp",
+      "pane": "ov-dhcp",
+      "label": "Overview"
+    },
+    {
+      "section": "dns",
+      "pane": "ov-dns",
+      "label": "Overview"
+    },
+    {
+      "section": "lb",
+      "pane": "ov-lb",
+      "label": "Overview"
+    },
+    {
+      "section": "identity",
+      "pane": "ov-users",
+      "label": "Overview"
+    },
+    {
+      "section": "identity",
+      "pane": "signed-in",
+      "label": "Signed-in addresses",
+      "after": true
+    },
+    {
+      "section": "certs",
+      "pane": "ov-certs",
+      "label": "Overview"
+    },
+    {
+      "section": "guests",
+      "pane": "ov-guest",
+      "label": "Overview"
+    },
+    {
+      "section": "nac",
+      "pane": "nac-overview",
+      "label": "Overview"
+    },
+    {
+      "section": "nac",
+      "pane": "nac-policies",
+      "label": "Policies"
+    },
+    {
+      "section": "nac",
+      "pane": "nac-sessions",
+      "label": "Sessions",
+      "after": true
+    },
+    {
+      "section": "nac",
+      "pane": "nac-settings",
+      "label": "Settings",
+      "after": true
+    }
+  ],
+  "extras": [
+    {
+      "section": "changes",
+      "plural": "changesets",
+      "label": "Change sets"
+    },
+    {
+      "section": "changes",
+      "plural": "history",
+      "label": "Change history"
+    },
+    {
+      "section": "changes",
+      "plural": "audit",
+      "label": "Audit log"
+    },
+    {
+      "section": "svccat",
+      "plural": "service-catalog",
+      "label": "Built-in services"
+    },
+    {
+      "section": "settings",
+      "plural": "integrations-overview",
+      "label": "Integrations"
+    },
+    {
+      "section": "dhcp",
+      "plural": "dhcp-overview",
+      "label": "DHCP service",
+      "first": true
+    },
+    {
+      "section": "dhcp",
+      "plural": "dhcp-leases",
+      "label": "Leases"
+    },
+    {
+      "section": "dns",
+      "plural": "dns-overview",
+      "label": "DNS service",
+      "first": true
+    },
+    {
+      "section": "ntp",
+      "plural": "ntp-overview",
+      "label": "Overview",
+      "first": true
+    },
+    {
+      "section": "settings",
+      "plural": "naming",
+      "label": "Name resolution \u0026 time"
+    },
+    {
+      "section": "settings",
+      "plural": "default-data",
+      "label": "Data \u0026 first run"
+    },
+    {
+      "section": "intel",
+      "plural": "data",
+      "label": "External data"
+    },
+    {
+      "section": "cluster",
+      "plural": "cluster-overview",
+      "label": "Cluster status",
+      "first": true
+    },
+    {
+      "section": "cluster",
+      "plural": "site-flows",
+      "label": "Flows across sites",
+      "first": true
+    }
+  ],
+  "moved": {
+    "live/connections": "live/sessions",
+    "live/creds": "credentials",
+    "live/firewall": "live/logs",
+    "live/identity": "users",
+    "live/infrastructure": "live/topology?view=physical",
+    "live/intel": "intel-sources",
+    "live/nat": "live/sessions",
+    "live/objects": "hosts",
+    "live/routes": "live/kroutes",
+    "live/services": "dhcp-overview",
+    "live/vpn": "wg-tunnels",
+    "live/wireguard": "wg-tunnels",
+    "services-overview": "dhcp-overview",
+    "vpn": "wg-tunnels"
+  }
+}

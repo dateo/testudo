@@ -1,0 +1,16 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-008
+goal: navigate
+question: 'Where can I see who changed the firewall yesterday?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/audit'
+  - '#/history'

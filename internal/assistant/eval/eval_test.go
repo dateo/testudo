@@ -61,7 +61,15 @@ func scripted(sc Scenario) llm.Client {
 			return llm.Response{Message: llm.Message{ToolCalls: []llm.ToolCall{{ID: "c-" + name, Type: "function", Function: llm.FunctionCall{Name: name, Arguments: string(b)}}}},
 				Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 10}}
 		}
+		nav := sc.Goal == "navigate" || len(sc.Script.Navigate) > 0
 		switch {
+		case last.Role == "user" && nav:
+			return call("find_page", map[string]string{"query": sc.Question, "kind": sc.Script.Kind, "object": sc.Script.Object}), nil
+		case strings.Contains(last.Content, `source="find_page"`):
+			if len(sc.Script.Navigate) > 0 {
+				return call("answer", map[string]any{"text": "Here.", "navigate": sc.Script.Navigate}), nil
+			}
+			return call("answer", pickPage(sc, last.Content)), nil
 		case last.Role == "user":
 			return call("docs_search", map[string]string{"query": sc.Question}), nil
 		case strings.Contains(last.Content, `source="docs_search"`):
@@ -89,6 +97,33 @@ func scripted(sc Scenario) llm.Client {
 	})
 }
 
+var pageRe = regexp.MustCompile(`(?m)^- (page:\S+) \|`)
+var objRe = regexp.MustCompile(`(?m)^- object (obj:\S+) `)
+
+// pickPage answers a navigation question as a model that follows the
+// instructions: the scenario's expected page when find_page shows it (so
+// a miss means the search did not find it), else the first one, with the
+// object find_page found and the scenario's filter.
+func pickPage(sc Scenario, out string) map[string]any {
+	pages := pageRe.FindAllStringSubmatch(out, -1)
+	if len(pages) == 0 {
+		return map[string]any{"text": "I found no page for that you may open.", "gaps": []string{sc.Question}}
+	}
+	pick := pages[0][1]
+	for _, p := range pages {
+		for _, want := range sc.Expect.NavigateAny {
+			if "page:"+strings.TrimPrefix(want, "#/") == p[1] && pick == pages[0][1] {
+				pick = p[1]
+			}
+		}
+	}
+	n := map[string]string{"page": pick, "filter": sc.Script.Filter}
+	if o := objRe.FindStringSubmatch(out); o != nil {
+		n["object"] = o[1]
+	}
+	return map[string]any{"text": "This page shows it.", "navigate": []map[string]string{n}}
+}
+
 // TestScenarios is the evaluation make ci runs: every scenario, against
 // its recording when there is one and the scripted model otherwise. The
 // mechanics must hold for every scenario (tools, authorisation,
@@ -110,7 +145,7 @@ func TestScenarios(t *testing.T) {
 		rs = append(rs, r)
 		mech := r.ToolsOK || sc.Expect.Refused != ""
 		for _, p := range r.Problems {
-			if !strings.HasPrefix(p, "cited ") {
+			if !strings.HasPrefix(p, "cited ") && !strings.HasPrefix(p, "navigated ") {
 				mech = false
 			}
 		}

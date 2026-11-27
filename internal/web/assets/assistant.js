@@ -44,11 +44,14 @@
   const log = h('div', { class: 'as-log', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversation' });
   const text = h('textarea', { id: 'as-ask', rows: '2', placeholder: 'Ask about Testudo' });
   const pageChip = h('span', { class: 'as-chip' });
+  // The object the person asked about ("Ask about this"): kind, id, name.
+  const selChip = h('span', { class: 'as-chip', hidden: true });
+  let selection = null;
   const send = h('button', { type: 'submit', class: 'btn btn-primary as-send', 'aria-label': 'Send' }, icon('send'));
   const stop = h('button', { type: 'button', class: 'btn as-stop', hidden: true, onclick: () => running && running.abort() }, icon('circle-x'), 'Stop');
   const caption = h('div', { class: 'as-caption' });
   const form = h('form', { class: 'as-compose', onsubmit: e => { e.preventDefault(); ask(text.value); } },
-    h('div', { class: 'as-chips' }, pageChip),
+    h('div', { class: 'as-chips' }, pageChip, selChip),
     h('label', { for: 'as-ask', class: 'visually-hidden', text: 'Ask the assistant' }),
     h('div', { class: 'as-input' }, text, send, stop),
     caption);
@@ -74,6 +77,11 @@
     pageChip.hidden = !usePage || !title;
     if (!pageChip.hidden) {
       pageChip.append('Page: ' + title, h('button', { type: 'button', class: 'as-chip-x', 'aria-label': 'Leave the page out', onclick: () => { usePage = false; chip(); } }, icon('x')));
+    }
+    selChip.replaceChildren();
+    selChip.hidden = !selection;
+    if (selection) {
+      selChip.append((selection.label || selection.kind) + ': ' + selection.name, h('button', { type: 'button', class: 'as-chip-x', 'aria-label': 'Leave ' + selection.name + ' out', onclick: () => { selection = null; chip(); } }, icon('x')));
     }
   }
 
@@ -188,7 +196,8 @@
     let failed = '';
     try {
       const res = await fetch('/api/v1/assistant/turns', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, signal: running.signal,
-        body: JSON.stringify({ conversation: conv, text: q, page: usePage ? pageTitle() : '' }) });
+        body: JSON.stringify({ conversation: conv, text: q, page: usePage ? pageTitle() : '',
+          selection: selection ? `${selection.label || selection.kind} ${selection.name}` + (selection.id ? ` (${selection.id})` : '') : '' }) });
       if (!res.ok) {
         let msg = 'The assistant did not answer (' + res.status + ').';
         try { const p = await res.json(); msg = p.message || msg; } catch { /* not JSON */ }
@@ -262,6 +271,18 @@
     window.addEventListener('hashchange', () => { if (!panel.hidden) chip(); });
   }
 
-  window.Assistant = { open: () => toggle(true), close: () => toggle(false), ask: q => { toggle(true); return ask(q); } };
+  // about opens the panel with an object as context and a suggested
+  // question in the input ("Ask about this"); the person sends it.
+  function about(obj, suggestion) {
+    selection = obj && obj.name ? { kind: String(obj.kind || ''), id: String(obj.id || ''), name: String(obj.name), label: obj.label ? String(obj.label) : '' } : null;
+    toggle(true);
+    chip();
+    if (suggestion && !running) { text.value = suggestion; text.focus(); text.select(); }
+  }
+  // available: whether the assistant can be asked here (for entry points).
+  async function available() {
+    try { const r = await fetch('/api/v1/assistant'); if (!r.ok) return false; const s = await r.json(); return !!s.enabled; } catch { return false; }
+  }
+  window.Assistant = { open: () => toggle(true), close: () => toggle(false), ask: q => { toggle(true); return ask(q); }, about, available };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

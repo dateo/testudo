@@ -1,0 +1,15 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-013
+goal: navigate
+question: 'Where do I create a VLAN interface?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/vlans'

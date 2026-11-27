@@ -1,0 +1,15 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-022
+goal: navigate
+question: 'Where do I connect an LDAP directory?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/ldap-directories'

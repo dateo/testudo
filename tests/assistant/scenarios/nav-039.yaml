@@ -1,0 +1,23 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-039
+goal: navigate
+question: 'Where do I change the interface eth1?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+objects:
+- kind: interface
+  id: if-eth1
+  name: eth1
+script:
+  kind: 'interface'
+  object: 'eth1'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/interfaces'
+  open_object: 'if-eth1'

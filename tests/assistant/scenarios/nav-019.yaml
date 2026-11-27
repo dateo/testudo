@@ -1,0 +1,16 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-019
+goal: navigate
+question: 'Where do I put printers on VLAN 30 by MAC?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/nac-policies'
+  - '#/live/nac-policies'

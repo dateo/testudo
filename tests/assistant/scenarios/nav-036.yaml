@@ -1,0 +1,18 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-036
+goal: navigate
+question: 'Show me the logs for 10.0.0.5'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  filter: '10.0.0.5'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/live/logs'
+  filter_has: '10.0.0.5'

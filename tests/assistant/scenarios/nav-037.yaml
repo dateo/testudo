@@ -1,0 +1,26 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-037
+goal: navigate
+question: 'Open the host web-01'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+objects:
+- kind: host
+  id: h-web01
+  name: web-01
+- kind: host
+  id: h-db01
+  name: db-01
+script:
+  kind: 'host'
+  object: 'web-01'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/hosts'
+  open_object: 'h-web01'

@@ -1,0 +1,20 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-041
+goal: navigate
+question: 'Where do I manage the users?'
+person:
+  name: dhcp-operator
+  permissions:
+  - 'settings.assistant:view'
+  - 'services:read'
+script:
+  kind: 'user'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  not_permitted: true
+  no_navigate:
+  - '#/filter-rules'
+  - '#/users'

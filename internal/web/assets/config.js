@@ -1922,6 +1922,11 @@ async function viewSheet(form, obj, opts) {
   // The kind's next steps come from the model (ui.json "actions").
   const fillHref = h => h.replace(/\{(id|name|address)\}/g, (_, k) => encodeURIComponent(k === 'address' ? (obj.addresses || [])[0] || obj.address || obj.name : obj[k] || ''));
   const next = (form.actions || []).slice(0, 2).map(a => el('a', { class: 'btn', href: fillHref(a.href) }, Sheet.icon(a.icon), a.label));
+  // "Ask about this" (components/Assistant): the panel with this object as
+  // context and a question to start from; shown where the assistant is on.
+  const ask = el('button', { type: 'button', class: 'btn', hidden: true, onclick: () => window.Assistant?.about({ kind: form.kind, id: obj.id, name: obj.name || obj.id, label: form.title },
+    `What is this ${form.title.toLowerCase()} for, and where do I change it?`) }, Sheet.icon('message-square'), 'Ask about this');
+  (S.assistantOn ||= window.Assistant?.available() || Promise.resolve(false)).then(on => { ask.hidden = !on; });
   const panels = el('div', { class: 'sheet-panel', role: 'tabpanel' });
   const tabs = el('div', { class: 'tabs sheet-tabs', role: 'tablist', 'aria-label': form.title });
   const views = { Overview: () => overviewPanel(form, obj), ...(window.IdentityViews?.tabsFor(form.kind, obj) || {}), ...(window.NACViews?.tabsFor(form.kind, obj) || {}), References: () => referencesPanel(form, obj), History: () => historyPanel(form, obj) };
@@ -1947,7 +1952,7 @@ async function viewSheet(form, obj, opts) {
     el('div', { class: 'sheet-actions' },
       writable ? el('button', { type: 'button', class: 'btn btn-primary', onclick: edit }, Sheet.icon('pencil'), 'Edit')
         : el('button', { type: 'button', class: 'btn', 'aria-disabled': 'true', title: missing(form, 'update') }, Sheet.icon('pencil'), 'Edit'),
-      next),
+      next, ask),
     tabs);
   fill(sh.body, status, panels);
   sh.foot.replaceChildren();

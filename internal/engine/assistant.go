@@ -11,6 +11,7 @@ import (
 	"github.com/noahzmr/testudo/docs"
 	"github.com/noahzmr/testudo/internal/a2ui"
 	"github.com/noahzmr/testudo/internal/assistant"
+	"github.com/noahzmr/testudo/internal/authz"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/storage"
 )
@@ -99,6 +100,7 @@ func (e *Engine) assistantService() (*assistant.Service, error) {
 			return
 		}
 		svc.Settings, svc.Store = e.assistantSettings, e.store
+		svc.Objects = e.assistantObjects
 		svc.Audit = func(actor, op, args string, err error) { e.Audit(actor, op, args, err) }
 		a.svc = svc
 	})
@@ -181,4 +183,50 @@ func (e *Engine) startAssistant(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+// assistantObjects finds objects of a kind by name for the person asking
+// (find_page): exact names first, then names that contain it. Each object
+// is decided as the person, narrowed by what the kind shows to AI
+// (authz.DecideAI); a kind not shown to AI finds nothing.
+func (e *Engine) assistantObjects(p assistant.Principal, k model.Kind, name string, max int) []assistant.ObjectHit {
+	if e.conf.store == nil {
+		return nil
+	}
+	info, ok := model.Lookup(string(k))
+	name = strings.ToLower(strings.TrimSpace(name))
+	if !ok || name == "" {
+		return nil
+	}
+	st := e.conf.store.Current()
+	siteOf := func(node string) string {
+		if n, ok := st.Get(model.KindClusterNode, node); ok {
+			return n.(*model.ClusterNode).Site.ID
+		}
+		return ""
+	}
+	feature := authz.Feature{Name: "assistant", MaxRisk: "high"}
+	var exact, partial []assistant.ObjectHit
+	for _, obj := range st.List(k) {
+		m := obj.GetMeta()
+		n := strings.ToLower(m.Name)
+		if n != name && !strings.Contains(n, name) {
+			continue
+		}
+		req := authz.Request{Resource: info.Desc.Perm, Action: "view", Scope: m.Scope, Object: obj, Principal: p.Name}
+		if !authz.DecideAI(p.Perms, feature, info, req, siteOf).Allow {
+			continue
+		}
+		hit := assistant.ObjectHit{Kind: k, ID: m.ID, Name: m.Name}
+		if n == name {
+			exact = append(exact, hit)
+		} else {
+			partial = append(partial, hit)
+		}
+	}
+	out := append(exact, partial...)
+	if len(out) > max {
+		out = out[:max]
+	}
+	return out
 }

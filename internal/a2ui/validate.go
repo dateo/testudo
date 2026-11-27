@@ -2,6 +2,7 @@ package a2ui
 
 import (
 	"fmt"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -191,6 +192,41 @@ func (c *Catalog) component(comp Component) error {
 	if comp.Type == "Text" {
 		if t, _ := comp.Props["text"].(string); t != "" {
 			return textPolicy(t)
+		}
+	}
+	if comp.Type == "NavigateButton" {
+		r, _ := comp.Props["route"].(string)
+		q, _ := comp.Props["query"].(string)
+		return addressPolicy(r, q)
+	}
+	return nil
+}
+
+var consoleRoute = regexp.MustCompile(`^#/[a-z0-9][a-z0-9/-]*$`)
+
+// addressPolicy: a NavigateButton opens a console route, with a query of
+// the table's terms, an object and a view only (ADR 0034, AI4: no URLs).
+func addressPolicy(route, query string) error {
+	if !consoleRoute.MatchString(route) {
+		return fmt.Errorf("route %q: only console routes #/…", route)
+	}
+	if query == "" {
+		return nil
+	}
+	v, err := url.ParseQuery(query)
+	if err != nil {
+		return fmt.Errorf("query %q: %w", query, err)
+	}
+	for k, vs := range v {
+		switch k {
+		case "q", "open", "view":
+		default:
+			return fmt.Errorf("query key %q: only q, open and view", k)
+		}
+		for _, x := range vs {
+			if len(x) > 300 || strings.ContainsAny(x, "<>`\\") {
+				return fmt.Errorf("query %s: not a filter", k)
+			}
 		}
 	}
 	return nil

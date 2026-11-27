@@ -1,0 +1,15 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-033
+goal: navigate
+question: 'Where do I configure the load balancer backends?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/lb-backend-pools'

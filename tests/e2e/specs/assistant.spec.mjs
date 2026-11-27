@@ -1,4 +1,4 @@
-// pages: objects/ai-endpoints, assistant
+// pages: objects/ai-endpoints, assistant, objects/hosts
 // The assistant (docs/decisions/0034-ai-assistant.md): its model endpoints
 // are objects; one whose provider may train on the data is refused.
 import http from 'node:http';
@@ -24,7 +24,9 @@ test('model endpoints: listed, and one that may train is refused', async ({ page
 
 // A model on the network, scripted: it searches, reads the first concept
 // found and answers citing it, as a small model that follows the
-// instructions does. It speaks the OpenAI-compatible API, unstreamed.
+// instructions does; a "where" question goes to find_page and is
+// answered with the first page and a filter. It speaks the
+// OpenAI-compatible API, unstreamed.
 function fakeModel() {
   return http.createServer((req, res) => {
     let body = '';
@@ -34,7 +36,12 @@ function fakeModel() {
       const last = r.messages[r.messages.length - 1];
       const call = (name, args) => ({ id: 'c' + Math.random().toString(36).slice(2), type: 'function', function: { name, arguments: JSON.stringify(args) } });
       let msg;
-      if (last.role === 'user') {
+      if (last.role === 'user' && /\bwhere\b/i.test(last.content)) {
+        msg = { role: 'assistant', content: '', tool_calls: [call('find_page', { query: last.content, kind: 'dhcp_scope' })] };
+      } else if (last.role === 'tool' && last.content.includes('source="find_page"')) {
+        const first = /\n- (page:\S+) \|/.exec(last.content)[1];
+        msg = { role: 'assistant', content: '', tool_calls: [call('answer', { text: 'DHCP for a VLAN is set on its scope.', navigate: [{ page: first, filter: 'vlan 30' }] })] };
+      } else if (last.role === 'user') {
         msg = { role: 'assistant', content: '', tool_calls: [call('docs_search', { query: 'confirm change roll back' })] };
       } else if (last.content.includes('docs_search')) {
         const first = /\n- ([^:]+):/.exec(last.content)[1];
@@ -49,7 +56,9 @@ function fakeModel() {
   });
 }
 
-test('the assistant answers from the documentation with its sources', async ({ page, api }) => {
+// withAssistant switches the assistant on with the scripted model for fn,
+// and off again afterwards.
+async function withAssistant(api, fn) {
   const model = fakeModel();
   await new Promise(ok => model.listen(0, '127.0.0.1', ok));
   const port = model.address().port;
@@ -66,6 +75,22 @@ test('the assistant answers from the documentation with its sources', async ({ p
   expect([200, 201], JSON.stringify(set.body)).toContain(set.status);
   await api.send('POST', '/api/v1/apply/confirm');
   try {
+    await fn();
+  } finally {
+    model.close();
+    const now = await api.send('GET', '/api/v1/node-settings');
+    const cur = (now.body.items || now.body || []).find(s => s.id === (global ? global.id : set.body.id));
+    if (global && cur) await api.send('PUT', '/api/v1/node-settings/' + cur.id, { ...cur, assistant_enabled: false, assistant_endpoint: undefined, assistant_local_only: false }, { 'If-Match': `"${cur.version}"` });
+    else if (cur) await api.send('DELETE', '/api/v1/node-settings/' + cur.id, null, { 'If-Match': `"${cur.version}"` });
+    await api.send('POST', '/api/v1/apply/confirm');
+    const e = await api.send('GET', '/api/v1/ai-endpoints/' + ep.body.id);
+    if (e.status === 200) await api.send('DELETE', '/api/v1/ai-endpoints/' + ep.body.id, null, { 'If-Match': `"${e.body.version}"` });
+    await api.send('POST', '/api/v1/apply/confirm');
+  }
+}
+
+test('the assistant answers from the documentation with its sources', async ({ page, api }) => {
+  await withAssistant(api, async () => {
     await page.reload();
     await page.waitForSelector('.nav-group-label', { state: 'attached' });
     const open = page.getByRole('button', { name: /Assistant/ });
@@ -91,15 +116,47 @@ test('the assistant answers from the documentation with its sources', async ({ p
     await expect(panel.locator('.as-history li', { hasText: 'What happens if I do not confirm a change?' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
+  });
+});
+
+// Slice 2: a question from the command palette is answered with the page
+// as a NavigateButton, which opens it with its filter; an object offers
+// "Ask about this".
+test('the assistant finds the page, from the command palette', async ({ page, api }) => {
+  const host = await api.send('POST', '/api/v1/hosts', { name: 'e2e-ask-' + Date.now().toString(36), addresses: ['10.250.0.7'] });
+  expect(host.status, JSON.stringify(host.body)).toBe(201);
+  await api.send('POST', '/api/v1/apply/confirm');
+  try {
+    await withAssistant(api, async () => {
+      await page.reload();
+      await page.waitForSelector('.nav-group-label', { state: 'attached' });
+      await page.keyboard.press('Control+k');
+      const input = page.getByRole('combobox', { name: /Search pages/ });
+      await input.fill('Where do I change DHCP for VLAN 30?');
+      const ask = page.getByRole('option', { name: /Ask the assistant: Where do I change DHCP for VLAN 30\?/ });
+      await expect(ask).toBeVisible({ timeout: 10000 });
+      await ask.click();
+      const panel = page.getByRole('complementary', { name: 'Assistant' });
+      const answer = panel.locator('.as-a').last();
+      const go = answer.locator('a.a2-nav.primary');
+      await expect(go).toBeVisible({ timeout: 20000 });
+      await expect(go.locator('.a2-nav-path')).toContainText('DHCP');
+      await expect(go).toHaveAttribute('href', '#/dhcp-scopes?q=vlan%2030');
+      await a11y(page, 'a navigation answer');
+      await go.click();
+      await expect(page).toHaveURL(/#\/dhcp-scopes\?q=vlan%2030$/);
+
+      // Ask about this: the host's sheet opens the panel with it as context.
+      await page.evaluate(id => { location.hash = '#/hosts?open=' + id; }, host.body.id);
+      const about = page.getByRole('button', { name: 'Ask about this' });
+      await expect(about).toBeVisible({ timeout: 15000 });
+      await about.click();
+      await expect(panel.locator('.as-chip', { hasText: host.body.name })).toBeVisible();
+      await expect(panel.getByLabel('Ask the assistant')).toHaveValue(/What is this host for/);
+    });
   } finally {
-    model.close();
-    const now = await api.send('GET', '/api/v1/node-settings');
-    const cur = (now.body.items || now.body || []).find(s => s.id === (global ? global.id : set.body.id));
-    if (global && cur) await api.send('PUT', '/api/v1/node-settings/' + cur.id, { ...cur, assistant_enabled: false, assistant_endpoint: undefined, assistant_local_only: false }, { 'If-Match': `"${cur.version}"` });
-    else if (cur) await api.send('DELETE', '/api/v1/node-settings/' + cur.id, null, { 'If-Match': `"${cur.version}"` });
-    await api.send('POST', '/api/v1/apply/confirm');
-    const e = await api.send('GET', '/api/v1/ai-endpoints/' + ep.body.id);
-    if (e.status === 200) await api.send('DELETE', '/api/v1/ai-endpoints/' + ep.body.id, null, { 'If-Match': `"${e.body.version}"` });
+    const h = await api.send('GET', '/api/v1/hosts/' + host.body.id);
+    if (h.status === 200) await api.send('DELETE', '/api/v1/hosts/' + host.body.id, null, { 'If-Match': `"${h.body.version}"` });
     await api.send('POST', '/api/v1/apply/confirm');
   }
 });

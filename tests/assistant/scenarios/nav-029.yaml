@@ -1,0 +1,15 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-029
+goal: navigate
+question: 'Where are the firewall zones?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/zones'

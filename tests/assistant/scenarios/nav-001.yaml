@@ -1,0 +1,18 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-001
+goal: navigate
+question: 'Where do I change DHCP for VLAN 30?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  kind: 'dhcp_scope'
+  filter: 'vlan 30'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/dhcp-scopes'

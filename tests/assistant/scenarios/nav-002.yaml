@@ -1,0 +1,19 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-002
+goal: navigate
+question: 'Show me rules that allow traffic to web-01'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  kind: 'filter_rule'
+  filter: 'action:accept web-01'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/filter-rules'
+  filter_has: 'action:accept'

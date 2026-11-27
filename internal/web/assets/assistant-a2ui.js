@@ -1,6 +1,7 @@
 // A2UI v1.0 for the assistant (docs/decisions/0034-ai-assistant.md, AI4):
 // the part of the protocol the server sends, drawn with the console's own
-// components from the dateo catalog (Stack, Section, Text, Banner). The
+// components from the dateo catalog (Stack, Section, Text, Banner,
+// NavigateButton). The
 // server builds and checks every message; this renderer still draws only
 // what it knows, as text, never as HTML, and links only inside the console.
 //
@@ -79,6 +80,17 @@
     return out;
   }
 
+  // A NavigateButton opens a console route with the table's terms, an
+  // object or a view; the server built the address, this checks it again.
+  const ROUTE = /^#\/[a-z0-9][a-z0-9/-]*$/;
+  function address(route, query) {
+    if (!ROUTE.test(route || '')) return null;
+    if (!query) return route;
+    const q = new URLSearchParams(query);
+    for (const k of q.keys()) if (!['q', 'open', 'view'].includes(k)) return null;
+    return route + '?' + q.toString().replace(/\+/g, '%20');
+  }
+
   const TRUST = { verified: ['Verified', 'a2-trust ok'], not_reviewed: ['Not reviewed', 'a2-trust'] };
   const TONE = { info: 'info', warning: 'triangle-alert', danger: 'circle-x' };
 
@@ -99,6 +111,15 @@
     },
     Banner: c => h('div', { class: 'banner banner-' + (c.tone === 'danger' ? 'danger' : c.tone === 'warning' ? 'warning' : 'info') + ' a2-banner', role: c.tone === 'danger' ? 'alert' : null },
       icon(TONE[c.tone] || 'info'), h('div', {}, h('b', { text: (c.title || '') + ' ' }), h('span', { text: c.text || '' }))),
+    NavigateButton: c => {
+      const href = address(c.route, c.query);
+      if (!href) return null;
+      const path = Array.isArray(c.path) ? c.path.map(String) : [];
+      return h('a', { class: 'a2-nav' + (c.primary ? ' primary' : ''), href, 'data-route': c.route },
+        icon('chevron-right'),
+        h('span', { class: 'a2-nav-main' }, h('span', { class: 'a2-nav-title', text: c.title || path[path.length - 1] || '' }),
+          path.length ? h('span', { class: 'a2-nav-path', text: path.join(' › ') }) : null));
+    },
   };
 
   function renderer() {

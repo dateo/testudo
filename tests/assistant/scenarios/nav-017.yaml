@@ -1,0 +1,16 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-017
+goal: navigate
+question: 'Which hosts use the most bandwidth?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/live/talkers'
+  - '#/live/traffic'

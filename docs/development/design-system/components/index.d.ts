@@ -117,3 +117,8 @@ export interface AssistantSource { n: number; id: string; title: string; trust: 
 export interface TextProps { text: string; sources?: AssistantSource[]; }
 export interface StackProps { children: string[]; }
 export interface SectionProps { title: string; children: string[]; }
+/** A way to a console page: its title, the path to it (Area › Page ›
+ *  Object › Tab) and the address it opens, a console route "#/…" with
+ *  its filter query (q, open, view). The server builds the address; the
+ *  first of an answer is primary. */
+export interface NavigateButtonProps { title: string; path: string[]; route: string; query?: string; primary?: boolean; }

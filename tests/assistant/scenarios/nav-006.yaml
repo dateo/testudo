@@ -1,0 +1,16 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-006
+goal: navigate
+question: 'Which certificates expire soon?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/certificates'
+  - '#/live/ov-certs'

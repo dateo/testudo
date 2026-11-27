@@ -35,6 +35,39 @@
         "text"
       ]
     },
+    "NavigateButton": {
+      "type": "object",
+      "description": "A way to a console page: title, path (Area › Page › Object › Tab) and its address, a route #/… with a query of q, open and view only.",
+      "properties": {
+        "component": {
+          "const": "NavigateButton"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "primary": {
+          "type": "boolean"
+        },
+        "query": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "path",
+        "route"
+      ]
+    },
     "Section": {
       "type": "object",
       "description": "A titled group of children.",

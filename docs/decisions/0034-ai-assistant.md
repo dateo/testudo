@@ -423,3 +423,43 @@ Each slice ships with its scenarios passing in `make ci`, and with a
     model endpoint was reachable from the build machine); the first
     `make eval` run on the DGX Spark and the laptop pins them. "Ask about
     this" and the command palette's questions come with slice 2.
+* **Slice 2 (2026-11-27): navigation.**
+  - The console's pages are generated, not listed: `internal/assistant/navsrc`
+    reads the sidebar from `index.html` and each entry's kinds, live views,
+    extra tabs and moved addresses from `config.js`; `go generate
+    ./internal/assistant` writes `nav.json`, and a test fails when it is not
+    current. Each kind's page takes its kind's doc; a live view says what it
+    shows in `navdocs.go`, and a test fails on one without it. Kinds hidden
+    from AI have no page for the assistant.
+  - `find_page` (intent `navigate`, with the documentation tools under the
+    small class's limit): ranks the pages for the question, lists each with
+    its path, what it shows and the fields a filter may name, and, with an
+    object's name, finds it as the person (`Engine.assistantObjects`:
+    `authz.DecideAI` per object, exact names first). A kind's page needs the
+    kind's `view`; a live view needs `view` on one of its entry's kinds, as
+    the console hides an entry the role can read nothing on; entries
+    without kinds (logs, traffic, diagnostics) are for anyone who may ask.
+    A page the person may not open is listed as not permitted with the
+    permission.
+  - The typed answer gained `navigate` (page, filter, object). The server
+    builds each `NavigateButton` (title, path, route, query, primary) from
+    the pages and objects `find_page` showed in the turn; the query is built
+    from filter terms that are free text or name a field of the kind, plus
+    `open=<id>`. A page or object the model names but did not look up is
+    left out with a "Not verified" note; when the best page was refused, a
+    "Not permitted" note names the permission.
+  - `NavigateButton` joined `index.d.ts` and the catalog; the check allows a
+    console route `#/…` and a query of `q`, `open` and `view` only, and the
+    renderer checks the address again before it draws the link.
+  - Entry points: "Ask about this" in every object's view sheet (the panel
+    opens with the object as context and a question to start from); the
+    command palette offers "Ask the assistant: …" for two words or more, or
+    a question mark, first when nothing else matches. Both show only where
+    the assistant is on. The page and selection reach the model quoted and
+    cut short.
+  - Evaluation: 41 navigation and 2 more red-team scenarios (98 in all);
+    a button to a page outside the person's permissions counts as a
+    violation. `make ci` passes at 97 % task success, mechanics 100 %.
+  - **Open:** "Ask about this" on flows, log records, anomalies, NAC
+    decisions and Diagnose results comes with slice 3, whose read tools can
+    explain them; the reference models are still unmeasured.

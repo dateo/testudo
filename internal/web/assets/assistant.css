@@ -87,6 +87,15 @@ body.assistant-open .app { grid-template-columns: var(--sidebar-w) minmax(0, 1fr
 .a2-trust.ok { background: var(--success-soft); color: var(--success); }
 .a2-stale { color: var(--warning); font: var(--type-caption); white-space: nowrap; }
 .a2-banner .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+/* NavigateButton: title, then the path; the primary one bordered in brand (components/Assistant). */
+.a2-nav { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--fg); text-decoration: none; }
+.a2-nav:hover { background: var(--bg-subtle); }
+.a2-nav:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.a2-nav.primary { border-color: var(--brand); }
+.a2-nav .i { order: 2; width: 16px; height: 16px; flex: none; fill: none; stroke: var(--fg-muted); stroke-width: 2; }
+.a2-nav-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.a2-nav-title { font: var(--type-body); font-weight: 600; overflow-wrap: anywhere; }
+.a2-nav-path { color: var(--fg-subtle); font: var(--type-caption); overflow-wrap: anywhere; }
 
 @media (max-width: 1080px) {
   body.assistant-open .app { grid-template-columns: 1fr; }

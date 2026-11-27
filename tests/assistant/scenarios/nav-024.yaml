@@ -1,0 +1,15 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-024
+goal: navigate
+question: 'Where do I see pending changes to confirm?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/changesets'

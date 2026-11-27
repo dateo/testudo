@@ -27,6 +27,7 @@ var Entries = []Entry{
 	{Name: "Section", Props: "SectionProps", Children: []string{"children"}, Doc: "A titled group of children."},
 	{Name: "Text", Props: "TextProps", Doc: "Text in a Markdown subset; [n] cites sources[n-1]. Links only to console routes (#/…) and concepts (docs:<id>)."},
 	{Name: "Banner", Props: "BannerProps", Omit: []string{"actions"}, Doc: "A note: info for not sure, warning for not permitted, danger for an error."},
+	{Name: "NavigateButton", Props: "NavigateButtonProps", Doc: "A way to a console page: title, path (Area › Page › Object › Tab) and its address, a route #/… with a query of q, open and view only."},
 }
 
 //go:generate go run ./gen

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/noahzmr/testudo/internal/assistant/llm"
+	"github.com/noahzmr/testudo/internal/model"
 )
 
 // Tool is one thing the assistant may do for a person (ADR 0034, AI2). It
@@ -190,4 +191,146 @@ func (t Tool) auditArgs(args json.RawMessage, keepText bool) json.RawMessage {
 	}
 	b, _ := json.Marshal(m)
 	return b
+}
+
+// ObjectHit is an object of the model a person may see, found by its name.
+type ObjectHit struct {
+	Kind model.Kind
+	ID   string
+	Name string
+}
+
+// navTools are the navigation tools (slice 2).
+func navTools(nav *Navigation) []Tool {
+	find := Tool{
+		Name: "find_page",
+		Description: "Find the console page for a question (where something is set or shown). Returns page IDs with their path, what each shows and the fields a filter may name; " +
+			"with object, also the objects of that name the person may open. Put the page IDs (and object IDs) in answer.navigate.",
+		Params: json.RawMessage(`{"type":"object","properties":{` +
+			`"query":{"type":"string","description":"What the person wants to see or change, in their words"},` +
+			`"kind":{"type":"string","description":"The kind of object if the question names one, such as filter_rule, host, dhcp_scope"},` +
+			`"object":{"type":"string","description":"The name of an object the question names, such as web-01"}},` +
+			`"required":["query"],"additionalProperties":false}`),
+		Resource: "settings.assistant", Action: "view", Sensitivity: "none", Risk: "low", Intents: []string{"navigate"}, TextArgs: []string{"query", "object"},
+		Run: func(ctx context.Context, t *turn, args json.RawMessage) (Result, error) {
+			var a struct{ Query, Kind, Object string }
+			if err := json.Unmarshal(args, &a); err != nil || strings.TrimSpace(a.Query) == "" {
+				return Result{}, fmt.Errorf("find_page needs a query")
+			}
+			hits := nav.Search(a.Query+" "+strings.ReplaceAll(a.Kind, "_", " "), 8)
+			if k, ok := model.Lookup(a.Kind); ok {
+				if tg, ok := nav.OfKind(k.Kind); ok {
+					hits = append([]Target{tg}, hits...)
+				}
+			}
+			var b strings.Builder
+			var ids []string
+			seen := map[string]bool{}
+			shown := 0
+			for i, tg := range hits {
+				if seen[tg.ID] || shown == 6 {
+					continue
+				}
+				seen[tg.ID] = true
+				if need := tg.Needs(t.p.Perms); need != "" {
+					fmt.Fprintf(&b, "- not permitted: %s (%s) needs %s:view\n", tg.ID, strings.Join(tg.Path, " › "), need)
+					if i == 0 {
+						tg.Perm = need
+						t.denied = append(t.denied, tg)
+					}
+					continue
+				}
+				shown++
+				fmt.Fprintf(&b, "- %s | %s | %s\n", tg.ID, strings.Join(tg.Path, " › "), tg.Doc)
+				if len(tg.Fields) > 0 {
+					fmt.Fprintf(&b, "  filter fields: %s\n", strings.Join(someFields(tg.Fields, 30), ", "))
+				}
+				t.targets[tg.ID] = tg
+				ids = append(ids, tg.ID)
+			}
+			if a.Object != "" && t.objects != nil {
+				var kinds []model.Kind
+				if k, ok := model.Lookup(a.Kind); ok {
+					kinds = append(kinds, k.Kind)
+				}
+				for _, id := range ids {
+					if tg := t.targets[id]; tg.Kind != "" && len(kinds) < 3 {
+						kinds = append(kinds, tg.Kind)
+					}
+				}
+				found := 0
+				for _, k := range uniqKinds(kinds) {
+					for _, o := range t.objects(t.p, k, a.Object, 5) {
+						tg, ok := nav.OfKind(o.Kind)
+						if !ok || found == 5 {
+							continue
+						}
+						found++
+						t.found["obj:"+o.ID] = o
+						t.targets[tg.ID] = tg
+						fmt.Fprintf(&b, "- object obj:%s | %s %q | on %s\n", o.ID, strings.ReplaceAll(string(o.Kind), "_", " "), o.Name, tg.ID)
+						ids = append(ids, "obj:"+o.ID)
+					}
+				}
+				if found == 0 {
+					fmt.Fprintf(&b, "No object named %q that the person may open.\n", a.Object)
+				}
+			}
+			if shown == 0 && len(t.denied) == 0 {
+				b.WriteString("No page fits.\n")
+			}
+			return Result{ForModel: t.data("find_page", b.String()), IDs: ids, Label: fmt.Sprintf("Looked for the page for %q", a.Query)}, nil
+		},
+	}
+	return []Tool{find}
+}
+
+func someFields(m map[string]bool, n int) []string {
+	var out []string
+	for f := range m {
+		if f != "id" && f != "version" && !strings.HasSuffix(f, "_at") && !strings.HasSuffix(f, "_by") {
+			out = append(out, f)
+		}
+	}
+	sort.Strings(out)
+	if len(out) > n {
+		out = out[:n]
+	}
+	return out
+}
+
+func uniqKinds(ks []model.Kind) []model.Kind {
+	seen := map[model.Kind]bool{}
+	var out []model.Kind
+	for _, k := range ks {
+		if !seen[k] {
+			seen[k] = true
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// ForAll are the tools of several intents, the first intent's first, at
+// most n.
+func (r *Registry) ForAll(intents []string, n int) []Tool {
+	var out []Tool
+	seen := map[string]bool{}
+	for _, i := range intents {
+		for _, t := range r.For(i, n) {
+			if !seen[t.Name] && len(out) < n {
+				seen[t.Name] = true
+				out = append(out, t)
+			}
+		}
+	}
+	return out
+}
+
+// intents route a question to its tools (AI2): deterministic first. With
+// the documentation and navigation tools together under the smallest
+// class's limit, every question gets both; the router narrows once the
+// read and propose tools join (slices 3 to 5).
+func intents(q Question) []string {
+	return []string{"docs", "navigate"}
 }

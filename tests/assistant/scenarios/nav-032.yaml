@@ -1,0 +1,16 @@
+# Navigation question (ADR 0034, slice 2).
+id: nav-032
+goal: navigate
+question: 'Where do I set up the guest Wi-Fi portal?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/captive-portals'
+  - '#/live/ov-guest'

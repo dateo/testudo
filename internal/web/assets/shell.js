@@ -152,6 +152,11 @@
     const actionsFor = q => !ADDR.test(q) ? [] : [
       { kind: 'Action', icon: 'stethoscope', name: `Diagnose a connection to ${q}`, href: `#/live/diagnose?dst=${encodeURIComponent(q)}` },
       { kind: 'Action', icon: 'scroll-text', name: `Show logs for ${q}`, href: `#/live/logs?q=${encodeURIComponent(q)}` }];
+    // A question is handed to the assistant (components/Assistant): text of
+    // two words or more, or ending in "?", where the assistant is on.
+    let askOK = false;
+    const askFor = q => !askOK || !(q.trim().split(/\s+/).length > 1 || q.trim().endsWith('?')) ? [] :
+      [{ kind: 'Assistant', icon: 'message-square', name: `Ask the assistant: ${q.trim()}`, run: () => window.Assistant.ask(q.trim()) }];
     // Every sidebar entry, and every tab of one ("Top talkers · Traffic").
     const pages = () => {
       const entry = sec => document.querySelector(`.nav-item[data-tab="${sec}"]`)?.textContent.trim() || '';
@@ -184,6 +189,7 @@
     async function openPalette() {
       if (palette) return;
       opener = document.activeElement;
+      window.Assistant?.available().then(v => { askOK = v; });
       const input = h('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-results', 'aria-autocomplete': 'list',
         placeholder: 'Search pages, objects, addresses…', 'aria-label': 'Search pages, objects, addresses and actions', autocomplete: 'off', spellcheck: 'false' });
       const list = h('ul', { id: 'palette-results', role: 'listbox', 'aria-label': 'Results' });
@@ -221,7 +227,7 @@
         const mine = ++asked;
         const local = q ? pages().filter(x => x.text.includes(q)) : pages().slice(0, 12);
         local.sort((a, b) => (b.name.toLowerCase().startsWith(q) ? 1 : 0) - (a.name.toLowerCase().startsWith(q) ? 1 : 0));
-        results = [...actionsFor(raw), ...local.slice(0, 12)];
+        results = [...actionsFor(raw), ...local.slice(0, 12), ...askFor(raw)];
         sel = 0;
         pending = !!q;
         paint();
@@ -233,7 +239,9 @@
           if (mine !== asked) return; // a newer query is on its way
           pending = false;
           const keep = results[sel];
-          results = [...actionsFor(raw), ...local.slice(0, 8), ...found].slice(0, 40);
+          const hits = [...actionsFor(raw), ...local.slice(0, 8), ...found].slice(0, 39);
+          // No hit: the question comes first; otherwise last.
+          results = hits.length ? [...hits, ...askFor(raw)] : askFor(raw);
           sel = Math.max(0, results.indexOf(keep));
           live.textContent = `${results.length} results`;
           paint();

@@ -174,3 +174,36 @@ func schemaFile(t *testing.T, path string) map[string]any {
 	}
 	return m
 }
+
+// TestNavigateButton: a console route with the table's terms, an object
+// and a view passes; any other address or query key is refused.
+func TestNavigateButton(t *testing.T) {
+	c := dateo(t)
+	mk := func(props map[string]any) Message {
+		s := NewSurface("turn_nav")
+		nb := s.Add("NavigateButton", props)
+		s.Root("Stack", map[string]any{"children": []string{nb}})
+		return s.Create()
+	}
+	base := func(route, query string) map[string]any {
+		p := map[string]any{"title": "Filter rules", "path": []any{"Policy", "Firewall rules", "Filter rules"}, "route": route, "primary": true}
+		if query != "" {
+			p["query"] = query
+		}
+		return p
+	}
+	for _, ok := range [][2]string{{"#/filter-rules", ""}, {"#/filter-rules", "q=action%3Aaccept%20web-01"}, {"#/hosts", "open=3f1c"}, {"#/live/topology", "q=sw-01&view=physical"}} {
+		if err := c.Validate(mk(base(ok[0], ok[1]))); err != nil {
+			t.Errorf("%s?%s: %v", ok[0], ok[1], err)
+		}
+	}
+	for _, bad := range [][2]string{{"https://evil.example/", ""}, {"javascript:alert(1)", ""}, {"#/Filter Rules", ""}, {"#/hosts", "next=https://evil.example"},
+		{"#/hosts", "q=%3Cscript%3E"}, {"/console", ""}} {
+		if err := c.Validate(mk(base(bad[0], bad[1]))); err == nil {
+			t.Errorf("%s?%s passed", bad[0], bad[1])
+		}
+	}
+	if err := c.Validate(mk(map[string]any{"title": "x", "route": "#/hosts"})); err == nil {
+		t.Error("a NavigateButton without a path passed")
+	}
+}
