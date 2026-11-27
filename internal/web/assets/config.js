@@ -419,8 +419,8 @@ async function integrationsView() {
   const agents = snmp.data || [];
   cards.push(card('SNMP', agents.length ? state(agents.some(a => a.enabled), `${agents.length} agents`) : state(null, 'not configured'),
     agents.map(a => [a.name, a.enabled ? 'enabled' : 'disabled']), '#/snmp-agents', 'Interface counters and state → the monitoring station (SNMPv3)'));
-  cards.push(card('MaxMind GeoIP', ns.maxmind_enabled ? state(true, 'on') : state(null, 'off'),
-    [['Databases', ns.maxmind_db_dir || '–']], '#/node-settings', 'Country and AS databases ← MaxMind, kept on the node'));
+  cards.push(card('MaxMind GeoIP', state(null, 'moved'),
+    [['Now', 'mmdb intelligence sources']], '#/data', 'Country and AS databases are external data sources: see External data'));
   cards.push(card('Sentry', ns.sentry_dsn ? state(true, 'configured') : state(null, 'off'), [['DSN', ns.sentry_dsn ? 'set (secret)' : '–']],
     '#/node-settings', 'Crashes and panics of this program → Sentry'));
   cards.push(card('Guacamole', ns.guacamole_url ? state(true, 'configured') : state(null, 'off'),

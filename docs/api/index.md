@@ -121,7 +121,6 @@
 * [/api/firewall/reset-counter](console-firewall-reset-counter.md) - A route of the console (outside /api/v1): any method: needs update on firewall.
 * [/api/firewall/view](console-firewall-view.md) - A route of the console (outside /api/v1): any method: needs view on firewall.
 * [/api/flows/external](console-flows-external.md) - A route of the console (outside /api/v1): GET: needs view on firewall or interfaces.
-* [/api/ip/](console-ip.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/live](console-live.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/me/passwd](console-me-passwd.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/me/totp/disable](console-me-totp-disable.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.

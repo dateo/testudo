@@ -107,7 +107,8 @@ func (s *Server) inventoryNow() invsnap.Snapshot {
 			out.Add("feed", m.ID, invsnap.Item{Label: "List " + m.Name, Href: "#/intel-sources?open=" + m.ID})
 		}
 	}
-	if st := s.Engine.Store(); st != nil {
+	{
+		// Countries and networks from the external data (ADR 0032).
 		seen := map[string]bool{}
 		for _, f := range snap.Flows {
 			ip := f.B
@@ -115,9 +116,9 @@ func (s *Server) inventoryNow() invsnap.Snapshot {
 				continue
 			}
 			seen[ip] = true
-			if g, ok := st.GetGeoIP(context.Background(), ip); ok {
+			if g, ok := s.Engine.GeoOf(ip); ok {
 				if g.CountryISO != "" {
-					out.Add("country", g.CountryISO, invsnap.Item{Label: "Traffic to " + countryName(g.CountryName, g.CountryISO), Href: "#/live/flows"})
+					out.Add("country", g.CountryISO, invsnap.Item{Label: "Traffic to " + countryName("", g.CountryISO), Href: "#/live/flows"})
 				}
 				if g.ASN != 0 {
 					org := g.ASOrg

@@ -345,7 +345,7 @@ documented API. About 40 have no test of any kind.
 | `/api/capture/stop`, `/api/capture/clear` | none |
 | `/api/firewall/reset-counter`, `/api/firewall/view`, `/api/firewall/rendered`, `/api/conntrack/flush` | none |
 | `/api/tcpdump/start`, `/stop`, `/remove` | none |
-| `/api/device/scan`, `/api/device/nmap-scan`, `/api/connect`, `/api/ip/` | none |
+| `/api/device/scan`, `/api/device/nmap-scan`, `/api/connect` | none |
 | `GET /console/wall`, `/console/wall/state`, `/console/wall/pair` | `scripts/ui-wall.mjs` (the page) |
 | `/console/_gallery` | `scripts/ui-policy.mjs` (ListInput) |
 | `/static/` | `internal/web/static_test.go` |

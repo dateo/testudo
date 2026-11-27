@@ -107,7 +107,7 @@ type Device struct {
 	LLDPCapabilities []string // bridge/router/wlan-ap/telephone/...
 	LLDPLocalIface   string   // local interface where the LLDPDU was seen
 
-	// GeoIP enrichment (internal/integrations/maxmind). Populated by the
+	// GeoIP enrichment from the intelligence sources (Engine.GeoOf). Set by the
 	// engine's annotator for devices with a public IP; empty for LAN hosts.
 	CountryISO    string // ISO 3166-1 alpha-2, e.g. "US"
 	CountryName   string // English country name

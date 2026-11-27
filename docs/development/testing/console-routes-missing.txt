@@ -9,7 +9,6 @@
 /api/firewall/rendered
 /api/firewall/reset-counter
 /api/firewall/view
-/api/ip/
 /api/logout
 /api/me
 /api/me/passwd

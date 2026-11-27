@@ -385,3 +385,16 @@ Playwright for every view against the drafts.
   pages, the lookup and the exports carry the attribution of what they
   show. A browser test walks these views and fails on one without it.
 
+* **Q4 (2026-11-27).** The first start of this build moves an enabled
+  MaxMind integration of node settings into intelligence sources
+  (`engine.migrateMaxMind`, after the other model migrations): one `mmdb`
+  source per edition (GeoLite2-Country and GeoLite2-ASN unless editions
+  were named), from MaxMind's download URL, with a basic credential of the
+  account ID whose value is the old licence key, copied inside the secret
+  store, and the refresh of the old setting. The setting is switched off;
+  one without an account ID or key is switched off with a log line, and its
+  databases are uploaded to an mmdb source from then on. The node settings'
+  MaxMind fields are read-only and kept for older snapshots. Gone: the
+  separate enricher, its cache, the `geoip2-golang` dependency and
+  `GET /api/ip/{addr}`; devices, the TUI and "new destinations" ask the
+  enrichment (`Engine.GeoOf`). Test: `TestMigrateMaxMind`.

@@ -1,7 +1,7 @@
 # Directories
 
 * [docgen](docgen/) - 1 concepts
-* [integrations](integrations/) - 3 concepts
+* [integrations](integrations/) - 2 concepts
 * [model](model/) - 3 concepts
 * [radrender](radrender/) - 1 concepts
 * [services](services/) - 1 concepts

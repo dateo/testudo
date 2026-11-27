@@ -23,6 +23,6 @@ Kinds: 88, with a descriptor: 88. Unique field declarations: 822.
 | ai | 822 | 822 | 100 % |
 | ref (references) | 148 | 148 | 100 % |
 | unit (numbers) | 78 | 78 | 100 % |
-| readonly (read-only fields) | 49 | 49 | 100 % |
+| readonly (read-only fields) | 55 | 55 | 100 % |
 
 Sensitivity: 22 secret, 9 personal, 791 none.

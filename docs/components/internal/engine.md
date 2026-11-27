@@ -6,7 +6,7 @@ resource: "testudo:go/internal/engine"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/"
-generated: { by: process:docgen, at: 2026-11-27T07:28:00Z }
+generated: { by: process:docgen, at: 2026-11-27T08:34:29Z }
 ---
 
 # internal/engine
@@ -18,7 +18,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/engine` |
-| Files | 70 |
+| Files | 71 |
 
 ## Uses
 
@@ -58,7 +58,6 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [internal/incidents](incidents.md)
 - [internal/infra](infra.md)
 - [internal/integrations/guacamole](integrations/guacamole.md)
-- [internal/integrations/maxmind](integrations/maxmind.md)
 - [internal/integrations/sentry](integrations/sentry.md)
 - [internal/intel](intel.md)
 - [internal/ipfix](ipfix.md)

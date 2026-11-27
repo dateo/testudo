@@ -875,6 +875,13 @@ func (e *Engine) migrateModel(ctx context.Context) {
 	} else if n > 0 {
 		log.Printf("config: the keys of %d sources are credentials now", n)
 	}
+	// The MaxMind integration becomes mmdb sources (ADR 0032, Q4); after
+	// the keys, so its licence key is a credential already.
+	if n, err := e.migrateMaxMind(ctx); err != nil {
+		log.Printf("config: the MaxMind integration stays for now: %v", err)
+	} else if n > 0 {
+		log.Printf("config: the MaxMind integration is %d mmdb sources now", n)
+	}
 	// RADIUS accounting moves onto FreeRADIUS (network access, R9); after
 	// the keys, so the accounting secrets are credentials already.
 	if n, skipped, err := c.store.MigrateRADIUSAccounting(ctx); err != nil {

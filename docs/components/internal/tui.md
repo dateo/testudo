@@ -6,7 +6,7 @@ resource: "testudo:go/internal/tui"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/tui/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-27T08:34:29Z }
 ---
 
 # internal/tui
@@ -31,7 +31,6 @@ Package tui renders the operational Testudo console with Bubble Tea + Lip Gloss.
 - [internal/flows](flows.md)
 - [internal/health](health.md)
 - [internal/integrations/guacamole](integrations/guacamole.md)
-- [internal/integrations/maxmind](integrations/maxmind.md)
 - [internal/integrations/sentry](integrations/sentry.md)
 - [internal/metrics](metrics.md)
 - [internal/netlabel](netlabel.md)

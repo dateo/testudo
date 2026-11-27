@@ -108,7 +108,6 @@ var routeNeeds = map[string]routeNeed{
 	"/api/firewall/reset-counter":  {action: "update", areas: []string{"firewall"}},
 	"/api/firewall/view":           {action: "view", areas: []string{"firewall"}},
 	"/api/firewall/rendered":       {action: "view", areas: []string{"firewall"}},
-	"/api/ip/":                     session,
 }
 
 // overviewAreas says which area's view an overview needs; overviews not

@@ -13125,18 +13125,20 @@
           "maxmind_account_id": {
             "description": "The MaxMind account the databases are downloaded with.",
             "maxLength": 64,
-            "title": "Account ID",
+            "readOnly": true,
+            "title": "Account ID (moved)",
             "type": "string"
           },
           "maxmind_auto_update": {
             "description": "Downloads new MaxMind databases on their schedule.",
-            "title": "Update automatically",
+            "readOnly": true,
+            "title": "Update automatically (moved)",
             "type": "boolean"
           },
           "maxmind_credential": {
             "description": "The credential with the MaxMind licence key.",
             "format": "uuid",
-            "title": "License key",
+            "title": "License key (moved)",
             "type": "string",
             "x-ref": "credential",
             "x-role": "authenticates_with"
@@ -13144,18 +13146,21 @@
           "maxmind_db_dir": {
             "description": "Where the MaxMind databases are kept; empty takes the storage directory.",
             "maxLength": 512,
-            "title": "Database directory",
+            "readOnly": true,
+            "title": "Database directory (moved)",
             "type": "string"
           },
           "maxmind_editions": {
             "description": "Edition IDs separated by commas.",
             "maxLength": 256,
-            "title": "Editions",
+            "readOnly": true,
+            "title": "Editions (moved)",
             "type": "string"
           },
           "maxmind_enabled": {
             "description": "Enriches addresses with the MaxMind databases.",
-            "title": "MaxMind databases",
+            "readOnly": true,
+            "title": "MaxMind databases (moved)",
             "type": "boolean"
           },
           "maxmind_license_key": {
@@ -13172,7 +13177,8 @@
             "description": "How often the databases are checked for updates; 0 takes the default.",
             "maximum": 8760,
             "minimum": 0,
-            "title": "Update every (hours)",
+            "readOnly": true,
+            "title": "Update every (hours) (moved)",
             "type": "integer",
             "x-unit": "h"
           },

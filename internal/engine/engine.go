@@ -31,7 +31,6 @@ import (
 	"github.com/noahzmr/testudo/internal/fwstage"
 	"github.com/noahzmr/testudo/internal/health"
 	"github.com/noahzmr/testudo/internal/incidents"
-	"github.com/noahzmr/testudo/internal/integrations/maxmind"
 	"github.com/noahzmr/testudo/internal/ipfix"
 	"github.com/noahzmr/testudo/internal/jobs"
 	"github.com/noahzmr/testudo/internal/logstore"
@@ -116,7 +115,6 @@ type Engine struct {
 	scans      scanState
 	infra      infraState
 	wlc        wlcState // wireless controllers (network devices N9)
-	maxmind    *maxmind.Enricher
 	wifi       *collectors.WiFiCollector
 	neigh      *collectors.NeighConntrackCollector
 	netwatch   *collectors.NetlinkWatchCollector
@@ -378,8 +376,7 @@ func (e *Engine) Start(parent context.Context) error {
 	e.startIPFIX(ctx)
 	e.startBandwidthPoller(ctx)
 	e.startDeviceBandwidthSampler(ctx)
-	e.startMaxMind(ctx)
-	e.startMaxMindAnnotator(ctx)
+	e.startGeoAnnotator(ctx)
 	return nil
 }
 
