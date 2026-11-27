@@ -87,7 +87,7 @@ func TestContractRoleMatrix(t *testing.T) {
 func TestEveryAPIRouteHasAContractEntry(t *testing.T) {
 	r := newRig(t)
 	r.do("admin", "GET", "/api/v1/hosts", nil) // the routes are registered on the first request
-	const file = "../../docs/testing/api-routes-missing.txt"
+	const file = "../../docs/development/testing/api-routes-missing.txt"
 	known := map[string]bool{}
 	var missing []string
 	for _, p := range r.api.patterns {

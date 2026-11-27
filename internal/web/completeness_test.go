@@ -18,7 +18,7 @@ import (
 // fails, and so does one listed although it has one now. -update rewrites
 // the lists (for review).
 
-const docs = "../../docs/testing/"
+const docs = "../../docs/development/testing/"
 
 func readList(t *testing.T, name string) map[string]bool {
 	t.Helper()
@@ -55,7 +55,7 @@ func gate(t *testing.T, what, file, header string, all []string, covered map[str
 	for _, x := range all {
 		known[x] = true
 		if covered[x] && missing[x] {
-			t.Errorf("%s %q has one now: remove it from docs/testing/%s", what, x, file)
+			t.Errorf("%s %q has one now: remove it from docs/development/testing/%s", what, x, file)
 		}
 		if !covered[x] && !missing[x] {
 			t.Errorf("%s %q has none: add it (or, after review, run with -update)", what, x)
@@ -63,7 +63,7 @@ func gate(t *testing.T, what, file, header string, all []string, covered map[str
 	}
 	for x := range missing {
 		if !known[x] {
-			t.Errorf("docs/testing/%s lists %q, which no longer exists", file, x)
+			t.Errorf("docs/development/testing/%s lists %q, which no longer exists", file, x)
 		}
 	}
 	t.Logf("%d of %d %ss covered", len(all)-len(now), len(all), what)

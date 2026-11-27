@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: "Documentation audit (prompt 18, step 1)"
-description: What documentation exists today, where each piece goes in the OKF bundle, what is missing, and the decisions that need approval.
+description: "Step 1 of prompt 18: audit only, no code."
 tags: [documentation, okf, audit]
 status: draft
 generated: { by: docs-agent/1, at: 2026-11-26T00:00:00Z }

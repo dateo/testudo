@@ -1,0 +1,3 @@
+# Design Rule
+
+* [MismatchCallout](README.md) - Where a device and Testudo disagree, said once and plainly: both sides ("DESKTOP-7Q2K is a Clients host" / "the port now puts it in VLAN 30"), the consequence ("so the Clients rules no longer apply"), and actions: a fix of Testudo's…

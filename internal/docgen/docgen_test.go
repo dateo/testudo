@@ -1,0 +1,94 @@
+package docgen
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func bundle(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	files["okf-types.md"] = "---\ntype: Reference\ntitle: T\ndescription: d\ngenerated: { by: docs-agent/1 }\n---\n\n| `Reference` | x |\n| `Feature` | y |\n"
+	for p, s := range files {
+		full := filepath.Join(root, p)
+		_ = os.MkdirAll(filepath.Dir(full), 0o755)
+		if err := os.WriteFile(full, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+const good = "---\ntype: Feature\ntitle: Alerts\ndescription: What alerts are.\ngenerated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }\n---\n\n# Alerts\n\nSee [the types](../okf-types.md).\n"
+
+func TestCheckFindsWhatIsWrong(t *testing.T) {
+	root := bundle(t, map[string]string{
+		"features/alerts.md": good,
+		"features/bad.md":    "# No frontmatter\n",
+		"features/odd.md":    "---\ntype: Recipe\ntitle: X\ndescription: d\ngenerated: { by: human:a }\n---\n",
+		"features/empty.md":  "---\ntype: Feature\ntitle: X\ngenerated: { by: human:a }\n---\n[gone](gone.md) [web](https://example.com) [here](#top)\n",
+	})
+	ps, err := Check(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, p := range ps {
+		got[p.String()] = true
+	}
+	for _, want := range []string{"features/bad.md: no frontmatter", `features/odd.md: type "Recipe" is not in okf-types.md`,
+		"features/empty.md: no description", "features/empty.md: broken link gone.md", "index.md: not current: run make docs"} {
+		if !got[want] {
+			t.Errorf("missing %q in %v", want, ps)
+		}
+	}
+	for p := range got {
+		if strings.HasPrefix(p, "features/alerts.md") {
+			t.Errorf("a good concept reported: %s", p)
+		}
+	}
+}
+
+func TestIndexesAndAWrittenBundleChecksClean(t *testing.T) {
+	root := bundle(t, map[string]string{
+		"features/alerts.md": good,
+		"alerts.md":          "---\ntype: Reference\ntitle: \"Moved: Alerts\"\ndescription: Moved.\nstatus: deprecated\n---\n\nMoved to [x](features/alerts.md).\n",
+	})
+	if err := WriteIndexes(root); err != nil {
+		t.Fatal(err)
+	}
+	idx, _ := os.ReadFile(filepath.Join(root, "index.md"))
+	for _, want := range []string{"okf_version: \"0.2\"", "* [features](features/) - Every area", "# Moved\n\n* [Alerts](alerts.md) - Moved."} {
+		if !strings.Contains(string(idx), want) {
+			t.Errorf("root index lacks %q:\n%s", want, idx)
+		}
+	}
+	sub, _ := os.ReadFile(filepath.Join(root, "features/index.md"))
+	if !strings.Contains(string(sub), "# Feature\n\n* [Alerts](alerts.md) - What alerts are.") || strings.HasPrefix(string(sub), "---") {
+		t.Errorf("features index:\n%s", sub)
+	}
+	if ps, _ := Check(root); len(ps) != 0 {
+		t.Fatalf("problems: %v", ps)
+	}
+}
+
+func TestLog(t *testing.T) {
+	root := t.TempDir()
+	cs := []Concept{{Path: "features/alerts.md", Title: "Alerts"}}
+	es := LogEntries("A\tdocs/features/alerts.md\nD\tdocs/old.md\nM\tdocs/index.md\nR100\tdocs/alerts.md\tdocs/features/alerts.md\n", cs)
+	if len(es) != 3 || es[0] != "**Creation**: [Alerts](features/alerts.md)" || es[1] != "**Removal**: old.md" || !strings.HasPrefix(es[2], "**Move**: alerts.md to") {
+		t.Fatalf("%q", es)
+	}
+	if err := AppendLog(root, "2026-11-26", es[:1]); err != nil {
+		t.Fatal(err)
+	}
+	_ = AppendLog(root, "2026-11-27", es[1:2])
+	_ = AppendLog(root, "2026-11-27", es[1:2]) // twice: once
+	b, _ := os.ReadFile(filepath.Join(root, "log.md"))
+	want := "# Documentation log\n\n## 2026-11-27\n* **Removal**: old.md\n\n## 2026-11-26\n* **Creation**: [Alerts](features/alerts.md)\n"
+	if string(b) != want {
+		t.Fatalf("log.md:\n%s", b)
+	}
+}

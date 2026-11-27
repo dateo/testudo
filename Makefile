@@ -17,7 +17,7 @@ NPX := cd $(E2E) && npx
 
 
 .PHONY: ci nightly test-fast test-unit vet test-netns test-e2e test-e2e-dark test-visual test-update-snapshots \
-	test-perf test-scale coverage test-all e2e-deps
+	test-perf test-scale coverage test-all e2e-deps docs docs-check docs-log
 
 vet:
 	go build ./...
@@ -58,7 +58,7 @@ test-scale:
 	sh scripts/scale-tests.sh
 
 # Unit coverage merged with the real-kernel suite's, against
-# docs/testing/coverage-gates.txt.
+# docs/development/testing/coverage-gates.txt.
 coverage:
 	rm -rf .coverage && mkdir -p .coverage/netns
 	TESTUDO_COVERDIR=$(CURDIR)/.coverage/netns sh scripts/netns-tests.sh
@@ -67,7 +67,19 @@ coverage:
 # The pull-request gate, locally: vet, unit, golden, contract and
 # completeness tests, the real-kernel suite with coverage, the merged
 # coverage gate and the browser tests with the accessibility check.
-ci: vet coverage test-e2e
+ci: vet docs-check coverage test-e2e
+
+# The documentation bundle (docs/, prompt 18): index.md everywhere and the
+# generated concepts; docs-check fails on what makes it invalid.
+docs:
+	go run ./internal/docgen/cmd/docgen index
+
+docs-check:
+	go run ./internal/docgen/cmd/docgen check
+
+# Adds the concepts changed since origin/main to docs/log.md.
+docs-log:
+	go run ./internal/docgen/cmd/docgen log -since origin/main
 
 # What a nightly run does; the performance budgets run three times and
 # fail when two runs breach (QT4).

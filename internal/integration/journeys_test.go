@@ -1,4 +1,4 @@
-// Package integration holds the gate of docs/integration/journeys.md:
+// Package integration holds the gate of docs/development/testing/journeys.md:
 // every journey names a test, and every test it names exists.
 package integration
 
@@ -18,7 +18,7 @@ type journeyRow struct{ id, state, tests string }
 
 func journeyRows(t *testing.T) []journeyRow {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(root, "docs/integration/journeys.md"))
+	b, err := os.ReadFile(filepath.Join(root, "docs/development/testing/journeys.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func testIndex(t *testing.T) (map[string]bool, map[string]bool) {
 }
 
 // noTestYet are the journeys that have no test because nothing exists to
-// call yet (docs/integration/journeys.md says why). The list may only
+// call yet (docs/development/testing/journeys.md says why). The list may only
 // shrink.
 var noTestYet = map[string]bool{}
 

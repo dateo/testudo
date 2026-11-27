@@ -1,7 +1,7 @@
 #!/bin/sh
 # Coverage of the unit tests, merged with the real-kernel suite's when it
 # ran with TESTUDO_COVERDIR (scripts/netns-tests.sh), checked against
-# docs/testing/coverage-gates.txt (docs/testing/adr-testing.md, T3).
+# docs/development/testing/coverage-gates.txt (docs/testing/adr-testing.md, T3).
 #
 #   scripts/coverage-gate.sh            run the unit tests, merge, check
 #   scripts/coverage-gate.sh --record   also write today's figures into the
@@ -58,8 +58,8 @@ while IFS= read -r line; do
 	*) echo "ok   $what: $got % (gate $gate %, $mode)" ;;
 	esac
 	if [ -n "$record" ]; then printf '%-28s %3s  %-8s  %s\n' "$what" "$gate" "$mode" "$got" >>"$tmp"; else echo "$line" >>"$tmp"; fi
-done <docs/testing/coverage-gates.txt
-[ -n "$record" ] && cp "$tmp" docs/testing/coverage-gates.txt
+done <docs/development/testing/coverage-gates.txt
+[ -n "$record" ] && cp "$tmp" docs/development/testing/coverage-gates.txt
 rm -f "$tmp"
 echo "coverage-gate: profile $out/coverage.out, per package $out/packages.txt"
 exit $fail

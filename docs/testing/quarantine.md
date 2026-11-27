@@ -1,11 +1,10 @@
+---
+type: Reference
+title: "Moved: Quarantined tests"
+description: "Moved to development/testing/quarantine.md; this stub stays for one release."
+status: deprecated
+---
+
 # Quarantined tests
 
-A test that fails now and then is fixed or quarantined, never retried
-(docs/testing/adr-testing.md, T2): `testutil.Quarantine(t, "<issue>")` in
-Go, `test.fixme(true, '<issue>')` in `tests/e2e`. Every one is listed here
-with the issue that tracks it; `internal/testutil` fails when a
-quarantined test is missing from this table or names no issue.
-`TESTUDO_QUARANTINE=run` runs the Go ones anyway.
-
-| Test | Where | Issue | Since |
-| --- | --- | --- | --- |
+Moved to [development/testing/quarantine.md](../development/testing/quarantine.md).

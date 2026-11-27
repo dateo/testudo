@@ -9,11 +9,11 @@ import (
 // TestTokensCSSCurrent fails when assets/tokens.css no longer matches the
 // design guide's tokens: run go generate ./internal/web.
 func TestTokensCSSCurrent(t *testing.T) {
-	css, err := os.ReadFile("../../../docs/design/tokens.css")
+	css, err := os.ReadFile("../../../docs/development/design-system/tokens.css")
 	if err != nil {
 		t.Fatal(err)
 	}
-	js, err := os.ReadFile("../../../docs/design/tokens.json")
+	js, err := os.ReadFile("../../../docs/development/design-system/tokens.json")
 	if err != nil {
 		t.Fatal(err)
 	}

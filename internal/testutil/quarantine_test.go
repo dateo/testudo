@@ -16,10 +16,10 @@ var (
 )
 
 // Every quarantined test names an issue and is listed in
-// docs/testing/quarantine.md.
+// docs/development/testing/quarantine.md.
 func TestQuarantineIsListed(t *testing.T) {
 	root := "../.."
-	list, err := os.ReadFile(filepath.Join(root, "docs/testing/quarantine.md"))
+	list, err := os.ReadFile(filepath.Join(root, "docs/development/testing/quarantine.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestQuarantineIsListed(t *testing.T) {
 				t.Errorf("%s: quarantine %q names no issue (#123 or an issue URL)", rel, m[1])
 			}
 			if !strings.Contains(string(list), m[1]) {
-				t.Errorf("%s: quarantine %q is not in docs/testing/quarantine.md", rel, m[1])
+				t.Errorf("%s: quarantine %q is not in docs/development/testing/quarantine.md", rel, m[1])
 			}
 		}
 		return nil

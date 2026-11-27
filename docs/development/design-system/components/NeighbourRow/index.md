@@ -1,0 +1,3 @@
+# Design Rule
+
+* [NeighbourRow](README.md) - A neighbour a device reports over LLDP or CDP: its kind icon, name, model and what it is (bridge, router, access point), the two ports ("Te1/1/3 · Gi1/0/49": local, then remote), and a StatusBadge when the link is down or the neighbour…

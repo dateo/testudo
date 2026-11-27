@@ -8,7 +8,7 @@ import (
 
 // Quarantine skips a test that fails now and then, until the issue that
 // tracks it is fixed (docs/testing/adr-testing.md, T2). Every quarantined
-// test is listed in docs/testing/quarantine.md with its issue, which a test
+// test is listed in docs/development/testing/quarantine.md with its issue, which a test
 // checks; TESTUDO_QUARANTINE=run runs them anyway. Tests are never retried.
 func Quarantine(t testing.TB, issue string) {
 	t.Helper()
@@ -18,5 +18,5 @@ func Quarantine(t testing.TB, issue string) {
 	if os.Getenv("TESTUDO_QUARANTINE") == "run" {
 		return
 	}
-	t.Skipf("quarantined until %s is fixed (docs/testing/quarantine.md)", issue)
+	t.Skipf("quarantined until %s is fixed (docs/development/testing/quarantine.md)", issue)
 }

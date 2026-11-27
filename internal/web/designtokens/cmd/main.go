@@ -10,11 +10,11 @@ import (
 )
 
 func main() {
-	css, err := os.ReadFile("../../docs/design/tokens.css")
+	css, err := os.ReadFile("../../docs/development/design-system/tokens.css")
 	if err != nil {
 		log.Fatal(err)
 	}
-	js, err := os.ReadFile("../../docs/design/tokens.json")
+	js, err := os.ReadFile("../../docs/development/design-system/tokens.json")
 	if err != nil {
 		log.Fatal(err)
 	}
