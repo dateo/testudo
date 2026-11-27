@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/aliasfeed"
 	"github.com/noahzmr/testudo/internal/authz"
@@ -115,14 +116,10 @@ func (s *Server) extdataLookup(w http.ResponseWriter, r *http.Request) {
 // ExtDataStatusFunc is what the node's stores say of their sources.
 type ExtDataStatusFunc func() (map[string]intel.Status, map[string]aliasfeed.Status, map[string]ips.SourceStatus)
 
-// extdataUsage is GET /api/v1/extdata/{key}/usage: the objects of the
-// model that use a data object, derived from the current model (E6).
-func (s *Server) extdataUsage(w http.ResponseWriter, r *http.Request) {
-	k, ok := s.extdataKey(w, r)
-	if !ok {
-		return
-	}
-	st := s.Store.Current()
+// usageInputs are the model's objects that can name external data.
+func usageInputs(st interface {
+	List(model.Kind) []model.Entity
+}) extdata.UsageInputs {
 	var in extdata.UsageInputs
 	for _, e := range st.List(model.KindIntelSource) {
 		in.Sources = append(in.Sources, e.(*model.IntelSource))
@@ -142,7 +139,72 @@ func (s *Server) extdataUsage(w http.ResponseWriter, r *http.Request) {
 	for _, e := range st.List(model.KindIPSPolicy) {
 		in.IPS = append(in.IPS, e.(*model.IPSPolicy))
 	}
-	uses := extdata.BuildUsage(in)[k.String()]
+	return in
+}
+
+// extdataMatches is GET /api/v1/extdata/{key}/matches?range=7d|30d|90d:
+// per day how often traffic of the data object was blocked, allowed,
+// refused by DNS filtering or dropped early, by who counted it; and the
+// rules whose only external data object it is, with their hits since they
+// were applied (a rule's hits are not split across several objects).
+func (s *Server) extdataMatches(w http.ResponseWriter, r *http.Request) {
+	k, ok := s.extdataKey(w, r)
+	if !ok {
+		return
+	}
+	days := map[string]int{"": 30, "7d": 7, "30d": 30, "90d": 90}[r.URL.Query().Get("range")]
+	if days == 0 {
+		fail(w, http.StatusBadRequest, "invalid", "range is 7d, 30d or 90d")
+		return
+	}
+	out := map[string]any{"days": []storage.ExtMatch{}, "rules": []map[string]any{}, "range_days": days}
+	if s.ExtDataHistory == nil {
+		writeJSON(w, http.StatusOK, out)
+		return
+	}
+	ms, err := s.ExtDataHistory.ExtMatches(r.Context(), k.String(), time.Now().AddDate(0, 0, -days+1))
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "internal", err.Error())
+		return
+	}
+	if ms != nil {
+		out["days"] = ms
+	}
+	// The rules that use this key and no other external data object.
+	usage := extdata.BuildUsage(usageInputs(s.Store.Current()))
+	perRule := map[string]map[string]bool{}
+	for key, uses := range usage {
+		for _, u := range uses {
+			if u.Kind == model.KindFilterRule && u.Via == "" {
+				if perRule[u.ID] == nil {
+					perRule[u.ID] = map[string]bool{}
+				}
+				perRule[u.ID][key] = true
+			}
+		}
+	}
+	hits := s.ExtDataHistory.RuleHits()
+	var rules []map[string]any
+	for _, u := range usage[k.String()] {
+		if u.Kind != model.KindFilterRule || u.Via != "" || len(perRule[u.ID]) != 1 {
+			continue
+		}
+		rules = append(rules, map[string]any{"id": u.ID, "name": u.Name, "packets": hits[u.ID]})
+	}
+	if rules != nil {
+		out["rules"] = rules
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// extdataUsage is GET /api/v1/extdata/{key}/usage: the objects of the
+// model that use a data object, derived from the current model (E6).
+func (s *Server) extdataUsage(w http.ResponseWriter, r *http.Request) {
+	k, ok := s.extdataKey(w, r)
+	if !ok {
+		return
+	}
+	uses := extdata.BuildUsage(usageInputs(s.Store.Current()))[k.String()]
 	// Only what the caller may see of the model.
 	visible := uses[:0]
 	for _, u := range uses {
@@ -163,6 +225,10 @@ type ExtDataHistory interface {
 	ExtUpdate(ctx context.Context, id int64) (storage.ExtUpdate, error)
 	HeldBack(source string) (intel.Held, bool)
 	AcceptHeld(ctx context.Context, source, actor string) error
+	// ExtMatches are a key's counts per day from a day on (E7).
+	ExtMatches(ctx context.Context, key string, from time.Time) ([]storage.ExtMatch, error)
+	// RuleHits are the packets each rule matched since it was applied.
+	RuleHits() map[string]uint64
 }
 
 // extdataKey reads and checks the key of a request on a data object.

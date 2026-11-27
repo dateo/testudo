@@ -58,6 +58,8 @@ type Engine struct {
 	nac nacState
 	// intel keeps the network intelligence.
 	intel intelState
+	// extMatch counts matches of external data (ADR 0032, E7).
+	extMatch matchCounter
 	// ips keeps the IPS's rule sources and reads its events.
 	ips ipsState
 	// l3 dedupes neighbour/conntrack persistence (snapshot goroutine only).
@@ -364,6 +366,7 @@ func (e *Engine) Start(parent context.Context) error {
 	e.startSnapshotter(ctx)
 	e.startFirewallReconciler(ctx)
 	e.startFirewallLog(ctx)
+	e.startExtMatches(ctx)
 	e.startPAM(ctx)
 	e.startWireGuardPersister(ctx)
 	e.startDownsampler(ctx)

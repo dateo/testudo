@@ -954,6 +954,10 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"200": resp("Used by", obj(map[string]any{"used_by": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "used_by")),
 			"400": rr("Not a key"), "404": rr("No such data object")},
 		map[string]any{"parameters": []any{keyParam}}), "firewall")}
+	paths["/api/v1/extdata/{key}/matches"] = map[string]any{"get": tagged(op("extdata_matches", "Per day how often traffic of a data object was blocked, allowed, refused by DNS filtering or dropped early, by who counted it (flows, the firewall log, DNS); and the rules whose only external data object it is, with their hits since applied. Kept 90 days",
+		map[string]any{"200": resp("Matches", obj(map[string]any{"days": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}, "rules": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}, "range_days": map[string]any{"type": "integer"}}, "days", "rules", "range_days")),
+			"400": rr("Not a key or a range"), "404": rr("No such data object")},
+		map[string]any{"parameters": []any{keyParam, map[string]any{"name": "range", "in": "query", "schema": map[string]any{"type": "string", "enum": []any{"7d", "30d", "90d"}}}}}), "firewall")}
 	paths["/api/v1/extdata/{key}/accept"] = map[string]any{"post": tagged(op("extdata_accept", "Make the version held back the source's records; needs update on the source and is audited",
 		map[string]any{"204": map[string]any{"description": "Accepted"}, "403": rr("Not allowed"), "404": rr("No such data object"), "409": problem("Nothing is held back", nil)},
 		map[string]any{"parameters": []any{keyParam}}), "firewall")}

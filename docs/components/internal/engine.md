@@ -6,7 +6,7 @@ resource: "testudo:go/internal/engine"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/"
-generated: { by: process:docgen, at: 2026-11-27T06:47:56Z }
+generated: { by: process:docgen, at: 2026-11-27T07:14:21Z }
 ---
 
 # internal/engine
@@ -18,7 +18,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/engine` |
-| Files | 69 |
+| Files | 70 |
 
 ## Uses
 

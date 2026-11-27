@@ -329,6 +329,10 @@ func Open(path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply infra schema: %w", err)
 	}
+	if _, err := db.Exec(extmatchSchema); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("apply external data matches schema: %w", err)
+	}
 	if _, err := db.Exec(extdataSchema); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("apply external data schema: %w", err)

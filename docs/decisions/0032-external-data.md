@@ -311,4 +311,17 @@ Playwright for every view against the drafts.
   countries, DNS filtering's and the IPS's categories; a source is used by
   whatever uses its category. `GET /api/v1/extdata/{key}/usage` lists them,
   only those the caller may read.
+* **E7 (stage D).** `extdata_match(key, day, source, blocked, allowed,
+  dns_blocked, early_dropped)`, 90 days, filled by the engine and added to
+  the store every minute: every flow once a day as allowed, by its remote
+  public end (every list it is on, the list's category, its country and
+  AS); every logged packet by its rule's action; every name Unbound's
+  response policy refused (`rpz: applied [testudo-block]` in its log,
+  followed from the end) as DNS-blocked. `GET
+  /api/v1/extdata/{key}/matches?range=7d|30d|90d` adds the rules whose only
+  external data object the key is, with their hits since applied.
+  **Open:** the per-list counter in the XDP program is not built (the
+  program counts per reason), so `early_dropped` stays empty; blocked
+  traffic is counted where it is logged (a rule with logging, the policy's
+  drop logging), not otherwise.
 

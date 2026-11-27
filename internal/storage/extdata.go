@@ -161,3 +161,77 @@ func (s *Store) PruneExtData(ctx context.Context, now time.Time) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM extdata_update WHERE at < ?`, before)
 	return err
 }
+
+// The matches of external data per object and day (ADR 0032, E7): how
+// often traffic to or from a data object's addresses or names was blocked,
+// allowed, refused by DNS filtering or dropped early, and who counted it.
+const extmatchSchema = `
+CREATE TABLE IF NOT EXISTS extdata_match (
+    key TEXT NOT NULL, day TEXT NOT NULL, source TEXT NOT NULL,
+    blocked INTEGER NOT NULL DEFAULT 0, allowed INTEGER NOT NULL DEFAULT 0,
+    dns_blocked INTEGER NOT NULL DEFAULT 0, early_dropped INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (key, day, source));
+CREATE INDEX IF NOT EXISTS idx_extdata_match_day ON extdata_match(day);
+`
+
+// ExtMatch is a day's counts of one key from one counter.
+type ExtMatch struct {
+	Key          string `json:"key"`
+	Day          string `json:"day"`    // YYYY-MM-DD, UTC
+	Source       string `json:"source"` // flows, firewall_log, dns, early_drop
+	Blocked      int64  `json:"blocked"`
+	Allowed      int64  `json:"allowed"`
+	DNSBlocked   int64  `json:"dns_blocked"`
+	EarlyDropped int64  `json:"early_dropped"`
+}
+
+// AddExtMatches adds counts to the days they belong to.
+func (s *Store) AddExtMatches(ctx context.Context, ms []ExtMatch) error {
+	if len(ms) == 0 {
+		return nil
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	st, err := tx.PrepareContext(ctx, `INSERT INTO extdata_match (key, day, source, blocked, allowed, dns_blocked, early_dropped)
+		VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key, day, source) DO UPDATE SET
+		blocked = blocked + excluded.blocked, allowed = allowed + excluded.allowed,
+		dns_blocked = dns_blocked + excluded.dns_blocked, early_dropped = early_dropped + excluded.early_dropped`)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	for _, m := range ms {
+		if _, err := st.ExecContext(ctx, m.Key, m.Day, m.Source, m.Blocked, m.Allowed, m.DNSBlocked, m.EarlyDropped); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// ExtMatches are a key's counts from a day on, oldest first.
+func (s *Store) ExtMatches(ctx context.Context, key, from string) ([]ExtMatch, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT key, day, source, blocked, allowed, dns_blocked, early_dropped FROM extdata_match
+		WHERE key = ? AND day >= ? ORDER BY day, source`, key, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ExtMatch
+	for rows.Next() {
+		var m ExtMatch
+		if err := rows.Scan(&m.Key, &m.Day, &m.Source, &m.Blocked, &m.Allowed, &m.DNSBlocked, &m.EarlyDropped); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// PruneExtMatches drops counts older than ExtDataRetention.
+func (s *Store) PruneExtMatches(ctx context.Context, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM extdata_match WHERE day < ?`, now.Add(-ExtDataRetention).UTC().Format("2006-01-02"))
+	return err
+}

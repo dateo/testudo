@@ -31951,6 +31951,77 @@
         ]
       }
     },
+    "/api/v1/extdata/{key}/matches": {
+      "get": {
+        "operationId": "extdata_matches",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "enum": [
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "days": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "range_days": {
+                      "type": "integer"
+                    },
+                    "rules": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "days",
+                    "range_days",
+                    "rules"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Matches"
+          },
+          "400": {
+            "$ref": "#/components/responses/Not a key or a range"
+          },
+          "404": {
+            "$ref": "#/components/responses/No such data object"
+          }
+        },
+        "summary": "Per day how often traffic of a data object was blocked, allowed, refused by DNS filtering or dropped early, by who counted it (flows, the firewall log, DNS); and the rules whose only external data object it is, with their hits since applied. Kept 90 days",
+        "tags": [
+          "firewall"
+        ]
+      }
+    },
     "/api/v1/extdata/{key}/usage": {
       "get": {
         "operationId": "extdata_usage",

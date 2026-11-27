@@ -126,6 +126,7 @@ func (e *Engine) startFirewallLog(ctx context.Context) {
 					}
 				}
 				e.describe(&p, en.Prefix)
+				e.countLogged(en.Src, en.Dst, p.Action, en.Time)
 				e.fwlog.entries = append(e.fwlog.entries, p)
 				e.fwlog.times = append(e.fwlog.times, en.Time)
 				if n := len(e.fwlog.entries); n > fwLogKeep {

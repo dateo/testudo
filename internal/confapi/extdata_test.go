@@ -3,6 +3,7 @@ package confapi
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/noahzmr/testudo/internal/aliasfeed"
 	"github.com/noahzmr/testudo/internal/intel"
@@ -45,6 +46,7 @@ func TestExtDataCatalogue(t *testing.T) {
 }
 
 type fakeHistory struct {
+	hits     map[string]uint64
 	held     map[string]bool
 	accepted []string
 }
@@ -63,6 +65,12 @@ func (f *fakeHistory) ExtUpdate(_ context.Context, id int64) (storage.ExtUpdate,
 func (f *fakeHistory) HeldBack(source string) (intel.Held, bool) {
 	return intel.Held{Records: 3, Reason: "less than half"}, f.held[source]
 }
+
+func (f *fakeHistory) ExtMatches(_ context.Context, key string, _ time.Time) ([]storage.ExtMatch, error) {
+	return []storage.ExtMatch{{Key: key, Day: "2026-11-27", Source: "flows", Allowed: 4}}, nil
+}
+
+func (f *fakeHistory) RuleHits() map[string]uint64 { return f.hits }
 
 func (f *fakeHistory) AcceptHeld(_ context.Context, source, actor string) error {
 	if !f.held[source] {
@@ -98,5 +106,25 @@ func TestExtDataHistoryAPI(t *testing.T) {
 	}
 	if st := r.do("bob", "POST", "/api/v1/extdata/source:"+id+"/accept", nil).status; st != 409 {
 		t.Errorf("accept twice: %d", st)
+	}
+}
+
+// Matches per day, and a rule's hits only where the key is its only
+// external data object (E7).
+func TestExtDataMatchesAPI(t *testing.T) {
+	r := newRig(t)
+	only := r.mustCreate("admin", "filter-rules", map[string]any{"name": "from-de", "enabled": true, "sequence": 10, "action": "drop",
+		"protocol": "any", "from_locations": map[string]any{"mode": "include", "countries": []string{"DE"}}})
+	r.mustCreate("admin", "filter-rules", map[string]any{"name": "de-and-fr", "enabled": true, "sequence": 20, "action": "drop",
+		"protocol": "any", "from_locations": map[string]any{"mode": "include", "countries": []string{"DE", "FR"}}})
+	r.api.ExtDataHistory = &fakeHistory{hits: map[string]uint64{only["id"].(string): 42}}
+	got := r.do("viewer", "GET", "/api/v1/extdata/country:DE/matches?range=7d", nil).json(t)
+	days, _ := got["days"].([]any)
+	rules, _ := got["rules"].([]any)
+	if len(days) != 1 || len(rules) != 1 || rules[0].(map[string]any)["packets"].(float64) != 42 || got["range_days"].(float64) != 7 {
+		t.Fatalf("matches: %v", got)
+	}
+	if st := r.do("viewer", "GET", "/api/v1/extdata/country:DE/matches?range=1y", nil).status; st != 400 {
+		t.Errorf("bad range: %d", st)
 	}
 }

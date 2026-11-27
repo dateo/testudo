@@ -54,3 +54,23 @@ func TestExtDataHistory(t *testing.T) {
 		t.Errorf("unknown: %v", err)
 	}
 }
+
+func TestExtMatches(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	ctx := context.Background()
+	_ = st.AddExtMatches(ctx, []ExtMatch{{Key: "country:DE", Day: "2026-11-27", Source: "flows", Allowed: 3},
+		{Key: "country:DE", Day: "2026-11-27", Source: "firewall_log", Blocked: 2}, {Key: "country:DE", Day: "2026-08-01", Source: "flows", Allowed: 9}})
+	_ = st.AddExtMatches(ctx, []ExtMatch{{Key: "country:DE", Day: "2026-11-27", Source: "flows", Allowed: 2}})
+	got, err := st.ExtMatches(ctx, "country:DE", "2026-11-01")
+	if err != nil || len(got) != 2 || got[1].Source != "flows" || got[1].Allowed != 5 || got[0].Blocked != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	_ = st.PruneExtMatches(ctx, time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC))
+	if all, _ := st.ExtMatches(ctx, "country:DE", "2000-01-01"); len(all) != 2 {
+		t.Errorf("after prune: %+v", all)
+	}
+}
