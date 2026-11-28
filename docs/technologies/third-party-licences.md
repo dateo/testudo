@@ -73,6 +73,7 @@ or copied, so their terms do not extend to Testudo's source.
 | `github.com/maxmind/mmdbwriter` | v1.0.0 | Apache-2.0 or MIT (tests only: MMDB fixtures) |
 | `github.com/mdlayher/netlink` | v1.8.0 | MIT |
 | `github.com/mdlayher/wifi` | v0.7.2 | MIT |
+| `github.com/miekg/dns` | v1.1.72 | BSD-3-Clause (dynamic DNS: RFC 2136 updates with TSIG) |
 | `github.com/nwaples/tacplus` | v0.0.3 | BSD-2-Clause |
 | `github.com/oschwald/geoip2-golang` | v1.13.0 | ISC |
 | `github.com/oschwald/maxminddb-golang` | v1.13.0 | ISC |

@@ -54,6 +54,8 @@ var legacyActions = map[string][]string{
 	"interfaces": {"capture.start", "tcpdump.start", "diagnose"},
 	"routing":    {"diagnose"},
 	"discovery":  {"scan.start"},
+	// Sending a dynamic DNS update now (ADR 0035).
+	"services": {"dynamic_dns.update"},
 }
 
 var grantRe = regexp.MustCompile(`^(\*|[a-z][a-z_]*\.(\*|[a-z0-9_]+)):(\*|[a-z_]+(?:\.[a-z_]+)?)(\[([a-z0-9_]+(,[a-z0-9_]+)*)\])?(@((site|node):[0-9a-f-]{36}|tag:[a-z0-9_.-]+|owner|group:[0-9a-f-]{36}|section:[0-9a-f-]{36},[0-9a-f-]{36}))?$`)

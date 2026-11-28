@@ -18,6 +18,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/config"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/ddns"
 	"github.com/noahzmr/testudo/internal/frrender"
 	"github.com/noahzmr/testudo/internal/frrstage"
 	"github.com/noahzmr/testudo/internal/fwrender"
@@ -60,6 +61,8 @@ type confCore struct {
 	notify   atomic.Pointer[func(confapply.Notice)]
 	// feed holds the content of URL-table and GeoIP aliases.
 	feed *aliasfeed.Feed
+	// ddns keeps the dynamic DNS names pointed at this site's address.
+	ddns *ddns.Runner
 	// wg is the WireGuard stage; secrets holds its keys on this node.
 	wg *wgstage.Stage
 	// ifaces configures the node's devices: addresses, DHCP clients, MTU,
@@ -314,6 +317,8 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.wlcLoop(ctx)
 	go e.grantLoop(ctx)
 	go e.credentialLoop(ctx)
+	e.conf.ddns = e.newDDNSRunner()
+	go e.dynamicDNSLoop(ctx)
 	if e.fwNft != nil {
 		go e.hostNamesLoop(ctx)
 		go e.aliasFeedLoop(ctx)
@@ -750,6 +755,9 @@ func (e *Engine) ConfigRuntime() map[string]any {
 	}
 	if e.conf.feed != nil {
 		out["aliases"] = e.conf.feed.StatusOf()
+	}
+	if st := e.DynamicDNSStatus(); len(st) > 0 {
+		out["dynamic_dns"] = st
 	}
 	if e.ips.rules != nil {
 		out["ips_rules"] = e.ips.rules.Statuses()

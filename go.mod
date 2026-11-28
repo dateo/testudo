@@ -26,6 +26,7 @@ require (
 	github.com/maxmind/mmdbwriter v1.0.0
 	github.com/mdlayher/netlink v1.8.0
 	github.com/mdlayher/wifi v0.7.2
+	github.com/miekg/dns v1.1.72
 	github.com/nwaples/tacplus v0.0.3
 	github.com/oschwald/maxminddb-golang v1.13.0
 	github.com/russellhaering/goxmldsig v1.6.1
@@ -85,8 +86,10 @@ require (
 	go.etcd.io/bbolt v1.3.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	go4.org/netipx v0.0.0-20220812043211-3cc044ffd68d // indirect
+	golang.org/x/mod v0.38.0 // indirect
 	golang.org/x/sync v0.22.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
+	golang.org/x/tools v0.48.0 // indirect
 	golang.zx2c4.com/wireguard v0.0.0-20231211153847-12269c276173 // indirect
 	modernc.org/libc v1.72.3 // indirect
 	modernc.org/mathutil v1.7.1 // indirect

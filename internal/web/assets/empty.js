@@ -130,6 +130,7 @@
     access_resource: 'A resource is a server or network people ask access to.',
     dhcp_scope: 'A DHCP scope hands out addresses on one network.',
     dns_record: 'A record answers a name for the clients of the resolver.',
+    dynamic_dns: 'Dynamic DNS keeps names at a DNS provider pointed at this site\'s address when the line gets a new one.',
     bgp_neighbor: 'A BGP neighbour exchanges routes with this node.',
     ipsec_tunnel: 'An IPsec tunnel joins a remote site.',
     lb_service: 'A load-balanced service spreads clients over backends.',

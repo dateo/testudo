@@ -186,3 +186,40 @@ to the firewall. One change set; commit-confirm as always.
    they get none) *(recommended)*?
 7. **Wizard**: extend "Publish a web service" *(recommended)*, or a new
    wizard "Publish from a home line"?
+
+## As built
+
+### (a) The kind, the providers, the loop, state, health and alerts
+
+- **Kind** `dynamic_dns` (`internal/model/dynamicdns.go`), Network › DNS ›
+  Dynamic DNS, perm `services.dynamic_dns` with the operational action
+  `dynamic_dns.update` ("Update now"; `services:write` brings it). Field
+  groups: `provider`, `names`, `address`, `custom`. Beyond DD1:
+  - `tsig_algorithm` (RFC 2136; empty is hmac-sha256). The TSIG key is a
+    `basic` credential: user name = key name, value = base64 secret.
+  - `custom_success` holds the codes only; the regular expression the
+    answer must match is its own field, `custom_success_match`.
+  - `server` is also an alternative API base for cloudflare, desec and
+    duckdns (a test, a proxy, the lab's fake).
+  - `lookup_url` may be plain HTTP to a private address (the upstream
+    router), like `custom_url`.
+- **Providers** in `internal/ddns`: dyndns2, duckdns, cloudflare, desec,
+  rfc2136 (miekg/dns, TSIG) and custom. dyndns2 presets are data
+  (`internal/ddns/presets.json`, replaced on a node by
+  `<storage>/dynamic-dns-presets.json`), served at
+  `GET /api/v1/dynamic-dns/presets`. Every answer passes `ddns.Redact`
+  (the secret and the user name, raw and URL-escaped); a failed request's
+  error never carries its URL (DuckDNS has the token in it).
+- **Loop**: `ddns.Runner` decides (pure, tested with a fake clock),
+  `internal/engine/dynamicdns.go` wires it to the node: every 60 s and on
+  every model change; fingerprint = the entry without who/when, plus the
+  credential object (its `set_at`), so a new value resumes a stopped
+  entry. State in SQLite `dynamic_dns_state` (JSON per entry). HA holder =
+  not in an enabled pair, or holding the pair's addresses
+  (`Engine.pairRole`).
+- **State and health**: `GET /api/v1/runtime` → `dynamic_dns`; the list's
+  column **Published**, the sheet's card "On this node" with **Update
+  now** (`POST /api/v1/dynamic-dns/{id}/update`, 409 on the partner);
+  subsystem `dynamic-dns`; alerts with source `dynamic-dns`. An entry never
+  published counts as "differs" too: ERROR after 15 minutes without a
+  successful update.

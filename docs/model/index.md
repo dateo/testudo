@@ -24,6 +24,7 @@
 * [DHCPv6 client (dhcpv6_client)](dhcpv6_client.md) - DHCPv6Client asks a provider's DHCPv6 server on an upstream interface for an address, a delegated prefix, or both. The kind's fields, validation, references and permissions.
 * [DNS record (dns_record)](dns_record.md) - DNSRecord is a name the resolver answers itself. The kind's fields, validation, references and permissions.
 * [DNS resolver (dns_resolver)](dns_resolver.md) - DNSResolver is the node's caching resolver. The kind's fields, validation, references and permissions.
+* [Dynamic DNS (dynamic_dns)](dynamic_dns.md) - DynamicDNS keeps host names at a DNS provider pointed at the address this site has now (a home line, DSL or LTE whose address changes); it decides where a name points, not what is allowed. The kind's fields, validation, references and permissions.
 * [Fabric (fabric)](fabric.md) - Fabric is the network between the sites: a WireGuard tunnel for every pair of nodes at different sites (or between every spoke and every hub) and every color they share, with BGP over the tunnels. The kind's fields, validation, references and permissions.
 * [Fence device (fence_device)](fence_device.md) - FenceDevice powers one node off: its server's management controller (Redfish) or a fence agent (IPMI, a switched power strip, a hypervisor). The kind's fields, validation, references and permissions.
 * [Filter rule (filter_rule)](filter_rule.md) - FilterRule is one ordered packet-filter rule. The kind's fields, validation, references and permissions.

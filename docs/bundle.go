@@ -172,6 +172,7 @@ import "embed"
 //go:embed technologies/daemons/*.md
 //go:embed technologies/frontend/*.md
 //go:embed technologies/go/*.md
+//go:embed technologies/providers/*.md
 //go:embed technologies/tools/*.md
 //go:embed testing/*.md
 //go:embed tutorials/*.md

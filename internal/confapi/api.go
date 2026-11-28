@@ -195,7 +195,10 @@ type Server struct {
 	DHCPLeases func(ctx context.Context) (any, error)
 	// IntelUpload takes a file for an upload source, IntelPreview reads
 	// an unsaved one once; nil refuses.
-	IntelUpload  func(id string, r io.Reader) (any, error)
+	IntelUpload func(id string, r io.Reader) (any, error)
+	// DDNS updates dynamic DNS entries now and lists the dyndns2 presets;
+	// nil refuses.
+	DDNS         DynamicDNS
 	IntelPreview func(ctx context.Context, src *model.IntelSource, content io.Reader) (any, error)
 	// IntelExport writes a source's records in a format; nil refuses.
 	IntelExport func(w io.Writer, id, name, format string) error
@@ -507,6 +510,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/v1/export", s.export)
 	m.HandleFunc("POST /api/v1/import", s.importSnapshot)
 
+	m.HandleFunc("POST /api/v1/dynamic-dns/{id}/update", s.dynamicDNSUpdate)
+	m.HandleFunc("GET /api/v1/dynamic-dns/presets", s.dynamicDNSPresets)
 	m.HandleFunc("GET /api/v1/search", s.search)
 	m.HandleFunc("GET /api/v1/{plural}", s.kind(s.list, "read"))
 	m.HandleFunc("POST /api/v1/{plural}", s.kind(s.create, "write"))

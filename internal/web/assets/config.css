@@ -209,3 +209,7 @@
   padding: var(--space-2); border-left: 3px solid var(--warning); background: var(--bg-sunken); }
 .host-related .hr-conflict .i { color: var(--warning); }
 .host-related .hr-fixes { grid-column: 2; border: 0; margin: 0; padding: 0; display: grid; gap: 2px; }
+
+/* Dynamic DNS: an entry's state on this node (ADR 0035). */
+.ddns-state dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); margin: var(--space-2) 0; font-size: var(--font-size-table); }
+.ddns-state dd { margin: 0; overflow-wrap: anywhere; }

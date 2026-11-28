@@ -744,3 +744,27 @@ questions:
     question: "Why is the product called Testudo, and what is the turtle in the banner?"
     answer: "Latin for tortoise: the tortoise genus and the Roman shield formation; the turtle is the mascot."
     concepts: [overview/the-name]
+  - id: q186
+    question: "How does Testudo send RFC 2136 dynamic updates with a TSIG key?"
+    answer: "With miekg/dns: one DNS UPDATE per change, signed with the credential's TSIG key, over TCP."
+    concepts: [technologies/go/miekg-dns, features/network/dynamic-dns]
+  - id: q187
+    question: "Which dynamic DNS providers speak dyndns2, and where do their update URLs come from?"
+    answer: "No-IP, Dynu, Strato, OVH DynHost, FreeDNS and more; the update URLs are presets, data a node can replace."
+    concepts: [technologies/providers/dyndns2, features/network/dynamic-dns]
+  - id: q188
+    question: "What does a DuckDNS answer of KO mean for the update loop?"
+    answer: "The token or a name is wrong: the entry stops until it or its credential changes."
+    concepts: [technologies/providers/duckdns]
+  - id: q189
+    question: "Which Cloudflare API token does a dynamic DNS entry need?"
+    answer: "A bearer token with Zone.DNS Edit on the zone; records are created or patched."
+    concepts: [technologies/providers/cloudflare]
+  - id: q190
+    question: "Why is the TTL of a deSEC record 3600 seconds?"
+    answer: "deSEC's minimum TTL is 3600 s; Testudo raises a lower one to it."
+    concepts: [technologies/providers/desec]
+  - id: q191
+    question: "My dynamic DNS name still points at the old address, what is wrong?"
+    answer: "The entry's sheet says: stopped by the provider, backing off, no address, the HA partner updates, or DNS caching."
+    concepts: [faq/my-name-points-at-the-old-address, features/network/dynamic-dns]

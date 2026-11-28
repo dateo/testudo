@@ -20,6 +20,7 @@
 * [I locked myself out with a confirmed change. How do I get back in?](i-locked-myself-out-with-a-confirmed-change-how-do-i-get-back-in.md) - SSH and the console port stay open under any policy; log in and revert the change.
 * [Is Testudo written in pure Go?](is-testudo-written-in-pure-go.md) - Yes, except host authentication through PAM, which is an opt-in cgo build.
 * [Is the documentation available in German?](is-the-documentation-available-in-german.md) - Not yet: English first, German later under docs/de.
+* [My name points at the old address](my-name-points-at-the-old-address.md) - The entry's sheet says why: stopped by the provider, failing with back-off, no address on the interface, the HA partner updates, or the DNS answer is still cached.
 * [My WireGuard interface is UP. Why is the tunnel dead?](my-wireguard-interface-is-up-why-is-the-tunnel-dead.md) - Link state says nothing about WireGuard; the age of each peer's last handshake does.
 * [Under which licence is Testudo, and may I fork it?](under-which-licence-is-testudo-and-may-i-fork-it.md) - MPL-2.0; forks are welcome under a name of their own.
 * [What does Monitor mode do in network access?](what-does-monitor-mode-do-in-network-access.md) - It lets every device in and records what Enforce would have done.
