@@ -324,3 +324,14 @@ to the firewall. One change set; commit-confirm as always.
   permission, the forward without reflection), `nav-042`–`nav-044`,
   `docs-051`–`docs-055` on the fixture `home-line`; the kind is in the
   generated navigation catalogue.
+
+### (g) The lab
+
+In 950-flux (genesis test), branch `feat/scan-lab-tdo-ddns`: a fake dyndns2
+provider on tdo-rtr (`ddns_fake` in `labconf/device.sh`, with dnsmasq for
+`ddns.lab.test`), a per-node address override on tdo-isp's PPPoE servers,
+the model's entry, forwards and fqdn alias, and `testudo/ddnstest.sh`
+(update after the change, quiet while unchanged, reflection, the fqdn
+rule, the stop on badauth, the failover's new holder). It needs a
+testudo-vm built from this branch: the running image does not know the
+new kind.
