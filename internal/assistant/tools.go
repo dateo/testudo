@@ -341,6 +341,12 @@ func (r *Registry) ForAll(intents []string, n int) []Tool {
 // gets the core five and the documentation.
 func intents(q Question) []string {
 	switch {
+	case ddnsRe.MatchString(q.Text) && !proposeRe.MatchString(q.Text) && !navRe.MatchString(q.Text) && !howRe.MatchString(q.Text) &&
+		!(whatRe.MatchString(q.Text) && !troubleRe.MatchString(q.Text)):
+		// A name that follows a changing address (ADR 0035): its state on
+		// this node first, then the documentation (the FAQ names every
+		// cause), then the usual checks.
+		return []string{"troubleshoot-names", "docs", "troubleshoot-core", "troubleshoot", "navigate"}
 	case proposeRe.MatchString(q.Text):
 		return []string{"propose", "troubleshoot-core", "docs", "explain", "navigate"}
 	case navRe.MatchString(q.Text):
@@ -360,6 +366,10 @@ func intents(q Question) []string {
 var proposeRe = regexp.MustCompile(`(?i)^\s*(please\s+)?(allow|permit|block|deny|reject|drop|open (port|up)|close port|let |create (a |an )?(firewall |nac |network access )?(rule|policy)|add (a |an )?(firewall |nac |network access )?(rule|policy)|draft (a |an )?(rule|policy)|put .+ (on|in|into) (vlan|the role|role)|move .+ to vlan|give .+ (the )?role|quarantine|send .+ to registration|erlaube|sperre|blockiere|öffne port|lege .*(regel|vlan)|weise .* zu)`)
 
 var howRe = regexp.MustCompile(`(?i)^\s*(how|wie)\b`)
+
+// ddnsRe: a question about a name that should follow the line's address
+// ("my name points at the old address", "dyndns does not update").
+var ddnsRe = regexp.MustCompile(`(?i)(\bdyn(amic)?[ -]?dns\b|\bddns\b|\bdyndns\b|\bduckdns\b|\bpoints? (at|to) (the |an )?old\b|\bold (ip|address)\b|\b(ip|address) (has )?changed\b|\bhome line\b|\bnot updat(ed|ing)\b|\balte (ip|adresse)\b)`)
 
 // whatRe: a question about something of this installation ("what does the
 // rule … allow", "which rules use web-01") is answered from its objects.

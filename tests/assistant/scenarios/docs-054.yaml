@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-054
+goal: docs
+source: docs/development/doc-eval.yaml q196
+question: How do I publish NetBox from my home line by name with a valid certificate?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - how-to/publish-services-from-a-home-line
+  - features/wizards/publish-from-a-home-line
+  answer: "The wizard Publish from a home line: a dynamic DNS entry, the proxy on the WAN zone, a Let's Encrypt certificate and the rules, in one change set."

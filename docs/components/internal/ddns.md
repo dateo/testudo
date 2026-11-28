@@ -26,6 +26,8 @@ Package ddns keeps host names at a DNS provider pointed at the address a site ha
 
 ## Used by
 
+- [internal/assistant/eval](assistant/eval.md)
+- [internal/assistant](assistant.md)
 - [internal/confapi](confapi.md)
 - [internal/engine](engine.md)
 

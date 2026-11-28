@@ -145,6 +145,7 @@ update again.
 | List | **Published**: the address, the current one when it differs, the last update, a failure or a stop |
 | Sheet | Published and current address, last update, the provider's answer, next refresh; **Update now** |
 | System › Health | The subsystem `dynamic-dns`: degraded while an entry is stopped, has failed twice, has no address, or is stale |
+| Assistant | the read tool `dynamic_dns_state`: "my name points at the old address" is answered from the entry's state |
 | Alerts | WARN after two failed updates in a row; ERROR when the provider said not to retry, and while the published address differs from the current one for more than 15 minutes |
 
 # Where

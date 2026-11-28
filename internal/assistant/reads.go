@@ -13,6 +13,7 @@ import (
 	"github.com/noahzmr/testudo/internal/anomaly"
 	"github.com/noahzmr/testudo/internal/authz"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/ddns"
 	"github.com/noahzmr/testudo/internal/diagnose"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/policylookup"
@@ -37,6 +38,9 @@ type Reads struct {
 	// NACImpact is the sessions a candidate state would answer differently
 	// (slice 5).
 	NACImpact func(st *confstore.State) ([]NACChange, error)
+	// DynamicDNS is each dynamic DNS entry's state on this node, by id
+	// (ADR 0035, DD3).
+	DynamicDNS func() map[string]ddns.Status
 }
 
 // evidence is a tool result a surface may show: only what a tool returned
@@ -451,7 +455,74 @@ func readTools(s *Service) []Tool {
 			return Result{ForModel: t.data("anomalies", b.String()), IDs: ids, Label: "Looked at the anomalies"}, nil
 		},
 	}
-	return []Tool{search, get, refs, lookup, diag, logs, anoms}
+	ddnsState := Tool{
+		Name: "dynamic_dns_state",
+		Description: "The dynamic DNS entries (names kept pointed at a line whose address changes) and what each did on this node: the address published, the address the line has now, " +
+			"the last update, the provider's answer, failures and back-off, whether the provider stopped it, and whether the HA partner updates instead. Returns obj:<id> records of the entries.",
+		Params:   json.RawMessage(`{"type":"object","properties":{"name":{"type":"string","description":"Part of an entry's name or of a host name it keeps; empty is all"}},"additionalProperties":false}`),
+		Resource: "services.dynamic_dns", Action: "view", Sensitivity: "none", Risk: "low", Intents: []string{"troubleshoot-names", "troubleshoot"}, TextArgs: []string{"name"},
+		Run: func(ctx context.Context, t *turn, args json.RawMessage) (Result, error) {
+			var a struct{ Name string }
+			_ = json.Unmarshal(args, &a)
+			st, err := state()
+			if err != nil {
+				return Result{}, err
+			}
+			r := reads()
+			status := map[string]ddns.Status{}
+			if r.DynamicDNS != nil {
+				status = r.DynamicDNS()
+			}
+			q := strings.ToLower(strings.TrimSpace(a.Name))
+			var b strings.Builder
+			var ids []string
+			for _, o := range st.List(model.KindDynamicDNS) {
+				ok, personal := visible(t, st, o)
+				if !ok {
+					continue
+				}
+				// What an AI feature may see of the entry, and nothing more.
+				red, _ := model.Redact(o, model.ForAI, personal).(*model.DynamicDNS)
+				if red == nil {
+					continue
+				}
+				if q != "" && !strings.Contains(strings.ToLower(red.Name+" "+strings.Join(red.Hostnames, " ")), q) {
+					continue
+				}
+				s, known := status[red.ID]
+				state := "not looked at on this node yet"
+				switch {
+				case !red.Enabled:
+					state = "disabled"
+				case known && s.Stopped:
+					state = "stopped: the provider refused; nothing is sent until the entry or its credential changes"
+				case known && s.Role == "partner":
+					state = "the HA partner holds the address and updates"
+				case known && s.Role == "no address":
+					state = "no address: " + s.Error
+				case known && s.Failures > 0:
+					state = fmt.Sprintf("%d updates failed in a row, next try %s", s.Failures, s.NextTry.UTC().Format(time.RFC3339))
+				case known && s.Published != "" && s.Published != s.Current:
+					state = "the published address is not the current one"
+				case known:
+					state = "current"
+				}
+				detail := fmt.Sprintf("published %s, now %s", or(s.Published, "nothing"), or(s.Current, "unknown"))
+				// An entry is an object of the model: its evidence opens its
+				// sheet, with its state on this node.
+				id := t.keep(evidence{ID: "obj:" + red.ID, Kind: "object", Title: string(model.KindDynamicDNS) + " " + red.Name, Detail: detail, State: state, Time: s.UpdatedAt})
+				fmt.Fprintf(&b, "- %s | %s | provider %s | names %s | %s | published %s | current %s | last update %s | answer %s | %s\n",
+					id, red.Name, red.Provider, strings.Join(red.Hostnames, ", "), state, or(s.Published, "-"), or(s.Current, "-"),
+					when(s.UpdatedAt), or(s.Answer, "-"), or(s.Warning, ""))
+				ids = append(ids, id)
+			}
+			if len(ids) == 0 {
+				b.WriteString("No dynamic DNS entry matches, or none the person may see.\n")
+			}
+			return Result{ForModel: t.data("dynamic_dns_state", b.String()), IDs: ids, Label: "Looked at dynamic DNS"}, nil
+		},
+	}
+	return []Tool{search, get, refs, lookup, diag, logs, anoms, ddnsState}
 }
 
 // matches: a name, an address or words of the description.
@@ -498,3 +569,11 @@ func portOf(addr string, port int) string {
 }
 
 func num(f float64) string { return strconv.FormatFloat(f, 'g', 4, 64) }
+
+// when is a time for the model, or "-".
+func when(t time.Time) string {
+	if t.IsZero() {
+		return "-"
+	}
+	return t.UTC().Format(time.RFC3339)
+}

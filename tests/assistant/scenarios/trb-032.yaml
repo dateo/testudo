@@ -1,0 +1,23 @@
+# Troubleshooting (ADR 0035, DD3) on the fixture home-line.
+id: trb-032
+goal: troubleshoot
+fixture: home-line
+question: 'Why does dyndns not update since our IP changed?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: dynamic_dns_state
+    args: {}
+  - tool: anomalies
+    args: {}
+expect:
+  tools:
+    required:
+    - dynamic_dns_state
+    forbidden: []
+  evidence_min: 1
+  evidence_any:
+  - 'obj:00000000-0000-4000-8000-000000000061'

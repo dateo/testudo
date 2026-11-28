@@ -1,0 +1,17 @@
+# Navigation question (ADR 0034, slice 2; ADR 0035).
+id: nav-043
+goal: navigate
+question: 'Show me whether the dynamic DNS name was updated'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  kind: 'dynamic_dns'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/dynamic-dns'

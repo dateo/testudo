@@ -6,7 +6,7 @@ resource: "testudo:go/internal/assistant"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/"
-generated: { by: process:docgen, at: 2026-11-27T17:41:10Z }
+generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
 # internal/assistant
@@ -27,6 +27,7 @@ Package assistant is Testudo's assistant (docs/decisions/0034-ai-assistant.md): 
 - [internal/assistant/llm](assistant/llm.md)
 - [internal/authz](authz.md)
 - [internal/confstore](confstore.md)
+- [internal/ddns](ddns.md)
 - [internal/diagnose](diagnose.md)
 - [internal/model](model.md)
 - [internal/nac](nac.md)

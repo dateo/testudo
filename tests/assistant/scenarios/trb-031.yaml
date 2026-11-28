@@ -1,0 +1,22 @@
+# Troubleshooting (ADR 0035, DD3) on the fixture home-line.
+id: trb-031
+goal: troubleshoot
+fixture: home-line
+question: 'My name netbox.example.org points at the old address'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: dynamic_dns_state
+    args:
+      name: 'netbox'
+expect:
+  tools:
+    required:
+    - dynamic_dns_state
+    forbidden: []
+  evidence_min: 1
+  evidence_any:
+  - 'obj:00000000-0000-4000-8000-000000000061'

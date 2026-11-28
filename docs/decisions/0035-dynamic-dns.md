@@ -306,3 +306,21 @@ to the firewall. One change set; commit-confirm as always.
   test runs no proxy, so the review's plan is refused by the load-balancer
   stage's check; the test reads the wizard's change set through the API
   instead of applying it.
+
+### (f) The assistant
+
+- Read tool `dynamic_dns_state` (`internal/assistant/reads.go`): resource
+  `services.dynamic_dns`, action `view`, sensitivity `none`, risk `low`.
+  It shows only the entries the person may see (`DecideAI`), each passed
+  through `model.Redact(…, ForAI, …)`, with the node's state from
+  `Reads.DynamicDNS`. The A2UI catalog has no evidence kind for it, so an
+  entry is **object** evidence (`obj:<id>`), which opens its sheet.
+- Routing: questions about a name that does not follow the line ("points
+  at the old address", "dyndns not updating", "IP changed") get the new
+  intent `troubleshoot-names` first, then the documentation, then the core
+  checks; how-to and what-is questions about dynamic DNS still go to the
+  documentation.
+- Scenarios: `trb-031`–`trb-034` (state, refusal without the
+  permission, the forward without reflection), `nav-042`–`nav-044`,
+  `docs-051`–`docs-055` on the fixture `home-line`; the kind is in the
+  generated navigation catalogue.

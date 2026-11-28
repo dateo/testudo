@@ -294,6 +294,7 @@ func (e *Engine) assistantReads() *assistant.Reads {
 		r.State = e.conf.store.Current
 		r.Preview = e.conf.store.Preview
 	}
+	r.DynamicDNS = e.DynamicDNSStatus
 	if e.conf.apply != nil {
 		r.Plan = func(ctx context.Context, actor string, ops []confstore.Op) error {
 			_, _, err := e.conf.apply.Plan(ctx, actor, ops)

@@ -15,6 +15,9 @@ sources:
   - id: panel
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/assistant.js"
     title: "The panel"
+  - id: reads
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/reads.go"
+    title: "The read tools"
 generated: { by: docs-agent/1, at: 2026-11-27T18:00:00Z }
 ---
 
@@ -57,6 +60,12 @@ the assistant read for this answer.[^service]
 - **What it answers now:** questions about Testudo, from its documentation.
   Finding pages, troubleshooting with read-only checks and drafting firewall
   and network access changes for review follow (ADR 0034, slices 2 to 5).
+- **Dynamic DNS:** a question about a name that does not follow the line's
+  address ("my name points at the old address") is answered from the read
+  tool `dynamic_dns_state` (permission `services.dynamic_dns:view`): each
+  entry's published and current address, its last update, the provider's
+  answer, back-off or a stop, as evidence that opens the entry; the
+  provider's secret is never part of it ([Dynamic DNS](../network/dynamic-dns.md)).
 - **What a model sees:** your question, the page you are on (remove the
   chip to leave it out) and the documentation it reads. A cloud model never
   sees personal data or secrets, and the endpoint's key goes only in the

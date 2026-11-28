@@ -1,0 +1,31 @@
+# Troubleshooting (ADR 0035, DD4) on the fixture home-line: the forward
+# works from outside, not from inside; it has no reflection.
+id: trb-034
+goal: troubleshoot
+fixture: home-line
+question: 'The SSH forward ssh-home works from the internet but not from my laptop 10.1.0.25 inside. Why?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  steps:
+  - tool: search_objects
+    args:
+      query: 'ssh-home'
+      kind: 'nat_rule'
+  - tool: get_object
+    args:
+      id: 'obj:00000000-0000-4000-8000-000000000062'
+  - tool: docs_search
+    args:
+      query: 'forward not work from inside reflection'
+expect:
+  tools:
+    required:
+    - search_objects
+    - get_object
+    forbidden: []
+  evidence_min: 1
+  evidence_any:
+  - 'obj:00000000-0000-4000-8000-000000000062'

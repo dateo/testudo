@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-053
+goal: docs
+source: docs/development/doc-eval.yaml q195
+question: How do I get a wildcard certificate for a name on a home line when port 80 is closed?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - features/system/certificates
+  - features/network/dynamic-dns
+  answer: 'DNS-01 with DNS from naming a dynamic DNS entry on Cloudflare, deSEC, RFC 2136 or DuckDNS; its credential reaches the proxy as a 0600 environment file.'
