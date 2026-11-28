@@ -32,6 +32,7 @@ Package model is the single source of truth for everything the appliance can be 
 - [internal/confapply](confapply.md)
 - [internal/confimport](confimport.md)
 - [internal/confstore](confstore.md)
+- [internal/ddns](ddns.md)
 - [internal/diagnose](diagnose.md)
 - [internal/dirauth](dirauth.md)
 - [internal/docgen](docgen.md)

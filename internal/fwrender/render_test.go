@@ -121,6 +121,13 @@ func full(t *testing.T) *fixture {
 			SourceNets: []string{"10.0.0.25"}, Port: "25", TranslateTo: "203.0.113.6"},
 		&model.NATRule{Meta: meta(64, "one-to-one"), Enabled: true, Sequence: 50, Type: "one_to_one", Zone: zone(wan), Protocol: "any",
 			Destination: "203.0.113.7", TranslateTo: "10.0.0.7"},
+		// A forward on a line whose address changes (ADR 0035, DD4): no
+		// destination, reflection on "an address of this node", the node's
+		// own inside address left out.
+		&model.NATRule{Meta: meta(965, "publish-home"), Enabled: true, Sequence: 60, Type: "dnat", Zone: zone(wan), Protocol: "tcp",
+			Port: "2222", TranslateTo: "192.0.2.20", TranslatePort: "22", Reflection: true},
+		&model.Interface{Meta: func() model.Meta { m := meta(966, "mgmt0"); m.Scope = model.NodeScope(id(node)); return m }(),
+			Device: "mgmt0", Addresses: []string{"192.168.1.1/24", "fd00::1/64"}, Enabled: true},
 	)
 	return f
 }

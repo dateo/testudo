@@ -1558,11 +1558,20 @@ func (r *renderer) nat(rules []*model.NATRule) (pre, post []string) {
 		case "dnat":
 			target := "dnat " + natTarget(n.TranslateTo, n.TranslatePort)
 			add(&pre, n, r.zoneMatch("iifname", n.Zone), devMatch("iifname", n.Interface.ID), src, famAddr("daddr", n.Destination), proto, dport, "counter", target)
-			if n.Reflection && n.Destination != "" && r.zones[n.Zone.ID] != nil {
+			if inside := r.reflectionInside(n); n.Reflection && inside != "" {
 				// Clients behind the firewall reach the forward through its
 				// outside address; the reply has to come back through us.
-				inside := "iifname != @" + ident("z", &r.zones[n.Zone.ID].Meta)
-				add(&pre, n, inside, famAddr("daddr", n.Destination), proto, dport, "counter", target)
+				if n.Destination != "" {
+					add(&pre, n, inside, famAddr("daddr", n.Destination), proto, dport, "counter", target)
+				} else {
+					// No literal address (ADR 0035, DD4): the outside
+					// address is whatever this node has now, so the match
+					// is "an address of this node", which follows a new
+					// address without a reload. The node's own inside
+					// addresses are left out: a connection to the firewall
+					// itself on that port stays the firewall's.
+					add(&pre, n, inside, "fib daddr type local", r.ownInsideAddrs(n), proto, dport, "counter", target)
+				}
 				tport := n.TranslatePort
 				if tport == "" {
 					tport = n.Port
@@ -1588,6 +1597,49 @@ func (r *renderer) nat(rules []*model.NATRule) (pre, post []string) {
 		}
 	}
 	return pre, post
+}
+
+// reflectionInside is the match of packets from inside for a forward's
+// reflection: not from its zone, or not from its interface when it names
+// no zone; empty when it names neither.
+func (r *renderer) reflectionInside(n *model.NATRule) string {
+	if z := r.zones[n.Zone.ID]; z != nil {
+		return "iifname != @" + ident("z", &z.Meta)
+	}
+	if n.Interface.ID != "" {
+		return "iifname != " + quote(n.Interface.ID)
+	}
+	return ""
+}
+
+// ownInsideAddrs excludes, for a reflection without a literal destination,
+// the addresses this node's interfaces outside the forward's zone and
+// interface are configured with, in the family of the translation. An
+// inside interface that takes its address by DHCP is not known here.
+func (r *renderer) ownInsideAddrs(n *model.NATRule) string {
+	v6 := isV6(n.TranslateTo)
+	var out []string
+	for _, i := range effective[*model.Interface](r, model.KindInterface) {
+		if !i.Enabled || (n.Zone.ID != "" && i.Zone.ID == n.Zone.ID) || i.Device == n.Interface.ID {
+			continue
+		}
+		for _, a := range i.Addresses {
+			ip, _, err := net.ParseCIDR(a)
+			if err != nil || (ip.To4() == nil) != v6 {
+				continue
+			}
+			out = append(out, ip.String())
+		}
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	sort.Strings(out)
+	fam := "ip"
+	if v6 {
+		fam = "ip6"
+	}
+	return fmt.Sprintf("%s daddr != { %s }", fam, strings.Join(uniq(out), ", "))
 }
 
 // KernelBackends lists, per pool id, the backends of services balanced in

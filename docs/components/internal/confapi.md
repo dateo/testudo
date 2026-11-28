@@ -28,6 +28,7 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 - [internal/cluster](cluster.md)
 - [internal/confapply](confapply.md)
 - [internal/confstore](confstore.md)
+- [internal/ddns](ddns.md)
 - [internal/diagnose](diagnose.md)
 - [internal/discovery](discovery.md)
 - [internal/dnstap](dnstap.md)
@@ -53,9 +54,5 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 ## Used by
 
 - [internal/web](web.md)
-
-## External imports
-
-- `github.com/noahzmr/testudo/internal/ddns`
 
 [^package]: The package in the repository

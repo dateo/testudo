@@ -31,6 +31,7 @@
 * [internal/confimport](confimport.md) - Package confimport translates the state Testudo kept before the configuration model existed (firewall.json, live WireGuard devices) into model objects.
 * [internal/confstore](confstore.md) - Package confstore is the versioned store behind the configuration model.
 * [internal/counters](counters.md) - Package counters turns cumulative counters into deltas (ADR flow counters C4).
+* [internal/ddns](ddns.md) - Package ddns keeps host names at a DNS provider pointed at the address a site has now (docs/decisions/0035-dynamic-dns.md).
 * [internal/diagnose](diagnose.md) - Package diagnose answers "why can't A reach B": it follows one connection through the node as the kernel and the model see it, step by step, each with its evidence and where to look further (docs/references/history/webui-concept-3.md §9).
 * [internal/dirauth](dirauth.md) - Package dirauth proves a user name and password against a directory: an LDAP server or Active Directory, or a RADIUS server.
 * [internal/discovery](discovery.md) - Package discovery enumerates and tracks devices on local and routed networks.

@@ -155,7 +155,6 @@ wireguard
 wizard/Internet access for a zone
 wizard/Load balancing
 wizard/New network segment
-wizard/Port forward
 wizard/Publish a web service
 wizard/Remote access VPN
 wizard/Set up network access

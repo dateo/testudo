@@ -1,7 +1,7 @@
 table inet testudo
 delete table inet testudo
 table inet testudo {
-	set gen_2d8649a561ed874d {
+	set gen_fb347b87ae43b731 {
 		type ifname
 	}
 	set z_lan_000000 {
@@ -150,6 +150,8 @@ table inet testudo {
 		iifname != @z_wan_000000 ip daddr 203.0.113.5 meta l4proto tcp th dport 443 counter dnat ip to 192.0.2.10:8443 comment "00000000-0000-4000-8000-000000000060"
 		iifname @z_wan_000000 meta l4proto tcp th dport 443 counter dnat ip6 to [2001:db8::10]:8443 comment "00000000-0000-4000-8000-000000000061"
 		ip daddr 203.0.113.7 counter dnat ip to 10.0.0.7 comment "00000000-0000-4000-8000-000000000064"
+		iifname @z_wan_000000 meta l4proto tcp th dport 2222 counter dnat ip to 192.0.2.20:22 comment "00000000-0000-4000-8000-000000000965"
+		iifname != @z_wan_000000 fib daddr type local ip daddr != { 192.168.1.1 } meta l4proto tcp th dport 2222 counter dnat ip to 192.0.2.20:22 comment "00000000-0000-4000-8000-000000000965"
 	}
 	chain postrouting {
 		type nat hook postrouting priority srcnat; policy accept;
@@ -157,5 +159,6 @@ table inet testudo {
 		oifname @z_wan_000000 ip saddr { 10.0.0.0/8, 10.8.0.0/24 } counter masquerade comment "00000000-0000-4000-8000-000000000062"
 		oifname @z_wan_000000 ip saddr { 10.0.0.25 } meta l4proto tcp th dport 25 counter snat ip to 203.0.113.6 comment "00000000-0000-4000-8000-000000000063"
 		oifname @z_wan_000000 ip saddr 10.0.0.7 counter snat ip to 203.0.113.7 comment "00000000-0000-4000-8000-000000000064"
+		iifname != @z_wan_000000 ct status dnat ip daddr 192.0.2.20 meta l4proto tcp th dport 22 counter masquerade comment "00000000-0000-4000-8000-000000000965"
 	}
 }

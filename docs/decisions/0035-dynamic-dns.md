@@ -223,3 +223,25 @@ to the firewall. One change set; commit-confirm as always.
   subsystem `dynamic-dns`; alerts with source `dynamic-dns`. An entry never
   published counts as "differs" too: ERROR after 15 minutes without a
   successful update.
+
+### (b) Reflection and the port-forward wizard
+
+- `fwrender`: a forward with reflection and no `destination` gets
+  `iifname != <its zone, or its interface> fib daddr type local
+  <family> daddr != { <own inside addresses> } <proto> th dport <port>
+  dnat …` and the masquerade towards the target that reflection always had.
+  Beyond DD4: the node's own **configured** inside addresses are left out,
+  so a connection to the firewall itself on that port (its console, its
+  SSH) stays the firewall's; an inside interface that takes its address
+  by DHCP is not known to the renderer and not left out. Reflection now
+  also works for a forward that names an interface but no zone. A forward
+  with a literal destination renders as before. Golden: `site.nft`
+  (rule `publish-home`).
+- Real kernel: `fwstage.TestNetnsForwardFollowsTheWANAddress` reaches a
+  forward from outside and inside, changes the WAN address, reaches it
+  again by the new one and not the old one, and checks the loaded table
+  did not change.
+- Wizard: the zone's interface with `dhcp` or a PPPoE link's device makes
+  the forward name that interface and no address (a typed address is
+  refused with the reason); **From inside too** sets `reflection`
+  (default yes).

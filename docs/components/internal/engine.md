@@ -38,6 +38,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [internal/config](config.md)
 - [internal/confimport](confimport.md)
 - [internal/confstore](confstore.md)
+- [internal/ddns](ddns.md)
 - [internal/diagnose](diagnose.md)
 - [internal/dirauth](dirauth.md)
 - [internal/discovery](discovery.md)

@@ -768,3 +768,7 @@ questions:
     question: "My dynamic DNS name still points at the old address, what is wrong?"
     answer: "The entry's sheet says: stopped by the provider, backing off, no address, the HA partner updates, or DNS caching."
     concepts: [faq/my-name-points-at-the-old-address, features/network/dynamic-dns]
+  - id: q192
+    question: "Why can I reach my port forward from the internet but not from inside by its name?"
+    answer: "NAT reflection is off; with it, inside clients reach the forward by the public address, and without a literal address it follows the line's address."
+    concepts: [faq/why-does-my-forward-not-work-from-inside, features/wizards/port-forward]

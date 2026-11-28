@@ -195,8 +195,18 @@ function field(state, key, label, attrs = {}, help) {
 const isIP = v => /^(\d{1,3}\.){3}\d{1,3}$/.test(v) || /^[0-9a-f:]+$/i.test(v) && v.includes(':');
 const isPort = v => /^\d{1,5}$/.test(v) && +v > 0 && +v < 65536;
 
+// dynamicWAN is the interface of a zone that takes its address by DHCP or
+// PPPoE (ADR 0035, DD4): a forward on it names the interface and no
+// address, so it follows the address the line gets.
+function dynamicWAN(ifs, pppoe, zone) {
+  const dialled = new Set((pppoe || []).filter(p => p.enabled !== false).map(p => p.device));
+  return (ifs || []).find(i => i.zone === zone && i.enabled !== false && (i.dhcp || dialled.has(i.device)));
+}
+
 async function portForward() {
-  const [zones, aliases, hosts, groups] = await Promise.all([api('GET', '/zones'), api('GET', '/aliases'), api('GET', '/hosts'), api('GET', '/host-groups')]);
+  const [zones, aliases, hosts, groups, ifsRes, pppoeRes] = await Promise.all([api('GET', '/zones'), api('GET', '/aliases'), api('GET', '/hosts'), api('GET', '/host-groups'),
+    api('GET', '/interfaces'), api('GET', '/pppoe')]);
+  const dyn = z => dynamicWAN(ifsRes.data, pppoeRes.data, z);
   const zs = (zones.data || []).map(z => [z.id, z.name]);
   const wan = (zones.data || []).find(z => /wan|internet|outside/i.test(z.name))?.id;
   const as = [...(hosts.data || []).map(h => [h.id, `${h.name} (host)`]), ...(groups.data || []).map(g => [g.id, `${g.name} (host group)`]),
@@ -211,15 +221,19 @@ async function portForward() {
         : !isPort(s.port) ? 'The port outside is 1 to 65535.' : !isIP(s.to || '') ? 'The server is an address.'
         : s.toPort && !isPort(s.toPort) ? 'The port on the server is 1 to 65535.' : null },
     { title: 'Where', render: s => el('div', {}, field(s, 'zone', 'From the zone', { options: zs, value: wan || zs[0]?.[0] }),
-      field(s, 'ext', 'Address outside', { placeholder: 'any address of the zone' }, 'Leave empty to forward the port on every address of the zone.')),
-      check: s => !s.zone ? 'Pick the zone the connections come from.' : s.ext && !isIP(s.ext) ? 'The address outside is an address.' : null },
+      field(s, 'ext', 'Address outside', { placeholder: 'any address of the zone' }, 'Leave empty to forward the port on every address of the zone; a line that gets its address by DHCP or PPPoE takes none, so the forward follows it.'),
+      field(s, 'reflect', 'From inside too', { options: [['yes', 'Yes, reachable from inside by the public name (NAT reflection)'], ['no', 'No']] })),
+      check: s => !s.zone ? 'Pick the zone the connections come from.' : s.ext && !isIP(s.ext) ? 'The address outside is an address.'
+        : s.ext && dyn(s.zone) ? `${dyn(s.zone).device} gets its address by ${dyn(s.zone).dhcp ? 'DHCP' : 'PPPoE'}: leave the address outside empty so the forward follows it.` : null },
     { title: 'Who may', render: s => el('div', {},
       field(s, 'sources', 'Who may connect', { options: as, multiple: true, literalKey: 'nets', sourceTitle: 'Hosts, groups and lists', icon: 'server' }, 'Hosts, host groups, lists or typed addresses; empty: anyone.'),
       field(s, 'rule', 'Make the filter rule too', { options: [['yes', 'Yes, let these sources in'], ['no', 'No, only the NAT rule']] })) },
   ], async (s, create) => {
     const toPort = s.toPort || s.port;
+    const line = dyn(s.zone);
     await create('nat-rules', { name: s.name, enabled: true, type: 'dnat', zone: s.zone, protocol: s.proto, port: s.port,
-      ...(s.ext ? { destination: s.ext } : {}), translate_to: s.to, translate_port: toPort });
+      ...(line ? { interface: line.id } : s.ext ? { destination: s.ext } : {}), translate_to: s.to, translate_port: toPort,
+      reflection: s.reflect !== 'no' });
     if (s.rule !== 'no') {
       await create('filter-rules', { name: s.name + '-in', enabled: true, sequence: 100, action: 'accept', from_zones: zl(s.zone), protocol: s.proto, to_addresses: lits([s.to]), services: lits([toPort]),
         from_addresses: [...(s.sources || []), ...lits([].concat(s.nets || []).flatMap(v => String(v).split(/[\s,]+/)))] });
