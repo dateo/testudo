@@ -1223,13 +1223,13 @@
     {
       "kind": "alias",
       "label": "Alias",
-      "doc": "Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), or the addresses of users and groups.",
+      "doc": "Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), the addresses of users and groups, or what DNS names resolve to.",
       "risk": "low",
       "propose": true,
       "fields": [
         {
           "path": "entries",
-          "doc": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>."
+          "doc": "Addresses or networks or port ranges or ISO country codes depending on type; for fqdn DNS names; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>."
         },
         {
           "path": "members",
@@ -1310,7 +1310,7 @@
         },
         {
           "path": "type",
-          "doc": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats)."
+          "doc": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload."
         },
         {
           "path": "url",

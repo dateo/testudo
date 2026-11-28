@@ -441,3 +441,16 @@ func TestIntelSourceRules(t *testing.T) {
 		}
 	}
 }
+
+// TestFQDNAliasEntries: an fqdn alias takes DNS names, not addresses or
+// wildcards (ADR 0035, DD5).
+func TestFQDNAliasEntries(t *testing.T) {
+	a := &Alias{Type: "fqdn", Entries: []string{"phone.example.org", "home.example.org.", "*.example.org", "192.0.2.1", "localhost"}}
+	var bad []string
+	for _, f := range a.Rules() {
+		bad = append(bad, f.Field)
+	}
+	if strings.Join(bad, ",") != "entries[2],entries[3],entries[4]" {
+		t.Fatalf("%v", bad)
+	}
+}

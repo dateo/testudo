@@ -123,7 +123,11 @@ func (w *Writer) syncWGDirect(spec WGSpec) error {
 			}
 			pc.PresharedKey = &psk // the zero key removes a preshared key
 			if p.Endpoint != "" {
-				ep, err := net.ResolveUDPAddr("udp", p.Endpoint)
+				target := p.Endpoint
+				if p.Resolved != "" {
+					target = p.Resolved
+				}
+				ep, err := net.ResolveUDPAddr("udp", target)
 				if err != nil {
 					fail("peer endpoint %q: %v", p.Endpoint, err)
 					bad = true
@@ -139,7 +143,12 @@ func (w *Writer) syncWGDirect(spec WGSpec) error {
 					same = same && allowed[n.String()]
 				}
 				// A configured endpoint is only a starting point; the peer
-				// may have roamed, and that is not a difference.
+				// may have roamed, and that is not a difference. A name
+				// whose address changed is (ADR 0035, DD5), once the peer
+				// has gone quiet at the old one.
+				if same && pc.Endpoint != nil && p.Resolved != "" && staleEndpoint(have, pc.Endpoint, time.Now()) {
+					same = false
+				}
 				if same {
 					continue
 				}
@@ -212,4 +221,18 @@ func (w *Writer) syncWGDirect(spec WGSpec) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// wgQuiet is how long a peer may go without a handshake before an
+// endpoint name's new address replaces its endpoint: longer than a rekey
+// (120 s), so a live session that roamed is not moved.
+const wgQuiet = 135 * time.Second
+
+// staleEndpoint reports whether a peer's endpoint should be set to want:
+// it is elsewhere and the peer has been quiet.
+func staleEndpoint(have wgtypes.Peer, want *net.UDPAddr, now time.Time) bool {
+	if have.Endpoint != nil && have.Endpoint.String() == want.String() {
+		return false
+	}
+	return have.LastHandshakeTime.IsZero() || now.Sub(have.LastHandshakeTime) > wgQuiet
 }

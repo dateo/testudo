@@ -577,7 +577,7 @@ func addrIn(aliases map[string]*model.Alias, refs []model.Ref[model.Alias], nets
 					return true
 				}
 			}
-		case "url_table", "geoip", "identity", "intel":
+		case "url_table", "geoip", "identity", "intel", "fqdn":
 			dynamic = append(dynamic, al.Name)
 		}
 		for _, m := range al.Members {

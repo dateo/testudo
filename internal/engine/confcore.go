@@ -34,6 +34,7 @@ import (
 	"github.com/noahzmr/testudo/internal/lbhealth"
 	"github.com/noahzmr/testudo/internal/lbstage"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/namewatch"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/pathmon"
 	"github.com/noahzmr/testudo/internal/pki"
@@ -63,6 +64,9 @@ type confCore struct {
 	feed *aliasfeed.Feed
 	// ddns keeps the dynamic DNS names pointed at this site's address.
 	ddns *ddns.Runner
+	// names keeps the DNS names of fqdn aliases and WireGuard endpoints
+	// resolved.
+	dnsNames *namewatch.Watcher
 	// wg is the WireGuard stage; secrets holds its keys on this node.
 	wg *wgstage.Stage
 	// ifaces configures the node's devices: addresses, DHCP clients, MTU,
@@ -177,7 +181,8 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.xdp.Runner = e.netops
 	}
-	c.wg = &wgstage.Stage{Locate: e.locate, Secrets: c.secrets}
+	c.dnsNames = e.newNameWatcher()
+	c.wg = &wgstage.Stage{Locate: e.locate, Secrets: c.secrets, Endpoint: e.endpointResolved}
 	if e.netops != nil {
 		c.wg.Runner = e.netops
 	}
@@ -321,6 +326,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	go e.dynamicDNSLoop(ctx)
 	if e.fwNft != nil {
 		go e.hostNamesLoop(ctx)
+		go e.namesLoop(ctx)
 		go e.aliasFeedLoop(ctx)
 		go e.backendHealthLoop(ctx)
 		go e.acmeShareLoop(ctx)
@@ -754,7 +760,9 @@ func (e *Engine) ConfigRuntime() map[string]any {
 		}
 	}
 	if e.conf.feed != nil {
-		out["aliases"] = e.conf.feed.StatusOf()
+		aliases := e.conf.feed.StatusOf()
+		e.fqdnStatus(e.conf.store.Current(), aliases)
+		out["aliases"] = aliases
 	}
 	if st := e.DynamicDNSStatus(); len(st) > 0 {
 		out["dynamic_dns"] = st

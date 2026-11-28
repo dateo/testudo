@@ -42,6 +42,7 @@ func (e *Engine) runtimeElements(st *confstore.State) map[string][]string {
 	site, node := e.locate(st)
 	e.intelElements(st, out)
 	e.hostNameElements(out)
+	e.fqdnElements(st, out)
 	entries := lanid.PeerEntries(st)
 	if e.lan.m != nil {
 		entries = append(entries, e.lan.m.List()...)

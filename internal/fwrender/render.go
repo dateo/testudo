@@ -852,7 +852,7 @@ func (r *renderer) aliasContent(a *model.Alias, seen map[string]bool) (v4, v6, p
 // the addresses of users, intelligence) and therefore has to stay a named
 // set that rules reference.
 func dynamic(a *model.Alias) bool {
-	return a.Type == "url_table" || a.Type == "geoip" || a.Type == "identity" || a.Type == "intel"
+	return a.Type == "url_table" || a.Type == "geoip" || a.Type == "identity" || a.Type == "intel" || a.Type == "fqdn"
 }
 
 func uniq(in []string) []string {

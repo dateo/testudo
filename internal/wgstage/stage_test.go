@@ -129,3 +129,51 @@ func TestStage(t *testing.T) {
 		t.Errorf("missing device: %v", err)
 	}
 }
+
+// TestEndpointNameFollowsItsAddress: a peer whose endpoint is a DNS name
+// carries what the name resolves to now (ADR 0035, DD5), and a new address
+// makes a new artifact, which Refresh applies.
+func TestEndpointNameFollowsItsAddress(t *testing.T) {
+	store, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	run := &fakeRunner{}
+	addr := "198.51.100.7"
+	st := &Stage{Runner: run, Secrets: secrets.Store{Dir: t.TempDir()},
+		Locate: func(*confstore.State) (string, string) { return id(1), id(2) },
+		Endpoint: func(ep string) string {
+			if ep == "home.example.org:51820" {
+				return addr + ":51820"
+			}
+			return ""
+		}}
+	for _, e := range []model.Entity{
+		&model.Site{Meta: meta(1, "hq")},
+		&model.ClusterNode{Meta: meta(2, "fw1"), Site: model.Ref[model.Site]{ID: id(1)}, Hostname: "fw1", Address: "10.0.0.1"},
+		&model.Zone{Meta: meta(10, "vpn"), DefaultAction: "drop"},
+		&model.WGTunnel{Meta: model.Meta{ID: id(20), Name: "s2s", Scope: model.NodeScope(id(2))}, Enabled: true, Device: "wg1", Mode: "road_warrior", ListenPort: 51821,
+			Addresses: []string{"10.9.0.1/24"}, PublicKey: key, Zone: model.Ref[model.Zone]{ID: id(10)}},
+		&model.WGPeer{Meta: meta(30, "home"), Enabled: true, Tunnel: model.Ref[model.WGTunnel]{ID: id(20)}, PublicKey: key,
+			AllowedIPs: []string{"10.9.0.2/32"}, Endpoint: "home.example.org:51820"},
+	} {
+		if _, err := store.Create(ctx, "test", e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := st.Refresh(ctx, store.Current()); err != nil {
+		t.Fatal(err)
+	}
+	p := run.spec.Devices[0].Peers[0]
+	if p.Endpoint != "home.example.org:51820" || p.Resolved != "198.51.100.7:51820" {
+		t.Fatalf("%+v", p)
+	}
+	if err := st.Refresh(ctx, store.Current()); err != nil || run.syncs != 1 {
+		t.Fatalf("an unchanged name synced again: %v %d", err, run.syncs)
+	}
+	addr = "198.51.100.9"
+	if err := st.Refresh(ctx, store.Current()); err != nil || run.syncs != 2 || run.spec.Devices[0].Peers[0].Resolved != "198.51.100.9:51820" {
+		t.Fatalf("a new address: %v %d %+v", err, run.syncs, run.spec.Devices[0].Peers[0])
+	}
+}

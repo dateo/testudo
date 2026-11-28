@@ -15,6 +15,9 @@ sources:
   - id: extdata
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/extdata-pages.js"
     title: "The external data pages"
+  - id: fqdn
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/fqdn.go"
+    title: "Names that follow their address"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -42,6 +45,19 @@ Lists that change (a provider's ranges, a threat feed) should change rules witho
 | Kinds of the model | [alias](../../model/alias.md), [geo_region](../../model/geo_region.md), [intel_source](../../model/intel_source.md) |
 | Permissions | [`firewall.alias`](../../permissions/firewall.alias.md), [`firewall.geo_region`](../../permissions/firewall.geo_region.md), [`firewall.intel_source`](../../permissions/firewall.intel_source.md), [`firewall.extdata`](../../permissions/firewall.extdata.md) |
 
+# DNS names in rules (alias type fqdn)
+
+An alias of type **fqdn** lists DNS names (`phone.example.org`, another
+home line's [dynamic DNS](../network/dynamic-dns.md) name); a rule that
+names it matches what they resolve to now. Each name is asked again when
+its answer's TTL runs out, at least every hour and at most every minute;
+the alias's set is filled in place, with no reload and no confirmation
+(the set's content is live data, the alias is the configuration). A name
+that stops resolving keeps its last addresses for 24 hours, then the set
+loses them and Alerts shows a WARN. The list's **Content** column shows
+how many addresses the names have and which fail.[^fqdn] Wildcards
+cannot be resolved and are refused.
+
 # Limits and details
 
 See also threat intelligence import and export.
@@ -50,3 +66,4 @@ Exporting a data object's entries needs `firewall.extdata:export`; every built-i
 
 [^page]: The page
 [^extdata]: The external data pages
+[^fqdn]: Names that follow their address

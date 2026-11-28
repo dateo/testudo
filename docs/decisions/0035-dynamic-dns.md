@@ -245,3 +245,23 @@ to the firewall. One change set; commit-confirm as always.
   the forward name that interface and no address (a typed address is
   refused with the reason); **From inside too** sets `reflection`
   (default yes).
+
+### (c) Names in rules, and WireGuard endpoints
+
+- `alias.type = fqdn`: entries are DNS names (no wildcards, no
+  addresses). The renderer treats it as a run-time alias (named sets
+  `a4_…`/`a6_…`, golden `site.nft`); `internal/namewatch` asks each name
+  again by its TTL, clamped to 1 minute–1 hour, keeps the last addresses
+  for 24 h of failures, then empties them with a WARN (source `aliases`).
+  The engine (`internal/engine/fqdn.go`) puts the addresses into the
+  run-time elements; `fwstage` loads a change of set content only (flush
+  and add elements in one transaction): no reload, no commit-confirm, the
+  rules keep their handles and counters
+  (`fwstage.TestNetnsFQDNSetUpdatedInPlace`).
+- WireGuard: the same watcher resolves peer endpoints that are names;
+  `wgstage` puts the address into the sync spec (`WGPeerSpec.Resolved`),
+  so a new address is a new artifact that `Refresh` applies without a
+  model change. The privileged sync sets the endpoint again only when the
+  kernel's differs and the peer has had no handshake for 135 s (longer
+  than a rekey), so a live session that roamed is not moved
+  (`netops.TestStaleEndpoint`).

@@ -137,7 +137,8 @@ const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 
   in: 'Traffic to this firewall', out: 'Traffic from this firewall', forward: 'Traffic through',
   dnat: 'Port forward (destination NAT)', snat: 'Source NAT', masquerade: 'Source NAT (interface address)', one_to_one: 'One-to-one NAT',
   'http-01': 'HTTP-01 (port 80)', 'tls-alpn-01': 'TLS-ALPN-01 (port 443)', 'dns-01': 'DNS-01 (wildcards)',
-  proxy: 'Proxy (HTTP, TLS, SNI)', kernel: 'Packet filter (TCP/UDP, fastest)' };
+  proxy: 'Proxy (HTTP, TLS, SNI)', kernel: 'Packet filter (TCP/UDP, fastest)',
+  fqdn: 'DNS names (follow their address)' };
 // What the engine says of a kind or an object (ADR 0013): applied,
 // pending, failed, n/a here or stored only.
 const ENF_TEXT = { applied: 'applied', pending: 'waiting for confirmation', failed: 'failed', 'n/a here': 'not on this node', 'stored only': 'stored only' };

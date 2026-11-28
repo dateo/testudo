@@ -772,3 +772,11 @@ questions:
     question: "Why can I reach my port forward from the internet but not from inside by its name?"
     answer: "NAT reflection is off; with it, inside clients reach the forward by the public address, and without a literal address it follows the line's address."
     concepts: [faq/why-does-my-forward-not-work-from-inside, features/wizards/port-forward]
+  - id: q193
+    question: "Can a firewall rule allow SSH from my phone's DNS name whose address changes?"
+    answer: "Yes: an alias of type fqdn; its set follows the name's address by its TTL, filled in place without a reload."
+    concepts: [features/objects/dynamic-lists]
+  - id: q194
+    question: "A WireGuard peer's endpoint is a host name; what happens when its address changes?"
+    answer: "Testudo resolves it again by its TTL and sets the endpoint to the new address once the peer has gone quiet."
+    concepts: [features/network/vpn]

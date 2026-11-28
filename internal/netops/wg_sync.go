@@ -13,7 +13,12 @@ type WGPeerSpec struct {
 	PresharedRef string   `json:"preshared_ref,omitempty"`
 	AllowedIPs   []string `json:"allowed_ips"`
 	Endpoint     string   `json:"endpoint,omitempty"`
-	Keepalive    int      `json:"keepalive,omitempty"`
+	// Resolved is what an endpoint that is a DNS name resolves to now
+	// (ip:port), from the engine, which asks it again by its TTL. When it
+	// differs from the peer's endpoint and the peer has had no handshake
+	// for a while, the endpoint is set again.
+	Resolved  string `json:"resolved,omitempty"`
+	Keepalive int    `json:"keepalive,omitempty"`
 }
 
 // WGDeviceSpec is one WireGuard device.

@@ -128,6 +128,11 @@ func full(t *testing.T) *fixture {
 			Port: "2222", TranslateTo: "192.0.2.20", TranslatePort: "22", Reflection: true},
 		&model.Interface{Meta: func() model.Meta { m := meta(966, "mgmt0"); m.Scope = model.NodeScope(id(node)); return m }(),
 			Device: "mgmt0", Addresses: []string{"192.168.1.1/24", "fd00::1/64"}, Enabled: true},
+		// A rule naming a DNS name (ADR 0035, DD5): a named set filled at
+		// run time.
+		&model.Alias{Meta: meta(967, "my-phone"), Type: "fqdn", Entries: []string{"phone.example.org"}},
+		&model.FilterRule{Meta: meta(968, "ssh-from-phone"), Sequence: 80, Enabled: true, Action: "accept",
+			ToZones: []model.Ref[model.Zone]{{ID: model.ThisFirewall}}, Protocol: "tcp", FromAddresses: model.RefMatches(alias(967).ID), Services: model.LiteralMatches("22")},
 	)
 	return f
 }

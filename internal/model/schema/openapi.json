@@ -1295,7 +1295,7 @@
             "type": "string"
           },
           "entries": {
-            "description": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>.",
+            "description": "Addresses or networks or port ranges or ISO country codes depending on type; for fqdn DNS names; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>.",
             "items": {
               "maxLength": 64,
               "minLength": 1,
@@ -1417,7 +1417,7 @@
             "x-rule": "scope"
           },
           "type": {
-            "description": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats).",
+            "description": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload.",
             "enum": [
               "host",
               "network",
@@ -1425,7 +1425,8 @@
               "url_table",
               "geoip",
               "identity",
-              "intel"
+              "intel",
+              "fqdn"
             ],
             "minLength": 1,
             "title": "Type",
