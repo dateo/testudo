@@ -1,0 +1,176 @@
+---
+type: Architecture Decision
+title: "ADR: dynamic DNS, and services that follow a changing address"
+description: "How Testudo keeps names pointed at a WAN address that changes (dynamic DNS), and how NAT, rules, the load balancer, certificates and WireGuard keep working when it does."
+status: draft
+tags: [dns, dynamic-dns, nat, load-balancing, acme]
+generated: { by: docs-agent/1, at: 2026-11-28T09:00:00Z }
+---
+
+# ADR: dynamic DNS, and services that follow a changing address
+
+Status: **proposed**, waiting for the answers to Q1–Q7.
+
+## Why
+
+Not every site has a fixed address. A home line, a small office on DSL
+or LTE, or a temporary line at an event gets its WAN address by DHCP or
+PPPoE, and it changes. The example that prompted this: publishing NetBox
+and one or two more tools from a home line, by name, with valid
+certificates, behind the firewall and its policies.
+
+For that, three things have to hold whatever the address is:
+
+1. **The name points at the current address** (dynamic DNS).
+2. **Everything that uses the address follows it**: port forwards,
+   their reflection from inside, rules, the load balancer, certificates.
+3. **Rules can name peers that have changing addresses themselves**
+   (a phone, another home line) by their names.
+
+## Audit: what Testudo does today
+
+| Area | Today | With a changing WAN address |
+| --- | --- | --- |
+| Dynamic DNS | Absent. `docs/references/audits/gap-analysis.md` lists "external DDNS" as absent | The name goes stale at the first change |
+| Port forward (`nat_rule` dnat) | `destination` is a literal address; empty matches any address on the rule's interface or zone (`internal/fwrender/render.go:1559`) | Works **if** `destination` is empty and the rule names the WAN interface. The wizard writes the external address when one is typed (`wizards.js:222`) |
+| NAT reflection (reach the forward from inside by its public name) | Rendered only when `destination` is set (`render.go:1561`) | **Breaks**: with an empty destination there is no reflection, with a literal one it goes stale |
+| Filter rules to the firewall itself | Zones (This firewall), not addresses | Follow already |
+| Load balancer (`lb_service`) | `address` empty = every address in the zone (`entities.go:737`); routers match host names (`lb_router.hosts`) | Follow already, once the names resolve to the line |
+| Certificates (ACME) | HTTP-01 and TLS-ALPN-01 work through the proxy; DNS-01 takes a provider code and **credentials from the proxy's environment** (`entities.go:694`, `lbrender/render.go:444`), which the model cannot set | HTTP-01 works once the name points at the line and port 80 is open. A line that blocks port 80, or a wildcard, needs DNS-01, which is not usable from the model |
+| Aliases (`alias.type`) | `host network port url_table geoip identity intel`; no DNS names | A rule cannot say "SSH from my phone's name" |
+| WireGuard peers | `endpoint` takes a host name (`hostport`); the kernel resolves it once | A peer whose address changes is lost until reloaded |
+
+## Decisions
+
+### DD1. A model kind `dynamic_dns`
+
+One object per name set and provider, under Network › DNS (tab "Dynamic
+DNS"), perm `services.dynamic_dns`, `ai=read+propose`, risk `medium` (it
+decides where a name points, not what is allowed). Fields, each with the
+full annotation set (`doc`, `sensitive`, `perm`, `audit`, `ai`):
+
+| Field | Meaning |
+| --- | --- |
+| `enabled` | A disabled entry is never updated |
+| `provider` | `dyndns2` (the common update protocol: many providers), `duckdns`, `cloudflare`, `desec`, `rfc2136` (one's own DNS server with TSIG) |
+| `server` | For `dyndns2`: the provider's update URL (presets per known provider); for `rfc2136`: the server and port |
+| `zone` | For `cloudflare`, `desec`, `rfc2136`: the zone the names are in |
+| `hostnames` | The names to keep pointed (FQDNs, at most 16) |
+| `credential` | A `credential` object (the token, password or TSIG secret stays in the secret store; never in the model, logs or audit) |
+| `address_from` | `interface` (the WAN interface's address, default) or `lookup` (the address the outside sees, for a firewall behind a router or CGNAT) |
+| `interface` | With `interface`: which one |
+| `lookup_url` | With `lookup`: an HTTPS URL that answers the caller's address (no preset: nothing is asked of the internet unless configured) |
+| `family` | `ipv4`, `ipv6` or `both` (A and AAAA) |
+| `ttl` | For providers that take one (Cloudflare, deSEC, RFC 2136) |
+| `refresh` | Update even when unchanged after this long (default 24 h; providers delete names that never update) |
+
+### DD2. The update loop in the engine
+
+No kernel stage: an engine loop (pure Go, no shell-out) that:
+
+- checks the address of each enabled entry every 60 s (interface: from
+  the live addresses netops reports; lookup: at most every 5 min);
+- updates the provider only when the address changed or `refresh` is due,
+  and once more after a change of the entry itself;
+- keeps the last published address, the provider's answer and the time
+  in SQLite (`dynamic_dns_state`), so a restart does not update again;
+- backs off on errors (1, 2, 5, 10, 30 min) and **stops** on answers that
+  say "do not retry" (`badauth`, `nohost`, `abuse`, HTTP 401/403) until
+  the entry or its credential changes;
+- on an HA pair: only the node that holds the interface's address updates
+  (as ACME in ADR 0019); the partner shows the state read-only.
+
+Every update is audited (entry, names, old and new address, the
+provider's answer), never the credential.
+
+### DD3. State, health and alerts
+
+- The entry's row and sheet show the published address, the current one,
+  the last update, the provider's answer and the next refresh.
+- System › Health gets the subsystem `dynamic-dns`.
+- Alerts: WARN after two failed updates; ERROR while the published
+  address differs from the current one for more than 15 min or the loop
+  stopped on a do-not-retry answer.
+- The assistant: a read tool `dynamic_dns_state`, and the kind in the
+  navigation catalogue (generated) and the documentation.
+
+### DD4. Port forwards and reflection follow the address
+
+- The port-forward wizard leaves `destination` empty and names the WAN
+  interface when the interface takes its address by DHCP or PPPoE.
+- **Reflection without a literal destination**: rendered as "a packet
+  from inside to an address of this node on the forward's port" (nft
+  `fib daddr type local`, narrowed to the forward's port and protocol),
+  so it follows every address change without a reload. A rule with a
+  literal destination keeps today's rendering.
+- Golden-file tests for both; a real-kernel test (netns) that changes the
+  WAN address and reaches the forward from inside before and after.
+
+### DD5. Names in rules: alias type `fqdn`
+
+- `alias.type = fqdn` with `entries` as DNS names.
+- The engine resolves them (honouring the TTL, at least 60 s, at most
+  1 h), and keeps them in named nftables sets updated in place (no
+  ruleset reload, no commit-confirm: the set's contents are live data,
+  the alias is the configuration).
+- A name that does not resolve keeps its last addresses for 24 h, then
+  empties, with a WARN.
+- WireGuard peers whose `endpoint` is a name are re-resolved the same way,
+  and the endpoint is set again when the address changes.
+
+### DD6. Certificates for names on a home line: DNS-01 from the model
+
+- A `certificate` with `challenge: dns-01` may name a `dynamic_dns` entry
+  (`dns_from`) instead of `dns_provider`. Its provider and credential
+  become the proxy's DNS-01 provider (Cloudflare, deSEC, RFC 2136; not
+  `dyndns2` and DuckDNS for anything but their own TXT support, see Q5).
+- The credential is handed to the proxy as an environment file the proxy
+  reads, written by the privileged helper (mode 0600), never in the
+  rendered configuration or the logs.
+- This makes wildcards and lines with port 80 closed work.
+
+### DD7. "Publish a service at home": the wizard
+
+The existing **Publish a web service** wizard
+(`docs/features/wizards/publish-web-service.md`) gets the home-line case:
+when the WAN interface's address is dynamic, it offers (or creates) the
+`dynamic_dns` entry for the name, uses the load balancer on the WAN zone
+with an empty address, a router for the name to the backend (NetBox at
+`192.168.1.10:8000`), an ACME certificate (HTTP-01, or DNS-01 when the
+entry's provider supports it), and the filter rule that admits 80 and 443
+to the firewall. One change set; commit-confirm as always.
+
+### DD8. Documentation and tests
+
+- OKF concepts: `features/network/dynamic-dns.md` (what it does, the
+  providers, the HA behaviour), `how-to/publish-services-from-a-home-line.md`
+  (the NetBox example end to end), the providers under `technologies/`,
+  and the generated model reference (annotations at 100 %); the FAQ
+  "Why does my forward not work from inside?" (reflection).
+- Tests: each provider client against a recorded fake (the exact request:
+  URL, auth scheme, body), the loop (a change makes one update, no change
+  none, refresh, back-off, the stop answers, HA), the renderer's golden
+  files (reflection, fqdn sets), a real-kernel test, browser specs for the
+  kind and its state, the assistant's scenarios for the new kind, and a
+  lab suite: a fake dyndns2 server in the Testudo segment, and the PPPoE
+  line `tdo-isp` changing its address.
+
+## Questions for approval
+
+1. **Providers in the first release**: `dyndns2` (generic: No-IP, Dynu,
+   Strato, OVH DynHost, FreeDNS and others), DuckDNS, Cloudflare, deSEC,
+   RFC 2136 *(recommended)*. Hetzner DNS, INWX, Route 53, Gandi, Porkbun
+   later, or now?
+2. **Address source**: interface by default, `lookup` for a firewall
+   behind a router or CGNAT, with **no preset lookup service** (offline
+   first; the operator names one) *(recommended)*?
+3. **HA**: only the node holding the address updates *(recommended)*?
+4. **Names in rules and WireGuard endpoints** (DD5) in this round
+   *(recommended)*, or later?
+5. **DNS-01 from the model** (DD6) for Cloudflare, deSEC and RFC 2136 in
+   this round *(recommended)*? DuckDNS supports TXT records too; include?
+6. **Reflection without a literal destination** (DD4): it changes the
+   rendering of forwards that have reflection and no destination (today
+   they get none) *(recommended)*?
+7. **Wizard**: extend "Publish a web service" *(recommended)*, or a new
+   wizard "Publish from a home line"?
