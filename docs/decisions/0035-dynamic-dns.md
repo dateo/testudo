@@ -265,3 +265,22 @@ to the firewall. One change set; commit-confirm as always.
   kernel's differs and the peer has had no handshake for 135 s (longer
   than a rekey), so a live session that roamed is not moved
   (`netops.TestStaleEndpoint`).
+
+### (d) DNS-01 from the model
+
+- `certificate.dns_from` (ref role `validates_with`); a DNS-01 certificate
+  takes either it or `dns_provider`, not both (`Certificate.Rules`). The
+  tag `required_if=Challenge dns-01` on `dns_provider` went into that rule.
+- `lbrender`: the entry's provider maps to the proxy's code (cloudflare,
+  desec, rfc2136, duckdns; dyndns2 and custom are refused) and a resolver
+  of its own, `acme-dns-01-<code>`. A certificate with a provider code
+  keeps the resolver `acme-dns-01` it had, so nothing Traefik stored is
+  lost. `Result.Env` names lego's variables and where each comes from
+  (a literal, or a credential's value or user name), never a value. Two
+  entries of one provider with different settings are refused: one
+  process holds one set per provider.
+- `lbstage` fills the values (`Stage.Credential`), hands them to the
+  privileged side with `ProxyControlEnv`, and restarts the proxy when
+  their digest changes. The privileged side writes `traefik.env` (0600,
+  `KEY=value`, no newlines) and starts Traefik with it; the helper's audit
+  row for the request names the variables only.

@@ -93,6 +93,13 @@ expressions. `{username}` and `{secret}` are put into the request only:
 never logged, audited, stored or shown; an answer that echoes them has
 them removed.
 
+# Certificates
+
+An entry of Cloudflare, deSEC, RFC 2136 or DuckDNS can also answer ACME's
+DNS-01 challenge: a certificate names it in **DNS from**
+([Certificates](../system/certificates.md)), which makes wildcards and
+lines with port 80 closed work.
+
 # Where the address comes from
 
 - **interface** (default): the WAN interface's own address, as the node

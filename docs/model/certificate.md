@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
 # Certificate
@@ -32,7 +32,8 @@ Certificate is a TLS certificate. The private key is not part of the model; KeyR
 | `acme_directory` | string | omitempty,url,startswith=https://,max=512 | none | general | read | Another ACME server than Let's Encrypt: a company's internal CA (step-ca and the like) or a test server. Its account and keys are kept apart from Let's Encrypt's. |
 | `chain_pem` | string | required_if=Source import,max=65536 | none | general | read | The certificate and its intermediates in PEM, for an imported or issued certificate. |
 | `challenge` | string | required_if=Source acme,omitempty,oneof=http-01 tls-alpn-01 dns-01 | none | general | read | How Let's Encrypt checks the domains are ours: http-01, tls-alpn-01 or dns-01. |
-| `dns_provider` | string | required_if=Challenge dns-01,omitempty,objname | none | general | read | Provider code for the DNS-01 challenge; its credentials come from the proxy's environment. |
+| `dns_from` | Ref[DynamicDNS] | - | none | general | read | For the DNS-01 challenge: a dynamic DNS entry whose provider (cloudflare, desec, rfc2136 or duckdns) and credential set the challenge's TXT record, in place of a provider code with credentials in the proxy's environment. Its credential reaches the proxy as an environment file the privileged side writes (0600), never in the rendered configuration. |
+| `dns_provider` | string | omitempty,objname | none | general | read | Provider code for the DNS-01 challenge; its credentials come from the proxy's environment. A dynamic DNS entry (DNS from) is the way to give them from the model. |
 | `domains` | []string | required,min=1,max=100,dive,fqdn_or_wildcard | none | general | read | The names the certificate is for; a wildcard covers one label (*.example.com). |
 | `email` | string | required_if=Source acme,omitempty,email | personal | general | read | The account address Let's Encrypt writes to about expiry and problems. |
 | `key_ref` | string | omitempty,objname | secret | general | none | The entry of the node's secret store holding the private key; the key itself never enters the model. |
@@ -55,3 +56,7 @@ Certificate is a TLS certificate. The private key is not part of the model; KeyR
 | `not_after` | *time.Time | - | none | general | read | When the certificate expires; set from the certificate. |
 | `source` | string | required,oneof=acme import internal_ca | none | general | read | Acme: Let's Encrypt obtains and renews it. internal_ca: issued by this appliance's local authority. |
 | `staging` | bool | - | none | general | read | For trying a setup out: no rate limits and certificates browsers do not trust. |
+
+# References
+
+- `dns_from` (validates_with: proves its names with)

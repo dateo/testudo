@@ -6,7 +6,9 @@ package lbstage
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -48,10 +50,72 @@ type Stage struct {
 	// addresses; nil is a node on its own. ACME challenges reach the node
 	// with the addresses, so only that one orders certificates.
 	Role func(*confstore.State) (inPair, active bool)
+	// Credential reads a credential's user name and value, for the DNS-01
+	// providers the proxy's environment names (ADR 0035, DD6).
+	Credential func(id string) (username, value string, err error)
 
 	mu      sync.Mutex
 	applied lbrender.Result
 	static  string // the static configuration the running proxy was started with
+	envSum  string // what the running proxy's environment was made from
+}
+
+// envRunner is a runner that also writes the proxy's environment file.
+type envRunner interface {
+	ProxyControlEnv(mode netops.ProxyMode, configFile, logFile string, env map[string]string) error
+}
+
+// environment is the proxy's environment with the credentials' values,
+// and a digest of it that holds no secret.
+func (s *Stage) environment(vars []lbrender.EnvVar) (map[string]string, string, error) {
+	env := map[string]string{}
+	for _, v := range vars {
+		val := v.Value
+		if v.Credential != "" {
+			if s.Credential == nil {
+				return nil, "", fmt.Errorf("the proxy's %s needs a credential and this node reads none", v.Name)
+			}
+			user, secret, err := s.Credential(v.Credential)
+			if err != nil {
+				return nil, "", fmt.Errorf("the proxy's %s: %w", v.Name, err)
+			}
+			val = secret
+			if v.Part == "username" {
+				val = user
+			}
+		}
+		env[v.Name] = val
+	}
+	if len(env) == 0 {
+		return env, "", nil
+	}
+	keys := make([]string, 0, len(env))
+	for k := range env {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	h := sha256.New()
+	for _, k := range keys {
+		fmt.Fprintf(h, "%s=%s\x00", k, env[k])
+	}
+	return env, hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// control starts or restarts the proxy, with its environment when it has
+// one or had one.
+func (s *Stage) control(mode netops.ProxyMode, conf string, env map[string]string, sum string) error {
+	logFile := filepath.Join(s.Dir, "traefik.log")
+	if er, ok := s.Runner.(envRunner); ok && (sum != "" || s.envSum != "") {
+		if err := er.ProxyControlEnv(mode, conf, logFile, env); err != nil {
+			return err
+		}
+	} else if sum != "" {
+		return errors.New("the proxy's DNS-01 credentials cannot be handed to it on this node")
+	} else if err := s.Runner.ProxyControl(mode, conf, logFile); err != nil {
+		return err
+	}
+	s.envSum = sum
+	return nil
 }
 
 func (s *Stage) Name() string { return "load-balancer" }
@@ -183,7 +247,11 @@ func (s *Stage) Restart() error {
 			return err
 		}
 	}
-	return s.Runner.ProxyControl(netops.ProxyRestart, filepath.Join(s.Dir, lbrender.StaticFile), filepath.Join(s.Dir, "traefik.log"))
+	env, sum, err := s.environment(s.applied.Env)
+	if err != nil {
+		return err
+	}
+	return s.control(netops.ProxyRestart, filepath.Join(s.Dir, lbrender.StaticFile), env, sum)
 }
 
 // Applied is what the proxy runs.
@@ -367,13 +435,19 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 			return err
 		}
 	}
+	env, sum, err := s.environment(res.Env)
+	if err != nil {
+		return err
+	}
 	mode := netops.ProxyEnsure
-	if state, _ := s.Runner.ProxyState(); state != "running" || s.static != res.Static || seeded {
+	if state, _ := s.Runner.ProxyState(); state != "running" || s.static != res.Static || seeded || sum != s.envSum {
 		// Entry points are static: a new or changed listener needs a
-		// restart. Routers, services and certificates do not.
+		// restart. Routers, services and certificates do not. The
+		// environment is read when the proxy starts: a new credential
+		// value needs a restart too.
 		mode = netops.ProxyRestart
 	}
-	if err := s.Runner.ProxyControl(mode, conf, filepath.Join(s.Dir, "traefik.log")); err != nil {
+	if err := s.control(mode, conf, env, sum); err != nil {
 		return err
 	}
 	s.applied, s.static = res, res.Static

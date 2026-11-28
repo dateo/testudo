@@ -219,7 +219,7 @@ func (e *Engine) openConfig() {
 	// The proxy comes last: its backends are reached over the routes and
 	// tunnels the earlier stages set up.
 	c.proxy = &lbstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "proxy"), SecretsDir: c.secrets.Dir,
-		APIAddr: proxyAPIAddr, AuthURL: "http://" + forwardAuthAddr + "/", Role: e.pairRole}
+		APIAddr: proxyAPIAddr, AuthURL: "http://" + forwardAuthAddr + "/", Role: e.pairRole, Credential: e.proxyCredential}
 	if e.netops != nil {
 		c.proxy.Runner = e.netops
 	}

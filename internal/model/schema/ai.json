@@ -2872,8 +2872,12 @@
           "doc": "How Let's Encrypt checks the domains are ours: http-01, tls-alpn-01 or dns-01."
         },
         {
+          "path": "dns_from",
+          "doc": "For the DNS-01 challenge: a dynamic DNS entry whose provider (cloudflare, desec, rfc2136 or duckdns) and credential set the challenge's TXT record, in place of a provider code with credentials in the proxy's environment. Its credential reaches the proxy as an environment file the privileged side writes (0600), never in the rendered configuration."
+        },
+        {
           "path": "dns_provider",
-          "doc": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment."
+          "doc": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment. A dynamic DNS entry (DNS from) is the way to give them from the model."
         },
         {
           "path": "domains",

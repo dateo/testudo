@@ -79,6 +79,7 @@
 * [internal/metrics](metrics.md) - Package metrics maintains rolling per-target counters consumed by the TUI and persisted by the storage engine.
 * [internal/model](model.md) - Package model is the single source of truth for everything the appliance can be configured to do.
 * [internal/nac](nac.md) - Package nac is Testudo's network access control (docs/development/design-system/nac/ adr-nac.md): what one node's FreeRADIUS is configured with, and how a request is decided.
+* [internal/namewatch](namewatch.md) - Package namewatch keeps DNS names resolved (ADR 0035, DD5): each name is asked again when its answer's TTL runs out, within bounds; a name that stops resolving keeps its last addresses for a while, then has none.
 * [internal/netcheck](netcheck.md) - Package netcheck finds where the network devices and Testudo disagree, and what on a device needs a look (N8 of docs/development/design-system/network-devices/ adr-network-devices.md).
 * [internal/netlabel](netlabel.md) - Package netlabel classifies an IP address into an operator-facing scope bucket (public / private / internal / multicast) and, for IPv4, the historical classful network (A-E).
 * [internal/netops](netops.md) - Package netops wraps Linux netlink operations (interfaces, routes, firewall, NAT) behind a uniform read/write API.

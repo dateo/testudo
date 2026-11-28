@@ -29,6 +29,7 @@ var RefRoles = map[string]RefRole{
 	"through":              {"matches traffic through", "carries the traffic of"},
 	"translates_on":        {"translates on", "has its traffic translated by"},
 	"publishes_address_of": {"publishes in DNS the address of", "has its address published by"},
+	"validates_with":       {"proves its names with", "proves the names of"},
 	"routes_via":           {"routes via", "carries the routes of"},
 	"reached_on":           {"is reached on", "reaches"},
 	"speaks_from":          {"speaks from", "is the source address of"},

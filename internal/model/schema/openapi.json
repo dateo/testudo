@@ -2756,12 +2756,19 @@
             "title": "Description",
             "type": "string"
           },
+          "dns_from": {
+            "description": "For the DNS-01 challenge: a dynamic DNS entry whose provider (cloudflare, desec, rfc2136 or duckdns) and credential set the challenge's TXT record, in place of a provider code with credentials in the proxy's environment. Its credential reaches the proxy as an environment file the privileged side writes (0600), never in the rendered configuration.",
+            "format": "uuid",
+            "title": "DNS from",
+            "type": "string",
+            "x-ref": "dynamic_dns",
+            "x-role": "validates_with"
+          },
           "dns_provider": {
-            "description": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment.",
+            "description": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment. A dynamic DNS entry (DNS from) is the way to give them from the model.",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
             "title": "DNS provider",
             "type": "string",
-            "x-required-if": "Challenge dns-01",
             "x-rule": "objname"
           },
           "domains": {

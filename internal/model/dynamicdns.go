@@ -267,3 +267,24 @@ func hostOf(rawURL string) string {
 var headerNameRe = regexp.MustCompile("^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$")
 
 func validHeaderName(s string) bool { return headerNameRe.MatchString(s) }
+
+// DNS01Providers are the dynamic DNS providers that can also answer the
+// ACME DNS-01 challenge, with the proxy's provider code for each.
+var DNS01Providers = map[string]string{"cloudflare": "cloudflare", "desec": "desec", "rfc2136": "rfc2136", "duckdns": "duckdns"}
+
+// Rules of a certificate beyond its tags: DNS-01 needs a provider, either
+// by code or from a dynamic DNS entry, not both.
+func (c *Certificate) Rules() []FieldError {
+	var out []FieldError
+	if c.Source == "acme" && c.Challenge == "dns-01" {
+		switch {
+		case c.DNSProvider == "" && c.DNSFrom.ID == "":
+			out = append(out, FieldError{Field: "dns_from", Rule: "required", Message: "DNS-01 needs a dynamic DNS entry (DNS from) or a provider code"})
+		case c.DNSProvider != "" && c.DNSFrom.ID != "":
+			out = append(out, FieldError{Field: "dns_from", Rule: "one_of", Message: "name either a dynamic DNS entry or a provider code, not both"})
+		}
+	} else if c.DNSFrom.ID != "" {
+		out = append(out, FieldError{Field: "dns_from", Rule: "unused", Message: "DNS from is for the DNS-01 challenge"})
+	}
+	return out
+}

@@ -129,3 +129,34 @@ func TestDynamicDNSCustomRules(t *testing.T) {
 		}
 	}
 }
+
+// TestCertificateDNSFrom: DNS-01 takes a dynamic DNS entry or a provider
+// code, not both, and DNS from is only for DNS-01 (ADR 0035, DD6).
+func TestCertificateDNSFrom(t *testing.T) {
+	rules := func(c *Certificate) string {
+		var out []string
+		for _, f := range c.Rules() {
+			out = append(out, f.Field+":"+f.Rule)
+		}
+		return strings.Join(out, ",")
+	}
+	from := Ref[DynamicDNS]{ID: idA}
+	for name, c := range map[string]struct {
+		cert Certificate
+		want string
+	}{
+		"dns-01 from an entry":   {Certificate{Source: "acme", Challenge: "dns-01", DNSFrom: from}, ""},
+		"dns-01 by code":         {Certificate{Source: "acme", Challenge: "dns-01", DNSProvider: "ovh"}, ""},
+		"dns-01 with nothing":    {Certificate{Source: "acme", Challenge: "dns-01"}, "dns_from:required"},
+		"dns-01 with both":       {Certificate{Source: "acme", Challenge: "dns-01", DNSProvider: "ovh", DNSFrom: from}, "dns_from:one_of"},
+		"http-01 with dns from":  {Certificate{Source: "acme", Challenge: "http-01", DNSFrom: from}, "dns_from:unused"},
+		"imported, nothing else": {Certificate{Source: "import"}, ""},
+	} {
+		if got := rules(&c.cert); got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+	if DNS01Providers["dyndns2"] != "" || DNS01Providers["duckdns"] != "duckdns" {
+		t.Fatal("DNS-01 providers")
+	}
+}

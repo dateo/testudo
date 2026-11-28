@@ -6,6 +6,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -40,6 +43,72 @@ type ProxyRequest struct {
 	ConfigFile string `json:"config_file,omitempty"`
 	// LogFile receives the proxy's own output.
 	LogFile string `json:"log_file,omitempty"`
+	// SetEnv replaces the proxy's environment file (ProxyEnvFile beside
+	// the configuration) with Env: the credentials of DNS-01 providers
+	// (ADR 0035, DD6). It is written 0600 here, read when the proxy
+	// starts, and never logged or audited (only the names are).
+	SetEnv bool              `json:"set_env,omitempty"`
+	Env    map[string]string `json:"env,omitempty"`
+}
+
+// ProxyEnvFile is the proxy's environment file, beside its configuration.
+const ProxyEnvFile = "traefik.env"
+
+// RedactedProxy is a proxy request as the audit log keeps it: the names
+// of the environment, not its values.
+func RedactedProxy(r ProxyRequest) map[string]any {
+	names := make([]string, 0, len(r.Env))
+	for k := range r.Env {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	return map[string]any{"mode": r.Mode, "config_file": r.ConfigFile, "set_env": r.SetEnv, "env": names}
+}
+
+// writeProxyEnv replaces the environment file: KEY=value lines, 0600; no
+// variable at all removes it.
+func writeProxyEnv(configFile string, env map[string]string) error {
+	path := filepath.Join(filepath.Dir(configFile), ProxyEnvFile)
+	if len(env) == 0 {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	keys := make([]string, 0, len(env))
+	for k, v := range env {
+		if !proxyEnvName.MatchString(k) || strings.ContainsAny(v, "\n\r\x00") {
+			return fmt.Errorf("proxy environment: %q is not a variable this file can hold", k)
+		}
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for _, k := range keys {
+		b.WriteString(k + "=" + env[k] + "\n")
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, []byte(b.String()), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+var proxyEnvName = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
+
+// readProxyEnv is the environment file's variables, for the proxy's start.
+func readProxyEnv(configFile string) []string {
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(configFile), ProxyEnvFile))
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if k, _, ok := strings.Cut(l, "="); ok && proxyEnvName.MatchString(k) {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 // ProxyWrapper, when set, is put in front of the proxy's command line. The
@@ -103,6 +172,9 @@ func (s *proxySupervisor) start(req ProxyRequest) error {
 	}
 	args := append(append([]string{}, ProxyWrapper...), bin, "--configFile="+req.ConfigFile)
 	cmd := exec.Command(args[0], args[1:]...)
+	if env := readProxyEnv(req.ConfigFile); len(env) > 0 {
+		cmd.Env = append(os.Environ(), env...)
+	}
 	if req.LogFile != "" && filepath.IsAbs(req.LogFile) {
 		if f, err := os.OpenFile(req.LogFile, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600); err == nil {
 			cmd.Stdout, cmd.Stderr = f, f
@@ -134,6 +206,14 @@ func RunProxy(req ProxyRequest) NftResult {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var err error
+	if req.SetEnv && req.Mode != ProxyStatus && req.ConfigFile != "" {
+		if !filepath.IsAbs(req.ConfigFile) || filepath.Base(req.ConfigFile) != "traefik.yml" {
+			return NftResult{Error: "bad proxy configuration path"}
+		}
+		if err := writeProxyEnv(req.ConfigFile, req.Env); err != nil {
+			return NftResult{Error: err.Error()}
+		}
+	}
 	switch req.Mode {
 	case ProxyStatus:
 		if _, berr := proxyBinary(); berr != nil {
@@ -193,6 +273,18 @@ func (w *Writer) ProxyControl(mode ProxyMode, configFile, logFile string) error 
 		return fmt.Errorf("proxy control: writes are disabled")
 	}
 	return w.mutate(Op{Kind: OpProxyControl, Proxy: &ProxyRequest{Mode: mode, ConfigFile: configFile, LogFile: logFile}})
+}
+
+// ProxyControlEnv is ProxyControl that also replaces the proxy's
+// environment file with env first. It is a mutation.
+func (w *Writer) ProxyControlEnv(mode ProxyMode, configFile, logFile string, env map[string]string) error {
+	if !w.AllowWrites {
+		return fmt.Errorf("proxy control: writes are disabled")
+	}
+	if env == nil {
+		env = map[string]string{}
+	}
+	return w.mutate(Op{Kind: OpProxyControl, Proxy: &ProxyRequest{Mode: mode, ConfigFile: configFile, LogFile: logFile, SetEnv: true, Env: env}})
 }
 
 // ProxyState reports "running", "stopped" or "missing" (not installed).

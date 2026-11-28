@@ -82,6 +82,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [internal/metrics](metrics.md)
 - [internal/model](model.md)
 - [internal/nac](nac.md)
+- [internal/namewatch](namewatch.md)
 - [internal/netcheck](netcheck.md)
 - [internal/netops](netops.md)
 - [internal/nflog](nflog.md)

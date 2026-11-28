@@ -8194,12 +8194,24 @@
           "label": "DNS provider",
           "type": "string",
           "order": 34,
-          "help": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment",
-          "doc": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment.",
+          "help": "Provider code for the DNS-01 challenge with its credentials in the proxy's environment; or name a dynamic DNS entry instead",
+          "doc": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment. A dynamic DNS entry (DNS from) is the way to give them from the model.",
           "perm_group": "general",
           "rules": [
             "objname"
           ]
+        },
+        {
+          "name": "dns_from",
+          "label": "DNS from",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "dynamic_dns",
+          "role": "validates_with",
+          "order": 34,
+          "help": "DNS-01 through a dynamic DNS entry: its provider (cloudflare or desec or rfc2136 or duckdns) and its credential; wildcards and lines with port 80 closed",
+          "doc": "For the DNS-01 challenge: a dynamic DNS entry whose provider (cloudflare, desec, rfc2136 or duckdns) and credential set the challenge's TXT record, in place of a provider code with credentials in the proxy's environment. Its credential reaches the proxy as an environment file the privileged side writes (0600), never in the rendered configuration.",
+          "perm_group": "general"
         },
         {
           "name": "acme_directory",

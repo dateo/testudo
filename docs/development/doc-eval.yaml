@@ -780,3 +780,7 @@ questions:
     question: "A WireGuard peer's endpoint is a host name; what happens when its address changes?"
     answer: "Testudo resolves it again by its TTL and sets the endpoint to the new address once the peer has gone quiet."
     concepts: [features/network/vpn]
+  - id: q195
+    question: "How do I get a wildcard certificate for a name on a home line when port 80 is closed?"
+    answer: "DNS-01 with DNS from naming a dynamic DNS entry on Cloudflare, deSEC, RFC 2136 or DuckDNS; its credential reaches the proxy as a 0600 environment file."
+    concepts: [features/system/certificates, features/network/dynamic-dns]

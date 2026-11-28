@@ -282,3 +282,18 @@ func (e *Engine) DynamicDNSUpdateNow(ctx context.Context, id, actor string) (ddn
 	}
 	return ddns.Status{}, fmt.Errorf("the entry does not apply to this node")
 }
+
+// proxyCredential is a credential's user name and value for the proxy's
+// DNS-01 environment (ADR 0035, DD6).
+func (e *Engine) proxyCredential(id string) (string, string, error) {
+	o, ok := e.conf.store.Current().Get(model.KindCredential, id)
+	if !ok {
+		return "", "", fmt.Errorf("the credential does not exist")
+	}
+	c := o.(*model.Credential)
+	v, err := e.credentialBytes(id)
+	if err != nil {
+		return "", "", fmt.Errorf("the credential %s has no value on this node", c.Name)
+	}
+	return c.Username, string(v), nil
+}
