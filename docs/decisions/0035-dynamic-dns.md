@@ -9,7 +9,9 @@ generated: { by: docs-agent/1, at: 2026-11-28T09:00:00Z }
 
 # ADR: dynamic DNS, and services that follow a changing address
 
-Status: **proposed**, waiting for the answers to Q1–Q7.
+Status: **accepted 2026-11-28** with the recommended answers to Q1–Q6,
+Q1 extended by a **custom provider** (DD1), and Q7 answered with a **new
+wizard "Publish from a home line"** (DD7).
 
 ## Why
 
@@ -52,7 +54,7 @@ full annotation set (`doc`, `sensitive`, `perm`, `audit`, `ai`):
 | Field | Meaning |
 | --- | --- |
 | `enabled` | A disabled entry is never updated |
-| `provider` | `dyndns2` (the common update protocol: many providers), `duckdns`, `cloudflare`, `desec`, `rfc2136` (one's own DNS server with TSIG) |
+| `provider` | `dyndns2` (the common update protocol: many providers), `duckdns`, `cloudflare`, `desec`, `rfc2136` (one's own DNS server with TSIG), or `custom` (below) |
 | `server` | For `dyndns2`: the provider's update URL (presets per known provider); for `rfc2136`: the server and port |
 | `zone` | For `cloudflare`, `desec`, `rfc2136`: the zone the names are in |
 | `hostnames` | The names to keep pointed (FQDNs, at most 16) |
@@ -63,6 +65,17 @@ full annotation set (`doc`, `sensitive`, `perm`, `audit`, `ai`):
 | `family` | `ipv4`, `ipv6` or `both` (A and AAAA) |
 | `ttl` | For providers that take one (Cloudflare, deSEC, RFC 2136) |
 | `refresh` | Update even when unchanged after this long (default 24 h; providers delete names that never update) |
+
+**The custom provider** covers any service with an HTTP update API:
+`custom_method` (GET, POST, PUT, PATCH), `custom_url` (HTTPS; HTTP only to
+a private address), `custom_headers` and `custom_body`, each a template
+with the placeholders `{hostname}`, `{ipv4}`, `{ipv6}`, `{ip}`, `{username}`
+and `{secret}` (the last two from the credential, substituted only into
+the request, never logged or audited), and `custom_success` (the HTTP
+codes, and optionally a regular expression the answer must match) and
+`custom_stop` (a regular expression whose match means do not retry). The
+templates are validated when the object is saved (known placeholders,
+`{secret}` not in the URL's query when the URL is HTTP).
 
 ### DD2. The update loop in the engine
 
@@ -129,11 +142,10 @@ provider's answer), never the credential.
   rendered configuration or the logs.
 - This makes wildcards and lines with port 80 closed work.
 
-### DD7. "Publish a service at home": the wizard
+### DD7. The wizard "Publish from a home line"
 
-The existing **Publish a web service** wizard
-(`docs/features/wizards/publish-web-service.md`) gets the home-line case:
-when the WAN interface's address is dynamic, it offers (or creates) the
+A new wizard **Publish from a home line** (beside "Publish a web
+service", which stays as it is for fixed addresses): it offers (or creates) the
 `dynamic_dns` entry for the name, uses the load balancer on the WAN zone
 with an empty address, a router for the name to the backend (NetBox at
 `192.168.1.10:8000`), an ACME certificate (HTTP-01, or DNS-01 when the
