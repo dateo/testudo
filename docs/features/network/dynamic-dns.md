@@ -55,6 +55,11 @@ certificate's name keeps working.
    the address, the sheet the provider's answer, and **Update now** sends
    again whenever wanted.
 
+To publish a service from such a line in one go, use the wizard
+[Publish from a home line](../wizards/publish-from-a-home-line.md); the
+how-to [Publish services from a home line](../../how-to/publish-services-from-a-home-line.md)
+walks through the NetBox example.
+
 # Providers
 
 | Provider | For | Credential | Fields |

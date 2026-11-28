@@ -784,3 +784,7 @@ questions:
     question: "How do I get a wildcard certificate for a name on a home line when port 80 is closed?"
     answer: "DNS-01 with DNS from naming a dynamic DNS entry on Cloudflare, deSEC, RFC 2136 or DuckDNS; its credential reaches the proxy as a 0600 environment file."
     concepts: [features/system/certificates, features/network/dynamic-dns]
+  - id: q196
+    question: "How do I publish NetBox from my home line by name with a valid certificate?"
+    answer: "The wizard Publish from a home line: a dynamic DNS entry, the proxy on the WAN zone, a Let's Encrypt certificate and the rules, in one change set."
+    concepts: [how-to/publish-services-from-a-home-line, features/wizards/publish-from-a-home-line]

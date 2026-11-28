@@ -11,6 +11,7 @@ const lits = vs => (vs || []).filter(Boolean).map(v => ({ literal: String(v) }))
 const WIZARDS = [
   { title: 'Port forward', text: 'Publish a port of a server inside: the NAT rule and the filter rule that lets the sources in.', run: () => portForward() },
   { title: 'Publish a web service', text: 'A site on HTTPS through the proxy: its certificate, the servers behind it, the host name and the rule that lets clients in.', run: () => publishService() },
+  { title: 'Publish from a home line', text: 'A service on HTTPS by name from a line whose address changes: dynamic DNS for the name, the proxy, the certificate and who may reach it.', run: () => publishHome() },
   { title: 'Load balancing', text: 'Spread connections to a port over several servers, with health checks.', run: () => loadBalance() },
   { title: 'Internet access for a zone', text: 'Let a zone out through the uplink: the address translation and the rule, all traffic or only the web and DNS.', run: () => egress() },
   { title: 'Site-to-site VPN', text: 'An IPsec tunnel to another site: its networks, a zone for the tunnel and the rules both ways.', run: () => siteToSite() },
@@ -25,7 +26,7 @@ const WIZARDS = [
 const WIZARD_AT = {
   filter_rule: ['Internet access for a zone'], nat_rule: ['Port forward', 'Internet access for a zone'],
   interface: ['New network segment'], vlan: ['New network segment'],
-  lb_service: ['Publish a web service', 'Load balancing'], wg_tunnel: ['Remote access VPN'], wg_peer: ['Remote access VPN'],
+  lb_service: ['Publish a web service', 'Publish from a home line', 'Load balancing'], dynamic_dns: ['Publish from a home line'], wg_tunnel: ['Remote access VPN'], wg_peer: ['Remote access VPN'],
   ipsec_tunnel: ['Site-to-site VPN'], intel_source: ['Threat protection'], ips_policy: ['Threat protection'], xdp_filter: ['Threat protection'],
   radius_client: ['Set up network access'], nac_scope: ['Set up network access'], nac_policy: ['Set up network access'], nac_role: ['Set up network access'],
 };
@@ -316,6 +317,137 @@ async function publishService() {
     await create('lb-routers', { name: s.name, enabled: true, service: svc, hosts: [s.host], tls: 'terminate', certificate: cert, pool });
     await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept',
       from_zones: zl(s.zone), to_zones: [THIS_FIREWALL], protocol: 'tcp', services: lits(['443']) });
+  });
+}
+
+// ---- Publish from a home line (ADR 0035, DD7) ----
+
+// The DNS providers the wizard offers, and which of them answer DNS-01.
+const HOME_PROVIDERS = [['dyndns2', 'A dyndns2 provider (No-IP, Dynu, Strato, OVH, FreeDNS …)'], ['duckdns', 'DuckDNS'],
+  ['cloudflare', 'Cloudflare'], ['desec', 'deSEC'], ['rfc2136', 'Own DNS server (RFC 2136, TSIG)']];
+const DNS01 = new Set(['cloudflare', 'desec', 'rfc2136', 'duckdns']);
+const isCGNAT = a => { const m = /^100\.(\d+)\./.exec(a || ''); return !!m && +m[1] >= 64 && +m[1] <= 127; };
+
+// homeChecks are what the wizard checks before it offers to apply: the
+// line's address is dynamic, the certificate can be had, and the line is
+// not behind carrier-grade NAT. Each is ok, a warning or blocking.
+function homeChecks(s, ctx) {
+  const out = [];
+  const line = ctx.dyn(s.zone);
+  if (!line) out.push({ level: 'block', text: 'No interface of this zone gets its address by DHCP or PPPoE: for a fixed address use Publish a web service.' });
+  else out.push({ level: 'ok', text: `${line.device} gets its address by ${line.dhcp ? 'DHCP' : 'PPPoE'}: the name follows it.` });
+  const addrs = (ctx.ifs.find(i => line && i.name === line.device)?.addrs || []).map(a => a.split('/')[0]);
+  const v4 = addrs.find(a => /^\d+\.\d+\.\d+\.\d+$/.test(a));
+  if (v4 && isCGNAT(v4)) out.push({ level: 'warn', text: `${line.device} has ${v4}, an address of carrier-grade NAT (100.64.0.0/10): the line cannot be reached from outside, whatever the name says. Ask the provider for a public IPv4 address, or publish over IPv6.` });
+  else if (line && !v4) out.push({ level: 'warn', text: `${line.device} has no IPv4 address now; the name is published once it has one.` });
+  else if (v4) out.push({ level: 'ok', text: `${line.device} has ${v4} now.` });
+  if (s.challenge === 'dns-01') {
+    out.push(DNS01.has(ctx.provider(s)) ? { level: 'ok', text: 'The certificate is proven by DNS-01 through the DNS provider: port 80 stays closed.' }
+      : { level: 'block', text: 'This provider cannot set the TXT record of DNS-01; take HTTP-01.' });
+  } else {
+    const taken = ctx.nat.find(n => n.enabled && n.type === 'dnat' && n.zone === s.zone && ['80', '443'].includes(String(n.port)));
+    if (taken) out.push({ level: 'block', text: `The port forward ${taken.name} takes port ${taken.port} on this zone: the proxy cannot answer the HTTP-01 challenge there.` });
+    else out.push({ level: 'warn', text: 'HTTP-01: Let\'s Encrypt must reach port 80 of the line. Some providers block it on home lines; then take DNS-01.' });
+  }
+  return out;
+}
+
+async function publishHome() {
+  const [{ zs, wan }, ifsRes, pppoeRes, ddnsRes, credsRes, aliasRes, svcRes, natRes, presetRes, snap] = await Promise.all([zoneOpts(),
+    api('GET', '/interfaces'), api('GET', '/pppoe'), api('GET', '/dynamic-dns'), api('GET', '/credentials'), api('GET', '/aliases'),
+    api('GET', '/lb-services'), api('GET', '/nat-rules'), api('GET', '/dynamic-dns/presets'),
+    fetch('/api/snapshot', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}))]);
+  const entries = ddnsRes.data || [];
+  const ctx = {
+    dyn: z => dynamicWAN(ifsRes.data, pppoeRes.data, z), ifs: snap.ifaces || [], nat: natRes.data || [],
+    provider: st => st.ddns && st.ddns !== 'new' ? entries.find(e => e.id === st.ddns)?.provider : st.provider,
+  };
+  const presets = (presetRes.data || []).map(p => [p.server, p.label]);
+  const creds = (credsRes.data || []).map(c => [c.id, `${c.name} (${c.type})`]);
+  const lists = (aliasRes.data || []).filter(a => ['fqdn', 'host', 'network', 'geoip', 'url_table', 'intel', 'identity'].includes(a.type)).map(a => [a.id, `${a.name} (${a.type})`]);
+  const hostOf = st => st.ddns && st.ddns !== 'new' ? st.host || entries.find(e => e.id === st.ddns)?.hostnames?.[0] : st.host;
+  wizard('Publish from a home line', [
+    { title: 'Service', render: st => el('div', {}, field(st, 'name', 'Name', { placeholder: 'netbox' }),
+      field(st, 'servers', 'Server inside', { placeholder: '192.168.1.10:8000' }, 'Address and port of the service; several are balanced.')),
+      check: st => !isName(st.name) ? NAME_HINT : !backendsOK(st.servers) ? 'The server as address:port, such as 192.168.1.10:8000.' : null },
+    { title: 'Public name', render: st => el('div', {},
+      field(st, 'zone', 'The line (its zone)', { options: zs, value: wan }),
+      field(st, 'ddns', 'Name from', { options: [...entries.map(e => [e.id, `${e.name}: ${(e.hostnames || []).join(', ')} (${e.provider})`]), ['new', 'A new dynamic DNS entry']], value: entries[0]?.id || 'new' }),
+      field(st, 'host', 'Public name', { placeholder: 'netbox.example.org' }, 'The name clients use; empty takes the entry\'s first.'),
+      el('fieldset', { class: 'wizard-group' }, el('legend', { text: 'A new entry' }),
+        field(st, 'provider', 'DNS provider', { options: HOME_PROVIDERS }),
+        field(st, 'server', 'dyndns2: the provider', { options: [['', '—'], ...presets] }, 'Or type the update URL below.'),
+        field(st, 'serverURL', 'Update URL or DNS server', { placeholder: 'https://… or ns1.example.org' }, 'dyndns2: another update URL; RFC 2136: the DNS server.'),
+        field(st, 'dnsZone', 'Zone', { placeholder: 'example.org' }, 'Cloudflare, deSEC and RFC 2136: the zone the name is in.'),
+        field(st, 'cred', 'Credential', { options: [['new', 'A new one, entered here'], ...creds] }),
+        field(st, 'user', 'User name', { placeholder: 'account or TSIG key name' }, 'dyndns2: the account; RFC 2136: the key\'s name; others: empty.'),
+        field(st, 'secret', 'Password or token', { type: 'password' }, 'Kept in the node\'s secret store; never shown again.'))),
+      check: st => {
+        if (!st.zone) return 'Pick the zone of the line.';
+        if (st.ddns === 'new' || !st.ddns) {
+          if (!isHost(st.host)) return 'The public name, such as netbox.example.org.';
+          if (st.provider === 'dyndns2' && !st.server && !/^https:\/\//.test(st.serverURL || '')) return 'Pick the dyndns2 provider or type its https:// update URL.';
+          if (st.provider === 'rfc2136' && !st.serverURL) return 'The DNS server for RFC 2136.';
+          if (['cloudflare', 'desec', 'rfc2136'].includes(st.provider) && !isHost(st.dnsZone)) return 'The zone the name is in.';
+          if (['cloudflare', 'desec', 'rfc2136'].includes(st.provider) && !(st.host === st.dnsZone || st.host.endsWith('.' + st.dnsZone))) return 'The name must be in the zone.';
+          if (st.provider === 'duckdns' && !st.host.endsWith('.duckdns.org')) return 'A DuckDNS name ends in .duckdns.org.';
+          if ((st.cred || 'new') === 'new' && !st.secret) return 'The password or token of the provider.';
+          if ((st.cred || 'new') === 'new' && ['dyndns2', 'rfc2136'].includes(st.provider) && !st.user) return 'The user name (the account, or the TSIG key\'s name).';
+        } else if (st.host && !isHost(st.host)) return 'The public name, such as netbox.example.org.';
+        return null;
+      } },
+    { title: 'Certificate', render: st => el('div', {},
+      field(st, 'challenge', 'How Let\'s Encrypt checks the name', { options: [['http-01', 'HTTP-01 (port 80 of the line)'],
+        ...(DNS01.has(ctx.provider(st)) ? [['dns-01', 'DNS-01 through the DNS provider (port 80 stays closed)']] : [])] }),
+      field(st, 'email', 'E-mail for Let\'s Encrypt', { placeholder: 'admin@example.org' }, 'Where expiry warnings go.')),
+      check: st => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.email || '') ? 'An e-mail address for Let\'s Encrypt.' : null },
+    { title: 'Who may', render: st => el('div', {},
+      field(st, 'who', 'Who may reach it', { options: [['all', 'Everyone'], ['countries', 'Only from some countries'], ['list', 'Only from a list (an fqdn alias or another)']] }),
+      field(st, 'countries', 'Countries', { placeholder: 'DE, AT, CH' }, 'Two-letter codes.'),
+      field(st, 'list', 'List', { options: [['', '—'], ...lists] })),
+      check: st => st.who === 'countries' && !list(st.countries).every(c => /^[A-Za-z]{2}$/.test(c)) ? 'Countries as two-letter codes such as DE.'
+        : st.who === 'countries' && !list(st.countries).length ? 'At least one country.' : st.who === 'list' && !st.list ? 'Pick the list.' : null },
+    { title: 'Checks', render: st => el('ul', { class: 'wizard-checks' }, homeChecks(st, ctx).map(c => el('li', { class: 'check-' + c.level },
+      Sheet.icon(c.level === 'ok' ? 'check' : c.level === 'warn' ? 'triangle-alert' : 'circle-x'), el('span', { text: c.text })))),
+      check: st => homeChecks(st, ctx).find(c => c.level === 'block')?.text || null },
+  ], async (st, create) => {
+    const line = ctx.dyn(st.zone);
+    const host = hostOf(st);
+    let ddns = st.ddns && st.ddns !== 'new' ? st.ddns : null;
+    if (!ddns) {
+      let cred = st.cred && st.cred !== 'new' ? st.cred : null;
+      if (!cred) {
+        const type = ['dyndns2', 'rfc2136'].includes(st.provider) ? 'basic' : 'password';
+        cred = await create('credentials', { name: st.name + '-dns', type, ...(type === 'basic' ? { username: st.user } : {}), value: st.secret });
+      }
+      ddns = await create('dynamic-dns', { name: st.name + '-name', enabled: true, provider: st.provider, hostnames: [host], credential: cred,
+        address_from: 'interface', interface: line.id, family: 'ipv4',
+        ...(st.provider === 'dyndns2' ? { server: st.server || st.serverURL } : st.provider === 'rfc2136' ? { server: st.serverURL } : {}),
+        ...(['cloudflare', 'desec', 'rfc2136'].includes(st.provider) ? { zone: st.dnsZone } : {}) });
+    }
+    const services = svcRes.data || [];
+    const reuse = (port, proto) => services.find(x => x.enabled && x.mode === 'proxy' && x.zone === st.zone && x.port === port && x.protocol === proto && !x.address);
+    const https = reuse(443, 'https')?.id || await create('lb-services', { name: st.name + '-https', enabled: true, zone: st.zone, port: 443, protocol: 'https', mode: 'proxy' });
+    if (st.challenge === 'http-01' && !reuse(80, 'http')) {
+      await create('lb-services', { name: st.name + '-http', enabled: true, zone: st.zone, port: 80, protocol: 'http', mode: 'proxy' });
+    }
+    const cert = await create('certificates', { name: st.name + '-cert', source: 'acme', domains: [host], challenge: st.challenge, email: st.email,
+      ...(st.challenge === 'dns-01' ? { dns_from: ddns } : {}) });
+    const pool = await create('lb-backend-pools', { name: st.name + '-servers', algorithm: 'weighted_round_robin', backends: backends(st.servers),
+      health_check: { type: 'http', path: '/' } });
+    await create('lb-routers', { name: st.name, enabled: true, service: https, hosts: [host], tls: 'terminate', certificate: cert, pool });
+    let from = [];
+    if (st.who === 'countries') {
+      from = [await create('aliases', { name: st.name + '-countries', type: 'geoip', entries: list(st.countries).map(c => c.toUpperCase()) })];
+    } else if (st.who === 'list') from = [st.list];
+    await create('filter-rules', { name: st.name + '-clients', enabled: true, sequence: 100, action: 'accept',
+      from_zones: zl(st.zone), to_zones: [THIS_FIREWALL], protocol: 'tcp', services: lits(['443']), ...(from.length ? { from_addresses: from } : {}) });
+    // Let's Encrypt checks HTTP-01 from places of its own choosing: port
+    // 80 is open to everyone, whoever may reach the service.
+    if (st.challenge === 'http-01') {
+      await create('filter-rules', { name: st.name + '-acme', enabled: true, sequence: 101, action: 'accept',
+        from_zones: zl(st.zone), to_zones: [THIS_FIREWALL], protocol: 'tcp', services: lits(['80']) });
+    }
   });
 }
 

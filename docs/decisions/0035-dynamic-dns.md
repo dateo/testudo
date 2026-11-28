@@ -284,3 +284,25 @@ to the firewall. One change set; commit-confirm as always.
   their digest changes. The privileged side writes `traefik.env` (0600,
   `KEY=value`, no newlines) and starts Traefik with it; the helper's audit
   row for the request names the variables only.
+
+### (e) The wizard "Publish from a home line"
+
+- `wizards.js` `publishHome`: steps Service, Public name (an existing
+  entry or a new one with its credential, the value going into the change
+  set and the secret store with it), Certificate (DNS-01 only offered for
+  providers that can set TXT records), Who may (everyone, countries as a
+  GeoIP alias, or a list), Checks, Review. The checks block when the
+  zone has no DHCP/PPPoE interface, when DNS-01 is chosen for a provider
+  that cannot, and when a port forward takes 80/443 of the zone for
+  HTTP-01; they warn about CGNAT (from the node's live addresses) and
+  about lines that block port 80.
+- One change set: the credential and entry when new, the HTTPS service on
+  the zone with no address (an existing one is reused) and with HTTP-01
+  the HTTP one on 80, the certificate (DNS-01 names the entry in
+  `dns_from`), pool, router, the GeoIP alias, and the filter rules: 443
+  from whoever may reach it and, with HTTP-01, 80 from everyone, so a
+  country restriction cannot make Let's Encrypt's check fail.
+- Browser test `tests/e2e/specs/publish-home.spec.mjs`. The console under
+  test runs no proxy, so the review's plan is refused by the load-balancer
+  stage's check; the test reads the wizard's change set through the API
+  instead of applying it.

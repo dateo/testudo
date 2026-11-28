@@ -7,7 +7,7 @@
 * [overview](overview/) - 2 concepts
 * [policy](policy/) - 7 concepts
 * [system](system/) - 8 concepts
-* [wizards](wizards/) - 9 concepts
+* [wizards](wizards/) - 10 concepts
 
 # Feature
 

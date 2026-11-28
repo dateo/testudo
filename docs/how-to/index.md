@@ -8,6 +8,7 @@
 * [Load-balance a service](load-balance-a-service.md) - Spread connections to a TCP, UDP or HTTP port over several servers with health checks, in the kernel or through the proxy.
 * [Publish a server](publish-a-server.md) - Forward a port from outside to a server inside: the NAT rule and the filter rule, with the Port forward wizard.
 * [Publish a web service over HTTPS](publish-a-web-service.md) - A site on HTTPS through the proxy: a certificate from Let's Encrypt or the local authority, the servers behind it, the host name and the rule.
+* [Publish services from a home line](publish-services-from-a-home-line.md) - NetBox from a home line by name, with a valid certificate, behind the firewall and its policies: dynamic DNS, the proxy, the certificate and the rules, end to end.
 * [Set up a remote access VPN](remote-access-vpn.md) - A WireGuard tunnel for people on the road, the zones they may reach, and a peer per device with its configuration shown once.
 * [Serve DHCP, DNS and NTP](serve-dhcp-dns-ntp.md) - Turn the node into the DHCP server, resolver and time server of its networks, and run them as a pair.
 * [Turn on threat protection](turn-on-threat-protection.md) - The IPS inspecting chosen zones, threat lists from well-known sources, and early drop of listed sources on the uplinks.
