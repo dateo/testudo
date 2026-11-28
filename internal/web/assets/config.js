@@ -118,7 +118,7 @@ const LABEL = {
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens', wall_display: 'Wall displays',
   lb_service: 'Load balancer services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
-  dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', ntp_service: 'Service', dhcp_relay: 'Relays', scan_schedule: 'Schedules', snmp_profile: 'Credentials', infra_discovery: 'Discovery', device_class: 'Device classes', network_device: 'Adopted', check_exception: 'Intended findings', firmware_baseline: 'Firmware', wireless_controller: 'Controllers', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
+  dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', ntp_service: 'Service', dhcp_relay: 'Relays', scan_schedule: 'Schedules', snmp_profile: 'SNMP profiles', infra_discovery: 'Discovery', device_class: 'Device classes', network_device: 'Adopted', check_exception: 'Intended findings', firmware_baseline: 'Firmware', wireless_controller: 'Controllers', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
 };
 // Friendlier names for some select values.
 const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 'Imported',
@@ -1558,12 +1558,16 @@ function ruleEditor(ws, node, obj) {
     return [Sheet.icon('users'), el('span', {}, 'Right now this matches ', el('b', { text: `${people.size} ${people.size === 1 ? 'user' : 'users'} on ${hit.length} ${hit.length === 1 ? 'device' : 'devices'}` }),
       cannot.length ? ['; ', el('b', { text: String(cannot.length) }), ` ${cannot.length === 1 ? 'member has' : 'members have'} no device bound and cannot match (`, cannot.slice(0, 3).map(u => u.name).join(', '), ')'] : '', '.')];
   };
+  // The sentence waits for the names it says: before they are read it
+  // would show pieces of IDs.
+  let named = false;
   const say = () => {
     if (idw) {
       const ids = value('from_identities') || [];
       fill(idLine, ...matchLine(ids));
       idLine.hidden = !ids.length;
     }
+    if (!named) return;
     fill(words, ...ruleSentence({
     from_identities: value('from_identities'), action: value('action'), from_zones: value('from_zones'), to_zones: value('to_zones'), from_interfaces: value('from_interfaces'), to_interfaces: value('to_interfaces'),
     from_addresses: value('from_addresses'), to_addresses: value('to_addresses'), from_locations: value('from_locations'), to_locations: value('to_locations'),
@@ -1588,7 +1592,7 @@ function ruleEditor(ws, node, obj) {
   node.addEventListener('change', () => { say(); measure(); });
   say();
   measure();
-  loadRuleNames().then(say);
+  loadRuleNames().finally(() => { named = true; say(); });
   if (obj?.id) identityAliasOffer(obj, node);
 }
 

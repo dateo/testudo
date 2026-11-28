@@ -97,16 +97,40 @@ check(all.includes('policy-walk-inet › policy-walk-dmz') && all.includes('poli
 check(await page.locator('.rule-table').count() === 1, 'there is one rule table');
 check((await page.locator('.rule-row', { hasText: 'policy-walk-block' }).locator('.pill-loc').count()) === 2, 'countries are pills in the From column');
 await shot('rules-light', true);
+// The table keeps what it shows until every list it reads has answered:
+// wait for the redrawn one (a cluster's console answers slower than a dev
+// box), and say how long it took.
+const redrawn = async (label, ms = 30000) => {
+  const t0 = Date.now();
+  for (;;) {
+    const ok = await page.locator('.rule-tools .seg button[aria-pressed="true"]', { hasText: label }).count().catch(() => 0);
+    if (ok) return Date.now() - t0;
+    if (Date.now() - t0 > ms) return -1;
+    await page.waitForTimeout(150);
+  }
+};
+// stuck says what the page shows when a wait gives up.
+const stuck = async what => {
+  const main = await page.evaluate(() => (document.querySelector('#cfg-main')?.innerText || '').slice(0, 400)).catch(() => '?');
+  console.log(`     ${what}: page errors: ${errs.join('; ') || 'none'}\n     #cfg-main: ${main.replace(/\n+/g, ' | ')}`);
+};
 await page.getByRole('button', { name: 'To this firewall', exact: true }).click();
-await page.waitForTimeout(600);
+const took = await redrawn('To this firewall');
+check(took >= 0, `the table is drawn again for To this firewall (${took} ms)`);
+if (took < 0) await stuck('not redrawn');
 check(/traffic=to/.test(await page.evaluate(() => location.hash)), 'the traffic filter is kept in the address');
 const to = await pairs();
 check(to.length > 0 && to.every(p => p.endsWith('This firewall')), 'To this firewall shows only sections to the firewall: ' + to.join(', '));
 await page.reload();
-await page.waitForSelector('.rule-table .rule-row');
+try {
+  await page.waitForSelector('.rule-table .rule-row', { timeout: 60000 });
+} catch (e) {
+  await stuck('no rule rows after the reload');
+  throw e;
+}
 check((await page.locator('.seg button[aria-pressed="true"]', { hasText: 'To this firewall' }).count()) === 1, 'the filter survives a reload');
 await page.getByRole('button', { name: 'All traffic', exact: true }).click();
-await page.waitForTimeout(600);
+check(await redrawn('All traffic') >= 0, 'the table is drawn again for All traffic');
 await page.fill('.rule-filter', 'country:germany');
 await page.waitForTimeout(300);
 const vis = await page.locator('.rule-row:visible a').allTextContents();
@@ -118,7 +142,8 @@ await page.evaluate(() => document.querySelector('.rule-filter').dispatchEvent(n
 // ---- the rule editor ----
 await page.locator('.rule-row a', { hasText: 'policy-walk-web' }).click();
 await page.getByRole('button', { name: 'Edit', exact: true }).click();
-await page.waitForSelector('.rule-words-text');
+// The sentence is drawn once the names it says are read.
+await page.locator('.rule-words-text', { hasText: /^(Allow|Block|Reject)/ }).waitFor({ timeout: 30000 });
 const words = () => page.locator('.rule-words-text').innerText();
 const w0 = await words();
 check(/^Allow and inspect traffic from policy-walk-inet that comes from Germany or Austria, to 192\.0\.2\.10 in policy-walk-dmz, for 443\/TCP\. New connections are logged\.$/.test(w0), 'the rule in words: ' + w0);
