@@ -135,6 +135,9 @@ type renderer struct {
 	services      map[string]*model.Service
 	serviceGroups map[string]*model.ServiceGroup
 	zoneIfs       map[string][]string // zone id -> device names
+	// vips are an enabled HA pair's virtual addresses (CIDR): a
+	// reflection leaves out those not on the forward's own interfaces.
+	vips []string
 	// locSets and idSets are the location and identity selections the
 	// rules use, by key.
 	locSets, idSets map[string]bool
@@ -250,6 +253,9 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	// An HA pair needs VRRP on its interfaces and the partner's state sync.
 	// A pair that does not render opens nothing; the HA stage reports why.
 	ha, _ := harender.Render(r.st, harender.Options{SiteID: opt.SiteID, NodeID: opt.NodeID})
+	if ha.Enabled {
+		r.vips = ha.VirtualIPs
+	}
 	// The services answer on their interfaces whatever the policy says;
 	// a service that does not render opens nothing.
 	svc, _ := svcrender.Render(r.st, svcrender.Options{SiteID: opt.SiteID, NodeID: opt.NodeID})
@@ -1614,20 +1620,48 @@ func (r *renderer) reflectionInside(n *model.NATRule) string {
 
 // ownInsideAddrs excludes, for a reflection without a literal destination,
 // the addresses this node's interfaces outside the forward's zone and
-// interface are configured with, in the family of the translation. An
-// inside interface that takes its address by DHCP is not known here.
+// interface are configured with, and an HA pair's virtual addresses that
+// are not on the forward's own interfaces, in the family of the
+// translation. An inside interface that takes its address by DHCP is not
+// known here.
 func (r *renderer) ownInsideAddrs(n *model.NATRule) string {
 	v6 := isV6(n.TranslateTo)
 	var out []string
+	var own []*net.IPNet // the networks of the forward's own interfaces
 	for _, i := range effective[*model.Interface](r, model.KindInterface) {
-		if !i.Enabled || (n.Zone.ID != "" && i.Zone.ID == n.Zone.ID) || i.Device == n.Interface.ID {
+		if !i.Enabled {
 			continue
 		}
+		mine := (n.Zone.ID != "" && i.Zone.ID == n.Zone.ID) || i.Device == n.Interface.ID
 		for _, a := range i.Addresses {
-			ip, _, err := net.ParseCIDR(a)
-			if err != nil || (ip.To4() == nil) != v6 {
+			ip, nw, err := net.ParseCIDR(a)
+			if err != nil {
 				continue
 			}
+			if mine {
+				own = append(own, nw)
+				continue
+			}
+			if (ip.To4() == nil) == v6 {
+				out = append(out, ip.String())
+			}
+		}
+	}
+	for _, v := range r.vips {
+		ip, _, err := net.ParseCIDR(v)
+		if err != nil {
+			if ip = net.ParseIP(v); ip == nil {
+				continue
+			}
+		}
+		if (ip.To4() == nil) != v6 {
+			continue
+		}
+		onLine := false
+		for _, nw := range own {
+			onLine = onLine || nw.Contains(ip)
+		}
+		if !onLine {
 			out = append(out, ip.String())
 		}
 	}

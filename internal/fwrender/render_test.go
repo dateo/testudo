@@ -839,3 +839,25 @@ func TestTemporaryRuleEnds(t *testing.T) {
 		t.Fatal("at its end the temporary rule is left out, the other stays")
 	}
 }
+
+// TestReflectionLeavesOutTheVirtualAddresses: on an HA pair a reflection
+// without a destination leaves out the pair's virtual addresses inside
+// (ADR 0035, DD4), but not one on the forward's own line.
+func TestReflectionLeavesOutTheVirtualAddresses(t *testing.T) {
+	f := base(t)
+	f.add(&model.Interface{Meta: func() model.Meta { m := meta(969, "lan9"); m.Scope = model.NodeScope(id(node)); return m }(),
+		Device: "lan9", Zone: zone(lan), Addresses: []string{"10.66.80.2/24"}, Enabled: true})
+	r := &renderer{st: f.store.Current(), opt: opts(), vips: []string{"10.66.80.1/24", "203.0.113.1/24", "fd66::1/64"}}
+	n := &model.NATRule{Zone: zone(wan), TranslateTo: "10.66.81.11"}
+	if got := r.ownInsideAddrs(n); got != "ip daddr != { 10.66.80.1, 10.66.80.2, 203.0.113.1 }" {
+		t.Fatalf("%q", got)
+	}
+	// A virtual address in the network of the forward's own interface is
+	// its own address and stays.
+	f.add(&model.Interface{Meta: func() model.Meta { m := meta(970, "wan9"); m.Scope = model.NodeScope(id(node)); return m }(),
+		Device: "wan9", Zone: zone(wan), Addresses: []string{"203.0.113.2/24"}, Enabled: true})
+	r.st = f.store.Current()
+	if got := r.ownInsideAddrs(n); got != "ip daddr != { 10.66.80.1, 10.66.80.2 }" {
+		t.Fatalf("%q", got)
+	}
+}

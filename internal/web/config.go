@@ -201,6 +201,11 @@ func localOnly(path string) bool {
 	if strings.HasPrefix(path, "/api/v1/preferences/") {
 		return true
 	}
+	// "Update now" of a dynamic DNS entry is this member's own runner and
+	// address (ADR 0035): the leader may not even hold the address.
+	if strings.HasPrefix(path, "/api/v1/dynamic-dns/") && strings.HasSuffix(path, "/update") {
+		return true
+	}
 	switch path {
 	case "/api/v1/cluster/init", "/api/v1/cluster/join", "/api/v1/cluster/override", "/api/v1/ha/stonith",
 		// A member's backup holds its own consensus state.

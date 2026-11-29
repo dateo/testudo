@@ -335,3 +335,19 @@ the model's entry, forwards and fqdn alias, and `testudo/ddnstest.sh`
 rule, the stop on badauth, the failover's new holder). It needs a
 testudo-vm built from this branch: the running image does not know the
 new kind.
+
+### Found in the lab
+
+- **"Update now" stays on the member it was sent to.** A member that does
+  not lead passes writes on to the leader; "Update now" acts on this
+  member's runner and address, which the leader may not hold, so it is
+  in `localOnly` (`internal/web/config.go`). On the pair, the request to the
+  active tdo2 had reached the leader tdo1, which refused it.
+- **Reflection leaves out the pair's virtual addresses** inside, as it
+  leaves out the node's own: an inside client connecting to a virtual
+  address on the forwarded port (the proxy on 443, say) stays with the
+  firewall. A virtual address in the network of the forward's own
+  interfaces stays in.
+- A port forward's connections are accepted by the defaults (`ct status
+  dnat accept`), so a filter rule naming an fqdn alias decides routed
+  traffic, not forwarded traffic; the lab suite tests it on routed traffic.
