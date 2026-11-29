@@ -1295,7 +1295,7 @@
             "type": "string"
           },
           "entries": {
-            "description": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>.",
+            "description": "Addresses or networks or port ranges or ISO country codes depending on type; for fqdn DNS names; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>.",
             "items": {
               "maxLength": 64,
               "minLength": 1,
@@ -1417,7 +1417,7 @@
             "x-rule": "scope"
           },
           "type": {
-            "description": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats).",
+            "description": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload.",
             "enum": [
               "host",
               "network",
@@ -1425,7 +1425,8 @@
               "url_table",
               "geoip",
               "identity",
-              "intel"
+              "intel",
+              "fqdn"
             ],
             "minLength": 1,
             "title": "Type",
@@ -2755,12 +2756,19 @@
             "title": "Description",
             "type": "string"
           },
+          "dns_from": {
+            "description": "For the DNS-01 challenge: a dynamic DNS entry whose provider (cloudflare, desec, rfc2136 or duckdns) and credential set the challenge's TXT record, in place of a provider code with credentials in the proxy's environment. Its credential reaches the proxy as an environment file the privileged side writes (0600), never in the rendered configuration.",
+            "format": "uuid",
+            "title": "DNS from",
+            "type": "string",
+            "x-ref": "dynamic_dns",
+            "x-role": "validates_with"
+          },
           "dns_provider": {
-            "description": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment.",
+            "description": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment. A dynamic DNS entry (DNS from) is the way to give them from the model.",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
             "title": "DNS provider",
             "type": "string",
-            "x-required-if": "Challenge dns-01",
             "x-rule": "objname"
           },
           "domains": {
@@ -5570,6 +5578,319 @@
         "x-menu": "inventory/merges",
         "x-scopes": [
           "global"
+        ]
+      },
+      "DynamicDNS": {
+        "additionalProperties": false,
+        "properties": {
+          "address_from": {
+            "description": "Where the address comes from: interface (the WAN interface's own address, the default) or lookup (the address the outside sees, asked of the lookup URL; for a firewall behind a router or CGNAT).",
+            "enum": [
+              "interface",
+              "lookup"
+            ],
+            "title": "Address from",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "credential": {
+            "description": "The credential with the provider's secret: for dyndns2 a basic credential (the account and its password); for duckdns, cloudflare and desec the token; for rfc2136 a basic credential with the TSIG key name as user name and its base64 secret as value; for custom the {username} and {secret} of the templates. The secret stays in the secret store.",
+            "format": "uuid",
+            "title": "Credential",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
+          "custom_body": {
+            "description": "For custom: the request body, a template; empty sends none.",
+            "maxLength": 8192,
+            "title": "Body",
+            "type": "string"
+          },
+          "custom_headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}).",
+            "maxProperties": 16,
+            "title": "Headers",
+            "type": "object"
+          },
+          "custom_method": {
+            "description": "For custom: the request's method (GET, POST, PUT or PATCH); empty is GET.",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "custom_stop": {
+            "description": "For custom: a regular expression whose match in the answer means do not retry until the entry or its credential changes (HTTP 401 and 403 always do).",
+            "maxLength": 256,
+            "title": "Stop answer",
+            "type": "string"
+          },
+          "custom_success": {
+            "description": "For custom: the HTTP codes that mean the update worked, such as 200, 200-299 or 200,204; empty is 200-299.",
+            "maxLength": 128,
+            "title": "Success codes",
+            "type": "string"
+          },
+          "custom_success_match": {
+            "description": "For custom: a regular expression the answer's body must match as well as the code; empty checks the code only.",
+            "maxLength": 256,
+            "title": "Success answer",
+            "type": "string"
+          },
+          "custom_url": {
+            "description": "For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username} and {secret}. HTTPS; HTTP only to a private address, and then without {secret} or {username}.",
+            "maxLength": 1024,
+            "title": "URL",
+            "type": "string"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "A disabled entry is never updated.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "family": {
+            "description": "Which records are kept: ipv4 (A, the default), ipv6 (AAAA) or both.",
+            "enum": [
+              "ipv4",
+              "ipv6",
+              "both"
+            ],
+            "title": "Family",
+            "type": "string"
+          },
+          "hostnames": {
+            "description": "The names kept pointed at this site's address (FQDNs, at most 16); for duckdns the names under duckdns.org.",
+            "items": {
+              "description": "host name, optionally with a leading *. label",
+              "type": "string",
+              "x-rule": "fqdn_or_wildcard"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Host names",
+            "type": "array"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "interface": {
+            "description": "With address from interface: the WAN interface whose address is published, such as the PPPoE device.",
+            "format": "uuid",
+            "title": "Interface",
+            "type": "string",
+            "x-ref": "interface",
+            "x-role": "publishes_address_of"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "lookup_url": {
+            "description": "With address from lookup: an HTTPS URL that answers the caller's address as plain text (HTTP only to a private address, such as the upstream router). There is no preset: nothing is asked of the internet unless one is configured. Asked at most every 5 minutes.",
+            "format": "uri",
+            "maxLength": 512,
+            "title": "Lookup URL",
+            "type": "string"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "provider": {
+            "description": "The update protocol: dyndns2 (the common protocol of No-IP, Dynu, Strato, OVH DynHost, FreeDNS and many more), duckdns, cloudflare, desec, rfc2136 (one's own DNS server with TSIG) or custom (any HTTP update API, described by templates).",
+            "enum": [
+              "dyndns2",
+              "duckdns",
+              "cloudflare",
+              "desec",
+              "rfc2136",
+              "custom"
+            ],
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "refresh": {
+            "description": "Update even when the address did not change after this long; empty is 24h. Some providers delete names that are never updated.",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "Refresh",
+            "type": "string",
+            "x-rule": "duration"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "server": {
+            "description": "For dyndns2 the provider's update URL (the presets name the known ones); for rfc2136 the DNS server as host or host:port (port 53 when none); for cloudflare, desec and duckdns another API base than the provider's, for a test or a proxy; empty is the provider's own.",
+            "maxLength": 512,
+            "title": "Server",
+            "type": "string"
+          },
+          "tsig_algorithm": {
+            "description": "For rfc2136: the TSIG key's algorithm; empty is hmac-sha256.",
+            "enum": [
+              "hmac-sha256",
+              "hmac-sha384",
+              "hmac-sha512",
+              "hmac-sha1"
+            ],
+            "title": "TSIG algorithm",
+            "type": "string"
+          },
+          "ttl": {
+            "description": "The records' time to live for the providers that take one (cloudflare, desec, rfc2136, custom); empty is 60 seconds (deSEC: its minimum of 3600).",
+            "maximum": 86400,
+            "minimum": 30,
+            "title": "TTL",
+            "type": "integer",
+            "x-unit": "s"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          },
+          "zone": {
+            "description": "For cloudflare, desec and rfc2136: the zone the names are in, such as example.org; every name must be in it.",
+            "maxLength": 253,
+            "title": "Zone",
+            "type": "string",
+            "x-rule": "fqdn_or_wildcard"
+          }
+        },
+        "required": [
+          "hostnames",
+          "id",
+          "name",
+          "provider",
+          "scope"
+        ],
+        "type": "object",
+        "x-kind": "dynamic_dns",
+        "x-menu": "services/dynamic-dns",
+        "x-scopes": [
+          "global",
+          "site",
+          "node"
         ]
       },
       "Fabric": {
@@ -32756,6 +33077,598 @@
           }
         },
         "summary": "List the objects this DNS resolver references",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/dynamic-dns": {
+      "get": {
+        "operationId": "list_dynamic_dns",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DynamicDNS"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Dynamic DNS objects",
+        "tags": [
+          "services"
+        ]
+      },
+      "post": {
+        "operationId": "create_dynamic_dns",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DynamicDNS"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DynamicDNS"
+                }
+              }
+            },
+            "description": "Dynamic DNS",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Dynamic DNS",
+        "tags": [
+          "services"
+        ]
+      }
+    },
+    "/api/v1/dynamic-dns/presets": {
+      "get": {
+        "operationId": "dynamic_dns_presets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "server": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "server"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Presets"
+          }
+        },
+        "summary": "The providers that speak dyndns2 this node knows, with their update URLs (data: <storage>/dynamic-dns-presets.json replaces the shipped list)",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/dynamic-dns/{id}": {
+      "delete": {
+        "operationId": "delete_dynamic_dns",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Dynamic DNS",
+        "tags": [
+          "services"
+        ]
+      },
+      "get": {
+        "operationId": "get_dynamic_dns",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DynamicDNS"
+                }
+              }
+            },
+            "description": "Dynamic DNS",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Dynamic DNS",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_dynamic_dns",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DynamicDNS"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DynamicDNS"
+                }
+              }
+            },
+            "description": "Dynamic DNS",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Dynamic DNS",
+        "tags": [
+          "services"
+        ]
+      }
+    },
+    "/api/v1/dynamic-dns/{id}/effective": {
+      "get": {
+        "operationId": "effective_dynamic_dns",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/DynamicDNS"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Dynamic DNS as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/dynamic-dns/{id}/references": {
+      "get": {
+        "operationId": "references_dynamic_dns",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Dynamic DNS uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/dynamic-dns/{id}/update": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "post": {
+        "operationId": "dynamic_dns_update",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "answer": {
+                      "type": "string"
+                    },
+                    "attempt_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "class": {
+                      "enum": [
+                        "good",
+                        "nochg",
+                        "error",
+                        "stopped"
+                      ],
+                      "type": "string"
+                    },
+                    "current": {
+                      "type": "string"
+                    },
+                    "differ_since": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "failures": {
+                      "type": "integer"
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "next_refresh": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "next_try": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "published": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "enum": [
+                        "updates",
+                        "partner",
+                        "disabled",
+                        "no address"
+                      ],
+                      "type": "string"
+                    },
+                    "stopped": {
+                      "type": "boolean"
+                    },
+                    "updated_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "warning": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "fingerprint",
+                    "role"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The entry's state after the update; a refused update is an answer too"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Update a dynamic DNS entry's names now, on this node, whatever is due; needs the action dynamic_dns.update on the entry and is audited. On an HA pair only the node that holds the addresses updates",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
+    "/api/v1/dynamic-dns/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_dynamic_dns",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Dynamic DNS",
+        "tags": [
+          "services"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/dynamic-dns/{id}/uses": {
+      "get": {
+        "operationId": "uses_dynamic_dns",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Dynamic DNS references",
         "tags": [
           "services"
         ]

@@ -226,6 +226,14 @@
 * [/api/v1/dns-resolvers/{id}/uses](dns-resolvers-id-uses.md) - GET List the objects this DNS resolver references.
 * [/api/v1/dns-resolvers/{id}](dns-resolvers-id.md) - DELETE Delete a DNS resolver; GET Read a DNS resolver; PUT Replace a DNS resolver.
 * [/api/v1/dns-resolvers](dns-resolvers.md) - GET List DNS resolver objects; POST Create a DNS resolver.
+* [/api/v1/dynamic-dns/{id}/effective](dynamic-dns-id-effective.md) - GET The Dynamic DNS as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/dynamic-dns/{id}/references](dynamic-dns-id-references.md) - GET What this Dynamic DNS uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/dynamic-dns/{id}/update](dynamic-dns-id-update.md) - POST Update a dynamic DNS entry's names now, on this node, whatever is due; needs the action dynamic_dns.update on the entry and is audited. On an HA pair only the node that holds the addresses updates.
+* [/api/v1/dynamic-dns/{id}/used-by](dynamic-dns-id-used-by.md) - GET List the objects that reference this Dynamic DNS.
+* [/api/v1/dynamic-dns/{id}/uses](dynamic-dns-id-uses.md) - GET List the objects this Dynamic DNS references.
+* [/api/v1/dynamic-dns/{id}](dynamic-dns-id.md) - DELETE Delete a Dynamic DNS; GET Read a Dynamic DNS; PUT Replace a Dynamic DNS.
+* [/api/v1/dynamic-dns/presets](dynamic-dns-presets.md) - GET The providers that speak dyndns2 this node knows, with their update URLs (data: <storage>/dynamic-dns-presets.json replaces the shipped list).
+* [/api/v1/dynamic-dns](dynamic-dns.md) - GET List Dynamic DNS objects; POST Create a Dynamic DNS.
 * [/api/v1/enforcement](enforcement.md) - GET Whether each kind, and the objects of ?kind= or with ?ids= (comma-separated), is applied, pending, failed, n/a here or stored only on this node.
 * [/api/v1/events](events.md) - GET Server-sent events: 'change' per committed record, 'apply' per apply outcome.
 * [/api/v1/export](export.md) - GET The whole model including secrets (backup); needs system:write.

@@ -1127,6 +1127,454 @@
       ]
     },
     {
+      "kind": "dynamic_dns",
+      "plural": "dynamic-dns",
+      "title": "Dynamic DNS",
+      "menu": "services/dynamic-dns",
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5,
+          "doc": "A disabled entry is never updated.",
+          "perm_group": "general"
+        },
+        {
+          "name": "provider",
+          "label": "Provider",
+          "type": "string",
+          "widget": "select",
+          "order": 10,
+          "fact": 1,
+          "help": "dyndns2 is the common protocol of No-IP and Dynu and Strato and OVH DynHost and FreeDNS and many more; rfc2136 is one's own DNS server with TSIG; custom is any HTTP update API",
+          "doc": "The update protocol: dyndns2 (the common protocol of No-IP, Dynu, Strato, OVH DynHost, FreeDNS and many more), duckdns, cloudflare, desec, rfc2136 (one's own DNS server with TSIG) or custom (any HTTP update API, described by templates).",
+          "perm_group": "provider",
+          "required": true,
+          "enum": [
+            "dyndns2",
+            "duckdns",
+            "cloudflare",
+            "desec",
+            "rfc2136",
+            "custom"
+          ]
+        },
+        {
+          "name": "server",
+          "label": "Server",
+          "type": "string",
+          "order": 20,
+          "help": "dyndns2: the update URL (presets per provider); rfc2136: the DNS server as host:port; cloudflare and desec and duckdns: empty is the provider's own API",
+          "doc": "For dyndns2 the provider's update URL (the presets name the known ones); for rfc2136 the DNS server as host or host:port (port 53 when none); for cloudflare, desec and duckdns another API base than the provider's, for a test or a proxy; empty is the provider's own.",
+          "perm_group": "provider"
+        },
+        {
+          "name": "zone",
+          "label": "Zone",
+          "type": "string",
+          "order": 25,
+          "help": "cloudflare and desec and rfc2136: the zone the names are in such as example.org",
+          "doc": "For cloudflare, desec and rfc2136: the zone the names are in, such as example.org; every name must be in it.",
+          "perm_group": "provider",
+          "rules": [
+            "fqdn_or_wildcard"
+          ]
+        },
+        {
+          "name": "hostnames",
+          "label": "Host names",
+          "type": "string",
+          "widget": "list",
+          "order": 30,
+          "fact": 2,
+          "help": "The names kept pointed at this site's address; at most 16",
+          "doc": "The names kept pointed at this site's address (FQDNs, at most 16); for duckdns the names under duckdns.org.",
+          "perm_group": "names",
+          "required": true,
+          "list": true,
+          "list_type": "domain",
+          "item": "fqdn_or_wildcard",
+          "max": 16,
+          "rules": [
+            "fqdn_or_wildcard"
+          ]
+        },
+        {
+          "name": "credential",
+          "label": "Credential",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 40,
+          "help": "dyndns2: basic with the account and its password; duckdns and cloudflare and desec: the token; rfc2136: basic with the TSIG key name and its base64 secret; custom: {username} and {secret}",
+          "doc": "The credential with the provider's secret: for dyndns2 a basic credential (the account and its password); for duckdns, cloudflare and desec the token; for rfc2136 a basic credential with the TSIG key name as user name and its base64 secret as value; for custom the {username} and {secret} of the templates. The secret stays in the secret store.",
+          "perm_group": "provider"
+        },
+        {
+          "name": "tsig_algorithm",
+          "label": "TSIG algorithm",
+          "type": "string",
+          "widget": "select",
+          "order": 45,
+          "help": "rfc2136 only; empty is hmac-sha256",
+          "doc": "For rfc2136: the TSIG key's algorithm; empty is hmac-sha256.",
+          "perm_group": "provider",
+          "enum": [
+            "hmac-sha256",
+            "hmac-sha384",
+            "hmac-sha512",
+            "hmac-sha1"
+          ]
+        },
+        {
+          "name": "address_from",
+          "label": "Address from",
+          "type": "string",
+          "widget": "select",
+          "order": 50,
+          "fact": 3,
+          "help": "interface: the WAN interface's own address; lookup: the address the outside sees for a firewall behind a router or CGNAT",
+          "doc": "Where the address comes from: interface (the WAN interface's own address, the default) or lookup (the address the outside sees, asked of the lookup URL; for a firewall behind a router or CGNAT).",
+          "perm_group": "address",
+          "enum": [
+            "interface",
+            "lookup"
+          ]
+        },
+        {
+          "name": "interface",
+          "label": "Interface",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "interface",
+          "role": "publishes_address_of",
+          "order": 55,
+          "help": "With address from interface: the WAN interface such as ppp0",
+          "doc": "With address from interface: the WAN interface whose address is published, such as the PPPoE device.",
+          "perm_group": "address"
+        },
+        {
+          "name": "lookup_url",
+          "label": "Lookup URL",
+          "type": "string",
+          "order": 60,
+          "help": "With address from lookup: an HTTPS URL (HTTP only to a private address such as the router) that answers the caller's address as plain text; there is no preset and nothing is asked unless configured",
+          "doc": "With address from lookup: an HTTPS URL that answers the caller's address as plain text (HTTP only to a private address, such as the upstream router). There is no preset: nothing is asked of the internet unless one is configured. Asked at most every 5 minutes.",
+          "format": "url",
+          "perm_group": "address"
+        },
+        {
+          "name": "family",
+          "label": "Family",
+          "type": "string",
+          "widget": "select",
+          "order": 65,
+          "help": "ipv4 (A records; the default) or ipv6 (AAAA) or both",
+          "doc": "Which records are kept: ipv4 (A, the default), ipv6 (AAAA) or both.",
+          "perm_group": "address",
+          "enum": [
+            "ipv4",
+            "ipv6",
+            "both"
+          ]
+        },
+        {
+          "name": "ttl",
+          "label": "TTL",
+          "type": "integer",
+          "order": 70,
+          "help": "cloudflare and desec and rfc2136 and custom; empty is 60 s (desec: 3600 s its minimum)",
+          "doc": "The records' time to live for the providers that take one (cloudflare, desec, rfc2136, custom); empty is 60 seconds (deSEC: its minimum of 3600).",
+          "unit": "s",
+          "perm_group": "address"
+        },
+        {
+          "name": "refresh",
+          "label": "Refresh",
+          "type": "string",
+          "order": 75,
+          "help": "Update even when unchanged after this long; empty is 24h; providers delete names that never update",
+          "doc": "Update even when the address did not change after this long; empty is 24h. Some providers delete names that are never updated.",
+          "perm_group": "address",
+          "rules": [
+            "duration"
+          ]
+        },
+        {
+          "name": "custom_method",
+          "label": "Method",
+          "type": "string",
+          "widget": "select",
+          "group": "Custom provider",
+          "order": 100,
+          "help": "custom only; empty is GET",
+          "doc": "For custom: the request's method (GET, POST, PUT or PATCH); empty is GET.",
+          "perm_group": "custom",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH"
+          ]
+        },
+        {
+          "name": "custom_url",
+          "label": "URL",
+          "type": "string",
+          "group": "Custom provider",
+          "order": 110,
+          "help": "custom only; HTTPS (HTTP only to a private address); placeholders {hostname} {ipv4} {ipv6} {ip} {username} {secret}",
+          "doc": "For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username} and {secret}. HTTPS; HTTP only to a private address, and then without {secret} or {username}.",
+          "perm_group": "custom"
+        },
+        {
+          "name": "custom_headers",
+          "label": "Headers",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Custom provider",
+          "order": 120,
+          "help": "custom only; each value a template such as Bearer {secret}",
+          "doc": "For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}).",
+          "perm_group": "custom"
+        },
+        {
+          "name": "custom_body",
+          "label": "Body",
+          "type": "string",
+          "widget": "textarea",
+          "group": "Custom provider",
+          "order": 130,
+          "help": "custom only; a template; empty sends none",
+          "doc": "For custom: the request body, a template; empty sends none.",
+          "perm_group": "custom"
+        },
+        {
+          "name": "custom_success",
+          "label": "Success codes",
+          "type": "string",
+          "group": "Custom provider",
+          "order": 140,
+          "help": "custom only; HTTP codes and ranges such as 200 or 200-299 or 200 204; empty is 200-299",
+          "doc": "For custom: the HTTP codes that mean the update worked, such as 200, 200-299 or 200,204; empty is 200-299.",
+          "perm_group": "custom"
+        },
+        {
+          "name": "custom_success_match",
+          "label": "Success answer",
+          "type": "string",
+          "group": "Custom provider",
+          "order": 145,
+          "help": "custom only; a regular expression the answer must match too; empty checks only the code",
+          "doc": "For custom: a regular expression the answer's body must match as well as the code; empty checks the code only.",
+          "perm_group": "custom"
+        },
+        {
+          "name": "custom_stop",
+          "label": "Stop answer",
+          "type": "string",
+          "group": "Custom provider",
+          "order": 150,
+          "help": "custom only; a regular expression whose match in the answer means do not retry until the entry or its credential changes",
+          "doc": "For custom: a regular expression whose match in the answer means do not retry until the entry or its credential changes (HTTP 401 and 403 always do).",
+          "perm_group": "custom"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "interface",
       "plural": "interfaces",
       "title": "Interface",
@@ -3456,8 +3904,8 @@
           "type": "string",
           "widget": "select",
           "order": 10,
-          "help": "identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats)",
-          "doc": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats).",
+          "help": "identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: what DNS names resolve to now (kept current by their TTL)",
+          "doc": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload.",
           "perm_group": "general",
           "required": true,
           "enum": [
@@ -3467,7 +3915,8 @@
             "url_table",
             "geoip",
             "identity",
-            "intel"
+            "intel",
+            "fqdn"
           ]
         },
         {
@@ -3476,8 +3925,8 @@
           "type": "string",
           "widget": "list",
           "order": 20,
-          "help": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>",
-          "doc": "Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>.",
+          "help": "Addresses or networks or port ranges or ISO country codes depending on type; for fqdn DNS names; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>",
+          "doc": "Addresses or networks or port ranges or ISO country codes depending on type; for fqdn DNS names; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>.",
           "perm_group": "general",
           "list": true,
           "list_type": "alias",
@@ -7745,12 +8194,24 @@
           "label": "DNS provider",
           "type": "string",
           "order": 34,
-          "help": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment",
-          "doc": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment.",
+          "help": "Provider code for the DNS-01 challenge with its credentials in the proxy's environment; or name a dynamic DNS entry instead",
+          "doc": "Provider code for the DNS-01 challenge; its credentials come from the proxy's environment. A dynamic DNS entry (DNS from) is the way to give them from the model.",
           "perm_group": "general",
           "rules": [
             "objname"
           ]
+        },
+        {
+          "name": "dns_from",
+          "label": "DNS from",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "dynamic_dns",
+          "role": "validates_with",
+          "order": 34,
+          "help": "DNS-01 through a dynamic DNS entry: its provider (cloudflare or desec or rfc2136 or duckdns) and its credential; wildcards and lines with port 80 closed",
+          "doc": "For the DNS-01 challenge: a dynamic DNS entry whose provider (cloudflare, desec, rfc2136 or duckdns) and credential set the challenge's TXT record, in place of a provider code with credentials in the proxy's environment. Its credential reaches the proxy as an environment file the privileged side writes (0600), never in the rendered configuration.",
+          "perm_group": "general"
         },
         {
           "name": "acme_directory",

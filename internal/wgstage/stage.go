@@ -33,6 +33,10 @@ type Stage struct {
 	Secrets secrets.Store
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// Endpoint is the address a peer endpoint that is a DNS name resolves
+	// to now (ADR 0035, DD5), as host:port; empty leaves it to the
+	// privileged side to resolve once.
+	Endpoint func(endpoint string) string
 
 	mu      sync.Mutex
 	applied string
@@ -58,6 +62,16 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 	res, err := wgrender.Render(st, opt)
 	if err != nil {
 		return nil, err
+	}
+	if s.Endpoint != nil {
+		for i := range res.Devices {
+			for j := range res.Devices[i].Peers {
+				p := &res.Devices[i].Peers[j]
+				if p.Endpoint != "" {
+					p.Resolved = s.Endpoint(p.Endpoint)
+				}
+			}
+		}
 	}
 	return json.MarshalIndent(res, "", " ")
 }

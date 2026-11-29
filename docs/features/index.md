@@ -2,12 +2,12 @@
 
 * [inventory](inventory/) - 3 concepts
 * [logs-monitoring](logs-monitoring/) - 6 concepts
-* [network](network/) - 7 concepts
+* [network](network/) - 8 concepts
 * [objects](objects/) - 3 concepts
 * [overview](overview/) - 2 concepts
 * [policy](policy/) - 7 concepts
 * [system](system/) - 8 concepts
-* [wizards](wizards/) - 9 concepts
+* [wizards](wizards/) - 10 concepts
 
 # Feature
 

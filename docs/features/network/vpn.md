@@ -12,6 +12,9 @@ sources:
   - id: page
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
+  - id: sync
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/wg_sync_linux.go"
+    title: "The WireGuard sync"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -42,4 +45,11 @@ People on the road and other sites reach the network through tunnels whose healt
 
 A peer's health is its last handshake; no handshake is shown as critical.
 
+A peer's endpoint may be a DNS name (another site on a home line with
+[dynamic DNS](dynamic-dns.md)). Testudo asks it again by its TTL (1 minute
+to 1 hour) and, when its address changed and the peer has had no
+handshake for more than 135 s, sets the endpoint to the new address; a
+live session that roamed is left alone.[^sync]
+
 [^page]: The page
+[^sync]: The WireGuard sync

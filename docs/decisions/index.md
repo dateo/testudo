@@ -34,3 +34,4 @@
 * [ADR: external data made readable (prompt 16, step 2)](0032-external-data.md) - Decision. Every external data object has a catalogue key and one catalogue entry, whatever store holds its data:
 * [ADR: everything works together (prompt 17)](0033-journeys.md) - The journey map (journeys.md) shows one cause behind most gaps:
 * [ADR: the AI assistant (AI integration, part 2)](0034-ai-assistant.md) - Seven decisions for Testudo's assistant: model access, generated tools, the permission and redaction path, the A2UI catalog and renderer, the Go agent side, conversation storage and the evaluation gate.
+* [ADR: dynamic DNS, and services that follow a changing address](0035-dynamic-dns.md) - How Testudo keeps names pointed at a WAN address that changes (dynamic DNS), and how NAT, rules, the load balancer, certificates and WireGuard keep working when it does.

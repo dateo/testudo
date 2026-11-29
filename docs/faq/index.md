@@ -20,6 +20,7 @@
 * [I locked myself out with a confirmed change. How do I get back in?](i-locked-myself-out-with-a-confirmed-change-how-do-i-get-back-in.md) - SSH and the console port stay open under any policy; log in and revert the change.
 * [Is Testudo written in pure Go?](is-testudo-written-in-pure-go.md) - Yes, except host authentication through PAM, which is an opt-in cgo build.
 * [Is the documentation available in German?](is-the-documentation-available-in-german.md) - Not yet: English first, German later under docs/de.
+* [My name points at the old address](my-name-points-at-the-old-address.md) - The entry's sheet says why: stopped by the provider, failing with back-off, no address on the interface, the HA partner updates, or the DNS answer is still cached.
 * [My WireGuard interface is UP. Why is the tunnel dead?](my-wireguard-interface-is-up-why-is-the-tunnel-dead.md) - Link state says nothing about WireGuard; the age of each peer's last handshake does.
 * [Under which licence is Testudo, and may I fork it?](under-which-licence-is-testudo-and-may-i-fork-it.md) - MPL-2.0; forks are welcome under a name of their own.
 * [What does Monitor mode do in network access?](what-does-monitor-mode-do-in-network-access.md) - It lets every device in and records what Enforce would have done.
@@ -30,6 +31,7 @@
 * [Which operating systems does Testudo run on?](which-operating-systems-does-testudo-run-on.md) - Debian and Ubuntu with systemd and nftables; the package is built and tested on Debian 12 amd64.
 * [Why did my change undo itself after a minute?](why-did-my-change-undo-itself-after-a-minute.md) - Every change rolls back after 60 seconds unless it is confirmed.
 * [Why does an old flow show a host name that no longer exists?](why-does-an-old-flow-show-a-host-name-that-no-longer-exists.md) - Flows keep a snapshot of the names as of their time.
+* [Why does my forward not work from inside?](why-does-my-forward-not-work-from-inside.md) - Turn on NAT reflection on the forward: inside clients then reach it by the public address, including after the line's address changes.
 * [Why does one device show up twice in the inventory?](why-does-one-device-show-up-twice-in-the-inventory.md) - It used two MAC addresses (Wi-Fi and cable, or a randomised MAC); merge the records.
 * [Why does Testudo use Traefik and not HAProxy?](why-does-testudo-use-traefik-and-not-haproxy.md) - The load balancer's proxy mode is Traefik, because its file provider reloads without dropping connections; kernel mode needs no proxy at all.
 * [Why is PEAP off for network access?](why-is-peap-off-for-network-access.md) - MSCHAPv2 inside PEAP can be cracked offline when a device trusts the wrong server; EAP-TLS cannot.

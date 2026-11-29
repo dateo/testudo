@@ -1145,6 +1145,22 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/credentials/{id}/test"] = map[string]any{"parameters": []any{pr("id")},
 		"post": op("test_credential", "Try a credential for every object that uses it, the way that object does; needs the right to change credentials",
 			map[string]any{"200": resp("Results", obj(map[string]any{"results": map[string]any{"type": "array", "items": credTest}}, "results")), "404": rr("NotFound")}, nil)}
+	ddStr := map[string]any{"type": "string"}
+	when := map[string]any{"type": "string", "format": "date-time"}
+	ddnsStatus := obj(map[string]any{
+		"role":    map[string]any{"type": "string", "enum": []string{"updates", "partner", "disabled", "no address"}},
+		"current": str, "published": str, "answer": str,
+		"class":      map[string]any{"type": "string", "enum": []string{"good", "nochg", "error", "stopped"}},
+		"updated_at": when, "attempt_at": when, "next_try": when, "next_refresh": when, "differ_since": when,
+		"failures": map[string]any{"type": "integer"}, "stopped": map[string]any{"type": "boolean"},
+		"fingerprint": str, "warning": str, "error": str,
+	}, "role", "fingerprint")
+	paths["/api/v1/dynamic-dns/{id}/update"] = map[string]any{"parameters": []any{pr("id")},
+		"post": op("dynamic_dns_update", "Update a dynamic DNS entry's names now, on this node, whatever is due; needs the action dynamic_dns.update on the entry and is audited. On an HA pair only the node that holds the addresses updates",
+			map[string]any{"200": resp("The entry's state after the update; a refused update is an answer too", ddnsStatus), "404": rr("NotFound"),
+				"409": rr("Conflict"), "422": rr("Invalid")}, nil)}
+	paths["/api/v1/dynamic-dns/presets"] = map[string]any{"get": op("dynamic_dns_presets", "The providers that speak dyndns2 this node knows, with their update URLs (data: <storage>/dynamic-dns-presets.json replaces the shipped list)",
+		ok("Presets", map[string]any{"type": "array", "items": obj(map[string]any{"id": ddStr, "label": ddStr, "server": ddStr, "note": ddStr}, "id", "label", "server")}), nil)}
 	paths["/api/v1/credentials/status"] = map[string]any{"get": op("credential_status", "The last test of each credential, by credential id",
 		ok("Last tests", map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "array", "items": credTest}}), nil)}
 	paths["/api/v1/rulebase"] = map[string]any{"get": op("rulebase", "Every rule that decides traffic on this node, in the order the kernel evaluates it: the firewall defaults, the filter rules and what other objects add, each with its owner, its place around the filter rules and, when the kernel holds exactly this table, its counter",

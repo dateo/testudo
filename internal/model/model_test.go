@@ -54,6 +54,8 @@ var byName = map[string]bool{
 	"Fabric.Pool": true, "DHCPScope.Pools": true, "NTPService.Pools": true,
 	// A time zone of the IANA database, not a firewall zone.
 	"NodeSettings.TimeZone": true,
+	// A DNS zone at a provider, not a firewall zone.
+	"DynamicDNS.Zone": true,
 	// The URL of an ACME server's directory, not a directory object.
 	"Certificate.ACMEDirectory": true,
 }
@@ -437,5 +439,18 @@ func TestIntelSourceRules(t *testing.T) {
 		if got := fieldRules(t, err); got[c.want] != "required" {
 			t.Errorf("%s %q: %v", c.s.Transport, c.s.URL, got)
 		}
+	}
+}
+
+// TestFQDNAliasEntries: an fqdn alias takes DNS names, not addresses or
+// wildcards (ADR 0035, DD5).
+func TestFQDNAliasEntries(t *testing.T) {
+	a := &Alias{Type: "fqdn", Entries: []string{"phone.example.org", "home.example.org.", "*.example.org", "192.0.2.1", "localhost"}}
+	var bad []string
+	for _, f := range a.Rules() {
+		bad = append(bad, f.Field)
+	}
+	if strings.Join(bad, ",") != "entries[2],entries[3],entries[4]" {
+		t.Fatalf("%v", bad)
 	}
 }

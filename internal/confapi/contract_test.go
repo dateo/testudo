@@ -59,6 +59,9 @@ var contract = map[string]contractCase{
 	"POST /api/v1/assistant/health/probe":             {"POST", "/api/v1/assistant/health/probe", contractRoles},
 	"GET /api/v1/assistant-proposals/{id}":            {"GET", "/api/v1/assistant-proposals/proposal:x", contractRoles},
 	"POST /api/v1/assistant-proposals/{id}/{action}":  {"POST", "/api/v1/assistant-proposals/proposal:x/accept", contractRoles},
+	// Dynamic DNS (ADR 0035): "Update now" is services' operational action.
+	"POST /api/v1/dynamic-dns/{id}/update": {"POST", "/api/v1/dynamic-dns/00000000-0000-4000-8000-000000000001/update", []string{"admin", "operator"}},
+	"GET /api/v1/dynamic-dns/presets":      {"GET", "/api/v1/dynamic-dns/presets", contractRoles},
 }
 
 func contractUsers() map[string]Identity {

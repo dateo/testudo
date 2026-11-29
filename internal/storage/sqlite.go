@@ -266,6 +266,15 @@ CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts);
 
 -- The MaxMind cache went with the separate enricher (ADR 0032, Q4).
 DROP TABLE IF EXISTS geoip_cache;
+
+-- Dynamic DNS (ADR 0035, DD2): per entry the address last published, the
+-- provider's answer and when, so a restart does not update again. The
+-- state is JSON (ddns.State) and never holds the provider's secret.
+CREATE TABLE IF NOT EXISTS dynamic_dns_state (
+    entry_id   TEXT PRIMARY KEY,
+    state      TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
 `
 
 type Store struct {

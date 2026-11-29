@@ -114,7 +114,7 @@ const PANE = {
   node_settings: 'settings', log_export: 'settings', snmp_agent: 'settings', snmp_user: 'settings', ai_endpoint: 'settings', certificate: 'certs', credential: 'certs',
   lb_service: 'lb', lb_router: 'lb', lb_backend_pool: 'lb', middleware: 'lb',
   site: 'cluster', cluster_node: 'cluster', ha_pair: 'cluster', rollout_policy: 'cluster', fence_device: 'cluster',
-  dhcp_scope: 'dhcp', router_advert: 'dhcp', dhcp_relay: 'dhcp', dns_resolver: 'dns', dns_record: 'dns', ntp_service: 'ntp',
+  dhcp_scope: 'dhcp', router_advert: 'dhcp', dhcp_relay: 'dhcp', dns_resolver: 'dns', dns_record: 'dns', dynamic_dns: 'dns', ntp_service: 'ntp',
   scan_schedule: 'devices', device_merge: 'devices', snmp_profile: 'netdev', infra_discovery: 'netdev', device_class: 'netdev',
   network_device: 'netdev', check_exception: 'netdev', firmware_baseline: 'netdev', wireless_controller: 'netdev',
   // Network access (docs/design/nac): policies, scopes and settings have views of their own.
@@ -128,7 +128,7 @@ const LABEL = {
   user: 'Users', group: 'User groups', role: 'Roles', node_settings: 'Node settings', ai_endpoint: 'Assistant models', log_export: 'Log export', certificate: 'Certificates', oidc_provider: 'Identity provider', ldap_directory: 'LDAP / AD', radius_server: 'RADIUS', tacacs_server: 'TACACS+', saml_provider: 'SAML', radius_accounting: 'RADIUS accounting', api_token: 'API tokens', wall_display: 'Wall displays',
   lb_service: 'Load balancer services', lb_router: 'Routers', lb_backend_pool: 'Pools', middleware: 'Middlewares',
   site: 'Sites', cluster_node: 'Nodes', fabric: 'Fabric', path_policy: 'Path policies', ha_pair: 'HA pairs', rollout_policy: 'Rollout', fence_device: 'Fence devices',
-  dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', ntp_service: 'Service', dhcp_relay: 'Relays', scan_schedule: 'Schedules', device_merge: 'Merges', snmp_profile: 'SNMP profiles', infra_discovery: 'Discovery', device_class: 'Device classes', network_device: 'Adopted', check_exception: 'Intended findings', firmware_baseline: 'Firmware', wireless_controller: 'Controllers', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
+  dhcp_scope: 'Scopes', router_advert: 'Router advertisements', dns_resolver: 'Resolver', dns_record: 'Records', dynamic_dns: 'Dynamic DNS', ntp_service: 'Service', dhcp_relay: 'Relays', scan_schedule: 'Schedules', device_merge: 'Merges', snmp_profile: 'SNMP profiles', infra_discovery: 'Discovery', device_class: 'Device classes', network_device: 'Adopted', check_exception: 'Intended findings', firmware_baseline: 'Firmware', wireless_controller: 'Controllers', snmp_agent: 'SNMP', snmp_user: 'SNMP users',
 };
 // Friendlier names for some select values.
 const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 'Imported',
@@ -137,7 +137,8 @@ const OPTION = { acme: "Let's Encrypt", internal_ca: 'Local authority', import: 
   in: 'Traffic to this firewall', out: 'Traffic from this firewall', forward: 'Traffic through',
   dnat: 'Port forward (destination NAT)', snat: 'Source NAT', masquerade: 'Source NAT (interface address)', one_to_one: 'One-to-one NAT',
   'http-01': 'HTTP-01 (port 80)', 'tls-alpn-01': 'TLS-ALPN-01 (port 443)', 'dns-01': 'DNS-01 (wildcards)',
-  proxy: 'Proxy (HTTP, TLS, SNI)', kernel: 'Packet filter (TCP/UDP, fastest)' };
+  proxy: 'Proxy (HTTP, TLS, SNI)', kernel: 'Packet filter (TCP/UDP, fastest)',
+  fqdn: 'DNS names (follow their address)' };
 // What the engine says of a kind or an object (ADR 0013): applied,
 // pending, failed, n/a here or stored only.
 const ENF_TEXT = { applied: 'applied', pending: 'waiting for confirmation', failed: 'failed', 'n/a here': 'not on this node', 'stored only': 'stored only' };
@@ -877,6 +878,7 @@ async function listView(form) {
       return `proxy ${lb.process || 'unknown'}${h && !h.covered ? ' · no filter rule lets clients in' : ''}`;
     }
     if (form.kind === 'credential') return credState(o, credTests[o.id], rt.data?.credentials?.[o.id]?.last_used).text;
+    if (form.kind === 'dynamic_dns') return ddnsState(o, rt.data?.dynamic_dns?.[o.id]).text;
     if (form.kind === 'certificate') {
       const st = certs[o.id];
       if (o.source === 'acme') return o.staging ? "Let's Encrypt staging · renewed automatically" : "Let's Encrypt · renewed automatically";
@@ -886,15 +888,16 @@ async function listView(form) {
     const c = counters?.[o.id];
     return c ? `${c.packets.toLocaleString()} pkts` : '';
   };
-  const liveTitle = { host: 'Resolves to', host_group: 'Members', service_group: 'Members', xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry', credential: 'State' }[form.kind] || 'Matched';
+  const liveTitle = { host: 'Resolves to', host_group: 'Members', service_group: 'Members', xdp_filter: 'State', intel_source: 'Records', ips_rule_source: 'Rules', alias: 'Content', gateway: 'Health', bgp_neighbor: 'Session', lb_backend_pool: 'State', lb_service: 'State', certificate: 'Expiry', credential: 'State', dynamic_dns: 'Published' }[form.kind] || 'Matched';
   const bad = o => feeds[o.id]?.error || rt.data?.host_names?.[o.id]?.error
     || ((form.kind === 'host_group' || form.kind === 'service_group') && !(o.members || []).length && !(o.catalog || []).length) || rt.data?.intel?.[o.id]?.error || gwHealth[o.id]?.down || (form.kind === 'bgp_neighbor' && sessions && sessions[o.address]?.state !== 'Established')
     || (form.kind === 'lb_backend_pool' && poolDown(o).length) || (form.kind === 'lb_service' && o.enabled && o.mode === 'proxy' && (lb.process !== 'running' || hints[o.id]?.covered === false))
     || (form.kind === 'certificate' && (certs[o.id]?.error || certs[o.id]?.days_left < 14))
-    || (form.kind === 'credential' && credState(o, credTests[o.id], rt.data?.credentials?.[o.id]?.last_used).bad);
+    || (form.kind === 'credential' && credState(o, credTests[o.id], rt.data?.credentials?.[o.id]?.last_used).bad)
+    || (form.kind === 'dynamic_dns' && ddnsState(o, rt.data?.dynamic_dns?.[o.id]).bad);
   const showLiveCol = form.kind === 'host' || form.kind === 'host_group' || form.kind === 'service_group' || form.kind === 'xdp_filter' || form.kind === 'intel_source' || form.kind === 'ips_rule_source' || (form.kind === 'alias' && Object.keys(feeds).length) || (counters && (form.kind === 'filter_rule' || form.kind === 'nat_rule'))
     || (rt.data?.routing && (form.kind === 'gateway' || form.kind === 'bgp_neighbor'))
-    || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate' || form.kind === 'credential';
+    || (rt.data?.load_balancer && (form.kind === 'lb_backend_pool' || form.kind === 'lb_service')) || form.kind === 'certificate' || form.kind === 'credential' || form.kind === 'dynamic_dns';
   // Services no filter rule lets clients reach. The rule is proposed; it
   // is created only when someone asks for it, and then like any other.
   const closed = Object.values(hints).filter(h => !h.covered && h.rule);
@@ -1855,7 +1858,7 @@ function conflictBox(form, obj, body, p, ui) {
 // the sidebar entry the kind belongs to.
 const KIND_ICON = { filter_rule: 'shield', geo_region: 'globe', host: 'server', host_group: 'layers', service: 'plug', service_group: 'layers', zone: 'network',
   interface: 'ethernet-port', nat_rule: 'arrow-right-left', wg_tunnel: 'lock-keyhole', wg_peer: 'lock-keyhole', ipsec_tunnel: 'lock-keyhole',
-  dhcp_scope: 'router', dns_resolver: 'globe', dns_record: 'globe', lb_service: 'scale', user: 'users', group: 'users', alias: 'list-filter',
+  dhcp_scope: 'router', dns_resolver: 'globe', dns_record: 'globe', dynamic_dns: 'globe', lb_service: 'scale', user: 'users', group: 'users', alias: 'list-filter',
   intel_source: 'shield-alert', ips_policy: 'shield-alert', route: 'route', gateway: 'route', certificate: 'file-key', credential: 'file-key' };
 function kindIcon(kind) {
   if (KIND_ICON[kind]) return KIND_ICON[kind];
@@ -2038,7 +2041,8 @@ async function editView(form, obj, origins, opts = {}) {
   // Values a helper sets that the form has no editable field for.
   const extras = {};
   const helper = !writable || origins ? null : form.kind === 'credential' ? credHelpers(obj, f, extras, ui) : form.kind === 'certificate' ? certHelpers(obj, f, extras)
-    : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : form.kind === 'intel_source' ? intelHelpers(obj, f) : wgHelpers(form, obj, f, extras, ui);
+    : form.kind === 'oidc_provider' ? oidcHelpers(obj, extras) : form.kind === 'intel_source' ? intelHelpers(obj, f) : form.kind === 'dynamic_dns' ? ddnsHelpers(obj, f, ui)
+    : wgHelpers(form, obj, f, extras, ui);
   const config = el('div', { role: 'tabpanel' });
   // A host offers what comes with it: DNS, DHCP, services, groups, NAC
   // (hostrelated.js), saved with it as one change.
@@ -2750,6 +2754,86 @@ function credHelpers(obj, f, extras, ui) {
     el('h3', { text: 'Value' }),
     state,
     valueRow, el('div', { class: 'actions' }, obj.type === 'mtls' ? null : replace, test), results);
+}
+
+// Dynamic DNS (ADR 0035): what an entry's state says, in one line, and
+// whether it is in trouble. st is the node's runtime state of the entry.
+const DDNS_STALE_MS = 15 * 60 * 1000;
+function ddnsState(o, st) {
+  if (!o.enabled) return { text: 'disabled', bad: false };
+  if (!st) return { text: 'not looked at yet', bad: false };
+  const t = d => new Date(d).toLocaleString([], { hourCycle: 'h23' });
+  if (st.role === 'partner') return { text: 'the HA partner holds the address and updates', bad: false };
+  if (st.role === 'no address') return { text: 'no address: ' + (st.error || 'the source has none'), bad: true };
+  const parts = [];
+  parts.push(st.published ? `${st.published}` : 'nothing published yet');
+  if (st.current && st.current !== st.published) parts.push(`now ${st.current}`);
+  if (st.updated_at) parts.push(`updated ${t(st.updated_at)}`);
+  if (st.stopped) parts.push('stopped: ' + (st.answer || 'the provider refused'));
+  else if (st.failures) parts.push(`${st.failures} failed · ${st.answer || ''} · next try ${t(st.next_try)}`);
+  if (st.error) parts.push(st.error);
+  if (st.warning) parts.push(st.warning);
+  const stale = st.differ_since && Date.now() - new Date(st.differ_since).getTime() > DDNS_STALE_MS;
+  return { text: parts.join(' · '), bad: !!(st.stopped || st.failures >= 2 || stale || st.error) };
+}
+
+// The fields each dynamic DNS provider uses; the others are hidden.
+const DDNS_FIELDS = {
+  dyndns2: ['server'], duckdns: ['server'], cloudflare: ['server', 'zone', 'ttl'], desec: ['server', 'zone', 'ttl'],
+  rfc2136: ['server', 'zone', 'ttl', 'tsig_algorithm'],
+  custom: ['ttl', 'custom_method', 'custom_url', 'custom_headers', 'custom_body', 'custom_success', 'custom_success_match', 'custom_stop'],
+};
+const DDNS_ALL = [...new Set(Object.values(DDNS_FIELDS).flat())];
+
+// ddnsHelpers: the presets of dyndns2, the fields of the chosen provider
+// and of the address source, and for a saved entry its state on this
+// node with "Update now" (an operational action of its own, audited).
+function ddnsHelpers(obj, f, ui) {
+  const w = n => f.ws.find(x => x.field.name === n);
+  const val = n => w(n)?.input?.value ?? obj?.[n] ?? '';
+  const preset = el('select', { 'aria-label': 'Provider preset' }, el('option', { value: '', text: 'Choose a provider…' }));
+  const presetRow = el('label', { class: 'cfg-field' }, el('span', { class: 'lbl', text: 'Preset' }), preset,
+    el('small', { text: 'Fills the update URL of a provider that speaks dyndns2' }));
+  api('GET', '/dynamic-dns/presets').then(r => {
+    for (const p of (r.ok ? r.data : [])) preset.append(el('option', { value: p.server, text: p.label, title: p.note || '' }));
+    const cur = val('server');
+    if (cur) preset.value = cur;
+  });
+  preset.addEventListener('change', () => {
+    const s = w('server')?.input;
+    if (s && preset.value) { s.value = preset.value; s.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
+  const shown = () => {
+    const p = val('provider'), own = DDNS_FIELDS[p] || [];
+    for (const n of DDNS_ALL) if (w(n)) w(n).node.hidden = !own.includes(n);
+    presetRow.hidden = p !== 'dyndns2';
+    const lookup = val('address_from') === 'lookup';
+    if (w('interface')) w('interface').node.hidden = lookup;
+    if (w('lookup_url')) w('lookup_url').node.hidden = !lookup;
+  };
+  w('provider')?.input?.addEventListener('change', shown);
+  w('address_from')?.input?.addEventListener('change', shown);
+  shown();
+  w('server')?.node?.before(presetRow);
+  if (!obj) return null;
+  const state = el('p', { class: 'dim', text: 'Asking the node…' });
+  const facts = el('dl', { class: 'cfg-facts' });
+  const show = st => {
+    const s = ddnsState(obj, st);
+    state.className = s.bad ? 'err' : 'dim';
+    state.textContent = s.text;
+    const t = d => d ? new Date(d).toLocaleString([], { hourCycle: 'h23' }) : '—';
+    fill(facts, [['Published address', st?.published || '—'], ['Current address', st?.current || '—'], ['Last update', t(st?.updated_at)],
+      ["The provider's answer", st?.answer || '—'], ['Next refresh', t(st?.next_refresh)]].flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { class: 'mono', text: v })]));
+  };
+  api('GET', '/runtime').then(rt => show(rt.ok ? rt.data?.dynamic_dns?.[obj.id] : null));
+  const now = el('button', { type: 'button', text: 'Update now', title: 'Send the update at once, whatever is due; audited', onclick: () => Feedback.busy(now, async () => {
+    const r = await api('POST', `/dynamic-dns/${obj.id}/update`);
+    if (!r.ok) return toast(problem(r, 'The update was not sent'), 'err');
+    show(r.data);
+    toast(r.data.class === 'good' || r.data.class === 'nochg' ? `Updated: ${r.data.published}` : `The provider answered: ${r.data.answer}`, r.data.class === 'good' || r.data.class === 'nochg' ? '' : 'err');
+  }) });
+  return el('section', { class: 'cfg-card ddns-state' }, el('h3', { text: 'On this node' }), state, facts, el('div', { class: 'actions' }, now));
 }
 
 // certHelpers adds the two ways to get a certificate whose key lives on the

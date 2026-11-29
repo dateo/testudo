@@ -6,7 +6,7 @@ resource: "testudo:go/internal/engine"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/"
-generated: { by: process:docgen, at: 2026-11-27T13:14:17Z }
+generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
 # internal/engine
@@ -18,7 +18,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/engine` |
-| Files | 72 |
+| Files | 74 |
 
 ## Uses
 
@@ -38,6 +38,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [internal/config](config.md)
 - [internal/confimport](confimport.md)
 - [internal/confstore](confstore.md)
+- [internal/ddns](ddns.md)
 - [internal/diagnose](diagnose.md)
 - [internal/dirauth](dirauth.md)
 - [internal/discovery](discovery.md)
@@ -81,6 +82,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [internal/metrics](metrics.md)
 - [internal/model](model.md)
 - [internal/nac](nac.md)
+- [internal/namewatch](namewatch.md)
 - [internal/netcheck](netcheck.md)
 - [internal/netops](netops.md)
 - [internal/nflog](nflog.md)

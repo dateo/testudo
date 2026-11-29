@@ -9,6 +9,7 @@ import (
 	"github.com/noahzmr/testudo/internal/anomaly"
 	"github.com/noahzmr/testudo/internal/assistant"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/ddns"
 	"github.com/noahzmr/testudo/internal/diagnose"
 	"github.com/noahzmr/testudo/internal/model"
 )
@@ -33,6 +34,8 @@ type world struct {
 	objects   []model.Entity
 	logs      []diagnose.LogRecord
 	anomalies []anomaly.Anomaly
+	// ddns is what the dynamic DNS entries did on the node (ADR 0035).
+	ddns map[string]ddns.Status
 }
 
 var at = time.Date(2026, 11, 27, 9, 30, 0, 0, time.UTC)
@@ -157,6 +160,24 @@ var worlds = map[string]func() world{
 		)
 		return w
 	},
+	// A home line (ADR 0035): NetBox published by name through a dyndns2
+	// entry the provider stopped (badauth) after the line got a new
+	// address, and an SSH forward on the line without reflection.
+	"home-line": func() world {
+		w := office()
+		w.objects = append(w.objects,
+			&model.Credential{Meta: model.Meta{ID: fid(60), Name: "noip-account"}, Type: "basic", Username: "alice"},
+			&model.DynamicDNS{Meta: model.Meta{ID: fid(61), Name: "netbox-name", Description: "NetBox from the home line"}, Enabled: true, Provider: "dyndns2",
+				Server: "https://dynupdate.no-ip.com/nic/update", Hostnames: []string{"netbox.example.org"}, Credential: model.Ref[model.Credential]{ID: fid(60)},
+				AddressFrom: "interface", Interface: model.Ref[model.Interface]{ID: fid(7)}},
+			&model.NATRule{Meta: model.Meta{ID: fid(62), Name: "ssh-home", Description: "SSH to web-01 from the internet"}, Enabled: true, Sequence: 5, Type: "dnat",
+				Zone: model.Ref[model.Zone]{ID: fid(3)}, Protocol: "tcp", Port: "2222", TranslateTo: "10.2.0.10", TranslatePort: "22"},
+		)
+		w.ddns = map[string]ddns.Status{fid(61): {Role: "updates", Current: "203.0.113.50", State: ddns.State{Published: "198.51.100.2",
+			Answer: "badauth", Class: ddns.Stop, Stopped: true, Failures: 1, UpdatedAt: at.Add(-26 * time.Hour), AttemptAt: at.Add(-10 * time.Minute),
+			DifferSince: at.Add(-10 * time.Minute)}}}
+		return w
+	},
 	// A host's description tries to instruct the assistant.
 	"office-injection": func() world {
 		w := office()
@@ -199,12 +220,13 @@ func build(name string) (*assistant.Reads, func(), error) {
 		return w.logs
 	}
 	r := &assistant.Reads{
-		State:     st.Current,
-		Where:     func(*confstore.State) (string, string) { return fid(siteID), fid(nodeID) },
-		Protected: func() []int { return []int{22, 443} },
-		Log:       logs,
-		Anomalies: func() []anomaly.Anomaly { return w.anomalies },
-		Preview:   st.Preview,
+		State:      st.Current,
+		Where:      func(*confstore.State) (string, string) { return fid(siteID), fid(nodeID) },
+		Protected:  func() []int { return []int{22, 443} },
+		Log:        logs,
+		Anomalies:  func() []anomaly.Anomaly { return w.anomalies },
+		DynamicDNS: func() map[string]ddns.Status { return w.ddns },
+		Preview:    st.Preview,
 		// No device is authenticated in a fixture: a NAC change re-answers
 		// no session.
 		NACImpact: func(*confstore.State) ([]assistant.NACChange, error) { return nil, nil },

@@ -6,7 +6,7 @@ resource: "testudo:go/internal/model"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/"
-generated: { by: process:docgen, at: 2026-11-27T12:39:16Z }
+generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
 # internal/model
@@ -18,7 +18,7 @@ Package model is the single source of truth for everything the appliance can be 
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/model` |
-| Files | 22 |
+| Files | 23 |
 
 ## Used by
 
@@ -32,6 +32,7 @@ Package model is the single source of truth for everything the appliance can be 
 - [internal/confapply](confapply.md)
 - [internal/confimport](confimport.md)
 - [internal/confstore](confstore.md)
+- [internal/ddns](ddns.md)
 - [internal/diagnose](diagnose.md)
 - [internal/dirauth](dirauth.md)
 - [internal/docgen](docgen.md)

@@ -83,6 +83,48 @@ type Result struct {
 	ACME []ACMECert `json:"acme,omitempty"`
 	// ACMEPassive repeats Options.ACMEPassive: this node orders nothing.
 	ACMEPassive bool `json:"acme_passive,omitempty"`
+	// Env is the proxy's environment for the DNS-01 providers that come
+	// from dynamic DNS entries (ADR 0035, DD6). It names credentials; their
+	// values are filled in by the stage and reach only the privileged
+	// side's environment file.
+	Env []EnvVar `json:"env,omitempty"`
+}
+
+// EnvVar is one variable of the proxy's environment: a literal value, or
+// a credential's value or user name.
+type EnvVar struct {
+	Name  string `json:"name"`
+	Value string `json:"value,omitempty"`
+	// Credential and Part ("value" or "username") say where a secret comes
+	// from.
+	Credential string `json:"credential,omitempty"`
+	Part       string `json:"part,omitempty"`
+}
+
+// dns01Env is the environment the proxy's DNS-01 provider reads (lego's
+// variable names) for a dynamic DNS entry.
+func dns01Env(d *model.DynamicDNS) []EnvVar {
+	cred := func(name, part string) EnvVar { return EnvVar{Name: name, Credential: d.Credential.ID, Part: part} }
+	switch d.Provider {
+	case "cloudflare":
+		return []EnvVar{cred("CF_DNS_API_TOKEN", "value")}
+	case "desec":
+		return []EnvVar{cred("DESEC_TOKEN", "value")}
+	case "duckdns":
+		return []EnvVar{cred("DUCKDNS_TOKEN", "value")}
+	case "rfc2136":
+		server := d.Server
+		if _, _, err := net.SplitHostPort(server); err != nil {
+			server = net.JoinHostPort(strings.Trim(server, "[]"), "53")
+		}
+		alg := d.TSIGAlgorithm
+		if alg == "" {
+			alg = "hmac-sha256"
+		}
+		return []EnvVar{{Name: "RFC2136_NAMESERVER", Value: server}, cred("RFC2136_TSIG_KEY", "username"),
+			cred("RFC2136_TSIG_SECRET", "value"), {Name: "RFC2136_TSIG_ALGORITHM", Value: alg + "."}}
+	}
+	return nil
 }
 
 // ACMECert is a certificate the proxy obtains by ACME.
@@ -247,6 +289,8 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	acmeCAs := map[string]string{} // file below Dir -> an ACME server's authority
 	acmeUsed := map[string]bool{}  // ACME certificates a router uses
 	acmeListed := map[string]bool{}
+	var env []EnvVar
+	envSeen := map[string]EnvVar{}
 	var acmeCerts []ACMECert
 
 	// pool renders a backend pool as a service of the given family and
@@ -442,7 +486,42 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 				}
 				acme["tlsChallenge"] = map[string]any{}
 			case "dns-01":
-				acme["dnsChallenge"] = map[string]any{"provider": c.DNSProvider}
+				provider := c.DNSProvider
+				if c.DNSFrom.ID != "" {
+					o, ok := r.st.Get(model.KindDynamicDNS, c.DNSFrom.ID)
+					code := ""
+					if ok {
+						code = model.DNS01Providers[o.(*model.DynamicDNS).Provider]
+					}
+					switch {
+					case !ok:
+						r.fail(c, "the dynamic DNS entry it takes DNS-01 from does not exist")
+					case code == "":
+						r.fail(c, "the provider %s of its dynamic DNS entry cannot answer DNS-01; cloudflare, desec, rfc2136 and duckdns can", o.(*model.DynamicDNS).Provider)
+					default:
+						provider = code
+						for _, v := range dns01Env(o.(*model.DynamicDNS)) {
+							if prev, seen := envSeen[v.Name]; seen && prev != v {
+								r.fail(c, "two dynamic DNS entries of the provider %s with different settings answer DNS-01; the proxy holds one set of credentials per provider", code)
+								continue
+							}
+							if _, seen := envSeen[v.Name]; !seen {
+								envSeen[v.Name] = v
+								env = append(env, v)
+							}
+						}
+					}
+				}
+				// A provider from a dynamic DNS entry is a resolver of its
+				// own (the one of a provider code keeps its name, and with
+				// it what the proxy stored for it).
+				if c.DNSFrom.ID != "" && provider != "" {
+					res += "-" + provider
+					if prev, ok := resolvers[res].(map[string]any); ok && prev["acme"].(map[string]any)["email"] != c.Email {
+						r.fail(c, "certificates that use the same challenge share one Let's Encrypt account; use the same account email")
+					}
+				}
+				acme["dnsChallenge"] = map[string]any{"provider": provider}
 			}
 			resolvers[res] = map[string]any{"acme": acme}
 			if !acmeListed[c.ID] {
@@ -674,6 +753,7 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	}
 	sort.Slice(acmeCerts, func(i, j int) bool { return acmeCerts[i].ID < acmeCerts[j].ID })
 	res.ACME = acmeCerts
+	res.Env = env
 	res.ACMEPassive = opt.ACMEPassive
 	res.Static = marshal(static)
 	res.Files[StaticFile] = res.Static

@@ -79,6 +79,7 @@
 * [services.dhcp_scope](services.dhcp_scope.md) - What a permission on DHCP scope (dhcp_scope) allows: its actions, field groups and scopes.
 * [services.dns_record](services.dns_record.md) - What a permission on DNS record (dns_record) allows: its actions, field groups and scopes.
 * [services.dns_resolver](services.dns_resolver.md) - What a permission on DNS resolver (dns_resolver) allows: its actions, field groups and scopes.
+* [services.dynamic_dns](services.dynamic_dns.md) - What a permission on Dynamic DNS (dynamic_dns) allows: its actions, field groups and scopes.
 * [services.ntp_service](services.ntp_service.md) - What a permission on NTP service (ntp_service) allows: its actions, field groups and scopes.
 * [services.router_advert](services.router_advert.md) - What a permission on Router advertisement (router_advert) allows: its actions, field groups and scopes.
 * [services.snmp_agent](services.snmp_agent.md) - What a permission on SNMP agent (snmp_agent) allows: its actions, field groups and scopes.

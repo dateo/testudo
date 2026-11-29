@@ -1,0 +1,18 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-055
+goal: docs
+source: docs/development/doc-eval.yaml q193
+question: Can a firewall rule allow SSH from my phone's DNS name whose address changes?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - features/objects/dynamic-lists
+  answer: "Yes: an alias of type fqdn; its set follows the name's address by its TTL, filled in place without a reload."

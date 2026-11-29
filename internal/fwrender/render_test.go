@@ -121,6 +121,18 @@ func full(t *testing.T) *fixture {
 			SourceNets: []string{"10.0.0.25"}, Port: "25", TranslateTo: "203.0.113.6"},
 		&model.NATRule{Meta: meta(64, "one-to-one"), Enabled: true, Sequence: 50, Type: "one_to_one", Zone: zone(wan), Protocol: "any",
 			Destination: "203.0.113.7", TranslateTo: "10.0.0.7"},
+		// A forward on a line whose address changes (ADR 0035, DD4): no
+		// destination, reflection on "an address of this node", the node's
+		// own inside address left out.
+		&model.NATRule{Meta: meta(965, "publish-home"), Enabled: true, Sequence: 60, Type: "dnat", Zone: zone(wan), Protocol: "tcp",
+			Port: "2222", TranslateTo: "192.0.2.20", TranslatePort: "22", Reflection: true},
+		&model.Interface{Meta: func() model.Meta { m := meta(966, "mgmt0"); m.Scope = model.NodeScope(id(node)); return m }(),
+			Device: "mgmt0", Addresses: []string{"192.168.1.1/24", "fd00::1/64"}, Enabled: true},
+		// A rule naming a DNS name (ADR 0035, DD5): a named set filled at
+		// run time.
+		&model.Alias{Meta: meta(967, "my-phone"), Type: "fqdn", Entries: []string{"phone.example.org"}},
+		&model.FilterRule{Meta: meta(968, "ssh-from-phone"), Sequence: 80, Enabled: true, Action: "accept",
+			ToZones: []model.Ref[model.Zone]{{ID: model.ThisFirewall}}, Protocol: "tcp", FromAddresses: model.RefMatches(alias(967).ID), Services: model.LiteralMatches("22")},
 	)
 	return f
 }
@@ -825,5 +837,27 @@ func TestTemporaryRuleEnds(t *testing.T) {
 	}
 	if strings.Contains(after, `comment "`+id(91)+`"`) || !strings.Contains(after, `comment "`+id(92)+`"`) {
 		t.Fatal("at its end the temporary rule is left out, the other stays")
+	}
+}
+
+// TestReflectionLeavesOutTheVirtualAddresses: on an HA pair a reflection
+// without a destination leaves out the pair's virtual addresses inside
+// (ADR 0035, DD4), but not one on the forward's own line.
+func TestReflectionLeavesOutTheVirtualAddresses(t *testing.T) {
+	f := base(t)
+	f.add(&model.Interface{Meta: func() model.Meta { m := meta(969, "lan9"); m.Scope = model.NodeScope(id(node)); return m }(),
+		Device: "lan9", Zone: zone(lan), Addresses: []string{"10.66.80.2/24"}, Enabled: true})
+	r := &renderer{st: f.store.Current(), opt: opts(), vips: []string{"10.66.80.1/24", "203.0.113.1/24", "fd66::1/64"}}
+	n := &model.NATRule{Zone: zone(wan), TranslateTo: "10.66.81.11"}
+	if got := r.ownInsideAddrs(n); got != "ip daddr != { 10.66.80.1, 10.66.80.2, 203.0.113.1 }" {
+		t.Fatalf("%q", got)
+	}
+	// A virtual address in the network of the forward's own interface is
+	// its own address and stays.
+	f.add(&model.Interface{Meta: func() model.Meta { m := meta(970, "wan9"); m.Scope = model.NodeScope(id(node)); return m }(),
+		Device: "wan9", Zone: zone(wan), Addresses: []string{"203.0.113.2/24"}, Enabled: true})
+	r.st = f.store.Current()
+	if got := r.ownInsideAddrs(n); got != "ip daddr != { 10.66.80.1, 10.66.80.2 }" {
+		t.Fatalf("%q", got)
 	}
 }

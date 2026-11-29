@@ -2022,6 +2022,37 @@
       "risk": "medium"
     },
     {
+      "resource": "services.dynamic_dns",
+      "kind": "dynamic_dns",
+      "label": "Dynamic DNS",
+      "area": "services",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "dynamic_dns.update"
+      ],
+      "field_groups": [
+        "address",
+        "custom",
+        "general",
+        "meta",
+        "names",
+        "provider",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "medium"
+    },
+    {
       "resource": "services.ntp_service",
       "kind": "ntp_service",
       "label": "NTP service",

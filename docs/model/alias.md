@@ -1,19 +1,19 @@
 ---
 type: Data Model Kind
 title: "Alias (alias)"
-description: "Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), or the addresses of users and groups. The kind's fields, validation, references and permissions."
+description: "Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), the addresses of users and groups, or what DNS names resolve to. The kind's fields, validation, references and permissions."
 resource: "testudo:model/alias"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
 # Alias
 
-Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), or the addresses of users and groups.
+Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), the addresses of users and groups, or what DNS names resolve to.
 
 | | |
 | --- | --- |
@@ -28,7 +28,7 @@ Alias is a named set of hosts, networks or ports, or a set filled at run time: f
 
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
-| `entries` | []string | max=65536,dive,required,max=64 | none | general | read | Addresses or networks or port ranges or ISO country codes depending on type; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>. |
+| `entries` | []string | max=65536,dive,required,max=64 | none | general | read | Addresses or networks or port ranges or ISO country codes depending on type; for fqdn DNS names; for identity user names and group:<group>; for intel country:DE or asn:3320 or service:aws&region:eu-central-1 or category:c2&confidence:80 or source:<source>. |
 | `members` | []Ref[Alias] | max=64 | none | general | read | Other aliases whose content this one includes. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
 | `meta.created_by` | string | - | none | meta | read | The person or process that created the object; set by the server. |
@@ -47,7 +47,7 @@ Alias is a named set of hosts, networks or ports, or a set filled at run time: f
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `refresh` | string | omitempty,duration | none | general | read | For example 1h. |
-| `type` | string | required,oneof=host network port url_table geoip identity intel | none | general | read | Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats). |
+| `type` | string | required,oneof=host network port url_table geoip identity intel fqdn | none | general | read | Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload. |
 | `url` | string | required_if=Type url_table,omitempty,url | none | general | read | The address the content of a URL table alias is fetched from. |
 
 # References

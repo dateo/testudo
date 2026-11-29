@@ -1,0 +1,17 @@
+# Navigation question (ADR 0034, slice 2; ADR 0035).
+id: nav-044
+goal: navigate
+question: 'Where do I turn on NAT reflection for a port forward?'
+person:
+  name: operator
+  permissions:
+  - '*:read'
+script:
+  kind: 'nat_rule'
+expect:
+  tools:
+    required:
+    - find_page
+    forbidden: []
+  navigate_any:
+  - '#/nat-rules'

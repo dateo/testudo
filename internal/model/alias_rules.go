@@ -30,6 +30,11 @@ func (a *Alias) Rules() []FieldError {
 			if len(e) != 2 || strings.Trim(strings.ToUpper(e), "ABCDEFGHIJKLMNOPQRSTUVWXYZ") != "" {
 				bad(i, e, "a two-letter country code such as DE")
 			}
+		case "fqdn":
+			// A name, not a pattern: a wildcard cannot be resolved.
+			if strings.HasPrefix(e, "*.") || !ValidHostname(e) || !strings.Contains(strings.TrimSuffix(e, "."), ".") || validCIDROrIP(e) {
+				bad(i, e, "a DNS name such as phone.example.org")
+			}
 		case "identity":
 			if strings.TrimSpace(e) != e || strings.ContainsAny(e, " \t") || e == GroupPrefix {
 				bad(i, e, "a user name or group: and a group's name")

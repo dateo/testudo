@@ -1,0 +1,17 @@
+{
+  "about": "Update URLs of providers that speak dyndns2. Data, not code: a node reads <storage>/dynamic-dns-presets.json in place of this list when it exists, so a provider can be added without a release.",
+  "presets": [
+    {"id": "noip", "label": "No-IP", "server": "https://dynupdate.no-ip.com/nic/update", "note": "User name and password of the account (or a DDNS key)."},
+    {"id": "dynu", "label": "Dynu", "server": "https://api.dynu.com/nic/update", "note": "User name and the account's IP update password."},
+    {"id": "strato", "label": "Strato", "server": "https://dyndns.strato.com/nic/update", "note": "The domain as user name and the DynDNS password set for it."},
+    {"id": "ovh", "label": "OVH DynHost", "server": "https://www.ovh.com/nic/update?system=dyndns", "note": "The DynHost identifier and its password."},
+    {"id": "freedns", "label": "FreeDNS (afraid.org)", "server": "https://freedns.afraid.org/nic/update", "note": "User name and password of the account."},
+    {"id": "dyn", "label": "Dyn", "server": "https://members.dyndns.org/v3/update", "note": "User name and an updater client key."},
+    {"id": "he", "label": "Hurricane Electric (dns.he.net)", "server": "https://dyn.dns.he.net/nic/update", "note": "The host name as user name and the record's DDNS key."},
+    {"id": "changeip", "label": "ChangeIP", "server": "https://nic.changeip.com/nic/update", "note": "User name and password of the account."},
+    {"id": "infomaniak", "label": "Infomaniak", "server": "https://infomaniak.com/nic/update", "note": "The dynamic DNS user name and password set in the manager."},
+    {"id": "ipv64", "label": "IPv64.net", "server": "https://ipv64.net/nic/update", "note": "Any user name and the domain's update token as password."},
+    {"id": "spdyn", "label": "Securepoint DynDNS (spdyn)", "server": "https://update.spdyn.de/nic/update", "note": "The host name as user name and its update token."},
+    {"id": "selfhost", "label": "selfHOST", "server": "https://carol.selfhost.de/nic/update", "note": "The DynDNS account's user name and password."}
+  ]
+}

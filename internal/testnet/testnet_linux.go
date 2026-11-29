@@ -258,6 +258,20 @@ func Addr(link, cidr string) error {
 	return netlink.AddrAdd(l, a)
 }
 
+// DelAddr removes an address from link in the current namespace: a WAN
+// line that gets a new address.
+func DelAddr(link, cidr string) error {
+	l, err := netlink.LinkByName(link)
+	if err != nil {
+		return err
+	}
+	a, err := netlink.ParseAddr(cidr)
+	if err != nil {
+		return err
+	}
+	return netlink.AddrDel(l, a)
+}
+
 // DefaultRoute installs a default route via gw in the current namespace.
 func DefaultRoute(gw string) error {
 	ip := net.ParseIP(gw)

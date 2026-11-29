@@ -53,6 +53,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 		Topology:    s.topology,
 		Decided:     s.auditDecision,
 		IntelUpload: func(id string, r io.Reader) (any, error) { return s.Engine.UploadIntel(id, r) },
+		DDNS:        s.Engine,
 		IntelExport: func(w io.Writer, id, name, format string) error {
 			if st := s.Engine.Intel(); st != nil {
 				return st.Export(w, id, name, format)
@@ -198,6 +199,11 @@ func apiIdentity(rec *sessionRecord) confapi.Identity {
 // store; they need no leader.
 func localOnly(path string) bool {
 	if strings.HasPrefix(path, "/api/v1/preferences/") {
+		return true
+	}
+	// "Update now" of a dynamic DNS entry is this member's own runner and
+	// address (ADR 0035): the leader may not even hold the address.
+	if strings.HasPrefix(path, "/api/v1/dynamic-dns/") && strings.HasSuffix(path, "/update") {
 		return true
 	}
 	switch path {

@@ -18,6 +18,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/config"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/ddns"
 	"github.com/noahzmr/testudo/internal/frrender"
 	"github.com/noahzmr/testudo/internal/frrstage"
 	"github.com/noahzmr/testudo/internal/fwrender"
@@ -33,6 +34,7 @@ import (
 	"github.com/noahzmr/testudo/internal/lbhealth"
 	"github.com/noahzmr/testudo/internal/lbstage"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/namewatch"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/pathmon"
 	"github.com/noahzmr/testudo/internal/pki"
@@ -60,6 +62,11 @@ type confCore struct {
 	notify   atomic.Pointer[func(confapply.Notice)]
 	// feed holds the content of URL-table and GeoIP aliases.
 	feed *aliasfeed.Feed
+	// ddns keeps the dynamic DNS names pointed at this site's address.
+	ddns *ddns.Runner
+	// names keeps the DNS names of fqdn aliases and WireGuard endpoints
+	// resolved.
+	dnsNames *namewatch.Watcher
 	// wg is the WireGuard stage; secrets holds its keys on this node.
 	wg *wgstage.Stage
 	// ifaces configures the node's devices: addresses, DHCP clients, MTU,
@@ -174,7 +181,8 @@ func (e *Engine) openConfig() {
 	if e.netops != nil {
 		c.xdp.Runner = e.netops
 	}
-	c.wg = &wgstage.Stage{Locate: e.locate, Secrets: c.secrets}
+	c.dnsNames = e.newNameWatcher()
+	c.wg = &wgstage.Stage{Locate: e.locate, Secrets: c.secrets, Endpoint: e.endpointResolved}
 	if e.netops != nil {
 		c.wg.Runner = e.netops
 	}
@@ -211,7 +219,7 @@ func (e *Engine) openConfig() {
 	// The proxy comes last: its backends are reached over the routes and
 	// tunnels the earlier stages set up.
 	c.proxy = &lbstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "proxy"), SecretsDir: c.secrets.Dir,
-		APIAddr: proxyAPIAddr, AuthURL: "http://" + forwardAuthAddr + "/", Role: e.pairRole}
+		APIAddr: proxyAPIAddr, AuthURL: "http://" + forwardAuthAddr + "/", Role: e.pairRole, Credential: e.proxyCredential}
 	if e.netops != nil {
 		c.proxy.Runner = e.netops
 	}
@@ -314,8 +322,11 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.wlcLoop(ctx)
 	go e.grantLoop(ctx)
 	go e.credentialLoop(ctx)
+	e.conf.ddns = e.newDDNSRunner()
+	go e.dynamicDNSLoop(ctx)
 	if e.fwNft != nil {
 		go e.hostNamesLoop(ctx)
+		go e.namesLoop(ctx)
 		go e.aliasFeedLoop(ctx)
 		go e.backendHealthLoop(ctx)
 		go e.acmeShareLoop(ctx)
@@ -749,7 +760,12 @@ func (e *Engine) ConfigRuntime() map[string]any {
 		}
 	}
 	if e.conf.feed != nil {
-		out["aliases"] = e.conf.feed.StatusOf()
+		aliases := e.conf.feed.StatusOf()
+		e.fqdnStatus(e.conf.store.Current(), aliases)
+		out["aliases"] = aliases
+	}
+	if st := e.DynamicDNSStatus(); len(st) > 0 {
+		out["dynamic_dns"] = st
 	}
 	if e.ips.rules != nil {
 		out["ips_rules"] = e.ips.rules.Statuses()

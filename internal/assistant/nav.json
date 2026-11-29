@@ -217,6 +217,7 @@
     "dhcpv6_client": "ifaces",
     "dns_record": "dns",
     "dns_resolver": "dns",
+    "dynamic_dns": "dns",
     "fabric": "wireguard",
     "fence_device": "cluster",
     "filter_rule": "firewall",

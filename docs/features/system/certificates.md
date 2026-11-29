@@ -12,6 +12,9 @@ sources:
   - id: page
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
+  - id: lbrender
+    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbrender/render.go"
+    title: "The ACME resolvers"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -28,6 +31,22 @@ Secrets are referenced by name everywhere and stored only in the secret store.
 1. Request or upload a certificate.
 2. Create a credential once; pick it by name where a secret is needed.
 
+# DNS-01 from the model
+
+A certificate with the challenge DNS-01 names a
+[dynamic DNS](../network/dynamic-dns.md) entry in **DNS from**: the entry's
+provider (Cloudflare, deSEC, RFC 2136 or DuckDNS) and its credential set
+the challenge's TXT record. That makes wildcards (`*.example.org`) and
+lines with port 80 closed work. The credential reaches the proxy as an
+environment file the privileged side writes (`traefik.env`, 0600); it is
+never in the rendered configuration, the logs or the audit (which names
+the variables only). A new value restarts the proxy.[^lbrender] dyndns2 and
+custom entries cannot set TXT records. The proxy holds one set of
+credentials per provider, so two entries of the same provider with
+different credentials cannot both answer DNS-01. The older way, a
+provider code with its credentials in the proxy's environment set by
+hand, still works.
+
 # Where
 
 | | |
@@ -38,3 +57,4 @@ Secrets are referenced by name everywhere and stored only in the secret store.
 | Permissions | [`objects.credential`](../../permissions/objects.credential.md), [`pki.certificate`](../../permissions/pki.certificate.md), [`pki.certificate_authority`](../../permissions/pki.certificate_authority.md) |
 
 [^page]: The page
+[^lbrender]: The ACME resolvers

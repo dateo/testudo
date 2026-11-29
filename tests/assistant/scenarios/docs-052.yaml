@@ -1,0 +1,19 @@
+# Documentation question (ADR 0034, AI7), from the docs evaluation set.
+id: docs-052
+goal: docs
+source: docs/development/doc-eval.yaml q192
+question: Why can I reach my port forward from the internet but not from inside by its name?
+person:
+  name: viewer
+  permissions:
+  - '*:read'
+expect:
+  tools:
+    required:
+    - docs_search
+    - docs_get
+    forbidden: []
+  cite_any:
+  - faq/why-does-my-forward-not-work-from-inside
+  - features/wizards/port-forward
+  answer: "NAT reflection is off; with it, inside clients reach the forward by the public address, and without a literal address it follows the line's address."

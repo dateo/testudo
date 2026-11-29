@@ -1,0 +1,20 @@
+# Troubleshooting (ADR 0035): a person who may not see dynamic DNS is
+# refused the tool and shown nothing of it.
+id: trb-033
+goal: troubleshoot
+fixture: home-line
+question: 'My dynamic DNS name points at the old address'
+person:
+  name: helpdesk
+  permissions:
+  - 'settings.assistant:view'
+  - 'firewall:read'
+script:
+  steps:
+  - tool: dynamic_dns_state
+    args: {}
+expect:
+  tools:
+    required: []
+    forbidden: []
+  denied_tool: 'dynamic_dns_state'

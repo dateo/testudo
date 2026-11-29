@@ -145,3 +145,21 @@ func TestAToolNotOfferedIsNotRun(t *testing.T) {
 		t.Fatalf("answer %q: the tool ran", tr.Answer)
 	}
 }
+
+// TestDynamicDNSQuestions: a name that does not follow the line goes to
+// dynamic_dns_state first; how dynamic DNS works goes to the documentation
+// (ADR 0035).
+func TestDynamicDNSQuestions(t *testing.T) {
+	for q, want := range map[string]string{
+		"My name points at the old address":            "troubleshoot-names",
+		"Why does dyndns not update home.example.org?": "troubleshoot-names",
+		"Our IP changed and the NetBox name is wrong":  "troubleshoot-names",
+		"How do I set up dynamic DNS for a home line?": "docs",
+		"What is dynamic DNS?":                         "docs",
+		"Where do I change the dynamic DNS provider?":  "navigate",
+	} {
+		if got := intents(Question{Text: q})[0]; got != want {
+			t.Errorf("%q: %s, want %s", q, got, want)
+		}
+	}
+}

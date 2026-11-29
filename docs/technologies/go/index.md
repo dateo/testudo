@@ -6,6 +6,7 @@
 * [gopacket](gopacket.md) - Packet decoding for capture and passive discovery: Ethernet, IP, TCP, UDP, ARP and DHCP layers.
 * [LDAP](ldap.md) - Directory sign-in and group lookup against Active Directory and other LDAP servers.
 * [MaxMind DB](maxmind.md) - GeoIP: country and ASN data for aliases, flows and threat lists, read from MaxMind DB files.
+* [miekg/dns](miekg-dns.md) - A DNS library in pure Go: Testudo sends RFC 2136 dynamic updates signed with TSIG through it.
 * [OpenID Connect and OAuth 2.0](oidc.md) - Single sign-on with OIDC providers: discovery, token validation and the OAuth 2.0 code flow.
 * [OUI vendor lookup](oui.md) - The manufacturer of a device from its MAC address prefix.
 * [libcap psx](psx.md) - Privilege dropping on every thread at once, for the privileged helper.
