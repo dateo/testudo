@@ -34,9 +34,12 @@ key in `ROOT_SSH_KEY` lets root in over SSH (SSH takes no root password).
 
 It builds the Testudo package and Testudo's FreeRADIUS for Debian 13 in
 docker, then the image in mkosi's tools tree (downloaded on the first run).
-Try it as yourself first; if mkosi stops at the partitioning for lack of
-privileges, run the last step (`mkosi ... build`, printed by the script)
-with `sudo`.
+It builds as yourself where it can. On a kernel that keeps capabilities
+from unprivileged user namespaces (Ubuntu's kernels:
+`kernel.apparmor_restrict_unprivileged_userns = 1`), mkosi stops with
+"prctl: Operation not permitted"; the script sees the setting and runs
+mkosi with `sudo` (it asks for your password) and hands the result back
+to you. `MKOSI='…'` chooses yourself how mkosi runs.
 
 **Expect:** the `.raw.zst` file, roughly 1 to 2 GB packed.
 

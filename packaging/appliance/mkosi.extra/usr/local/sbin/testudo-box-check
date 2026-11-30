@@ -26,6 +26,10 @@ info "testudo $(dpkg-query -W -f '${Version}' testudo 2>/dev/null || echo 'not i
 info "kernel $(uname -r), $(nproc) CPUs, $(awk '/MemTotal/ {printf "%.1f GiB", $2/1048576}' /proc/meminfo)"
 info "board: $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) $(cat /sys/class/dmi/id/product_name 2>/dev/null), firmware $(cat /sys/class/dmi/id/bios_version 2>/dev/null)"
 
+own=$(stat -c %U /usr/local/sbin/testudo-box-check /usr/lib/systemd/system/testudo-console.service /etc/testudo 2>/dev/null | sort -u | tr '\n' ' ')
+[ "$own" = "root " ] && ok "the image's own files belong to root" || bad "the image's own files belong to: $own"
+[ ! -e /root/.ssh/authorized_keys ] || { [ "$(stat -c %U /root/.ssh/authorized_keys)" = root ] && ok "root's SSH key belongs to root" || bad "/root/.ssh/authorized_keys belongs to $(stat -c %U /root/.ssh/authorized_keys): sshd ignores it"; }
+
 echo "== disk"
 for label in root-a _empty testudo-state; do
 	check "partition $label" test -e "/dev/disk/by-partlabel/$label"
