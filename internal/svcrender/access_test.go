@@ -1,8 +1,13 @@
 package svcrender
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/noahzmr/testudo/internal/confstore"
 
 	"github.com/noahzmr/testudo/internal/model"
 )
@@ -78,9 +83,44 @@ func TestAccessNames(t *testing.T) {
 		t.Errorf("access names outside the view:\n%s", server)
 	}
 
+	// Unbound itself takes it (issue #14): the view, its static zones and
+	// access-control-view, beside everything else.
+	unboundCheckconf(t, st)
+
 	// Not on a tunnel: no names.
 	plain := lanWith(t, nil, nil, append(tunnel, resources...)...)
 	if conf := render(t, plain, fw1).Files[UnboundConf]; strings.Contains(conf, "corp.example. 300") || strings.Contains(conf, "view:") {
 		t.Errorf("a resolver off the tunnels answers access names:\n%s", conf)
+	}
+}
+
+// unboundCheckconf renders the node's resolver into a run directory of its
+// own and has unbound-checkconf read it; without the tool (no unbound
+// installed) it says so and checks nothing.
+func unboundCheckconf(t *testing.T, st *confstore.State) {
+	t.Helper()
+	tool, err := exec.LookPath("unbound-checkconf")
+	if err != nil {
+		t.Log("unbound-checkconf is not installed: the configuration is not checked by Unbound")
+		return
+	}
+	if _, err := os.Stat(RootKey); err != nil {
+		t.Logf("no DNSSEC trust anchor at %s: the configuration is not checked by Unbound", RootKey)
+		return
+	}
+	run := t.TempDir()
+	res, err := Render(st, Options{SiteID: id(site), NodeID: id(fw1), Dir: t.TempDir(), RunDir: run, HooksDir: "/usr/lib/x86_64-linux-gnu/kea/hooks"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(run, LeaseNames), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	conf := filepath.Join(run, "unbound.conf")
+	if err := os.WriteFile(conf, []byte(res.Files[UnboundConf]), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(tool, conf).CombinedOutput(); err != nil {
+		t.Fatalf("unbound-checkconf: %v\n%s\n--- unbound.conf\n%s", err, out, res.Files[UnboundConf])
 	}
 }

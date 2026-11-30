@@ -217,6 +217,8 @@
             box.scrollIntoView({ block: 'nearest' });
           }
           showToast('host certificate issued for ' + (r.principals || []).join(','));
+          // The state next to the button follows (issue #13).
+          await loadAccess();
         }
         break;
       }
