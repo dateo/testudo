@@ -3649,6 +3649,17 @@ document.addEventListener('testudo:sheet-closed', () => {
   if (!id && S.list?.plural === seg && S.list.refresh) S.list.refresh();
 });
 
+// A sidebar entry picked while the console still starts: app.js shows
+// its view at once, but the address is set only by the handlers main()
+// adds, and main() would then open the dashboard over it. main() opens the
+// entry picked instead (a slow start, or a quick hand, lost the click).
+let pickedEarly = null;
+const pickEarly = e => {
+  const a = e.target.closest?.('.nav-item[data-tab]');
+  if (a && e.button === 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) pickedEarly = a;
+};
+document.addEventListener('click', pickEarly, true);
+
 async function main() {
   const [ui, who] = await Promise.all([api('GET', '/schema/ui.json'), api('GET', '/whoami')]);
   if (!ui.ok) { fill($('#cfg-main'), el('p', { class: 'err', text: ui.data?.message || 'The configuration model is unavailable.' })); return; }
@@ -3680,6 +3691,9 @@ async function main() {
     });
   }
   firstRunNote();
+  document.removeEventListener('click', pickEarly, true);
+  // An entry picked during the start goes before anything else.
+  if (!location.hash.startsWith('#/') && pickedEarly) history.replaceState(null, '', pickedEarly.getAttribute('href'));
   // Every view has an address; the console opens on the dashboard's.
   // After a sign-in that ended a session, the address the admin was on.
   let back = '';

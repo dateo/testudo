@@ -135,11 +135,14 @@ func (e *Exporter) Close() error {
 }
 
 // maxMessage is the most an export message may take: one UDP datagram that
-// an Ethernet path carries unfragmented (1500 less the IP and UDP headers
-// and room for a tunnel). Fragments are lost at many NATs and firewalls,
-// RFC 7011 (10.3.3) asks for the path MTU, and the message length field
-// cannot count past 65535 anyway.
-const maxMessage = 1400
+// travels unfragmented on any path, IPv6's minimum MTU (1280) less the
+// IPv6 and UDP headers - the size DNS settled on for the same reason.
+// Fragments are lost at many NATs, firewalls and overlays, RFC 7011
+// (10.3.3) asks for the path MTU, which an exporter seldom knows, and the
+// message length field cannot count past 65535 anyway. 1400 was not
+// enough: a Kubernetes overlay with an MTU of 1400 fragmented every full
+// message, and one of two workers lost the fragments (ADR 0030).
+const maxMessage = 1232
 
 // Export sends the data records for the supplied flows in as many messages
 // as they need, each at most maxMessage bytes, the template in every
