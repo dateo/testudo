@@ -3,7 +3,7 @@
 * [testudo backup](backup.md) - The command line, testudo backup: encrypted backup of model, secrets, users and certificates.
 * [testudo cluster](cluster.md) - The command line, testudo cluster: lost quorum: make this member a cluster of one (daemon stopped).
 * [testudo config](config.md) - The command line, testudo config: the configuration model (read).
-* [testudo console](console.md) - The command line, testudo console: the appliance's setup screen: ports, Web UI address, admin password (root).
+* [testudo console](console.md) - The command line, testudo console: the appliance's setup screen: ports, Web UI address, admin password, break-glass account (root).
 * [testudo discover](discover.md) - The command line, testudo discover: one-shot scan (ARP/ICMP/mDNS/LLDP/SNMP).
 * [testudo doctor](doctor.md) - The command line, testudo doctor: layered connectivity diagnosis (first failing layer = root cause).
 * [testudo firewall](firewall.md) - The command line, testudo firewall: the model's rules, counters, whether the kernel holds them.

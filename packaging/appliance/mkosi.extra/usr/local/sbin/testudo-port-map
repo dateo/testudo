@@ -1,7 +1,7 @@
 #!/bin/sh
 # Prints each Ethernet port's name, PCI path, driver, MAC and link, then
 # (with --blink) blinks them one after the other, so the mapping in
-# packaging/appliance/mkosi.extra/usr/lib/systemd/network/10-fw6d-port*.link
+# /usr/lib/systemd/network/10-fw6d-port*.link (packaging/appliance/mkosi.extra)
 # can be checked against the labels on the case. Run on the box as root.
 set -eu
 

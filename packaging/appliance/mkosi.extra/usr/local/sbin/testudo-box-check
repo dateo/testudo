@@ -1,0 +1,118 @@
+#!/bin/sh
+# Checks a Testudo appliance (packaging/appliance/BOX-TEST.md) on the box,
+# as root: the image, the disk, the ports, the services, the factory
+# network in the model and in the kernel, and the Web UI. Every line says
+# PASS, FAIL or INFO with what was found; paste the whole output into the
+# test report. Changes nothing.
+set -u
+
+pass=0 fail=0
+ok()   { pass=$((pass + 1)); printf 'PASS  %s\n' "$*"; }
+bad()  { fail=$((fail + 1)); printf 'FAIL  %s\n' "$*"; }
+info() { printf 'INFO  %s\n' "$*"; }
+check() { # check <what> <command...>: PASS when the command succeeds
+	what=$1; shift
+	if "$@" >/dev/null 2>&1; then ok "$what"; else bad "$what"; fi
+}
+
+[ "$(id -u)" = 0 ] || { echo "testudo-box-check: run it as root" >&2; exit 2; }
+sock=/var/lib/testudo/control.sock
+api() { curl -s --max-time 5 --unix-socket "$sock" "http://testudo$1"; }
+
+echo "== image"
+. /etc/os-release
+[ "${VERSION_CODENAME:-}" = trixie ] && ok "Debian 13 ($PRETTY_NAME)" || bad "Debian 13 (found: ${PRETTY_NAME:-?})"
+info "testudo $(dpkg-query -W -f '${Version}' testudo 2>/dev/null || echo 'not installed')"
+info "kernel $(uname -r), $(nproc) CPUs, $(awk '/MemTotal/ {printf "%.1f GiB", $2/1048576}' /proc/meminfo)"
+info "board: $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) $(cat /sys/class/dmi/id/product_name 2>/dev/null), firmware $(cat /sys/class/dmi/id/bios_version 2>/dev/null)"
+
+echo "== disk"
+for label in root-a _empty testudo-state; do
+	check "partition $label" test -e "/dev/disk/by-partlabel/$label"
+done
+src=$(findmnt -n -o SOURCE /var/lib/testudo 2>/dev/null)
+state=$(readlink -f /dev/disk/by-partlabel/testudo-state 2>/dev/null)
+[ -n "$src" ] && [ "$(readlink -f "$src")" = "$state" ] && ok "/var/lib/testudo on testudo-state ($src)" || bad "/var/lib/testudo on testudo-state (mounted from: ${src:-nothing})"
+info "$(df -h /var/lib/testudo | awk 'NR==2 {print "state: " $2 " size, " $4 " free"}')"
+[ "$(stat -c %a /var/lib/testudo)" = 700 ] && ok "/var/lib/testudo is 0700" || bad "/var/lib/testudo mode $(stat -c %a /var/lib/testudo)"
+
+echo "== ports"
+for i in 1 2 3 4 5 6; do
+	d=/sys/class/net/port$i
+	if [ -e "$d" ]; then
+		drv=$(basename "$(readlink -f "$d/device/driver")")
+		path=$(udevadm info -q property -p "$d" | sed -n 's/^ID_PATH=//p')
+		[ "$drv" = igb ] && ok "port$i ($drv, $path, link $(cat "$d/operstate"))" || bad "port$i has driver $drv, not igb"
+	else
+		bad "port$i is missing (names: $(ls /sys/class/net | tr '\n' ' '))"
+	fi
+done
+info "which socket is which: testudo-port-map --blink, or key b on the console"
+
+echo "== services"
+for u in testudo.service testudo-console.service var-lib-testudo.mount frr.service; do
+	check "$u active" systemctl is-active --quiet "$u"
+done
+if systemctl is-active --quiet getty@tty1.service; then bad "getty@tty1 runs beside the console"; else ok "no login prompt on tty1 (the console is there)"; fi
+on=""
+for u in kea-dhcp4-server unbound chrony systemd-timesyncd radvd suricata strongswan-starter keepalived conntrackd snmpd; do
+	if systemctl is-enabled --quiet "$u" 2>/dev/null; then on="$on $u"; fi
+done
+[ -z "$on" ] && ok "the distribution's own daemon units are off" || bad "enabled although Testudo runs them itself:$on"
+
+members=$(getent group testudo-admin | cut -d: -f4)
+[ -n "$members" ] && ok "break-glass accounts (testudo-admin): $members" || info "no break-glass account yet (the console's key h makes one)"
+
+echo "== the model"
+if [ -S "$sock" ] && setup=$(api /api/setup) && [ -n "$setup" ]; then
+	ok "the daemon answers on its control socket"
+	case $setup in
+	*'"pending":true'*) info "waiting for the first administrator; setup code: $(echo "$setup" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p')" ;;
+	*) info "the first administrator exists (the setup code is spent)" ;;
+	esac
+	ifs=$(api /api/v1/interfaces)
+	for n in wan lan; do
+		echo "$ifs" | grep -q "\"name\":\"$n\"" && ok "interface $n in the model" || bad "interface $n in the model"
+	done
+	echo "$ifs" | grep -q '"default":"factory-network"' && ok "made by the factory network" || info "no factory-network objects (changed or deleted since)"
+	api /api/v1/firewall-policies | grep -q '"management_zones":\["' && ok "SSH and the console are kept to management zones" || bad "no management zones in the firewall policy"
+	pend=$(api /api/v1/apply)
+	case $pend in *'"pending":null'*|'') ok "no change waiting for confirmation" ;; *) info "a change waits for confirmation: $pend" ;; esac
+else
+	bad "the daemon does not answer on $sock"
+fi
+
+echo "== the kernel"
+lan=$(ip -4 -o addr show dev port2 2>/dev/null | awk '{print $4}')
+[ -n "$lan" ] && ok "port2 (LAN) has $lan" || bad "port2 (LAN) has no IPv4 address"
+wan=$(ip -4 -o addr show dev port1 2>/dev/null | awk '{print $4}')
+ppp=$(ip -4 -o addr show dev ppp0 2>/dev/null | awk '{print $4}')
+if [ -n "$ppp" ]; then ok "uplink by PPPoE: ppp0 has $ppp"
+elif [ -n "$wan" ]; then ok "uplink port1 has $wan"
+else info "the uplink has no address (no cable on port1, no DHCP server, or PPPoE not up yet)"; fi
+gw=$(ip -4 route show default | head -1)
+[ -n "$gw" ] && ok "default route: $gw" || info "no default route yet"
+rules=$(nft list table inet testudo 2>/dev/null)
+if [ -n "$rules" ]; then
+	ok "the nftables table inet testudo is loaded"
+	echo "$rules" | grep -q 'hook input .*policy drop' && ok "input policy drop (default-deny)" || bad "input policy is not drop"
+	echo "$rules" | grep 'defaults:management' | grep -q 'iifname @z_lan' && ok "SSH and the console only from the LAN's zone" || bad "the management rule is not kept to the LAN"
+	echo "$rules" | grep -q 'masquerade' && ok "the LAN is masqueraded behind the uplink" || bad "no masquerade"
+else
+	bad "no nftables table inet testudo"
+fi
+pgrep -x kea-dhcp4 >/dev/null && ok "Kea serves DHCP" || bad "kea-dhcp4 does not run"
+pgrep -x unbound >/dev/null && ok "Unbound answers DNS" || bad "unbound does not run"
+if [ -n "$lan" ] && ip -4 route get 9.9.9.9 >/dev/null 2>&1; then
+	out=$(timeout 5 getent ahostsv4 debian.org 2>/dev/null | head -1)
+	[ -n "$out" ] && ok "the box resolves names (debian.org -> ${out%% *})" || info "the box resolves no names yet (uplink up?)"
+fi
+
+echo "== the Web UI"
+if [ -n "$lan" ]; then
+	code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "https://${lan%/*}:8443/login")
+	[ "$code" = 200 ] && ok "https://${lan%/*}:8443 answers ($code)" || bad "https://${lan%/*}:8443 answers $code"
+fi
+
+echo "== summary: $pass passed, $fail failed"
+[ "$fail" = 0 ]

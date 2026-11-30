@@ -1,0 +1,162 @@
+# Testing the image on a Protectli Vault FW6D
+
+The first build and the first box. Each step says what to expect; write
+down what differs, and paste the output of `testudo-box-check` (it runs on
+the box) into the report at the end.
+
+You need: the FW6D, a monitor and keyboard (HDMI/VGA, USB), a laptop, two
+Ethernet cables, a USB stick with a Debian live system and a second one
+(or the network) for the image, and for the uplink either a router that
+hands out addresses by DHCP or a DSL/fibre line with its PPPoE login.
+
+## 1. Build the image (on your machine)
+
+mkosi 25 or newer (the current release is v27.1). Debian 12's package is
+too old for the configuration; take it from git:
+
+```sh
+git clone https://github.com/systemd/mkosi ~/src/mkosi
+git -C ~/src/mkosi checkout v27.1
+ln -sf ~/src/mkosi/bin/mkosi ~/.local/bin/mkosi
+mkosi --version
+```
+
+Then, in the repository, with a way in for the test (the shipped image
+has none: root cannot log in):
+
+```sh
+ROOT_PASSWORD='a test password' ROOT_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build-appliance.sh
+# dist/appliance/testudo-fw6d_<version>.raw.zst
+```
+
+It builds the Testudo package and Testudo's FreeRADIUS for Debian 13 in
+docker, then the image in mkosi's tools tree (downloaded on the first run).
+Try it as yourself first; if mkosi stops at the partitioning for lack of
+privileges, run the last step (`mkosi ... build`, printed by the script)
+with `sudo`.
+
+**Expect:** the `.raw.zst` file, roughly 1 to 2 GB packed.
+
+## 2. Put it on the box
+
+Boot the FW6D from the Debian live stick (F11 or Esc for the boot menu,
+depending on the firmware) and write the image to the internal disk:
+
+```sh
+lsblk                                         # the internal disk: the mSATA or 2.5" SSD, not the stick
+zstd -dc testudo-fw6d_<version>.raw.zst | dd of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+Take the sticks out and reboot.
+
+**Expect:** systemd-boot, then Debian, then within about a minute the
+**setup console** on the screen (no login prompt): "Testudo <version>", the
+Web UI's address `https://192.168.1.1:8443`, a **setup code**
+`XXXX-XXXX-XXXX` and six ports `port1` to `port6`.
+
+## 3. Which socket is which
+
+On the console, choose each port (up/down) and press **b**: its LEDs
+blink for 10 s. Note which socket on the case blinks.
+
+**Expect:** port1 is the leftmost socket (or the one labelled 1/WAN), up
+to port6. When the order differs, the `.link` files
+(`mkosi.extra/usr/lib/systemd/network/10-fw6d-port*.link`) need the other
+PCI paths: `testudo-port-map` (as root, see 4.) prints each name with its
+path.
+
+## 4. The box on its own
+
+Alt+F2 gives a login prompt: root with the `ROOT_PASSWORD` of the build
+(Alt+F1 goes back to the console). Or later from the laptop on port2:
+`ssh root@192.168.1.1` with the key of `ROOT_SSH_KEY`.
+
+```sh
+testudo-box-check
+```
+
+**Expect:** every line PASS or INFO, except the uplink (no cable yet).
+
+## 5. The first administrator
+
+Laptop on **port2**. It gets an address `192.168.1.1xx` by DHCP. Open
+`https://192.168.1.1:8443` (accept the self-signed certificate).
+
+**Expect:** "Set up this Testudo". Type a wrong code once (refused, "It is
+on the box's screen"), then the code from the console, your name and a
+password of 10 characters or more. You are signed in, and the
+**First setup** wizard opens by itself. The console no longer shows a
+setup code.
+
+## 6. The uplink
+
+Cable from your router (or modem) to **port1**.
+
+- **DHCP:** in the wizard, "By DHCP", Next until the end. Nothing to
+  change when port1 already asks by DHCP: close the wizard.
+- **PPPoE** (if you have the line): "PPPoE", user name and password from
+  the provider; VLAN 7 for Deutsche Telekom when the modem does not tag.
+  Create and apply, then **confirm** in the bar at the top within 60 s.
+
+**Expect:** the console shows an address on port1 (or ppp0); from the
+laptop `ping 9.9.9.9` and `ping debian.org` answer; a web page loads.
+
+## 7. Management only from the LAN
+
+From a machine on the uplink's side (your router's network), try the
+box's uplink address:
+
+```sh
+curl -k --max-time 5 https://<uplink address>:8443/login   # must time out
+ssh <uplink address>                                        # must time out
+```
+
+**Expect:** both time out; from the laptop on port2 both work.
+
+## 8. The console's keys
+
+- **a** on port2, type `192.168.50.1/24`, Enter. **Expect:** the line
+  shows the new address; the laptop gets `192.168.50.1xx` after
+  reconnecting the cable (or renewing its lease); the Web UI is at
+  `https://192.168.50.1:8443`. Set it back the same way if you like.
+- **h**: a name of your own (say `breakglass`) and a password twice.
+  **Expect:** the console lists it under Break-glass; from the laptop,
+  `ssh breakglass@192.168.1.1` works, and so does signing in to the Web
+  UI with that name and password (as an administrator, through PAM).
+  From the uplink's side SSH times out (step 7).
+- **p**, then **y**. **Expect:** a new password for `testudo`, shown once.
+  (The appliance has no user `testudo` until then: this makes one, as an
+  administrator.)
+
+## 9. After a restart
+
+Reboot the box (`systemctl reboot`, or the power button).
+
+**Expect:** the console again, without a setup code; the uplink and the
+LAN as you left them; signing in with your user works; the change history
+in the Web UI shows the first administrator, the first setup and your
+changes, and **no** second factory network. Then, as root (4.):
+
+```sh
+testudo-box-check
+```
+
+**Expect:** every line PASS or INFO.
+
+## 10. Factory reset (optional, last)
+
+```sh
+systemd-repart --factory-reset=yes && systemctl reboot
+```
+
+**Expect:** the state partition is made new: a new setup code on the
+console, the factory network again, your users gone.
+
+## Report
+
+Please send back:
+
+1. the output of `testudo-box-check` (steps 4 and 9);
+2. which socket blinked for which port (step 3);
+3. every step whose result differed from **Expect**, with what you saw
+   (a photo of the console is fine).
