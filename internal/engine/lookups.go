@@ -45,6 +45,9 @@ type lookupState struct {
 	pairs map[string]map[lookupPair]time.Time
 	// logged: grant id + name, written to the access log once.
 	logged map[string]bool
+	// record writes to the access log; nil is the access manager's (tests
+	// put their own).
+	record func(ctx context.Context, actor, grantID, detail string)
 	// dirty: the sets changed and are loaded again; changed: what is kept
 	// on disk is behind (a longer time counts too).
 	dirty, changed bool
@@ -86,10 +89,11 @@ func activeGrant(st *confstore.State, res, user string, now time.Time) *model.Ac
 	return out
 }
 
-// standingAccess: a policy for the resource that needs neither approval
-// nor a second factor names the user, a group of theirs or of the peer,
-// or everyone (as the packet filter renders it).
-func standingAccess(st *confstore.State, res string, user *model.User, peer *model.WGPeer) bool {
+// standingPolicy is a policy for the resource that needs neither approval
+// nor a second factor and names the user, a group of theirs or of the
+// peer, or everyone (as the packet filter renders it); nil when none. The
+// one with the lowest id when several do.
+func standingPolicy(st *confstore.State, res string, user *model.User, peer *model.WGPeer) *model.AccessPolicy {
 	groups := map[string]bool{}
 	for _, g := range user.Groups {
 		groups[g.ID] = true
@@ -97,26 +101,28 @@ func standingAccess(st *confstore.State, res string, user *model.User, peer *mod
 	for _, g := range peer.Groups {
 		groups[g.ID] = true
 	}
+	var out *model.AccessPolicy
 	for _, e := range st.List(model.KindAccessPolicy) {
 		p := e.(*model.AccessPolicy)
-		if p.Resource.ID != res || p.RequiresApproval || p.RequiresMFA {
+		if p.Resource.ID != res || p.RequiresApproval || p.RequiresMFA || (out != nil && out.ID < p.ID) {
 			continue
 		}
-		if p.Everyone {
-			return true
-		}
+		ok := p.Everyone
 		for _, u := range p.Users {
-			if u.ID == user.ID {
-				return true
-			}
+			ok = ok || u.ID == user.ID
 		}
 		for _, g := range p.Groups {
-			if groups[g.ID] {
-				return true
-			}
+			ok = ok || groups[g.ID]
+		}
+		if ok {
+			out = p
 		}
 	}
-	return false
+	return out
+}
+
+func standingAccess(st *confstore.State, res string, user *model.User, peer *model.WGPeer) bool {
+	return standingPolicy(st, res, user, peer) != nil
 }
 
 // onLookup takes one answer of the resolver.
@@ -139,8 +145,22 @@ func (e *Engine) onLookup(ctx context.Context, a dnstap.Answer) {
 			continue
 		}
 		grant := activeGrant(st, res.ID, user.ID, now)
-		if grant != nil && grant.Request != "" && e.pam != nil {
-			key := grant.ID + "|" + a.Name
+		var policy *model.AccessPolicy
+		if grant == nil {
+			policy = standingPolicy(st, res.ID, user, peer)
+		}
+		// The access log (DA7, issue #17): under a grant, the first lookup
+		// of each name; under a policy without a grant, the first lookup of
+		// the resource per person and day.
+		var key, grantID, under string
+		switch {
+		case grant != nil && grant.Request != "":
+			key, grantID = grant.ID+"|"+a.Name, grant.Request
+		case policy != nil:
+			key = "policy|" + policy.ID + "|" + user.ID + "|" + res.ID + "|" + now.UTC().Format("2006-01-02")
+			under = fmt.Sprintf(" under policy %s (%s)", policy.Name, policy.ID)
+		}
+		if key != "" {
 			l.mu.Lock()
 			first := !l.logged[key]
 			l.logged[key] = true
@@ -150,11 +170,11 @@ func (e *Engine) onLookup(ctx context.Context, a dnstap.Answer) {
 				for i, ad := range a.Addrs {
 					addrs[i] = ad.String()
 				}
-				e.pam.RecordLookup(ctx, user.Username, grant.Request,
-					fmt.Sprintf("%s resolved %s -> %s (peer %s)", user.Username, a.Name, strings.Join(addrs, ","), a.Client))
+				e.recordLookup(ctx, user.Username, grantID,
+					fmt.Sprintf("%s resolved %s -> %s (peer %s)%s", user.Username, a.Name, strings.Join(addrs, ","), a.Client, under))
 			}
 		}
-		if !res.FollowLookups || (grant == nil && !standingAccess(st, res.ID, user, peer)) {
+		if !res.FollowLookups || (grant == nil && policy == nil) {
 			continue
 		}
 		l.mu.Lock()
@@ -291,7 +311,15 @@ func (l *lookupState) prune(st *confstore.State, now time.Time) []lookupPair {
 			delete(l.pairs, res)
 		}
 	}
+	today := now.UTC().Format("2006-01-02")
 	for key := range l.logged {
+		if rest, ok := strings.CutPrefix(key, "policy|"); ok {
+			// A policy's entries hold for their day.
+			if !strings.HasSuffix(rest, "|"+today) {
+				delete(l.logged, key)
+			}
+			continue
+		}
 		id, _, _ := strings.Cut(key, "|")
 		if _, ok := st.Get(model.KindAccessGrant, id); !ok {
 			delete(l.logged, key)
@@ -349,5 +377,15 @@ func (e *Engine) lookupElements(out map[string][]string) {
 		}
 		sort.Strings(list)
 		out[fwrender.LookupKey(res)] = list
+	}
+}
+
+// recordLookup writes a lookup to the hash-chained access log.
+func (e *Engine) recordLookup(ctx context.Context, actor, grantID, detail string) {
+	switch {
+	case e.lookups != nil && e.lookups.record != nil:
+		e.lookups.record(ctx, actor, grantID, detail)
+	case e.pam != nil:
+		e.pam.RecordLookup(ctx, actor, grantID, detail)
 	}
 }
