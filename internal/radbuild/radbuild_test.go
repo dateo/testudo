@@ -8,7 +8,7 @@ import (
 )
 
 func TestExpected(t *testing.T) {
-	for _, target := range []string{"ubuntu-24.04", "debian-12"} {
+	for _, target := range []string{"ubuntu-24.04", "debian-12", "debian-13"} {
 		m, ok := Expected(target)
 		if !ok || m.Version != "3.2.10" || m.Target != target || m.Files["sbin/radiusd"] == "" || len(m.Files) < 20 {
 			t.Errorf("embedded manifest for %s: %v %s", target, ok, m.Version)
