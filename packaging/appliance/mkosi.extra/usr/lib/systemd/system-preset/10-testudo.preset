@@ -8,6 +8,7 @@ enable testudo.service
 enable frr.service
 enable var-lib-testudo.mount
 enable ssh.service
+enable testudo-console.service
 disable kea-dhcp4-server.service
 disable kea-dhcp6-server.service
 disable kea-ctrl-agent.service
