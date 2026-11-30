@@ -6,7 +6,7 @@ resource: "testudo:go/cmd/testudo"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T18:14:47Z }
 ---
 
 # cmd/testudo
@@ -18,7 +18,7 @@ Testudo - terminal-native network quality observatory.[^package]
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/cmd/testudo` |
-| Files | 12 |
+| Files | 13 |
 
 ## Uses
 
@@ -47,6 +47,7 @@ Testudo - terminal-native network quality observatory.[^package]
 
 ## Technologies
 
+- [bubbletea](../../technologies/go/bubbletea.md)
 - [golang-x](../../technologies/go/golang-x.md)
 
 [^package]: The package in the repository

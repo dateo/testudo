@@ -1,0 +1,28 @@
+# The setup console on the box's screen (testudo console,
+# internal/setupconsole): which port is which, where the Web UI is, a new
+# administrator password, a port's address. In place of the login prompt
+# on tty1; the other consoles (Alt+F2 ...) keep theirs.
+[Unit]
+Description=Testudo setup console on tty1
+After=systemd-user-sessions.service testudo.service
+Conflicts=getty@tty1.service
+Before=getty.target
+
+[Service]
+ExecStart=/usr/bin/testudo console
+# Bubble Tea v1 asks the terminal for its background colour when it
+# starts and waits 5 s for an answer the Linux console never gives;
+# termenv skips the question for TERM=screen*. The screen uses bold,
+# reverse and underline only, which both understand.
+Environment=TERM=screen
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

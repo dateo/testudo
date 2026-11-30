@@ -84,10 +84,21 @@ never again (the default-data ledger), and never on a model someone has
 used or that has a network already. A box whose host name changes no
 longer finds its node: rename the node with it.
 
+## The setup console
+
+The screen (tty1) shows `testudo console` (`testudo-console.service`)
+in place of the login prompt; Alt+F2 has one. It shows the Web UI's
+address, the ports with their link, zone and address, and offers:
+
+- **b** blinks the chosen port's LEDs for 10 s: which socket is which;
+- **a** gives the chosen port a new fixed address; the DHCP scope on it
+  moves along (same places in the new network), one change, confirmed;
+- **p** gives the administrator `testudo` a new random password and shows
+  it once. Whoever has the keyboard has the box: this is the way back in.
+
 ## Not in the image yet
 
-- **The setup console and wizard**: the console on tty1 (which port is
-  which, the LAN address, the setup URL with a one-time token) and the
-  first-setup wizard in the Web UI.
+- **The first-setup wizard** in the Web UI, with a one-time setup token
+  shown on the console instead of a password.
 - **Traefik**, which Debian does not package (proxy mode of the load
   balancer).
