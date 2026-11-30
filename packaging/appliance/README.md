@@ -10,6 +10,8 @@ scripts/build-appliance.sh            # dist/appliance/testudo-fw6d_<version>.ra
 ```
 
 It needs docker (the Testudo and FreeRADIUS packages) and mkosi 25 or newer.
+The first build and the test on a box, step by step: [BOX-TEST.md](BOX-TEST.md);
+`testudo-box-check` (in the image) checks the box and says what it found.
 
 ## Installing on a box
 
@@ -53,7 +55,7 @@ The ports are named `port1` … `port6` by their PCI path
 (`mkosi.extra/usr/lib/systemd/network/10-fw6d-port*.link`), so the names
 follow the case and zones and interfaces in the model stay put across
 kernels. **The mapping from PCI path to the case's labels is not checked
-yet:** run `scripts/appliance/port-map.sh --blink` on a box, note which
+yet:** run `testudo-port-map --blink` on a box (or key b on the console), note which
 port blinks for which path, and correct the `.link` files.
 
 ## Daemons

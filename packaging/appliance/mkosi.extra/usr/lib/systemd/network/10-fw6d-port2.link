@@ -1,6 +1,6 @@
 # FW6D port 2 (README.md, "Port names"): named by its PCI path, so the
 # name follows the case, not the order the kernel probed the NICs in.
-# Check the mapping on a box with scripts/appliance/port-map.sh.
+# Check the mapping on a box with testudo-port-map (or key b on the console).
 [Match]
 Path=pci-0000:02:00.0
 Driver=igb
