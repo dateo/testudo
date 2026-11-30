@@ -24,6 +24,10 @@ if [ -z "${VERSION:-}" ]; then
 fi
 MAINTAINER=${MAINTAINER:-Testudo maintainers <maintainers@testudo.invalid>}
 mkdir -p dist
+# The build has no network and the cache is read-only in it: every module
+# must be here first (a fresh CI runner has only what earlier steps
+# fetched). Nothing to do where the cache is complete.
+go mod download
 
 docker run --rm --network none \
 	-v "$PWD:/src:ro" -v "$PWD/dist:/dist" -v "$(go env GOMODCACHE):/go/pkg/mod:ro" \
