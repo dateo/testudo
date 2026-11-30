@@ -110,3 +110,26 @@ func TestMatchesName(t *testing.T) {
 		}
 	}
 }
+
+// TestBackendTLSRules: an authority and a name go with HTTPS to the
+// backends; an authority with checking; not on a pool for TCP (issue #12).
+func TestBackendTLSRules(t *testing.T) {
+	for _, c := range []struct {
+		p    LBBackendPool
+		want string
+	}{
+		{LBBackendPool{BackendTLS: "verify", BackendCA: Ref[CertificateAuthority]{ID: "ca"}, BackendServerName: "app.internal"}, ""},
+		{LBBackendPool{BackendTLS: "skip_verify"}, ""},
+		{LBBackendPool{BackendServerName: "app.internal"}, "backend_tls:required"},
+		{LBBackendPool{BackendTLS: "skip_verify", BackendCA: Ref[CertificateAuthority]{ID: "ca"}}, "backend_ca:unused"},
+		{LBBackendPool{BackendTLS: "verify", ProxyProtocol: "v2"}, "backend_tls:tcp"},
+	} {
+		if got := fields(c.p.Rules()); got != c.want {
+			t.Errorf("%+v: %q, want %q", c.p, got, c.want)
+		}
+	}
+	r := AccessResource{Type: "ssh", Target: "10.0.0.1", Protocol: "tcp", BackendTLS: "verify"}
+	if got := fields(r.Rules()); got != "backend_tls:unused" {
+		t.Errorf("ssh resource with backend TLS: %q", got)
+	}
+}

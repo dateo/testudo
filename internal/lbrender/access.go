@@ -3,7 +3,9 @@ package lbrender
 import (
 	"net"
 	"net/netip"
+	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/noahzmr/testudo/internal/model"
 )
@@ -34,7 +36,8 @@ func accessRoutes(r *renderer, services map[string]*model.LBService, routers map
 			continue
 		}
 		pool := &model.LBBackendPool{Meta: model.Meta{ID: res.ID, Name: "access-" + res.Name}, Algorithm: "weighted_round_robin",
-			Backends: []model.LBBackend{{Address: backend}}}
+			Backends:   []model.LBBackend{{Address: backend}},
+			BackendTLS: res.BackendTLS, BackendCA: res.BackendCA, BackendServerName: res.BackendServerName}
 		pools[pool.ID] = pool
 		listeners := append([]model.Ref[model.LBService](nil), res.Listeners...)
 		sort.Slice(listeners, func(i, j int) bool { return listeners[i].ID < listeners[j].ID })
@@ -79,4 +82,66 @@ func accessBackend(res *model.AccessResource, hosts map[string]*model.Host) stri
 		return ""
 	}
 	return net.JoinHostPort(host, res.Ports)
+}
+
+// backendTransport renders how the proxy speaks HTTPS to a pool's
+// backends (issue #12) and returns its name; "" for plain HTTP. With
+// verify, the backends' certificates are checked against the pool's
+// authority (written as a file below Dir) or the system's, and the
+// backend name.
+func (r *renderer) backendTransport(p *model.LBBackendPool, transports map[string]any, cas map[string]string) string {
+	if p.BackendTLS == "" {
+		return ""
+	}
+	name := ident("tls", &p.Meta)
+	t := map[string]any{}
+	if p.BackendServerName != "" {
+		t["serverName"] = p.BackendServerName
+	}
+	switch p.BackendTLS {
+	case "skip_verify":
+		t["insecureSkipVerify"] = true
+	case "verify":
+		if p.BackendCA.ID != "" {
+			pem := r.authorityPEM(p, p.BackendCA.ID)
+			if pem == "" {
+				return ""
+			}
+			file := "backend-ca-" + p.BackendCA.ID + ".pem"
+			cas[file] = pem
+			t["rootCAs"] = []any{filepath.Join(r.opt.Dir, file)}
+		}
+	}
+	transports[name] = t
+	return name
+}
+
+// authorityPEM is the PEM of a certificate authority of the model: an
+// external chain, or one of this appliance's authorities.
+func (r *renderer) authorityPEM(e model.Entity, id string) string {
+	obj, ok := r.st.Get(model.KindCertificateAuthority, id)
+	if !ok {
+		r.fail(e, "its backend authority does not exist")
+		return ""
+	}
+	ca := obj.(*model.CertificateAuthority)
+	switch ca.Source {
+	case "external":
+		if !strings.Contains(ca.ChainPEM, "-----BEGIN CERTIFICATE-----") {
+			r.fail(e, "backend authority %q has no PEM certificate", ca.Name)
+			return ""
+		}
+		return ca.ChainPEM
+	default:
+		if r.opt.AuthorityPEM == nil {
+			r.fail(e, "backend authority %q is this appliance's, which is not readable here", ca.Name)
+			return ""
+		}
+		pem, err := r.opt.AuthorityPEM(ca.Authority)
+		if err != nil {
+			r.fail(e, "backend authority %q: %v", ca.Name, err)
+			return ""
+		}
+		return pem
+	}
 }

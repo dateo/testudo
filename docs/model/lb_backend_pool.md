@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-30T09:05:01Z }
 ---
 
 # Backend pool
@@ -30,6 +30,9 @@ LBBackendPool is a set of backends with a balancing policy.
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
 | `algorithm` | string | required,oneof=weighted_round_robin least_connections | none | general | read | How connections are spread over the backends. |
+| `backend_ca` | Ref[CertificateAuthority] | - | none | general | read | With verify: the authority whose certificates the backends present (one of this appliance's or an external chain); empty takes the system's authorities. |
+| `backend_server_name` | string | omitempty,hostname_rfc1123 | none | general | read | With HTTPS: the name sent to the backends (SNI) and checked on their certificates; empty is each backend's host as written. |
+| `backend_tls` | string | omitempty,oneof=verify skip_verify | none | general | read | How the proxy speaks to the backends of an HTTP service: empty is plain HTTP; verify is HTTPS with each backend's certificate checked against the backend authority (or the system's authorities) and the backend name; skip_verify is HTTPS without that check, for appliances with self-signed certificates, where anyone on the path to the backend can pose as it. |
 | `backends` | []LBBackend | max=256,dive | none | general | read | The servers behind the pool. |
 | `backends.address` | string | required,hostport | none | general | read | Host:port. |
 | `backends.drain` | bool | - | none | general | read | Finish existing sessions and accept no new ones. |
@@ -61,4 +64,5 @@ LBBackendPool is a set of backends with a balancing policy.
 
 # References
 
+- `backend_ca` (trusts: trusts certificates of)
 - `backends.site` (belongs_to: belongs to)

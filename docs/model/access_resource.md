@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T08:44:17Z }
+generated: { by: process:docgen, at: 2026-11-30T09:05:01Z }
 ---
 
 # Access resource
@@ -28,6 +28,9 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
+| `backend_ca` | Ref[CertificateAuthority] | - | none | general | read | For https with verify: the authority whose certificate the backend presents; empty takes the system's authorities. |
+| `backend_server_name` | string | omitempty,hostname_rfc1123 | none | general | read | For https over HTTPS: the name sent to the backend (SNI) and checked on its certificate; empty is the target as written. |
+| `backend_tls` | string | omitempty,oneof=verify skip_verify | none | general | read | For https: how the proxy speaks to the backend: empty is plain HTTP, verify is HTTPS with its certificate checked against the backend authority (or the system's) and the backend name, skip_verify is HTTPS without the check (self-signed appliances). |
 | `broker_ref` | string | max=128 | none | general | read | The broker holds the credentials; none are stored here. |
 | `certificate` | Ref[Certificate] | - | none | general | read | For https: the certificate the proxy presents; it covers every name of the resource. |
 | `follow_lookups` | bool | - | none | general | read | For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened. |
@@ -61,6 +64,7 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 
 # References
 
+- `backend_ca` (trusts: trusts certificates of)
 - `certificate` (signs_with: uses certificate)
 - `listeners` (reached_on: is reached on)
 - `target_host` (gives_access: gives access to)
