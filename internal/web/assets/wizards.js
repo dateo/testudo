@@ -7,6 +7,13 @@
 // A rule's zones and typed values (ADR P2): a missing zone is any zone.
 const zl = (...ids) => ids.filter(Boolean);
 const lits = vs => (vs || []).filter(Boolean).map(v => ({ literal: String(v) }));
+// proxyOn is the enabled proxy service on a port and protocol without an
+// address: the proxy listens on every address of the node for it, so
+// there is one per port, whatever zone it names (the zone says whose
+// clients reach it; a wizard's filter rule opens the port for its own).
+// A second one on the same port is refused by the model.
+const proxyOn = (services, port, proto) =>
+  (services || []).find(x => x.enabled && x.mode === 'proxy' && x.port === port && x.protocol === proto && !x.address);
 
 const WIZARDS = [
   { title: 'Port forward', text: 'Publish a port of a server inside: the NAT rule and the filter rule that lets the sources in.', run: () => portForward() },
@@ -180,12 +187,15 @@ function field(state, key, label, attrs = {}, help) {
     const lab = el('label', { for: p.input.id, text: label });
     return el('div', { class: 'wizard-field', role: 'group' }, lab, p.node, help ? el('small', { class: 'dim', text: help }) : null);
   }
+  // The default goes into the state before the input is built, so a list
+  // shows the choice the wizard will use (it showed the first option while
+  // the state held the default).
+  if (state[key] === undefined && attrs.value !== undefined) state[key] = attrs.value;
   const input = attrs.options
     ? el('select', { 'aria-label': label }, attrs.options.map(([v, t]) => el('option', { value: v, text: t,
       selected: (attrs.multiple ? (state[key] || []).includes(v) : state[key] === v) || null })))
     : el('input', { 'aria-label': label, value: state[key] ?? attrs.value ?? '', placeholder: attrs.placeholder || '', inputmode: attrs.inputmode || null,
       type: attrs.type || null, autocomplete: attrs.type === 'password' ? 'new-password' : null });
-  if (state[key] === undefined && attrs.value !== undefined) state[key] = attrs.value;
   if (attrs.options && !attrs.multiple && state[key] === undefined) state[key] = input.value;
   input.addEventListener(attrs.options ? 'change' : 'input', () => {
     state[key] = attrs.multiple ? [...input.selectedOptions].map(o => o.value) : input.value.trim();
@@ -209,7 +219,7 @@ async function portForward() {
     api('GET', '/interfaces'), api('GET', '/pppoe')]);
   const dyn = z => dynamicWAN(ifsRes.data, pppoeRes.data, z);
   const zs = (zones.data || []).map(z => [z.id, z.name]);
-  const wan = (zones.data || []).find(z => /wan|internet|outside/i.test(z.name))?.id;
+  const wan = (zones.data || []).find(z => /wan|internet|outside|uplink/i.test(z.name))?.id;
   const as = [...(hosts.data || []).map(h => [h.id, `${h.name} (host)`]), ...(groups.data || []).map(g => [g.id, `${g.name} (host group)`]),
     ...(aliases.data || []).filter(a => a.type === 'intel' || a.type === 'geoip' || a.type === 'url_table').map(a => [a.id, `${a.name} (${a.type})`])];
   wizard('Port forward', [
@@ -295,7 +305,7 @@ const backendsOK = v => list(v).length && list(v).every(a => /^(\[[0-9a-f:]+\]|(
 const secret = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 async function publishService() {
-  const { zs, wan } = await zoneOpts();
+  const [{ zs, wan }, svcRes] = await Promise.all([zoneOpts(), api('GET', '/lb-services')]);
   wizard('Publish a web service', [
     { title: 'What', render: s => el('div', {}, field(s, 'name', 'Name', { placeholder: 'shop' }),
       field(s, 'host', 'Host name', { placeholder: 'shop.example.com' }, 'The name clients use; it must point at this firewall.'),
@@ -313,7 +323,8 @@ async function publishService() {
       ...(s.cert === 'acme' ? { challenge: 'tls-alpn-01', email: s.email } : {}) });
     const pool = await create('lb-backend-pools', { name: s.name + '-servers', algorithm: 'weighted_round_robin', backends: backends(s.servers),
       health_check: { type: 'http', path: '/' } });
-    const svc = await create('lb-services', { name: s.name + '-https', enabled: true, zone: s.zone, port: 443, protocol: 'https', mode: 'proxy' });
+    const svc = proxyOn(svcRes.data, 443, 'https')?.id
+      || await create('lb-services', { name: s.name + '-https', enabled: true, zone: s.zone, port: 443, protocol: 'https', mode: 'proxy' });
     await create('lb-routers', { name: s.name, enabled: true, service: svc, hosts: [s.host], tls: 'terminate', certificate: cert, pool });
     await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept',
       from_zones: zl(s.zone), to_zones: [THIS_FIREWALL], protocol: 'tcp', services: lits(['443']) });
@@ -366,12 +377,15 @@ async function publishHome() {
   const creds = (credsRes.data || []).map(c => [c.id, `${c.name} (${c.type})`]);
   const lists = (aliasRes.data || []).filter(a => ['fqdn', 'host', 'network', 'geoip', 'url_table', 'intel', 'identity'].includes(a.type)).map(a => [a.id, `${a.name} (${a.type})`]);
   const hostOf = st => st.ddns && st.ddns !== 'new' ? st.host || entries.find(e => e.id === st.ddns)?.hostnames?.[0] : st.host;
+  // The line's zone: the first one with an interface that gets its address
+  // by DHCP or PPPoE, else the zone that looks like the uplink.
+  const lineZone = zs.find(([id]) => ctx.dyn(id))?.[0] || wan;
   wizard('Publish from a home line', [
     { title: 'Service', render: st => el('div', {}, field(st, 'name', 'Name', { placeholder: 'netbox' }),
       field(st, 'servers', 'Server inside', { placeholder: '192.168.1.10:8000' }, 'Address and port of the service; several are balanced.')),
       check: st => !isName(st.name) ? NAME_HINT : !backendsOK(st.servers) ? 'The server as address:port, such as 192.168.1.10:8000.' : null },
     { title: 'Public name', render: st => el('div', {},
-      field(st, 'zone', 'The line (its zone)', { options: zs, value: wan }),
+      field(st, 'zone', 'The line (its zone)', { options: zs, value: lineZone }),
       field(st, 'ddns', 'Name from', { options: [...entries.map(e => [e.id, `${e.name}: ${(e.hostnames || []).join(', ')} (${e.provider})`]), ['new', 'A new dynamic DNS entry']], value: entries[0]?.id || 'new' }),
       field(st, 'host', 'Public name', { placeholder: 'netbox.example.org' }, 'The name clients use; empty takes the entry\'s first.'),
       el('fieldset', { class: 'wizard-group' }, el('legend', { text: 'A new entry' }),
@@ -425,8 +439,7 @@ async function publishHome() {
         ...(st.provider === 'dyndns2' ? { server: st.server || st.serverURL } : st.provider === 'rfc2136' ? { server: st.serverURL } : {}),
         ...(['cloudflare', 'desec', 'rfc2136'].includes(st.provider) ? { zone: st.dnsZone } : {}) });
     }
-    const services = svcRes.data || [];
-    const reuse = (port, proto) => services.find(x => x.enabled && x.mode === 'proxy' && x.zone === st.zone && x.port === port && x.protocol === proto && !x.address);
+    const reuse = (port, proto) => proxyOn(svcRes.data, port, proto);
     const https = reuse(443, 'https')?.id || await create('lb-services', { name: st.name + '-https', enabled: true, zone: st.zone, port: 443, protocol: 'https', mode: 'proxy' });
     if (st.challenge === 'http-01' && !reuse(80, 'http')) {
       await create('lb-services', { name: st.name + '-http', enabled: true, zone: st.zone, port: 80, protocol: 'http', mode: 'proxy' });

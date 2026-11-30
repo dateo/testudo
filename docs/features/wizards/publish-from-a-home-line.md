@@ -30,7 +30,8 @@ it, as one change set.[^adr] For a line with a fixed address use
 1. Start it from Network › DNS › Dynamic DNS, Load balancing, or the
    search (Ctrl K).
 2. **Service:** a name and the server inside (`192.168.1.10:8000`).
-3. **Public name:** the zone of the line, and an existing dynamic DNS
+3. **Public name:** the zone of the line (first offered: the zone with
+   an interface that gets its address by DHCP or PPPoE), and an existing dynamic DNS
    entry or a new one: its provider, the update URL (dyndns2 presets),
    the zone (Cloudflare, deSEC, RFC 2136), and a credential, existing or
    entered here (stored in the node's secret store with the change, never
@@ -57,8 +58,10 @@ it, as one change set.[^adr] For a line with a fixed address use
   [dynamic DNS entry](../../model/dynamic_dns.md) on the line's interface,
   when new;
 - the [HTTPS service](../../model/lb_service.md) on port 443 of the zone with
-  no address (it follows the line), or the existing one; with HTTP-01 also
-  the HTTP service on port 80;
+  no address (it follows the line), or the one the proxy already has on
+  port 443, whatever its zone (the proxy listens on every address, so
+  there is one per port); with HTTP-01 also the HTTP service on port 80,
+  likewise;
 - a [certificate](../../model/certificate.md) from Let's Encrypt for the name;
   with DNS-01 it names the entry in **DNS from**;
 - a [backend pool](../../model/lb_backend_pool.md) and a
