@@ -1,0 +1,23 @@
+# Testudo runs these daemons itself, from the model, under its own units
+# (testudo-kea-dhcp4, testudo-ips, testudo-ipsec, ...) or directly
+# (keepalived, conntrackd, snmpd; internal/netops/daemons.go). The
+# distribution's own units would run a second, unmanaged copy
+# (docs/how-to/serve-dhcp-dns-ntp.md, docs/technologies/daemons/).
+# FRR is the exception: Testudo drives Debian's frr.service.
+enable testudo.service
+enable frr.service
+enable var-lib-testudo.mount
+enable ssh.service
+disable kea-dhcp4-server.service
+disable kea-dhcp6-server.service
+disable kea-ctrl-agent.service
+disable unbound.service
+disable chrony.service
+disable systemd-timesyncd.service
+disable radvd.service
+disable suricata.service
+disable strongswan-starter.service
+disable strongswan.service
+disable keepalived.service
+disable conntrackd.service
+disable snmpd.service

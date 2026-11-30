@@ -1,0 +1,11 @@
+# FW6D port 4 (README.md, "Port names"): named by its PCI path, so the
+# name follows the case, not the order the kernel probed the NICs in.
+# Check the mapping on a box with scripts/appliance/port-map.sh.
+[Match]
+Path=pci-0000:04:00.0
+Driver=igb
+
+[Link]
+Name=port4
+AlternativeNamesPolicy=database onboard slot path
+MACAddressPolicy=persistent

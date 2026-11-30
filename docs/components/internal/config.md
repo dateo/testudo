@@ -6,7 +6,7 @@ resource: "testudo:go/internal/config"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/config/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T16:59:58Z }
 ---
 
 # internal/config
@@ -18,7 +18,7 @@ Package config holds runtime configuration for Testudo.[^package]
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/config` |
-| Files | 2 |
+| Files | 3 |
 
 ## Used by
 

@@ -11,7 +11,7 @@
 # (with --check-tag, as CI does) its tree against the signed git tag.
 # Any mismatch stops the build.
 #
-# Usage: scripts/freeradius/build.sh [--check-tag] [--target ubuntu-24.04|debian-12]
+# Usage: scripts/freeradius/build.sh [--check-tag] [--target ubuntu-24.04|debian-12|debian-13]
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -29,9 +29,9 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
-# Targets: Ubuntu 24.04 (the lab's and the appliance's) and Debian 12
-# (Testudo's floor, the netns test image). Each has its build image, lock
-# file and manifest.
+# Targets: Ubuntu 24.04 (the lab's), Debian 12 (Testudo's floor, the
+# netns test image) and Debian 13 (the appliance's, packaging/appliance).
+# Each has its build image, lock file and manifest.
 [ -f "$pkg/Dockerfile.build.$target" ] || { echo "unknown target $target" >&2; exit 2; }
 
 out="$root/dist/freeradius/$target"
