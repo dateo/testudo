@@ -348,6 +348,13 @@ new kind.
   address on the forwarded port (the proxy on 443, say) stays with the
   firewall. A virtual address in the network of the forward's own
   interfaces stays in.
+- **A name may end in a dot, and dyndns2 sends it as written.** A real
+  dyndns2 service (dyndns.exanio.cloud) answered `403 Unauthorized to
+  update this DNS entry` to `hostname=testudo.nzeumer.dyndns.exanio.cloud`
+  and `good` to the same name with its trailing dot. Host names take the
+  rule `dnsname` (a name, optionally `*.` in front and a dot at the end);
+  dyndns2 and custom send each name as written, the zone providers
+  without the dot.
 - A port forward's connections are accepted by the defaults (`ct status
   dnat accept`), so a filter rule naming an fqdn alias decides routed
   traffic, not forwarded traffic; the lab suite tests it on routed traffic.

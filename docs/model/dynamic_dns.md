@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
+generated: { by: process:docgen, at: 2026-11-29T10:16:44Z }
 ---
 
 # Dynamic DNS
@@ -40,7 +40,7 @@ DynamicDNS keeps host names at a DNS provider pointed at the address this site h
 | `custom_url` | string | max=1024 | none | custom | read | For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username} and {secret}. HTTPS; HTTP only to a private address, and then without {secret} or {username}. |
 | `enabled` | bool | - | none | general | read | A disabled entry is never updated. |
 | `family` | string | omitempty,oneof=ipv4 ipv6 both | none | address | read | Which records are kept: ipv4 (A, the default), ipv6 (AAAA) or both. |
-| `hostnames` | []string | required,min=1,max=16,dive,fqdn_or_wildcard | none | names | read | The names kept pointed at this site's address (FQDNs, at most 16); for duckdns the names under duckdns.org. |
+| `hostnames` | []string | required,min=1,max=16,dive,dnsname | none | names | read | The names kept pointed at this site's address (FQDNs, at most 16); for duckdns the names under duckdns.org. dyndns2 and custom send each name as it is written here, a trailing dot included (some services want the absolute name); the providers that edit zones take it without. |
 | `interface` | Ref[Interface] | - | none | address | read | With address from interface: the WAN interface whose address is published, such as the PPPoE device. |
 | `lookup_url` | string | omitempty,url,max=512 | none | address | read | With address from lookup: an HTTPS URL that answers the caller's address as plain text (HTTP only to a private address, such as the upstream router). There is no preset: nothing is asked of the internet unless one is configured. Asked at most every 5 minutes. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |

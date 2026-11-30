@@ -160,3 +160,18 @@ func TestCertificateDNSFrom(t *testing.T) {
 		t.Fatal("DNS-01 providers")
 	}
 }
+
+// TestDynamicDNSAbsoluteNames: a host name may end in a dot (some dyndns2
+// services want the absolute name), but no more than one.
+func TestDynamicDNSAbsoluteNames(t *testing.T) {
+	for name, ok := range map[string]bool{"home.example.org": true, "home.example.org.": true, "*.example.org.": true,
+		"home.example.org..": false, ".": false, "": false} {
+		d := ddnsEntry("dyndns2")
+		d.Meta = Meta{ID: idC, Name: "home", Scope: ScopeGlobal}
+		d.Server, d.Hostnames = "https://dyndns.example/nic/update", []string{name}
+		err := Validate(d)
+		if (err == nil) != ok {
+			t.Errorf("%q: %v", name, err)
+		}
+	}
+}

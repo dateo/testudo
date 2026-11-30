@@ -87,6 +87,7 @@ var CustomRules = map[string]struct {
 	"country":          {"ISO 3166-1 country code such as DE", `^[A-Za-z]{2}$`, countryRe.MatchString},
 	"wgkey":            {"WireGuard key: 32 bytes, base64", `^[A-Za-z0-9+/]{43}=$`, validWGKey},
 	"fqdn_or_wildcard": {"host name, optionally with a leading *. label", "", validFQDNOrWildcard},
+	"dnsname":          {"host name, optionally with a leading *. label and a trailing dot", "", validDNSName},
 	"hostport":         {"host:port; an IPv6 address goes in brackets", "", validHostPort},
 	"community":        {"BGP community (standard, large or well-known)", communityRe.String(), communityRe.MatchString},
 	"ospfarea":         {"OSPF area as dotted quad or number", "", validOSPFArea},
@@ -221,6 +222,11 @@ func validFQDNOrWildcard(s string) bool {
 	}
 	return true
 }
+
+// validDNSName is a host name as fqdn_or_wildcard takes it, or the same
+// with a trailing dot (an absolute name, which some dynamic DNS services
+// want written so).
+func validDNSName(s string) bool { return validFQDNOrWildcard(strings.TrimSuffix(s, ".")) }
 
 // validHostPort accepts name:port, 192.0.2.1:port and [2001:db8::1]:port.
 func validHostPort(s string) bool {
