@@ -128,7 +128,7 @@ func (c *Client) Update(ctx context.Context, r Request) Answer {
 	default:
 		a = Answer{Class: Stop, Text: fmt.Sprintf("unknown provider %q", r.Entry.Provider)}
 	}
-	a.Text = Redact(a.Text, r.Username, r.Secret)
+	a.Text = Redact(a.Text, r.Username, r.Secret, BasicAuth(r.Username, r.Secret))
 	return a
 }
 

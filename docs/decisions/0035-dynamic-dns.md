@@ -355,6 +355,16 @@ new kind.
   rule `dnsname` (a name, optionally `*.` in front and a dot at the end);
   dyndns2 and custom send each name as written, the zone providers
   without the dot.
+- **The custom provider has `{basic}`**: the credential as HTTP basic
+  authentication (base64 of `username:secret`), for `Authorization: Basic
+  {basic}`; a service such as dyndns.exanio.cloud is driven like `curl -u`.
+  It is redacted from answers like `{secret}`.
+- **DNS-01 by RFC 2136 checks on the entry's server.** The lab's zone
+  `home.lab.test` lives on a private BIND; the proxy looked for its SOA
+  through the node's resolver (public DNS) and gave up (`could not find
+  the start of authority … NXDOMAIN`). The certificate's resolver now
+  names the entry's server for the zone lookup and the propagation
+  check.
 - A port forward's connections are accepted by the defaults (`ct status
   dnat accept`), so a filter rule naming an fqdn alias decides routed
   traffic, not forwarded traffic; the lab suite tests it on routed traffic.

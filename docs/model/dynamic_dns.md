@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-29T10:16:44Z }
+generated: { by: process:docgen, at: 2026-11-30T06:01:44Z }
 ---
 
 # Dynamic DNS
@@ -32,12 +32,12 @@ DynamicDNS keeps host names at a DNS provider pointed at the address this site h
 | `address_from` | string | omitempty,oneof=interface lookup | none | address | read | Where the address comes from: interface (the WAN interface's own address, the default) or lookup (the address the outside sees, asked of the lookup URL; for a firewall behind a router or CGNAT). |
 | `credential` | Ref[Credential] | - | none | provider | read | The credential with the provider's secret: for dyndns2 a basic credential (the account and its password); for duckdns, cloudflare and desec the token; for rfc2136 a basic credential with the TSIG key name as user name and its base64 secret as value; for custom the {username} and {secret} of the templates. The secret stays in the secret store. |
 | `custom_body` | string | max=8192 | none | custom | read | For custom: the request body, a template; empty sends none. |
-| `custom_headers` | map[string]string | max=16,dive,keys,max=64,endkeys,max=1024 | none | custom | read | For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}). |
+| `custom_headers` | map[string]string | max=16,dive,keys,max=64,endkeys,max=1024 | none | custom | read | For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}, or Authorization: Basic {basic} for HTTP basic authentication). |
 | `custom_method` | string | omitempty,oneof=GET POST PUT PATCH | none | custom | read | For custom: the request's method (GET, POST, PUT or PATCH); empty is GET. |
 | `custom_stop` | string | max=256 | none | custom | read | For custom: a regular expression whose match in the answer means do not retry until the entry or its credential changes (HTTP 401 and 403 always do). |
 | `custom_success` | string | max=128 | none | custom | read | For custom: the HTTP codes that mean the update worked, such as 200, 200-299 or 200,204; empty is 200-299. |
 | `custom_success_match` | string | max=256 | none | custom | read | For custom: a regular expression the answer's body must match as well as the code; empty checks the code only. |
-| `custom_url` | string | max=1024 | none | custom | read | For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username} and {secret}. HTTPS; HTTP only to a private address, and then without {secret} or {username}. |
+| `custom_url` | string | max=1024 | none | custom | read | For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username}, {secret} and {basic} (base64 of username:secret). HTTPS; HTTP only to a private address, and then without {secret} or {username}. |
 | `enabled` | bool | - | none | general | read | A disabled entry is never updated. |
 | `family` | string | omitempty,oneof=ipv4 ipv6 both | none | address | read | Which records are kept: ipv4 (A, the default), ipv6 (AAAA) or both. |
 | `hostnames` | []string | required,min=1,max=16,dive,dnsname | none | names | read | The names kept pointed at this site's address (FQDNs, at most 16); for duckdns the names under duckdns.org. dyndns2 and custom send each name as it is written here, a trailing dot included (some services want the absolute name); the providers that edit zones take it without. |

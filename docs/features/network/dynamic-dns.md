@@ -87,7 +87,7 @@ For a service none of the above speaks: a request described by templates.[^custo
 | Field | Meaning |
 | --- | --- |
 | `custom_method` | GET (default), POST, PUT or PATCH |
-| `custom_url` | HTTPS; HTTP only to a private address, and then without `{secret}` or `{username}` |
+| `custom_url` | HTTPS; HTTP only to a private address, and then without `{secret}`, `{username}` or `{basic}` |
 | `custom_headers` | Header names and value templates (`Authorization: Bearer {secret}`) |
 | `custom_body` | The body template |
 | `custom_success` | The HTTP codes that mean it worked (`200-299` when empty; `200,204`) |
@@ -95,11 +95,14 @@ For a service none of the above speaks: a request described by templates.[^custo
 | `custom_stop` | A regular expression whose match means "do not retry" |
 
 Placeholders: `{hostname}`, `{ipv4}`, `{ipv6}`, `{ip}` (IPv4, else IPv6),
-`{username}` and `{secret}` (from the credential). Values are escaped
+`{username}` and `{secret}` (from the credential), and `{basic}`: both as
+HTTP basic authentication credentials (base64 of `username:secret`), for a
+header `Authorization: Basic {basic}`, what `curl -u user:password` sends.
+Values are escaped
 for where they go (query, path); a template naming `{hostname}` sends one
 request per name, otherwise one for all, comma-separated. Saving refuses
 unknown placeholders, a host that is a placeholder, and invalid codes or
-expressions. `{username}` and `{secret}` are put into the request only:
+expressions. `{username}`, `{secret}` and `{basic}` are put into the request only:
 never logged, audited, stored or shown; an answer that echoes them has
 them removed.
 
@@ -108,7 +111,10 @@ them removed.
 An entry of Cloudflare, deSEC, RFC 2136 or DuckDNS can also answer ACME's
 DNS-01 challenge: a certificate names it in **DNS from**
 ([Certificates](../system/certificates.md)), which makes wildcards and
-lines with port 80 closed work.
+lines with port 80 closed work. With RFC 2136 the proxy finds the zone and
+waits for the TXT record on the entry's server, not through the node's
+resolver: the zone may be a private one (a company's BIND) that public DNS
+does not know.
 
 # Where the address comes from
 

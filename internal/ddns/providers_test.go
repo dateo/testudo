@@ -396,6 +396,33 @@ func TestExpand(t *testing.T) {
 	}
 }
 
+// The custom provider's {basic}: HTTP basic authentication from the
+// credential, as a service like dyndns.exanio.cloud takes it with curl -u;
+// an answer that echoes it has it removed.
+func TestCustomBasic(t *testing.T) {
+	enc := base64.StdEncoding.EncodeToString([]byte("nz:" + secret))
+	f := newFake(t, func(*http.Request, string) (int, string) { return 200, "good, you sent " + enc })
+	e := &model.DynamicDNS{
+		Provider: "custom", Hostnames: []string{"home.example.org."},
+		CustomURL:     f.srv.URL + "/nic/update?hostname={hostname}&myip={ip}",
+		CustomHeaders: map[string]string{"Authorization": "Basic {basic}"},
+	}
+	a := client(f).Update(context.Background(), Request{Entry: e, Addrs: Addrs{V4: v4}, Username: "nz", Secret: secret})
+	if a.Class != Good {
+		t.Fatalf("%+v", a)
+	}
+	r := f.all()
+	if len(r) != 1 || r[0].Auth != basic("nz", secret) || r[0].Query != "hostname=home.example.org.&myip=198.51.100.7" {
+		t.Fatalf("%+v", r)
+	}
+	if strings.Contains(a.Text, enc) {
+		t.Fatalf("the answer holds the credentials: %q", a.Text)
+	}
+	if BasicAuth("", "") != "" {
+		t.Fatal("no credential, no {basic}")
+	}
+}
+
 func TestCustomValidation(t *testing.T) {
 	base := func() *model.DynamicDNS {
 		return &model.DynamicDNS{Provider: "custom", Hostnames: []string{"a.example.org"}, Credential: model.Ref[model.Credential]{ID: "c"},
@@ -420,6 +447,8 @@ func TestCustomValidation(t *testing.T) {
 		"plain http public":   {func(e *model.DynamicDNS) { e.CustomURL = "http://api.example/u?ip={ip}" }, "custom_url:url"},
 		"plain http private":  {func(e *model.DynamicDNS) { e.CustomURL = "http://192.168.1.5/u?ip={ip}" }, ""},
 		"secret over http":    {func(e *model.DynamicDNS) { e.CustomURL = "http://10.0.0.5/u?k={secret}" }, "custom_url:secret_in_clear"},
+		"basic over http":     {func(e *model.DynamicDNS) { e.CustomURL = "http://10.0.0.5/u?a={basic}" }, "custom_url:secret_in_clear"},
+		"basic in a header":   {func(e *model.DynamicDNS) { e.CustomHeaders = map[string]string{"Authorization": "Basic {basic}"} }, ""},
 		"host placeholder":    {func(e *model.DynamicDNS) { e.CustomURL = "https://{hostname}/u" }, "custom_url:url"},
 		"bad codes":           {func(e *model.DynamicDNS) { e.CustomSuccess = "2xx" }, "custom_success:codes"},
 		"bad stop":            {func(e *model.DynamicDNS) { e.CustomStop = "(" }, "custom_stop:regexp"},

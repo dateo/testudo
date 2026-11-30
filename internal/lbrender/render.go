@@ -113,10 +113,7 @@ func dns01Env(d *model.DynamicDNS) []EnvVar {
 	case "duckdns":
 		return []EnvVar{cred("DUCKDNS_TOKEN", "value")}
 	case "rfc2136":
-		server := d.Server
-		if _, _, err := net.SplitHostPort(server); err != nil {
-			server = net.JoinHostPort(strings.Trim(server, "[]"), "53")
-		}
+		server := rfc2136Server(d)
 		alg := d.TSIGAlgorithm
 		if alg == "" {
 			alg = "hmac-sha256"
@@ -125,6 +122,15 @@ func dns01Env(d *model.DynamicDNS) []EnvVar {
 			cred("RFC2136_TSIG_SECRET", "value"), {Name: "RFC2136_TSIG_ALGORITHM", Value: alg + "."}}
 	}
 	return nil
+}
+
+// rfc2136Server is an RFC 2136 entry's server with its port (53 when it
+// names none).
+func rfc2136Server(d *model.DynamicDNS) string {
+	if _, _, err := net.SplitHostPort(d.Server); err == nil {
+		return d.Server
+	}
+	return net.JoinHostPort(strings.Trim(d.Server, "[]"), "53")
 }
 
 // ACMECert is a certificate the proxy obtains by ACME.
@@ -487,6 +493,7 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 				acme["tlsChallenge"] = map[string]any{}
 			case "dns-01":
 				provider := c.DNSProvider
+				var nameservers []string
 				if c.DNSFrom.ID != "" {
 					o, ok := r.st.Get(model.KindDynamicDNS, c.DNSFrom.ID)
 					code := ""
@@ -500,6 +507,14 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 						r.fail(c, "the provider %s of its dynamic DNS entry cannot answer DNS-01; cloudflare, desec, rfc2136 and duckdns can", o.(*model.DynamicDNS).Provider)
 					default:
 						provider = code
+						// RFC 2136 updates the zone on its own server, which
+						// may be a private one public DNS does not know (a
+						// company's BIND, split horizon): the proxy finds the
+						// zone and waits for the TXT record there, not through
+						// the node's resolver.
+						if d := o.(*model.DynamicDNS); d.Provider == "rfc2136" {
+							nameservers = []string{rfc2136Server(d)}
+						}
 						for _, v := range dns01Env(o.(*model.DynamicDNS)) {
 							if prev, seen := envSeen[v.Name]; seen && prev != v {
 								r.fail(c, "two dynamic DNS entries of the provider %s with different settings answer DNS-01; the proxy holds one set of credentials per provider", code)
@@ -521,7 +536,11 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 						r.fail(c, "certificates that use the same challenge share one Let's Encrypt account; use the same account email")
 					}
 				}
-				acme["dnsChallenge"] = map[string]any{"provider": provider}
+				dc := map[string]any{"provider": provider}
+				if len(nameservers) > 0 {
+					dc["resolvers"] = nameservers
+				}
+				acme["dnsChallenge"] = dc
 			}
 			resolvers[res] = map[string]any{"acme": acme}
 			if !acmeListed[c.ID] {

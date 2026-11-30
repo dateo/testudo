@@ -2,6 +2,7 @@ package ddns
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -15,6 +16,16 @@ import (
 // Vars are the values of a custom provider's placeholders.
 type Vars struct {
 	Hostname, IPv4, IPv6, Username, Secret string
+}
+
+// BasicAuth is the credentials of an HTTP basic authorization header
+// (RFC 7617): base64 of the user name, a colon and the secret. Empty when
+// there is neither.
+func BasicAuth(user, secret string) string {
+	if user == "" && secret == "" {
+		return ""
+	}
+	return base64.StdEncoding.EncodeToString([]byte(user + ":" + secret))
 }
 
 // ip is the IPv4 address, else the IPv6 one.
@@ -35,7 +46,7 @@ func Expand(tpl string, v Vars, esc func(string) string) string {
 	}
 	return strings.NewReplacer(
 		"{hostname}", esc(v.Hostname), "{ipv4}", esc(v.IPv4), "{ipv6}", esc(v.IPv6), "{ip}", esc(v.ip()),
-		"{username}", esc(v.Username), "{secret}", esc(v.Secret),
+		"{username}", esc(v.Username), "{secret}", esc(v.Secret), "{basic}", esc(BasicAuth(v.Username, v.Secret)),
 	).Replace(tpl)
 }
 
