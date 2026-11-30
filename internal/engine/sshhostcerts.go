@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"slices"
@@ -95,14 +96,7 @@ func (e *Engine) HostCertStatuses(ctx context.Context) []HostCertStatus {
 	if st == nil {
 		return nil
 	}
-	var newest map[string]storage.SSHHostCert
-	if e.store != nil {
-		var err error
-		if newest, err = e.store.NewestSSHHostCerts(ctx); err != nil {
-			log.Printf("access: host certificates: %v", err)
-		}
-	}
-	return hostCertStates(st, newest, time.Now())
+	return hostCertStates(st, e.newestHostCerts(ctx), time.Now())
 }
 
 func hostCertStates(st *confstore.State, newest map[string]storage.SSHHostCert, now time.Time) []HostCertStatus {
@@ -196,4 +190,61 @@ func (w *hostCertWatch) update(statuses []HostCertStatus) (alerts []events.Anoma
 		}
 	}
 	return alerts, bad
+}
+
+// hostCertEntry starts the secret-store entries that record issued host
+// certificates (issue #21): the store is replicated, so every member sees
+// what any member issued. The certificate is public; nothing secret is in
+// the entry.
+const hostCertEntry = "ssh-hc-"
+
+func (e *Engine) recordHostCert(c storage.SSHHostCert) error {
+	if e.conf.secrets.Dir == "" {
+		if e.store == nil {
+			return nil
+		}
+		return e.store.RecordSSHHostCert(context.Background(), c)
+	}
+	b, err := json.Marshal(c)
+	if err != nil {
+		return err
+	}
+	return e.conf.secrets.Put(hostCertEntry+c.Serial, b)
+}
+
+// newestHostCerts is the newest certificate of each resource, from the
+// shared entries and this member's records of before.
+func (e *Engine) newestHostCerts(ctx context.Context) map[string]storage.SSHHostCert {
+	out := map[string]storage.SSHHostCert{}
+	if e.store != nil {
+		old, err := e.store.NewestSSHHostCerts(ctx)
+		if err != nil {
+			log.Printf("access: host certificates: %v", err)
+		}
+		for id, c := range old {
+			out[id] = c
+		}
+	}
+	if e.conf.secrets.Dir == "" {
+		return out
+	}
+	names, err := e.conf.secrets.List()
+	if err != nil {
+		log.Printf("access: host certificates: %v", err)
+		return out
+	}
+	for _, n := range names {
+		if !strings.HasPrefix(n, hostCertEntry) {
+			continue
+		}
+		b, err := e.conf.secrets.Get(n)
+		var c storage.SSHHostCert
+		if err != nil || json.Unmarshal(b, &c) != nil {
+			continue
+		}
+		if cur, ok := out[c.ResourceID]; !ok || c.ValidUntil.After(cur.ValidUntil) {
+			out[c.ResourceID] = c
+		}
+	}
+	return out
 }

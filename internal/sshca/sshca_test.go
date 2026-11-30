@@ -27,11 +27,11 @@ func userKey(t *testing.T) string {
 
 func TestOpenGeneratesAndReloads(t *testing.T) {
 	dir := t.TempDir()
-	ca, err := Open(dir)
+	ca, err := OpenDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	st, err := os.Stat(filepath.Join(dir, "ca"))
+	st, err := os.Stat(filepath.Join(dir, UserKeyEntry))
 	if err != nil || st.Mode().Perm() != 0o600 {
 		t.Fatalf("ca key perms: %v %v", st, err)
 	}
@@ -39,20 +39,20 @@ func TestOpenGeneratesAndReloads(t *testing.T) {
 	if !strings.HasPrefix(pub1, "ssh-ed25519 ") {
 		t.Fatalf("public key = %q", pub1)
 	}
-	ca2, err := Open(dir)
+	ca2, err := OpenDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if ca2.PublicKey() != pub1 || ca2.Fingerprint() != ca.Fingerprint() {
 		t.Fatal("reopen must load the same key")
 	}
-	if _, err := Open(""); err == nil {
+	if _, err := OpenDir(""); err == nil {
 		t.Fatal("empty dir accepted")
 	}
 }
 
 func TestSignProducesValidUserCert(t *testing.T) {
-	ca, err := Open(t.TempDir())
+	ca, err := OpenDir(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestSignProducesValidUserCert(t *testing.T) {
 }
 
 func TestSignRejectsBadInput(t *testing.T) {
-	ca, err := Open(t.TempDir())
+	ca, err := OpenDir(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

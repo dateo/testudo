@@ -122,15 +122,23 @@ func (b guacBroker) LaunchURL(ref string) string {
 	return br.LaunchURL(ref)
 }
 
-// SSHCA returns the SSH user certificate authority, opening (and on first use
-// generating) it under <storage>/sshca. nil with an error when unavailable.
+// SSHCA returns the cluster's SSH certificate authority (issue #21): its
+// keys are entries of the replicated secret store, made by the leader (on
+// a single node by the node), from this member's keys of before in
+// <storage>/sshca when it has them. nil with an error when unavailable,
+// sshca.ErrNotYet while the leader's keys have not arrived; asked again on
+// the next call.
 func (e *Engine) SSHCA() (*sshca.CA, error) {
 	e.sshcaMu.Lock()
 	defer e.sshcaMu.Unlock()
 	if e.sshca != nil {
 		return e.sshca, nil
 	}
-	ca, err := sshca.Open(filepath.Join(e.cfg.StorageDir, "sshca"))
+	if e.conf.secrets.Dir == "" {
+		return nil, errors.New("the secret store is unavailable")
+	}
+	ca, err := sshca.Open(sshca.Options{Secrets: e.conf.secrets, MayCreate: e.mayMakeSecrets,
+		LegacyDir: filepath.Join(e.cfg.StorageDir, "sshca")})
 	if err != nil {
 		return nil, err
 	}
@@ -277,8 +285,8 @@ func (e *Engine) IssueSSHHostCert(ctx context.Context, actor, resourceID string)
 		return "", nil, time.Time{}, err
 	}
 	// Kept so that the console warns before it ends (issue #13).
-	if parsed, perr := sshca.Parse(cert); perr == nil && e.store != nil {
-		if rerr := e.store.RecordSSHHostCert(ctx, storage.SSHHostCert{Serial: fmt.Sprintf("%016x", parsed.Serial), ResourceID: r.ID, ResourceName: r.Name,
+	if parsed, perr := sshca.Parse(cert); perr == nil {
+		if rerr := e.recordHostCert(storage.SSHHostCert{Serial: fmt.Sprintf("%016x", parsed.Serial), ResourceID: r.ID, ResourceName: r.Name,
 			Principals: principals, HostKeyFP: sshca.KeyFingerprint(r.HostKey), IssuedAt: time.Now().UTC(), ValidUntil: until.UTC(), IssuedBy: actor}); rerr != nil {
 			log.Printf("access: record host certificate of %s: %v", r.Name, rerr)
 		}

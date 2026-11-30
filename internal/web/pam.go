@@ -83,10 +83,14 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	caPub, caFP, hostPub, hostFP := "", "", "", ""
+	caPub, caFP, hostPub, hostFP, prevUser, prevHost, caErr := "", "", "", "", "", "", ""
 	if ca, err := s.Engine.SSHCA(); err == nil {
 		caPub, caFP = ca.PublicKey(), ca.Fingerprint()
 		hostPub, hostFP = ca.HostPublicKey(), ca.HostFingerprint()
+		// This member's keys from before the CA was the cluster's (#21).
+		prevUser, prevHost = ca.Previous()
+	} else {
+		caErr = err.Error()
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
@@ -104,6 +108,8 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 		// The host CA (ADR 0036, DA6): what clients trust for the ssh
 		// resources' names, and the known_hosts line that says so.
 		"ssh_host_ca_key": hostPub,
+		"ssh_ca_error":    caErr,
+		"ssh_ca_previous": map[string]string{"user": prevUser, "host": prevHost},
 		"ssh_host_ca_fp":  hostFP,
 		"ssh_known_hosts": s.Engine.SSHKnownHosts(),
 		"ssh_host_keys":   s.Engine.HostCertStatuses(r.Context()),

@@ -158,8 +158,11 @@ grant end the live session is killed and the connection deleted; the target
 credential never left Guacamole. A broker failure is recorded
 (`broker_failed`) and does not block the L3 grant.
 
-**SSH CA** (`internal/sshca`): Testudo keeps an Ed25519 user CA under
-`<storage>/sshca/` (private key 0600, never exported). Targets trust it with
+**SSH CA** (`internal/sshca`): Testudo keeps an Ed25519 user CA (and a
+host CA) in the secret store, which the cluster replicates: every member
+signs with the same keys (private keys 0600, never exported; made by the
+leader, from its keys of before in `<storage>/sshca/` when it has them).
+Targets trust it with
 
 ```text
 TrustedUserCAKeys /etc/ssh/testudo_ca.pub      # the key shown on the Access tab

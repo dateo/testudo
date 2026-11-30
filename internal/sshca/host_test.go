@@ -16,17 +16,17 @@ import (
 // (docs/decisions/0036-access-by-name.md, DA6).
 func TestHostCertificates(t *testing.T) {
 	dir := t.TempDir()
-	ca, err := Open(dir)
+	ca, err := OpenDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st, err := os.Stat(filepath.Join(dir, "host_ca")); err != nil || st.Mode().Perm() != 0o600 {
+	if st, err := os.Stat(filepath.Join(dir, HostKeyEntry)); err != nil || st.Mode().Perm() != 0o600 {
 		t.Fatalf("host CA key: %v %v", st, err)
 	}
 	if ca.HostPublicKey() == ca.PublicKey() {
 		t.Fatal("the host CA is the user CA")
 	}
-	again, err := Open(dir)
+	again, err := OpenDir(dir)
 	if err != nil || again.HostPublicKey() != ca.HostPublicKey() {
 		t.Fatalf("reload: %v", err)
 	}
@@ -45,8 +45,10 @@ func TestHostCertificates(t *testing.T) {
 		t.Fatalf("certificate: %+v until %v", cert, until)
 	}
 	checker := &ssh.CertChecker{
-		IsHostAuthority: func(auth ssh.PublicKey, _ string) bool { return string(auth.Marshal()) == string(ca.host.PublicKey().Marshal()) },
-		Clock:           func() time.Time { return now },
+		IsHostAuthority: func(auth ssh.PublicKey, _ string) bool {
+			return string(auth.Marshal()) == string(ca.host.PublicKey().Marshal())
+		},
+		Clock: func() time.Time { return now },
 	}
 	if err := checker.CheckCert("db1.corp.example", cert); err != nil {
 		t.Fatalf("check: %v", err)
@@ -74,7 +76,7 @@ func TestHostCertificates(t *testing.T) {
 // TestUserCertExtensions: the resource's name travels in the user
 // certificate; an extension without a domain is refused.
 func TestUserCertExtensions(t *testing.T) {
-	ca, err := Open(t.TempDir())
+	ca, err := OpenDir(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

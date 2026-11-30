@@ -6,7 +6,7 @@ resource: "testudo:go/internal/secrets"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/secrets/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T09:40:30Z }
 ---
 
 # internal/secrets
@@ -27,6 +27,7 @@ Package secrets is the node-local store for key material: WireGuard private and 
 - [internal/engine](engine.md)
 - [internal/netops](netops.md)
 - [internal/pki](pki.md)
+- [internal/sshca](sshca.md)
 - [internal/wgstage](wgstage.md)
 
 [^package]: The package in the repository
