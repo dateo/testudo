@@ -32,6 +32,8 @@ func TestAccessResourceRules(t *testing.T) {
 		{"both targets", AccessResource{Type: "network", Target: "10.0.0.5", TargetHost: Ref[Host]{ID: "h"}, Protocol: "any"}, "target_host:one_of", ReachDirect},
 		{"names", AccessResource{Type: "network", TargetHost: Ref[Host]{ID: "h"}, Names: []string{"*.corp.example", "db", "a.example", "A.example."}, Protocol: "any"},
 			"names[0]:wildcard,names[1]:fqdn,names[3]:unique", ReachVirtual},
+		{"host direct", AccessResource{Type: "network", TargetHost: Ref[Host]{ID: "h"}, Protocol: "any"}, "reach:target_host", ReachDirect},
+		{"host virtual", AccessResource{Type: "network", TargetHost: Ref[Host]{ID: "h"}, Reach: ReachVirtual, Protocol: "any"}, "", ReachVirtual},
 		{"virtual network", AccessResource{Type: "network", Target: "10.0.0.0/24", Reach: ReachVirtual, Protocol: "any"}, "reach:virtual", ReachVirtual},
 		{"https", AccessResource{Type: "https", Target: "10.0.0.8", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "443"}, "", ReachProxy},
 		{"https without", AccessResource{Type: "https", Target: "10.0.0.8", Reach: ReachDirect, Protocol: "udp"}, "names:required,reach:unused,protocol:https", ReachProxy},

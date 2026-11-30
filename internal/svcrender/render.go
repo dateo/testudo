@@ -186,6 +186,10 @@ type renderer struct {
 	// delegated are the interfaces that get a /64 of a delegated prefix.
 	delegated map[string]bool
 	records   []*model.DNSRecord
+	// accessNames are the names of access resources the resolver answers.
+	accessNames []accessName
+	// accessClients are the tunnels' networks that see them.
+	accessClients []string
 }
 
 type pair struct {
@@ -385,6 +389,7 @@ func (r *renderer) gather() {
 		}
 	}
 	r.records = r.followRecords(effective[*model.DNSRecord](r, model.KindDNSRecord))
+	r.gatherAccessNames()
 	r.snmp = mostSpecific(effective[*model.SNMPAgent](r, model.KindSNMPAgent), func(a *model.SNMPAgent) bool { return a.Enabled })
 	r.delegated = map[string]bool{}
 	for _, c := range effective[*model.DHCPv6Client](r, model.KindDHCPv6Client) {

@@ -87,6 +87,26 @@ Resources and policies are edited like every other model object (Access in
 the Web UI, `/api/v1`). Those of older builds were moved into the model on
 the first start.
 
+## Resources by name
+
+A resource can have DNS names ([ADR 0036](../decisions/0036-access-by-name.md)).
+With names it is reached by a **virtual address** of its own, taken from
+the pools of the access settings (`100.70.0.0/16` and a generated unique
+local `/64` by default) and kept for the resource's life:
+
+* the resolver that answers on a WireGuard tunnel answers the names to the
+  tunnel's clients (a view of their own) with the virtual address; the
+  node and the other networks keep the real answers;
+* each policy and grant translates the virtual address to the target for
+  the user's peers only; traffic to the pool that nothing translated is
+  dropped;
+* the target is an address or a host object, whose DNS names the
+  translation follows;
+* session kill, usage and recording work on the virtual address.
+
+Clients need the pool in their tunnel's routes. A resource without names
+is reached at its target address, as before.
+
 ## HTTP API
 
 | Method | Path | Role |
