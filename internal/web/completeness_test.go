@@ -174,6 +174,7 @@ var consoleContract = map[string]string{
 	"/api/live":                    "TestLiveDataIsFilteredByArea",
 	"POST /api/test/live-push":     "TestTestHooksPushLiveData",
 	"/api/probe":                   "TestOperationalRoutesNeedTheirArea",
+	"/api/pam/ssh/host-cert":       "TestOperationalRoutesNeedTheirArea",
 	"GET /api/devices/{id}":        "TestDeviceDetailNeedsDiscoveryAndHidesPersonalData",
 	"POST /api/test/observe":       "tests/e2e/specs/devices.spec.mjs",
 	"GET /api/devices/suggestions": "TestDeviceSuggestionsView",

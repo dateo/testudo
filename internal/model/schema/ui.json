@@ -10983,6 +10983,16 @@
           "perm_group": "general"
         },
         {
+          "name": "host_key",
+          "label": "Host key",
+          "type": "string",
+          "widget": "textarea",
+          "order": 55,
+          "help": "ssh only: the target's public host key (such as the content of /etc/ssh/ssh_host_ed25519_key.pub); the host CA signs it for the resource's names and addresses",
+          "doc": "For ssh: the target's public host key in authorized_keys form (such as /etc/ssh/ssh_host_ed25519_key.pub). The host CA signs it for the resource's names and addresses; installed as the target's HostCertificate, clients that trust the host CA connect by name without a prompt. A public key: nothing secret.",
+          "perm_group": "general"
+        },
+        {
           "name": "broker_ref",
           "label": "Broker connection",
           "type": "string",

@@ -29,13 +29,23 @@ import (
 const (
 	keyFile = "ca"     // OpenSSH-format private key, 0600
 	pubFile = "ca.pub" // authorized_keys-format public key
+	// The host CA (docs/decisions/0036-access-by-name.md, DA6) is a key of
+	// its own: what clients trust for hosts cannot sign logins, and the
+	// other way round.
+	hostKeyFile = "host_ca"
+	hostPubFile = "host_ca.pub"
 )
 
-// CA signs user certificates with one Ed25519 key kept on disk.
+// HostValidity is how long a host certificate is valid.
+const HostValidity = 365 * 24 * time.Hour
+
+// CA signs user certificates with one Ed25519 key kept on disk, and host
+// certificates with another.
 type CA struct {
 	mu     sync.Mutex
 	dir    string
 	signer ssh.Signer
+	host   ssh.Signer
 	now    func() time.Time
 }
 
@@ -63,7 +73,116 @@ func Open(dir string) (*CA, error) {
 	default:
 		return nil, fmt.Errorf("sshca: read CA key: %w", err)
 	}
+	if ca.host, err = loadOrGenerate(dir, hostKeyFile, hostPubFile, "testudo ssh host ca"); err != nil {
+		return nil, err
+	}
 	return ca, nil
+}
+
+// loadOrGenerate opens an Ed25519 key, making it on first use.
+func loadOrGenerate(dir, key, pub, comment string) (ssh.Signer, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, key))
+	if err == nil {
+		signer, perr := ssh.ParsePrivateKey(raw)
+		if perr != nil {
+			return nil, fmt.Errorf("sshca: parse %s: %w", key, perr)
+		}
+		return signer, nil
+	}
+	if !os.IsNotExist(err) {
+		return nil, fmt.Errorf("sshca: read %s: %w", key, err)
+	}
+	pk, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	block, err := ssh.MarshalPrivateKey(priv, comment)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, key), pem.EncodeToMemory(block), 0o600); err != nil {
+		return nil, err
+	}
+	sshPub, err := ssh.NewPublicKey(pk)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, pub), ssh.MarshalAuthorizedKey(sshPub), 0o644); err != nil {
+		return nil, err
+	}
+	return ssh.NewSignerFromKey(priv)
+}
+
+// HostPublicKey is the host CA's public key in authorized_keys format.
+func (c *CA) HostPublicKey() string {
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(c.host.PublicKey())))
+}
+
+// HostFingerprint is the SHA-256 fingerprint of the host CA key.
+func (c *CA) HostFingerprint() string { return ssh.FingerprintSHA256(c.host.PublicKey()) }
+
+// KnownHostsLine is the known_hosts line that makes a client trust the host
+// CA for the patterns (names and addresses, comma separated in the line).
+func (c *CA) KnownHostsLine(patterns []string) string {
+	if len(patterns) == 0 {
+		return ""
+	}
+	return "@cert-authority " + strings.Join(patterns, ",") + " " + c.HostPublicKey()
+}
+
+// HostRequest describes one host certificate.
+type HostRequest struct {
+	HostPublicKey string   // the target's host key, authorized_keys format
+	KeyID         string   // recorded in the certificate
+	Principals    []string // the names and addresses the host is reached by
+}
+
+// SignHost issues a host certificate valid from now for HostValidity.
+func (c *CA) SignHost(req HostRequest) (string, time.Time, error) {
+	pub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(strings.TrimSpace(req.HostPublicKey)))
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("sshca: host public key: %w", err)
+	}
+	if _, isCert := pub.(*ssh.Certificate); isCert {
+		return "", time.Time{}, errors.New("sshca: a certificate cannot be signed again; supply the plain host key")
+	}
+	if len(req.Principals) == 0 {
+		return "", time.Time{}, errors.New("sshca: a host certificate needs at least one name")
+	}
+	for _, p := range req.Principals {
+		if strings.TrimSpace(p) == "" || strings.ContainsAny(p, " \t\n,") {
+			return "", time.Time{}, fmt.Errorf("sshca: invalid principal %q", p)
+		}
+	}
+	now := c.now()
+	until := now.Add(HostValidity)
+	var serial [8]byte
+	if _, err := rand.Read(serial[:]); err != nil {
+		return "", time.Time{}, err
+	}
+	cert := &ssh.Certificate{
+		Key: pub, CertType: ssh.HostCert, KeyId: req.KeyID,
+		Serial:          binaryUint64(serial),
+		ValidPrincipals: append([]string(nil), req.Principals...),
+		// A little in the past: clocks of targets lag.
+		ValidAfter:  uint64(now.Add(-5 * time.Minute).Unix()),
+		ValidBefore: uint64(until.Unix()),
+	}
+	c.mu.Lock()
+	err = cert.SignCert(rand.Reader, c.host)
+	c.mu.Unlock()
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("sshca: sign host: %w", err)
+	}
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(cert))), until, nil
+}
+
+func binaryUint64(b [8]byte) uint64 {
+	var v uint64
+	for _, x := range b {
+		v = v<<8 | uint64(x)
+	}
+	return v
 }
 
 // generate creates and persists a new Ed25519 CA key pair.
@@ -111,6 +230,9 @@ type Request struct {
 	ValidAfter    time.Time // grant start
 	ValidBefore   time.Time // grant end
 	SourceAddrs   []string  // peer tunnel addresses (CIDRs) the cert may be used from
+	// Extensions are added to the certificate's own (name@domain keys);
+	// sshd ignores those it does not know.
+	Extensions map[string]string
 }
 
 // Sign issues a user certificate. The certificate is returned in
@@ -158,6 +280,12 @@ func (c *CA) Sign(req Request) (string, error) {
 				"permit-agent-forwarding": "",
 			},
 		},
+	}
+	for k, v := range req.Extensions {
+		if !strings.Contains(k, "@") {
+			return "", fmt.Errorf("sshca: extension %q is not name@domain", k)
+		}
+		cert.Permissions.Extensions[k] = v
 	}
 	if len(req.SourceAddrs) > 0 {
 		cert.Permissions.CriticalOptions["source-address"] = strings.Join(req.SourceAddrs, ",")

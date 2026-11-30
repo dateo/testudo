@@ -63,7 +63,10 @@ var routeNeeds = map[string]routeNeed{
 	"/api/pam/revoke":     {action: "delete", areas: []string{"access"}},
 	"/api/pam/breakglass": admin,
 	"/api/pam/ssh/cert":   session,
-	"/api/connect":        session,
+	// A host certificate makes clients trust a target by name: whoever may
+	// change access resources may ask for one.
+	"/api/pam/ssh/host-cert": {action: "update", areas: []string{"access"}},
+	"/api/connect":           session,
 
 	// Live data is filtered per area (liveFilter).
 	"/api/snapshot":            session,

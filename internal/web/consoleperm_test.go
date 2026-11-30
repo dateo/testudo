@@ -56,6 +56,11 @@ func TestOperationalRoutesNeedTheirArea(t *testing.T) {
 		// Approving is for approvers, not operators (separation of duties).
 		{"/api/pam/approve", []string{"*:read", "firewall:write", "access:write"}, 403},
 		{"/api/pam/approve", []string{"*:read", "access:write"}, 204},
+		// A host certificate makes clients trust a target by name: it takes
+		// the right to change access resources (ADR 0036, DA6).
+		{"/api/pam/ssh/host-cert", []string{"*:read"}, 403},
+		{"/api/pam/ssh/host-cert", []string{"*:read", "firewall:write"}, 403},
+		{"/api/pam/ssh/host-cert", []string{"*:read", "access:write"}, 204},
 	}
 	// Through a mux, as in the console: the route table is keyed by the
 	// pattern the route is registered with.

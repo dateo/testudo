@@ -400,3 +400,30 @@ All five are in this round.
 * Tests: the follower (pairs, TTL, other people and names, loss of
   access), the rendered sets and rules, decoding the TTL; the real-kernel
   test loads a pair set too.
+
+### Step 5: SSH by name
+
+* **A host CA of its own** (`internal/sshca`): `<storage>/sshca/host_ca`
+  (0600) beside the user CA, made on first use. A key clients trust for
+  hosts cannot sign logins, and the other way round. **Differs from
+  DA6**, which used "the same CA".
+* `access_resource.host_key` (ssh resources only): the target's public
+  host key. `POST /api/pam/ssh/host-cert {resource_id}` (the right to
+  change access resources, `access:write`) signs it for a year for the
+  resource's names, virtual addresses and target address, audited as
+  `pam_ssh_host_cert`. The Access tab has a button per ssh resource with
+  a host key, and shows the certificate with how to install it
+  (`HostCertificate` in `sshd_config`).
+* **Not renewed automatically** (differs from DA6, "renewed 30 days
+  before it ends"): Testudo cannot install a certificate on a target. The
+  answer and the audit row say until when it is valid; renewing is asking
+  again (an API token can script it).
+* `GET /api/pam` gives the host CA's key and fingerprint and the
+  `known_hosts` line: `@cert-authority <every name and address of the ssh
+  resources with a host key> <host CA key>`; the Access tab shows it.
+* User certificates carry the resource's name in the extension
+  `testudo-resource@testudo`; sshd ignores it, the key id and the
+  target's logs name the grant.
+* Like the user CA, the host CA is kept per member: in a cluster, every
+  member's host CA key belongs in `known_hosts` (as every member's user CA
+  key in `TrustedUserCAKeys`).

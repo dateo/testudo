@@ -122,6 +122,13 @@ answered addresses are opened for that person's peer for the answer's
 time to live; when the access ends, those connections are cut. The first
 lookup of a resource's name under a grant is written to the access log.
 
+An **ssh** resource can carry its target's public host key. A host CA,
+kept apart from the user CA, signs it for the resource's names and
+addresses (a year; ask again to renew), and the Access tab shows the
+`known_hosts` line that trusts the host CA for them: users connect by
+name without a first-use prompt. User certificates carry the resource's
+name in the extension `testudo-resource@testudo`.
+
 ## HTTP API
 
 | Method | Path | Role |

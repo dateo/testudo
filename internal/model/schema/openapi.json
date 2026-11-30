@@ -1113,6 +1113,12 @@
             "title": "Follow lookups",
             "type": "boolean"
           },
+          "host_key": {
+            "description": "For ssh: the target's public host key in authorized_keys form (such as /etc/ssh/ssh_host_ed25519_key.pub). The host CA signs it for the resource's names and addresses; installed as the target's HostCertificate, clients that trust the host CA connect by name without a prompt. A public key: nothing secret.",
+            "maxLength": 4096,
+            "title": "Host key",
+            "type": "string"
+          },
           "id": {
             "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
             "format": "uuid",

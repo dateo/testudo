@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/netip"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -169,6 +170,9 @@ func (e *Engine) IssueSSHCert(ctx context.Context, actor string, grantID, userPu
 	cert, err := ca.Sign(sshca.Request{
 		UserPublicKey: userPubKey, KeyID: g.ID + " " + g.User + " " + res.Name,
 		Principals: []string{principal}, ValidAfter: g.StartsAt, ValidBefore: g.EndsAt, SourceAddrs: g.PeerIPs,
+		// Which resource it was signed for (ADR 0036, DA6); sshd ignores it,
+		// the target's logs show it with the key id.
+		Extensions: map[string]string{UserCertResourceExt: res.Name},
 	})
 	e.auditOp(ctx, actor, "pam_ssh_cert", fmt.Sprintf(`{"grant":%q,"resource":%q,"principal":%q}`, g.ID, res.Name, principal), err)
 	if err != nil {
@@ -223,4 +227,80 @@ func (e *Engine) tunnelDevice() string {
 		return ""
 	}
 	return devs[0]
+}
+
+// UserCertResourceExt names the user certificate's extension that carries
+// the resource's name.
+const UserCertResourceExt = "testudo-resource@testudo"
+
+// sshHostPrincipals are the names and addresses an ssh resource is reached
+// by: its DNS names, its virtual addresses and a target address.
+func sshHostPrincipals(r *model.AccessResource) []string {
+	var out []string
+	for _, n := range r.Names {
+		out = append(out, strings.ToLower(strings.TrimSuffix(n, ".")))
+	}
+	out = append(out, r.VirtualAddresses...)
+	if ip, err := netip.ParsePrefix(r.Target); err == nil && ip.IsSingleIP() {
+		out = append(out, ip.Addr().String())
+	} else if a, err := netip.ParseAddr(r.Target); err == nil {
+		out = append(out, a.String())
+	}
+	return out
+}
+
+// IssueSSHHostCert signs an ssh resource's host key with the host CA for
+// its names and addresses, valid for a year (docs/decisions/
+// 0036-access-by-name.md, DA6). Audited; the certificate holds no secret.
+func (e *Engine) IssueSSHHostCert(ctx context.Context, actor, resourceID string) (string, []string, time.Time, error) {
+	st := e.conf.store.Current()
+	if st == nil {
+		return "", nil, time.Time{}, errors.New("the configuration model is unavailable")
+	}
+	obj, ok := st.Get(model.KindAccessResource, resourceID)
+	if !ok {
+		return "", nil, time.Time{}, fmt.Errorf("no access resource %s", resourceID)
+	}
+	r := obj.(*model.AccessResource)
+	if r.Type != "ssh" || r.HostKey == "" {
+		return "", nil, time.Time{}, fmt.Errorf("resource %s is not an ssh resource with a host key", r.Name)
+	}
+	ca, err := e.SSHCA()
+	if err != nil {
+		return "", nil, time.Time{}, err
+	}
+	principals := sshHostPrincipals(r)
+	cert, until, err := ca.SignHost(sshca.HostRequest{HostPublicKey: r.HostKey, KeyID: "testudo " + r.Name, Principals: principals})
+	e.auditOp(ctx, actor, "pam_ssh_host_cert", fmt.Sprintf(`{"resource":%q,"principals":%q,"until":%q}`,
+		r.Name, strings.Join(principals, ","), until.UTC().Format(time.RFC3339)), err)
+	if err != nil {
+		return "", nil, time.Time{}, err
+	}
+	return cert, principals, until, nil
+}
+
+// SSHKnownHosts is the known_hosts line that trusts the host CA for the
+// names and addresses of the ssh resources with a host key; "" when none.
+func (e *Engine) SSHKnownHosts() string {
+	st := e.conf.store.Current()
+	ca, err := e.SSHCA()
+	if st == nil || err != nil {
+		return ""
+	}
+	seen := map[string]bool{}
+	var patterns []string
+	for _, obj := range st.List(model.KindAccessResource) {
+		r := obj.(*model.AccessResource)
+		if r.Type != "ssh" || r.HostKey == "" {
+			continue
+		}
+		for _, p := range sshHostPrincipals(r) {
+			if !seen[p] {
+				seen[p] = true
+				patterns = append(patterns, p)
+			}
+		}
+	}
+	sort.Strings(patterns)
+	return ca.KnownHostsLine(patterns)
 }

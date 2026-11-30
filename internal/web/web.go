@@ -304,6 +304,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/pam/revoke", s.protect(s.handlePAMRevoke))
 	mux.HandleFunc("/api/pam/breakglass", s.protect(s.handlePAMBreakGlass))
 	mux.HandleFunc("/api/pam/ssh/cert", s.protect(s.handlePAMSSHCert))
+	mux.HandleFunc("/api/pam/ssh/host-cert", s.protect(s.handlePAMSSHHostCert))
 
 	mux.HandleFunc("/api/snapshot", s.protect(s.handleSnapshot))
 	mux.HandleFunc("/api/live", s.protect(s.handleLive))

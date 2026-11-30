@@ -206,6 +206,20 @@
         }
         break;
       }
+      case 'pam-ssh-host-cert': {
+        const r = await post('/api/pam/ssh/host-cert', { resource_id: btn.dataset.id });
+        if (r && r.certificate) {
+          const box = document.getElementById('pam-cert-result');
+          if (box) {
+            box.hidden = false;
+            document.getElementById('pam-cert-text').textContent = r.certificate;
+            document.getElementById('pam-cert-hint').textContent = r.hint || '';
+            box.scrollIntoView({ block: 'nearest' });
+          }
+          showToast('host certificate issued for ' + (r.principals || []).join(','));
+        }
+        break;
+      }
       // ---- identity: my account + user management (admin) ----
       case 'me-passwd':
         await post('/api/me/passwd', { current: val('me-cur'), new: val('me-new') });
@@ -1442,6 +1456,21 @@
     const caEl = document.getElementById('pam-ssh-ca');
     if (caEl) {
       caEl.textContent = d.ssh_ca_key ? d.ssh_ca_key + '   # ' + d.ssh_ca_fp : 'SSH CA unavailable';
+    }
+    const khEl = document.getElementById('pam-known-hosts');
+    if (khEl) khEl.textContent = d.ssh_known_hosts || 'no ssh resource has a host key yet';
+    const hostKeys = document.getElementById('pam-host-keys');
+    if (hostKeys) {
+      // One button per ssh resource with a host key: its host certificate.
+      hostKeys.replaceChildren(...(d.ssh_host_keys || []).map(r => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn';
+        b.dataset.action = 'pam-ssh-host-cert';
+        b.dataset.id = r.id;
+        b.textContent = 'Host certificate for ' + r.name;
+        return b;
+      }));
     }
     const brokerEl = document.getElementById('pam-broker');
     if (brokerEl) brokerEl.textContent = d.broker_ready ? 'Guacamole brokering on' : 'Guacamole brokering off (set the API credentials in Settings → Node settings)';

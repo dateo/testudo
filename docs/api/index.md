@@ -156,6 +156,7 @@
 * [/api/pam/request](console-pam-request.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/pam/revoke](console-pam-revoke.md) - A route of the console (outside /api/v1): any method: needs delete on access.
 * [/api/pam/ssh/cert](console-pam-ssh-cert.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
+* [/api/pam/ssh/host-cert](console-pam-ssh-host-cert.md) - A route of the console (outside /api/v1): any method: needs update on access.
 * [/api/pam](console-pam.md) - A route of the console (outside /api/v1): any method: needs view on access.
 * [/api/probe](console-probe.md) - A route of the console (outside /api/v1): any method: needs diagnose on interfaces or firewall or routing.
 * [/](console-root.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
