@@ -73,8 +73,9 @@ option `--factory-network`; `internal/engine/factorynet.go`):
 - `port2` is the LAN, `192.168.1.1/24`, in zone `lan`, with DHCP
   (`.100` to `.199`) and the resolver;
 - the LAN goes out through the uplink (one rule and the masquerade);
-- default-deny. The console (`https://192.168.1.1:8443`) and SSH stay
-  reachable under any policy.
+- default-deny, with SSH and the console (`https://192.168.1.1:8443`)
+  reachable from the LAN only (the policy's management zones; the
+  uplink never reaches them).
 
 They are ordinary model objects, labelled `default=factory-network`, on
 the site `default` and this node, which is named after the host name

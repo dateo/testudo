@@ -40,7 +40,7 @@ func (s *Server) policyLookup(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := policylookup.Lookup(s.Store.Current(), policylookup.Query{Locate: s.Locate, Identify: s.identify(), As: v.Get("as"), Src: src, Dst: dst, Port: port, Proto: v.Get("proto"),
 		Direction: v.Get("direction"), SrcZone: v.Get("src_zone"), DstZone: v.Get("dst_zone"), SiteID: site, NodeID: node,
-		ProtectedTCPPorts: s.protected()})
+		ProtectedTCPPorts: s.protected(), ClusterTCPPorts: s.cluster()})
 	if err != nil {
 		fail(w, http.StatusBadRequest, "invalid", err.Error())
 		return
@@ -57,7 +57,7 @@ func (s *Server) zoneMatrix(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := r.URL.Query()
-	cells, err := policylookup.Matrix(s.Store.Current(), v.Get("site"), v.Get("node"), s.protected())
+	cells, err := policylookup.Matrix(s.Store.Current(), v.Get("site"), v.Get("node"), s.protected(), s.cluster())
 	if err != nil {
 		fail(w, http.StatusBadRequest, "invalid", err.Error())
 		return
@@ -95,4 +95,12 @@ func (s *Server) here() (site, node string) {
 	site, _ = rt["site_id"].(string)
 	node, _ = rt["node_id"].(string)
 	return site, node
+}
+
+// cluster are the cluster's own ports among protected.
+func (s *Server) cluster() []int {
+	if s.ClusterTCPPorts == nil {
+		return nil
+	}
+	return s.ClusterTCPPorts()
 }

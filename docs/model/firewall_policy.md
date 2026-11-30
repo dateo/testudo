@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-30T17:19:44Z }
 ---
 
 # Firewall policy
@@ -39,6 +39,7 @@ FirewallPolicy holds the packet filter's defaults: whether unmatched traffic is 
 | `hardware_offload` | bool | - | none | performance | read | Only with cards that support it; the ruleset does not load otherwise. |
 | `log_drops` | bool | - | none | logging | read | Logs the packets the policy drops at the end of a chain. |
 | `log_prefix` | string | max=32 | none | logging | read | The prefix of the firewall's log lines; empty takes "testudo". |
+| `management_zones` | []Ref[Zone] | max=32 | none | baseline | read | SSH and the console are reachable only from these zones; empty is every zone. The cluster's own ports stay open from every zone. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
 | `meta.created_by` | string | - | none | meta | read | The person or process that created the object; set by the server. |
 | `meta.description` | string | max=512 | none | general | read | Free text for people: what the object is for. Empty says nothing. |
@@ -58,3 +59,7 @@ FirewallPolicy holds the packet filter's defaults: whether unmatched traffic is 
 | `syn_flood_guard` | bool | - | none | hardening | read | Limits the rate of new TCP connections per source to blunt SYN floods. |
 | `tcp_established_timeout` | string | omitempty,duration | none | connection_tracking | read | Kernel default is 5 days; for example 2h. |
 | `udp_timeout` | string | omitempty,duration | none | connection_tracking | read | Kernel default is 2 minutes. |
+
+# References
+
+- `management_zones` (managed_from: is managed from)

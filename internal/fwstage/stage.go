@@ -38,6 +38,9 @@ type Stage struct {
 	// ProtectedTCPPorts stay open on the input chain whatever the policy
 	// says: SSH and the console, the ways back in.
 	ProtectedTCPPorts []int
+	// ClusterTCPPorts are those of them that are the cluster's own,
+	// open from every zone whatever the policy's management zones.
+	ClusterTCPPorts []int
 	// Locate finds this node in the model; nil means only global objects.
 	Locate func(*confstore.State) (siteID, nodeID string)
 	// Elements returns the current content of run-time aliases by alias id.
@@ -80,7 +83,7 @@ type artifact struct {
 // Render builds the model's fragments. The result does not depend on the
 // running side, so the same state always renders to the same artifact.
 func (s *Stage) Render(st *confstore.State) ([]byte, error) {
-	opt := fwrender.Options{ProtectedTCPPorts: s.ProtectedTCPPorts}
+	opt := fwrender.Options{ProtectedTCPPorts: s.ProtectedTCPPorts, ClusterTCPPorts: s.ClusterTCPPorts}
 	if s.Locate != nil {
 		opt.SiteID, opt.NodeID = s.Locate(st)
 	}

@@ -281,6 +281,7 @@ func (e *Engine) assistantReads() *assistant.Reads {
 	r := &assistant.Reads{
 		Where:     e.locate,
 		Protected: e.ProtectedTCPPorts,
+		Cluster:   e.ClusterTCPPorts,
 		Diagnose:  e.Diagnose,
 		Log: func(n int) []diagnose.LogRecord {
 			var out []diagnose.LogRecord

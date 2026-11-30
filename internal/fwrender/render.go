@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -36,6 +37,10 @@ type Options struct {
 	// says (SSH, the web UI). They are the last line against a lock-out.
 	// With Running set, the running policy already contains them.
 	ProtectedTCPPorts []int
+	// ClusterTCPPorts are those of ProtectedTCPPorts that are the
+	// cluster's own (consensus and member API): open from every zone even
+	// where the policy keeps management to its management zones.
+	ClusterTCPPorts []int
 	// Elements holds the current content of aliases that are filled at run
 	// time (URL tables, GeoIP), by alias id. They are rendered into the sets
 	// so that a full reload does not empty them.
@@ -615,6 +620,47 @@ func (r *renderer) takeLines() []string {
 	return out
 }
 
+// management is the input baseline's always-open TCP ports. SSH and the
+// console are open from every zone, or only from the policy's management
+// zones that have an interface on this node; when none has, from every
+// zone again: a lock-out is the one mistake that cannot be fixed remotely.
+// The cluster's own ports and the policy's always-open ports stay open
+// from every zone.
+func (r *renderer) management(p *model.FirewallPolicy) []string {
+	var sets []string
+	for _, z := range p.ManagementZones {
+		if len(r.zoneIfs[z.ID]) > 0 {
+			if m := r.zoneMatch("iifname", z); m != "" {
+				sets = append(sets, m)
+			}
+		}
+	}
+	if len(sets) == 0 {
+		if tcp := uniq(append(intList(r.opt.ProtectedTCPPorts), p.AllowTCPPorts...)); len(tcp) > 0 {
+			return []string{fmt.Sprintf(`tcp dport { %s } counter accept comment "defaults:management"`, strings.Join(tcp, ", "))}
+		}
+		return nil
+	}
+	var mgmt, open []int
+	for _, port := range r.opt.ProtectedTCPPorts {
+		if slices.Contains(r.opt.ClusterTCPPorts, port) {
+			open = append(open, port)
+		} else {
+			mgmt = append(mgmt, port)
+		}
+	}
+	var out []string
+	if tcp := uniq(intList(mgmt)); len(tcp) > 0 {
+		for _, set := range sets {
+			out = append(out, fmt.Sprintf(`%s tcp dport { %s } counter accept comment "defaults:management"`, set, strings.Join(tcp, ", ")))
+		}
+	}
+	if tcp := uniq(append(intList(open), p.AllowTCPPorts...)); len(tcp) > 0 {
+		out = append(out, fmt.Sprintf(`tcp dport { %s } counter accept comment "defaults:open-tcp"`, strings.Join(tcp, ", ")))
+	}
+	return out
+}
+
 func (r *renderer) policyFragment(p *model.FirewallPolicy) PolicyFragment {
 	pf := PolicyFragment{DefaultDeny: p.DefaultDeny, SynFlood: p.SynFloodGuard}
 	if p.AllowEstablished {
@@ -629,9 +675,7 @@ func (r *renderer) policyFragment(p *model.FirewallPolicy) PolicyFragment {
 	if p.AllowICMP {
 		pf.Baseline = append(pf.Baseline, `meta l4proto { icmp, icmpv6 } counter accept comment "defaults:icmp"`)
 	}
-	if tcp := uniq(append(intList(r.opt.ProtectedTCPPorts), p.AllowTCPPorts...)); len(tcp) > 0 {
-		pf.Baseline = append(pf.Baseline, fmt.Sprintf(`tcp dport { %s } counter accept comment "defaults:management"`, strings.Join(tcp, ", ")))
-	}
+	pf.Baseline = append(pf.Baseline, r.management(p)...)
 	if udp := uniq(append([]string(nil), p.AllowUDPPorts...)); len(udp) > 0 {
 		pf.Baseline = append(pf.Baseline, fmt.Sprintf(`udp dport { %s } counter accept comment "defaults:open-udp"`, strings.Join(udp, ", ")))
 	}

@@ -33,7 +33,9 @@ generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
    or `POST /api/v1/apply/confirm`).[^web] If the change cut you off, wait:
    it undoes itself. SSH, the console port, loopback, ICMP and established
    connections stay open under any policy, and on a cluster member the
-   ports of `--cluster-raft` and `--cluster-api`.
+   ports of `--cluster-raft` and `--cluster-api`. The policy's management
+   zones keep SSH and the console to the zones named (an appliance: the
+   LAN).
 4. **Rules, NAT, routes, tunnels, services** in their sections, or with a
    wizard ([how-tos](../how-to/index.md)). Several changes can be collected in a
    change set and applied together.

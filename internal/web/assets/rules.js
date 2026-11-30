@@ -454,7 +454,7 @@ async function ruleTable(form) {
   // ---- what decides traffic besides the filter rules: the defaults and
   // what other objects add, from the rendered table (GET /rulebase) ----
   const PART = { established: 'Established and related', invalid: 'Invalid packets', loopback: 'Loopback', icmp: 'ICMP',
-    management: 'Management ports', 'open-udp': 'Open UDP ports', 'syn-flood': 'SYN flood guard', timeouts: 'Connection timeouts',
+    management: 'Management ports', 'open-tcp': 'Open TCP ports', 'open-udp': 'Open UDP ports', 'syn-flood': 'SYN flood guard', timeouts: 'Connection timeouts',
     dnat: 'Translated by NAT', 'log-drops': 'Log what is dropped', offload: 'Fast path', 'anti-spoof': 'anti-spoofing',
     'intra-zone': 'inside the zone', default: 'zone default', 'syn proxy': 'SYN proxy', ike: 'IKE', esp: 'ESP', garden: 'walled garden' };
   const VERB = { queue: 'inspect', timeout: 'set timeout', offload: 'fast path', log: 'log' };

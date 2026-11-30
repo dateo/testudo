@@ -108,6 +108,7 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 			return i.Country, i.ASN
 		},
 		ProtectedTCPPorts: s.Engine.ProtectedTCPPorts,
+		ClusterTCPPorts:   s.Engine.ClusterTCPPorts,
 		Credentials:       s.Engine,
 		RuleBase: func() (confapi.RuleBaseInput, error) {
 			text, kernel, current, site, node, err := s.Engine.FirewallLines()

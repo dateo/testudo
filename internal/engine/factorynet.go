@@ -29,10 +29,10 @@ var factoryNetworkKinds = []model.Kind{model.KindZone, model.KindInterface, mode
 //   - the uplink by DHCP in wan, the LAN port with its address in lan;
 //   - the LAN out through the uplink: one rule and the masquerade;
 //   - DHCP on the LAN (.100 to .199) and the resolver answering there;
-//   - default-deny, unless the model has a firewall policy already.
+//   - default-deny with SSH and the console from the LAN only, unless the
+//     model has a firewall policy already.
 //
-// DHCP and DNS open their own ports on the LAN; the console and SSH stay
-// reachable under any policy (docs/firewall.md). Each object is labelled
+// DHCP and DNS open their own ports on the LAN. Each object is labelled
 // and made with the ledger, like the default data.
 func factoryNetworkOps(st *confstore.State, f *config.FactoryNetwork, ledgerID, rel string) ([]confstore.Op, error) {
 	var ops []confstore.Op
@@ -85,8 +85,9 @@ func factoryNetworkOps(st *confstore.State, f *config.FactoryNetwork, ledgerID, 
 		Interfaces: []model.Ref[model.Interface]{{ID: lanIf}}, Mode: "recursive", DNSSEC: true}))
 	scope = model.ScopeGlobal
 	if len(st.List(model.KindFirewallPolicy)) == 0 {
-		must(add(&model.FirewallPolicy{Meta: meta("default", "Default-deny (factory network)"), DefaultDeny: true,
-			AllowEstablished: true, DropInvalid: true, AllowLoopback: true, AllowICMP: true}))
+		must(add(&model.FirewallPolicy{Meta: meta("default", "Default-deny; SSH and the console from the LAN only (factory network)"),
+			DefaultDeny: true, AllowEstablished: true, DropInvalid: true, AllowLoopback: true, AllowICMP: true,
+			ManagementZones: []model.Ref[model.Zone]{{ID: lan}}}))
 	}
 	if err != nil {
 		return nil, fmt.Errorf("factory network: %w", err)

@@ -19,7 +19,7 @@ func (e *Engine) Diagnose(ctx context.Context, q diagnose.Query) (diagnose.Repor
 	st := e.conf.store.Current()
 	site, node := e.locate(st)
 	d := diagnose.Deps{
-		State: st, SiteID: site, NodeID: node, Protected: e.ProtectedTCPPorts(),
+		State: st, SiteID: site, NodeID: node, Protected: e.ProtectedTCPPorts(), Cluster: e.ClusterTCPPorts(),
 		Route:    netops.RouteTo,
 		Intel:    e.IntelIndex(),
 		Identify: e.IdentityView().Index(),
