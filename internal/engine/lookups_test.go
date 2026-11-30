@@ -141,3 +141,49 @@ func TestLookupPairsOverRestart(t *testing.T) {
 		t.Fatalf("restored for a person without access: %q", got)
 	}
 }
+
+// TestLookupsInTheAccessLog: under a grant, the first lookup of each name
+// is logged with the grant's request; under a policy without a grant, the
+// first lookup of the resource per person and day, naming the policy
+// (ADR 0036 DA7, issue #17).
+func TestLookupsInTheAccessLog(t *testing.T) {
+	store, e, id := lookupFixture(t)
+	ctx := context.Background()
+	type entry struct{ actor, grant, detail string }
+	var log []entry
+	e.lookups.record = func(_ context.Context, actor, grant, detail string) { log = append(log, entry{actor, grant, detail}) }
+	ends := time.Now().Add(time.Hour)
+	if _, err := store.Create(ctx, "test", &model.AccessGrant{Meta: model.Meta{ID: id(40), Name: "bob-svc"}, Resource: model.Ref[model.AccessResource]{ID: id(30)},
+		User: model.Ref[model.User]{ID: id(11)}, Ends: &ends, Request: "req-1"}); err != nil {
+		t.Fatal(err)
+	}
+	answer := func(client, name string) {
+		e.onLookup(ctx, dnstap.Answer{Client: netip.MustParseAddr(client), Name: name, At: time.Now(), TTL: time.Minute,
+			Addrs: []netip.Addr{netip.MustParseAddr("198.51.100.7")}})
+	}
+	answer("10.8.0.2", "a.svc.corp.example") // alice, under her policy: logged
+	answer("10.8.0.2", "b.svc.corp.example") // the same day, the same resource: not again
+	answer("10.8.0.3", "a.svc.corp.example") // bob, under his grant: logged
+	answer("10.8.0.3", "a.svc.corp.example") // the same name: not again
+	answer("10.8.0.3", "b.svc.corp.example") // another name under the grant: logged
+	if len(log) != 3 {
+		t.Fatalf("%d entries: %+v", len(log), log)
+	}
+	if log[0].actor != "alice" || log[0].grant != "" || !strings.Contains(log[0].detail, "under policy svc-for-alice ("+id(31)+")") ||
+		!strings.Contains(log[0].detail, "a.svc.corp.example -> 198.51.100.7") {
+		t.Errorf("policy entry: %+v", log[0])
+	}
+	if log[1].actor != "bob" || log[1].grant != "req-1" || strings.Contains(log[1].detail, "policy") || log[2].grant != "req-1" {
+		t.Errorf("grant entries: %+v", log[1:])
+	}
+
+	// The next day the policy's first lookup is logged again.
+	e.lookups.prune(store.Current(), time.Now().Add(24*time.Hour))
+	e.lookups.mu.Lock()
+	for k := range e.lookups.logged {
+		if strings.HasPrefix(k, "policy|") {
+			t.Errorf("yesterday's entry is still held: %s", k)
+		}
+	}
+	e.lookups.mu.Unlock()
+}

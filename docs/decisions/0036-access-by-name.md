@@ -393,8 +393,10 @@ All five are in this round.
 * DA7: the first answer of a resource's name to a peer of a user with a
   grant for it is appended to the hash-chained access log as `resolved`
   ("alice resolved db1.corp.example -> 100.70.0.12 (peer 10.8.0.2)"),
-  under the grant's request; later answers are not logged. Answers under
-  a policy without a grant are not logged.
+  under the grant's request; later answers are not logged. Since issue
+  #17, an answer under a policy without a grant is logged too, the first
+  per person, resource and UTC day, without a grant and naming the policy
+  ("… under policy <name> (<id>)").
 * Pairs live with the member whose resolver answered. Since issue #16
   they are kept in its SQLite (`lookup_pairs`) on every change, a longer
   time included, and taken back at the start: those whose time has not
