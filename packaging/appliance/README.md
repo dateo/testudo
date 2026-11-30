@@ -42,6 +42,15 @@ re-imaging the box keeps it, and a factory reset wipes only it
 (`systemd-repart --factory-reset=yes`, then reboot). `testudo.service`
 starts only once the partition is mounted.
 
+## root
+
+root's password is `testudo` and has to be changed at the first login
+(`testudo-root-expire.service` marks it expired on the first boot). It
+works at the keyboard only: SSH takes no root password, and SSH is open
+from the LAN only. `ROOT_PASSWORD` of `scripts/build-appliance.sh` builds
+an image with another password, kept as it is (a test box);
+`ROOT_SSH_KEY` adds a key root accepts over SSH.
+
 ## Updates
 
 For now the system is updated in place, with `apt` and the Testudo package

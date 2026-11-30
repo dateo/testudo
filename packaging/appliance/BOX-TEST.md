@@ -21,13 +21,16 @@ ln -sf ~/src/mkosi/bin/mkosi ~/.local/bin/mkosi
 mkosi --version
 ```
 
-Then, in the repository, with a way in for the test (the shipped image
-has none: root cannot log in):
+Then, in the repository:
 
 ```sh
-ROOT_PASSWORD='a test password' ROOT_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build-appliance.sh
+ROOT_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build-appliance.sh
 # dist/appliance/testudo-fw6d_<version>.raw.zst
 ```
+
+root's password is `testudo`; the first login as root asks for a new
+one. `ROOT_PASSWORD='…'` sets another password that is kept as it is; a
+key in `ROOT_SSH_KEY` lets root in over SSH (SSH takes no root password).
 
 It builds the Testudo package and Testudo's FreeRADIUS for Debian 13 in
 docker, then the image in mkosi's tools tree (downloaded on the first run).
@@ -67,9 +70,12 @@ path.
 
 ## 4. The box on its own
 
-Alt+F2 gives a login prompt: root with the `ROOT_PASSWORD` of the build
-(Alt+F1 goes back to the console). Or later from the laptop on port2:
-`ssh root@192.168.1.1` with the key of `ROOT_SSH_KEY`.
+Alt+F2 gives a login prompt: root with the password `testudo`.
+
+**Expect:** it asks for the current password and a new one right away
+(with `ROOT_PASSWORD` from the build: no question). Alt+F1 goes back to
+the console. Later, from the laptop on port2: `ssh root@192.168.1.1` with
+the key of `ROOT_SSH_KEY`.
 
 ```sh
 testudo-box-check

@@ -1,0 +1,20 @@
+# The image's root password is the well-known default testudo: on the
+# first boot it is marked expired, so whoever logs in as root first
+# (at the keyboard; SSH takes no root password) has to choose another.
+# After systemd-firstboot, which may be what sets the password, and once
+# only: the marker in /etc stays. An image built with its own password
+# (ROOT_PASSWORD) has the marker from the start.
+[Unit]
+Description=Testudo: root changes the default password at the first login
+DefaultDependencies=no
+After=systemd-firstboot.service systemd-sysusers.service local-fs.target
+Before=systemd-user-sessions.service getty.target ssh.service
+ConditionPathExists=!/etc/testudo/root-password-expired
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/chage --lastday 0 root
+ExecStart=/usr/bin/install -D -m 0644 /dev/null /etc/testudo/root-password-expired
+
+[Install]
+WantedBy=sysinit.target
