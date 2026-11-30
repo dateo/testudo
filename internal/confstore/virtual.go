@@ -255,6 +255,27 @@ func accessChecks(s *State, add func(e model.Entity, field, format string, args 
 		}
 	}
 
+	// An https resource is offered on proxy services that speak https, with
+	// a certificate for each of its names (ADR 0036, DA4).
+	for _, e := range sortedByName(s.objects[model.KindAccessResource]) {
+		r := e.(*model.AccessResource)
+		if r.Type != "https" {
+			continue
+		}
+		for i, l := range r.Listeners {
+			if svc, ok := s.peek(model.KindLBService, l.ID).(*model.LBService); ok && (svc.Mode != "proxy" || svc.Protocol != "https") {
+				add(r, fmt.Sprintf("listeners[%d]", i), "service %q is not an https service of the proxy", svc.Name)
+			}
+		}
+		if c, ok := s.peek(model.KindCertificate, r.Certificate.ID).(*model.Certificate); ok {
+			for i, n := range r.Names {
+				if !coversName(c.Domains, n) {
+					add(r, fmt.Sprintf("names[%d]", i), "certificate %q does not cover %s", c.Name, n)
+				}
+			}
+		}
+	}
+
 	// Each virtual address belongs to one resource; a resource reached by
 	// a virtual address has one (the pool may be full).
 	seen := map[string]string{}
@@ -270,4 +291,22 @@ func accessChecks(s *State, add func(e model.Entity, field, format string, args 
 			add(r, "reach", "the virtual pool %s has no free address left; make it larger in the access settings", v4)
 		}
 	}
+}
+
+// coversName reports whether a certificate's domains cover a host name; a
+// wildcard covers one label.
+func coversName(domains []string, name string) bool {
+	name = strings.ToLower(strings.TrimSuffix(name, "."))
+	for _, d := range domains {
+		d = strings.ToLower(strings.TrimSuffix(d, "."))
+		if d == name {
+			return true
+		}
+		if rest, ok := strings.CutPrefix(d, "*."); ok {
+			if head, tail, found := strings.Cut(name, "."); found && head != "" && tail == rest {
+				return true
+			}
+		}
+	}
+	return false
 }

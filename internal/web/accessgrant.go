@@ -1,0 +1,88 @@
+package web
+
+import (
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/model"
+)
+
+// https resources of the access layer (docs/decisions/0036-access-by-name.md,
+// DA4). The proxy asks about every request to one of them; a person gets
+// through with an access grant for the resource that has not ended, or a
+// policy for the resource that needs neither an approval nor a second
+// factor and names them, one of their groups or everyone. When a grant
+// ends the next request is refused; connections that are open run out by
+// the proxy's idle timeout.
+
+// httpsResourceFor is the https resource with the id that answers the
+// host, or nil.
+func httpsResourceFor(st *confstore.State, id, host string) *model.AccessResource {
+	e, ok := st.Get(model.KindAccessResource, id)
+	if !ok {
+		return nil
+	}
+	res := e.(*model.AccessResource)
+	if res.Type != "https" {
+		return nil
+	}
+	for _, n := range res.Names {
+		if strings.EqualFold(strings.TrimSuffix(n, "."), host) {
+			return res
+		}
+	}
+	return nil
+}
+
+// httpsResourceHost reports whether an https resource answers the host.
+func httpsResourceHost(st *confstore.State, host string) bool {
+	for _, e := range st.List(model.KindAccessResource) {
+		if res := e.(*model.AccessResource); res.Type == "https" && httpsResourceFor(st, res.ID, host) != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// accessUnder is the grant or policy that lets the session's person use
+// the resource now, or "".
+func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResource, now time.Time) string {
+	var user *model.User
+	for _, e := range st.List(model.KindUser) {
+		u := e.(*model.User)
+		if u.Username == rec.user && u.Source == rec.principal.Source && !u.Disabled {
+			user = u
+			break
+		}
+	}
+	if user == nil {
+		return ""
+	}
+	grants := st.List(model.KindAccessGrant)
+	slices.SortFunc(grants, func(a, b model.Entity) int { return strings.Compare(a.GetMeta().ID, b.GetMeta().ID) })
+	for _, e := range grants {
+		g := e.(*model.AccessGrant)
+		if g.Resource.ID == res.ID && g.User.ID == user.ID && g.Ends != nil && now.Before(*g.Ends) {
+			return g.ID
+		}
+	}
+	for _, e := range st.List(model.KindAccessPolicy) {
+		p := e.(*model.AccessPolicy)
+		if p.Resource.ID != res.ID || p.RequiresApproval || p.RequiresMFA {
+			continue
+		}
+		ok := p.Everyone
+		for _, u := range p.Users {
+			ok = ok || u.ID == user.ID
+		}
+		for _, g := range p.Groups {
+			ok = ok || slices.Contains(rec.principal.Groups, g.ID)
+		}
+		if ok {
+			return p.ID
+		}
+	}
+	return ""
+}

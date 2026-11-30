@@ -107,6 +107,14 @@ local `/64` by default) and kept for the resource's life:
 Clients need the pool in their tunnel's routes. A resource without names
 is reached at its target address, as before.
 
+An **https** resource is a web application behind the proxy: it names the
+proxy services it is offered on (one in the VPN zone, one on the WAN, or
+both) and a certificate for its names. Each request is checked against
+the person's grants: a visitor logs in on the console once, and gets
+through while a grant (or a policy without approval) lets them; the
+proxy's access log names the person and the grant of every request. Such
+a grant needs no WireGuard peer.
+
 ## HTTP API
 
 | Method | Path | Role |

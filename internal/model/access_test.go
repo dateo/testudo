@@ -35,8 +35,11 @@ func TestAccessResourceRules(t *testing.T) {
 		{"host direct", AccessResource{Type: "network", TargetHost: Ref[Host]{ID: "h"}, Protocol: "any"}, "reach:target_host", ReachDirect},
 		{"host virtual", AccessResource{Type: "network", TargetHost: Ref[Host]{ID: "h"}, Reach: ReachVirtual, Protocol: "any"}, "", ReachVirtual},
 		{"virtual network", AccessResource{Type: "network", Target: "10.0.0.0/24", Reach: ReachVirtual, Protocol: "any"}, "reach:virtual", ReachVirtual},
-		{"https", AccessResource{Type: "https", Target: "10.0.0.8", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "443"}, "", ReachProxy},
-		{"https without", AccessResource{Type: "https", Target: "10.0.0.8", Reach: ReachDirect, Protocol: "udp"}, "names:required,reach:unused,protocol:https", ReachProxy},
+		{"https", AccessResource{Type: "https", Target: "10.0.0.8", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "8080",
+			Listeners: []Ref[LBService]{{ID: "l"}}, Certificate: Ref[Certificate]{ID: "c"}}, "", ReachProxy},
+		{"https without", AccessResource{Type: "https", Target: "10.0.0.8", Reach: ReachDirect, Protocol: "udp", Ports: "8000-8100"},
+			"names:required,reach:unused,protocol:https,listeners:required,certificate:required,ports:https", ReachProxy},
+		{"listeners on ssh", AccessResource{Type: "ssh", Target: "10.0.0.8", Protocol: "tcp", Listeners: []Ref[LBService]{{ID: "l"}}}, "listeners:unused", ReachDirect},
 	} {
 		if got := fields(c.r.Rules()); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)

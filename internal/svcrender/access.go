@@ -17,7 +17,8 @@ import (
 // hosts' names, and a virtual address is reachable through a tunnel only.
 // A resource reached by a virtual address is answered with it (the IPv6
 // one only when the target has an IPv6 address the model knows); one
-// reached directly with its target address. Every user of the tunnel
+// reached directly with its target address; an https resource with the
+// proxy's address in the tunnel's zone. Every user of the tunnel
 // resolves every name; the packet filter decides what they reach.
 
 // AccessView names the resolver's view for the tunnels' clients.
@@ -36,9 +37,17 @@ func (r *renderer) gatherAccessNames() {
 	}
 	listens := model.IDs(r.resolver.Interfaces)
 	var clients []string
+	// The proxy's address in each tunnel zone, for https resources: the
+	// tunnel's own address, unless the proxy service names one.
+	tunnelAddr := map[string][]net.IP{} // zone -> the tunnels' addresses
 	for _, t := range effective[*model.WGTunnel](r, model.KindWGTunnel) {
 		if !t.Enabled || !slices.Contains(listens, t.Device) {
 			continue
+		}
+		for _, a := range t.Addresses {
+			if ip, _, err := net.ParseCIDR(a); err == nil {
+				tunnelAddr[t.Zone.ID] = append(tunnelAddr[t.Zone.ID], ip)
+			}
 		}
 		for _, a := range t.Addresses {
 			if p, err := netip.ParsePrefix(a); err == nil {
@@ -48,6 +57,10 @@ func (r *renderer) gatherAccessNames() {
 	}
 	if len(clients) == 0 {
 		return
+	}
+	services := map[string]*model.LBService{}
+	for _, svc := range effective[*model.LBService](r, model.KindLBService) {
+		services[svc.ID] = svc
 	}
 	hosts := map[string]*model.Host{}
 	for _, h := range effective[*model.Host](r, model.KindHost) {
@@ -72,6 +85,24 @@ func (r *renderer) gatherAccessNames() {
 		}
 		var addrs []net.IP
 		switch res.EffectiveReach() {
+		case model.ReachProxy:
+			seen := map[string]bool{}
+			for _, l := range res.Listeners {
+				svc := services[l.ID]
+				if svc == nil || !svc.Enabled {
+					continue
+				}
+				list := tunnelAddr[svc.Zone.ID]
+				if ip := net.ParseIP(svc.Address); ip != nil && len(list) > 0 {
+					list = []net.IP{ip}
+				}
+				for _, ip := range list {
+					if !seen[ip.String()] {
+						seen[ip.String()] = true
+						addrs = append(addrs, ip)
+					}
+				}
+			}
 		case model.ReachVirtual:
 			for _, v := range res.VirtualAddresses {
 				ip := net.ParseIP(v)

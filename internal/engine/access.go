@@ -54,6 +54,11 @@ func pamResource(r *model.AccessResource) storage.PAMResource {
 		out.Kind = pam.KindL3
 	}
 	out.CIDR = r.Target
+	if r.Type == "https" {
+		// Reached through the proxy: no flows of the peers to cut off or
+		// record; the proxy refuses the next request when the grant ends.
+		out.CIDR = ""
+	}
 	// A resource reached by a virtual address is reached, recorded and
 	// cut off at that address (ADR 0036, DA2); the IPv4 one while a
 	// resource has one network.

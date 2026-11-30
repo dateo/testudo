@@ -483,3 +483,26 @@ func TestCaptureFilterWithoutAddress(t *testing.T) {
 		t.Fatalf("filter %q", f)
 	}
 }
+
+// TestHTTPSGrantWithoutPeer: an https resource is reached through the
+// proxy, from a browser without a tunnel (ADR 0036, DA4): its grant needs
+// no WireGuard peer and records no capture; other kinds still do.
+func TestHTTPSGrantWithoutPeer(t *testing.T) {
+	h := newHarness(t)
+	wiki := storage.PAMResource{ID: "res-wiki", Name: "wiki", Kind: KindHTTPS}
+	h.cat.resources[wiki.ID] = wiki
+	h.policy(t, "role:operator", wiki.ID, time.Hour, false, false)
+	dave := Subject{Name: "dave", Role: auth.RoleOperator}
+	g, err := h.m.Request(h.ctx, dave, wiki.ID, 30*time.Minute, "edit the runbook", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.State != StateActive || !h.fw.has(g.ID) || len(h.cap.started) != 0 {
+		t.Fatalf("https grant: %+v, captures %v", g, h.cap.started)
+	}
+	lan := h.resource(t, "lan", "192.168.1.0/24", KindL3)
+	h.policy(t, "role:operator", lan.ID, time.Hour, false, false)
+	if g, _ := h.m.Request(h.ctx, dave, lan.ID, 30*time.Minute, "patch window", ""); g.State == StateActive {
+		t.Fatal("a network grant activated without a peer")
+	}
+}

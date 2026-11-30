@@ -366,7 +366,9 @@ func (m *Manager) BreakGlass(ctx context.Context, admin Subject, resourceID stri
 // error). Caller holds mu.
 func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res storage.PAMResource) error {
 	ips := m.cat.PeerIPs(g.User)
-	if len(ips) == 0 {
+	// An https resource is reached through the proxy, from a browser that
+	// may have no tunnel (ADR 0036, DA4): the proxy checks the grant.
+	if len(ips) == 0 && res.Kind != KindHTTPS {
 		m.event(ctx, g.User, "activation_failed", g.ID, "the user has no WireGuard peer in the model")
 		return ErrNoPeer
 	}

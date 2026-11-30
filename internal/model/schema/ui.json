@@ -10914,6 +10914,31 @@
           "list": true
         },
         {
+          "name": "listeners",
+          "label": "Offered on",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "lb_service",
+          "role": "reached_on",
+          "order": 27,
+          "help": "https only: the proxy services (https and proxy mode) it is offered on; a service in the VPN zone and one on the WAN make it reachable from both",
+          "doc": "For https: the proxy services (protocol https, proxy mode) the resource is offered on. Their zones decide where it is exposed: a service in the VPN zone, one in the WAN zone, or both. The resource's names are routed there, behind a check of the person's grant.",
+          "perm_group": "general",
+          "list": true
+        },
+        {
+          "name": "certificate",
+          "label": "Certificate",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "certificate",
+          "role": "signs_with",
+          "order": 28,
+          "help": "https only: a certificate for all the resource's names",
+          "doc": "For https: the certificate the proxy presents; it covers every name of the resource.",
+          "perm_group": "general"
+        },
+        {
           "name": "protocol",
           "label": "Protocol",
           "type": "string",

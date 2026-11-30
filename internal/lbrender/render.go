@@ -567,6 +567,7 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		return nil
 	}
 
+	accessFor := accessRoutes(r, services, routers, pools)
 	for _, id := range sortedIDs(routers) {
 		rt := routers[id]
 		s := services[rt.Service.ID]
@@ -596,7 +597,15 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 				route["priority"] = rt.Priority
 			}
 			var mws []string
-			if len(rt.RequireGroups) > 0 {
+			if res := accessFor[rt.ID]; res != "" {
+				// An https resource of the access layer: the person needs a
+				// grant for it (or a policy without approval), checked on
+				// every request.
+				auth := name + "-auth"
+				httpMW[auth] = map[string]any{"forwardAuth": map[string]any{
+					"address": r.opt.AuthURL + "?resource=" + res, "authResponseHeaders": []string{"X-Forwarded-User", GrantHeader}}}
+				mws = append(mws, auth)
+			} else if len(rt.RequireGroups) > 0 {
 				// The proxy asks the appliance whether the request's user is
 				// in one of the groups; without an answer it refuses.
 				var groups []string
@@ -768,8 +777,11 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		"metrics":     map[string]any{"prometheus": map[string]any{"entryPoint": "traefik", "addRoutersLabels": true, "addServicesLabels": true}},
 		"providers":   map[string]any{"file": map[string]any{"directory": filepath.Join(opt.Dir, "dynamic"), "watch": true}},
 		"log":         map[string]any{"level": "INFO"},
-		"accessLog":   map[string]any{"filePath": filepath.Join(opt.Dir, AccessLogFile), "format": "json"},
-		"global":      map[string]any{"checkNewVersion": false, "sendAnonymousUsage": false},
+		// Who made each request, and under which grant: the check's answer
+		// headers on the forwarded request (ADR 0036, DA4).
+		"accessLog": map[string]any{"filePath": filepath.Join(opt.Dir, AccessLogFile), "format": "json",
+			"fields": map[string]any{"headers": map[string]any{"names": map[string]string{"X-Forwarded-User": "keep", GrantHeader: "keep"}}}},
+		"global": map[string]any{"checkNewVersion": false, "sendAnonymousUsage": false},
 	}
 	if len(resolvers) > 0 {
 		static["certificatesResolvers"] = resolvers

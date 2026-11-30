@@ -6,7 +6,7 @@ resource: "testudo:go/internal/lbrender"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbrender/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T08:12:57Z }
 ---
 
 # internal/lbrender
@@ -18,7 +18,7 @@ Package lbrender turns the configuration model's load-balancing objects into the
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/lbrender` |
-| Files | 2 |
+| Files | 3 |
 
 ## Uses
 
@@ -31,6 +31,7 @@ Package lbrender turns the configuration model's load-balancing objects into the
 - [internal/engine](engine.md)
 - [internal/flowattr](flowattr.md)
 - [internal/lbstage](lbstage.md)
+- [internal/web](web.md)
 
 ## Technologies
 

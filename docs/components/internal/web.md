@@ -6,7 +6,7 @@ resource: "testudo:go/internal/web"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/"
-generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
+generated: { by: process:docgen, at: 2026-11-30T08:12:57Z }
 ---
 
 # internal/web
@@ -18,7 +18,7 @@ Package web implements the optional HTTP UI.[^package]
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/web` |
-| Files | 44 |
+| Files | 45 |
 
 ## Uses
 
@@ -43,6 +43,7 @@ Package web implements the optional HTTP UI.[^package]
 - [internal/invsnap](invsnap.md)
 - [internal/jobs](jobs.md)
 - [internal/lanid](lanid.md)
+- [internal/lbrender](lbrender.md)
 - [internal/localauth](localauth.md)
 - [internal/logexport](logexport.md)
 - [internal/logstore](logstore.md)

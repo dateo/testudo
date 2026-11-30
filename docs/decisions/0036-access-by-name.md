@@ -329,3 +329,40 @@ All five are in this round.
 * Tests: golden-file lines for the translation, the map and the pool
   drop; the view; a real-kernel test (`internal/fwstage/access_linux_test.go`)
   that loads it and refills the map when the name moves.
+
+### Step 3: https resources through the proxy
+
+* **Exposure is the listeners the resource names** (`listeners`, proxy
+  services of protocol https; asked and answered 2026-11-30, option A).
+  **Differs from DA4 and Q5**: there is no field `exposure: vpn | public
+  | both`; a service in the VPN zone, one on the WAN, or both, is the same
+  choice made concrete, and nothing has to guess which zones are
+  "public". The resource also names its `certificate`, which has to cover
+  every name (a store check), and the one port its backend answers on.
+* `internal/lbrender/access.go`: per resource and listener a router for
+  the names (TLS terminated with the certificate) to a pool of the one
+  backend: the target address, the target host's first address, or its
+  first DNS name (the proxy resolves it through the node's resolver,
+  which answers the real address). They go through the same rendering as
+  the operator's routers (TLS, ACME, counters). The backend is spoken to
+  over HTTP; HTTPS backends are not supported yet.
+* **The check** (`internal/web/accessgrant.go`): the router's
+  `forwardAuth` asks `?resource=<id>`. The visitor logs in on the console
+  and is handed back to the resource's host with a ticket, as for routers
+  that require a group (`internal/web/access.go`). A request passes with a
+  grant for the resource that has not ended, or a policy for it without
+  approval or second factor that names the person, one of their groups or
+  everyone; the session's user is the model user of the same name and
+  source. Else 403, audited as `access_denied`. When a grant ends the next
+  request is refused; open connections end by the proxy's idle timeout
+  (Q6).
+* Who made each request: the check answers `X-Forwarded-User` and
+  `X-Testudo-Grant` (the grant's or policy's id); both are kept in the
+  proxy's JSON access log.
+* A grant for an https resource needs no WireGuard peer (a browser
+  without a tunnel) and records no capture.
+* The resolver view answers an https resource's names with the proxy's
+  address in the tunnel's zone: the listener's own address, or the
+  tunnel's. A listener on the WAN is the operator's public DNS.
+* The packet filter opens the listeners as for any proxy service: by the
+  operator's rules (the wizard "Publish a web service" writes them).

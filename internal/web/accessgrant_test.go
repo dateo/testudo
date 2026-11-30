@@ -1,0 +1,71 @@
+package web
+
+import (
+	"context"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/identity"
+	"github.com/noahzmr/testudo/internal/model"
+)
+
+// TestAccessUnder: a request to an https resource gets through with a
+// grant that has not ended, or a policy without approval or a second factor
+// that names the person, a group of theirs or everyone; nothing else does
+// (docs/decisions/0036-access-by-name.md, DA4).
+func TestAccessUnder(t *testing.T) {
+	s, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	id := func(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
+	m := func(n int, name string) model.Meta { return model.Meta{ID: id(n), Name: name} }
+	now := time.Now()
+	ends := func(d time.Duration) *time.Time { t := now.Add(d); return &t }
+	res := model.Ref[model.AccessResource]{ID: id(30)}
+	for _, e := range []model.Entity{
+		&model.Zone{Meta: m(10, "wan"), DefaultAction: "drop"},
+		&model.LBService{Meta: m(11, "https"), Enabled: true, Zone: model.Ref[model.Zone]{ID: id(10)}, Port: 443, Protocol: "https", Mode: "proxy"},
+		&model.Certificate{Meta: m(12, "corp"), Source: "internal_ca", Domains: []string{"*.corp.example"},
+			ChainPEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n", KeyRef: "cert-corp"},
+		&model.Group{Meta: m(20, "writers")},
+		&model.User{Meta: m(21, "alice"), Username: "alice", Source: "local"},
+		&model.User{Meta: m(22, "bob"), Username: "bob", Source: "local"},
+		&model.User{Meta: m(23, "carol"), Username: "carol", Source: "local"},
+		&model.AccessResource{Meta: m(30, "wiki"), Type: "https", Target: "10.50.0.30", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "8080",
+			Listeners: []model.Ref[model.LBService]{{ID: id(11)}}, Certificate: model.Ref[model.Certificate]{ID: id(12)}},
+		&model.AccessPolicy{Meta: m(40, "writers"), Resource: res, Groups: []model.Ref[model.Group]{{ID: id(20)}}, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: m(41, "carol-approved"), Resource: res, Users: []model.Ref[model.User]{{ID: id(23)}}, MaxDuration: "1h", RequiresApproval: true},
+		&model.AccessGrant{Meta: m(50, "alice-now"), Resource: res, User: model.Ref[model.User]{ID: id(21)}, Ends: ends(time.Hour)},
+		&model.AccessGrant{Meta: m(51, "carol-over"), Resource: res, User: model.Ref[model.User]{ID: id(23)}, Ends: ends(-time.Minute)},
+	} {
+		if _, err := s.Create(context.Background(), "test", e); err != nil {
+			t.Fatalf("create %s: %v", e.GetMeta().Name, err)
+		}
+	}
+	st := s.Current()
+	wiki := httpsResourceFor(st, id(30), "WIKI.corp.example")
+	if wiki == nil || httpsResourceFor(st, id(30), "other.corp.example") != nil || !httpsResourceHost(st, "wiki.corp.example") {
+		t.Fatal("the resource and its host")
+	}
+	session := func(user string, groups ...string) *sessionRecord {
+		return &sessionRecord{user: user, principal: identity.Principal{Name: user, Source: "local", Groups: groups}}
+	}
+	for _, c := range []struct {
+		who  *sessionRecord
+		want string
+	}{
+		{session("alice"), id(50)},          // her grant
+		{session("bob", id(20)), id(40)},    // a policy without approval, through his group
+		{session("bob"), ""},                // not in the group
+		{session("carol"), ""},              // her grant ended; her policy needs an approval
+		{&sessionRecord{user: "alice", principal: identity.Principal{Source: "oidc"}}, ""}, // another account of that name
+	} {
+		if got := accessUnder(st, c.who, wiki, now); got != c.want {
+			t.Errorf("%s (%s): %q, want %q", c.who.user, c.who.principal.Source, got, c.want)
+		}
+	}
+}
