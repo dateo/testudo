@@ -435,6 +435,13 @@ All five are in this round.
 * User certificates carry the resource's name in the extension
   `testudo-resource@testudo`; sshd ignores it, the key id and the
   target's logs name the grant.
-* Like the user CA, the host CA is kept per member: in a cluster, every
-  member's host CA key belongs in `known_hosts` (as every member's user CA
-  key in `TrustedUserCAKeys`).
+* Until issue #21 each member kept its own CA keys. Since then
+  both CA keys are the **cluster's**: entries `ssh-user-ca` and
+  `ssh-host-ca` of the replicated secret store, made by the leader (on a
+  single node by the node), from the leader's keys of before in
+  `<storage>/sshca/` when it has them, so what trusted the leader keeps
+  working. A member's own keys of before that are not the cluster's are
+  shown on its Access tab, to be removed from targets and clients; nothing
+  is signed with them. Issued host certificates are recorded as entries
+  `ssh-hc-<serial>` of the same store, so every member's Access tab and
+  alerts know them.

@@ -462,6 +462,10 @@
         <p class="muted">Clients trust the ssh resources by name with this line in <code>~/.ssh/known_hosts</code> (the host CA, for the resources with a host key):</p>
         <code id="pam-known-hosts" class="settings-uri">–</code>
         <p id="pam-host-keys"></p>
+        <div id="pam-ssh-previous" hidden>
+          <p class="muted">This member's keys from before the CA was the cluster's. Nothing is signed with them any more; remove them from <code>TrustedUserCAKeys</code> and <code>known_hosts</code> once the cluster's keys are there:</p>
+          <pre style="white-space:pre-wrap;word-break:break-all"></pre>
+        </div>
       </div>
 
     </section>

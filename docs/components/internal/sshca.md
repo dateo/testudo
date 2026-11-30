@@ -6,7 +6,7 @@ resource: "testudo:go/internal/sshca"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/sshca/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T09:40:30Z }
 ---
 
 # internal/sshca
@@ -19,6 +19,10 @@ Package sshca is a minimal SSH user certificate authority for brokered shell acc
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/sshca` |
 | Files | 1 |
+
+## Uses
+
+- [internal/secrets](secrets.md)
 
 ## Used by
 

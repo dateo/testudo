@@ -1455,7 +1455,16 @@
     }
     const caEl = document.getElementById('pam-ssh-ca');
     if (caEl) {
-      caEl.textContent = d.ssh_ca_key ? d.ssh_ca_key + '   # ' + d.ssh_ca_fp : 'SSH CA unavailable';
+      caEl.textContent = d.ssh_ca_key ? d.ssh_ca_key + '   # ' + d.ssh_ca_fp : 'SSH CA unavailable' + (d.ssh_ca_error ? ': ' + d.ssh_ca_error : '');
+    }
+    const prevEl = document.getElementById('pam-ssh-previous');
+    if (prevEl) {
+      // Keys of this member from before the CA was the cluster's: still
+      // trusted where they were installed, no longer signing.
+      const p = d.ssh_ca_previous || {};
+      const lines = [p.user && 'user CA (TrustedUserCAKeys): ' + p.user, p.host && 'host CA (known_hosts): ' + p.host].filter(Boolean);
+      prevEl.hidden = !lines.length;
+      prevEl.querySelector('pre').textContent = lines.join('\n');
     }
     const khEl = document.getElementById('pam-known-hosts');
     if (khEl) khEl.textContent = d.ssh_known_hosts || 'no ssh resource has a host key yet';

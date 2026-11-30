@@ -24,75 +24,117 @@ import (
 	"time"
 
 	"golang.org/x/crypto/ssh"
+
+	"github.com/noahzmr/testudo/internal/secrets"
 )
 
+// Entries of the secret store (issue #21): the cluster replicates them,
+// so every member signs with the same keys. Each is an OpenSSH private key.
 const (
-	keyFile = "ca"     // OpenSSH-format private key, 0600
-	pubFile = "ca.pub" // authorized_keys-format public key
+	UserKeyEntry = "ssh-user-ca"
 	// The host CA (docs/decisions/0036-access-by-name.md, DA6) is a key of
 	// its own: what clients trust for hosts cannot sign logins, and the
 	// other way round.
-	hostKeyFile = "host_ca"
-	hostPubFile = "host_ca.pub"
+	HostKeyEntry = "ssh-host-ca"
+)
+
+// The files of the CA from before it was shared: a member's own keys in
+// <storage>/sshca. The member that makes the shared CA takes its own
+// over, so the targets and clients that trust it keep working.
+const (
+	legacyUserFile = "ca"
+	legacyHostFile = "host_ca"
 )
 
 // HostValidity is how long a host certificate is valid.
 const HostValidity = 365 * 24 * time.Hour
 
-// CA signs user certificates with one Ed25519 key kept on disk, and host
-// certificates with another.
-type CA struct {
-	mu     sync.Mutex
-	dir    string
-	signer ssh.Signer
-	host   ssh.Signer
-	now    func() time.Time
+// ErrNotYet is a CA another member makes and that has not arrived yet.
+var ErrNotYet = errors.New("sshca: the SSH CA is made by the cluster's leader and has not arrived yet")
+
+// Secrets is the part of the secret store the CA uses.
+type Secrets interface {
+	Get(name string) ([]byte, error)
+	Put(name string, value []byte) error
 }
 
-// Open loads the CA from dir, generating a fresh Ed25519 key on first use.
-func Open(dir string) (*CA, error) {
-	if dir == "" {
-		return nil, errors.New("sshca: directory required")
+// Options say where the CA's keys are.
+type Options struct {
+	// Secrets is the (replicated) secret store holding the keys.
+	Secrets Secrets
+	// MayCreate says whether this process may make the keys when the
+	// store has none; nil means it may. A cluster lets only its leader.
+	MayCreate func() bool
+	// LegacyDir holds the keys of this member from before the CA was
+	// shared; empty is none.
+	LegacyDir string
+}
+
+// CA signs user certificates with one Ed25519 key, and host certificates
+// with another; both are the cluster's.
+type CA struct {
+	mu        sync.Mutex
+	legacyDir string
+	signer    ssh.Signer
+	host      ssh.Signer
+	now       func() time.Time
+}
+
+// Open loads the cluster's CA keys, making them on first use where that
+// is allowed: from this member's own keys of before when it has them,
+// fresh otherwise. ErrNotYet when another member makes them.
+func Open(o Options) (*CA, error) {
+	if o.Secrets == nil {
+		return nil, errors.New("sshca: a secret store is required")
 	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	ca := &CA{legacyDir: o.LegacyDir, now: time.Now}
+	var err error
+	if ca.signer, err = load(o, UserKeyEntry, legacyUserFile, "testudo ssh ca"); err != nil {
 		return nil, err
 	}
-	ca := &CA{dir: dir, now: time.Now}
-	raw, err := os.ReadFile(filepath.Join(dir, keyFile))
-	switch {
-	case err == nil:
-		signer, perr := ssh.ParsePrivateKey(raw)
-		if perr != nil {
-			return nil, fmt.Errorf("sshca: parse CA key: %w", perr)
-		}
-		ca.signer = signer
-	case os.IsNotExist(err):
-		if err := ca.generate(); err != nil {
-			return nil, err
-		}
-	default:
-		return nil, fmt.Errorf("sshca: read CA key: %w", err)
-	}
-	if ca.host, err = loadOrGenerate(dir, hostKeyFile, hostPubFile, "testudo ssh host ca"); err != nil {
+	if ca.host, err = load(o, HostKeyEntry, legacyHostFile, "testudo ssh host ca"); err != nil {
 		return nil, err
 	}
 	return ca, nil
 }
 
-// loadOrGenerate opens an Ed25519 key, making it on first use.
-func loadOrGenerate(dir, key, pub, comment string) (ssh.Signer, error) {
-	raw, err := os.ReadFile(filepath.Join(dir, key))
+// OpenDir is Open on a store of its own in dir, with no cluster: for a
+// single node and tests.
+func OpenDir(dir string) (*CA, error) {
+	if dir == "" {
+		return nil, errors.New("sshca: directory required")
+	}
+	return Open(Options{Secrets: secrets.Store{Dir: dir}})
+}
+
+// load reads a key from the store, or makes it.
+func load(o Options, entry, legacy, comment string) (ssh.Signer, error) {
+	raw, err := o.Secrets.Get(entry)
 	if err == nil {
 		signer, perr := ssh.ParsePrivateKey(raw)
 		if perr != nil {
-			return nil, fmt.Errorf("sshca: parse %s: %w", key, perr)
+			return nil, fmt.Errorf("sshca: parse %s: %w", entry, perr)
 		}
 		return signer, nil
 	}
-	if !os.IsNotExist(err) {
-		return nil, fmt.Errorf("sshca: read %s: %w", key, err)
+	if !errors.Is(err, secrets.ErrNotFound) {
+		return nil, fmt.Errorf("sshca: read %s: %w", entry, err)
 	}
-	pk, priv, err := ed25519.GenerateKey(rand.Reader)
+	if o.MayCreate != nil && !o.MayCreate() {
+		return nil, ErrNotYet
+	}
+	// This member's key of before becomes the cluster's.
+	if o.LegacyDir != "" {
+		if old, err := os.ReadFile(filepath.Join(o.LegacyDir, legacy)); err == nil {
+			if signer, perr := ssh.ParsePrivateKey(old); perr == nil {
+				if err := o.Secrets.Put(entry, old); err != nil {
+					return nil, err
+				}
+				return signer, nil
+			}
+		}
+	}
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, err
 	}
@@ -100,17 +142,31 @@ func loadOrGenerate(dir, key, pub, comment string) (ssh.Signer, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, key), pem.EncodeToMemory(block), 0o600); err != nil {
-		return nil, err
-	}
-	sshPub, err := ssh.NewPublicKey(pk)
-	if err != nil {
-		return nil, err
-	}
-	if err := os.WriteFile(filepath.Join(dir, pub), ssh.MarshalAuthorizedKey(sshPub), 0o644); err != nil {
+	if err := o.Secrets.Put(entry, pem.EncodeToMemory(block)); err != nil {
 		return nil, err
 	}
 	return ssh.NewSignerFromKey(priv)
+}
+
+// Previous are this member's keys of before that are not the cluster's:
+// targets and clients that were set up with them still trust them until
+// they are removed there. Nothing is signed with them any more.
+func (c *CA) Previous() (user, host string) {
+	old := func(file string, now ssh.Signer) string {
+		if c.legacyDir == "" {
+			return ""
+		}
+		raw, err := os.ReadFile(filepath.Join(c.legacyDir, file))
+		if err != nil {
+			return ""
+		}
+		signer, err := ssh.ParsePrivateKey(raw)
+		if err != nil || string(signer.PublicKey().Marshal()) == string(now.PublicKey().Marshal()) {
+			return ""
+		}
+		return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
+	}
+	return old(legacyUserFile, c.signer), old(legacyHostFile, c.host)
 }
 
 // HostPublicKey is the host CA's public key in authorized_keys format.
@@ -186,33 +242,6 @@ func binaryUint64(b [8]byte) uint64 {
 }
 
 // generate creates and persists a new Ed25519 CA key pair.
-func (c *CA) generate() error {
-	pub, priv, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		return err
-	}
-	block, err := ssh.MarshalPrivateKey(priv, "testudo ssh ca")
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(c.dir, keyFile), pem.EncodeToMemory(block), 0o600); err != nil {
-		return err
-	}
-	sshPub, err := ssh.NewPublicKey(pub)
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(c.dir, pubFile), ssh.MarshalAuthorizedKey(sshPub), 0o644); err != nil {
-		return err
-	}
-	signer, err := ssh.NewSignerFromKey(priv)
-	if err != nil {
-		return err
-	}
-	c.signer = signer
-	return nil
-}
-
 // PublicKey returns the CA public key in authorized_keys format - the line to
 // put in the targets' TrustedUserCAKeys file.
 func (c *CA) PublicKey() string {

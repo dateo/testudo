@@ -13,6 +13,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/secrets"
 	"github.com/noahzmr/testudo/internal/sshca"
 	"github.com/noahzmr/testudo/internal/storage"
 )
@@ -45,6 +46,7 @@ func TestSSHHostCert(t *testing.T) {
 	}
 	e := &Engine{}
 	e.cfg.StorageDir = dir
+	e.conf.secrets = secrets.Store{Dir: filepath.Join(dir, "secrets")}
 	e.conf.store = store
 	db0, err := storage.Open(filepath.Join(dir, "t.db"))
 	if err != nil {
@@ -74,6 +76,20 @@ func TestSSHHostCert(t *testing.T) {
 	}
 	if states["db"] != HostCertOK || states["jump"] != HostCertNone || len(states) != 2 {
 		t.Fatalf("states after issuing: %v", states)
+	}
+	// Another member (its own database, the same replicated secret store)
+	// sees what this one issued (issue #21).
+	other := &Engine{}
+	other.cfg.StorageDir = t.TempDir()
+	other.conf.store = store
+	other.conf.secrets = e.conf.secrets
+	for _, st := range other.HostCertStatuses(ctx) {
+		if st.Name == "db" && st.State != HostCertOK {
+			t.Fatalf("the other member: %+v", st)
+		}
+	}
+	if oca, err := other.SSHCA(); err != nil || oca.HostPublicKey() != func() string { c, _ := e.SSHCA(); return c.HostPublicKey() }() {
+		t.Fatalf("the other member signs with another host CA: %v", err)
 	}
 	if _, _, _, err := e.IssueSSHHostCert(ctx, "admin", id(3)); err == nil {
 		t.Fatal("signed for a resource without a host key")

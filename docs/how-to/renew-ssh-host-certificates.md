@@ -108,9 +108,10 @@ the Access tab follows.
 
 - The token can change access resources: keep it to `access:write`,
   give it an expiry, and keep the file 0600.
-- The host CA is kept per cluster member: in a cluster, the certificate
-  comes from the member that answered, and every member's host CA line
-  belongs in `known_hosts`.
+- The host CA is the cluster's: whichever member answers, the certificate
+  is signed with the same key, and every member's Access tab knows it. A
+  member that had its own keys before the CA was shared lists them on its
+  Access tab; remove those from `known_hosts` and `TrustedUserCAKeys`.
 
 [^hostcerts]: [SSH host certificates](https://github.com/noahzmr/testudo/blob/main/internal/engine/sshhostcerts.go)
 [^adr]: [ADR 0036: privileged access by name](https://github.com/noahzmr/testudo/blob/main/docs/decisions/0036-access-by-name.md)
