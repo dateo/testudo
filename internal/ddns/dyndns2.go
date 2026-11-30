@@ -17,9 +17,12 @@ func (c *Client) dyndns2(ctx context.Context, r Request) Answer {
 		return Answer{Class: Stop, Text: "the update URL is not valid"}
 	}
 	q := u.Query()
+	// Each name as the entry has it: some services want the absolute name
+	// with its trailing dot and refuse it without (403 "Unauthorized to
+	// update this DNS entry"), others the other way round.
 	names := make([]string, len(r.Entry.Hostnames))
 	for i, h := range r.Entry.Hostnames {
-		names[i] = fqdn(h)
+		names[i] = strings.TrimSpace(h)
 	}
 	q.Set("hostname", strings.Join(names, ","))
 	// Both families in one myip, comma-separated, as the providers that

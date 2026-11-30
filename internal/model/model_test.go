@@ -211,6 +211,7 @@ func TestCustomRules(t *testing.T) {
 		"portrange":        {[]string{"1", "443", "1000-2000", "65535"}, []string{"0", "65536", "20-10", "http", "1-"}},
 		"wgkey":            {[]string{"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}, []string{"short", "AAAA"}},
 		"fqdn_or_wildcard": {[]string{"example.com", "*.example.com", "a-b.example"}, []string{"", "*.", "a..b", "-x.com", "ex*mple.com"}},
+		"dnsname":          {[]string{"example.com", "example.com.", "*.example.com."}, []string{"", ".", "example.com..", "a..b"}},
 		"cidr_or_ip":       {[]string{"10.0.0.1", "10.0.0.0/8", "2001:db8::/32", "::1"}, []string{"10.0.0", "10.0.0.0/33", "host"}},
 		"duration":         {[]string{"30s", "5m", "1h30m"}, []string{"0s", "-1s", "5", "soon"}},
 		"scope":            {[]string{"global", "site:" + idA, "node:" + idA}, []string{"", "site:", "site:x", "rack:" + idA}},

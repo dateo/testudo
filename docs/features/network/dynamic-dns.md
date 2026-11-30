@@ -71,6 +71,11 @@ walks through the NetBox example.
 | [`rfc2136`](../../technologies/go/miekg-dns.md) | One's own DNS server (BIND, Knot, PowerDNS) | `basic`: the TSIG key's name and its base64 secret | `server`, `zone`, `ttl`, `tsig_algorithm` |
 | `custom` | Any HTTP update API | any: `{username}` and `{secret}` | the templates below |
 
+dyndns2 and custom send each name exactly as it is written in the entry,
+a trailing dot included: some services want the absolute name
+(`home.example.org.`) and refuse it without. The providers that edit zones
+take it without the dot.
+
 The dyndns2 presets are data, not code: `<storage>/dynamic-dns-presets.json`
 replaces the shipped list on a node, so a provider is added without a
 release.[^presets]

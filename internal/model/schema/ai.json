@@ -238,7 +238,7 @@
         },
         {
           "path": "hostnames",
-          "doc": "The names kept pointed at this site's address (FQDNs, at most 16); for duckdns the names under duckdns.org."
+          "doc": "The names kept pointed at this site's address (FQDNs, at most 16); for duckdns the names under duckdns.org. dyndns2 and custom send each name as it is written here, a trailing dot included (some services want the absolute name); the providers that edit zones take it without."
         },
         {
           "path": "interface",

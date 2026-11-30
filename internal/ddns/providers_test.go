@@ -81,7 +81,7 @@ func basic(user, pass string) string {
 
 func TestDyndns2Request(t *testing.T) {
 	f := newFake(t, func(*http.Request, string) (int, string) { return 200, "good 198.51.100.7\ngood 198.51.100.7" })
-	e := &model.DynamicDNS{Provider: "dyndns2", Server: f.srv.URL + "/nic/update?system=dyndns", Hostnames: []string{"Home.Example.org.", "nas.example.org"}}
+	e := &model.DynamicDNS{Provider: "dyndns2", Server: f.srv.URL + "/nic/update?system=dyndns", Hostnames: []string{"home.example.org.", "nas.example.org"}}
 	a := client(f).Update(context.Background(), Request{Entry: e, Addrs: Addrs{V4: v4, V6: v6}, Username: "alice", Secret: secret})
 	if a.Class != Good {
 		t.Fatalf("answer %+v", a)
@@ -93,7 +93,8 @@ func TestDyndns2Request(t *testing.T) {
 	if r[0].Method != "GET" || r[0].Path != "/nic/update" || r[0].Auth != basic("alice", secret) || r[0].Header.Get("User-Agent") != "Testudo/test" {
 		t.Fatalf("request %+v", r[0])
 	}
-	if want := "hostname=home.example.org%2Cnas.example.org&myip=198.51.100.7%2C2001%3Adb8%3A%3A7&system=dyndns"; r[0].Query != want {
+	// Each name as written: the trailing dot of the first stays.
+	if want := "hostname=home.example.org.%2Cnas.example.org&myip=198.51.100.7%2C2001%3Adb8%3A%3A7&system=dyndns"; r[0].Query != want {
 		t.Fatalf("query %q, want %q", r[0].Query, want)
 	}
 }

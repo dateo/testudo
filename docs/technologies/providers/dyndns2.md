@@ -34,7 +34,10 @@ provider is added without a release.[^client]
 `GET <server>?hostname=a.example.org,b.example.org&myip=<IPv4>[,<IPv6>]`
 with `Authorization: Basic` (the credential's user name and value) and a
 `User-Agent` of `Testudo/<version>`. A query the preset URL already has
-(OVH's `system=dyndns`) is kept.[^client]
+(OVH's `system=dyndns`) is kept. Each name goes as the entry has it: some
+services want the absolute name with its trailing dot
+(`home.example.org.`) and answer `403 Unauthorized to update this DNS
+entry` without it, others the other way round.[^client]
 
 | Answer | Meaning | What Testudo does |
 | --- | --- | --- |
@@ -52,6 +55,10 @@ and every answer class against a recorded fake.[^tests]
 
 - The entry's sheet shows the provider's answer; `badauth` is almost
   always the password (many providers want a separate DDNS key).
+- HTTP 403 "Unauthorized to update this DNS entry" with a right password:
+  the service may want the name with (or without) its trailing dot, or the
+  account may not cover that name. The provider's own `curl` example shows
+  which.
 - `curl -u user:pass 'https://<update URL>?hostname=<name>&myip=<ip>'`
   answers the same as Testudo gets.
 
