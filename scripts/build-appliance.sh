@@ -92,4 +92,7 @@ $mkosi -C packaging/appliance \
 	--image-version="$imgver" \
 	--output-directory="$root/dist/appliance" \
 	"$@" --force build
+if [ "$asroot" = 1 ]; then
+	sudo chown -R "$(id -u):$(id -g)" "$root/dist/appliance"
+fi
 ls -l dist/appliance | sed 1d
