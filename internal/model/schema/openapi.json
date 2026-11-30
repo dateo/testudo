@@ -1158,6 +1158,17 @@
             "type": "string",
             "x-rule": "objname"
           },
+          "names": {
+            "description": "The DNS names users reach the resource by, such as db1.corp.example; the resolver that answers on the WireGuard interfaces answers them. A wildcard is not supported yet.",
+            "items": {
+              "description": "host name, optionally with a leading *. label",
+              "type": "string",
+              "x-rule": "fqdn_or_wildcard"
+            },
+            "maxItems": 16,
+            "title": "DNS names",
+            "type": "array"
+          },
           "overrides": {
             "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
             "items": {
@@ -1208,6 +1219,15 @@
             "title": "Protocol",
             "type": "string"
           },
+          "reach": {
+            "description": "How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy.",
+            "enum": [
+              "virtual",
+              "direct"
+            ],
+            "title": "Reach by",
+            "type": "string"
+          },
           "scope": {
             "description": "Global or one site or one node.",
             "minLength": 1,
@@ -1217,18 +1237,26 @@
             "x-rule": "scope"
           },
           "target": {
-            "description": "Address or network.",
-            "minLength": 1,
+            "description": "The address or network the resource is; or name a host (target host) instead.",
             "title": "Target",
             "type": "string",
             "x-rule": "cidr_or_ip"
           },
+          "target_host": {
+            "description": "A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to.",
+            "format": "uuid",
+            "title": "Target host",
+            "type": "string",
+            "x-ref": "host",
+            "x-role": "gives_access"
+          },
           "type": {
-            "description": "How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session).",
+            "description": "How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names).",
             "enum": [
               "network",
               "ssh",
-              "rdp"
+              "rdp",
+              "https"
             ],
             "minLength": 1,
             "title": "Type",
@@ -1253,6 +1281,17 @@
             "readOnly": true,
             "title": "Version",
             "type": "integer"
+          },
+          "virtual_addresses": {
+            "description": "The resource's addresses from the virtual pools (one IPv4, one IPv6), assigned when it is reached by a virtual address and kept for its whole life; a new one only when the pool changes and no longer holds it.",
+            "items": {
+              "format": "ip",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "readOnly": true,
+            "title": "Virtual addresses",
+            "type": "array"
           }
         },
         "required": [
@@ -1260,7 +1299,6 @@
           "name",
           "protocol",
           "scope",
-          "target",
           "type"
         ],
         "type": "object",
@@ -1270,6 +1308,165 @@
           "global",
           "site",
           "node"
+        ]
+      },
+      "AccessSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          },
+          "virtual_pool_v4": {
+            "description": "The IPv4 network the virtual addresses of resources come from; empty is 100.70.0.0/16. It must not overlap an interface, a tunnel's addresses, a site's networks or a resource's target; clients need it in their tunnel's routes. Changing it gives every resource outside the new pool a new address.",
+            "format": "cidr",
+            "title": "Virtual pool (IPv4)",
+            "type": "string"
+          },
+          "virtual_pool_v6": {
+            "description": "A unique local IPv6 network (in fc00::/7, /48 to /120) the virtual addresses of resources come from. One /64 with a random global ID (RFC 4193) is generated when the settings are made; empty gives resources no IPv6 virtual address.",
+            "format": "cidr",
+            "title": "Virtual pool (IPv6)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scope"
+        ],
+        "type": "object",
+        "x-kind": "access_settings",
+        "x-menu": "access/settings",
+        "x-scopes": [
+          "global"
         ]
       },
       "Alias": {
@@ -22325,6 +22522,452 @@
           }
         },
         "summary": "List the objects this Access resource references",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/access-settings": {
+      "get": {
+        "operationId": "list_access_settings",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccessSettings"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Access settings objects",
+        "tags": [
+          "access"
+        ]
+      },
+      "post": {
+        "operationId": "create_access_settings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessSettings"
+                }
+              }
+            },
+            "description": "Access settings",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Access settings",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/access-settings/{id}": {
+      "delete": {
+        "operationId": "delete_access_settings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Access settings",
+        "tags": [
+          "access"
+        ]
+      },
+      "get": {
+        "operationId": "get_access_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessSettings"
+                }
+              }
+            },
+            "description": "Access settings",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Access settings",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_access_settings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessSettings"
+                }
+              }
+            },
+            "description": "Access settings",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Access settings",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/access-settings/{id}/effective": {
+      "get": {
+        "operationId": "effective_access_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/AccessSettings"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Access settings as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/access-settings/{id}/references": {
+      "get": {
+        "operationId": "references_access_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Access settings uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/access-settings/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_access_settings",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Access settings",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/access-settings/{id}/uses": {
+      "get": {
+        "operationId": "uses_access_settings",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Access settings references",
         "tags": [
           "access"
         ]

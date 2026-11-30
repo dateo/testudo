@@ -142,7 +142,7 @@ func (s *Store) RestoreSnapshot(snap Snapshot) error {
 // Prepare returns the state ops would lead to from s, without committing
 // anything: all of the validation, none of the effects.
 func (s *State) Prepare(actor string, ops []Op) (*State, []Change, error) {
-	return s.prepare(s.index+1, actor, time.Now().UTC(), fillIDs(ops))
+	return s.prepare(s.index+1, actor, time.Now().UTC(), withAccessSettings(s, fillIDs(ops)))
 }
 
 // Reset empties the store: no objects, no history, index zero. A node does

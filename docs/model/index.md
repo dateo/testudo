@@ -2,7 +2,8 @@
 
 * [Access grant (access_grant)](access_grant.md) - AccessGrant is access to a resource that one user has for a limited time: what an approved request, a policy without approval or a break-glass becomes. The kind's fields, validation, references and permissions.
 * [Access policy (access_policy)](access_policy.md) - AccessPolicy says who may request access to a resource and under which conditions. The kind's fields, validation, references and permissions.
-* [Access resource (access_resource)](access_resource.md) - AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session. The kind's fields, validation, references and permissions.
+* [Access resource (access_resource)](access_resource.md) - AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https). The kind's fields, validation, references and permissions.
+* [Access settings (access_settings)](access_settings.md) - AccessSettings are how privileged access works everywhere: the pools the virtual addresses of resources come from. The kind's fields, validation, references and permissions.
 * [AI model endpoint (ai_endpoint)](ai_endpoint.md) - AIEndpoint is a language model the assistant may send questions to: an OpenAI-compatible API on the LAN (local) or at a provider (cloud). The kind's fields, validation, references and permissions.
 * [Alias (alias)](alias.md) - Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), the addresses of users and groups, or what DNS names resolve to. The kind's fields, validation, references and permissions.
 * [API token (api_token)](api_token.md) - APIToken lets a program call the API. The kind's fields, validation, references and permissions.

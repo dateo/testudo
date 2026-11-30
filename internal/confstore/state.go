@@ -385,6 +385,32 @@ func (s *State) prepare(index int64, actor string, now time.Time, ops []Op) (*St
 		}
 	}
 
+	// Virtual addresses of access resources (ADR 0036, DA2). The resources
+	// a transaction changes get theirs in place, and their changes are
+	// written again; others whose addresses move get a change of their own.
+	if slices.Contains(kinds, model.KindAccessResource) || slices.Contains(kinds, model.KindAccessSettings) {
+		if !slices.Contains(kinds, model.KindAccessResource) {
+			next.objects[model.KindAccessResource] = maps.Clone(s.objects[model.KindAccessResource])
+		}
+		inOps := map[string]OpType{}
+		for _, op := range ops {
+			if op.Kind == model.KindAccessResource && op.Type != OpDelete {
+				inOps[op.ID] = op.Type
+			}
+		}
+		moved := next.assignVirtual(s, inOps, index, actor, now)
+		for i, c := range changes {
+			if c.Kind == model.KindAccessResource && c.Type != OpDelete {
+				changes[i].After = mustJSON(next.objects[model.KindAccessResource][c.ID])
+			}
+		}
+		for _, e := range moved {
+			touched = append(touched, e)
+			changes = append(changes, Change{Type: OpUpdate, Kind: model.KindAccessResource, ID: e.GetMeta().ID, Name: e.GetMeta().Name,
+				Before: mustJSON(s.peek(model.KindAccessResource, e.GetMeta().ID)), After: mustJSON(e)})
+		}
+	}
+
 	// Names are unique per kind.
 	for _, k := range kinds {
 		names := map[string]string{}

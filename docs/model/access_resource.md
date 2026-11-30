@@ -1,19 +1,19 @@
 ---
 type: Data Model Kind
 title: "Access resource (access_resource)"
-description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session. The kind's fields, validation, references and permissions."
+description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https). The kind's fields, validation, references and permissions."
 resource: "testudo:model/access_resource"
 sources:
   - id: model
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
 ---
 
 # Access resource
 
-AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session.
+AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https). Users may reach it by its DNS names and a virtual address of its own.
 
 | | |
 | --- | --- |
@@ -46,7 +46,15 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+| `names` | []string | max=16,dive,fqdn_or_wildcard | none | general | read | The DNS names users reach the resource by, such as db1.corp.example; the resolver that answers on the WireGuard interfaces answers them. A wildcard is not supported yet. |
 | `ports` | string | omitempty,portrange | none | general | read | The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol. |
 | `protocol` | string | required,oneof=any tcp udp | none | general | read | The transport protocol opened to the target: any, tcp or udp. |
-| `target` | string | required,cidr_or_ip | none | general | read | Address or network. |
-| `type` | string | required,oneof=network ssh rdp | none | general | read | How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session). |
+| `reach` | string | omitempty,oneof=virtual direct | none | general | read | How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy. |
+| `target` | string | omitempty,cidr_or_ip | none | general | read | The address or network the resource is; or name a host (target host) instead. |
+| `target_host` | Ref[Host] | - | none | general | read | A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to. |
+| `type` | string | required,oneof=network ssh rdp https | none | general | read | How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names). |
+| `virtual_addresses` | []string | max=2,dive,ip | none | general | read | The resource's addresses from the virtual pools (one IPv4, one IPv6), assigned when it is reached by a virtual address and kept for its whole life; a new one only when the pool changes and no longer holds it. |
+
+# References
+
+- `target_host` (gives_access: gives access to)

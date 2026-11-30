@@ -197,6 +197,7 @@
     "access_grant": "access",
     "access_policy": "access",
     "access_resource": "access",
+    "access_settings": "access",
     "ai_endpoint": "settings",
     "alias": "intel",
     "api_token": "identity",

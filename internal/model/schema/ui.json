@@ -1,6 +1,223 @@
 {
   "forms": [
     {
+      "kind": "access_settings",
+      "plural": "access-settings",
+      "title": "Access settings",
+      "menu": "access/settings",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "virtual_pool_v4",
+          "label": "Virtual pool (IPv4)",
+          "type": "string",
+          "order": 10,
+          "help": "The network the IPv4 virtual addresses of resources come from; empty is 100.70.0.0/16; it must not overlap a network of this installation",
+          "doc": "The IPv4 network the virtual addresses of resources come from; empty is 100.70.0.0/16. It must not overlap an interface, a tunnel's addresses, a site's networks or a resource's target; clients need it in their tunnel's routes. Changing it gives every resource outside the new pool a new address.",
+          "format": "cidr",
+          "perm_group": "general"
+        },
+        {
+          "name": "virtual_pool_v6",
+          "label": "Virtual pool (IPv6)",
+          "type": "string",
+          "order": 20,
+          "help": "A unique local network (fd00::/8) the IPv6 virtual addresses come from; one is generated when the settings are made",
+          "doc": "A unique local IPv6 network (in fc00::/7, /48 to /120) the virtual addresses of resources come from. One /64 with a random global ID (RFC 4193) is generated when the settings are made; empty gives resources no IPv6 virtual address.",
+          "format": "cidr",
+          "perm_group": "general"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "ai_endpoint",
       "plural": "ai-endpoints",
       "title": "AI model endpoint",
@@ -10619,13 +10836,31 @@
           "type": "string",
           "widget": "select",
           "order": 10,
-          "doc": "How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session).",
+          "doc": "How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names).",
           "perm_group": "general",
           "required": true,
           "enum": [
             "network",
             "ssh",
-            "rdp"
+            "rdp",
+            "https"
+          ]
+        },
+        {
+          "name": "names",
+          "label": "DNS names",
+          "type": "string",
+          "widget": "list",
+          "order": 15,
+          "help": "The names users reach the resource by such as db1.corp.example; the resolver on the VPN interfaces answers them",
+          "doc": "The DNS names users reach the resource by, such as db1.corp.example; the resolver that answers on the WireGuard interfaces answers them. A wildcard is not supported yet.",
+          "perm_group": "general",
+          "list": true,
+          "list_type": "domain",
+          "item": "fqdn_or_wildcard",
+          "max": 16,
+          "rules": [
+            "fqdn_or_wildcard"
           ]
         },
         {
@@ -10633,14 +10868,50 @@
           "label": "Target",
           "type": "string",
           "order": 20,
-          "help": "Address or network",
-          "doc": "Address or network.",
+          "help": "Address or network; or name a host instead",
+          "doc": "The address or network the resource is; or name a host (target host) instead.",
           "format": "ip-or-cidr",
           "perm_group": "general",
-          "required": true,
           "rules": [
             "cidr_or_ip"
           ]
+        },
+        {
+          "name": "target_host",
+          "label": "Target host",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "host",
+          "role": "gives_access",
+          "order": 22,
+          "help": "A host whose addresses (or DNS names) are the target; in place of a target address",
+          "doc": "A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to.",
+          "perm_group": "general"
+        },
+        {
+          "name": "reach",
+          "label": "Reach by",
+          "type": "string",
+          "widget": "select",
+          "order": 25,
+          "help": "virtual: an address of the virtual pool translated to the target; direct: the target itself; empty is virtual with names and direct without",
+          "doc": "How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy.",
+          "perm_group": "general",
+          "enum": [
+            "virtual",
+            "direct"
+          ]
+        },
+        {
+          "name": "virtual_addresses",
+          "label": "Virtual addresses",
+          "type": "string",
+          "widget": "readonly",
+          "order": 26,
+          "doc": "The resource's addresses from the virtual pools (one IPv4, one IPv6), assigned when it is reached by a virtual address and kept for its whole life; a new one only when the pool changes and no longer holds it.",
+          "readonly": true,
+          "perm_group": "general",
+          "list": true
         },
         {
           "name": "protocol",

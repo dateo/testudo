@@ -1830,6 +1830,13 @@ func (r *renderer) access() []string {
 	// emit lets the peers allowed reach the resource: one rule per tunnel
 	// device, matching the peers' own tunnel addresses.
 	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string) {
+		// Only a resource reached directly at a target address renders
+		// here. Virtual addresses, target hosts and https resources
+		// (docs/decisions/0036-access-by-name.md) open nothing until their
+		// translation and proxy routes are rendered: closed, not wider.
+		if res.EffectiveReach() != model.ReachDirect || res.Target == "" {
+			return
+		}
 		// device -> family -> source addresses
 		src := map[string]map[bool][]string{}
 		for _, p := range peers {

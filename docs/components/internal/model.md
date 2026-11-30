@@ -6,7 +6,7 @@ resource: "testudo:go/internal/model"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/"
-generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
+generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
 ---
 
 # internal/model
@@ -18,7 +18,7 @@ Package model is the single source of truth for everything the appliance can be 
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/model` |
-| Files | 23 |
+| Files | 24 |
 
 ## Used by
 

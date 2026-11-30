@@ -843,16 +843,29 @@ type FirewallPolicy struct {
 func (FirewallPolicy) Kind() Kind { return KindFirewallPolicy }
 
 // AccessResource is something a just-in-time grant can open: a network
-// target, optionally reached through a brokered ssh or rdp session.
+// target, optionally reached through a brokered ssh or rdp session, or a
+// web application behind the proxy. Users may reach it by its names and a
+// virtual address of its own (docs/decisions/0036-access-by-name.md).
 type AccessResource struct {
-	_         KindDesc `kind:"name=access_resource,label=Access resource,group=access,perm=access.access_resource,ai=read,risk=high" doc:"AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session."`
-	Meta      `yaml:",inline"`
-	Type      string `json:"type" yaml:"type" validate:"required,oneof=network ssh rdp" ui:"label=Type,widget=select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session)."`
-	Target    string `json:"target" yaml:"target" validate:"required,cidr_or_ip" ui:"label=Target,order=20,help=Address or network" doc:"Address or network." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"ip-or-cidr"`
-	Protocol  string `json:"protocol" yaml:"protocol" validate:"required,oneof=any tcp udp" ui:"label=Protocol,widget=select,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The transport protocol opened to the target: any, tcp or udp."`
-	Ports     string `json:"ports,omitempty" yaml:"ports,omitempty" validate:"omitempty,portrange" ui:"label=Ports,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"port-range" doc:"The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol."`
-	Login     string `json:"login,omitempty" yaml:"login,omitempty" validate:"max=64" ui:"label=Login name,order=50" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The account name a brokered session logs in with; empty asks the person at connection time."`
-	BrokerRef string `json:"broker_ref,omitempty" yaml:"broker_ref,omitempty" validate:"max=128" ui:"label=Broker connection,order=60,help=The broker holds the credentials; none are stored here" doc:"The broker holds the credentials; none are stored here." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	_    KindDesc `kind:"name=access_resource,label=Access resource,group=access,perm=access.access_resource,ai=read,risk=high" doc:"AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https). Users may reach it by its DNS names and a virtual address of its own."`
+	Meta `yaml:",inline"`
+	Type string `json:"type" yaml:"type" validate:"required,oneof=network ssh rdp https" ui:"label=Type,widget=select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names)."`
+	// Names are the DNS names users reach the resource by (ADR 0036, DA1).
+	Names  []string `json:"names,omitempty" yaml:"names,omitempty" validate:"max=16,dive,fqdn_or_wildcard" ui:"label=DNS names,widget=list,list=domain,order=15,help=The names users reach the resource by such as db1.corp.example; the resolver on the VPN interfaces answers them" doc:"The DNS names users reach the resource by, such as db1.corp.example; the resolver that answers on the WireGuard interfaces answers them. A wildcard is not supported yet."  sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	Target string   `json:"target,omitempty" yaml:"target,omitempty" validate:"omitempty,cidr_or_ip" ui:"label=Target,order=20,help=Address or network; or name a host instead" doc:"The address or network the resource is; or name a host (target host) instead." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"ip-or-cidr"`
+	// TargetHost is a host object whose addresses are the target; they
+	// follow its DNS names as the answers change.
+	TargetHost Ref[Host] `json:"target_host,omitzero" yaml:"target_host,omitempty" validate:"-" ui:"label=Target host,widget=ref-picker,ref=host,role=gives_access,order=22,help=A host whose addresses (or DNS names) are the target; in place of a target address" ref:"role=gives_access" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to."`
+	// Reach says whether users reach the target itself or a virtual
+	// address that is translated to it (ADR 0036, DA2).
+	Reach string `json:"reach,omitempty" yaml:"reach,omitempty" validate:"omitempty,oneof=virtual direct" ui:"label=Reach by,widget=select,order=25,help=virtual: an address of the virtual pool translated to the target; direct: the target itself; empty is virtual with names and direct without" doc:"How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	// VirtualAddresses are assigned from the pool when the resource is
+	// reached by a virtual address; they stay with it.
+	VirtualAddresses []string `json:"virtual_addresses,omitempty" yaml:"virtual_addresses,omitempty" validate:"max=2,dive,ip" ui:"label=Virtual addresses,widget=readonly,order=26" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" readonly:"true" generated:"server" doc:"The resource's addresses from the virtual pools (one IPv4, one IPv6), assigned when it is reached by a virtual address and kept for its whole life; a new one only when the pool changes and no longer holds it."`
+	Protocol         string   `json:"protocol" yaml:"protocol" validate:"required,oneof=any tcp udp" ui:"label=Protocol,widget=select,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The transport protocol opened to the target: any, tcp or udp."`
+	Ports            string   `json:"ports,omitempty" yaml:"ports,omitempty" validate:"omitempty,portrange" ui:"label=Ports,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"port-range" doc:"The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol."`
+	Login            string   `json:"login,omitempty" yaml:"login,omitempty" validate:"max=64" ui:"label=Login name,order=50" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The account name a brokered session logs in with; empty asks the person at connection time."`
+	BrokerRef        string   `json:"broker_ref,omitempty" yaml:"broker_ref,omitempty" validate:"max=128" ui:"label=Broker connection,order=60,help=The broker holds the credentials; none are stored here" doc:"The broker holds the credentials; none are stored here." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 }
 
 func (AccessResource) Kind() Kind { return KindAccessResource }

@@ -3,6 +3,7 @@
 * [access.access_grant](access.access_grant.md) - What a permission on Access grant (access_grant) allows: its actions, field groups and scopes.
 * [access.access_policy](access.access_policy.md) - What a permission on Access policy (access_policy) allows: its actions, field groups and scopes.
 * [access.access_resource](access.access_resource.md) - What a permission on Access resource (access_resource) allows: its actions, field groups and scopes.
+* [access.access_settings](access.access_settings.md) - What a permission on Access settings (access_settings) allows: its actions, field groups and scopes.
 * [access.captive_portal](access.captive_portal.md) - What a permission on Captive portal (captive_portal) allows: its actions, field groups and scopes.
 * [access.voucher_batch](access.voucher_batch.md) - What a permission on Guest vouchers (voucher_batch) allows: its actions, field groups and scopes.
 * [cluster.cluster_node](cluster.cluster_node.md) - What a permission on Cluster node (cluster_node) allows: its actions, field groups and scopes.

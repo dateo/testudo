@@ -50,6 +50,7 @@ var consumers = map[model.Kind][]string{
 	model.KindVoucherBatch:       {"guest portal"},
 	model.KindLogExport:          {"log export"},
 	model.KindDynamicDNS:         {"dynamic DNS"},
+	model.KindAccessSettings:     {"virtual addresses of access resources"},
 	model.KindNodeSettings:       {"node settings"},
 	model.KindAIEndpoint:         {"the assistant"},
 	model.KindDataDefaults:       {"default data"},
