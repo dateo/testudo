@@ -119,6 +119,11 @@ ssh <uplink address>                                        # must time out
   shows the new address; the laptop gets `192.168.50.1xx` after
   reconnecting the cable (or renewing its lease); the Web UI is at
   `https://192.168.50.1:8443`. Set it back the same way if you like.
+- **h**: a name of your own (say `breakglass`) and a password twice.
+  **Expect:** the console lists it under Break-glass; from the laptop,
+  `ssh breakglass@192.168.1.1` works, and so does signing in to the Web
+  UI with that name and password (as an administrator, through PAM).
+  From the uplink's side SSH times out (step 7).
 - **p**, then **y**. **Expect:** a new password for `testudo`, shown once.
   (The appliance has no user `testudo` until then: this makes one, as an
   administrator.)

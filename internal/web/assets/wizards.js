@@ -718,7 +718,8 @@ async function firstSetup() {
         : null },
     { title: 'LAN', render: () => el('div', {},
       el('p', { class: 'wizard-q', text: lan ? `The LAN is ${lan.device} with ${(lan.addresses || []).join(', ') || 'no address'}; devices there get addresses by DHCP.` : 'There is no LAN interface yet.' }),
-      el('p', { class: 'subtle', text: 'To give the LAN another address, use the box\'s screen (key a): changed from here, it would cut this browser off before you could confirm.' })) },
+      el('p', { class: 'subtle', text: 'To give the LAN another address, use the box\'s screen (key a): changed from here, it would cut this browser off before you could confirm.' }),
+      el('p', { class: 'subtle', text: 'Make a break-glass account on the box\'s screen too (key h): a host account that signs in here and over SSH from the LAN when the console\'s own users fail.' })) },
   ], async (s, create, update) => {
     const scope = wan.scope;
     if (s.mode === 'dhcp') {

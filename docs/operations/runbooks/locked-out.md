@@ -27,6 +27,10 @@ The console or SSH stops answering right after a change.
    the LAN), from those zones only. Log in over SSH or on the console port and revert the
    record in System › [Changes](../../features/system/changes.md) (History).
 3. **No console login works:** see [Identity provider down](identity-provider-down.md).
+   On an appliance, a break-glass account (a host user in `testudo-admin`,
+   made on the box's screen with key h of `testudo console`) signs in to
+   the console and over SSH from the LAN; the screen's key p gives the
+   administrator `testudo` a new password.
 
 ## Why
 

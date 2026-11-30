@@ -22,6 +22,8 @@ type Deps struct {
 	Identify func(dev string, seconds int) error
 	Password func() (string, error)
 	Address  func(f *Iface, next string) error
+	// HostAccount makes a break-glass host account (HostAccounts.Create).
+	HostAccount func(name, password string) error
 }
 
 type mode int
@@ -31,6 +33,9 @@ const (
 	modeConfirmPassword
 	modeShowPassword
 	modeAddress
+	modeHostName  // a break-glass account: its name
+	modeHostPass  // its password
+	modeHostPass2 // the password again
 )
 
 // Model is the console's screen.
@@ -42,6 +47,8 @@ type Model struct {
 	mode     mode
 	input    string
 	password string
+	hostName string // the break-glass account being made
+	hostPass string
 	note     string // the last outcome, one line
 	noteErr  bool
 	blinking string
@@ -125,6 +132,8 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.mode, m.note = modeNormal, ""
 		}
 		return m, nil
+	case modeHostName, modeHostPass, modeHostPass2:
+		return m.hostKey(k)
 	case modeAddress:
 		switch k.Type {
 		case tea.KeyEsc:
@@ -191,6 +200,8 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		default:
 			m.mode, m.input, m.note = modeAddress, p.Iface.Addresses[0], ""
 		}
+	case "h":
+		m.mode, m.input, m.hostName, m.hostPass, m.note = modeHostName, "", "", "", ""
 	case "r", "ctrl+l":
 		return m, m.gather()
 	case "q", "ctrl+c":
@@ -238,6 +249,11 @@ func (m Model) View() string {
 	if m.snap.SetupCode != "" {
 		fmt.Fprintf(&b, "\n%s  %s\n    %s\n", head.Render("Setup code"), good.Render(m.snap.SetupCode),
 			"Open the Web UI and type it to make the first administrator.")
+	}
+	if len(m.snap.BreakGlass) > 0 {
+		fmt.Fprintf(&b, "\n%s  %s\n", head.Render("Break-glass"), strings.Join(m.snap.BreakGlass, ", "))
+	} else {
+		fmt.Fprintf(&b, "\n%s  %s\n", head.Render("Break-glass"), "no host account yet: press h to make one, the way in when the Web UI's users fail")
 	}
 	if err := m.snap.Daemon; err != nil {
 		why := err.Error()
@@ -290,6 +306,19 @@ func (m Model) View() string {
 	case modeAddress:
 		fmt.Fprintf(&b, "New address for %s: %s_\n", m.port().Device, m.input)
 		fmt.Fprintln(&b, dim.Render("Enter applies (DHCP on the port moves along), Esc cancels."))
+	case modeHostName, modeHostPass, modeHostPass2:
+		if m.note != "" && m.noteErr {
+			fmt.Fprintln(&b, bad.Render(m.note))
+		}
+		switch m.mode {
+		case modeHostName:
+			fmt.Fprintf(&b, "Break-glass account, a host user in %s.  Name: %s_\n", AdminGroup, m.input)
+		case modeHostPass:
+			fmt.Fprintf(&b, "Password for %s (%d characters or more): %s_\n", m.hostName, MinHostPassword, strings.Repeat("*", len([]rune(m.input))))
+		default:
+			fmt.Fprintf(&b, "The password for %s again: %s_\n", m.hostName, strings.Repeat("*", len([]rune(m.input))))
+		}
+		fmt.Fprintln(&b, dim.Render("Enter goes on, Esc cancels. It signs in to the Web UI and over SSH from the LAN when the Web UI's own users fail."))
 	default:
 		if m.note != "" {
 			if m.noteErr {
@@ -298,7 +327,66 @@ func (m Model) View() string {
 				fmt.Fprintln(&b, m.note)
 			}
 		}
-		fmt.Fprintln(&b, dim.Render("up/down choose a port   b blink it   a set its address   p new admin password   r refresh"))
+		fmt.Fprintln(&b, dim.Render("up/down choose a port   b blink it   a set its address   p new admin password   h break-glass account   r refresh"))
 	}
 	return b.String()
+}
+
+// hostKey takes the keys while a break-glass account is being made: its
+// name, then its password twice, never shown.
+func (m Model) hostKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch k.Type {
+	case tea.KeyEsc:
+		m.mode, m.input, m.hostName, m.hostPass = modeNormal, "", "", ""
+		return m, nil
+	case tea.KeyBackspace:
+		if r := []rune(m.input); len(r) > 0 {
+			m.input = string(r[:len(r)-1])
+		}
+		return m, nil
+	case tea.KeyRunes, tea.KeySpace:
+		add := string(k.Runes)
+		if k.Type == tea.KeySpace {
+			add = " "
+			if m.mode == modeHostName {
+				return m, nil // no spaces in a user name
+			}
+		}
+		if len([]rune(m.input)) < 128 {
+			m.input += add
+		}
+		return m, nil
+	case tea.KeyEnter:
+	default:
+		return m, nil
+	}
+	switch m.mode {
+	case modeHostName:
+		if err := ParseHostUser(m.input); err != nil {
+			m.note, m.noteErr = err.Error(), true
+			return m, nil
+		}
+		m.hostName, m.input, m.note, m.mode = m.input, "", "", modeHostPass
+	case modeHostPass:
+		if len([]rune(m.input)) < MinHostPassword {
+			m.note, m.noteErr = fmt.Sprintf("The password has at least %d characters.", MinHostPassword), true
+			m.input = ""
+			return m, nil
+		}
+		m.hostPass, m.input, m.note, m.mode = m.input, "", "", modeHostPass2
+	case modeHostPass2:
+		if m.input != m.hostPass {
+			m.note, m.noteErr = "The two passwords differ; type it again.", true
+			m.input, m.hostPass, m.mode = "", "", modeHostPass
+			return m, nil
+		}
+		name, pw := m.hostName, m.hostPass
+		m.mode, m.input, m.hostName, m.hostPass, m.busy = modeNormal, "", "", "", true
+		m.note, m.noteErr = "Making the host account "+name+" …", false
+		return m, func() tea.Msg {
+			err := m.d.HostAccount(name, pw)
+			return doneMsg{fmt.Sprintf("%s is a break-glass account: it signs in to the Web UI and over SSH from the LAN.", name), err}
+		}
+	}
+	return m, nil
 }

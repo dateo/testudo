@@ -124,7 +124,7 @@ func usage() {
 	fmt.Println("  replay <id>       open a past session in the replay TUI")
 	fmt.Println("  ifaces            list capturable interfaces")
 	fmt.Println("  routes            show kernel routing table")
-	fmt.Println("  console [--port N]                             the appliance's setup screen: ports, Web UI address, admin password (root)")
+	fmt.Println("  console [--port N]                             the appliance's setup screen: ports, Web UI address, admin password, break-glass account (root)")
 	fmt.Println("  nat list                                       the model's NAT rules on this node (running daemon)")
 	fmt.Println("  config status | history [-n N] | export        the configuration model (read)")
 	fmt.Println("  config import-legacy [--apply]                 translate firewall.json, users and tunnels into the model")
