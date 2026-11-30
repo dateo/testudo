@@ -57,6 +57,9 @@ func TestAccessNames(t *testing.T) {
 	db, git := addrs("db"), addrs("git")
 	conf := render(t, st, fw1).Files[UnboundConf]
 	contains(t, "unbound.conf", conf,
+		// The tunnel's own address, not its device's name: the device does
+		// not exist yet when the configuration is checked.
+		"interface: 10.8.0.1\n",
 		`access-control-view: 10.8.0.0/24 "testudo-access"`,
 		"view:\n  name: \"testudo-access\"\n  view-first: yes\n",
 		`local-zone: "db1.corp.example." static`,
@@ -70,6 +73,7 @@ func TestAccessNames(t *testing.T) {
 		// not the WAN listener's, not the backend.
 		`local-data: 'wiki.corp.example. 300 IN A 10.8.0.1'`)
 	for _, not := range []string{
+		"interface: wg0",
 		"git.corp.example. 300 IN AAAA", // an IPv4 target: no IPv6 virtual address in DNS
 		"10.50.0.50", "10.50.0.20",      // a resource without names; a virtual resource's real address
 	} {
