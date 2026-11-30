@@ -395,8 +395,12 @@ All five are in this round.
   ("alice resolved db1.corp.example -> 100.70.0.12 (peer 10.8.0.2)"),
   under the grant's request; later answers are not logged. Answers under
   a policy without a grant are not logged.
-* Pairs live in the memory of the member whose resolver answered: a
-  restart forgets them, and the next lookup opens them again.
+* Pairs live with the member whose resolver answered. Since issue #16
+  they are kept in its SQLite (`lookup_pairs`) on every change, a longer
+  time included, and taken back at the start: those whose time has not
+  run out and whose person still has access; the connections of the
+  others are cut. An HA partner that takes over does not have them: the
+  next lookup there opens them again.
 * Tests: the follower (pairs, TTL, other people and names, loss of
   access), the rendered sets and rules, decoding the TTL; the real-kernel
   test loads a pair set too.

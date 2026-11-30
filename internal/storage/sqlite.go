@@ -290,6 +290,18 @@ CREATE TABLE IF NOT EXISTS ssh_host_certs (
     issued_by     TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ssh_host_certs_resource ON ssh_host_certs(resource_id, valid_until);
+
+-- Addresses opened by people's own lookups (ADR 0036 DA5, issue #16): a
+-- peer may reach an address of a resource until the answer's TTL ends.
+-- Kept so that a restart does not close what clients still have cached.
+CREATE TABLE IF NOT EXISTS lookup_pairs (
+    resource_id TEXT NOT NULL,
+    user_id     TEXT NOT NULL,
+    peer        TEXT NOT NULL,
+    addr        TEXT NOT NULL,
+    until       INTEGER NOT NULL,
+    PRIMARY KEY (resource_id, user_id, peer, addr)
+);
 `
 
 type Store struct {

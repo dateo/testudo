@@ -15,6 +15,7 @@ import (
 	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/noahzmr/testudo/internal/storage"
 )
 
 // Access by lookup (docs/decisions/0036-access-by-name.md, DA5 and DA7).
@@ -44,7 +45,9 @@ type lookupState struct {
 	pairs map[string]map[lookupPair]time.Time
 	// logged: grant id + name, written to the access log once.
 	logged map[string]bool
-	dirty  bool
+	// dirty: the sets changed and are loaded again; changed: what is kept
+	// on disk is behind (a longer time counts too).
+	dirty, changed bool
 }
 
 func newLookupState() *lookupState {
@@ -169,6 +172,7 @@ func (e *Engine) onLookup(ctx context.Context, a dnstap.Answer) {
 					if l.pairs[res.ID][k].IsZero() {
 						l.dirty = true // a new pair; a longer one needs no reload
 					}
+					l.changed = true
 					l.pairs[res.ID][k] = until
 				}
 			}
@@ -183,25 +187,82 @@ func (e *Engine) lookupLoop(ctx context.Context) {
 	tick := time.NewTicker(lookupTick)
 	defer tick.Stop()
 	for {
+		// Once at the start too: what was restored is loaded at once.
+		if st := e.conf.store.Current(); st != nil {
+			cut := e.lookups.prune(st, time.Now())
+			e.cutLookupFlows(cut)
+			e.lookups.mu.Lock()
+			dirty := e.lookups.dirty || len(cut) > 0
+			changed := e.lookups.changed || dirty
+			e.lookups.dirty, e.lookups.changed = false, false
+			e.lookups.mu.Unlock()
+			if changed {
+				e.saveLookups(ctx)
+			}
+			if dirty {
+				e.refreshRuntime(st, "lookups")
+			}
+		}
 		select {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
 		}
-		st := e.conf.store.Current()
-		if st == nil {
-			continue
-		}
-		cut := e.lookups.prune(st, time.Now())
-		e.cutLookupFlows(cut)
-		e.lookups.mu.Lock()
-		dirty := e.lookups.dirty || len(cut) > 0
-		e.lookups.dirty = false
-		e.lookups.mu.Unlock()
-		if dirty {
-			e.refreshRuntime(st, "lookups")
+	}
+}
+
+// saveLookups keeps the pairs, so that a restart opens again what clients
+// still have cached (issue #16).
+func (e *Engine) saveLookups(ctx context.Context) {
+	if e.store == nil {
+		return
+	}
+	if err := e.store.SaveLookupPairs(ctx, e.lookups.snapshot()); err != nil {
+		log.Printf("access: keep lookup pairs: %v", err)
+	}
+}
+
+func (l *lookupState) snapshot() []storage.LookupPair {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var out []storage.LookupPair
+	for res, pairs := range l.pairs {
+		for k, until := range pairs {
+			out = append(out, storage.LookupPair{ResourceID: res, UserID: k.user, Peer: k.peer, Addr: k.addr, Until: until})
 		}
 	}
+	return out
+}
+
+// restoreLookups takes back the pairs kept before a restart whose time has
+// not run out. Pairs of people who lost access in between are dropped, and
+// their connections cut (conntrack outlives the restart), before anything
+// is loaded.
+func (e *Engine) restoreLookups(ctx context.Context) {
+	st := e.conf.store.Current()
+	if e.store == nil || st == nil {
+		return
+	}
+	now := time.Now()
+	kept, err := e.store.LookupPairs(ctx, now)
+	if err != nil {
+		log.Printf("access: lookup pairs: %v", err)
+		return
+	}
+	l := e.lookups
+	l.mu.Lock()
+	for _, p := range kept {
+		if l.pairs[p.ResourceID] == nil {
+			l.pairs[p.ResourceID] = map[lookupPair]time.Time{}
+		}
+		l.pairs[p.ResourceID][lookupPair{user: p.UserID, peer: p.Peer, addr: p.Addr}] = p.Until
+	}
+	l.mu.Unlock()
+	cut := l.prune(st, now)
+	e.cutLookupFlows(cut)
+	l.mu.Lock()
+	l.dirty, l.changed = len(kept) > 0, len(cut) > 0
+	l.mu.Unlock()
 }
 
 // prune drops expired pairs and those of people without access now; it
