@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/netip"
@@ -45,6 +46,11 @@ type lookupState struct {
 	pairs map[string]map[lookupPair]time.Time
 	// logged: grant id + name, written to the access log once.
 	logged map[string]bool
+	// role is this node's place in an HA pair; nil asks the model and the
+	// addresses (tests put their own). wasActive: it was the active node
+	// at the last look.
+	role      func(*confstore.State) haRole
+	wasActive bool
 	// record writes to the access log; nil is the access manager's (tests
 	// put their own).
 	record func(ctx context.Context, actor, grantID, detail string)
@@ -209,7 +215,16 @@ func (e *Engine) lookupLoop(ctx context.Context) {
 	for {
 		// Once at the start too: what was restored is loaded at once.
 		if st := e.conf.store.Current(); st != nil {
-			cut := e.lookups.prune(st, time.Now())
+			now := time.Now()
+			// Becoming the active node of an HA pair: the partner's pairs.
+			var took []lookupPair
+			if role := e.lookupRole(st); role.active && !e.lookups.wasActive {
+				took = e.takeOverLookups(st, role.partner, now)
+				e.lookups.wasActive = true
+			} else if !role.active {
+				e.lookups.wasActive = false
+			}
+			cut := append(took, e.lookups.prune(st, now)...)
 			e.cutLookupFlows(cut)
 			e.lookups.mu.Lock()
 			dirty := e.lookups.dirty || len(cut) > 0
@@ -234,12 +249,105 @@ func (e *Engine) lookupLoop(ctx context.Context) {
 // saveLookups keeps the pairs, so that a restart opens again what clients
 // still have cached (issue #16).
 func (e *Engine) saveLookups(ctx context.Context) {
-	if e.store == nil {
-		return
+	pairs := e.lookups.snapshot()
+	if e.store != nil {
+		if err := e.store.SaveLookupPairs(ctx, pairs); err != nil {
+			log.Printf("access: keep lookup pairs: %v", err)
+		}
 	}
-	if err := e.store.SaveLookupPairs(ctx, e.lookups.snapshot()); err != nil {
-		log.Printf("access: keep lookup pairs: %v", err)
+	// In an HA pair the partner gets them too, through the replicated
+	// secret store, for when it takes over (issue #23).
+	if st := e.conf.store.Current(); st != nil && e.conf.secrets.Dir != "" {
+		if role := e.lookupRole(st); role.inPair && role.self != "" {
+			b, err := json.Marshal(pairs)
+			if err == nil {
+				err = e.conf.secrets.Put(haLookupEntry+role.self, b)
+			}
+			if err != nil {
+				log.Printf("access: lookup pairs for the HA partner: %v", err)
+			}
+		}
 	}
+}
+
+// haLookupEntry starts the secret-store entry of a node's lookup pairs:
+// "lookups-<node id>". They are not secret; the store is what the cluster
+// replicates to the partner.
+const haLookupEntry = "lookups-"
+
+// haRole is this node's place in an HA pair.
+type haRole struct {
+	inPair, active bool
+	self, partner  string // node ids
+}
+
+// lookupRole is this node's place in an enabled HA pair; tests put their
+// own through lookupState.role.
+func (e *Engine) lookupRole(st *confstore.State) haRole {
+	if e.lookups != nil && e.lookups.role != nil {
+		return e.lookups.role(st)
+	}
+	inPair, active := e.pairRole(st)
+	if !inPair {
+		return haRole{}
+	}
+	site, node := e.locate(st)
+	out := haRole{inPair: true, active: active, self: node}
+	for _, obj := range st.List(model.KindHAPair) {
+		p := obj.(*model.HAPair)
+		if !p.Enabled || !model.AppliesTo(p, site, node) || len(p.Nodes) != 2 {
+			continue
+		}
+		for i, n := range p.Nodes {
+			if n.ID == node {
+				out.partner = p.Nodes[1-i].ID
+			}
+		}
+	}
+	return out
+}
+
+// takeOverLookups adds the pairs the partner kept to this node's, when this
+// node becomes the active one of the pair (issue #23): those whose time
+// has not run out, checked again as after a restart.
+func (e *Engine) takeOverLookups(st *confstore.State, partner string, now time.Time) []lookupPair {
+	if partner == "" || e.conf.secrets.Dir == "" {
+		return nil
+	}
+	b, err := e.conf.secrets.Get(haLookupEntry + partner)
+	if err != nil {
+		return nil
+	}
+	var kept []storage.LookupPair
+	if err := json.Unmarshal(b, &kept); err != nil {
+		log.Printf("access: the HA partner's lookup pairs: %v", err)
+		return nil
+	}
+	l := e.lookups
+	l.mu.Lock()
+	n := 0
+	for _, p := range kept {
+		if !p.Until.After(now) {
+			continue
+		}
+		if l.pairs[p.ResourceID] == nil {
+			l.pairs[p.ResourceID] = map[lookupPair]time.Time{}
+		}
+		k := lookupPair{user: p.UserID, peer: p.Peer, addr: p.Addr}
+		if p.Until.After(l.pairs[p.ResourceID][k]) {
+			l.pairs[p.ResourceID][k] = p.Until
+			n++
+		}
+	}
+	if n > 0 {
+		l.dirty, l.changed = true, true
+	}
+	l.mu.Unlock()
+	if n > 0 {
+		log.Printf("access: took over %d lookup pair(s) of the HA partner", n)
+	}
+	// What the partner had is checked against the model as it is now.
+	return l.prune(st, now)
 }
 
 func (l *lookupState) snapshot() []storage.LookupPair {

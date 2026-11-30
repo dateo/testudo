@@ -13,6 +13,7 @@ import (
 	"github.com/noahzmr/testudo/internal/dnstap"
 	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/secrets"
 	"github.com/noahzmr/testudo/internal/storage"
 )
 
@@ -186,4 +187,55 @@ func TestLookupsInTheAccessLog(t *testing.T) {
 		}
 	}
 	e.lookups.mu.Unlock()
+}
+
+// TestLookupPairsToTheHAPartner: in an HA pair, a node gives its pairs to
+// the partner through the replicated secret store; the partner takes
+// them when it becomes the active one, checked against the model as it
+// is then (issue #23).
+func TestLookupPairsToTheHAPartner(t *testing.T) {
+	store, a, id := lookupFixture(t)
+	ctx := context.Background()
+	shared := secrets.Store{Dir: t.TempDir()}
+	a.conf.secrets = shared
+	a.lookups.role = func(*confstore.State) haRole { return haRole{inPair: true, active: true, self: "node-a", partner: "node-b"} }
+	a.onLookup(ctx, dnstap.Answer{Client: netip.MustParseAddr("10.8.0.2"), Name: "api.svc.corp.example", At: time.Now(), TTL: 10 * time.Minute,
+		Addrs: []netip.Addr{netip.MustParseAddr("198.51.100.7")}})
+	a.saveLookups(ctx)
+	if !shared.Has(haLookupEntry + "node-a") {
+		t.Fatal("the pairs were not given to the partner")
+	}
+
+	partner := func() string {
+		b := &Engine{lookups: newLookupState()}
+		b.cfg.NodeName = "fw1"
+		b.conf.store = store
+		b.conf.secrets = shared
+		b.lookups.role = func(*confstore.State) haRole { return haRole{inPair: true, active: true, self: "node-b", partner: "node-a"} }
+		b.takeOverLookups(store.Current(), "node-a", time.Now())
+		out := map[string][]string{}
+		b.lookupElements(out)
+		return strings.Join(out[fwrender.LookupKey(id(30))], ",")
+	}
+	if got := partner(); got != "10.8.0.2 . 198.51.100.7" {
+		t.Fatalf("the partner took over %q", got)
+	}
+
+	// Alice lost access before the takeover: the partner takes nothing.
+	pol, _ := store.Current().Get(model.KindAccessPolicy, id(31))
+	if err := store.Delete(ctx, "test", model.KindAccessPolicy, id(31), pol.GetMeta().Version); err != nil {
+		t.Fatal(err)
+	}
+	if got := partner(); got != "" {
+		t.Fatalf("taken over for a person without access: %q", got)
+	}
+
+	// Outside a pair nothing goes to the store.
+	single := secrets.Store{Dir: t.TempDir()}
+	a.conf.secrets = single
+	a.lookups.role = func(*confstore.State) haRole { return haRole{} }
+	a.saveLookups(ctx)
+	if names, _ := single.List(); len(names) != 0 {
+		t.Fatalf("a single node wrote %v", names)
+	}
 }

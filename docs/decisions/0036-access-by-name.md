@@ -401,8 +401,11 @@ All five are in this round.
   they are kept in its SQLite (`lookup_pairs`) on every change, a longer
   time included, and taken back at the start: those whose time has not
   run out and whose person still has access; the connections of the
-  others are cut. An HA partner that takes over does not have them: the
-  next lookup there opens them again.
+  others are cut. In an HA pair (issue #23) each node also gives its pairs
+  to the partner through the replicated secret store (`lookups-<node id>`,
+  on every change); the node that becomes the active one takes the
+  partner's, with the same checks as after a restart. Outside a pair
+  nothing is written there.
 * Tests: the follower (pairs, TTL, other people and names, loss of
   access), the rendered sets and rules, decoding the TTL; the real-kernel
   test loads a pair set too.
