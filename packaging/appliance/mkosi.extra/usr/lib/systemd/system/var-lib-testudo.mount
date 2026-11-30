@@ -1,0 +1,13 @@
+[Unit]
+Description=Testudo state partition
+After=systemd-repart.service
+Before=testudo.service
+
+[Mount]
+What=/dev/disk/by-partlabel/testudo-state
+Where=/var/lib/testudo
+Type=ext4
+Options=nodev,nosuid,noexec
+
+[Install]
+RequiredBy=testudo.service

@@ -1,0 +1,77 @@
+# The Testudo appliance image
+
+A disk image of Debian 13 with Testudo for the **Protectli Vault FW6D**
+(Intel i5-8250U, six Intel i211 ports on the `igb` driver, which runs XDP
+natively). Built with [mkosi](https://github.com/systemd/mkosi) from this
+directory:
+
+```sh
+scripts/build-appliance.sh            # dist/appliance/testudo-fw6d_<version>.raw.zst
+```
+
+It needs docker (the Testudo and FreeRADIUS packages) and mkosi 25 or newer.
+
+## Installing on a box
+
+Until the installer exists: boot the box from a Debian live USB stick,
+bring the image along (a second stick, or over the network), and write it
+to the internal disk. The first boot of the image fills the rest of the
+disk (Disk layout).
+
+```sh
+lsblk                                            # find the internal disk
+zstd -dc testudo-fw6d_<version>.raw.zst | dd of=/dev/sdX bs=4M conv=fsync
+```
+
+A dedicated installer (pick the disk, copy, reboot) is the next step.
+
+## Disk layout
+
+| Partition       | Size        | Made        | Holds |
+| --------------- | ----------- | ----------- | ----- |
+| ESP             | 512 MB      | image       | systemd-boot, the kernel |
+| `root-a`        | 8 GB        | image       | the system |
+| `_empty` (slot B) | 8 GB      | first boot  | nothing yet (see Updates) |
+| `testudo-state` | rest of disk | first boot | `/var/lib/testudo` |
+
+`systemd-repart` grows the disk on the first boot from
+`mkosi.extra/usr/lib/repart.d`. Testudo's state has its own partition:
+re-imaging the box keeps it, and a factory reset wipes only it
+(`systemd-repart --factory-reset=yes`, then reboot). `testudo.service`
+starts only once the partition is mounted.
+
+## Updates
+
+For now the system is updated in place, with `apt` and the Testudo package
+([Upgrade Testudo](../../docs/operations/upgrades.md)). Slot B is reserved
+so image-based A/B updates (`systemd-sysupdate`) can come later without
+repartitioning a box in the field.
+
+## Port names
+
+The ports are named `port1` … `port6` by their PCI path
+(`mkosi.extra/usr/lib/systemd/network/10-fw6d-port*.link`), so the names
+follow the case and zones and interfaces in the model stay put across
+kernels. **The mapping from PCI path to the case's labels is not checked
+yet:** run `scripts/appliance/port-map.sh --blink` on a box, note which
+port blinks for which path, and correct the `.link` files.
+
+## Daemons
+
+The image has the daemons Testudo drives. Their distribution units are
+switched off by `system-preset/10-testudo.preset`, because Testudo runs
+them from the model under its own units (or directly); only `frr.service`
+is Debian's own.
+
+## Not in the image yet
+
+- **Network on the first boot.** Testudo configures only the interfaces
+  of its model, and a fresh model has none, so a new box has no address.
+  The factory default (port1 WAN by DHCP, port2 LAN `192.168.1.1/24` with
+  DHCP) belongs in Testudo's first start, not in the image: a second
+  network manager would fight `ifstage` over the same ports.
+- **The setup console and wizard**: the console on tty1 (which port is
+  which, the LAN address, the setup URL with a one-time token) and the
+  first-setup wizard in the Web UI.
+- **Traefik**, which Debian does not package (proxy mode of the load
+  balancer).
