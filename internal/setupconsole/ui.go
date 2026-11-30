@@ -235,6 +235,10 @@ func (m Model) View() string {
 	default:
 		b.WriteString("    no address yet on a port it is reachable from\n")
 	}
+	if m.snap.SetupCode != "" {
+		fmt.Fprintf(&b, "\n%s  %s\n    %s\n", head.Render("Setup code"), good.Render(m.snap.SetupCode),
+			"Open the Web UI and type it to make the first administrator.")
+	}
 	if err := m.snap.Daemon; err != nil {
 		why := err.Error()
 		if strings.Contains(why, "is not running here") {

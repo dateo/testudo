@@ -66,6 +66,7 @@ func factoryAPI() *fakeAPI {
 			"dns_servers": []string{"192.168.1.1"}, "reservations": []any{map[string]any{"mac": "aa:bb:cc:dd:ee:ff", "address": "192.168.1.20"}}}},
 		"/api/v1/users": []any{map[string]any{"id": "u1", "username": "testudo", "source": "local"}},
 		"/api/v1/roles": []any{map[string]any{"id": "r1", "name": "admin"}},
+		"/api/setup":    map[string]any{"pending": true, "code": "ABCD-EFGH-JKLM"},
 	}}
 }
 
@@ -124,6 +125,9 @@ func TestGather(t *testing.T) {
 	}
 	if strings.Join(snap.Console, " ") != "https://192.168.1.1:8443" {
 		t.Fatalf("console %v", snap.Console)
+	}
+	if snap.SetupCode != "ABCD-EFGH-JKLM" {
+		t.Fatalf("setup code %q", snap.SetupCode)
 	}
 }
 
@@ -241,7 +245,7 @@ func TestScreen(t *testing.T) {
 		Address:  func(f *Iface, next string) error { readdressed = f.Device + " " + next; return nil }})
 	m = run(t, m, snapMsg(src.Gather()))
 	v := m.View()
-	for _, want := range []string{"Testudo 1.2.3", "https://192.168.1.1:8443", "port1", "203.0.113.7/24 (DHCP)", "[admin]", "port10"} {
+	for _, want := range []string{"Testudo 1.2.3", "https://192.168.1.1:8443", "port1", "203.0.113.7/24 (DHCP)", "[admin]", "port10", "ABCD-EFGH-JKLM"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("screen has no %q:\n%s", want, v)
 		}

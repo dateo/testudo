@@ -52,6 +52,9 @@ type Snapshot struct {
 	Daemon  error // nil: the daemon answered
 	Ports   []Port
 	Console []string // the Web UI's URLs
+	// SetupCode is the code the Web UI's sign-in page asks for while the
+	// node waits for its first administrator; "" once it has one.
+	SetupCode string
 }
 
 // Source gathers a snapshot.
@@ -78,6 +81,14 @@ func (s Source) Gather() Snapshot {
 	snap.Ports = s.ports(addrs)
 	ifs, zones, admin, err := s.model(snap.Host)
 	snap.Daemon = err
+	if err == nil {
+		var st struct {
+			Code string `json:"code"`
+		}
+		if s.Call("GET", "/api/setup", nil, 0, &st) == nil {
+			snap.SetupCode = st.Code
+		}
+	}
 	for i := range snap.Ports {
 		p := &snap.Ports[i]
 		if f, ok := ifs[p.Device]; ok {

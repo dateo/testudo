@@ -179,6 +179,8 @@ var consoleContract = map[string]string{
 	"POST /api/test/observe":       "tests/e2e/specs/devices.spec.mjs",
 	"GET /api/devices/suggestions": "TestDeviceSuggestionsView",
 	"GET /api/flows/external":      "TestExternalFlowsNeedFlowView",
+	// Open to everyone; the setup code itself only over the control socket.
+	"/api/setup": "TestSetupCodeEndToEnd",
 }
 
 func TestEveryConsoleRouteHasAContractEntry(t *testing.T) {

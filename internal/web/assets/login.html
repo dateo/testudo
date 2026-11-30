@@ -47,6 +47,34 @@
         <button type="submit" class="btn btn-primary login-go" data-busy="Verifying…">Verify</button>
       </form>
       <div class="row login-links"><a class="lnk-muted" href="/login">Back</a></div>
+      {{else if eq .Step "setup"}}
+      <span class="login-tag">First start</span>
+      <h1>Set up this Testudo</h1>
+      <p class="login-sub">Type the setup code shown on the box's screen, and choose the name and password of its first administrator.</p>
+      {{if .Error}}{{template "error" .Error}}{{end}}
+      <form method="post" action="/login" class="stack" id="setup-form">
+        <input type="hidden" name="step" value="setup">
+        <div class="field">
+          <label for="setup-code">Setup code</label>
+          <input class="input login-code mono" id="setup-code" name="setup_code" autocomplete="off" spellcheck="false" autocapitalize="characters"
+            placeholder="XXXX-XXXX-XXXX" maxlength="20" required autofocus>
+        </div>
+        <div class="field">
+          <label for="username">Your user name</label>
+          <input class="input" id="username" name="username" autocomplete="username" spellcheck="false" autocapitalize="none"
+            pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,62}" value="{{.Username}}" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="{{.MinPassword}}" required>
+        </div>
+        <div class="field">
+          <label for="password2">Password again</label>
+          <input class="input" id="password2" name="password2" type="password" autocomplete="new-password" minlength="{{.MinPassword}}" required>
+        </div>
+        <button type="submit" class="btn btn-primary login-go" data-busy="Setting up…">Create administrator</button>
+      </form>
+      <div class="row login-links"><a class="lnk-muted" href="/login?signin=1">Sign in with a host account instead</a></div>
       {{else}}
       <h1>Sign in</h1>
       {{if not .Node.Hidden}}<p class="login-sub">to <span translate="no">{{.Node.Node}}</span></p>{{end}}

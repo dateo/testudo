@@ -62,6 +62,15 @@ func TestLoginPageSteps(t *testing.T) {
 	if !strings.Contains(render(loginView{NeedCode: true}), `name="code"`) {
 		t.Fatal("a PAM stack that wants a code gets the code field beside the password")
 	}
+	setup := render(loginView{Step: "setup", MinPassword: 10})
+	for _, want := range []string{`name="step" value="setup"`, `name="setup_code"`, `name="username"`, `name="password2"`, `minlength="10"`, `href="/login?signin=1"`} {
+		if !strings.Contains(setup, want) {
+			t.Fatalf("the setup step has no %s", want)
+		}
+	}
+	if strings.Contains(setup, `name="code"`) {
+		t.Fatal("the setup step must not ask for a one-time code")
+	}
 	notice := render(loginView{NoticeTitle: "Authorized use only", NoticeText: []string{"Access is logged."}})
 	if !strings.Contains(notice, "<b>Authorized use only</b>") {
 		t.Fatal("the sign-in notice is missing")

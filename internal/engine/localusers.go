@@ -72,6 +72,10 @@ func (e *Engine) prepareLocalUsers(ctx context.Context) {
 			return
 		}
 	}
+	if e.cfg.FirstAdmin == FirstAdminCode {
+		e.ensureSetupCode()
+		return
+	}
 	pw, err := localauth.NewPassword()
 	if err != nil {
 		log.Printf("config: first administrator: %v", err)

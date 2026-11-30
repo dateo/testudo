@@ -96,9 +96,22 @@ address, the ports with their link, zone and address, and offers:
 - **p** gives the administrator `testudo` a new random password and shows
   it once. Whoever has the keyboard has the box: this is the way back in.
 
-## Not in the image yet
+## The first administrator and the first setup
 
-- **The first-setup wizard** in the Web UI, with a one-time setup token
-  shown on the console instead of a password.
+The appliance makes no user with a password (`TESTUDO_FIRST_ADMIN=code`,
+`--first-admin=code`). Until it has an administrator, the console shows a
+**setup code** (`XXXX-XXXX-XXXX`), and the Web UI's sign-in page asks for
+it with the name and password of the first administrator. Then the
+**First setup** wizard opens: how the uplink reaches the internet (DHCP,
+a fixed address with its gateway, or PPPoE, optionally over a VLAN such as
+Telekom's 7), as one change. The LAN's address is changed on the console
+(key a), not in the browser, which would be cut off.
+
+The code stays the same across restarts, lives in the node's secret store
+and is spent once an administrator exists (made with the code, or with
+the console's new password). Wrong codes count like failed logins. A host
+account in `testudo-admin` can still sign in (the link under the form).
+
+## Not in the image yet
 - **Traefik**, which Debian does not package (proxy mode of the load
   balancer).

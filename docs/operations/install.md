@@ -70,6 +70,12 @@ journalctl -u testudo | grep password:
 testudo user passwd testudo      # set your own
 ```
 
+With `--first-admin=code` (the appliance: `TESTUDO_FIRST_ADMIN=code`) no
+user is made: the node keeps a one-time setup code instead, which
+`testudo console` shows on its screen (and `GET /api/setup` gives over the
+control socket). The sign-in page asks for it with the name and password
+of the first administrator, then opens the First setup wizard.
+
 The console is at `https://<host>:8443`, with a self-signed certificate
 until you configure one in System › Certificates & credentials (Let's
 Encrypt or the local authority).
