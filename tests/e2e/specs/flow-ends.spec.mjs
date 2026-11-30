@@ -5,6 +5,24 @@
 // filters.
 import { test, expect, a11y } from '../fixtures.mjs';
 
+// pushAndHold pushes the flows and pauses the table with the pushed row in
+// it. The engine's own updates replace the pushed rows: one that lands
+// between the row showing and the pause (a slow runner) leaves the table
+// held without it, so then it resumes and tries again. The pointer
+// leaves the table first: a live table under it holds new rows back.
+async function pushAndHold(page, api, table, row, flows) {
+  const pause = table.locator('.dt-foot button[aria-pressed]');
+  await expect(async () => {
+    if (await pause.getAttribute('aria-pressed') === 'true') await pause.click();
+    await page.mouse.move(0, 0);
+    expect((await api.send('POST', '/api/test/live-push', { flows })).status).toBe(204);
+    await expect(row).toHaveCount(1, { timeout: 5000 });
+    await pause.click();
+    await expect(pause).toHaveAttribute('aria-pressed', 'true');
+    await expect(row).toHaveCount(1, { timeout: 1000 });
+  }).toPass({ timeout: 30000 });
+}
+
 test('flow ends are pills, unknown devices offer Identify', async ({ page, api }) => {
   const tag = Date.now().toString(36);
   const flows = [
@@ -14,13 +32,11 @@ test('flow ends are pills, unknown devices offer Identify', async ({ page, api }
     { proto: 'tcp', iface: 'lan0', a: '10.9.0.77:50001', b: '203.0.113.9:443', a_label: { scope: 'private' }, b_label: { scope: 'public' },
       packets: 1, bytes: 100, attrs: { zone: 'lan' } },
   ];
-  expect((await api.send('POST', '/api/test/live-push', { flows })).status).toBe(204);
   await page.evaluate(() => { location.hash = '#/live/flows'; });
   const pane = page.locator('.pane.active');
   const known = pane.locator('tr', { hasText: 'nas-' + tag });
-  await expect(known).toHaveCount(1, { timeout: 10000 });
   // The engine's own updates would replace the pushed rows: hold them.
-  await pane.locator('.dt', { has: page.locator('th', { hasText: 'Context' }) }).locator('.dt-foot button', { hasText: 'Pause' }).click();
+  await pushAndHold(page, api, pane.locator('.dt', { has: page.locator('th', { hasText: 'Context' }) }), known, flows);
   await expect(known.locator('.flow-end .pill')).toHaveAttribute('title', /host · exact/);
   await expect(known.locator('.flow-end .flow-addr').first()).toContainText('10.9.0.10');
   const unknown = pane.locator('tr', { hasText: '10.9.0.77' });
@@ -32,13 +48,9 @@ test('flow ends are pills, unknown devices offer Identify', async ({ page, api }
   await expect(page).toHaveURL(/#\/hosts\/new/);
 
   // A relation filters: the name the client asked for (fresh rows, held).
-  expect((await api.send('POST', '/api/test/live-push', { flows })).status).toBe(204);
   await page.evaluate(() => { location.hash = '#/live/flows'; });
   const table = pane.locator('.dt', { has: page.locator('th', { hasText: 'Context' }) });
-  await expect(table.locator('tr', { hasText: 'nas-' + tag })).toHaveCount(1, { timeout: 10000 });
-  // Hold them (the table remembers it is paused from before).
-  const pause = table.locator('.dt-foot button[aria-pressed]');
-  if (await pause.getAttribute('aria-pressed') !== 'true') await pause.click();
+  await pushAndHold(page, api, table, table.locator('tr', { hasText: 'nas-' + tag }), flows);
   await table.locator('input[aria-label="Filter rows"]').fill('qname:graph.microsoft.com');
   await expect(table.locator('tbody tr', { hasText: 'nas-' + tag })).toHaveCount(1);
   await expect(table.locator('tbody tr', { hasText: '10.9.0.77' })).toHaveCount(0);
