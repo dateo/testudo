@@ -417,7 +417,12 @@ All five are in this round.
 * **Not renewed automatically** (differs from DA6, "renewed 30 days
   before it ends"): Testudo cannot install a certificate on a target. The
   answer and the audit row say until when it is valid; renewing is asking
-  again (an API token can script it).
+  again (an API token can script it). Since issue #13 the issued certificates are kept
+  (`ssh_host_certs`, public data only); the Access tab shows each
+  resource's newest, an hourly check alerts (WARN 30 days before the end
+  or when it no longer covers the resource or its host key, ERROR when it
+  ended) and System › Health has `ssh-host-certs`. Renewing from the target
+  with a token and a timer: [how-to](../how-to/renew-ssh-host-certificates.md).
 * `GET /api/pam` gives the host CA's key and fingerprint and the
   `known_hosts` line: `@cert-authority <every name and address of the ssh
   resources with a host key> <host CA key>`; the Access tab shows it.

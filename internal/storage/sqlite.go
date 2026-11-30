@@ -275,6 +275,21 @@ CREATE TABLE IF NOT EXISTS dynamic_dns_state (
     state      TEXT NOT NULL,
     updated_at INTEGER NOT NULL
 );
+
+-- SSH host certificates issued (issue #13): public data only, so that the
+-- console shows each resource's newest one and warns before it ends or
+-- when it no longer covers the resource.
+CREATE TABLE IF NOT EXISTS ssh_host_certs (
+    serial        TEXT PRIMARY KEY,
+    resource_id   TEXT NOT NULL,
+    resource_name TEXT NOT NULL,
+    principals    TEXT NOT NULL,
+    host_key_fp   TEXT NOT NULL,
+    issued_at     INTEGER NOT NULL,
+    valid_until   INTEGER NOT NULL,
+    issued_by     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ssh_host_certs_resource ON ssh_host_certs(resource_id, valid_until);
 `
 
 type Store struct {

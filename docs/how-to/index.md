@@ -10,5 +10,6 @@
 * [Publish a web service over HTTPS](publish-a-web-service.md) - A site on HTTPS through the proxy: a certificate from Let's Encrypt or the local authority, the servers behind it, the host name and the rule.
 * [Publish services from a home line](publish-services-from-a-home-line.md) - NetBox from a home line by name, with a valid certificate, behind the firewall and its policies: dynamic DNS, the proxy, the certificate and the rules, end to end.
 * [Set up a remote access VPN](remote-access-vpn.md) - A WireGuard tunnel for people on the road, the zones they may reach, and a peer per device with its configuration shown once.
+* [Renew SSH host certificates](renew-ssh-host-certificates.md) - Give an ssh target a host certificate so people connect by name without a prompt, see when it needs renewing, and renew it from the target with an API token and a timer.
 * [Serve DHCP, DNS and NTP](serve-dhcp-dns-ntp.md) - Turn the node into the DHCP server, resolver and time server of its networks, and run them as a pair.
 * [Turn on threat protection](turn-on-threat-protection.md) - The IPS inspecting chosen zones, threat lists from well-known sources, and early drop of listed sources on the uplinks.

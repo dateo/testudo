@@ -331,6 +331,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 		go e.namesLoop(ctx)
 		e.answers.Watch(func(a dnstap.Answer) { e.onLookup(ctx, a) })
 		go e.lookupLoop(ctx)
+		go e.hostCertLoop(ctx)
 		go e.aliasFeedLoop(ctx)
 		go e.backendHealthLoop(ctx)
 		go e.acmeShareLoop(ctx)

@@ -14,6 +14,7 @@ import (
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/sshca"
+	"github.com/noahzmr/testudo/internal/storage"
 )
 
 // TestSSHHostCert: an ssh resource's host key is signed for its names,
@@ -45,6 +46,12 @@ func TestSSHHostCert(t *testing.T) {
 	e := &Engine{}
 	e.cfg.StorageDir = dir
 	e.conf.store = store
+	db0, err := storage.Open(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db0.Close() })
+	e.store = db0
 	db, _ := store.Current().Get(model.KindAccessResource, id(1))
 	vip := db.(*model.AccessResource).VirtualAddresses
 
@@ -59,6 +66,14 @@ func TestSSHHostCert(t *testing.T) {
 	c, err := sshca.Parse(cert)
 	if err != nil || c.CertType != ssh.HostCert || string(c.Key.Marshal()) != string(sshPub.Marshal()) {
 		t.Fatalf("certificate: %v %+v", err, c)
+	}
+	// Kept: the resource's state is ok; the other with a host key has none yet (issue #13).
+	states := map[string]string{}
+	for _, st := range e.HostCertStatuses(ctx) {
+		states[st.Name] = st.State
+	}
+	if states["db"] != HostCertOK || states["jump"] != HostCertNone || len(states) != 2 {
+		t.Fatalf("states after issuing: %v", states)
 	}
 	if _, _, _, err := e.IssueSSHHostCert(ctx, "admin", id(3)); err == nil {
 		t.Fatal("signed for a resource without a host key")
