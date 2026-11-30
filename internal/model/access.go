@@ -106,6 +106,8 @@ func (r *AccessResource) EffectiveReach() string {
 	switch {
 	case r.Type == "https":
 		return ReachProxy
+	case r.FollowLookups:
+		return ReachDirect
 	case r.Reach != "":
 		return r.Reach
 	case len(r.Names) > 0:
@@ -120,6 +122,19 @@ func (r *AccessResource) Rules() []FieldError {
 	var out []FieldError
 	add := func(field, rule, msg string) { out = append(out, FieldError{Field: field, Rule: rule, Message: msg}) }
 	switch {
+	case r.FollowLookups:
+		if r.Target != "" || r.TargetHost.ID != "" {
+			add("target", "unused", "a resource that follows lookups has no target: what its names resolve to is opened")
+		}
+		if len(r.Names) == 0 {
+			add("names", "required", "a resource that follows lookups needs the names whose answers it opens")
+		}
+		if r.Type != "network" {
+			add("follow_lookups", "type", "only a network resource follows lookups")
+		}
+		if r.Reach == ReachVirtual {
+			add("reach", "follow_lookups", "a resource that follows lookups is reached directly")
+		}
 	case r.Target == "" && r.TargetHost.ID == "":
 		add("target", "required", "name the target: an address or network, or a host")
 	case r.Target != "" && r.TargetHost.ID != "":
@@ -130,9 +145,9 @@ func (r *AccessResource) Rules() []FieldError {
 		field := fmt.Sprintf("names[%d]", i)
 		key := strings.ToLower(strings.TrimSuffix(n, "."))
 		switch {
-		case strings.HasPrefix(n, "*."):
-			// Wildcards come with grants that follow lookups (DA5).
-			add(field, "wildcard", "a wildcard name is not supported yet")
+		case strings.HasPrefix(n, "*.") && !r.FollowLookups:
+			// Only lookups can tell what a wildcard stands for (DA5).
+			add(field, "wildcard", "a wildcard name needs follow lookups")
 		case !strings.Contains(key, "."):
 			add(field, "fqdn", "expected a fully qualified name such as db1.corp.example")
 		case seen[key]:
@@ -203,4 +218,21 @@ func lastAddr(p netip.Prefix) netip.Addr {
 	}
 	a, _ := netip.AddrFromSlice(b)
 	return a
+}
+
+// MatchesName reports whether a name is one of the resource's names, or
+// below a wildcard of them (one label or more).
+func (r *AccessResource) MatchesName(name string) bool {
+	name = strings.ToLower(strings.TrimSuffix(name, "."))
+	for _, n := range r.Names {
+		n = strings.ToLower(strings.TrimSuffix(n, "."))
+		if rest, ok := strings.CutPrefix(n, "*."); ok {
+			if strings.HasSuffix(name, "."+rest) {
+				return true
+			}
+		} else if n == name {
+			return true
+		}
+	}
+	return false
 }

@@ -115,6 +115,13 @@ through while a grant (or a policy without approval) lets them; the
 proxy's access log names the person and the grant of every request. Such
 a grant needs no WireGuard peer.
 
+A resource that **follows lookups** has names but no target: a wildcard
+such as `*.svc.corp.example`, or a service behind a CDN. When a person
+with access resolves one of its names through the tunnel's resolver, the
+answered addresses are opened for that person's peer for the answer's
+time to live; when the access ends, those connections are cut. The first
+lookup of a resource's name under a grant is written to the access log.
+
 ## HTTP API
 
 | Method | Path | Role |

@@ -366,3 +366,37 @@ All five are in this round.
   tunnel's. A listener on the WAN is the operator's public DNS.
 * The packet filter opens the listeners as for any proxy service: by the
   operator's rules (the wizard "Publish a web service" writes them).
+
+### Step 4: grants that follow lookups, lookups in the access log
+
+* `access_resource.follow_lookups`: the resource has no target (what its
+  names resolve to is the target), is of type network, is reached
+  directly, and only then may its names be wildcards (`*.x` matches any
+  name below `x`, one label or more).
+* `internal/dnstap`: answers carry the shortest TTL of their address
+  records; `Recent.Watch` tells the engine of every address answer.
+* `internal/engine/lookups.go`: an answer to a peer whose user has a
+  grant for the resource that has not ended, or a policy for it without
+  approval or second factor (as the packet filter renders it), adds pairs
+  of that peer's address and each answered address of the same family,
+  for the TTL clamped to 1 minute to 1 hour. Every 5 s the follower drops
+  pairs whose time ran out and pairs of people without access now; for
+  the latter it cuts their connections to those addresses (conntrack,
+  checked against the pair again), on the member that holds them. A
+  change reloads the sets in place.
+* `internal/fwrender`: per resource a set `lk4_…` (`ipv4_addr .
+  ipv4_addr`) and `lk6_…`; each policy and grant renders `ip saddr {
+  its peers } ip saddr . ip daddr @lk4_… [protocol and ports] accept`.
+  A pair only matches the peer that looked up, so one person's lookups
+  open nothing for another. It **fails closed**: a client that asks
+  another resolver gets addresses that are in no set.
+* DA7: the first answer of a resource's name to a peer of a user with a
+  grant for it is appended to the hash-chained access log as `resolved`
+  ("alice resolved db1.corp.example -> 100.70.0.12 (peer 10.8.0.2)"),
+  under the grant's request; later answers are not logged. Answers under
+  a policy without a grant are not logged.
+* Pairs live in the memory of the member whose resolver answered: a
+  restart forgets them, and the next lookup opens them again.
+* Tests: the follower (pairs, TTL, other people and names, loss of
+  access), the rendered sets and rules, decoding the TTL; the real-kernel
+  test loads a pair set too.

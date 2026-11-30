@@ -13,6 +13,7 @@ import (
 
 	"github.com/noahzmr/testudo/internal/confapply"
 	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/netops"
 	"github.com/noahzmr/testudo/internal/testnet"
@@ -21,8 +22,9 @@ import (
 // TestNetnsVirtualAddress: a resource reached by a virtual address whose
 // target host follows a DNS name (docs/decisions/0036-access-by-name.md,
 // DA2) loads into the kernel: the translation for the allowed peer, the
-// map the name fills, the drop for the pool. When the name moves, the map
-// is filled again in place and the rules keep their handles.
+// map the name fills, the drop for the pool; and the pair set of a
+// resource that follows lookups (DA5). When the name moves, the map is
+// filled again in place and the rules keep their handles.
 func TestNetnsVirtualAddress(t *testing.T) {
 	if testnet.Isolate(t) {
 		return
@@ -37,7 +39,9 @@ func TestNetnsVirtualAddress(t *testing.T) {
 	}
 	resolved := []string{"10.50.0.20"}
 	stage := &Stage{Runner: nw, ProtectedTCPPorts: []int{22}, Locate: func(*confstore.State) (string, string) { return id(siteN), id(nodeN) }}
-	stage.Elements = func(*confstore.State) map[string][]string { return map[string][]string{id(60): resolved} }
+	stage.Elements = func(*confstore.State) map[string][]string {
+		return map[string][]string{id(60): resolved, fwrender.LookupKey(id(63)): {"10.8.0.2 . 198.51.100.7"}}
+	}
 	store, err := confstore.Open(filepath.Join(dir, "config"))
 	if err != nil {
 		t.Fatal(err)
@@ -67,6 +71,10 @@ func TestNetnsVirtualAddress(t *testing.T) {
 			Names: []string{"pg.corp.example"}, Protocol: "tcp", Ports: "5432"},
 		&model.AccessPolicy{Meta: meta(62, "pg-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(61)},
 			Users: []model.Ref[model.User]{{ID: id(43)}}, MaxDuration: "8h"},
+		// Follows lookups (DA5): pairs of a peer and an address.
+		&model.AccessResource{Meta: meta(63, "svc"), Type: "network", Names: []string{"*.svc.corp.example"}, FollowLookups: true, Protocol: "tcp", Ports: "443"},
+		&model.AccessPolicy{Meta: meta(64, "svc-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(63)},
+			Users: []model.Ref[model.User]{{ID: id(43)}}, MaxDuration: "8h"},
 	} {
 		obj, _ := json.Marshal(e)
 		ops = append(ops, confstore.Op{Type: confstore.OpCreate, Kind: e.Kind(), ID: e.GetMeta().ID, Object: obj})
@@ -91,6 +99,8 @@ func TestNetnsVirtualAddress(t *testing.T) {
 		"dnat ip to ip daddr map @am4_pg_",
 		`ip daddr 100.70.0.0/16 counter packets 0 bytes 0 drop comment "access:virtual-pool"`,
 		vip + " : 10.50.0.20",
+		"ip saddr . ip daddr @lk4_svc_",
+		"10.8.0.2 . 198.51.100.7",
 	} {
 		if !strings.Contains(table, want) {
 			t.Fatalf("the table lacks %q:\n%s", want, table)

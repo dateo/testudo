@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T08:12:57Z }
+generated: { by: process:docgen, at: 2026-11-30T08:33:09Z }
 ---
 
 # Access resource
@@ -30,6 +30,7 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | --- | --- | --- | --- | --- | --- | --- |
 | `broker_ref` | string | max=128 | none | general | read | The broker holds the credentials; none are stored here. |
 | `certificate` | Ref[Certificate] | - | none | general | read | For https: the certificate the proxy presents; it covers every name of the resource. |
+| `follow_lookups` | bool | - | none | general | read | For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened. |
 | `listeners` | []Ref[LBService] | max=8 | none | general | read | For https: the proxy services (protocol https, proxy mode) the resource is offered on. Their zones decide where it is exposed: a service in the VPN zone, one in the WAN zone, or both. The resource's names are routed there, behind a check of the person's grant. |
 | `login` | string | max=64 | none | general | read | The account name a brokered session logs in with; empty asks the person at connection time. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |

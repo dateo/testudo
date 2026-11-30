@@ -32,6 +32,9 @@ func TestAccessResourceRules(t *testing.T) {
 		{"both targets", AccessResource{Type: "network", Target: "10.0.0.5", TargetHost: Ref[Host]{ID: "h"}, Protocol: "any"}, "target_host:one_of", ReachDirect},
 		{"names", AccessResource{Type: "network", TargetHost: Ref[Host]{ID: "h"}, Names: []string{"*.corp.example", "db", "a.example", "A.example."}, Protocol: "any"},
 			"names[0]:wildcard,names[1]:fqdn,names[3]:unique", ReachVirtual},
+		{"lookups", AccessResource{Type: "network", Names: []string{"*.svc.corp.example", "app.saas.example"}, FollowLookups: true, Protocol: "tcp", Ports: "443"}, "", ReachDirect},
+		{"lookups with a target", AccessResource{Type: "ssh", Target: "10.0.0.1", Reach: ReachVirtual, FollowLookups: true, Protocol: "tcp"},
+			"target:unused,names:required,follow_lookups:type,reach:follow_lookups", ReachDirect},
 		{"host direct", AccessResource{Type: "network", TargetHost: Ref[Host]{ID: "h"}, Protocol: "any"}, "reach:target_host", ReachDirect},
 		{"host virtual", AccessResource{Type: "network", TargetHost: Ref[Host]{ID: "h"}, Reach: ReachVirtual, Protocol: "any"}, "", ReachVirtual},
 		{"virtual network", AccessResource{Type: "network", Target: "10.0.0.0/24", Reach: ReachVirtual, Protocol: "any"}, "reach:virtual", ReachVirtual},
@@ -90,5 +93,17 @@ func TestNextFree(t *testing.T) {
 	}
 	if a, ok := NextFree(netip.MustParsePrefix("fd00::/126"), nil); !ok || a.String() != "fd00::1" {
 		t.Fatalf("v6 %v %v", a, ok)
+	}
+}
+
+func TestMatchesName(t *testing.T) {
+	r := AccessResource{Names: []string{"*.svc.corp.example", "App.saas.example"}}
+	for name, want := range map[string]bool{
+		"a.svc.corp.example": true, "x.y.svc.corp.example": true, "svc.corp.example": false,
+		"app.saas.example.": true, "www.app.saas.example": false, "other.example": false,
+	} {
+		if got := r.MatchesName(name); got != want {
+			t.Errorf("%s: %v", name, got)
+		}
 	}
 }

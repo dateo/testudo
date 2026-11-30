@@ -1,0 +1,292 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/netip"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/dnstap"
+	"github.com/noahzmr/testudo/internal/fwrender"
+	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/netops"
+)
+
+// Access by lookup (docs/decisions/0036-access-by-name.md, DA5 and DA7).
+// The resolver tells, through dnstap, what it answered whom. When a peer of
+// a person with access to a resource that follows lookups resolves one of
+// its names, the answered addresses are opened for that peer for the
+// answer's TTL (1 minute to 1 hour): pairs of the peer and the address,
+// in the resource's set. A person who loses access loses the pairs, and
+// their connections to those addresses are cut. The first lookup of a
+// resource's name under a grant is written to the access log.
+
+const (
+	lookupMinTTL = time.Minute
+	lookupMaxTTL = time.Hour
+	lookupTick   = 5 * time.Second
+)
+
+type lookupPair struct {
+	user string // the model user's id
+	peer string // the peer's address
+	addr string // the answered address
+}
+
+type lookupState struct {
+	mu sync.Mutex
+	// pairs: resource id -> pair -> until.
+	pairs map[string]map[lookupPair]time.Time
+	// logged: grant id + name, written to the access log once.
+	logged map[string]bool
+	dirty  bool
+}
+
+func newLookupState() *lookupState {
+	return &lookupState{pairs: map[string]map[lookupPair]time.Time{}, logged: map[string]bool{}}
+}
+
+// lookupPeer is the enabled peer an address belongs to, and its user.
+func lookupPeer(st *confstore.State, client netip.Addr) (*model.WGPeer, *model.User) {
+	for _, e := range st.List(model.KindWGPeer) {
+		p := e.(*model.WGPeer)
+		if !p.Enabled || p.User.ID == "" {
+			continue
+		}
+		for _, a := range p.AllowedIPs {
+			if pre, err := netip.ParsePrefix(a); err == nil && pre.IsSingleIP() && pre.Addr().Unmap() == client {
+				u, ok := st.Get(model.KindUser, p.User.ID)
+				if !ok || u.(*model.User).Disabled {
+					return nil, nil
+				}
+				return p, u.(*model.User)
+			}
+		}
+	}
+	return nil, nil
+}
+
+// activeGrant is the user's grant for the resource that has not ended.
+func activeGrant(st *confstore.State, res, user string, now time.Time) *model.AccessGrant {
+	var out *model.AccessGrant
+	for _, e := range st.List(model.KindAccessGrant) {
+		g := e.(*model.AccessGrant)
+		if g.Resource.ID == res && g.User.ID == user && g.Ends != nil && now.Before(*g.Ends) && (out == nil || g.ID < out.ID) {
+			out = g
+		}
+	}
+	return out
+}
+
+// standingAccess: a policy for the resource that needs neither approval
+// nor a second factor names the user, a group of theirs or of the peer,
+// or everyone (as the packet filter renders it).
+func standingAccess(st *confstore.State, res string, user *model.User, peer *model.WGPeer) bool {
+	groups := map[string]bool{}
+	for _, g := range user.Groups {
+		groups[g.ID] = true
+	}
+	for _, g := range peer.Groups {
+		groups[g.ID] = true
+	}
+	for _, e := range st.List(model.KindAccessPolicy) {
+		p := e.(*model.AccessPolicy)
+		if p.Resource.ID != res || p.RequiresApproval || p.RequiresMFA {
+			continue
+		}
+		if p.Everyone {
+			return true
+		}
+		for _, u := range p.Users {
+			if u.ID == user.ID {
+				return true
+			}
+		}
+		for _, g := range p.Groups {
+			if groups[g.ID] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// onLookup takes one answer of the resolver.
+func (e *Engine) onLookup(ctx context.Context, a dnstap.Answer) {
+	st := e.conf.store.Current()
+	if st == nil || e.lookups == nil {
+		return
+	}
+	peer, user := lookupPeer(st, a.Client)
+	if user == nil {
+		return
+	}
+	site, node := e.locate(st)
+	now := time.Now()
+	ttl := min(max(a.TTL, lookupMinTTL), lookupMaxTTL)
+	l := e.lookups
+	for _, obj := range st.List(model.KindAccessResource) {
+		res := obj.(*model.AccessResource)
+		if !model.AppliesTo(res, site, node) || !res.MatchesName(a.Name) {
+			continue
+		}
+		grant := activeGrant(st, res.ID, user.ID, now)
+		if grant != nil && grant.Request != "" && e.pam != nil {
+			key := grant.ID + "|" + a.Name
+			l.mu.Lock()
+			first := !l.logged[key]
+			l.logged[key] = true
+			l.mu.Unlock()
+			if first {
+				addrs := make([]string, len(a.Addrs))
+				for i, ad := range a.Addrs {
+					addrs[i] = ad.String()
+				}
+				e.pam.RecordLookup(ctx, user.Username, grant.Request,
+					fmt.Sprintf("%s resolved %s -> %s (peer %s)", user.Username, a.Name, strings.Join(addrs, ","), a.Client))
+			}
+		}
+		if !res.FollowLookups || (grant == nil && !standingAccess(st, res.ID, user, peer)) {
+			continue
+		}
+		l.mu.Lock()
+		if l.pairs[res.ID] == nil {
+			l.pairs[res.ID] = map[lookupPair]time.Time{}
+		}
+		for _, ad := range a.Addrs {
+			for _, pa := range peer.AllowedIPs {
+				pre, err := netip.ParsePrefix(pa)
+				if err != nil || !pre.IsSingleIP() || pre.Addr().Is4() != ad.Unmap().Is4() {
+					continue
+				}
+				k := lookupPair{user: user.ID, peer: pre.Addr().String(), addr: ad.Unmap().String()}
+				if until := now.Add(ttl); until.After(l.pairs[res.ID][k]) {
+					if l.pairs[res.ID][k].IsZero() {
+						l.dirty = true // a new pair; a longer one needs no reload
+					}
+					l.pairs[res.ID][k] = until
+				}
+			}
+		}
+		l.mu.Unlock()
+	}
+}
+
+// lookupLoop drops pairs whose time ran out or whose person lost access,
+// cuts the latter's connections, and loads the sets when they changed.
+func (e *Engine) lookupLoop(ctx context.Context) {
+	tick := time.NewTicker(lookupTick)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		st := e.conf.store.Current()
+		if st == nil {
+			continue
+		}
+		cut := e.lookups.prune(st, time.Now())
+		e.cutLookupFlows(cut)
+		e.lookups.mu.Lock()
+		dirty := e.lookups.dirty || len(cut) > 0
+		e.lookups.dirty = false
+		e.lookups.mu.Unlock()
+		if dirty {
+			e.refreshRuntime(st, "lookups")
+		}
+	}
+}
+
+// prune drops expired pairs and those of people without access now; it
+// returns the latter, whose connections are cut. A grant's log entries go
+// with the grant.
+func (l *lookupState) prune(st *confstore.State, now time.Time) []lookupPair {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var cut []lookupPair
+	for res, pairs := range l.pairs {
+		obj, ok := st.Get(model.KindAccessResource, res)
+		resource, _ := obj.(*model.AccessResource)
+		for k, until := range pairs {
+			allowed := ok && resource.FollowLookups && l.allowed(st, res, k, now)
+			switch {
+			case !allowed:
+				cut = append(cut, k)
+				delete(pairs, k)
+				l.dirty = true
+			case now.After(until):
+				delete(pairs, k)
+				l.dirty = true
+			}
+		}
+		if len(pairs) == 0 {
+			delete(l.pairs, res)
+		}
+	}
+	for key := range l.logged {
+		id, _, _ := strings.Cut(key, "|")
+		if _, ok := st.Get(model.KindAccessGrant, id); !ok {
+			delete(l.logged, key)
+		}
+	}
+	return cut
+}
+
+func (l *lookupState) allowed(st *confstore.State, res string, k lookupPair, now time.Time) bool {
+	u, ok := st.Get(model.KindUser, k.user)
+	if !ok || u.(*model.User).Disabled {
+		return false
+	}
+	peer, user := lookupPeer(st, netip.MustParseAddr(k.peer))
+	if user == nil || user.ID != k.user {
+		return false
+	}
+	return activeGrant(st, res, k.user, now) != nil || standingAccess(st, res, user, peer)
+}
+
+// cutLookupFlows ends the connections of the pairs whose person lost
+// access: the grant's rule went, and an established connection would
+// outlive it.
+func (e *Engine) cutLookupFlows(cut []lookupPair) {
+	if e.netops == nil {
+		return
+	}
+	for _, k := range cut {
+		res, err := e.netops.ListConntrackQuery(netops.ConntrackQuery{SrcIPs: []string{k.peer}, DstCIDR: k.addr})
+		if err != nil {
+			log.Printf("access: connections of %s to %s: %v", k.peer, k.addr, err)
+			continue
+		}
+		for _, f := range res.Flows {
+			// Checked again here: a backend that ignored the filter must
+			// not make us cut someone else's connection.
+			if f.OrigSrc == k.peer && f.OrigDst == k.addr {
+				_ = e.netops.FlushConntrack(f)
+			}
+		}
+	}
+}
+
+// lookupElements adds the pairs to the run-time elements.
+func (e *Engine) lookupElements(out map[string][]string) {
+	if e.lookups == nil {
+		return
+	}
+	e.lookups.mu.Lock()
+	defer e.lookups.mu.Unlock()
+	for res, pairs := range e.lookups.pairs {
+		var list []string
+		for k := range pairs {
+			list = append(list, k.peer+" . "+k.addr)
+		}
+		sort.Strings(list)
+		out[fwrender.LookupKey(res)] = list
+	}
+}

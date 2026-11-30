@@ -939,6 +939,7 @@ func (r *renderer) sets() map[string][]string {
 	}
 	r.hostSetsDecl(dyn)
 	r.accessMapsDecl(dyn)
+	r.lookupSetsDecl(dyn)
 	// The location sets the rules use (rendered before the sets, so they
 	// are known here), filled at run time from the country and AS data.
 	for _, key := range sortedKeys(r.locSets, func(k string) string { return k }) {

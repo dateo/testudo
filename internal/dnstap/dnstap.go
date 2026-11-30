@@ -48,6 +48,8 @@ type Answer struct {
 	At     time.Time
 	// PTR is the name a reverse query answered, for the address in Addrs.
 	PTR string
+	// TTL is the shortest time to live of the address records.
+	TTL time.Duration
 }
 
 // Window is how long after an answer a connection is joined with it.
@@ -61,6 +63,9 @@ type Recent struct {
 	keep  time.Duration
 	total uint64
 	names *Names
+	// watchers are told of every address answer (access by lookup, ADR
+	// 0036 DA5).
+	watchers []func(Answer)
 }
 
 // Names is what the answers said of each address, kept a day (ADR 0032,
@@ -173,10 +178,26 @@ func NewRecent(keep time.Duration) *Recent {
 	return &Recent{by: map[netip.Addr][]Answer{}, keep: keep, names: &Names{by: map[netip.Addr]*Seen{}, max: NamesMax}}
 }
 
+// Watch calls f with every answer added from now on (an address answer,
+// not a reverse one), outside the store's lock.
+func (r *Recent) Watch(f func(Answer)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.watchers = append(r.watchers, f)
+}
+
 // Add records an answer.
 func (r *Recent) Add(a Answer) {
 	if r.names != nil {
 		r.names.add(a)
+	}
+	if a.PTR == "" {
+		r.mu.Lock()
+		ws := r.watchers
+		r.mu.Unlock()
+		for _, f := range ws {
+			f(a)
+		}
 	}
 	if a.PTR != "" {
 		return // a reverse answer joins no connection
@@ -355,16 +376,23 @@ func Decode(frame []byte) (Answer, bool) {
 		if err != nil {
 			break
 		}
+		ttl := func() {
+			if d := time.Duration(h.TTL) * time.Second; a.TTL == 0 || d < a.TTL {
+				a.TTL = d
+			}
+		}
 		switch h.Type {
 		case dnsmessage.TypeA:
 			r, err := p.AResource()
 			if err == nil {
 				a.Addrs = append(a.Addrs, netip.AddrFrom4(r.A))
+				ttl()
 			}
 		case dnsmessage.TypeAAAA:
 			r, err := p.AAAAResource()
 			if err == nil {
 				a.Addrs = append(a.Addrs, netip.AddrFrom16(r.AAAA))
+				ttl()
 			}
 		case dnsmessage.TypePTR:
 			r, err := p.PTRResource()

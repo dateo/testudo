@@ -1,0 +1,94 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"net/netip"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/noahzmr/testudo/internal/dnstap"
+	"github.com/noahzmr/testudo/internal/fwrender"
+	"github.com/noahzmr/testudo/internal/model"
+)
+
+// TestLookupFollower: a peer of a person with access resolves a name of a
+// resource that follows lookups; the answered addresses are opened for
+// that peer only, for the answer's TTL (at least a minute), and dropped,
+// as pairs to cut, when the person loses access (ADR 0036, DA5).
+func TestLookupFollower(t *testing.T) {
+	store, err := confstore.Open(filepath.Join(t.TempDir(), "config"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	id := func(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
+	m := func(n int, name string) model.Meta { return model.Meta{ID: id(n), Name: name} }
+	node := m(2, "fw1")
+	node.Scope = model.ScopeGlobal
+	tunMeta := m(4, "wg0")
+	tunMeta.Scope = model.NodeScope(id(2))
+	ctx := context.Background()
+	for _, e := range []model.Entity{
+		&model.Site{Meta: m(1, "hq")},
+		&model.ClusterNode{Meta: node, Site: model.Ref[model.Site]{ID: id(1)}, Hostname: "fw1", Address: "10.0.0.1"},
+		&model.Zone{Meta: m(3, "vpn"), DefaultAction: "reject"},
+		&model.WGTunnel{Meta: tunMeta, Enabled: true, Device: "wg0", Mode: "road_warrior", ListenPort: 51820,
+			Addresses: []string{"10.8.0.1/24"}, PublicKey: strings.Repeat("A", 43) + "=", Zone: model.Ref[model.Zone]{ID: id(3)}},
+		&model.User{Meta: m(10, "alice"), Username: "alice", Source: "local"},
+		&model.User{Meta: m(11, "bob"), Username: "bob", Source: "local"},
+		&model.WGPeer{Meta: m(20, "alice-laptop"), Enabled: true, Tunnel: model.Ref[model.WGTunnel]{ID: id(4)}, PublicKey: strings.Repeat("B", 43) + "=",
+			AllowedIPs: []string{"10.8.0.2/32", "fd08::2/128"}, User: model.Ref[model.User]{ID: id(10)}},
+		&model.WGPeer{Meta: m(21, "bob-phone"), Enabled: true, Tunnel: model.Ref[model.WGTunnel]{ID: id(4)}, PublicKey: strings.Repeat("C", 43) + "=",
+			AllowedIPs: []string{"10.8.0.3/32"}, User: model.Ref[model.User]{ID: id(11)}},
+		&model.AccessResource{Meta: m(30, "svc"), Type: "network", Names: []string{"*.svc.corp.example"}, FollowLookups: true, Protocol: "tcp", Ports: "443"},
+		&model.AccessPolicy{Meta: m(31, "svc-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(30)}, Users: []model.Ref[model.User]{{ID: id(10)}}, MaxDuration: "8h"},
+	} {
+		if _, err := store.Create(ctx, "test", e); err != nil {
+			t.Fatalf("create %s: %v", e.GetMeta().Name, err)
+		}
+	}
+	e := &Engine{lookups: newLookupState()}
+	e.cfg.NodeName = "fw1"
+	e.conf.store = store
+	answer := func(client, name string, ttl time.Duration, addrs ...string) {
+		a := dnstap.Answer{Client: netip.MustParseAddr(client), Name: name, At: time.Now(), TTL: ttl}
+		for _, x := range addrs {
+			a.Addrs = append(a.Addrs, netip.MustParseAddr(x))
+		}
+		e.onLookup(ctx, a)
+	}
+	answer("10.8.0.2", "api.svc.corp.example", 30*time.Second, "198.51.100.7", "2001:db8::7")
+	answer("10.8.0.3", "api.svc.corp.example", time.Minute, "198.51.100.8") // bob has no access
+	answer("10.8.0.2", "other.example", time.Minute, "198.51.100.9")       // not a name of the resource
+	answer("10.9.9.9", "api.svc.corp.example", time.Minute, "198.51.100.10") // not a peer
+	out := map[string][]string{}
+	e.lookupElements(out)
+	got := strings.Join(out[fwrender.LookupKey(id(30))], ",")
+	if got != "10.8.0.2 . 198.51.100.7,fd08::2 . 2001:db8::7" {
+		t.Fatalf("pairs: %q", got)
+	}
+
+	// The TTL is at least a minute: still there after 45 s, gone after 2 min.
+	st := store.Current()
+	if cut := e.lookups.prune(st, time.Now().Add(45*time.Second)); len(cut) != 0 || len(e.lookups.pairs[id(30)]) != 2 {
+		t.Fatalf("pruned early: %v %v", cut, e.lookups.pairs)
+	}
+	if cut := e.lookups.prune(st, time.Now().Add(2*time.Minute)); len(cut) != 0 || len(e.lookups.pairs) != 0 {
+		t.Fatalf("expired pairs kept or cut: %v %v", cut, e.lookups.pairs)
+	}
+
+	// Access ends: the pairs go, as pairs whose connections are cut.
+	answer("10.8.0.2", "api.svc.corp.example", time.Minute, "198.51.100.7")
+	pol, _ := st.Get(model.KindAccessPolicy, id(31))
+	if err := store.Delete(ctx, "test", model.KindAccessPolicy, id(31), pol.GetMeta().Version); err != nil {
+		t.Fatal(err)
+	}
+	cut := e.lookups.prune(store.Current(), time.Now())
+	if len(cut) != 1 || cut[0].peer != "10.8.0.2" || cut[0].addr != "198.51.100.7" || len(e.lookups.pairs) != 0 {
+		t.Fatalf("after the policy went: %v %v", cut, e.lookups.pairs)
+	}
+}
