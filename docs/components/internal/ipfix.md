@@ -6,7 +6,7 @@ resource: "testudo:go/internal/ipfix"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/ipfix/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T13:35:57Z }
 ---
 
 # internal/ipfix
@@ -25,6 +25,7 @@ Package ipfix exports Testudo flow data over the IETF IPFIX protocol (RFC 7011).
 - [internal/config](config.md)
 - [internal/counters](counters.md)
 - [internal/flows](flows.md)
+- [internal/netops](netops.md)
 
 ## Used by
 

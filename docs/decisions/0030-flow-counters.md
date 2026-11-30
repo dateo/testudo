@@ -160,3 +160,18 @@ overview KPIs over the chosen window (they still read the most recent
 flows), and the DataSourceChip on every number-bearing panel beyond Flows
 and Sessions; C6's 64-bit JSON (values above 2^53 as strings, BigInt in
 the browser); HA per-node series.
+
+### Found in the scan lab: IPFIX without capture
+
+The IPFIX exporter read only the capture's aggregator. Under the daemon
+packet capture runs only when started by hand (the console's capture
+action or the TUI), and it is gone on a new node; the aggregator then held
+socket telemetry without counters, every delta was zero, and every message
+carried the template alone (tiger-lily's collector counted the lab pair's
+messages with observation domains 6681 and 6682 and no records). As the
+flow table does, IPFIX now takes the connection table while capture is
+off (`internal/ipfix`, `conntrackRecs`): two unidirectional records per
+counted connection, opened direction first, deltas per direction, a
+translated connection with its addresses after the translation; the table
+is read whole, not the copy capped for display. The table has no start
+times: a record covers the time since the last export.

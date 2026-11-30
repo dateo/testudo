@@ -461,6 +461,15 @@ func (e *Engine) startIPFIX(ctx context.Context) {
 	}
 	e.ipfixMgr = ipfix.NewManager(e.settings, e.flowAgg)
 	e.ipfixMgr.Attribute = e.Attribute
+	// Without packet capture the flows come from the connection table,
+	// read whole (the collector's copy is capped for display).
+	e.ipfixMgr.Capturing = e.IsCaptureRunning
+	if e.netops != nil {
+		e.ipfixMgr.Conntrack = func() ([]netops.ConntrackFlow, error) {
+			res, err := e.netops.ListConntrackQuery(netops.ConntrackQuery{})
+			return res.Flows, err
+		}
+	}
 	e.wg.Add(1)
 	go func() {
 		defer e.wg.Done()

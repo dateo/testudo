@@ -12,6 +12,7 @@ import (
 	"github.com/noahzmr/testudo/internal/config"
 	"github.com/noahzmr/testudo/internal/counters"
 	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/noahzmr/testudo/internal/netops"
 )
 
 // Manager keeps an Exporter's lifecycle in sync with what the operator has
@@ -22,6 +23,13 @@ type Manager struct {
 	// Attribute, when set, fills in each flow's attribution before it is
 	// sent; the translated addresses go out with the flow.
 	Attribute func([]flows.FlowStats) []flows.FlowStats
+	// Capturing says whether packet capture runs; Conntrack reads the
+	// connection table. While capture is off the flows come from the
+	// table, as the flow table's do (ADR 0030): its counters are exact
+	// with nf_conntrack_acct on, and without capture the aggregator holds
+	// only socket telemetry, which counts nothing.
+	Capturing func() bool
+	Conntrack func() ([]netops.ConntrackFlow, error)
 
 	settings *config.SettingsStore
 	flowAgg  *flows.Aggregator
@@ -32,8 +40,8 @@ type Manager struct {
 	lastSend time.Time
 	lastErr  string
 	// deltas turns the flows' running totals into what each export
-	// carries since the last.
-	deltas counters.Deltas
+	// carries since the last; ctDeltas the connection table's.
+	deltas, ctDeltas counters.Deltas
 }
 
 // state mirrors the parts of the threshold snapshot we react to.
@@ -151,11 +159,27 @@ func (m *Manager) maybeExport() {
 	if exp == nil || !due {
 		return
 	}
-	snap := m.flowAgg.Snapshot()
-	if m.Attribute != nil {
-		snap = m.Attribute(snap)
+	var recs []FlowRec
+	if m.Conntrack != nil && (m.Capturing == nil || !m.Capturing()) {
+		cts, err := m.Conntrack()
+		if err != nil {
+			m.mu.Lock()
+			m.lastErr = "conntrack: " + err.Error()
+			m.mu.Unlock()
+			log.Printf("ipfix: read the connection table: %v", err)
+			return
+		}
+		m.mu.Lock()
+		since := m.lastSend
+		m.mu.Unlock()
+		recs = conntrackRecs(cts, &m.ctDeltas, since, time.Now())
+	} else {
+		snap := m.flowAgg.Snapshot()
+		if m.Attribute != nil {
+			snap = m.Attribute(snap)
+		}
+		recs = toFlowRecs(snap, &m.deltas)
 	}
-	recs := toFlowRecs(snap, &m.deltas)
 	if err := exp.Export(recs); err != nil {
 		m.mu.Lock()
 		m.lastErr = err.Error()
@@ -293,4 +317,55 @@ func parseTuple(s string) (natTuple, bool) {
 		}
 	}
 	return t, true
+}
+
+// conntrackRecs turns the connection table into IPFIX records (ADR flow
+// counters QC2): two unidirectional records per counted connection, the
+// way it was opened first, each with the octets and packets of its own
+// direction since the last export; a direction that carried nothing since
+// is not sent. A translated connection carries its addresses after the
+// translation, as from the capture. The table has no start times: a
+// record covers the time since the last export.
+func conntrackRecs(cts []netops.ConntrackFlow, deltas *counters.Deltas, since, now time.Time) []FlowRec {
+	if since.IsZero() || !since.Before(now) {
+		since = now
+	}
+	out := make([]FlowRec, 0, 2*len(cts))
+	for _, c := range cts {
+		if !c.Counted {
+			continue // no counters kept for it: nothing to report
+		}
+		osrc, odst := parseIPOrNil(c.OrigSrc), parseIPOrNil(c.OrigDst)
+		rsrc, rdst := parseIPOrNil(c.ReplySrc), parseIPOrNil(c.ReplyDst)
+		if osrc == nil || odst == nil {
+			continue
+		}
+		if rsrc == nil || rdst == nil { // no reply tuple: as if untranslated
+			rsrc, rdst = odst, osrc
+			c.ReplySport, c.ReplyDport = c.OrigDport, c.OrigSport
+		}
+		proto := protoNumber(c.Proto)
+		id := "ct|" + c.Proto + "|" + c.OrigSrc + ":" + strconv.Itoa(int(c.OrigSport)) + "|" + c.OrigDst + ":" + strconv.Itoa(int(c.OrigDport))
+		up := FlowRec{SrcIP: osrc, DstIP: odst, SrcPort: c.OrigSport, DstPort: c.OrigDport, Proto: proto, Start: since, End: now,
+			Bytes: deltas.Delta(id+"|o|b", 0, c.OrigBytes), Packets: deltas.Delta(id+"|o|p", 0, c.OrigPackets)}
+		// The reply travels from the reply tuple's source to its destination:
+		// after a translation that is the real server and the translated
+		// client.
+		down := FlowRec{SrcIP: rsrc, DstIP: rdst, SrcPort: c.ReplySport, DstPort: c.ReplyDport, Proto: proto, Start: since, End: now,
+			Bytes: deltas.Delta(id+"|r|b", 0, c.ReplyBytes), Packets: deltas.Delta(id+"|r|p", 0, c.ReplyPackets)}
+		if c.NATed {
+			// After the translation the connection goes from the reply's
+			// destination to its source; the reply as it was before.
+			up.PostSrcIP, up.PostSrcPort, up.PostDstIP, up.PostDstPort = rdst, c.ReplyDport, rsrc, c.ReplySport
+			down.PostSrcIP, down.PostSrcPort, down.PostDstIP, down.PostDstPort = odst, c.OrigDport, osrc, c.OrigSport
+		}
+		if up.Bytes > 0 || up.Packets > 0 {
+			out = append(out, up)
+		}
+		if down.Bytes > 0 || down.Packets > 0 {
+			out = append(out, down)
+		}
+	}
+	deltas.Sweep()
+	return out
 }
