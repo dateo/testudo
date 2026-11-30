@@ -29,7 +29,7 @@ $r  $name (${t}s)"
 has() { case " $jobs " in *" $1 "*) true ;; *) false ;; esac; }
 
 if has freeradius; then
-	for target in ubuntu-24.04 debian-12; do
+	for target in ubuntu-24.04 debian-12 debian-13; do
 		step "freeradius-$target-build" sh scripts/freeradius/build.sh --check-tag --target "$target"
 		step "freeradius-$target-manifest" git diff --exit-code "internal/radbuild/manifest-$target.json"
 	done

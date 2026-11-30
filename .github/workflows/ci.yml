@@ -1,9 +1,10 @@
 name: ci
 
+# Started by hand only (Actions tab, "Run workflow"): the runners' minutes
+# are limited, and every change passes scripts/ci-local.sh, the same jobs
+# on a developer's machine, before it is pushed.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
