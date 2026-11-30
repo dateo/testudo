@@ -52,7 +52,7 @@ func frame(t *testing.T, client, name string, at time.Time, addrs ...string) []b
 func TestDecode(t *testing.T) {
 	at := time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
 	a, ok := Decode(frame(t, "10.0.0.5", "graph.microsoft.com", at, "20.190.151.68", "2603:1026::1"))
-	if !ok || a.Client.String() != "10.0.0.5" || a.Name != "graph.microsoft.com" || len(a.Addrs) != 2 || !a.At.Equal(at) {
+	if !ok || a.Client.String() != "10.0.0.5" || a.Name != "graph.microsoft.com" || len(a.Addrs) != 2 || !a.At.Equal(at) || a.TTL != time.Minute {
 		t.Fatalf("%v %+v", ok, a)
 	}
 	// A client query (no answer yet) is not an answer.
@@ -174,5 +174,18 @@ func TestNames(t *testing.T) {
 	}
 	if r.Total() != 2 {
 		t.Errorf("reverse answers join no connection: %d", r.Total())
+	}
+}
+
+// TestWatch: watchers see each address answer once, not reverse ones.
+func TestWatch(t *testing.T) {
+	r := NewRecent(0)
+	var seen []string
+	r.Watch(func(a Answer) { seen = append(seen, a.Name) })
+	at := time.Now()
+	r.Add(Answer{Client: netip.MustParseAddr("10.8.0.2"), Name: "db.corp.example", Addrs: []netip.Addr{netip.MustParseAddr("10.50.0.2")}, At: at})
+	r.Add(Answer{Client: netip.MustParseAddr("10.8.0.2"), Name: "2.0.50.10.in-addr.arpa", PTR: "db.corp.example", Addrs: []netip.Addr{netip.MustParseAddr("10.50.0.2")}, At: at})
+	if len(seen) != 1 || seen[0] != "db.corp.example" {
+		t.Fatalf("%v", seen)
 	}
 }

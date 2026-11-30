@@ -105,6 +105,8 @@ type Engine struct {
 	bindings *bindings.History
 	// answers are the resolver's recent answers, from dnstap.
 	answers *dnstap.Recent
+	// lookups are the addresses opened by people's own lookups (ADR 0036).
+	lookups *lookupState
 	// external are the flows switches and routers export (collector.go).
 	external externalFlows
 	// mergesFrom is the model state the inventory's merges were read from.
@@ -188,6 +190,7 @@ func New(cfg config.Config, store *storage.Store, settings *config.SettingsStore
 		inventory: discovery.NewInventory(),
 		bindings:  bindings.New(),
 		answers:   dnstap.NewRecent(0),
+		lookups:   newLookupState(),
 		store:     store,
 		baselines: make(map[string]quality.Rollup),
 	}

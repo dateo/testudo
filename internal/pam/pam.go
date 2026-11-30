@@ -663,6 +663,12 @@ func (m *Manager) Overview(ctx context.Context) (Overview, error) {
 
 // ---- helpers ---------------------------------------------------------
 
+// RecordLookup writes a person's first lookup of a resource's name under a
+// grant to the access log (docs/decisions/0036-access-by-name.md, DA7).
+func (m *Manager) RecordLookup(ctx context.Context, actor, grantID, detail string) {
+	m.event(ctx, actor, "resolved", grantID, detail)
+}
+
 func (m *Manager) event(ctx context.Context, actor, action, grantID, detail string) {
 	ev, err := m.store.AppendAccessEvent(ctx, storage.AccessEvent{
 		TS: m.opts.Now(), Actor: actor, Action: action, GrantID: grantID, Detail: detail,

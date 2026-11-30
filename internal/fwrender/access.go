@@ -111,6 +111,14 @@ func firstAddr(v4, v6 []string) map[bool]string {
 // target address. A target host is always reached by a virtual address
 // (the model refuses it directly).
 func directTargets(res *model.AccessResource, v6 bool) []string {
+	if res.FollowLookups {
+		// The pairs of a peer and an address its own lookups answered.
+		l4, l6 := lookupSets(res)
+		if v6 {
+			return []string{"ip6 saddr . ip6 daddr @" + l6}
+		}
+		return []string{"ip saddr . ip daddr @" + l4}
+	}
 	if res.Target == "" || isV6(res.Target) != v6 {
 		return nil
 	}
@@ -180,4 +188,36 @@ func (r *renderer) virtualPoolDrop() []string {
 		out = append(out, fmt.Sprintf(`ip6 daddr %s counter drop comment "access:virtual-pool"`, v6))
 	}
 	return out
+}
+
+// LookupKey is the key of a resource's run-time pairs in Options.Elements:
+// "peer . address", each opened by the peer's own lookup (ADR 0036, DA5).
+func LookupKey(resourceID string) string { return "lookups:" + resourceID }
+
+func lookupSets(res *model.AccessResource) (string, string) {
+	return ident("lk4", &res.Meta), ident("lk6", &res.Meta)
+}
+
+// lookupSetsDecl declares the pair sets of the resources that follow
+// lookups, filled at run time.
+func (r *renderer) lookupSetsDecl(dyn map[string][]string) {
+	list := effective[*model.AccessResource](r, model.KindAccessResource)
+	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
+	for _, res := range list {
+		if !res.FollowLookups {
+			continue
+		}
+		var v4, v6 []string
+		for _, e := range r.opt.Elements[LookupKey(res.ID)] {
+			if isV6(strings.TrimSpace(strings.SplitN(e, " . ", 2)[0])) {
+				v6 = append(v6, e)
+			} else {
+				v4 = append(v4, e)
+			}
+		}
+		l4, l6 := lookupSets(res)
+		r.set(l4, "ipv4_addr . ipv4_addr", false, nil, false)
+		r.set(l6, "ipv6_addr . ipv6_addr", false, nil, false)
+		dyn[l4], dyn[l6] = uniq(v4), uniq(v6)
+	}
 }

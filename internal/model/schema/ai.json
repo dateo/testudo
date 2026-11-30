@@ -3905,6 +3905,10 @@
           "doc": "For https: the certificate the proxy presents; it covers every name of the resource."
         },
         {
+          "path": "follow_lookups",
+          "doc": "For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened."
+        },
+        {
           "path": "listeners",
           "doc": "For https: the proxy services (protocol https, proxy mode) the resource is offered on. Their zones decide where it is exposed: a service in the VPN zone, one in the WAN zone, or both. The resource's names are routed there, behind a check of the person's grant."
         },

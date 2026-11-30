@@ -10889,6 +10889,15 @@
           "perm_group": "general"
         },
         {
+          "name": "follow_lookups",
+          "label": "Follow lookups",
+          "type": "boolean",
+          "order": 24,
+          "help": "For names whose addresses cannot be listed (a wildcard or a service behind a CDN): what a person's own lookups answer is opened for that person for the answer's TTL; no target",
+          "doc": "For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened.",
+          "perm_group": "general"
+        },
+        {
           "name": "reach",
           "label": "Reach by",
           "type": "string",

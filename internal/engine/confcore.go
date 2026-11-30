@@ -19,6 +19,7 @@ import (
 	"github.com/noahzmr/testudo/internal/config"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/ddns"
+	"github.com/noahzmr/testudo/internal/dnstap"
 	"github.com/noahzmr/testudo/internal/frrender"
 	"github.com/noahzmr/testudo/internal/frrstage"
 	"github.com/noahzmr/testudo/internal/fwrender"
@@ -327,6 +328,8 @@ func (e *Engine) startConfig(ctx context.Context) {
 	if e.fwNft != nil {
 		go e.hostNamesLoop(ctx)
 		go e.namesLoop(ctx)
+		e.answers.Watch(func(a dnstap.Answer) { e.onLookup(ctx, a) })
+		go e.lookupLoop(ctx)
 		go e.aliasFeedLoop(ctx)
 		go e.backendHealthLoop(ctx)
 		go e.acmeShareLoop(ctx)
