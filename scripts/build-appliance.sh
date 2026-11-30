@@ -11,8 +11,9 @@
 #
 # Environment:
 #   VERSION        image and package version (default: as scripts/build-deb.sh)
-#   ROOT_PASSWORD  root's password in this image (a test box; default: none,
-#                  root cannot log in)
+#   ROOT_PASSWORD  root's password in this image instead of the default
+#                  testudo, which root has to change at the first login;
+#                  one given here is kept (a test box)
 #   ROOT_SSH_KEY   a public key file root accepts over SSH (a test box)
 set -eu
 
@@ -35,11 +36,16 @@ cp "$(ls dist/freeradius/debian-13/testudo-freeradius_*~debian13_*.deb | tail -1
 # An image version may not hold "+" or "~" (it ends up in file names and
 # the os-release IMAGE_VERSION).
 imgver=$(echo "$version" | tr '+~' '..')
-# A way in for testing (packaging/appliance/BOX-TEST.md): the shipped image
-# has neither, so root cannot log in.
+# root's password: the default testudo is changed at the first login; one
+# given here is kept, so a test box does not ask for a new one
+# (packaging/appliance/BOX-TEST.md).
 set --
+marker="$root/dist/appliance/root-password-set"
+rm -rf "$marker"
 if [ -n "${ROOT_PASSWORD:-}" ]; then
-	set -- "$@" --root-password="$ROOT_PASSWORD"
+	install -d "$marker/etc/testudo"
+	: >"$marker/etc/testudo/root-password-expired"
+	set -- "$@" --root-password="$ROOT_PASSWORD" --extra-tree="$marker"
 fi
 if [ -n "${ROOT_SSH_KEY:-}" ]; then
 	keys="$root/dist/appliance/root-ssh"

@@ -60,6 +60,11 @@ for u in kea-dhcp4-server unbound chrony systemd-timesyncd radvd suricata strong
 done
 [ -z "$on" ] && ok "the distribution's own daemon units are off" || bad "enabled although Testudo runs them itself:$on"
 
+case $(chage -l root 2>/dev/null | sed -n 's/^Last password change[[:space:]]*:[[:space:]]*//p') in
+*"must be changed"*) info "root still has the default password testudo: the first login as root changes it" ;;
+"") bad "root's password state cannot be read" ;;
+*) ok "root's password is not the default (or was changed)" ;;
+esac
 members=$(getent group testudo-admin | cut -d: -f4)
 [ -n "$members" ] && ok "break-glass accounts (testudo-admin): $members" || info "no break-glass account yet (the console's key h makes one)"
 
