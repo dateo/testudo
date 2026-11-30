@@ -288,3 +288,44 @@ All five are in this round.
 * Console: the kind is the tab "Access settings" of Access; the browser
   spec `tests/e2e/specs/access-by-name.spec.mjs` covers it and the
   resources list.
+
+### Step 2: translation, names, PAM on the virtual address
+
+* **Translation per grant, not per resource** (`internal/fwrender/access.go`).
+  The forward chain accepts every connection that was translated
+  (`ct status dnat`) ahead of the rules, so an unconditional translation
+  of a virtual address would open it to every peer. Each policy without
+  approval and each grant renders its own prerouting rule instead:
+  `iifname <tunnel> ip saddr { <the user's peers> } ip daddr <virtual>
+  [protocol and ports] counter dnat ip to <target>`, commented with the
+  policy's or grant's id. **Differs from DA2**, which matched
+  `ct original daddr` in the forward chain.
+* The target is the target address, the target host's first static
+  address of the family, or, for a host that follows DNS names, a lookup
+  in a map per resource and family (`am4_…`, `am6_…`: virtual address to
+  the host's first address now). The map is filled at run time like the
+  hosts' sets and refilled in place (`flush map`); a name that does not
+  resolve translates nothing. No translation between the families.
+* Forwarded traffic to the virtual pools that nothing translated is
+  dropped ahead of the rules (`access:virtual-pool`): a virtual address
+  never reaches a route.
+* **A target host is reached by a virtual address only** (a model rule).
+  Grants are cut off, counted and recorded at one address; a host's
+  addresses, and those its names follow, have that address in the
+  virtual one. Direct access keeps a literal target.
+* **Names in a resolver view** (`internal/svcrender/access.go`): the
+  resolver that answers on a tunnel's device gets the view
+  `testudo-access` (`view-first: yes`) for the tunnels' networks
+  (`access-control-view`). It holds a static zone per name with the
+  virtual address (IPv4 always, IPv6 only toward a target with a static
+  IPv6 address) or, reached directly, the target. **Differs from DA3**,
+  which put the records into the server's data: the node resolves the
+  target hosts' names through its own resolver, and a resource named
+  like its target host would have resolved to its own virtual address;
+  the LAN would have got addresses it cannot reach. A name belongs to
+  one resource (a store check).
+* PAM: session kill and usage use the original destination, the virtual
+  address, and the capture on the tunnel sees it; nothing else changed.
+* Tests: golden-file lines for the translation, the map and the pool
+  drop; the view; a real-kernel test (`internal/fwstage/access_linux_test.go`)
+  that loads it and refills the map when the name moves.

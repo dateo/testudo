@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
+generated: { by: process:docgen, at: 2026-11-30T07:58:59Z }
 ---
 
 # Access resource
@@ -51,7 +51,7 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | `protocol` | string | required,oneof=any tcp udp | none | general | read | The transport protocol opened to the target: any, tcp or udp. |
 | `reach` | string | omitempty,oneof=virtual direct | none | general | read | How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy. |
 | `target` | string | omitempty,cidr_or_ip | none | general | read | The address or network the resource is; or name a host (target host) instead. |
-| `target_host` | Ref[Host] | - | none | general | read | A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to. |
+| `target_host` | Ref[Host] | - | none | general | read | A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to. Users reach it by the resource's virtual address, which is translated to the host's first address (of each family). |
 | `type` | string | required,oneof=network ssh rdp https | none | general | read | How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names). |
 | `virtual_addresses` | []string | max=2,dive,ip | none | general | read | The resource's addresses from the virtual pools (one IPv4, one IPv6), assigned when it is reached by a virtual address and kept for its whole life; a new one only when the pool changes and no longer holds it. |
 
