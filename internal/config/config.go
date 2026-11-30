@@ -353,6 +353,12 @@ type Config struct {
 	// start (ADR 0016): all, reference or none; empty is all.
 	DefaultData string
 
+	// FactoryNetwork is the network a new appliance starts with
+	// (--factory-network): made once, at the first start of a fresh
+	// model, like the default data. nil on an ordinary installation,
+	// which never touches the host's interfaces on its own.
+	FactoryNetwork *FactoryNetwork
+
 	// SnapshotInterval is the cadence for per-session firewall/route/NAT/topology
 	// snapshots. Lower = finer replay resolution, higher = less storage churn.
 	SnapshotInterval time.Duration

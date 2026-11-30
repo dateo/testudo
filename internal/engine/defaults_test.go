@@ -14,7 +14,7 @@ import (
 func seed(t *testing.T, store *confstore.Store, mode, rel string) int {
 	t.Helper()
 	fresh, _ := store.OnlyBy("system")
-	ops, err := defaultOps(store.Current(), mode, rel, fresh)
+	ops, err := defaultOps(store.Current(), mode, rel, fresh, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

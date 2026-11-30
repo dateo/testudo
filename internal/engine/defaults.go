@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"os"
 	"runtime/debug"
 
+	"github.com/noahzmr/testudo/internal/config"
 	"github.com/noahzmr/testudo/internal/confstore"
 	"github.com/noahzmr/testudo/internal/intel"
 	"github.com/noahzmr/testudo/internal/model"
@@ -50,7 +52,11 @@ func ledger(st *confstore.State) *model.DataDefaults {
 // sources of mode are made; after it, and on an installation that was in
 // use before the ledger existed, defaults the ledger has not seen are
 // offered. Nothing when there is nothing new.
-func defaultOps(st *confstore.State, mode, rel string, fresh bool) ([]confstore.Op, error) {
+//
+// factory, when set, is the appliance's network out of the box
+// (factorynet.go): made at the first start only, and only on a model with
+// no network of its own; recorded in the ledger either way.
+func defaultOps(st *confstore.State, mode, rel string, fresh bool, factory *config.FactoryNetwork) ([]confstore.Op, error) {
 	l := ledger(st)
 	first := l == nil && fresh
 	if l == nil {
@@ -121,6 +127,18 @@ func defaultOps(st *confstore.State, mode, rel string, fresh bool) ([]confstore.
 		ops = append(ops, confstore.Op{Type: confstore.OpCreate, Kind: model.KindGeoRegion, ID: reg.ID, Object: raw})
 		l.Offered = append(l.Offered, model.DefaultOffer{Name: key, Release: rel, Made: true})
 	}
+	if factory != nil && !l.WasOffered(factoryNetworkKey) {
+		changed = true
+		made := first && !networkSetUp(st)
+		if made {
+			fops, err := factoryNetworkOps(st, factory, l.ID, rel)
+			if err != nil {
+				return nil, err
+			}
+			ops = append(ops, fops...)
+		}
+		l.Offered = append(l.Offered, model.DefaultOffer{Name: factoryNetworkKey, Release: rel, Made: made})
+	}
 	if !changed {
 		return nil, nil
 	}
@@ -154,7 +172,21 @@ func (e *Engine) seedDefaults(ctx context.Context) {
 			return
 		}
 	}
-	ops, err := defaultOps(e.conf.store.Current(), e.cfg.DefaultData, release(), fresh)
+	factory := e.cfg.FactoryNetwork
+	if factory != nil {
+		// This node, as locate finds it in the model.
+		f := *factory
+		if f.Node = e.cfg.NodeName; f.Node == "" {
+			h, err := os.Hostname()
+			if err != nil {
+				log.Printf("default data: factory network: %v", err)
+				return
+			}
+			f.Node = h
+		}
+		factory = &f
+	}
+	ops, err := defaultOps(e.conf.store.Current(), e.cfg.DefaultData, release(), fresh, factory)
 	if err != nil || len(ops) == 0 {
 		if err != nil {
 			log.Printf("default data: %v", err)
@@ -165,5 +197,5 @@ func (e *Engine) seedDefaults(ctx context.Context) {
 		log.Printf("default data: %v (tried again at the next start)", err)
 		return
 	}
-	log.Printf("default data: %d sources made, the rest offered under Settings → Data", len(ops)-1)
+	log.Printf("default data: %d objects made, the rest offered under Settings → Data", len(ops)-1)
 }

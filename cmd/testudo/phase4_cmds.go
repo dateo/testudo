@@ -54,6 +54,9 @@ func cmdWeb(args []string) error {
 	clusterAdvAPI := fs.String("cluster-advertise-api", "", "address other members reach the member API at (default: --cluster-api)")
 	nodeName := fs.String("node-name", "", "this member's name in the cluster (default: the host name)")
 	defaultData := fs.String("default-data", "all", "data sources made at the first start: all (reference data and threat lists), reference (countries, networks, services) or none")
+	// The appliance image sets it in the unit's environment, so the
+	// package's own unit and /etc/default/testudo stay as shipped.
+	factoryNet := fs.String("factory-network", os.Getenv("TESTUDO_FACTORY_NETWORK"), "an appliance's network at the first start of a fresh model: wan=<device>,lan=<device>,lan-address=<ipv4/prefix> (the uplink by DHCP, the LAN with DHCP and DNS, default-deny; default $TESTUDO_FACTORY_NETWORK); empty: none")
 	publicURL := fs.String("public-url", "", "address people reach this console at (https://fw.example.com); used to send visitors of published services here to log in")
 	tlsAuto := fs.Bool("tls-auto", false, "serve HTTPS with a self-signed certificate generated into <storage>/tls on first use")
 	logJSON := fs.Bool("log-json", false, "write the log as JSON lines on stderr, for journald or a log shipper")
@@ -85,6 +88,11 @@ func cmdWeb(args []string) error {
 	default:
 		return fmt.Errorf("--default-data is all, reference or none, not %q", *defaultData)
 	}
+	fn, err := config.ParseFactoryNetwork(*factoryNet)
+	if err != nil {
+		return fmt.Errorf("--factory-network: %w", err)
+	}
+	cfg.FactoryNetwork = fn
 	cfg.ClusterAdvertiseRaft, cfg.ClusterAdvertiseAPI = *clusterAdvRaft, *clusterAdvAPI
 	cfg.SQLitePath = *dbPath
 	cfg.StorageDir = *storageDir

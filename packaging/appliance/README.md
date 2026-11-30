@@ -63,13 +63,28 @@ switched off by `system-preset/10-testudo.preset`, because Testudo runs
 them from the model under its own units (or directly); only `frr.service`
 is Debian's own.
 
+## The network out of the box
+
+At the first start of a fresh model Testudo makes the factory network
+(`TESTUDO_FACTORY_NETWORK` in `testudo.service.d/appliance.conf`, the
+option `--factory-network`; `internal/engine/factorynet.go`):
+
+- `port1` is the uplink, by DHCP, in zone `wan`;
+- `port2` is the LAN, `192.168.1.1/24`, in zone `lan`, with DHCP
+  (`.100` to `.199`) and the resolver;
+- the LAN goes out through the uplink (one rule and the masquerade);
+- default-deny. The console (`https://192.168.1.1:8443`) and SSH stay
+  reachable under any policy.
+
+They are ordinary model objects, labelled `default=factory-network`, on
+the site `default` and this node, which is named after the host name
+(`testudo`). Change or delete them like any other; they are made once and
+never again (the default-data ledger), and never on a model someone has
+used or that has a network already. A box whose host name changes no
+longer finds its node: rename the node with it.
+
 ## Not in the image yet
 
-- **Network on the first boot.** Testudo configures only the interfaces
-  of its model, and a fresh model has none, so a new box has no address.
-  The factory default (port1 WAN by DHCP, port2 LAN `192.168.1.1/24` with
-  DHCP) belongs in Testudo's first start, not in the image: a second
-  network manager would fight `ifstage` over the same ports.
 - **The setup console and wizard**: the console on tty1 (which port is
   which, the LAN address, the setup URL with a one-time token) and the
   first-setup wizard in the Web UI.
