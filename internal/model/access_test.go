@@ -43,6 +43,9 @@ func TestAccessResourceRules(t *testing.T) {
 		{"https without", AccessResource{Type: "https", Target: "10.0.0.8", Reach: ReachDirect, Protocol: "udp", Ports: "8000-8100"},
 			"names:required,reach:unused,protocol:https,listeners:required,certificate:required,ports:https", ReachProxy},
 		{"listeners on ssh", AccessResource{Type: "ssh", Target: "10.0.0.8", Protocol: "tcp", Listeners: []Ref[LBService]{{ID: "l"}}}, "listeners:unused", ReachDirect},
+		{"host key", AccessResource{Type: "ssh", Target: "10.0.0.8", Protocol: "tcp", HostKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB root@db1\n"}, "", ReachDirect},
+		{"bad host key", AccessResource{Type: "ssh", Target: "10.0.0.8", Protocol: "tcp", HostKey: "-----BEGIN OPENSSH PRIVATE KEY-----"}, "host_key:format", ReachDirect},
+		{"host key on network", AccessResource{Type: "network", Target: "10.0.0.8", Protocol: "any", HostKey: "ssh-ed25519 AAAA"}, "host_key:unused", ReachDirect},
 	} {
 		if got := fields(c.r.Rules()); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)

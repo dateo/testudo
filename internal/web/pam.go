@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sort"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/auth"
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/localauth"
+	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/pam"
 	"github.com/noahzmr/testudo/internal/storage"
 )
@@ -83,24 +85,31 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	caPub, caFP := "", ""
+	caPub, caFP, hostPub, hostFP := "", "", "", ""
 	if ca, err := s.Engine.SSHCA(); err == nil {
 		caPub, caFP = ca.PublicKey(), ca.Fingerprint()
+		hostPub, hostFP = ca.HostPublicKey(), ca.HostFingerprint()
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"overview":     ov,
-		"me":           subj.Name,
-		"role":         subj.Role,
-		"can_approve":  subj.Role.CanApprove(),
-		"can_request":  subj.Role.AtLeast(auth.RoleOperator),
-		"is_admin":     subj.Role == auth.RoleAdmin,
-		"mfa":          subj.MFA,
-		"now":          time.Now().Format(time.RFC3339),
-		"launch_urls":  launch,
-		"ssh_ca_key":   caPub,
-		"ssh_ca_fp":    caFP,
-		"broker_ready": s.Engine.Settings().Snapshot().GuacamoleAPIUser != "",
+		"overview":    ov,
+		"me":          subj.Name,
+		"role":        subj.Role,
+		"can_approve": subj.Role.CanApprove(),
+		"can_request": subj.Role.AtLeast(auth.RoleOperator),
+		"is_admin":    subj.Role == auth.RoleAdmin,
+		"mfa":         subj.MFA,
+		"now":         time.Now().Format(time.RFC3339),
+		"launch_urls": launch,
+		"ssh_ca_key":  caPub,
+		"ssh_ca_fp":   caFP,
+		// The host CA (ADR 0036, DA6): what clients trust for the ssh
+		// resources' names, and the known_hosts line that says so.
+		"ssh_host_ca_key": hostPub,
+		"ssh_host_ca_fp":  hostFP,
+		"ssh_known_hosts": s.Engine.SSHKnownHosts(),
+		"ssh_host_keys":   s.sshHostResources(),
+		"broker_ready":    s.Engine.Settings().Snapshot().GuacamoleAPIUser != "",
 	})
 }
 
@@ -125,6 +134,31 @@ func (s *Server) handlePAMSSHCert(w http.ResponseWriter, r *http.Request) {
 		"certificate": cert,
 		"principals":  principals,
 		"hint":        "save as ~/.ssh/<key>-cert.pub next to your private key; ssh " + principals[0] + "@<target> then uses it automatically",
+	})
+}
+
+// handlePAMSSHHostCert signs an ssh resource's host key with the host CA
+// for its names and addresses (ADR 0036, DA6). The certificate goes on the
+// target as its HostCertificate; it holds no secret.
+func (s *Server) handlePAMSSHHostCert(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		ResourceID string `json:"resource_id"`
+	}
+	if !readJSON(w, r, &b) {
+		return
+	}
+	cert, principals, until, err := s.Engine.IssueSSHHostCert(r.Context(), actorFrom(r), b.ResourceID)
+	if err != nil {
+		writePAMErr(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"certificate": cert,
+		"principals":  principals,
+		"valid_until": until.UTC().Format(time.RFC3339),
+		"hint": "on the target: save as /etc/ssh/ssh_host_ed25519_key-cert.pub (next to the host key it signs), add HostCertificate " +
+			"with that path to sshd_config and reload sshd; renew before " + until.UTC().Format("2006-01-02"),
 	})
 }
 
@@ -237,3 +271,20 @@ func writeGrant(w http.ResponseWriter, g storage.PAMGrant) {
 
 // ensure the context import is used even if handlers change shape.
 var _ = context.Background
+
+// sshHostResources are the ssh resources with a host key, by id and name:
+// the ones a host certificate can be signed for.
+func (s *Server) sshHostResources() []map[string]string {
+	st := s.modelState()
+	out := []map[string]string{}
+	if st == nil {
+		return out
+	}
+	for _, e := range st.List(model.KindAccessResource) {
+		if r := e.(*model.AccessResource); r.Type == "ssh" && r.HostKey != "" {
+			out = append(out, map[string]string{"id": r.ID, "name": r.Name})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i]["name"] < out[j]["name"] })
+	return out
+}

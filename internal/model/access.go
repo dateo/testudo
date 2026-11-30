@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"net/netip"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -177,6 +178,14 @@ func (r *AccessResource) Rules() []FieldError {
 	} else if len(r.Listeners) > 0 || r.Certificate.ID != "" {
 		add("listeners", "unused", "proxy services and a certificate are for https resources")
 	}
+	if r.HostKey != "" {
+		switch {
+		case r.Type != "ssh":
+			add("host_key", "unused", "a host key is for ssh resources")
+		case !hostKeyRe.MatchString(strings.TrimSpace(r.HostKey)):
+			add("host_key", "format", "expected a public host key such as ssh-ed25519 AAAA… (the content of a ssh_host_*_key.pub file)")
+		}
+	}
 	if r.TargetHost.ID != "" && r.Target == "" && r.EffectiveReach() == ReachDirect {
 		// Grants are cut off, counted and recorded at one address; a host's
 		// addresses (and the ones its names follow) are reached through a
@@ -236,3 +245,7 @@ func (r *AccessResource) MatchesName(name string) bool {
 	}
 	return false
 }
+
+// hostKeyRe is a public host key line: its type, its base64 key and an
+// optional comment.
+var hostKeyRe = regexp.MustCompile(`^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa|sk-ssh-ed25519@openssh\.com) [A-Za-z0-9+/]+={0,2}( [^\n]*)?$`)
