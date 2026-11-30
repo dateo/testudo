@@ -266,15 +266,21 @@ func TestAccessPoliciesFollowIdentity(t *testing.T) {
 		&model.AccessPolicy{Meta: meta(96, "wiki-for-engineers"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Groups: []model.Ref[model.Group]{group(70)}, MaxDuration: "8h"},
 		&model.AccessPolicy{Meta: meta(97, "vault-needs-approval"), Resource: model.Ref[model.AccessResource]{ID: id(92)}, Everyone: true, MaxDuration: "1h", RequiresApproval: true},
 		&model.AccessPolicy{Meta: meta(98, "v6-for-everyone"), Resource: model.Ref[model.AccessResource]{ID: id(93)}, Everyone: true, MaxDuration: "8h"},
-		// Reached by name (ADR 0036): nothing until the translation is
-		// rendered, for a virtual address, a target host and https alike.
+		// Reached by name (ADR 0036): a virtual address translated for the
+		// allowed peers, to an address or a host's names; https through
+		// the proxy.
 		&model.Host{Meta: meta(87, "db-host"), FQDNs: []string{"db2.corp.example"}},
 		&model.AccessResource{Meta: meta(85, "db-by-name"), Type: "network", Target: "10.50.0.20", Names: []string{"db.corp.example"}, VirtualAddresses: []string{"100.70.0.1"}, Protocol: "tcp", Ports: "5432"},
-		&model.AccessResource{Meta: meta(86, "host-target"), Type: "network", TargetHost: model.Ref[model.Host]{ID: id(87)}, Reach: model.ReachDirect, Protocol: "any"},
+		&model.AccessResource{Meta: meta(86, "host-target"), Type: "network", TargetHost: model.Ref[model.Host]{ID: id(87)}, Reach: model.ReachVirtual,
+			VirtualAddresses: []string{"100.70.0.3"}, Protocol: "any"},
 		&model.AccessResource{Meta: meta(88, "wiki-web"), Type: "https", Target: "10.50.0.30", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "443"},
 		&model.AccessPolicy{Meta: meta(100, "db-by-name-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(85)}, Everyone: true, MaxDuration: "8h"},
 		&model.AccessPolicy{Meta: meta(101, "host-target-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(86)}, Everyone: true, MaxDuration: "8h"},
 		&model.AccessPolicy{Meta: meta(102, "wiki-web-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(88)}, Everyone: true, MaxDuration: "8h"},
+		&model.Host{Meta: meta(103, "dyn-host"), FQDNs: []string{"pg.corp.example"}},
+		&model.AccessResource{Meta: meta(104, "pg-by-name"), Type: "network", TargetHost: model.Ref[model.Host]{ID: id(103)}, Names: []string{"pg.corp.example"},
+			VirtualAddresses: []string{"100.70.0.2", "fd70::2"}, Protocol: "tcp", Ports: "5432"},
+		&model.AccessPolicy{Meta: meta(105, "pg-for-bob"), Resource: model.Ref[model.AccessResource]{ID: id(104)}, Users: []model.Ref[model.User]{user(72)}, MaxDuration: "8h"},
 		// bob's request for the vault was approved: a grant for him alone.
 		&model.AccessGrant{Meta: meta(99, "vault-bob"), Resource: model.Ref[model.AccessResource]{ID: id(92)}, User: user(72),
 			Ends: func() *time.Time { t := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC); return &t }(), ApprovedBy: "dave"},
@@ -304,10 +310,29 @@ func TestAccessPoliciesFollowIdentity(t *testing.T) {
 			t.Errorf("policy %d:\n got %s\nwant %s", policy, got, w)
 		}
 	}
-	for _, p := range []int{100, 101, 102} {
-		if l := line(p); l != "" {
-			t.Errorf("policy %d of a resource reached by name rendered %s", p, l)
+	for policy, w := range map[int]string{
+		100: `iifname "wg0" ip saddr { 10.8.0.2, 10.8.0.3 } ip daddr 100.70.0.1 meta l4proto tcp th dport { 5432 } counter dnat ip to 10.50.0.20 comment "` + id(100) + `"`,
+		101: `iifname "wg0" ip saddr { 10.8.0.2, 10.8.0.3 } ip daddr 100.70.0.3 counter dnat ip to ip daddr map @am4_host_target_000000 comment "` + id(101) + `"`,
+		102: "",
+	} {
+		if got := line(policy); got != w {
+			t.Errorf("policy %d:\n got %s\nwant %s", policy, got, w)
 		}
+	}
+	// A target that follows DNS names: the map, filled at run time.
+	for _, w := range []string{
+		`iifname "wg0" ip saddr { 10.8.0.3 } ip daddr 100.70.0.2 meta l4proto tcp th dport { 5432 } counter dnat ip to ip daddr map @am4_pg_by_name_000000 comment "` + id(105) + `"`,
+		"map am4_pg_by_name_000000 {\n\t\ttype ipv4_addr : ipv4_addr\n\t}",
+		`ip daddr 100.70.0.0/16 counter drop comment "access:virtual-pool"`,
+	} {
+		if !strings.Contains(out, w) {
+			t.Errorf("missing %s", w)
+		}
+	}
+	// The translated rule sits in prerouting, the pool drop ahead of the
+	// rules of the forward chain.
+	if pre := out[strings.Index(out, "chain prerouting"):]; !strings.Contains(pre, "dnat ip to 10.50.0.20") {
+		t.Errorf("the translation is not in prerouting")
 	}
 	// A policy that needs approval grants nothing by itself.
 	if l := line(97); l != "" {

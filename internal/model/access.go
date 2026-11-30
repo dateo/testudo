@@ -150,6 +150,12 @@ func (r *AccessResource) Rules() []FieldError {
 			add("protocol", "https", "an https resource is a tcp backend")
 		}
 	}
+	if r.TargetHost.ID != "" && r.Target == "" && r.EffectiveReach() == ReachDirect {
+		// Grants are cut off, counted and recorded at one address; a host's
+		// addresses (and the ones its names follow) are reached through a
+		// virtual address that stands for them.
+		add("reach", "target_host", "a target host is reached by a virtual address; give the resource a name or set reach to virtual")
+	}
 	if r.EffectiveReach() == ReachVirtual && r.Target != "" {
 		if p, err := netip.ParsePrefix(r.Target); err == nil && !p.IsSingleIP() {
 			add("reach", "virtual", "a virtual address stands for one target address; a network is reached directly")

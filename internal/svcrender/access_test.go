@@ -1,0 +1,73 @@
+package svcrender
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/noahzmr/testudo/internal/model"
+)
+
+// TestAccessNames: the resolver that answers on a WireGuard tunnel answers
+// the names of access resources (docs/decisions/0036-access-by-name.md,
+// DA3), to the tunnel's clients only (a view): with the virtual address,
+// the IPv6 one only toward an IPv6 target, and a zone of its own per name
+// so nothing else of it is asked upstream. A resolver that is not on a
+// tunnel answers none of them.
+func TestAccessNames(t *testing.T) {
+	resources := []model.Entity{
+		&model.Host{Meta: meta(70, "db-host"), Addresses: []string{"10.50.0.20", "2001:db8:50::20"}},
+		&model.AccessResource{Meta: meta(71, "db"), Type: "network", TargetHost: model.Ref[model.Host]{ID: id(70)},
+			Names: []string{"db1.corp.example", "DB.corp.example"}, Protocol: "tcp", Ports: "5432"},
+		&model.AccessResource{Meta: meta(72, "git"), Type: "ssh", Target: "10.50.0.30", Names: []string{"git.corp.example"}, Protocol: "tcp", Ports: "22"},
+		&model.AccessResource{Meta: meta(73, "legacy"), Type: "network", Target: "10.50.0.40", Names: []string{"legacy.home.arpa"}, Reach: model.ReachDirect, Protocol: "any"},
+		&model.AccessResource{Meta: meta(74, "plain"), Type: "network", Target: "10.50.0.50", Protocol: "any"},
+	}
+	onTunnel := func(objs []model.Entity) {
+		for _, e := range objs {
+			if d, ok := e.(*model.DNSResolver); ok {
+				d.Interfaces = model.IfaceNames("lan", "wg0")
+			}
+		}
+	}
+	tunnel := []model.Entity{
+		&model.Zone{Meta: meta(80, "vpn"), DefaultAction: "reject"},
+		&model.WGTunnel{Meta: atNode(meta(81, "wg0"), fw1), Enabled: true, Device: "wg0", Mode: "road_warrior", ListenPort: 51820,
+			Addresses: []string{"10.8.0.1/24"}, PublicKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", Zone: model.Ref[model.Zone]{ID: id(80)}},
+	}
+	st := lanWith(t, nil, onTunnel, append(tunnel, resources...)...)
+	addrs := func(name string) []string {
+		e, _ := st.Get(model.KindAccessResource, id(map[string]int{"db": 71, "git": 72}[name]))
+		return e.(*model.AccessResource).VirtualAddresses
+	}
+	db, git := addrs("db"), addrs("git")
+	conf := render(t, st, fw1).Files[UnboundConf]
+	contains(t, "unbound.conf", conf,
+		`access-control-view: 10.8.0.0/24 "testudo-access"`,
+		"view:\n  name: \"testudo-access\"\n  view-first: yes\n",
+		`local-zone: "db1.corp.example." static`,
+		`local-zone: "db.corp.example." static`,
+		`local-data: 'db1.corp.example. 300 IN A `+db[0]+`'`,
+		`local-data: 'db1.corp.example. 300 IN AAAA `+db[1]+`'`,
+		`local-data: 'git.corp.example. 300 IN A `+git[0]+`'`,
+		`local-zone: "legacy.home.arpa." static`,
+		`local-data: 'legacy.home.arpa. 300 IN A 10.50.0.40'`)
+	for _, not := range []string{
+		"git.corp.example. 300 IN AAAA", // an IPv4 target: no IPv6 virtual address in DNS
+		"10.50.0.50", "10.50.0.20",      // a resource without names; a virtual resource's real address
+	} {
+		if strings.Contains(conf, not) {
+			t.Errorf("unbound.conf has %q", not)
+		}
+	}
+	// Only in the view: the server's own data (the node, the LAN) keeps
+	// the real answers.
+	if server := conf[:strings.Index(conf, "view:")]; strings.Contains(server, "corp.example. 300") {
+		t.Errorf("access names outside the view:\n%s", server)
+	}
+
+	// Not on a tunnel: no names.
+	plain := lanWith(t, nil, nil, append(tunnel, resources...)...)
+	if conf := render(t, plain, fw1).Files[UnboundConf]; strings.Contains(conf, "corp.example. 300") || strings.Contains(conf, "view:") {
+		t.Errorf("a resolver off the tunnels answers access names:\n%s", conf)
+	}
+}

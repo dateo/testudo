@@ -2,9 +2,11 @@ package confstore
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/netip"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/model"
@@ -236,6 +238,20 @@ func accessChecks(s *State, add func(e model.Entity, field, format string, args 
 				}
 				break
 			}
+		}
+	}
+
+	// A DNS name belongs to one resource: the resolver answers it with
+	// one resource's addresses.
+	named := map[string]string{}
+	for _, e := range sortedByName(s.objects[model.KindAccessResource]) {
+		r := e.(*model.AccessResource)
+		for i, n := range r.Names {
+			key := strings.ToLower(strings.TrimSuffix(n, "."))
+			if other, dup := named[key]; dup && other != r.Name {
+				add(r, fmt.Sprintf("names[%d]", i), "%s is already a name of resource %q", n, other)
+			}
+			named[key] = r.Name
 		}
 	}
 

@@ -164,6 +164,10 @@ func (r *renderer) unbound(res *Result) string {
 		line(`local-data: '%s'`, rr)
 	}
 	line(`include: %q`, filepath.Join(r.opt.RunDir, LeaseNames))
+	// The clients of the tunnels see the access names (ADR 0036, DA3).
+	for _, n := range r.accessClients {
+		line(`access-control-view: %s %q`, n, AccessView)
+	}
 
 	upstream := func(u string, tls bool) string {
 		if tls && !strings.Contains(strings.SplitN(u, "#", 2)[0], "@") {
@@ -199,6 +203,29 @@ func (r *renderer) unbound(res *Result) string {
 		}
 		if d.TLS {
 			line(`forward-tls-upstream: yes`)
+		}
+	}
+	if len(r.accessClients) > 0 {
+		// A zone of its own per name, static: nothing else of it is asked
+		// upstream (a real AAAA beside the virtual A would lead past the
+		// grant). The view's own data first, then the server's (the local
+		// domain, records, leases).
+		b.WriteString("view:\n")
+		line(`name: %q`, AccessView)
+		line(`view-first: yes`)
+		var data []string
+		zoned := map[string]bool{}
+		for _, an := range r.accessNames {
+			if !zoned[an.name] {
+				line(`local-zone: "%s." static`, an.name)
+				zoned[an.name] = true
+			}
+			for _, ip := range an.addrs {
+				data = append(data, AddressRecords(an.name, ip, 300)...)
+			}
+		}
+		for _, rr := range sortedUnique(data) {
+			line(`local-data: '%s'`, rr)
 		}
 	}
 	if res.Block != nil {

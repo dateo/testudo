@@ -299,6 +299,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		in, fwd, pre := r.portal(p)
 		portalIn, portalFwd, portalPre = append(portalIn, in...), append(portalFwd, fwd...), append(portalPre, pre...)
 	}
+	accessFwd, accessPre := r.access()
 	for _, chain := range []string{model.ChainInput, model.ChainForward, model.ChainOutput} {
 		var c Chain
 		for _, fr := range rules {
@@ -309,7 +310,8 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 		c.Rules = r.takeLines()
 		c.Proxy = r.proxy[chain]
 		if chain == "forward" {
-			c.Rules = append(c.Rules, r.access()...)
+			c.Rules = append(c.Rules, accessFwd...)
+			c.Guards = append(c.Guards, r.virtualPoolDrop()...)
 		}
 		if chain == "input" && plan.Enabled && len(plan.Tunnels) > 0 {
 			// What the fabric itself needs, ahead of the operator's rules
@@ -378,6 +380,7 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	f.Pre, f.Post = r.nat(nat)
 	f.Pre = append(portalPre, f.Pre...)
 	f.Pre = append(f.Pre, r.balance()...)
+	f.Pre = append(f.Pre, accessPre...)
 	f.Raw = r.raw
 	return f, r.err()
 }
@@ -935,6 +938,7 @@ func (r *renderer) sets() map[string][]string {
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
 	r.hostSetsDecl(dyn)
+	r.accessMapsDecl(dyn)
 	// The location sets the rules use (rendered before the sets, so they
 	// are known here), filled at run time from the country and AS data.
 	for _, key := range sortedKeys(r.locSets, func(k string) string { return k }) {
@@ -1097,7 +1101,11 @@ func Elements(f Fragments, names []string, flush bool) string {
 	var b strings.Builder
 	for _, n := range names {
 		if flush {
-			fmt.Fprintf(&b, "flush set inet %s %s\n", Table, n)
+			what := "set"
+			if isMap(n) {
+				what = "map"
+			}
+			fmt.Fprintf(&b, "flush %s inet %s %s\n", what, Table, n)
 		}
 		if elems := f.Dynamic[n]; len(elems) > 0 {
 			fmt.Fprintf(&b, "add element inet %s %s { %s }\n", Table, n, strings.Join(elems, ", "))
@@ -1801,7 +1809,7 @@ func (r *renderer) balance() []string {
 // Policies that need an approval or a second factor grant nothing by
 // themselves; access under them is given for a limited time by the access
 // manager when a request is approved.
-func (r *renderer) access() []string {
+func (r *renderer) access() (out, pre []string) {
 	resources := map[string]*model.AccessResource{}
 	for _, res := range effective[*model.AccessResource](r, model.KindAccessResource) {
 		resources[res.ID] = res
@@ -1826,15 +1834,14 @@ func (r *renderer) access() []string {
 	policies := effective[*model.AccessPolicy](r, model.KindAccessPolicy)
 	sort.SliceStable(policies, func(i, j int) bool { return policies[i].Name < policies[j].Name })
 
-	var out []string
 	// emit lets the peers allowed reach the resource: one rule per tunnel
-	// device, matching the peers' own tunnel addresses.
+	// device and family, matching the peers' own tunnel addresses; for a
+	// resource reached by a virtual address, the translation of that
+	// address to the target (prerouting), for those peers only.
 	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string) {
-		// Only a resource reached directly at a target address renders
-		// here. Virtual addresses, target hosts and https resources
-		// (docs/decisions/0036-access-by-name.md) open nothing until their
-		// translation and proxy routes are rendered: closed, not wider.
-		if res.EffectiveReach() != model.ReachDirect || res.Target == "" {
+		// https resources are reached through the proxy
+		// (docs/decisions/0036-access-by-name.md, DA4): nothing here.
+		if res.EffectiveReach() == model.ReachProxy {
 			return
 		}
 		// device -> family -> source addresses
@@ -1862,28 +1869,42 @@ func (r *renderer) access() []string {
 				src[dev][isV6(a)] = append(src[dev][isV6(a)], ip.String())
 			}
 		}
-		var tail []string
+		var match []string
 		if res.Protocol != "any" {
-			tail = append(tail, "meta l4proto "+res.Protocol)
+			match = append(match, "meta l4proto "+res.Protocol)
 		} else if res.Ports != "" {
-			tail = append(tail, "meta l4proto { tcp, udp }")
+			match = append(match, "meta l4proto { tcp, udp }")
 		}
 		if res.Ports != "" {
-			tail = append(tail, "th dport { "+res.Ports+" }")
+			match = append(match, "th dport { "+res.Ports+" }")
 		}
-		tail = append(tail, "counter accept", "comment "+quote(comment))
-		v6 := isV6(res.Target)
-		fam := "ip"
-		if v6 {
-			fam = "ip6"
-		}
-		for _, dev := range sortedKeys(src, func(s string) string { return s }) {
-			addrs := uniq(src[dev][v6])
-			if len(addrs) == 0 {
-				continue
+		for _, f := range []struct {
+			v6  bool
+			fam string
+		}{{false, "ip"}, {true, "ip6"}} {
+			var dst, verdict []string
+			var into *[]string
+			if res.EffectiveReach() == model.ReachVirtual {
+				// Translated only for the peers allowed: the forward chain
+				// accepts what was translated (ct status dnat).
+				vip, to := r.virtualTarget(res, f.v6)
+				if vip == "" || to == "" {
+					continue
+				}
+				dst, verdict, into = []string{f.fam + " daddr " + vip}, []string{"counter", "dnat " + f.fam + " to " + to}, &pre
+			} else {
+				dst, verdict, into = directTargets(res, f.v6), []string{"counter accept"}, &out
 			}
-			out = append(out, strings.Join(append([]string{"iifname " + quote(dev),
-				fmt.Sprintf("%s saddr { %s }", fam, strings.Join(addrs, ", ")), fam + " daddr " + res.Target}, tail...), " "))
+			for _, dev := range sortedKeys(src, func(s string) string { return s }) {
+				addrs := uniq(src[dev][f.v6])
+				if len(addrs) == 0 {
+					continue
+				}
+				for _, d := range dst {
+					head := []string{"iifname " + quote(dev), fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(addrs, ", ")), d}
+					*into = append(*into, strings.Join(append(append(append(head, match...), verdict...), "comment "+quote(comment)), " "))
+				}
+			}
 		}
 	}
 	for _, pol := range policies {
@@ -1921,7 +1942,7 @@ func (r *renderer) access() []string {
 		}
 		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID)
 	}
-	return out
+	return out, pre
 }
 
 // dhcpv6ClientInput lets the answers of a provider's DHCPv6 server in on

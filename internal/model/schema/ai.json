@@ -3997,7 +3997,7 @@
         },
         {
           "path": "target_host",
-          "doc": "A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to."
+          "doc": "A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to. Users reach it by the resource's virtual address, which is translated to the host's first address (of each family)."
         },
         {
           "path": "type",

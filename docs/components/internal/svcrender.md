@@ -6,7 +6,7 @@ resource: "testudo:go/internal/svcrender"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/svcrender/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T07:58:59Z }
 ---
 
 # internal/svcrender
@@ -18,7 +18,7 @@ Package svcrender renders the network services a node offers on its interfaces: 
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/svcrender` |
-| Files | 6 |
+| Files | 7 |
 
 ## Uses
 
