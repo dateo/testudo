@@ -6,7 +6,7 @@ resource: "testudo:go/internal/netops"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T13:35:57Z }
 ---
 
 # internal/netops
@@ -43,6 +43,7 @@ Package netops wraps Linux netlink operations (interfaces, routes, firewall, NAT
 - [internal/fwstage](fwstage.md)
 - [internal/hastage](hastage.md)
 - [internal/ifstage](ifstage.md)
+- [internal/ipfix](ipfix.md)
 - [internal/ipsecstage](ipsecstage.md)
 - [internal/ipsstage](ipsstage.md)
 - [internal/lbstage](lbstage.md)

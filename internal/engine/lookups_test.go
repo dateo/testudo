@@ -198,7 +198,9 @@ func TestLookupPairsToTheHAPartner(t *testing.T) {
 	ctx := context.Background()
 	shared := secrets.Store{Dir: t.TempDir()}
 	a.conf.secrets = shared
-	a.lookups.role = func(*confstore.State) haRole { return haRole{inPair: true, active: true, self: "node-a", partner: "node-b"} }
+	a.lookups.role = func(*confstore.State) haRole {
+		return haRole{inPair: true, active: true, self: "node-a", partner: "node-b"}
+	}
 	a.onLookup(ctx, dnstap.Answer{Client: netip.MustParseAddr("10.8.0.2"), Name: "api.svc.corp.example", At: time.Now(), TTL: 10 * time.Minute,
 		Addrs: []netip.Addr{netip.MustParseAddr("198.51.100.7")}})
 	a.saveLookups(ctx)
@@ -211,7 +213,9 @@ func TestLookupPairsToTheHAPartner(t *testing.T) {
 		b.cfg.NodeName = "fw1"
 		b.conf.store = store
 		b.conf.secrets = shared
-		b.lookups.role = func(*confstore.State) haRole { return haRole{inPair: true, active: true, self: "node-b", partner: "node-a"} }
+		b.lookups.role = func(*confstore.State) haRole {
+			return haRole{inPair: true, active: true, self: "node-b", partner: "node-a"}
+		}
 		b.takeOverLookups(store.Current(), "node-a", time.Now())
 		out := map[string][]string{}
 		b.lookupElements(out)
