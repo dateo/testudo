@@ -346,6 +346,21 @@ func (r *renderer) gather() {
 			}
 		}
 	}
+	// A WireGuard tunnel's addresses are its own, not an interface's: they
+	// are its device's all the same. A service on the tunnel's device (the
+	// resolver for the tunnel's clients, ADR 0036 DA3) listens on them; by
+	// the device's name it could not, as the device does not exist yet when
+	// the configuration is checked.
+	for _, t := range effective[*model.WGTunnel](r, model.KindWGTunnel) {
+		if !t.Enabled {
+			continue
+		}
+		for _, a := range t.Addresses {
+			if ip, n, err := net.ParseCIDR(a); err == nil {
+				r.ifNets[t.Device] = append(r.ifNets[t.Device], &net.IPNet{IP: ip, Mask: n.Mask})
+			}
+		}
+	}
 	for _, e := range r.st.List(model.KindHAPair) {
 		p := e.(*model.HAPair)
 		if !p.Enabled || !model.AppliesTo(p, r.opt.SiteID, r.opt.NodeID) || len(p.Nodes) != 2 {
