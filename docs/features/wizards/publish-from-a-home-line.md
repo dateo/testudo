@@ -57,8 +57,10 @@ it, as one change set.[^adr] For a line with a fixed address use
   [dynamic DNS entry](../../model/dynamic_dns.md) on the line's interface,
   when new;
 - the [HTTPS service](../../model/lb_service.md) on port 443 of the zone with
-  no address (it follows the line), or the existing one; with HTTP-01 also
-  the HTTP service on port 80;
+  no address (it follows the line), or the one the proxy already has on
+  port 443, whatever its zone (the proxy listens on every address, so
+  there is one per port); with HTTP-01 also the HTTP service on port 80,
+  likewise;
 - a [certificate](../../model/certificate.md) from Let's Encrypt for the name;
   with DNS-01 it names the entry in **DNS from**;
 - a [backend pool](../../model/lb_backend_pool.md) and a

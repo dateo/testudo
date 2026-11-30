@@ -7,6 +7,13 @@
 // A rule's zones and typed values (ADR P2): a missing zone is any zone.
 const zl = (...ids) => ids.filter(Boolean);
 const lits = vs => (vs || []).filter(Boolean).map(v => ({ literal: String(v) }));
+// proxyOn is the enabled proxy service on a port and protocol without an
+// address: the proxy listens on every address of the node for it, so
+// there is one per port, whatever zone it names (the zone says whose
+// clients reach it; a wizard's filter rule opens the port for its own).
+// A second one on the same port is refused by the model.
+const proxyOn = (services, port, proto) =>
+  (services || []).find(x => x.enabled && x.mode === 'proxy' && x.port === port && x.protocol === proto && !x.address);
 
 const WIZARDS = [
   { title: 'Port forward', text: 'Publish a port of a server inside: the NAT rule and the filter rule that lets the sources in.', run: () => portForward() },
@@ -295,7 +302,7 @@ const backendsOK = v => list(v).length && list(v).every(a => /^(\[[0-9a-f:]+\]|(
 const secret = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 async function publishService() {
-  const { zs, wan } = await zoneOpts();
+  const [{ zs, wan }, svcRes] = await Promise.all([zoneOpts(), api('GET', '/lb-services')]);
   wizard('Publish a web service', [
     { title: 'What', render: s => el('div', {}, field(s, 'name', 'Name', { placeholder: 'shop' }),
       field(s, 'host', 'Host name', { placeholder: 'shop.example.com' }, 'The name clients use; it must point at this firewall.'),
@@ -313,7 +320,8 @@ async function publishService() {
       ...(s.cert === 'acme' ? { challenge: 'tls-alpn-01', email: s.email } : {}) });
     const pool = await create('lb-backend-pools', { name: s.name + '-servers', algorithm: 'weighted_round_robin', backends: backends(s.servers),
       health_check: { type: 'http', path: '/' } });
-    const svc = await create('lb-services', { name: s.name + '-https', enabled: true, zone: s.zone, port: 443, protocol: 'https', mode: 'proxy' });
+    const svc = proxyOn(svcRes.data, 443, 'https')?.id
+      || await create('lb-services', { name: s.name + '-https', enabled: true, zone: s.zone, port: 443, protocol: 'https', mode: 'proxy' });
     await create('lb-routers', { name: s.name, enabled: true, service: svc, hosts: [s.host], tls: 'terminate', certificate: cert, pool });
     await create('filter-rules', { name: s.name + '-clients', enabled: true, sequence: 100, action: 'accept',
       from_zones: zl(s.zone), to_zones: [THIS_FIREWALL], protocol: 'tcp', services: lits(['443']) });
@@ -425,8 +433,7 @@ async function publishHome() {
         ...(st.provider === 'dyndns2' ? { server: st.server || st.serverURL } : st.provider === 'rfc2136' ? { server: st.serverURL } : {}),
         ...(['cloudflare', 'desec', 'rfc2136'].includes(st.provider) ? { zone: st.dnsZone } : {}) });
     }
-    const services = svcRes.data || [];
-    const reuse = (port, proto) => services.find(x => x.enabled && x.mode === 'proxy' && x.zone === st.zone && x.port === port && x.protocol === proto && !x.address);
+    const reuse = (port, proto) => proxyOn(svcRes.data, port, proto);
     const https = reuse(443, 'https')?.id || await create('lb-services', { name: st.name + '-https', enabled: true, zone: st.zone, port: 443, protocol: 'https', mode: 'proxy' });
     if (st.challenge === 'http-01' && !reuse(80, 'http')) {
       await create('lb-services', { name: st.name + '-http', enabled: true, zone: st.zone, port: 80, protocol: 'http', mode: 'proxy' });

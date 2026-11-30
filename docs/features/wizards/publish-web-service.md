@@ -26,6 +26,11 @@ A site on HTTPS through the proxy: its certificate, the servers behind it, the h
 
 [lb_service](../../model/lb_service.md), [lb_router](../../model/lb_router.md), [lb_backend_pool](../../model/lb_backend_pool.md), [certificate](../../model/certificate.md), [filter_rule](../../model/filter_rule.md)
 
+The HTTPS service on port 443 is the one the proxy already has, whatever
+its zone, when there is one: the proxy listens on every address, so there
+is one service per port. The filter rule opens 443 for the zone the
+clients come from.
+
 Every object of a run carries the wizard's name as a label and refers to the first one, so each shows the others among its references.
 
 # Permissions
