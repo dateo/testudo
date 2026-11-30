@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func load(t *testing.T, name string) *Scenario {
@@ -158,6 +159,12 @@ var update = flag.Bool("update", false, "rewrite the golden graphs the layout's 
 // read them; a change of the builders shows here first. Rewrite them with
 // go test ./internal/topograph -run TestGolden -update.
 func TestGolden(t *testing.T) {
+	// "down since 13:52" is written in the local time zone; the golden
+	// files were made at UTC+1. Pinned, the test does not depend on the
+	// machine's zone.
+	local := time.Local
+	time.Local = time.FixedZone("CET", 3600)
+	t.Cleanup(func() { time.Local = local })
 	for _, c := range []struct{ fixture, view, q, file string }{
 		{"logical", "logical", "", ""}, {"logical", "sites", "", ""}, {"physical", "physical", "", ""}, {"scale", "physical", "", ""},
 		{"scale", "physical", "3c:7c:3f:12:9a:01", "-search"},
