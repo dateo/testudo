@@ -3668,6 +3668,12 @@ async function main() {
   await refreshDrafts();
   const st = await api('GET', '/apply');
   if (st.data?.pending) showPending(st.data.pending.deadline);
+  // The first administrator was just made with the setup code (the login
+  // page sends them to /?setup=1): the first-setup wizard opens once.
+  if (new URLSearchParams(location.search).has('setup')) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    window.Wizards?.list.find(w => w.title === 'First setup')?.run();
+  }
   window.addEventListener('hashchange', route);
   listen();
   buildBars();

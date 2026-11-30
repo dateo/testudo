@@ -1,5 +1,6 @@
 # Feature
 
+* [Wizard: First setup](first-setup.md) - A new appliance: how its uplink reaches the internet (DHCP, a fixed address or PPPoE) and where its LAN is.
 * [Wizard: Internet access for a zone](internet-access-for-a-zone.md) - Let a zone out through the uplink: the address translation and the rule, all traffic or only the web and DNS.
 * [Wizard: Load balancing](load-balancing.md) - Spread connections to a port over several servers, with health checks.
 * [Wizard: New network segment](new-network-segment.md) - A VLAN or an interface with its zone, addresses, DHCP and the way out.

@@ -279,6 +279,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/readyz", s.handleReadyz)
 	mux.HandleFunc("/metrics", s.handleMetrics)
 	mux.HandleFunc("/api/logout", s.handleLogout)
+	mux.HandleFunc("/api/setup", s.handleSetup)
 	mux.HandleFunc("/access/login", s.handleAccessLogin)
 	s.Engine.SetForwardAuth(http.HandlerFunc(s.handleForwardAuth))
 	mux.HandleFunc("/auth/oidc/login", s.handleOIDCLogin)
@@ -531,6 +532,8 @@ type loginView struct {
 	// of a local sign-in, which asks for the code alone.
 	NeedCode bool
 	Step     string
+	// MinPassword is the shortest password the setup step takes.
+	MinPassword int
 	// Provider is the name of the identity provider when one is enabled;
 	// SAML that of the SAML identity provider.
 	Provider string
@@ -546,6 +549,7 @@ type loginView struct {
 
 // loginView fills in what every rendering of the login page shows.
 func (s *Server) loginView(v loginView) loginView {
+	v.MinPassword = localauth.MinPassword
 	if p := s.oidcProvider(); p != nil {
 		v.Provider = p.Name
 	}
@@ -568,7 +572,13 @@ func (s *Server) loginView(v loginView) loginView {
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Expired: r.URL.Query().Get("reason") == "expired"}))
+		v := loginView{Expired: r.URL.Query().Get("reason") == "expired"}
+		// A node waiting for its first administrator asks for the setup
+		// code (the appliance); a host account may still sign in.
+		if s.Engine != nil && s.Engine.SetupPending() && r.URL.Query().Get("signin") == "" {
+			v.Step = "setup"
+		}
+		_ = s.loginTmpl.Execute(w, s.loginView(v))
 		return
 	case http.MethodPost:
 		if err := r.ParseForm(); err != nil {
@@ -578,6 +588,10 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		from := clientIP(r)
 		if r.FormValue("step") == "code" {
 			s.loginCode(w, r, from)
+			return
+		}
+		if r.FormValue("step") == "setup" {
+			s.loginSetup(w, r, from)
 			return
 		}
 		user := strings.TrimSpace(r.FormValue("username"))

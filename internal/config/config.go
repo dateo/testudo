@@ -359,6 +359,13 @@ type Config struct {
 	// which never touches the host's interfaces on its own.
 	FactoryNetwork *FactoryNetwork
 
+	// FirstAdmin is how a node with no local user gets its first
+	// administrator: "password" (empty too) makes the user testudo with a
+	// random password printed once; "code" makes no user and keeps a
+	// one-time setup code instead, which the console shows and the login
+	// page takes to make the administrator (the appliance).
+	FirstAdmin string
+
 	// SnapshotInterval is the cadence for per-session firewall/route/NAT/topology
 	// snapshots. Lower = finer replay resolution, higher = less storage churn.
 	SnapshotInterval time.Duration

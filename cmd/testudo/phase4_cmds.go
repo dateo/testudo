@@ -57,6 +57,7 @@ func cmdWeb(args []string) error {
 	// The appliance image sets it in the unit's environment, so the
 	// package's own unit and /etc/default/testudo stay as shipped.
 	factoryNet := fs.String("factory-network", os.Getenv("TESTUDO_FACTORY_NETWORK"), "an appliance's network at the first start of a fresh model: wan=<device>,lan=<device>,lan-address=<ipv4/prefix> (the uplink by DHCP, the LAN with DHCP and DNS, default-deny; default $TESTUDO_FACTORY_NETWORK); empty: none")
+	firstAdmin := fs.String("first-admin", envOr("TESTUDO_FIRST_ADMIN", "password"), "how a node with no local user gets its first administrator: password (the user testudo, its password printed once) or code (a one-time setup code on the node's console, taken by the login page; default $TESTUDO_FIRST_ADMIN)")
 	publicURL := fs.String("public-url", "", "address people reach this console at (https://fw.example.com); used to send visitors of published services here to log in")
 	tlsAuto := fs.Bool("tls-auto", false, "serve HTTPS with a self-signed certificate generated into <storage>/tls on first use")
 	logJSON := fs.Bool("log-json", false, "write the log as JSON lines on stderr, for journald or a log shipper")
@@ -87,6 +88,12 @@ func cmdWeb(args []string) error {
 		cfg.DefaultData = *defaultData
 	default:
 		return fmt.Errorf("--default-data is all, reference or none, not %q", *defaultData)
+	}
+	switch *firstAdmin {
+	case "password", engine.FirstAdminCode:
+		cfg.FirstAdmin = *firstAdmin
+	default:
+		return fmt.Errorf("--first-admin is password or code, not %q", *firstAdmin)
 	}
 	fn, err := config.ParseFactoryNetwork(*factoryNet)
 	if err != nil {
@@ -299,3 +306,11 @@ func dashIfEmpty(s string) string {
 }
 
 var _ = strings.Join // keep strings imported in case future cmds need it
+
+// envOr is the environment's value of key, or def when it is unset.
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}

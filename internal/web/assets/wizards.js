@@ -26,6 +26,7 @@ const WIZARDS = [
   { title: 'Threat protection', text: 'Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.', run: () => threatProtection() },
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
   { title: 'Set up network access', text: 'Switches and access points ask Testudo who may join: their shared secret, the methods, registration and quarantine, started in Monitor.', run: () => networkAccess() },
+  { title: 'First setup', text: 'A new node: how its uplink reaches the internet (DHCP, a fixed address or PPPoE) and where its LAN is.', run: () => firstSetup() },
 ];
 
 // Each wizard starts where its task starts (docs/webui-concept-3.md §7):
@@ -112,7 +113,14 @@ function wizard(title, steps, build) {
       made.push({ plural, kind: S.forms.find(f => f.plural === plural)?.kind, id: r.data?.id || obj.id, name: obj.name });
       return r.data?.id || obj.id;
     };
-    try { await build(state, create); } catch (e) { return fail(e.message); }
+    // update changes an object that exists, in the same change set.
+    const update = async (plural, obj, changes) => {
+      const r = await api('PUT', `/${plural}/${obj.id}?changeset=${cs}`, { ...obj, ...changes }, { 'If-Match': `"${obj.version}"` });
+      if (!r.ok) throw new Error(`${obj.name}: ${r.data?.message || r.status}` + ((r.data?.fields || []).map(f => ` ${f.field} ${f.message}`).join(';')));
+      made.push({ plural, kind: S.forms.find(f => f.plural === plural)?.kind, id: obj.id, name: obj.name });
+      return obj.id;
+    };
+    try { await build(state, create, update); } catch (e) { return fail(e.message); }
     const plan = await api('POST', '/plan', { changesets: [cs] });
     if (!plan.ok) return fail(plan.data?.message ? `The model refuses the change. ${plan.data.message}` : 'The model refuses the change.');
     const changes = plan.data.changes || [];
@@ -672,5 +680,71 @@ async function networkAccess() {
     for (const c of clients) {
       await create('nac-scopes', { name: 'monitor-' + c.slice(0, 8), applies: 'switch', mode: 'monitor', client: c, note: 'started by the wizard' });
     }
+  });
+}
+
+// firstSetup is the first-setup wizard of an appliance (packaging/appliance):
+// the factory network made port1 the uplink by DHCP and port2 the LAN; this
+// says how the uplink really reaches the internet. The LAN's address is
+// changed on the box's screen (testudo console, key a): from the browser
+// the change would cut the browser off before it could be confirmed.
+async function firstSetup() {
+  const [ifsRes, zonesRes] = await Promise.all([api('GET', '/interfaces'), api('GET', '/zones')]);
+  const ifs = ifsRes.data || [], zones = zonesRes.data || [];
+  const zoneName = id => zones.find(z => z.id === id)?.name || '';
+  const factory = name => ifs.find(i => i.labels?.default === 'factory-network' && i.name === name);
+  const wan = factory('wan') || ifs.find(i => zoneName(i.zone) === 'wan' && i.enabled !== false);
+  const lan = factory('lan') || ifs.find(i => zoneName(i.zone) === 'lan' && i.enabled !== false);
+  if (!wan) return toast('First setup needs the uplink: an interface in the zone wan. Make one under Network › Interfaces.', 'err');
+  const isCIDR4 = v => /^(\d{1,3}\.){3}\d{1,3}\/([89]|[12]\d|30)$/.test(v || '');
+  const isIP4 = v => /^(\d{1,3}\.){3}\d{1,3}$/.test(v || '');
+  wizard('First setup', [
+    { title: 'Uplink', render: s => el('div', {},
+      el('p', { class: 'wizard-q', text: `How does ${wan.device} reach the internet?` }),
+      field(s, 'mode', 'Connection', { options: [['dhcp', 'By DHCP: a cable modem or a router in front'], ['static', 'A fixed address from the provider'],
+        ['pppoe', 'PPPoE: a DSL or fibre modem in bridge mode']], value: wan.dhcp ? 'dhcp' : (wan.addresses || []).length ? 'static' : 'dhcp' })) },
+    { title: 'Details', render: s => s.mode === 'static' ? el('div', {},
+      field(s, 'address', 'Address of the uplink', { placeholder: '203.0.113.10/29', value: (wan.addresses || [])[0] }, 'With its prefix, as the provider gave it.'),
+      field(s, 'gateway', 'Gateway', { placeholder: '203.0.113.9' }, 'The provider\'s router; the default route goes there.'))
+      : s.mode === 'pppoe' ? el('div', {},
+        field(s, 'user', 'User name', { placeholder: 'from the provider\'s letter' }),
+        field(s, 'secret', 'Password', { type: 'password' }, 'Kept in the node\'s secret store as a credential, never in the configuration.'),
+        field(s, 'vid', 'VLAN tag', { placeholder: 'none', inputmode: 'numeric' }, 'Only when the modem does not tag: Deutsche Telekom lines use 7.'))
+      : el('p', { class: 'wizard-q', text: `${wan.device} asks for its address by DHCP${wan.dhcp ? ', as it does now' : ''}. Nothing more to fill in.` }),
+      check: s => s.mode === 'static' ? (!isCIDR4(s.address) ? 'The address with its prefix, such as 203.0.113.10/29.' : !isIP4(s.gateway) ? 'The gateway is an IPv4 address.'
+          : s.address.split('/')[0] === s.gateway ? 'The gateway is the provider\'s router, not this address.' : null)
+        : s.mode === 'pppoe' ? (!s.user ? 'The user name from the provider.' : !s.secret ? 'The password from the provider.'
+          : s.vid && !(+s.vid >= 1 && +s.vid <= 4094) ? 'The VLAN tag is 1 to 4094, or empty.' : null)
+        : null },
+    { title: 'LAN', render: () => el('div', {},
+      el('p', { class: 'wizard-q', text: lan ? `The LAN is ${lan.device} with ${(lan.addresses || []).join(', ') || 'no address'}; devices there get addresses by DHCP.` : 'There is no LAN interface yet.' }),
+      el('p', { class: 'subtle', text: 'To give the LAN another address, use the box\'s screen (key a): changed from here, it would cut this browser off before you could confirm.' })) },
+  ], async (s, create, update) => {
+    const scope = wan.scope;
+    if (s.mode === 'dhcp') {
+      if (wan.dhcp) throw new Error(`Nothing to change: ${wan.device} takes its address by DHCP already. Close the wizard; the setup is done.`);
+      await update('interfaces', wan, { dhcp: true, addresses: [] });
+      return;
+    }
+    if (s.mode === 'static') {
+      await update('interfaces', wan, { dhcp: false, addresses: [s.address] });
+      const gw = await create('gateways', { name: 'wan-gateway', scope, enabled: true, interface: wan.id, address: s.gateway });
+      await create('routes', { name: 'default-route', scope, enabled: true, destination: '0.0.0.0/0', gateway: gw });
+      return;
+    }
+    // PPPoE: the session runs over the port (or its VLAN), its device ppp0
+    // joins the zone of the uplink, so the masquerade and the rules of
+    // the zone apply to it.
+    await update('interfaces', wan, { dhcp: false, addresses: [] });
+    let parent = wan.id;
+    if (s.vid) {
+      const dev = `${wan.device}.${s.vid}`;
+      await create('vlans', { name: `wan-vlan${s.vid}`, scope, enabled: true, device: dev, parent: wan.id, vid: +s.vid });
+      parent = await create('interfaces', { name: `wan-vlan${s.vid}`, scope, enabled: true, device: dev });
+    }
+    const cred = await create('credentials', { name: 'wan-pppoe', type: 'password', username: s.user, value: s.secret });
+    await create('pppoe', { name: 'wan-pppoe', scope, enabled: true, device: 'ppp0', parent, username: s.user, credential: cred,
+      mtu: 1492, default_route: true, peer_dns: false });
+    await create('interfaces', { name: 'wan-ppp', scope, enabled: true, device: 'ppp0', zone: wan.zone });
   });
 }

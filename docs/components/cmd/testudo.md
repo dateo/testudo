@@ -6,7 +6,7 @@ resource: "testudo:go/cmd/testudo"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/"
-generated: { by: process:docgen, at: 2026-11-30T18:14:47Z }
+generated: { by: process:docgen, at: 2026-11-30T18:29:16Z }
 ---
 
 # cmd/testudo
@@ -41,6 +41,7 @@ Testudo - terminal-native network quality observatory.[^package]
 - [internal/privsep](../internal/privsep.md)
 - [internal/probes](../internal/probes.md)
 - [internal/secrets](../internal/secrets.md)
+- [internal/setupconsole](../internal/setupconsole.md)
 - [internal/storage](../internal/storage.md)
 - [internal/tui](../internal/tui.md)
 - [internal/web](../internal/web.md)
