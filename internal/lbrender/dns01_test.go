@@ -50,6 +50,12 @@ func TestDNS01FromDynamicDNS(t *testing.T) {
 			t.Errorf("static configuration lacks %q:\n%s", want, res.Static)
 		}
 	}
+	// RFC 2136: the zone and the TXT record are looked up on the entry's
+	// server (a private zone public DNS does not know); Cloudflare's
+	// through the node's resolver as before.
+	if !strings.Contains(res.Static, "- ns1.example.org:53") || strings.Count(res.Static, "resolvers:") != 1 {
+		t.Errorf("the rfc2136 resolver does not check on ns1.example.org:53 alone:\n%s", res.Static)
+	}
 	got, _ := json.Marshal(res.Env)
 	want := `[{"name":"CF_DNS_API_TOKEN","credential":"` + id(80) + `","part":"value"},` +
 		`{"name":"RFC2136_NAMESERVER","value":"ns1.example.org:53"},{"name":"RFC2136_TSIG_KEY","credential":"` + id(81) + `","part":"username"},` +

@@ -206,7 +206,7 @@
         },
         {
           "path": "custom_headers",
-          "doc": "For custom: request headers by name, each value a template (such as Authorization: Bearer {secret})."
+          "doc": "For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}, or Authorization: Basic {basic} for HTTP basic authentication)."
         },
         {
           "path": "custom_method",
@@ -226,7 +226,7 @@
         },
         {
           "path": "custom_url",
-          "doc": "For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username} and {secret}. HTTPS; HTTP only to a private address, and then without {secret} or {username}."
+          "doc": "For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username}, {secret} and {basic} (base64 of username:secret). HTTPS; HTTP only to a private address, and then without {secret} or {username}."
         },
         {
           "path": "enabled",

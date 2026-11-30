@@ -5623,7 +5623,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}).",
+            "description": "For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}, or Authorization: Basic {basic} for HTTP basic authentication).",
             "maxProperties": 16,
             "title": "Headers",
             "type": "object"
@@ -5658,7 +5658,7 @@
             "type": "string"
           },
           "custom_url": {
-            "description": "For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username} and {secret}. HTTPS; HTTP only to a private address, and then without {secret} or {username}.",
+            "description": "For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username}, {secret} and {basic} (base64 of username:secret). HTTPS; HTTP only to a private address, and then without {secret} or {username}.",
             "maxLength": 1024,
             "title": "URL",
             "type": "string"

@@ -302,7 +302,7 @@ func (r *Runner) tickOne(ctx context.Context, e *model.DynamicDNS, actor string,
 	if due || force {
 		old := ParseAddrs(st.Published)
 		a := r.env.Send(ctx, Request{Entry: e, Addrs: cur, Username: user, Secret: secret})
-		a.Text = Redact(a.Text, user, secret)
+		a.Text = Redact(a.Text, user, secret, BasicAuth(user, secret))
 		st.Fingerprint, st.AttemptAt, st.Answer, st.Class = fp, now, a.Text, a.Class
 		switch {
 		case a.Class.OK():

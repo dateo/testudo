@@ -37,7 +37,7 @@ type DynamicDNS struct {
 	// Hostnames are the names kept pointed at the address.
 	Hostnames []string `json:"hostnames" yaml:"hostnames" validate:"required,min=1,max=16,dive,dnsname" ui:"label=Host names,widget=list,list=domain,order=30,fact=2,help=The names kept pointed at this site's address; at most 16; dyndns2 and custom send them as written (a trailing dot too)" doc:"The names kept pointed at this site's address (FQDNs, at most 16); for duckdns the names under duckdns.org. dyndns2 and custom send each name as it is written here, a trailing dot included (some services want the absolute name); the providers that edit zones take it without." sensitive:"none" perm:"field=names" audit:"diff" ai:"read"`
 	// Credential holds the provider's token, password or TSIG secret.
-	Credential Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Credential,widget=ref-picker,ref=credential,role=authenticates_with,order=40,help=dyndns2: basic with the account and its password; duckdns and cloudflare and desec: the token; rfc2136: basic with the TSIG key name and its base64 secret; custom: {username} and {secret}" ref:"role=authenticates_with" sensitive:"none" perm:"field=provider" audit:"diff" ai:"read" doc:"The credential with the provider's secret: for dyndns2 a basic credential (the account and its password); for duckdns, cloudflare and desec the token; for rfc2136 a basic credential with the TSIG key name as user name and its base64 secret as value; for custom the {username} and {secret} of the templates. The secret stays in the secret store."`
+	Credential Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Credential,widget=ref-picker,ref=credential,role=authenticates_with,order=40,help=dyndns2: basic with the account and its password; duckdns and cloudflare and desec: the token; rfc2136: basic with the TSIG key name and its base64 secret; custom: {username} and {secret} or {basic}" ref:"role=authenticates_with" sensitive:"none" perm:"field=provider" audit:"diff" ai:"read" doc:"The credential with the provider's secret: for dyndns2 a basic credential (the account and its password); for duckdns, cloudflare and desec the token; for rfc2136 a basic credential with the TSIG key name as user name and its base64 secret as value; for custom the {username} and {secret} of the templates. The secret stays in the secret store."`
 	// TSIGAlgorithm is the RFC 2136 key's algorithm.
 	TSIGAlgorithm string `json:"tsig_algorithm,omitempty" yaml:"tsig_algorithm,omitempty" validate:"omitempty,oneof=hmac-sha256 hmac-sha384 hmac-sha512 hmac-sha1" ui:"label=TSIG algorithm,widget=select,order=45,help=rfc2136 only; empty is hmac-sha256" doc:"For rfc2136: the TSIG key's algorithm; empty is hmac-sha256." sensitive:"none" perm:"field=provider" audit:"diff" ai:"read"`
 	// AddressFrom says where the address comes from.
@@ -56,9 +56,9 @@ type DynamicDNS struct {
 
 	// The custom provider: any HTTP update API described by templates.
 	CustomMethod string `json:"custom_method,omitempty" yaml:"custom_method,omitempty" validate:"omitempty,oneof=GET POST PUT PATCH" ui:"label=Method,widget=select,group=Custom provider,order=100,help=custom only; empty is GET" doc:"For custom: the request's method (GET, POST, PUT or PATCH); empty is GET." sensitive:"none" perm:"field=custom" audit:"diff" ai:"read"`
-	CustomURL    string `json:"custom_url,omitempty" yaml:"custom_url,omitempty" validate:"max=1024" ui:"label=URL,group=Custom provider,order=110,help=custom only; HTTPS (HTTP only to a private address); placeholders {hostname} {ipv4} {ipv6} {ip} {username} {secret}" doc:"For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username} and {secret}. HTTPS; HTTP only to a private address, and then without {secret} or {username}." sensitive:"none" perm:"field=custom" audit:"diff" ai:"read"`
+	CustomURL    string `json:"custom_url,omitempty" yaml:"custom_url,omitempty" validate:"max=1024" ui:"label=URL,group=Custom provider,order=110,help=custom only; HTTPS (HTTP only to a private address); placeholders {hostname} {ipv4} {ipv6} {ip} {username} {secret} {basic}" doc:"For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username}, {secret} and {basic} (base64 of username:secret). HTTPS; HTTP only to a private address, and then without {secret} or {username}." sensitive:"none" perm:"field=custom" audit:"diff" ai:"read"`
 	// CustomHeaders are header names and value templates.
-	CustomHeaders map[string]string `json:"custom_headers,omitempty" yaml:"custom_headers,omitempty" validate:"max=16,dive,keys,max=64,endkeys,max=1024" ui:"label=Headers,widget=key-value,group=Custom provider,order=120,help=custom only; each value a template such as Bearer {secret}" doc:"For custom: request headers by name, each value a template (such as Authorization: Bearer {secret})." sensitive:"none" perm:"field=custom" audit:"diff" ai:"read"`
+	CustomHeaders map[string]string `json:"custom_headers,omitempty" yaml:"custom_headers,omitempty" validate:"max=16,dive,keys,max=64,endkeys,max=1024" ui:"label=Headers,widget=key-value,group=Custom provider,order=120,help=custom only; each value a template such as Bearer {secret} or Basic {basic}" doc:"For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}, or Authorization: Basic {basic} for HTTP basic authentication)." sensitive:"none" perm:"field=custom" audit:"diff" ai:"read"`
 	CustomBody    string            `json:"custom_body,omitempty" yaml:"custom_body,omitempty" validate:"max=8192" ui:"label=Body,widget=textarea,group=Custom provider,order=130,help=custom only; a template; empty sends none" doc:"For custom: the request body, a template; empty sends none." sensitive:"none" perm:"field=custom" audit:"diff" ai:"read"`
 	// CustomSuccess are the HTTP codes that mean the update worked.
 	CustomSuccess string `json:"custom_success,omitempty" yaml:"custom_success,omitempty" validate:"max=128" ui:"label=Success codes,group=Custom provider,order=140,help=custom only; HTTP codes and ranges such as 200 or 200-299 or 200 204; empty is 200-299" doc:"For custom: the HTTP codes that mean the update worked, such as 200, 200-299 or 200,204; empty is 200-299." sensitive:"none" perm:"field=custom" audit:"diff" ai:"read"`
@@ -71,9 +71,10 @@ type DynamicDNS struct {
 func (DynamicDNS) Kind() Kind { return KindDynamicDNS }
 
 // DDNSPlaceholders are the placeholders a custom provider's templates may
-// use. {username} and {secret} come from the credential and are put into
-// the request only.
-var DDNSPlaceholders = []string{"hostname", "ipv4", "ipv6", "ip", "username", "secret"}
+// use. {username} and {secret} come from the credential, {basic} is both
+// as HTTP basic authorization credentials (base64 of user:secret); they
+// are put into the request only.
+var DDNSPlaceholders = []string{"hostname", "ipv4", "ipv6", "ip", "username", "secret", "basic"}
 
 var ddnsPlaceholderRe = regexp.MustCompile(`\{([A-Za-z0-9_]*)\}`)
 
@@ -220,8 +221,8 @@ func (d *DynamicDNS) customRules() []FieldError {
 		case u.Scheme == "http" && DDNSPrivateHost(u.Host):
 			// Plain HTTP goes only to a private address, and never carries
 			// the secret: anyone on the path would read it.
-			if strings.Contains(d.CustomURL, "{secret}") || strings.Contains(d.CustomURL, "{username}") {
-				add("custom_url", "secret_in_clear", "over plain HTTP the URL cannot carry {secret} or {username}")
+			if strings.Contains(d.CustomURL, "{secret}") || strings.Contains(d.CustomURL, "{username}") || strings.Contains(d.CustomURL, "{basic}") {
+				add("custom_url", "secret_in_clear", "over plain HTTP the URL cannot carry {secret}, {username} or {basic}")
 			}
 		default:
 			add("custom_url", "url", "expected https:// (http:// only to a private address)")

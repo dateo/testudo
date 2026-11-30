@@ -1235,7 +1235,7 @@
           "ref": "credential",
           "role": "authenticates_with",
           "order": 40,
-          "help": "dyndns2: basic with the account and its password; duckdns and cloudflare and desec: the token; rfc2136: basic with the TSIG key name and its base64 secret; custom: {username} and {secret}",
+          "help": "dyndns2: basic with the account and its password; duckdns and cloudflare and desec: the token; rfc2136: basic with the TSIG key name and its base64 secret; custom: {username} and {secret} or {basic}",
           "doc": "The credential with the provider's secret: for dyndns2 a basic credential (the account and its password); for duckdns, cloudflare and desec the token; for rfc2136 a basic credential with the TSIG key name as user name and its base64 secret as value; for custom the {username} and {secret} of the templates. The secret stays in the secret store.",
           "perm_group": "provider"
         },
@@ -1352,8 +1352,8 @@
           "type": "string",
           "group": "Custom provider",
           "order": 110,
-          "help": "custom only; HTTPS (HTTP only to a private address); placeholders {hostname} {ipv4} {ipv6} {ip} {username} {secret}",
-          "doc": "For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username} and {secret}. HTTPS; HTTP only to a private address, and then without {secret} or {username}.",
+          "help": "custom only; HTTPS (HTTP only to a private address); placeholders {hostname} {ipv4} {ipv6} {ip} {username} {secret} {basic}",
+          "doc": "For custom: the update URL, a template with the placeholders {hostname}, {ipv4}, {ipv6}, {ip}, {username}, {secret} and {basic} (base64 of username:secret). HTTPS; HTTP only to a private address, and then without {secret} or {username}.",
           "perm_group": "custom"
         },
         {
@@ -1363,8 +1363,8 @@
           "widget": "key-value",
           "group": "Custom provider",
           "order": 120,
-          "help": "custom only; each value a template such as Bearer {secret}",
-          "doc": "For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}).",
+          "help": "custom only; each value a template such as Bearer {secret} or Basic {basic}",
+          "doc": "For custom: request headers by name, each value a template (such as Authorization: Bearer {secret}, or Authorization: Basic {basic} for HTTP basic authentication).",
           "perm_group": "custom"
         },
         {
