@@ -175,3 +175,16 @@ counted connection, opened direction first, deltas per direction, a
 translated connection with its addresses after the translation; the table
 is read whole, not the copy capped for display. The table has no start
 times: a record covers the time since the last export.
+
+### Found in the scan lab: IPFIX messages lost as fragments
+
+With records in them, tdo1's messages arrived at tiger-lily and tdo2's did
+not: the collector counted only the short last message of each of tdo2's
+exports. Both sent the same full messages (1391 bytes); the lab's pods
+have an MTU of 1400 (the cluster's overlay), so each full message left the
+pod as two fragments, and fragments leaving one of the two workers were
+lost on the way, while ICMP of 1500 bytes passed. An exporter seldom knows
+the path MTU RFC 7011 (10.3.3) asks for, so a message now takes at most
+1232 bytes (IPv6's minimum MTU less the IPv6 and UDP headers, the size
+DNS settled on for the same reason): 20 records instead of 23, and no
+fragments on overlays and tunnels.
