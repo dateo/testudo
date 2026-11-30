@@ -66,10 +66,11 @@ test('publish from a home line: NetBox by name, one change set', async ({ page, 
   await a11y(page, 'the checks');
   await next();
 
-  // The review plans the change, which asks every stage; the console under
-  // test has no proxy, so the plan says so. The change set the wizard made
-  // is read instead: one set with every object.
-  await expect(sheet.locator('.wizard-err')).toContainText('traefik', { timeout: 20_000 });
+  // The review plans the change, which asks every stage. Without a proxy
+  // (CI) the plan says so; where Traefik is installed (a developer's
+  // machine) the review lists the change. Either way the change set the
+  // wizard made is read: one set with every object.
+  await expect(sheet.locator('.wizard-err', { hasText: 'traefik' }).or(sheet.locator('.wizard-review'))).toBeVisible({ timeout: 20_000 });
   const sets = (await api.send('GET', '/api/v1/changesets')).body.filter(c => c.name === 'wizard: Publish from a home line');
   const cs = (await api.send('GET', `/api/v1/changesets/${sets.at(-1).id}`)).body;
   const all = cs.changes.map(c => c.after);
