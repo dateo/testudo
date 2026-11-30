@@ -113,7 +113,9 @@ both) and a certificate for its names. Each request is checked against
 the person's grants: a visitor logs in on the console once, and gets
 through while a grant (or a policy without approval) lets them; the
 proxy's access log names the person and the grant of every request. Such
-a grant needs no WireGuard peer.
+a grant needs no WireGuard peer. The proxy speaks HTTP to the backend, or
+HTTPS (`backend_tls`: `verify` against a backend authority and name, or
+`skip_verify`).
 
 A resource that **follows lookups** has names but no target: a wildcard
 such as `*.svc.corp.example`, or a service behind a CDN. When a person

@@ -53,6 +53,9 @@ type Stage struct {
 	// Credential reads a credential's user name and value, for the DNS-01
 	// providers the proxy's environment names (ADR 0035, DD6).
 	Credential func(id string) (username, value string, err error)
+	// AuthorityPEM reads one of the appliance's authorities by name, for
+	// backends checked against it (issue #12); nil refuses.
+	AuthorityPEM func(name string) (string, error)
 
 	mu      sync.Mutex
 	applied lbrender.Result
@@ -121,7 +124,7 @@ func (s *Stage) control(mode netops.ProxyMode, conf string, env map[string]strin
 func (s *Stage) Name() string { return "load-balancer" }
 
 func (s *Stage) options(st *confstore.State) lbrender.Options {
-	opt := lbrender.Options{Dir: s.Dir, SecretsDir: s.SecretsDir, APIAddr: s.APIAddr, AuthURL: s.AuthURL}
+	opt := lbrender.Options{Dir: s.Dir, SecretsDir: s.SecretsDir, APIAddr: s.APIAddr, AuthURL: s.AuthURL, AuthorityPEM: s.AuthorityPEM}
 	if s.Locate != nil {
 		opt.SiteID, opt.NodeID = s.Locate(st)
 	}

@@ -178,6 +178,11 @@ func (r *AccessResource) Rules() []FieldError {
 	} else if len(r.Listeners) > 0 || r.Certificate.ID != "" {
 		add("listeners", "unused", "proxy services and a certificate are for https resources")
 	}
+	if r.Type != "https" && (r.BackendTLS != "" || r.BackendCA.ID != "" || r.BackendServerName != "") {
+		add("backend_tls", "unused", "HTTPS to the backend is for https resources")
+	} else {
+		out = append(out, BackendTLSRules(r.BackendTLS, r.BackendCA.ID, r.BackendServerName)...)
+	}
 	if r.HostKey != "" {
 		switch {
 		case r.Type != "ssh":
@@ -249,3 +254,25 @@ func (r *AccessResource) MatchesName(name string) bool {
 // hostKeyRe is a public host key line: its type, its base64 key and an
 // optional comment.
 var hostKeyRe = regexp.MustCompile(`^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa|sk-ssh-ed25519@openssh\.com) [A-Za-z0-9+/]+={0,2}( [^\n]*)?$`)
+
+// BackendTLSRules: an authority and a name go with HTTPS to the backend,
+// and an authority with checking it.
+func BackendTLSRules(mode, ca, name string) []FieldError {
+	var out []FieldError
+	switch {
+	case mode == "" && (ca != "" || name != ""):
+		out = append(out, FieldError{Field: "backend_tls", Rule: "required", Message: "a backend authority or name needs HTTPS to the backend"})
+	case mode == "skip_verify" && ca != "":
+		out = append(out, FieldError{Field: "backend_ca", Rule: "unused", Message: "without the check, no authority is asked; choose verify"})
+	}
+	return out
+}
+
+// Rules of a backend pool beyond its tags.
+func (p *LBBackendPool) Rules() []FieldError {
+	out := BackendTLSRules(p.BackendTLS, p.BackendCA.ID, p.BackendServerName)
+	if p.BackendTLS != "" && p.ProxyProtocol != "" {
+		out = append(out, FieldError{Field: "backend_tls", Rule: "tcp", Message: "HTTPS to the backends is for HTTP services; a TCP service passes TLS through"})
+	}
+	return out
+}

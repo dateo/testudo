@@ -45,6 +45,9 @@ type Options struct {
 	// that one orders and renews; this one serves the copies of what it got
 	// (ACMECopies) and orders nothing.
 	ACMEPassive bool
+	// AuthorityPEM is the certificate of one of this appliance's
+	// authorities by name, for backends checked against it; nil refuses.
+	AuthorityPEM func(name string) (string, error)
 	// ACMECopies names the ACME certificates (model ids) whose copy is in
 	// the secret store, as ACMECertRef and ACMEKeyRef. The passive node of
 	// a pair serves them; the active one puts them into its ACME stores
@@ -288,6 +291,9 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 	}
 
 	httpRouters, httpServices, httpMW := map[string]any{}, map[string]any{}, map[string]any{}
+	// HTTPS to the backends (issue #12): one transport per pool that needs
+	// one, and the authorities they check against, as files below Dir.
+	transports, backendCAs := map[string]any{}, map[string]string{}
 	tcpRouters, tcpServices := map[string]any{}, map[string]any{}
 	udpRouters, udpServices := map[string]any{}, map[string]any{}
 	usedCerts := map[string]bool{}
@@ -336,13 +342,20 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 			if p.ProxyProtocol != "" {
 				r.fail(p, "the PROXY protocol toward backends is available for TCP services only")
 			}
+			scheme, transport := "http://", r.backendTransport(p, transports, backendCAs)
+			if p.BackendTLS != "" {
+				scheme = "https://"
+			}
 			balancer := func(list []map[string]any) map[string]any {
 				lb := map[string]any{"passHostHeader": true}
 				var out []any
 				for _, s := range list {
-					out = append(out, map[string]any{"url": "http://" + s["address"].(string), "weight": s["weight"]})
+					out = append(out, map[string]any{"url": scheme + s["address"].(string), "weight": s["weight"]})
 				}
 				lb["servers"] = out
+				if transport != "" {
+					lb["serversTransport"] = transport
+				}
 				if p.HealthCheck.Type == "http" {
 					lb["healthCheck"] = map[string]any{"path": p.HealthCheck.Path,
 						"interval": duration(p, r, p.HealthCheck.Interval, "10s"), "timeout": duration(p, r, p.HealthCheck.Timeout, "3s")}
@@ -376,6 +389,9 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		case "tcp":
 			if _, done := tcpServices[name]; done {
 				return name
+			}
+			if p.BackendTLS != "" {
+				r.fail(p, "HTTPS to the backends is for HTTP services; a TCP service passes TLS through")
 			}
 			if p.Sticky {
 				r.fail(p, "sticky sessions need an HTTP service")
@@ -738,7 +754,10 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 			dynamic[key] = out
 		}
 	}
-	section("http", map[string]map[string]any{"routers": httpRouters, "services": httpServices, "middlewares": httpMW})
+	section("http", map[string]map[string]any{"routers": httpRouters, "services": httpServices, "middlewares": httpMW, "serversTransports": transports})
+	for f, pem := range backendCAs {
+		res.Files[f] = pem
+	}
 	section("tcp", map[string]map[string]any{"routers": tcpRouters, "services": tcpServices})
 	section("udp", map[string]map[string]any{"routers": udpRouters, "services": udpServices})
 

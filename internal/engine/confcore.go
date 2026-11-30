@@ -220,7 +220,8 @@ func (e *Engine) openConfig() {
 	// The proxy comes last: its backends are reached over the routes and
 	// tunnels the earlier stages set up.
 	c.proxy = &lbstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "proxy"), SecretsDir: c.secrets.Dir,
-		APIAddr: proxyAPIAddr, AuthURL: "http://" + forwardAuthAddr + "/", Role: e.pairRole, Credential: e.proxyCredential}
+		APIAddr: proxyAPIAddr, AuthURL: "http://" + forwardAuthAddr + "/", Role: e.pairRole, Credential: e.proxyCredential,
+		AuthorityPEM: e.authorityPEM}
 	if e.netops != nil {
 		c.proxy.Runner = e.netops
 	}
@@ -920,6 +921,13 @@ func (e *Engine) migrateModel(ctx context.Context) {
 // it on first use and in a cluster only the leader does; the others wait
 // for its replicated entries (pki.ErrNotYet). The authority for published
 // services is made on request (IssueCertificate), by one caller.
+// authorityPEM is the certificate of one of the appliance's authorities,
+// read only: rendering the proxy never makes one.
+func (e *Engine) authorityPEM(name string) (string, error) {
+	pem, err := pki.CA{Secrets: e.conf.secrets, Name: name, MayCreate: func() bool { return false }}.Certificate()
+	return string(pem), err
+}
+
 func (e *Engine) ca(name string) pki.CA {
 	return pki.CA{Secrets: e.conf.secrets, Name: name, MayCreate: e.mayMakeSecrets}
 }
