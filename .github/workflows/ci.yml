@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        target: [ubuntu-24.04, debian-12]
+        target: [ubuntu-24.04, debian-12, debian-13]
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +54,16 @@ jobs:
           name: freeradius-${{ matrix.target }}
           path: dist/freeradius/${{ matrix.target }}/*.deb
           if-no-files-found: error
+
+      # What a new target commits once (build.sh writes both): the lock of
+      # its build image and the manifest Testudo embeds. Until they are in
+      # the tree the two checks above have nothing to compare.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freeradius-${{ matrix.target }}-pins
+          path: |
+            dist/freeradius/${{ matrix.target }}/build-deps.lock
+            internal/radbuild/manifest-${{ matrix.target }}.json
 
   test:
     needs: freeradius
