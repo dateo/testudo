@@ -276,6 +276,14 @@ func (e *Engine) IssueSSHHostCert(ctx context.Context, actor, resourceID string)
 	if err != nil {
 		return "", nil, time.Time{}, err
 	}
+	// Kept so that the console warns before it ends (issue #13).
+	if parsed, perr := sshca.Parse(cert); perr == nil && e.store != nil {
+		if rerr := e.store.RecordSSHHostCert(ctx, storage.SSHHostCert{Serial: fmt.Sprintf("%016x", parsed.Serial), ResourceID: r.ID, ResourceName: r.Name,
+			Principals: principals, HostKeyFP: sshca.KeyFingerprint(r.HostKey), IssuedAt: time.Now().UTC(), ValidUntil: until.UTC(), IssuedBy: actor}); rerr != nil {
+			log.Printf("access: record host certificate of %s: %v", r.Name, rerr)
+		}
+	}
+	e.hostCertsChanged()
 	return cert, principals, until, nil
 }
 

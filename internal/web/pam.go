@@ -5,13 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"sort"
 	"time"
 
 	"github.com/noahzmr/testudo/internal/auth"
 	"github.com/noahzmr/testudo/internal/identity"
 	"github.com/noahzmr/testudo/internal/localauth"
-	"github.com/noahzmr/testudo/internal/model"
 	"github.com/noahzmr/testudo/internal/pam"
 	"github.com/noahzmr/testudo/internal/storage"
 )
@@ -108,7 +106,7 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 		"ssh_host_ca_key": hostPub,
 		"ssh_host_ca_fp":  hostFP,
 		"ssh_known_hosts": s.Engine.SSHKnownHosts(),
-		"ssh_host_keys":   s.sshHostResources(),
+		"ssh_host_keys":   s.Engine.HostCertStatuses(r.Context()),
 		"broker_ready":    s.Engine.Settings().Snapshot().GuacamoleAPIUser != "",
 	})
 }
@@ -271,20 +269,3 @@ func writeGrant(w http.ResponseWriter, g storage.PAMGrant) {
 
 // ensure the context import is used even if handlers change shape.
 var _ = context.Background
-
-// sshHostResources are the ssh resources with a host key, by id and name:
-// the ones a host certificate can be signed for.
-func (s *Server) sshHostResources() []map[string]string {
-	st := s.modelState()
-	out := []map[string]string{}
-	if st == nil {
-		return out
-	}
-	for _, e := range st.List(model.KindAccessResource) {
-		if r := e.(*model.AccessResource); r.Type == "ssh" && r.HostKey != "" {
-			out = append(out, map[string]string{"id": r.ID, "name": r.Name})
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i]["name"] < out[j]["name"] })
-	return out
-}

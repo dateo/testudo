@@ -311,3 +311,12 @@ func Parse(certLine string) (*ssh.Certificate, error) {
 	}
 	return cert, nil
 }
+
+// KeyFingerprint is the SHA-256 fingerprint of a public key line, or "".
+func KeyFingerprint(line string) string {
+	pub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(strings.TrimSpace(line)))
+	if err != nil {
+		return ""
+	}
+	return ssh.FingerprintSHA256(pub)
+}

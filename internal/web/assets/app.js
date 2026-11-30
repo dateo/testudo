@@ -1469,7 +1469,13 @@
         b.dataset.action = 'pam-ssh-host-cert';
         b.dataset.id = r.id;
         b.textContent = 'Host certificate for ' + r.name;
-        return b;
+        // The newest certificate's state (issue #13).
+        const st = document.createElement('span');
+        st.className = statusClass({ ok: 'on', expired: 'off', expiring: 'warn', stale: 'warn' }[r.state] || '');
+        st.textContent = ' ' + (r.message || '') + ' ';
+        const row = document.createElement('div');
+        row.append(b, st);
+        return row;
       }));
     }
     const brokerEl = document.getElementById('pam-broker');
