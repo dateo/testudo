@@ -6,7 +6,7 @@ resource: "testudo:go/internal/cluster"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/cluster/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-11-30T18:32:50Z }
 ---
 
 # internal/cluster
@@ -18,7 +18,7 @@ Package cluster replicates the control plane between nodes with Raft: the config
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/cluster` |
-| Files | 6 |
+| Files | 7 |
 
 ## Uses
 

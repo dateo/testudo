@@ -6,8 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"net"
+	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -127,14 +131,56 @@ func newCluster(t *testing.T) *cluster {
 	return &cluster{t: t, net: newNetwork(), members: map[string]*member{}, key: key}
 }
 
+// freeAddr is an address with a free port for a member to listen on, now
+// and after a restart. The port is below the kernel's ephemeral range:
+// one from the range (port 0) is free when it is picked, but every
+// outgoing connection may take it as its own port before the member binds
+// it, or while a stopped member is down ("address already in use").
+// Ports handed out once are not handed out again in this process.
 func freeAddr(t *testing.T) string {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	t.Helper()
+	low := 32768
+	if b, err := os.ReadFile("/proc/sys/net/ipv4/ip_local_port_range"); err == nil {
+		if f := strings.Fields(string(b)); len(f) == 2 {
+			if n, err := strconv.Atoi(f[0]); err == nil {
+				low = n
+			}
+		}
 	}
-	defer ln.Close()
-	return ln.Addr().String()
+	const from = 20000
+	if low-from < 1000 {
+		// No room below the range: the kernel's choice, as before.
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer ln.Close()
+		return ln.Addr().String()
+	}
+	portsMu.Lock()
+	defer portsMu.Unlock()
+	for range 500 {
+		p := from + rand.IntN(low-from)
+		if portsUsed[p] {
+			continue
+		}
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(p))
+		ln, err := net.Listen("tcp", addr)
+		if err != nil {
+			continue
+		}
+		ln.Close()
+		portsUsed[p] = true
+		return addr
+	}
+	t.Fatal("no free port below the ephemeral range")
+	return ""
 }
+
+var (
+	portsMu   sync.Mutex
+	portsUsed = map[int]bool{}
+)
 
 // start opens (or reopens) a member.
 func (c *cluster) start(id string) *member {

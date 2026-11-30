@@ -78,7 +78,7 @@ type Node struct {
 	opt   Options
 	raft  *raft.Raft
 	fsm   *fsm
-	trans *raft.NetworkTransport
+	trans *heartbeatTransport
 	logs  *raftboltdb.BoltStore
 	snaps raft.SnapshotStore
 
@@ -197,8 +197,8 @@ func Open(opt Options) (*Node, error) {
 		ln.Close()
 		return nil, fmt.Errorf("cluster: advertise address: %w", err)
 	}
-	n.trans = raft.NewNetworkTransportWithConfig(&raft.NetworkTransportConfig{
-		Stream: &stream{Listener: ln, advertise: adv, opt: &n.opt}, MaxPool: 3, Timeout: 10 * time.Second, Logger: conf.Logger})
+	n.trans = &heartbeatTransport{NetworkTransport: raft.NewNetworkTransportWithConfig(&raft.NetworkTransportConfig{
+		Stream: &stream{Listener: ln, advertise: adv, opt: &n.opt}, MaxPool: 3, Timeout: 10 * time.Second, Logger: conf.Logger})}
 
 	if n.logs, err = raftboltdb.New(raftboltdb.Options{Path: filepath.Join(opt.Dir, "raft.db")}); err != nil {
 		n.trans.Close()
@@ -238,6 +238,9 @@ func pick(v, def time.Duration) time.Duration {
 func (n *Node) close() {
 	if n.trans != nil {
 		n.trans.Close()
+		// A heartbeat in flight may still save the term: the store is
+		// closed after it.
+		n.trans.drain()
 	}
 	if n.logs != nil {
 		n.logs.Close()
@@ -498,6 +501,14 @@ func (n *Node) PutSecret(name string, value []byte, remove bool) error {
 		return err
 	}
 	return n.Propose(context.Background(), c)
+}
+
+// ownSecret writes a secret this member proposed and the leader agreed
+// on at index, unless this member has applied that much already: the same
+// bytes its state machine writes when it applies the entry, which then
+// changes nothing.
+func (n *Node) ownSecret(index uint64, op SecretOp) error {
+	return n.fsm.own(index, op)
 }
 
 // Announce publishes what this member is and can do.
