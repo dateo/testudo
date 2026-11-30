@@ -364,7 +364,10 @@ new kind.
   through the node's resolver (public DNS) and gave up (`could not find
   the start of authority … NXDOMAIN`). The certificate's resolver now
   names the entry's server for the zone lookup and the propagation
-  check.
+  check. The proxy then still asked the zone's NS hosts, resolving
+  `ns.home.lab.test` through the node's resolver (`no such host`): an
+  rfc2136 resolver skips that check (`disableANSChecks`) and waits 30 s
+  for secondaries instead; the entry's server is the zone's primary.
 - A port forward's connections are accepted by the defaults (`ct status
   dnat accept`), so a filter rule naming an fqdn alias decides routed
   traffic, not forwarded traffic; the lab suite tests it on routed traffic.
