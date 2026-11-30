@@ -71,6 +71,27 @@ func firewallProtectedPorts(cfg config.Config) []int {
 	return ports
 }
 
+// firewallClusterPorts are those of firewallProtectedPorts that are the
+// cluster's own: open from every zone, whatever the policy's management
+// zones, so that members are never cut apart.
+func firewallClusterPorts(cfg config.Config) []int {
+	var ports []int
+	if cfg.ClusterRaft == "" {
+		return nil
+	}
+	for _, l := range []string{cfg.ClusterRaft, cfg.ClusterAPI} {
+		if _, p, err := net.SplitHostPort(strings.TrimSpace(l)); err == nil {
+			if n, err := strconv.Atoi(p); err == nil && n > 0 && n < 65536 && !slices.Contains(ports, n) {
+				ports = append(ports, n)
+			}
+		}
+	}
+	return ports
+}
+
+// ClusterTCPPorts are the cluster's own ports among ProtectedTCPPorts.
+func (e *Engine) ClusterTCPPorts() []int { return firewallClusterPorts(e.cfg) }
+
 // ProtectedTCPPorts are the ports this node keeps open to itself whatever
 // its firewall defaults say: SSH, the console and, on a cluster member,
 // the cluster's own two ports.
@@ -89,7 +110,8 @@ func (unavailableRunner) NftListTable(string, string) ([]byte, error) { return n
 
 // newPacketFilter builds the nftables stage.
 func newPacketFilter(cfg config.Config, nw *netops.Writer) *fwstage.Stage {
-	st := &fwstage.Stage{Runner: unavailableRunner{}, ProtectedTCPPorts: firewallProtectedPorts(cfg), Dir: ConfigDir(cfg)}
+	st := &fwstage.Stage{Runner: unavailableRunner{}, ProtectedTCPPorts: firewallProtectedPorts(cfg),
+		ClusterTCPPorts: firewallClusterPorts(cfg), Dir: ConfigDir(cfg)}
 	if nw != nil {
 		st.Runner = nw
 	}
@@ -343,7 +365,8 @@ func (e *Engine) RenderedFirewall() (string, error) {
 	}
 	st := e.conf.store.Current()
 	site, node := e.locate(st)
-	out, err := fwrender.Render(st, fwrender.Options{SiteID: site, NodeID: node, ProtectedTCPPorts: firewallProtectedPorts(e.cfg)})
+	out, err := fwrender.Render(st, fwrender.Options{SiteID: site, NodeID: node,
+		ProtectedTCPPorts: firewallProtectedPorts(e.cfg), ClusterTCPPorts: firewallClusterPorts(e.cfg)})
 	return string(out), err
 }
 

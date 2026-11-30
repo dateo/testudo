@@ -21,6 +21,7 @@ var RefRoles = map[string]RefRole{
 	"reserves_for":         {"reserves an address for", "has an address reserved by"},
 	"in_vrf":               {"routes in", "routes"},
 	"matches_from":         {"matches traffic from", "is the source of"},
+	"managed_from":         {"is managed from", "is where management comes from for"},
 	"matches_to":           {"matches traffic to", "is the destination of"},
 	"arrives_on":           {"matches traffic arriving on", "narrows the source of"},
 	"leaves_on":            {"matches traffic leaving on", "narrows the destination of"},

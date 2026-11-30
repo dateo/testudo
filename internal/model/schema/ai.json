@@ -3820,6 +3820,10 @@
           "doc": "The prefix of the firewall's log lines; empty takes \"testudo\"."
         },
         {
+          "path": "management_zones",
+          "doc": "SSH and the console are reachable only from these zones; empty is every zone. The cluster's own ports stay open from every zone."
+        },
+        {
           "path": "meta.created_at",
           "doc": "When the object was created; set by the server.",
           "format": "datetime"

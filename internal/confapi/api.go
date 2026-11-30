@@ -146,6 +146,9 @@ type Server struct {
 	// ProtectedTCPPorts are the ports the node keeps open to itself
 	// whatever its firewall defaults say; the policy lookup counts them.
 	ProtectedTCPPorts func() []int
+	// ClusterTCPPorts are those of them that are the cluster's own; the
+	// lookup counts them from every zone.
+	ClusterTCPPorts func() []int
 	// Keys creates WireGuard key material on the node; nil disables the
 	// key endpoints.
 	Keys KeyMaker

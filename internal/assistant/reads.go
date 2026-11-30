@@ -27,6 +27,8 @@ type Reads struct {
 	// Where is the node's site and node in a state.
 	Where     func(st *confstore.State) (site, node string)
 	Protected func() []int
+	// Cluster are those of Protected that are the cluster's own.
+	Cluster   func() []int
 	Diagnose  func(ctx context.Context, q diagnose.Query) (diagnose.Report, error)
 	Log       func(n int) []diagnose.LogRecord
 	Anomalies func() []anomaly.Anomaly
@@ -301,6 +303,9 @@ func readTools(s *Service) []Tool {
 			}
 			if r := reads(); r.Protected != nil {
 				q.ProtectedTCPPorts = r.Protected()
+				if r.Cluster != nil {
+					q.ClusterTCPPorts = r.Cluster()
+				}
 			}
 			res, err := policylookup.Lookup(st, q)
 			if err != nil {

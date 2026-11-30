@@ -32,6 +32,10 @@ type Query struct {
 	// ProtectedTCPPorts are the ports the firewall keeps open to itself
 	// whatever the defaults say (SSH and the console).
 	ProtectedTCPPorts []int
+	// ClusterTCPPorts are those of ProtectedTCPPorts that are the
+	// cluster's own: open from every zone even where the policy keeps
+	// management to its management zones (fwrender's management).
+	ClusterTCPPorts []int
 	// ZoneOnly asks about any new connection between the zones: without
 	// addresses, and with what a rule needs of the protocol, the port or
 	// the addresses as conditions (Maybe).
@@ -234,9 +238,22 @@ func Lookup(st *confstore.State, q Query) (Result, error) {
 		if pol.AllowICMP && defaults("ICMP", "the protocol is icmp", q.Proto == "icmp" || q.Proto == "icmpv6") {
 			return res, nil
 		}
+		// SSH and the console: from every zone, or from the policy's
+		// management zones that have an interface here (none has: from
+		// every zone again), as fwrender renders them.
+		managed := map[string]bool{}
+		for _, z := range pol.ManagementZones {
+			for _, iz := range ifZone {
+				if iz == z.ID {
+					managed[z.ID] = true
+				}
+			}
+		}
 		tcp := append([]string(nil), pol.AllowTCPPorts...)
 		for _, p := range q.ProtectedTCPPorts {
-			tcp = append(tcp, strconv.Itoa(p))
+			if len(managed) == 0 || managed[srcZone] || slices.Contains(q.ClusterTCPPorts, p) {
+				tcp = append(tcp, strconv.Itoa(p))
+			}
 		}
 		if len(tcp) > 0 && defaults("management ports", "the protocol is tcp and the port is one of "+strings.Join(tcp, ", "),
 			(q.Proto == "tcp" || q.Proto == "any") && q.Port != 0 && inPorts(tcp, q.Port)) {
@@ -623,12 +640,12 @@ type Cell struct {
 // Matrix asks the lookup about every pair of zones: through the firewall
 // between each two, and from each to the firewall itself. It is the
 // lookup's own answer, so the two cannot disagree.
-func Matrix(st *confstore.State, siteID, nodeID string, protected []int) ([]Cell, error) {
+func Matrix(st *confstore.State, siteID, nodeID string, protected, cluster []int) ([]Cell, error) {
 	zones := effective[*model.Zone](scope{st, siteID, nodeID}, model.KindZone)
 	var out []Cell
 	for _, a := range zones {
 		for _, b := range append(zones, nil) {
-			q := Query{ZoneOnly: true, Direction: "forward", SrcZone: a.ID, SiteID: siteID, NodeID: nodeID, ProtectedTCPPorts: protected}
+			q := Query{ZoneOnly: true, Direction: "forward", SrcZone: a.ID, SiteID: siteID, NodeID: nodeID, ProtectedTCPPorts: protected, ClusterTCPPorts: cluster}
 			to := ""
 			if b == nil {
 				q.Direction = "in"

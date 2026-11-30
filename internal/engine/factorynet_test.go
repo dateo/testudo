@@ -102,7 +102,14 @@ func TestFactoryNetworkFirstStart(t *testing.T) {
 	if d.Subnet != "192.168.1.0/24" || d.Pools[0] != "192.168.1.100-192.168.1.199" || d.Router != "192.168.1.1" {
 		t.Fatalf("dhcp: %+v", d)
 	}
-	if p := st.List(model.KindFirewallPolicy)[0].(*model.FirewallPolicy); !p.DefaultDeny || !p.AllowEstablished {
+	lanZone := ""
+	for _, o := range st.List(model.KindZone) {
+		if o.GetMeta().Name == "lan" {
+			lanZone = o.GetMeta().ID
+		}
+	}
+	if p := st.List(model.KindFirewallPolicy)[0].(*model.FirewallPolicy); !p.DefaultDeny || !p.AllowEstablished ||
+		len(p.ManagementZones) != 1 || p.ManagementZones[0].ID != lanZone {
 		t.Fatalf("policy: %+v", p)
 	}
 	rs, err := fwrender.Render(st, fwrender.Options{})
@@ -120,13 +127,19 @@ func TestFactoryNetworkFirstStart(t *testing.T) {
 		}
 	}
 	// Rendered as this node, the zones hold its ports.
-	rs, err = fwrender.Render(st, fwrender.Options{SiteID: node.Site.ID, NodeID: node.ID})
+	rs, err = fwrender.Render(st, fwrender.Options{SiteID: node.Site.ID, NodeID: node.ID, ProtectedTCPPorts: []int{22, 8443}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range []string{`"port1"`, `"port2"`} {
+	// SSH and the console from the LAN's set only.
+	for _, s := range []string{`"port1"`, `"port2"`, `tcp dport { 22, 8443 } counter accept comment "defaults:management"`} {
 		if !strings.Contains(string(rs), s) {
 			t.Errorf("rendered for the node, the ruleset has no %s:\n%s", s, rs)
+		}
+	}
+	for _, l := range strings.Split(string(rs), "\n") {
+		if strings.Contains(l, "defaults:management") && !strings.Contains(l, "iifname @z_lan_") {
+			t.Errorf("management open beyond the LAN: %s", l)
 		}
 	}
 	// And the node serves DHCP and DNS on the LAN port.

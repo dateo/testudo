@@ -23,7 +23,8 @@ The console or SSH stops answering right after a change.
    itself unless it is confirmed within 60 seconds.[^web]
 2. **A confirmed change that locks you out:** SSH and the console port
    stay open under any policy, as do loopback, ICMP and established
-   connections. Log in over SSH or on the console port and revert the
+   connections; where the policy names management zones (an appliance:
+   the LAN), from those zones only. Log in over SSH or on the console port and revert the
    record in System › [Changes](../../features/system/changes.md) (History).
 3. **No console login works:** see [Identity provider down](identity-provider-down.md).
 

@@ -7289,6 +7289,18 @@
             "title": "Made with",
             "type": "object"
           },
+          "management_zones": {
+            "description": "SSH and the console are reachable only from these zones; empty is every zone. The cluster's own ports stay open from every zone.",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "zone"
+            },
+            "maxItems": 32,
+            "title": "Management from",
+            "type": "array",
+            "x-role": "managed_from"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore.",
             "minLength": 1,

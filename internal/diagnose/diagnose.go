@@ -82,6 +82,7 @@ type Deps struct {
 	State          *confstore.State
 	SiteID, NodeID string
 	Protected      []int
+	Cluster        []int // of Protected, the cluster's own: open from every zone
 	Route          func(dst, src netip.Addr, iif string) (netops.RouteDecision, error)
 	Intel          *intel.Index
 	// Identify tells who is at an address (ADR I3); nil leaves a rule's
@@ -155,7 +156,7 @@ func Run(ctx context.Context, d Deps, q Query) (Report, error) {
 			dstZone = zoneOfDevice(d, route.Iface)
 		}
 		res, err := policylookup.Lookup(d.State, policylookup.Query{Locate: locator(d.Intel), Identify: d.Identify, Src: src, Dst: dst, Proto: q.Proto, Port: q.Port, Direction: rep.Direction,
-			SrcZone: srcZone, DstZone: dstZone, SiteID: d.SiteID, NodeID: d.NodeID, ProtectedTCPPorts: d.Protected})
+			SrcZone: srcZone, DstZone: dstZone, SiteID: d.SiteID, NodeID: d.NodeID, ProtectedTCPPorts: d.Protected, ClusterTCPPorts: d.Cluster})
 		if err != nil {
 			add(Step{ID: "rules", Title: "Rule base", State: Unknown, Text: err.Error()})
 		} else {

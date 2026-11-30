@@ -10580,6 +10580,20 @@
           ]
         },
         {
+          "name": "management_zones",
+          "label": "Management from",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "zone",
+          "role": "managed_from",
+          "group": "Baseline",
+          "order": 65,
+          "help": "SSH and the console only from these zones; empty is every zone",
+          "doc": "SSH and the console are reachable only from these zones; empty is every zone. The cluster's own ports stay open from every zone.",
+          "perm_group": "baseline",
+          "list": true
+        },
+        {
           "name": "allow_udp_ports",
           "label": "Always-open UDP ports",
           "type": "string",

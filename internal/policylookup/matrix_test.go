@@ -37,7 +37,7 @@ func TestMatrixAgreesWithTheLookup(t *testing.T) {
 			t.Fatalf("%s: %v", e.GetMeta().Name, err)
 		}
 	}
-	cells, err := Matrix(st.Current(), "", "", []int{22})
+	cells, err := Matrix(st.Current(), "", "", []int{22}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

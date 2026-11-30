@@ -67,7 +67,11 @@ Default-deny is a field of the firewall policy object.
 * **Protected ports are not stored.** SSH (22) and the Web UI's port are
   always accepted on the input chain, so default-deny can never cut the
   operator's own session; on a cluster member also the ports of
-  `--cluster-raft` and `--cluster-api`.
+  `--cluster-raft` and `--cluster-api`. The policy's **management zones**
+  (an appliance: the LAN) narrow SSH and the Web UI to the zones named;
+  the cluster's ports stay open from every zone. When none of the zones
+  has an interface on the node, SSH and the Web UI are open from every
+  zone again, so the setting itself cannot lock anyone out.
 * **What the model itself configures is let in ahead of the policy**, so
   default-deny cannot break it: an HA pair's VRRP on its interfaces and
   the partner's state sync; the services (DHCP, DNS, NTP, ...) on the
