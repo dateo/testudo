@@ -185,6 +185,11 @@ udp:
 
 ### traefik.yml
 accessLog:
+    fields:
+        headers:
+            names:
+                X-Forwarded-User: keep
+                X-Testudo-Grant: keep
     filePath: /var/lib/testudo/proxy/access.log
     format: json
 api:

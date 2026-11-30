@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T07:58:59Z }
+generated: { by: process:docgen, at: 2026-11-30T08:12:57Z }
 ---
 
 # Access resource
@@ -29,6 +29,8 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
 | `broker_ref` | string | max=128 | none | general | read | The broker holds the credentials; none are stored here. |
+| `certificate` | Ref[Certificate] | - | none | general | read | For https: the certificate the proxy presents; it covers every name of the resource. |
+| `listeners` | []Ref[LBService] | max=8 | none | general | read | For https: the proxy services (protocol https, proxy mode) the resource is offered on. Their zones decide where it is exposed: a service in the VPN zone, one in the WAN zone, or both. The resource's names are routed there, behind a check of the person's grant. |
 | `login` | string | max=64 | none | general | read | The account name a brokered session logs in with; empty asks the person at connection time. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
 | `meta.created_by` | string | - | none | meta | read | The person or process that created the object; set by the server. |
@@ -57,4 +59,6 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 
 # References
 
+- `certificate` (signs_with: uses certificate)
+- `listeners` (reached_on: is reached on)
 - `target_host` (gives_access: gives access to)

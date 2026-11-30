@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/noahzmr/testudo/internal/lbrender"
 	"github.com/noahzmr/testudo/internal/model"
 )
 
@@ -70,6 +71,9 @@ func (s *Server) protectedHost(host string) bool {
 		return false
 	}
 	host = hostOnly(host)
+	if httpsResourceHost(st, host) {
+		return true
+	}
 	for _, e := range st.List(model.KindLBRouter) {
 		rt := e.(*model.LBRouter)
 		if !rt.Enabled || len(rt.RequireGroups) == 0 {
@@ -115,6 +119,7 @@ func (s *Server) handleForwardAuth(w http.ResponseWriter, r *http.Request) {
 	if proto != "https" {
 		proto = "http"
 	}
+	resourceID := r.URL.Query().Get("resource")
 	required := map[string]bool{}
 	for _, g := range strings.Split(r.URL.Query().Get("groups"), ",") {
 		if g != "" {
@@ -153,6 +158,10 @@ func (s *Server) handleForwardAuth(w http.ResponseWriter, r *http.Request) {
 		var g accessPass
 		if s.shared.get(grantEntry+c.Value, &g) && g.Host == hostOnly(host) {
 			if rec := s.liveSession(r, g.SID); rec != nil {
+				if resourceID != "" {
+					s.httpsResourceAnswer(w, rec, resourceID, hostOnly(host))
+					return
+				}
 				for _, id := range rec.principal.Groups {
 					if required[id] {
 						w.Header().Set("X-Forwarded-User", rec.user)
@@ -251,4 +260,26 @@ func validEntryID(id string) bool {
 		}
 	}
 	return true
+}
+
+// httpsResourceAnswer decides about a request to an https resource of the
+// access layer for a logged-in person (ADR 0036, DA4).
+func (s *Server) httpsResourceAnswer(w http.ResponseWriter, rec *sessionRecord, resourceID, host string) {
+	st := s.modelState()
+	var res *model.AccessResource
+	if st != nil {
+		res = httpsResourceFor(st, resourceID, host)
+	}
+	if res == nil {
+		http.Error(w, "unknown service", http.StatusForbidden)
+		return
+	}
+	if under := accessUnder(st, rec, res, time.Now()); under != "" {
+		w.Header().Set("X-Forwarded-User", rec.user)
+		w.Header().Set(lbrender.GrantHeader, under)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	s.Engine.Audit(rec.user, "access_denied", fmt.Sprintf(`{"host":%q,"resource":%q,"reason":"no grant"}`, host, res.ID), nil)
+	http.Error(w, "You are logged in as "+rec.user+", and you have no access to "+res.Name+" now. Request it in the console.", http.StatusForbidden)
 }

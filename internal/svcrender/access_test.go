@@ -34,6 +34,16 @@ func TestAccessNames(t *testing.T) {
 		&model.WGTunnel{Meta: atNode(meta(81, "wg0"), fw1), Enabled: true, Device: "wg0", Mode: "road_warrior", ListenPort: 51820,
 			Addresses: []string{"10.8.0.1/24"}, PublicKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", Zone: model.Ref[model.Zone]{ID: id(80)}},
 	}
+	web := []model.Entity{
+		&model.Zone{Meta: meta(82, "wan"), DefaultAction: "drop"},
+		&model.LBService{Meta: meta(83, "vpn-https"), Enabled: true, Zone: model.Ref[model.Zone]{ID: id(80)}, Port: 443, Protocol: "https", Mode: "proxy"},
+		&model.LBService{Meta: meta(84, "wan-https"), Enabled: true, Zone: model.Ref[model.Zone]{ID: id(82)}, Port: 443, Protocol: "https", Mode: "proxy"},
+		&model.Certificate{Meta: meta(85, "corp"), Source: "internal_ca", Domains: []string{"*.corp.example"},
+			ChainPEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n", KeyRef: "cert-corp"},
+		&model.AccessResource{Meta: meta(86, "wiki"), Type: "https", Target: "10.50.0.60", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "8080",
+			Listeners: []model.Ref[model.LBService]{{ID: id(83)}, {ID: id(84)}}, Certificate: model.Ref[model.Certificate]{ID: id(85)}},
+	}
+	tunnel = append(tunnel, web...)
 	st := lanWith(t, nil, onTunnel, append(tunnel, resources...)...)
 	addrs := func(name string) []string {
 		e, _ := st.Get(model.KindAccessResource, id(map[string]int{"db": 71, "git": 72}[name]))
@@ -50,7 +60,10 @@ func TestAccessNames(t *testing.T) {
 		`local-data: 'db1.corp.example. 300 IN AAAA `+db[1]+`'`,
 		`local-data: 'git.corp.example. 300 IN A `+git[0]+`'`,
 		`local-zone: "legacy.home.arpa." static`,
-		`local-data: 'legacy.home.arpa. 300 IN A 10.50.0.40'`)
+		`local-data: 'legacy.home.arpa. 300 IN A 10.50.0.40'`,
+		// https: the proxy's address in the tunnel's zone (the tunnel's own),
+		// not the WAN listener's, not the backend.
+		`local-data: 'wiki.corp.example. 300 IN A 10.8.0.1'`)
 	for _, not := range []string{
 		"git.corp.example. 300 IN AAAA", // an IPv4 target: no IPv6 virtual address in DNS
 		"10.50.0.50", "10.50.0.20",      // a resource without names; a virtual resource's real address

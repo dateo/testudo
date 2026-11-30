@@ -3901,6 +3901,14 @@
           "doc": "The broker holds the credentials; none are stored here."
         },
         {
+          "path": "certificate",
+          "doc": "For https: the certificate the proxy presents; it covers every name of the resource."
+        },
+        {
+          "path": "listeners",
+          "doc": "For https: the proxy services (protocol https, proxy mode) the resource is offered on. Their zones decide where it is exposed: a service in the VPN zone, one in the WAN zone, or both. The resource's names are routed there, behind a check of the person's grant."
+        },
+        {
           "path": "login",
           "doc": "The account name a brokered session logs in with; empty asks the person at connection time."
         },

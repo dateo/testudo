@@ -114,3 +114,33 @@ func TestAccessChecks(t *testing.T) {
 		t.Fatalf("pool onto the site: %v", err)
 	}
 }
+
+// TestHTTPSResourceChecks: an https resource is offered on https proxy
+// services, with a certificate that covers each of its names.
+func TestHTTPSResourceChecks(t *testing.T) {
+	s := open(t)
+	wan := mustCreate(t, s, "a", &model.Zone{Meta: model.Meta{Name: "wan"}, DefaultAction: "drop"})
+	svc := func(name, proto string, port int) *model.LBService {
+		return mustCreate(t, s, "a", &model.LBService{Meta: model.Meta{Name: name}, Enabled: true, Zone: model.Ref[model.Zone]{ID: wan.ID}, Port: port, Protocol: proto, Mode: "proxy"})
+	}
+	https, tcp := svc("https", "https", 443), svc("tls", "tcp", 8443)
+	cert := mustCreate(t, s, "a", &model.Certificate{Meta: model.Meta{Name: "corp"}, Source: "internal_ca", Domains: []string{"*.corp.example", "corp.example"},
+		ChainPEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n", KeyRef: "cert-corp"})
+	wiki := func(listener string, names ...string) *model.AccessResource {
+		return &model.AccessResource{Meta: model.Meta{Name: "wiki"}, Type: "https", Target: "10.50.0.30", Names: names, Protocol: "tcp", Ports: "8080",
+			Listeners: []model.Ref[model.LBService]{{ID: listener}}, Certificate: model.Ref[model.Certificate]{ID: cert.ID}}
+	}
+	for _, c := range []struct {
+		r    *model.AccessResource
+		want string
+	}{
+		{wiki(tcp.ID, "wiki.corp.example"), `service "tls" is not an https service`},
+		{wiki(https.ID, "a.b.corp.example"), `does not cover a.b.corp.example`},
+		{wiki(https.ID, "wiki.other.example"), `does not cover wiki.other.example`},
+	} {
+		if _, err := s.Create(ctx, "a", c.r); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%v: %v, want %q", c.r.Names, err, c.want)
+		}
+	}
+	mustCreate(t, s, "a", wiki(https.ID, "wiki.corp.example", "corp.example"))
+}

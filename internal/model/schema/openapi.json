@@ -1081,6 +1081,14 @@
             "title": "Broker connection",
             "type": "string"
           },
+          "certificate": {
+            "description": "For https: the certificate the proxy presents; it covers every name of the resource.",
+            "format": "uuid",
+            "title": "Certificate",
+            "type": "string",
+            "x-ref": "certificate",
+            "x-role": "signs_with"
+          },
           "created_at": {
             "description": "When the object was created; set by the server.",
             "format": "date-time",
@@ -1116,6 +1124,18 @@
             "maxProperties": 32,
             "title": "Labels",
             "type": "object"
+          },
+          "listeners": {
+            "description": "For https: the proxy services (protocol https, proxy mode) the resource is offered on. Their zones decide where it is exposed: a service in the VPN zone, one in the WAN zone, or both. The resource's names are routed there, behind a check of the person's grant.",
+            "items": {
+              "format": "uuid",
+              "type": "string",
+              "x-ref": "lb_service"
+            },
+            "maxItems": 8,
+            "title": "Offered on",
+            "type": "array",
+            "x-role": "reached_on"
           },
           "login": {
             "description": "The account name a brokered session logs in with; empty asks the person at connection time.",

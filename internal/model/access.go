@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"net/netip"
+	"strconv"
 	"strings"
 )
 
@@ -149,6 +150,17 @@ func (r *AccessResource) Rules() []FieldError {
 		if r.Protocol != "tcp" {
 			add("protocol", "https", "an https resource is a tcp backend")
 		}
+		if len(r.Listeners) == 0 {
+			add("listeners", "required", "an https resource is offered on at least one proxy service")
+		}
+		if r.Certificate.ID == "" {
+			add("certificate", "required", "an https resource needs a certificate for its names")
+		}
+		if _, err := strconv.Atoi(r.Ports); err != nil {
+			add("ports", "https", "an https resource names the one port its backend answers on, such as 8080")
+		}
+	} else if len(r.Listeners) > 0 || r.Certificate.ID != "" {
+		add("listeners", "unused", "proxy services and a certificate are for https resources")
 	}
 	if r.TargetHost.ID != "" && r.Target == "" && r.EffectiveReach() == ReachDirect {
 		// Grants are cut off, counted and recorded at one address; a host's
