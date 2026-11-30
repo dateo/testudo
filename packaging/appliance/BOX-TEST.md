@@ -11,8 +11,11 @@ hands out addresses by DHCP or a DSL/fibre line with its PPPoE login.
 
 ## 1. Build the image (on your machine)
 
-mkosi 25 or newer (the current release is v27.1). Debian 12's package is
-too old for the configuration; take it from git:
+mkosi 25 or newer (the current release is v27.1), and Debian's archive
+keyring, which mkosi checks its Debian tools tree with (Ubuntu installs it
+only on request: `sudo apt install debian-archive-keyring`). The mkosi
+packages of Debian 12 and older Ubuntu releases are too old; take it from
+git:
 
 ```sh
 git clone https://github.com/systemd/mkosi ~/src/mkosi

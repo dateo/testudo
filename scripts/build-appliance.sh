@@ -25,6 +25,13 @@ root=$PWD
 command -v mkosi >/dev/null || { echo "build-appliance: mkosi is not installed (25 or newer; packaging/appliance/BOX-TEST.md says how)" >&2; exit 1; }
 mv=$(mkosi --version 2>/dev/null | grep -o '[0-9][0-9]*' | head -1)
 [ "${mv:-0}" -ge 25 ] || { echo "build-appliance: mkosi ${mv:-?} is too old; 25 or newer (packaging/appliance/BOX-TEST.md)" >&2; exit 1; }
+# mkosi builds its tools tree from Debian (on a Debian or Ubuntu host) and
+# checks Debian's archive with the host's keyring, which Ubuntu installs
+# only on request.
+[ -e /usr/share/keyrings/debian-archive-keyring.gpg ] || {
+	echo "build-appliance: /usr/share/keyrings/debian-archive-keyring.gpg is missing: mkosi needs it for its Debian tools tree (sudo apt install debian-archive-keyring)" >&2
+	exit 1
+}
 
 debs="$root/dist/appliance/debs"
 rm -rf "$debs" && mkdir -p "$debs"
