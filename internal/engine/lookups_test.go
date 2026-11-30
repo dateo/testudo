@@ -13,13 +13,16 @@ import (
 	"github.com/noahzmr/testudo/internal/dnstap"
 	"github.com/noahzmr/testudo/internal/fwrender"
 	"github.com/noahzmr/testudo/internal/model"
+	"github.com/noahzmr/testudo/internal/storage"
 )
 
 // TestLookupFollower: a peer of a person with access resolves a name of a
 // resource that follows lookups; the answered addresses are opened for
 // that peer only, for the answer's TTL (at least a minute), and dropped,
 // as pairs to cut, when the person loses access (ADR 0036, DA5).
-func TestLookupFollower(t *testing.T) {
+// lookupFixture is a node with a tunnel, alice (whose policy lets her
+// follow the lookups of *.svc.corp.example) and bob (who has none).
+func lookupFixture(t *testing.T) (*confstore.Store, *Engine, func(int) string) {
 	store, err := confstore.Open(filepath.Join(t.TempDir(), "config"))
 	if err != nil {
 		t.Fatal(err)
@@ -54,6 +57,12 @@ func TestLookupFollower(t *testing.T) {
 	e := &Engine{lookups: newLookupState()}
 	e.cfg.NodeName = "fw1"
 	e.conf.store = store
+	return store, e, id
+}
+
+func TestLookupFollower(t *testing.T) {
+	store, e, id := lookupFixture(t)
+	ctx := context.Background()
 	answer := func(client, name string, ttl time.Duration, addrs ...string) {
 		a := dnstap.Answer{Client: netip.MustParseAddr(client), Name: name, At: time.Now(), TTL: ttl}
 		for _, x := range addrs {
@@ -62,8 +71,8 @@ func TestLookupFollower(t *testing.T) {
 		e.onLookup(ctx, a)
 	}
 	answer("10.8.0.2", "api.svc.corp.example", 30*time.Second, "198.51.100.7", "2001:db8::7")
-	answer("10.8.0.3", "api.svc.corp.example", time.Minute, "198.51.100.8") // bob has no access
-	answer("10.8.0.2", "other.example", time.Minute, "198.51.100.9")       // not a name of the resource
+	answer("10.8.0.3", "api.svc.corp.example", time.Minute, "198.51.100.8")  // bob has no access
+	answer("10.8.0.2", "other.example", time.Minute, "198.51.100.9")         // not a name of the resource
 	answer("10.9.9.9", "api.svc.corp.example", time.Minute, "198.51.100.10") // not a peer
 	out := map[string][]string{}
 	e.lookupElements(out)
@@ -90,5 +99,45 @@ func TestLookupFollower(t *testing.T) {
 	cut := e.lookups.prune(store.Current(), time.Now())
 	if len(cut) != 1 || cut[0].peer != "10.8.0.2" || cut[0].addr != "198.51.100.7" || len(e.lookups.pairs) != 0 {
 		t.Fatalf("after the policy went: %v %v", cut, e.lookups.pairs)
+	}
+}
+
+// TestLookupPairsOverRestart: the pairs are kept; a new engine takes back
+// those whose time has not run out and whose person still has access, and
+// leaves out the others (issue #16).
+func TestLookupPairsOverRestart(t *testing.T) {
+	store, e, id := lookupFixture(t)
+	ctx := context.Background()
+	db, err := storage.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	e.store = db
+	a := dnstap.Answer{Client: netip.MustParseAddr("10.8.0.2"), Name: "api.svc.corp.example", At: time.Now(), TTL: 10 * time.Minute,
+		Addrs: []netip.Addr{netip.MustParseAddr("198.51.100.7")}}
+	e.onLookup(ctx, a)
+	e.saveLookups(ctx)
+
+	restart := func() string {
+		e2 := &Engine{lookups: newLookupState(), store: db}
+		e2.cfg.NodeName = "fw1"
+		e2.conf.store = store
+		e2.restoreLookups(ctx)
+		out := map[string][]string{}
+		e2.lookupElements(out)
+		return strings.Join(out[fwrender.LookupKey(id(30))], ",")
+	}
+	if got := restart(); got != "10.8.0.2 . 198.51.100.7" {
+		t.Fatalf("after a restart: %q", got)
+	}
+
+	// Alice lost access while the node was down: nothing comes back.
+	pol, _ := store.Current().Get(model.KindAccessPolicy, id(31))
+	if err := store.Delete(ctx, "test", model.KindAccessPolicy, id(31), pol.GetMeta().Version); err != nil {
+		t.Fatal(err)
+	}
+	if got := restart(); got != "" {
+		t.Fatalf("restored for a person without access: %q", got)
 	}
 }
