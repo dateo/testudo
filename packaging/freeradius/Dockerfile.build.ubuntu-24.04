@@ -9,7 +9,11 @@ ENV DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 TZ=UTC
 # The snapshot service is HTTPS only and the base image has no CA
 # certificates: those come first from the plain archive (apt checks the
 # archive's signature either way, and the lock comparison catches drift).
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+# apt tries every download five times, as on Debian 12: without that one
+# failed download from the snapshot service failed the build in CI
+# (exit code 100 in this step, on a GitHub runner).
+RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80retries \
+ && apt-get update && apt-get install -y --no-install-recommends ca-certificates \
  && apt-get update --snapshot ${SNAPSHOT} \
  && apt-get install -y --no-install-recommends --snapshot ${SNAPSHOT} \
       build-essential dpkg-dev file python3 ca-certificates \
