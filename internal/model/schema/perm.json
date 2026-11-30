@@ -80,6 +80,30 @@
       "risk": "high"
     },
     {
+      "resource": "access.access_settings",
+      "kind": "access_settings",
+      "label": "Access settings",
+      "area": "access",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "high"
+    },
+    {
       "resource": "access.captive_portal",
       "kind": "captive_portal",
       "label": "Captive portal",

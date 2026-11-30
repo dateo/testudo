@@ -176,7 +176,7 @@ func (s *Store) Current() *State { return s.state.Load() }
 // apply pipeline renders and dry-runs from this candidate.
 func (s *Store) Preview(actor string, ops []Op) (*State, []Change, error) {
 	cur := s.Current()
-	return cur.prepare(cur.index+1, actor, s.now().UTC(), fillIDs(ops))
+	return cur.prepare(cur.index+1, actor, s.now().UTC(), withAccessSettings(cur, fillIDs(ops)))
 }
 
 // Commit applies ops as one transaction. removeChangeSets are deleted in the
@@ -240,7 +240,7 @@ func (s *Store) commitOnce(ctx context.Context, r Record, ops []Op, csVersion in
 		}
 		cs.Version, cs.UpdatedAt = r.Index, r.Time
 	}
-	_, changes, err := cur.prepare(r.Index, r.Actor, r.Time, fillIDs(ops))
+	_, changes, err := cur.prepare(r.Index, r.Actor, r.Time, withAccessSettings(cur, fillIDs(ops)))
 	if err != nil {
 		return Record{}, err
 	}

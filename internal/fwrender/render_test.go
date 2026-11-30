@@ -266,6 +266,15 @@ func TestAccessPoliciesFollowIdentity(t *testing.T) {
 		&model.AccessPolicy{Meta: meta(96, "wiki-for-engineers"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Groups: []model.Ref[model.Group]{group(70)}, MaxDuration: "8h"},
 		&model.AccessPolicy{Meta: meta(97, "vault-needs-approval"), Resource: model.Ref[model.AccessResource]{ID: id(92)}, Everyone: true, MaxDuration: "1h", RequiresApproval: true},
 		&model.AccessPolicy{Meta: meta(98, "v6-for-everyone"), Resource: model.Ref[model.AccessResource]{ID: id(93)}, Everyone: true, MaxDuration: "8h"},
+		// Reached by name (ADR 0036): nothing until the translation is
+		// rendered, for a virtual address, a target host and https alike.
+		&model.Host{Meta: meta(87, "db-host"), FQDNs: []string{"db2.corp.example"}},
+		&model.AccessResource{Meta: meta(85, "db-by-name"), Type: "network", Target: "10.50.0.20", Names: []string{"db.corp.example"}, VirtualAddresses: []string{"100.70.0.1"}, Protocol: "tcp", Ports: "5432"},
+		&model.AccessResource{Meta: meta(86, "host-target"), Type: "network", TargetHost: model.Ref[model.Host]{ID: id(87)}, Reach: model.ReachDirect, Protocol: "any"},
+		&model.AccessResource{Meta: meta(88, "wiki-web"), Type: "https", Target: "10.50.0.30", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "443"},
+		&model.AccessPolicy{Meta: meta(100, "db-by-name-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(85)}, Everyone: true, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: meta(101, "host-target-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(86)}, Everyone: true, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: meta(102, "wiki-web-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(88)}, Everyone: true, MaxDuration: "8h"},
 		// bob's request for the vault was approved: a grant for him alone.
 		&model.AccessGrant{Meta: meta(99, "vault-bob"), Resource: model.Ref[model.AccessResource]{ID: id(92)}, User: user(72),
 			Ends: func() *time.Time { t := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC); return &t }(), ApprovedBy: "dave"},
@@ -293,6 +302,11 @@ func TestAccessPoliciesFollowIdentity(t *testing.T) {
 	for policy, w := range want {
 		if got := line(policy); got != w {
 			t.Errorf("policy %d:\n got %s\nwant %s", policy, got, w)
+		}
+	}
+	for _, p := range []int{100, 101, 102} {
+		if l := line(p); l != "" {
+			t.Errorf("policy %d of a resource reached by name rendered %s", p, l)
 		}
 	}
 	// A policy that needs approval grants nothing by itself.

@@ -41,7 +41,6 @@ ntp
 objects
 objects/access-grants
 objects/access-policies
-objects/access-resources
 objects/aliases
 objects/api-tokens
 objects/app-rules

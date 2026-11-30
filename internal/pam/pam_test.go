@@ -472,3 +472,14 @@ func eventActions(evs []storage.AccessEvent) string {
 	}
 	return strings.Join(parts, ",")
 }
+
+// TestCaptureFilterWithoutAddress: a resource without an address yet (a
+// target host) records nothing rather than everything.
+func TestCaptureFilterWithoutAddress(t *testing.T) {
+	if f := captureFilter([]string{"10.8.0.2"}, ""); f != "" {
+		t.Fatalf("filter %q", f)
+	}
+	if f := captureFilter([]string{"10.8.0.2"}, "100.70.0.1/32"); f != "(host 10.8.0.2) and host 100.70.0.1" {
+		t.Fatalf("filter %q", f)
+	}
+}

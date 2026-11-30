@@ -1,0 +1,188 @@
+package model
+
+import (
+	"crypto/rand"
+	"fmt"
+	"net/netip"
+	"strings"
+)
+
+// Access by name (docs/decisions/0036-access-by-name.md): resources have
+// DNS names and, reached by a virtual address, an address of their own
+// from the pools of the access settings.
+
+const KindAccessSettings Kind = "access_settings"
+
+func init() {
+	register("access-settings", "Access settings", "access/settings", globalOny, func() Entity { return &AccessSettings{} })
+}
+
+// The pools a model without access settings, or with empty pools, uses.
+// 100.64.0.0/10 is left alone on purpose: providers that use CGNAT and
+// Tailscale both take addresses from it.
+const DefaultVirtualPoolV4 = "100.70.0.0/16"
+
+// Reach of a resource, as EffectiveReach reports it.
+const (
+	ReachVirtual = "virtual"
+	ReachDirect  = "direct"
+	// ReachProxy: an https resource, reached through the proxy by name.
+	ReachProxy = "proxy"
+)
+
+// AccessSettings are how access works everywhere: the pools the virtual
+// addresses of resources come from. There is at most one, global.
+type AccessSettings struct {
+	_    KindDesc `kind:"name=access_settings,label=Access settings,group=access,perm=access.access_settings,ai=read+propose,risk=high" doc:"AccessSettings are how privileged access works everywhere: the pools the virtual addresses of resources come from. There is at most one, global; it is made with the defaults when the first resource needs a virtual address."`
+	Meta `yaml:",inline"`
+	// VirtualPoolV4 is the IPv4 network virtual addresses come from.
+	VirtualPoolV4 string `json:"virtual_pool_v4,omitempty" yaml:"virtual_pool_v4,omitempty" validate:"omitempty,cidr" ui:"label=Virtual pool (IPv4),order=10,help=The network the IPv4 virtual addresses of resources come from; empty is 100.70.0.0/16; it must not overlap a network of this installation" doc:"The IPv4 network the virtual addresses of resources come from; empty is 100.70.0.0/16. It must not overlap an interface, a tunnel's addresses, a site's networks or a resource's target; clients need it in their tunnel's routes. Changing it gives every resource outside the new pool a new address." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"cidr"`
+	// VirtualPoolV6 is the IPv6 network virtual addresses come from.
+	VirtualPoolV6 string `json:"virtual_pool_v6,omitempty" yaml:"virtual_pool_v6,omitempty" validate:"omitempty,cidr" ui:"label=Virtual pool (IPv6),order=20,help=A unique local network (fd00::/8) the IPv6 virtual addresses come from; one is generated when the settings are made" doc:"A unique local IPv6 network (in fc00::/7, /48 to /120) the virtual addresses of resources come from. One /64 with a random global ID (RFC 4193) is generated when the settings are made; empty gives resources no IPv6 virtual address." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"cidr"`
+}
+
+func (AccessSettings) Kind() Kind { return KindAccessSettings }
+
+// NewULA64 returns a unique local /64 with a random global ID (RFC 4193,
+// section 3.2) and subnet 0.
+func NewULA64() string {
+	var b [16]byte
+	b[0] = 0xfd
+	if _, err := rand.Read(b[1:6]); err != nil {
+		panic(err) // crypto/rand does not fail on supported systems
+	}
+	return netip.PrefixFrom(netip.AddrFrom16(b), 64).String()
+}
+
+// Pools returns the settings' pools; s may be nil (the defaults, IPv4
+// only). An unparsable pool is left out: validation refuses it.
+func (s *AccessSettings) Pools() (v4, v6 netip.Prefix) {
+	p4 := DefaultVirtualPoolV4
+	if s != nil && s.VirtualPoolV4 != "" {
+		p4 = s.VirtualPoolV4
+	}
+	v4, _ = netip.ParsePrefix(p4)
+	if s != nil && s.VirtualPoolV6 != "" {
+		v6, _ = netip.ParsePrefix(s.VirtualPoolV6)
+	}
+	return v4.Masked(), v6.Masked()
+}
+
+// Rules: an IPv4 pool of /8 to /30, an IPv6 pool of unique local
+// addresses, /48 to /120.
+func (s *AccessSettings) Rules() []FieldError {
+	var out []FieldError
+	if s.VirtualPoolV4 != "" {
+		p, err := netip.ParsePrefix(s.VirtualPoolV4)
+		switch {
+		case err != nil:
+		case !p.Addr().Is4():
+			out = append(out, FieldError{Field: "virtual_pool_v4", Rule: "ipv4", Message: "expected an IPv4 network"})
+		case p.Bits() < 8 || p.Bits() > 30:
+			out = append(out, FieldError{Field: "virtual_pool_v4", Rule: "size", Message: "expected a network from /8 to /30"})
+		case p.Addr().IsLoopback() || p.Addr().IsMulticast() || p.Addr().IsLinkLocalUnicast() || !p.Addr().IsGlobalUnicast():
+			out = append(out, FieldError{Field: "virtual_pool_v4", Rule: "usable", Message: "loopback, link-local and multicast networks cannot be pools"})
+		}
+	}
+	if s.VirtualPoolV6 != "" {
+		p, err := netip.ParsePrefix(s.VirtualPoolV6)
+		switch {
+		case err != nil:
+		case !p.Addr().Is6() || p.Addr().Is4In6():
+			out = append(out, FieldError{Field: "virtual_pool_v6", Rule: "ipv6", Message: "expected an IPv6 network"})
+		case !netip.MustParsePrefix("fc00::/7").Contains(p.Addr()):
+			out = append(out, FieldError{Field: "virtual_pool_v6", Rule: "ula", Message: "expected a unique local network (fd00::/8)"})
+		case p.Bits() < 48 || p.Bits() > 120:
+			out = append(out, FieldError{Field: "virtual_pool_v6", Rule: "size", Message: "expected a network from /48 to /120"})
+		}
+	}
+	return out
+}
+
+// EffectiveReach is how users reach the resource: through the proxy
+// (https), by a virtual address, or at the target itself.
+func (r *AccessResource) EffectiveReach() string {
+	switch {
+	case r.Type == "https":
+		return ReachProxy
+	case r.Reach != "":
+		return r.Reach
+	case len(r.Names) > 0:
+		return ReachVirtual
+	default:
+		return ReachDirect
+	}
+}
+
+// Rules of a resource beyond its tags.
+func (r *AccessResource) Rules() []FieldError {
+	var out []FieldError
+	add := func(field, rule, msg string) { out = append(out, FieldError{Field: field, Rule: rule, Message: msg}) }
+	switch {
+	case r.Target == "" && r.TargetHost.ID == "":
+		add("target", "required", "name the target: an address or network, or a host")
+	case r.Target != "" && r.TargetHost.ID != "":
+		add("target_host", "one_of", "name either a target address or a target host, not both")
+	}
+	seen := map[string]bool{}
+	for i, n := range r.Names {
+		field := fmt.Sprintf("names[%d]", i)
+		key := strings.ToLower(strings.TrimSuffix(n, "."))
+		switch {
+		case strings.HasPrefix(n, "*."):
+			// Wildcards come with grants that follow lookups (DA5).
+			add(field, "wildcard", "a wildcard name is not supported yet")
+		case !strings.Contains(key, "."):
+			add(field, "fqdn", "expected a fully qualified name such as db1.corp.example")
+		case seen[key]:
+			add(field, "unique", n+" is named twice")
+		}
+		seen[key] = true
+	}
+	if r.Type == "https" {
+		if len(r.Names) == 0 {
+			add("names", "required", "an https resource is reached by its names; name at least one")
+		}
+		if r.Reach != "" {
+			add("reach", "unused", "an https resource is reached through the proxy, not by an address")
+		}
+		if r.Protocol != "tcp" {
+			add("protocol", "https", "an https resource is a tcp backend")
+		}
+	}
+	if r.EffectiveReach() == ReachVirtual && r.Target != "" {
+		if p, err := netip.ParsePrefix(r.Target); err == nil && !p.IsSingleIP() {
+			add("reach", "virtual", "a virtual address stands for one target address; a network is reached directly")
+		}
+	}
+	return out
+}
+
+// NextFree returns the lowest address of pool that is not in used,
+// leaving out the pool's first address and, for IPv4, its last (the
+// network and broadcast addresses of a subnet). It reports false when the
+// pool is full.
+func NextFree(pool netip.Prefix, used map[netip.Addr]bool) (netip.Addr, bool) {
+	if !pool.IsValid() {
+		return netip.Addr{}, false
+	}
+	last := lastAddr(pool)
+	for a := pool.Addr().Next(); a.IsValid() && pool.Contains(a); a = a.Next() {
+		if a == last && a.Is4() {
+			break
+		}
+		if !used[a] {
+			return a, true
+		}
+	}
+	return netip.Addr{}, false
+}
+
+func lastAddr(p netip.Prefix) netip.Addr {
+	b := p.Masked().Addr().AsSlice()
+	for i := p.Bits(); i < len(b)*8; i++ {
+		b[i/8] |= 0x80 >> (i % 8)
+	}
+	a, _ := netip.AddrFromSlice(b)
+	return a
+}

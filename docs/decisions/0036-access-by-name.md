@@ -245,3 +245,46 @@ All five are in this round.
 | 5 | `https` exposure | Configurable per resource: `vpn` (default), `public` or `both` (DA4) |
 | 6 | Ending an `https` grant | New requests are refused; open connections end by the proxy's idle timeout |
 | 7 | Lookup-driven grants (DA5) | In this round |
+
+## As built
+
+### Step 1: the model
+
+* `access_settings` (`internal/model/access.go`): global only, at most
+  one (a store check). `virtual_pool_v4` (empty is `100.70.0.0/16`;
+  /8 to /30, no loopback, link-local or multicast) and `virtual_pool_v6`
+  (a unique local network, /48 to /120). The first resource that needs a
+  virtual address makes the object: the store adds its creation as an
+  operation, with a random `/64` (RFC 4193), **before** it prepares the
+  transaction, so preparing stays deterministic and the members apply
+  the recorded result. A preview shows other random bits than the commit.
+* `access_resource` gains `names`, `target_host`, `reach`,
+  `virtual_addresses` (read-only, set by the server) and the type `https`.
+  **Differs from DA1**: a target by name is a reference to a **host**
+  object (`target_host`, as `dns_record` does), not a host name in
+  `target`; hosts already follow their DNS names, and the purpose is
+  defined once (ADR 0009). Exactly one of `target` and `target_host`.
+  `EffectiveReach`: `proxy` for https, else `reach`, else `virtual` with
+  names and `direct` without. Wildcard names are refused until DA5; a
+  virtual address stands for one target address, not a network; an
+  https resource needs names and tcp, and takes no `reach`.
+* Assignment (`internal/confstore/virtual.go`), in every transaction
+  that touches resources or the settings: an edit keeps the addresses the
+  resource had (a write cannot set them; a create keeps given ones that
+  are free and in the pool, for imports); the missing ones are the lowest
+  free (not the first or, for IPv4, the last of the pool), in id order;
+  a resource reached directly gives them back; a new pool moves every
+  resource outside it, each move a change of its own in the record.
+* Checks: the pools may not overlap an interface's addresses, a tunnel's
+  addresses, a site's networks, a static route (not the default routes)
+  or a resource's target; a virtual address belongs to one resource; a
+  full pool is an error on the resource. **Differs from DA2**: the pools
+  are not checked against `client_routes`, which must contain them.
+* Until step 2 renders the translation, the packet filter **opens
+  nothing** for a resource reached by a virtual address, a target host or
+  https (`internal/fwrender`, closed rather than wider); a grant for one
+  records nothing (no capture filter without an address).
+  `internal/pam` sees the IPv4 virtual address as the resource's address.
+* Console: the kind is the tab "Access settings" of Access; the browser
+  spec `tests/e2e/specs/access-by-name.spec.mjs` covers it and the
+  resources list.

@@ -18,6 +18,12 @@
 * [/api/v1/access-resources/{id}/uses](access-resources-id-uses.md) - GET List the objects this Access resource references.
 * [/api/v1/access-resources/{id}](access-resources-id.md) - DELETE Delete a Access resource; GET Read a Access resource; PUT Replace a Access resource.
 * [/api/v1/access-resources](access-resources.md) - GET List Access resource objects; POST Create a Access resource.
+* [/api/v1/access-settings/{id}/effective](access-settings-id-effective.md) - GET The Access settings as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/access-settings/{id}/references](access-settings-id-references.md) - GET What this Access settings uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/access-settings/{id}/used-by](access-settings-id-used-by.md) - GET List the objects that reference this Access settings.
+* [/api/v1/access-settings/{id}/uses](access-settings-id-uses.md) - GET List the objects this Access settings references.
+* [/api/v1/access-settings/{id}](access-settings-id.md) - DELETE Delete a Access settings; GET Read a Access settings; PUT Replace a Access settings.
+* [/api/v1/access-settings](access-settings.md) - GET List Access settings objects; POST Create a Access settings.
 * [/api/v1/ai-endpoints/{id}/effective](ai-endpoints-id-effective.md) - GET The AI model endpoint as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/ai-endpoints/{id}/references](ai-endpoints-id-references.md) - GET What this AI model endpoint uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/ai-endpoints/{id}/used-by](ai-endpoints-id-used-by.md) - GET List the objects that reference this AI model endpoint.

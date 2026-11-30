@@ -128,6 +128,7 @@
     user: 'Users sign in to the console and request access.',
     access_policy: 'An access policy says who may ask for which resource, and who approves.',
     access_resource: 'A resource is a server or network people ask access to.',
+    access_settings: 'Made with the defaults when the first resource is reached by a virtual address.',
     dhcp_scope: 'A DHCP scope hands out addresses on one network.',
     dns_record: 'A record answers a name for the clients of the resolver.',
     dynamic_dns: 'Dynamic DNS keeps names at a DNS provider pointed at this site\'s address when the line gets a new one.',

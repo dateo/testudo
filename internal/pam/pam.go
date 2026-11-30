@@ -381,8 +381,7 @@ func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res s
 		m.event(ctx, g.User, "activation_failed", g.ID, err.Error())
 		return fmt.Errorf("grant: %w", err)
 	}
-	if m.cap != nil {
-		bpf := captureFilter(ips, res.CIDR)
+	if bpf := captureFilter(ips, res.CIDR); m.cap != nil && bpf != "" {
 		if id, err := m.cap.Start("pam-"+g.ID, firstOf(m.opts.CaptureIface, m.device()), bpf); err != nil {
 			m.event(ctx, g.User, "capture_failed", g.ID, err.Error())
 		} else {
@@ -687,8 +686,12 @@ func captureFilter(peerIPs []string, resourceCIDR string) string {
 	if len(hosts) == 0 {
 		return ""
 	}
-	target := "net " + resourceCIDR
-	if p, err := parsePrefix(resourceCIDR); err == nil && p.IsSingleIP() {
+	p, err := parsePrefix(resourceCIDR)
+	if err != nil {
+		return "" // a resource without an address yet (a target host): nothing to record
+	}
+	target := "net " + p.String()
+	if p.IsSingleIP() {
 		target = "host " + p.Addr().String()
 	}
 	return "(" + strings.Join(hosts, " or ") + ") and " + target

@@ -239,6 +239,7 @@ func runChecks(s *State) []Problem {
 	natChecks(s, add)
 	serviceChecks(s, add)
 	objectChecks(s, add)
+	accessChecks(s, add)
 
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]

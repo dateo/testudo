@@ -48,11 +48,19 @@ func pamResource(r *model.AccessResource) storage.PAMResource {
 		out.Kind = pam.KindSSH
 	case "rdp":
 		out.Kind = pam.KindRDP
+	case "https":
+		out.Kind = pam.KindHTTPS
 	default:
 		out.Kind = pam.KindL3
 	}
 	out.CIDR = r.Target
-	if ip := net.ParseIP(r.Target); ip != nil {
+	// A resource reached by a virtual address is reached, recorded and
+	// cut off at that address (ADR 0036, DA2); the IPv4 one while a
+	// resource has one network.
+	if r.EffectiveReach() == model.ReachVirtual && len(r.VirtualAddresses) > 0 {
+		out.CIDR = r.VirtualAddresses[0]
+	}
+	if ip := net.ParseIP(out.CIDR); ip != nil {
 		if ip.To4() != nil {
 			out.CIDR += "/32"
 		} else {

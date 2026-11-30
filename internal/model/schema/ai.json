@@ -1,6 +1,94 @@
 {
   "kinds": [
     {
+      "kind": "access_settings",
+      "label": "Access settings",
+      "doc": "AccessSettings are how privileged access works everywhere: the pools the virtual addresses of resources come from. There is at most one, global; it is made with the defaults when the first resource needs a virtual address.",
+      "risk": "high",
+      "propose": true,
+      "fields": [
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "virtual_pool_v4",
+          "doc": "The IPv4 network the virtual addresses of resources come from; empty is 100.70.0.0/16. It must not overlap an interface, a tunnel's addresses, a site's networks or a resource's target; clients need it in their tunnel's routes. Changing it gives every resource outside the new pool a new address.",
+          "format": "cidr"
+        },
+        {
+          "path": "virtual_pool_v6",
+          "doc": "A unique local IPv6 network (in fc00::/7, /48 to /120) the virtual addresses of resources come from. One /64 with a random global ID (RFC 4193) is generated when the settings are made; empty gives resources no IPv6 virtual address.",
+          "format": "cidr"
+        }
+      ]
+    },
+    {
       "kind": "data_defaults",
       "label": "Default data",
       "doc": "DataDefaults is the ledger of the default data sources (ADR 0016): the mode chosen at the first start, and every default ever offered, so a source the operator deleted or switched off is not made again and a default new in a later release is offered, not added. One per model, kept by the engine.",
@@ -3804,7 +3892,7 @@
     {
       "kind": "access_resource",
       "label": "Access resource",
-      "doc": "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session.",
+      "doc": "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https). Users may reach it by its DNS names and a virtual address of its own.",
       "risk": "high",
       "propose": false,
       "fields": [
@@ -3886,6 +3974,10 @@
           "unit": "none"
         },
         {
+          "path": "names",
+          "doc": "The DNS names users reach the resource by, such as db1.corp.example; the resolver that answers on the WireGuard interfaces answers them. A wildcard is not supported yet."
+        },
+        {
           "path": "ports",
           "doc": "The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol.",
           "format": "port-range"
@@ -3895,13 +3987,25 @@
           "doc": "The transport protocol opened to the target: any, tcp or udp."
         },
         {
+          "path": "reach",
+          "doc": "How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy."
+        },
+        {
           "path": "target",
-          "doc": "Address or network.",
+          "doc": "The address or network the resource is; or name a host (target host) instead.",
           "format": "ip-or-cidr"
         },
         {
+          "path": "target_host",
+          "doc": "A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to."
+        },
+        {
           "path": "type",
-          "doc": "How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session)."
+          "doc": "How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names)."
+        },
+        {
+          "path": "virtual_addresses",
+          "doc": "The resource's addresses from the virtual pools (one IPv4, one IPv6), assigned when it is reached by a virtual address and kept for its whole life; a new one only when the pool changes and no longer holds it."
         }
       ]
     },
