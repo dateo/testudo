@@ -60,6 +60,9 @@ for u in kea-dhcp4-server unbound chrony systemd-timesyncd radvd suricata strong
 done
 [ -z "$on" ] && ok "the distribution's own daemon units are off" || bad "enabled although Testudo runs them itself:$on"
 
+members=$(getent group testudo-admin | cut -d: -f4)
+[ -n "$members" ] && ok "break-glass accounts (testudo-admin): $members" || info "no break-glass account yet (the console's key h makes one)"
+
 echo "== the model"
 if [ -S "$sock" ] && setup=$(api /api/setup) && [ -n "$setup" ]; then
 	ok "the daemon answers on its control socket"

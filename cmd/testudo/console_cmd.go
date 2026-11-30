@@ -32,7 +32,8 @@ func cmdConsole(args []string) error {
 		}
 		return c.call(method, path, body, ifMatch, out)
 	}
-	src := setupconsole.Source{Call: call, SysNet: "/sys/class/net", WebPort: *port}
+	accounts := setupconsole.HostAccounts{GroupFile: "/etc/group"}
+	src := setupconsole.Source{Call: call, SysNet: "/sys/class/net", WebPort: *port, Accounts: accounts}
 	version := engine.Version
 	if version == "" {
 		version = "dev"
@@ -49,6 +50,7 @@ func cmdConsole(args []string) error {
 			}
 			return setupconsole.SetAddress(call, f, p)
 		},
+		HostAccount: accounts.Create,
 	})
 	// The screen uses no colours; asking the terminal for its background
 	// would only wait on one that never answers.

@@ -97,6 +97,11 @@ address, the ports with their link, zone and address, and offers:
   moves along (same places in the new network), one change, confirmed;
 - **p** gives the administrator `testudo` a new random password and shows
   it once. Whoever has the keyboard has the box: this is the way back in.
+- **h** makes a **break-glass account**: a host user in `testudo-admin`
+  with a password of your choice. It signs in to the Web UI (through PAM)
+  and over SSH from the LAN when the console's own users fail. It is made
+  here, by the console running as root, because the daemon's sandbox
+  keeps `/etc` read-only.
 
 ## The first administrator and the first setup
 

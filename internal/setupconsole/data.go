@@ -55,6 +55,8 @@ type Snapshot struct {
 	// SetupCode is the code the Web UI's sign-in page asks for while the
 	// node waits for its first administrator; "" once it has one.
 	SetupCode string
+	// BreakGlass are the host accounts in AdminGroup.
+	BreakGlass []string
 }
 
 // Source gathers a snapshot.
@@ -64,6 +66,8 @@ type Source struct {
 	WebPort int    // the Web UI's port
 	Host    func() (string, error)
 	Addrs   func(dev string) []string
+	// Accounts lists the break-glass accounts; zero: none listed.
+	Accounts HostAccounts
 }
 
 // Gather reads the ports and, when the daemon answers, the model.
@@ -79,6 +83,9 @@ func (s Source) Gather() Snapshot {
 	var snap Snapshot
 	snap.Host, _ = host()
 	snap.Ports = s.ports(addrs)
+	if s.Accounts.GroupFile != "" {
+		snap.BreakGlass = s.Accounts.Members()
+	}
 	ifs, zones, admin, err := s.model(snap.Host)
 	snap.Daemon = err
 	if err == nil {

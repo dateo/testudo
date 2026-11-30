@@ -6,7 +6,7 @@ resource: "testudo:go/internal/setupconsole"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/setupconsole/"
-generated: { by: process:docgen, at: 2026-11-30T18:29:16Z }
+generated: { by: process:docgen, at: 2026-11-30T20:42:00Z }
 ---
 
 # internal/setupconsole
@@ -18,7 +18,7 @@ Package setupconsole is the console on an appliance's screen (tty1): which port 
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/setupconsole` |
-| Files | 5 |
+| Files | 6 |
 
 ## Used by
 
