@@ -1,6 +1,5 @@
 # Pages and wizards without a browser spec (tests/e2e, "// pages:").
 # This list may only shrink (internal/web/completeness_test.go).
-access
 alerts
 anomalies
 certs

@@ -41,7 +41,9 @@ test('access by name: virtual address from the pool, settings made once', async 
   await expect(row).toHaveCount(1);
   await a11y(page, 'the access resources list');
   await page.evaluate(() => { location.hash = '#/access-settings'; });
-  await expect(page.locator('.pane.active tbody tr', { hasText: items[0].name })).toHaveCount(1);
+  // The row as it is shown: its name links to the object.
+  await expect(page.locator('.pane.active').getByRole('link', { name: items[0].name, exact: true })).toHaveCount(1);
+  await expect(page.locator('.pane.active').getByRole('cell', { name: '100.70.0.0/16' })).toHaveCount(1);
   await a11y(page, 'the access settings list');
 
   expect((await api.send('DELETE', `/api/v1/access-resources/${res.id}`, undefined, { 'If-Match': String(res.version) })).status).toBe(204);
