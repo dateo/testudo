@@ -1,0 +1,247 @@
+---
+type: Architecture Decision
+title: "ADR: privileged access by name"
+description: "How a just-in-time grant opens a resource that users reach by DNS name: names on resources, a virtual address per resource, the VPN interface's resolver, https resources behind the proxy, and grants that follow what a name resolves to."
+status: accepted
+tags: [pam, access, dns, wireguard, firewall, proxy]
+generated: { by: docs-agent/1, at: 2026-11-30T12:00:00Z }
+---
+
+# ADR: privileged access by name
+
+Status: **accepted 2026-11-30** with the recommended answers to Q1–Q4 and
+Q6, Q5 answered with **exposure configurable per resource** (DA4), and Q7
+with **lookup-driven grants in this round** (DA5). The virtual address
+pool is configurable (DA2); there are no per-user DNS views, and the
+resolver that already answers on the VPN interface serves the names (DA3).
+
+## Why
+
+People do not reach a database at `10.20.4.17`; they reach
+`db1.corp.example`. Access in Testudo knows only addresses. A grant for a
+resource whose address changes stops working, a name with several
+addresses cannot be granted at all, two sites that use the same private
+network cannot both be resources, and a web application behind a shared
+address can only be granted at the network layer, together with
+everything else on that address.
+
+Two reference projects solve this differently:
+
+* **Tailscale**: MagicDNS answers names inside the tailnet, *split DNS*
+  sends chosen domains to chosen servers, *app connectors* follow
+  what a domain resolves to and route it, and *4via6* gives overlapping
+  site networks unique addresses.
+* **Pangolin**: resources are reached by subdomain through a Traefik
+  proxy that authenticates the user. WireGuard only connects the
+  sites; browser applications need no VPN client.
+
+Testudo has most of the parts already. This ADR puts them together for
+access.
+
+## Audit: what Testudo does today
+
+| Area | Today | Gap |
+| --- | --- | --- |
+| Resource (`access_resource`) | `target` is `cidr_or_ip` only; `type` is `network ssh rdp` (`internal/model/entities.go:847`) | No names; no `https` although `internal/pam/pam.go:40` defines `KindHTTPS` |
+| Enforcement | A grant renders `forward accept` from the user's peers to `target` (`internal/fwrender/render.go:1908`) | Follows no change of the address |
+| Session kill, usage, capture | Conntrack queries and the pcap filter take one CIDR (`pam.go:456`, `pam.go:538`, `pam.go:680`) | Nothing for a set of addresses |
+| Names that change | `namewatch` re-resolves by TTL (1 min to 1 h); `fqdn` aliases are named sets loaded without a reload (ADR 0035, DD5) | Not used by access |
+| Resolver | `dns_resolver` answers on chosen interfaces to the networks behind them; `dns_record` adds names; domain forwards (`entities.go:1078`) | Already split DNS for the VPN interface; access does not publish into it |
+| WireGuard clients | `wg_tunnel.dns` is pushed to clients (`entities.go:567`); `client_routes` decides what goes through the tunnel | The resolver's address and the resource networks must be in `client_routes` |
+| Lookups | `dnstap` joins flows with the names their clients asked for | Not used by access or its audit |
+| Proxy | `lb_router` matches `hosts` and `sni`; middleware type `forward_auth` exists (`entities.go:773`); certificates from `pki` / ACME, names from `ddns` | No access check of Testudo's own behind it |
+| SSH | `sshca` signs **user** certificates for a grant window (`internal/sshca/sshca.go:118`) | No host certificates; users get a trust-on-first-use prompt per name |
+
+## Decisions
+
+### DA1. Resources have names
+
+`access_resource` gets:
+
+| Field | Meaning |
+| --- | --- |
+| `names` | DNS names users reach the resource by (at most 16, `fqdn_or_wildcard`) |
+| `target` | Now `cidr_or_ip` **or** a host name. A name is kept resolved by `namewatch`, as the `fqdn` aliases are |
+| `reach` | `virtual` (DA2, default when `names` is set) or `direct` (today's behaviour: users reach `target` itself) |
+| `virtual_address` | Assigned (DA2); read-only in the UI |
+
+`type` gains `https` (DA4). A wildcard in `names` is allowed only with
+`reach: direct` and the lookup-driven mode of DA5.
+
+Existing resources keep working unchanged: `reach: direct`, no names.
+
+### DA2. A virtual address per resource
+
+A resource with `reach: virtual` gets one stable address (IPv4, IPv6 or
+both) from the **virtual address pool**. Users reach the resource by that
+address; every member that runs the WireGuard tunnel translates it to the
+real target.
+
+* **The pool is configurable**: one IPv4 and one IPv6 network on a global
+  `access_settings` object (defaults proposed in Q2). It is validated
+  against every interface network, every `client_routes`, every tunnel
+  address range and every site's networks, and refused when it overlaps.
+  `100.64.0.0/10` is not the fixed default because ISPs that use CGNAT and
+  Tailscale both use it.
+* **The address is in the model**: the leader assigns it when the resource
+  is created (the lowest free one), and it stays with the resource. So it
+  replicates, is audited, and never changes because another resource was
+  added or removed. Changing the pool reassigns, through commit-confirm.
+* **Rendering** in `inet testudo`:
+  * `prerouting`: `iifname <wg> ip daddr <vip> dnat to <target>`; for a
+    target name, `dnat to` the named set `namewatch` keeps (one address,
+    the first sorted, in the first release; Q4).
+  * the grant's `forward` rule matches `ct original daddr <vip>` and the
+    resource's protocol and ports. Its comment is still the grant's id.
+  * The real address is never reachable from the VPN zone because of a
+    grant; only the virtual one is.
+* **Session kill, usage and capture** key on the virtual address:
+  conntrack by original destination, and the pcap on the tunnel device
+  with `host <vip>`. All three stay single-address and stop depending
+  on what the target resolves to.
+* **Overlapping networks**: two sites with `192.168.1.0/24` give two
+  resources two different virtual addresses. The translation happens on
+  the member that reaches the site.
+* **Clients** only need the pool in `client_routes`, not the customer
+  networks. The tunnel's sheet says so, and the WireGuard wizard adds it.
+
+### DA3. Names are answered by the VPN interface's resolver: no per-user views
+
+The `dns_resolver` that already answers on the WireGuard interface *is*
+the split DNS for the tunnel, and `wg_tunnel.dns` already points clients
+at it. Access does not get a resolver of its own.
+
+* Each resource name is rendered as a local record on every resolver that
+  answers on an interface of a tunnel. With `reach: virtual` the record is
+  the virtual address; with `reach: direct` it is the target (when the
+  target is an address).
+* A name outside the local domain becomes `local-zone: "<name>." static`
+  for that name only, not the domain, so other names in the same domain
+  still resolve through upstream servers or domain forwards.
+* These records are generated, not `dns_record` objects; the resolver's
+  sheet lists them as "from access resource <name>".
+
+**Per-user views are left out.** Showing each user only the names they
+have a grant for would mean:
+
+* an Unbound view per peer address, rebuilt on every grant change, on every
+  member;
+* answers that differ by who asks, which makes "it works for me"
+  hard to debug;
+* nothing gained for security: the packet filter decides access, and a
+  name a user can resolve but not reach is refused there.
+
+Every user of the tunnel sees every resource name. That is one hiding
+measure less, and it is accepted.
+
+Clients must use the pushed resolver: `wg-quick` and the mobile apps do.
+A client whose tunnel is not the default route needs the resolver's
+address in `client_routes`; the tunnel validation warns when it is
+missing.
+
+### DA4. `https` resources behind the proxy (as Pangolin does)
+
+An `https` resource is a web application reached by name through the
+managed Traefik, not through the network:
+
+* the resource names `names`, the backend (`target` and port) and its
+  `exposure`, configurable per resource (Q5): `vpn` (the router listens
+  in the VPN zone only; the default), `public` (on the WAN, with a
+  certificate from ACME and, for a changing address, a `dynamic_dns`
+  entry; the resource refuses `public` while neither is in place) or
+  `both`. A public resource is still only reachable with an active
+  grant: the `forward_auth` check is the same;
+* an active grant (or a policy without approval) lets the user through a
+  `forward_auth` middleware whose address is Testudo's
+  `/api/pam/authz`. It answers 200 when the request carries a session of
+  a user with an active grant for the resource whose name is the request's
+  `Host`, and otherwise sends the browser to the login page;
+* the session reaches the application's host through a short redirect via
+  Testudo that sets a cookie for that host only, valid until the grant
+  ends. No cookie for a parent domain is needed;
+* when the grant ends, the next request is refused; open connections are
+  closed by the proxy's idle timeout (Q6);
+* every request is logged with the user's name (the proxy's access log,
+  joined to the grant), so the audit has the application path, not only
+  "a flow to port 443";
+* certificates come from `pki` / ACME; a public name from `ddns`.
+
+A browser application then needs no WireGuard client, and grants are
+enforced by host name, so applications that share one address can be
+granted separately.
+
+### DA5. Grants that follow lookups (as app connectors do), opt-in, in this round
+
+For targets that cannot be listed in advance (a wildcard such as
+`*.svc.corp.example`, a SaaS host behind a CDN), a `reach: direct`
+resource can set `follow_lookups`:
+
+* `dnstap` from the VPN resolver: when a peer of a user with an active
+  grant resolves a name that matches the resource, the answered addresses
+  go into that grant's named set with the answer's TTL (at least 60 s,
+  at most 1 h), without a reload;
+* the set only grows from that user's own lookups, so one user's lookups
+  open nothing for another;
+* it **fails closed**: a client that asks another resolver (DoH, a
+  hard-coded server) gets addresses that are not in the set and is
+  refused, so blocking other resolvers is for usability, not security;
+* addresses shared with other services (CDNs) are opened for the user at
+  the network layer. The resource's sheet says so, and `https` (DA4) is
+  the better choice for web applications.
+
+### DA6. SSH by name
+
+* `sshca` also signs **host** certificates: the resource takes the target's
+  host public key (`host_key`), and Testudo issues a certificate whose
+  principals are the resource's `names` (and virtual address), valid for
+  one year, renewed 30 days before it ends.
+* The Access tab shows the `@cert-authority` line for `known_hosts`, so a
+  user's client trusts every resource by name without a prompt.
+* User certificates carry the resource name in an extension
+  (`testudo-resource@…`), and `source-address` stays the grant's peers.
+
+### DA7. Lookups in the access log
+
+The first lookup of a resource name by a granted user's peer during a
+grant is appended to the hash-chained access log ("alice resolved
+db1.corp.example → 100.70.0.12 under grant …"). Later lookups are counted,
+not logged, to bound the volume.
+
+### DA8. Documentation and tests
+
+* `docs/architecture/privileged-access.md` gets names, virtual addresses
+  and `https` resources; the WireGuard and DNS feature pages get the pool
+  and the generated records.
+* Golden-file tests for the DNAT, the grant rules by `ct original daddr`,
+  the generated resolver records and the proxy routes.
+* Real-kernel tests (`scripts/netns-tests.sh`): a grant to a virtual
+  address while the target's name moves to another address; two resources
+  on overlapping networks; a grant ending kills the flow to the virtual
+  address.
+* `internal/pam` tests for session kill, usage and capture on virtual
+  addresses.
+
+## Order of work
+
+1. Model: `names`, `reach`, `virtual_address`, target names, `https` type,
+   `access_settings` with the pool and its validation.
+2. Rendering: DNAT and grant rules (DA2), resolver records (DA3);
+   `internal/pam` keyed on the virtual address.
+3. `https` resources with configurable exposure (DA4).
+4. Lookup-driven grants (DA5); the `dnstap` reader they need also gives
+   the lookups in the log (DA7).
+5. SSH host certificates (DA6).
+
+All five are in this round.
+
+## Answers
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | New resources with names reach by a virtual address; existing ones stay `direct` | Yes |
+| 2 | Pool defaults | `100.70.0.0/16` and a ULA `/64` generated once per installation, both changeable |
+| 3 | No per-user DNS views (DA3) | Yes: the VPN interface's resolver answers every resource name |
+| 4 | Targets with several addresses | The first address |
+| 5 | `https` exposure | Configurable per resource: `vpn` (default), `public` or `both` (DA4) |
+| 6 | Ending an `https` grant | New requests are refused; open connections end by the proxy's idle timeout |
+| 7 | Lookup-driven grants (DA5) | In this round |
