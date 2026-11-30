@@ -187,12 +187,15 @@ function field(state, key, label, attrs = {}, help) {
     const lab = el('label', { for: p.input.id, text: label });
     return el('div', { class: 'wizard-field', role: 'group' }, lab, p.node, help ? el('small', { class: 'dim', text: help }) : null);
   }
+  // The default goes into the state before the input is built, so a list
+  // shows the choice the wizard will use (it showed the first option while
+  // the state held the default).
+  if (state[key] === undefined && attrs.value !== undefined) state[key] = attrs.value;
   const input = attrs.options
     ? el('select', { 'aria-label': label }, attrs.options.map(([v, t]) => el('option', { value: v, text: t,
       selected: (attrs.multiple ? (state[key] || []).includes(v) : state[key] === v) || null })))
     : el('input', { 'aria-label': label, value: state[key] ?? attrs.value ?? '', placeholder: attrs.placeholder || '', inputmode: attrs.inputmode || null,
       type: attrs.type || null, autocomplete: attrs.type === 'password' ? 'new-password' : null });
-  if (state[key] === undefined && attrs.value !== undefined) state[key] = attrs.value;
   if (attrs.options && !attrs.multiple && state[key] === undefined) state[key] = input.value;
   input.addEventListener(attrs.options ? 'change' : 'input', () => {
     state[key] = attrs.multiple ? [...input.selectedOptions].map(o => o.value) : input.value.trim();
@@ -216,7 +219,7 @@ async function portForward() {
     api('GET', '/interfaces'), api('GET', '/pppoe')]);
   const dyn = z => dynamicWAN(ifsRes.data, pppoeRes.data, z);
   const zs = (zones.data || []).map(z => [z.id, z.name]);
-  const wan = (zones.data || []).find(z => /wan|internet|outside/i.test(z.name))?.id;
+  const wan = (zones.data || []).find(z => /wan|internet|outside|uplink/i.test(z.name))?.id;
   const as = [...(hosts.data || []).map(h => [h.id, `${h.name} (host)`]), ...(groups.data || []).map(g => [g.id, `${g.name} (host group)`]),
     ...(aliases.data || []).filter(a => a.type === 'intel' || a.type === 'geoip' || a.type === 'url_table').map(a => [a.id, `${a.name} (${a.type})`])];
   wizard('Port forward', [
@@ -374,12 +377,15 @@ async function publishHome() {
   const creds = (credsRes.data || []).map(c => [c.id, `${c.name} (${c.type})`]);
   const lists = (aliasRes.data || []).filter(a => ['fqdn', 'host', 'network', 'geoip', 'url_table', 'intel', 'identity'].includes(a.type)).map(a => [a.id, `${a.name} (${a.type})`]);
   const hostOf = st => st.ddns && st.ddns !== 'new' ? st.host || entries.find(e => e.id === st.ddns)?.hostnames?.[0] : st.host;
+  // The line's zone: the first one with an interface that gets its address
+  // by DHCP or PPPoE, else the zone that looks like the uplink.
+  const lineZone = zs.find(([id]) => ctx.dyn(id))?.[0] || wan;
   wizard('Publish from a home line', [
     { title: 'Service', render: st => el('div', {}, field(st, 'name', 'Name', { placeholder: 'netbox' }),
       field(st, 'servers', 'Server inside', { placeholder: '192.168.1.10:8000' }, 'Address and port of the service; several are balanced.')),
       check: st => !isName(st.name) ? NAME_HINT : !backendsOK(st.servers) ? 'The server as address:port, such as 192.168.1.10:8000.' : null },
     { title: 'Public name', render: st => el('div', {},
-      field(st, 'zone', 'The line (its zone)', { options: zs, value: wan }),
+      field(st, 'zone', 'The line (its zone)', { options: zs, value: lineZone }),
       field(st, 'ddns', 'Name from', { options: [...entries.map(e => [e.id, `${e.name}: ${(e.hostnames || []).join(', ')} (${e.provider})`]), ['new', 'A new dynamic DNS entry']], value: entries[0]?.id || 'new' }),
       field(st, 'host', 'Public name', { placeholder: 'netbox.example.org' }, 'The name clients use; empty takes the entry\'s first.'),
       el('fieldset', { class: 'wizard-group' }, el('legend', { text: 'A new entry' }),
