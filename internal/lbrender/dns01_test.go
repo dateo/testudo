@@ -56,6 +56,9 @@ func TestDNS01FromDynamicDNS(t *testing.T) {
 	if !strings.Contains(res.Static, "- ns1.example.org:53") || strings.Count(res.Static, "resolvers:") != 1 {
 		t.Errorf("the rfc2136 resolver does not check on ns1.example.org:53 alone:\n%s", res.Static)
 	}
+	if strings.Count(res.Static, "disableANSChecks: true") != 1 || !strings.Contains(res.Static, "delayBeforeChecks: 30s") {
+		t.Errorf("the rfc2136 resolver still asks the zone's NS hosts by name:\n%s", res.Static)
+	}
 	got, _ := json.Marshal(res.Env)
 	want := `[{"name":"CF_DNS_API_TOKEN","credential":"` + id(80) + `","part":"value"},` +
 		`{"name":"RFC2136_NAMESERVER","value":"ns1.example.org:53"},{"name":"RFC2136_TSIG_KEY","credential":"` + id(81) + `","part":"username"},` +

@@ -539,6 +539,13 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 				dc := map[string]any{"provider": provider}
 				if len(nameservers) > 0 {
 					dc["resolvers"] = nameservers
+					// The proxy would also ask the zone's NS hosts, found
+					// by name through the node's resolver, which does not
+					// know a private zone's. The entry's server is the
+					// zone's primary, the one the update went to: the
+					// check asks it alone, after 30 s for secondaries to
+					// follow its NOTIFY.
+					dc["propagation"] = map[string]any{"disableANSChecks": true, "delayBeforeChecks": "30s"}
 				}
 				acme["dnsChallenge"] = dc
 			}

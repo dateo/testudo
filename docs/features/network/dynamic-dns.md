@@ -112,8 +112,9 @@ An entry of Cloudflare, deSEC, RFC 2136 or DuckDNS can also answer ACME's
 DNS-01 challenge: a certificate names it in **DNS from**
 ([Certificates](../system/certificates.md)), which makes wildcards and
 lines with port 80 closed work. With RFC 2136 the proxy finds the zone and
-waits for the TXT record on the entry's server, not through the node's
-resolver: the zone may be a private one (a company's BIND) that public DNS
+waits for the TXT record on the entry's server (30 s after the update,
+for secondaries), not through the node's resolver or the zone's NS
+hosts: the zone may be a private one (a company's BIND) that public DNS
 does not know.
 
 # Where the address comes from
