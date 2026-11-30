@@ -199,6 +199,21 @@ func (f *fsm) setAttached(e RecordEntry) {
 	}
 }
 
+// own writes a secret agreed on at index ahead of its entry, under the
+// lock its entry is applied with; nothing once the entry (or a later one)
+// is applied.
+func (f *fsm) own(index uint64, op SecretOp) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if index == 0 || f.applied >= index {
+		return nil
+	}
+	if op.Remove {
+		return f.secrets.Delete(op.Name)
+	}
+	return f.materialize(op.Name, op.Sealed)
+}
+
 // materialize writes a sealed secret into this member's own secret store,
 // where the rest of the program reads it.
 func (f *fsm) materialize(name string, sealed []byte) error {

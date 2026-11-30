@@ -690,16 +690,24 @@ func (m *Manager) send(ctx context.Context, path string, in, out any) error {
 // session made at a login on a member that does not lead was refused on
 // the next request often enough to fail one check in twenty-five.
 func (m *Manager) propose(ctx context.Context, c Command) error {
+	_, err := m.proposeAt(ctx, c)
+	return err
+}
+
+// proposeAt proposes c and returns the leader's index once it was agreed
+// on (0 on the leader itself, or from a leader before the index was
+// answered), after waiting a while for this member to apply that much.
+func (m *Manager) proposeAt(ctx context.Context, c Command) (uint64, error) {
 	node := m.Node()
 	if node == nil {
-		return errors.New("cluster: this node does not belong to a cluster")
+		return 0, errors.New("cluster: this node does not belong to a cluster")
 	}
 	if node.IsLeader() {
-		return node.Propose(ctx, c)
+		return 0, node.Propose(ctx, c)
 	}
 	var ack proposeAck
 	if err := m.send(ctx, "/cluster/v1/propose", c, &ack); err != nil {
-		return err
+		return 0, err
 	}
 	// A leader before this answer said nothing (index 0): no wait. The
 	// command is agreed on either way; a member that lags behind longer
@@ -707,7 +715,7 @@ func (m *Manager) propose(ctx context.Context, c Command) error {
 	if ack.Index > 0 {
 		node.WaitApplied(ack.Index, 5*time.Second)
 	}
-	return nil
+	return ack.Index, nil
 }
 
 // proposeAck is the leader's answer to a member's command: its log index
@@ -750,7 +758,14 @@ func (m *Manager) PutSecret(name string, value []byte, remove bool) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return m.propose(ctx, c)
+	index, err := m.proposeAt(ctx, c)
+	if err != nil {
+		return err
+	}
+	// The secret is readable here once this returns (a session made at a
+	// login on this member), even when the member lags behind the leader
+	// longer than proposeAt waits.
+	return node.ownSecret(index, op)
 }
 
 // IndexHeader carries, on a forwarded request's answer, the leader's log
