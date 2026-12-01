@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/resolv"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/resolv"
 )
 
 // How this node itself resolves names and keeps time (ADR 0015): the

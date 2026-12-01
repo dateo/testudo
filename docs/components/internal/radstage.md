@@ -5,7 +5,7 @@ description: "Package radstage applies network access (docs/decisions/0026-nac.m
 resource: "testudo:go/internal/radstage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/radstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/radstage/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package radstage applies network access (docs/decisions/0026-nac.md): it renders
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/radstage` |
+| Package | `github.com/dateo/testudo/internal/radstage` |
 | Files | 1 |
 
 ## Uses

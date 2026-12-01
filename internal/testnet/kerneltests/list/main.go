@@ -9,7 +9,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/testnet/kerneltests"
+	"github.com/dateo/testudo/internal/testnet/kerneltests"
 )
 
 func main() {

@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/ddns"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/health"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/ddns"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/health"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Dynamic DNS (docs/decisions/0035-dynamic-dns.md, DD2): an engine loop,

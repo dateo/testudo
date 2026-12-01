@@ -10,13 +10,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/logstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netcheck"
-	"github.com/noahzmr/testudo/internal/storage"
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netcheck"
+	"github.com/dateo/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // The collection scheduler (network devices ADR N3): every device a crawl

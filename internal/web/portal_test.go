@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // fakeSMTP takes one message and keeps what it was told.

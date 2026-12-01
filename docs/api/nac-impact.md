@@ -5,7 +5,7 @@ description: "GET The sessions the model now in force answers differently from w
 resource: "testudo:api/api/v1/nac/impact"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

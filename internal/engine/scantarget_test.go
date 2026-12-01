@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // An interface is scanned as its IPv4 networks, a zone as those of its

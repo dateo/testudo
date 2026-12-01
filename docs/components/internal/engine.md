@@ -5,7 +5,7 @@ description: "Package engine wires collectors, analyzers, storage, correlation, 
 resource: "testudo:go/internal/engine"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/"
 generated: { by: process:docgen, at: 2026-11-30T22:03:02Z }
 ---
 
@@ -17,7 +17,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/engine` |
+| Package | `github.com/dateo/testudo/internal/engine` |
 | Files | 79 |
 
 ## Uses

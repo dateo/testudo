@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestTheLogIsChained: every record carries the hash of the one before;

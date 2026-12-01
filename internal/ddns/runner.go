@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Timings of the loop (ADR 0035, DD2 and DD3).

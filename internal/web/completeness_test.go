@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/testutil/golden"
+	"github.com/dateo/testudo/internal/testutil/golden"
 )
 
 // Completeness gates (docs/decisions/0027-test-architecture.md, T3): every page and

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/infra"
 )
 
 const hostMAC = "3c:7c:3f:12:9a:01"

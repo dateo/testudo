@@ -8,9 +8,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/replay"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/replay"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // ReplayModel renders a static summary plus a scrollable chronological log

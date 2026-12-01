@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/localauth"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/localauth"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 func TestLocalUserCredentials(t *testing.T) {

@@ -5,7 +5,7 @@ description: "Package navsrc reads the console's navigation from index.html and 
 resource: "testudo:go/internal/assistant/navsrc"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/navsrc/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/navsrc/"
 generated: { by: process:docgen, at: 2026-11-27T13:58:14Z }
 ---
 
@@ -17,7 +17,7 @@ Package navsrc reads the console's navigation from index.html and config.js; nav
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/assistant/navsrc` |
+| Package | `github.com/dateo/testudo/internal/assistant/navsrc` |
 | Files | 1 |
 
 ## Used by

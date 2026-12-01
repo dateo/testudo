@@ -5,7 +5,7 @@ description: "GET What this Dynamic DNS uses or what uses it, up to three steps 
 resource: "testudo:api/api/v1/dynamic-dns/{id}/references"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 

@@ -7,13 +7,13 @@ status: draft
 tags: [snmp, monitoring, inventory]
 sources:
   - id: svcrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/svcrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go"
     title: "The services renderer"
   - id: infra
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/infra/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/infra/"
     title: "Network devices"
   - id: discovery
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/discovery/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/"
     title: "Discovery"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/flowattr"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/flowattr"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // §6.4 external flow export: flows a switch exported are resolved like the

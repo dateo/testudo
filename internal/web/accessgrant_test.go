@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestAccessUnder: a request to an https resource gets through with a
@@ -58,10 +58,10 @@ func TestAccessUnder(t *testing.T) {
 		who  *sessionRecord
 		want string
 	}{
-		{session("alice"), id(50)},          // her grant
-		{session("bob", id(20)), id(40)},    // a policy without approval, through his group
-		{session("bob"), ""},                // not in the group
-		{session("carol"), ""},              // her grant ended; her policy needs an approval
+		{session("alice"), id(50)},       // her grant
+		{session("bob", id(20)), id(40)}, // a policy without approval, through his group
+		{session("bob"), ""},             // not in the group
+		{session("carol"), ""},           // her grant ended; her policy needs an approval
 		{&sessionRecord{user: "alice", principal: identity.Principal{Source: "oidc"}}, ""}, // another account of that name
 	} {
 		if got := accessUnder(st, c.who, wiki, now); got != c.want {

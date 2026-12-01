@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confapi"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confapi"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // A member passes a request on to the leader with who asks; the leader

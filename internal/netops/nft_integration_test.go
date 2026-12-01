@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/noahzmr/testudo/internal/privsep"
+	"github.com/dateo/testudo/internal/privsep"
 )
 
 // nsEnv marks the re-executed test process that runs inside a fresh user +

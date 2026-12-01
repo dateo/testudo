@@ -102,14 +102,14 @@ type Enrichment struct {
 
 // Enriched is what the index says of an address.
 type Enriched struct {
-	Prefix     string     `json:"prefix,omitempty"` // the stretch of addresses with these facts
-	Size       uint64     `json:"size,omitempty"`   // IPv4 addresses, or IPv6 /64s
-	Country    string     `json:"country,omitempty"`
-	CountryBy  *SourceRef `json:"country_by,omitempty"`
-	AS         *ASInfo    `json:"as,omitempty"`
-	ASBy       *SourceRef `json:"as_by,omitempty"`
-	NetKind    NetKind    `json:"network_kind"`
-	NetKindBy  string     `json:"network_kind_by,omitempty"`
+	Prefix    string     `json:"prefix,omitempty"` // the stretch of addresses with these facts
+	Size      uint64     `json:"size,omitempty"`   // IPv4 addresses, or IPv6 /64s
+	Country   string     `json:"country,omitempty"`
+	CountryBy *SourceRef `json:"country_by,omitempty"`
+	AS        *ASInfo    `json:"as,omitempty"`
+	ASBy      *SourceRef `json:"as_by,omitempty"`
+	NetKind   NetKind    `json:"network_kind"`
+	NetKindBy string     `json:"network_kind_by,omitempty"`
 }
 
 // span of a painted facet: value is an index (country or AS), src the

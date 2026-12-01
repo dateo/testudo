@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/fwrender"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/nflog"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/nflog"
 )
 
 // The packets filter rules log (and the policy's drop logging) go to a

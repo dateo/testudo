@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Threshold is how many probes in a row change a backend's state.

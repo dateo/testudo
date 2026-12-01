@@ -5,7 +5,7 @@ description: "Package quality holds the pure baseline-quality logic: the persist
 resource: "testudo:go/internal/quality"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/quality/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/quality/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package quality holds the pure baseline-quality logic: the persisted per-(target
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/quality` |
+| Package | `github.com/dateo/testudo/internal/quality` |
 | Files | 1 |
 
 ## Uses

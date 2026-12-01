@@ -26,7 +26,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/noahzmr/testudo/internal/query"
+	"github.com/dateo/testudo/internal/query"
 )
 
 // Categories a record belongs to; each has its own files.

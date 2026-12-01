@@ -3,7 +3,7 @@ package confstore
 import (
 	"encoding/json"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Schema 3 adds the filter rule's optional end time (ADR O7,

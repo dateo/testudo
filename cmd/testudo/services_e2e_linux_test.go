@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestServicesEndToEnd drives the real binary: the operator puts DHCP, DNS

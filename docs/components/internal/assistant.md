@@ -5,7 +5,7 @@ description: "Package assistant is Testudo's assistant (docs/decisions/0034-ai-a
 resource: "testudo:go/internal/assistant"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/"
 generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
@@ -17,7 +17,7 @@ Package assistant is Testudo's assistant (docs/decisions/0034-ai-assistant.md): 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/assistant` |
+| Package | `github.com/dateo/testudo/internal/assistant` |
 | Files | 10 |
 
 ## Uses

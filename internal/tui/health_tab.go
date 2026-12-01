@@ -9,11 +9,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/noahzmr/testudo/internal/collectors"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/health"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/collectors"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/health"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // healthTab is the operational view for the new probe collectors. Every

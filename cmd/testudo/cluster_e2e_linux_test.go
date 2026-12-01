@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // clusterNode is one daemon in its own network namespace.

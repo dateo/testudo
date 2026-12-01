@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func ref[T interface{ Kind() model.Kind }](id string) model.Ref[T] { return model.Ref[T]{ID: id} }

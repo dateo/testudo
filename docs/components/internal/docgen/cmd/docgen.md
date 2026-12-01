@@ -5,7 +5,7 @@ description: "Command docgen keeps docs/ a valid OKF bundle (internal/docgen):"
 resource: "testudo:go/internal/docgen/cmd/docgen"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/docgen/cmd/docgen/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/docgen/cmd/docgen/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Command docgen keeps docs/ a valid OKF bundle (internal/docgen):[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/docgen/cmd/docgen` |
+| Package | `github.com/dateo/testudo/internal/docgen/cmd/docgen` |
 | Files | 1 |
 
 ## Uses

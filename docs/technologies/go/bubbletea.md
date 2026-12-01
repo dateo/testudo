@@ -7,10 +7,10 @@ status: draft
 tags: [tui]
 sources:
   - id: tui
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/tui/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/tui/"
     title: "The terminal UI"
   - id: console
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/setupconsole/ui.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/setupconsole/ui.go"
     title: "The setup console's screen"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/uplink"
+	"github.com/dateo/testudo/internal/uplink"
 )
 
 // Uplink is a port that takes its address by DHCP, as the screen shows

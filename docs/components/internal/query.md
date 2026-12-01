@@ -5,7 +5,7 @@ description: "Package query filters and sorts lists of JSON objects with the con
 resource: "testudo:go/internal/query"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/query/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/query/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package query filters and sorts lists of JSON objects with the console table's t
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/query` |
+| Package | `github.com/dateo/testudo/internal/query` |
 | Files | 1 |
 
 ## Used by

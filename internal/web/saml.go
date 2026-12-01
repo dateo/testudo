@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/samlauth"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/samlauth"
 )
 
 // SAML single sign-on. The identity provider posts its answer from its own

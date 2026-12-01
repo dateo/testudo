@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // historyLen is how many per-tick throughput buckets are retained per peer for

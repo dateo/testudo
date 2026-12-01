@@ -200,7 +200,7 @@ model any other way:
   `internal/web/assets/vendor/README.md`) would then replace our message
   processing, and the components would stay ours.
 - **The dateo catalog** (`catalogId`
-  `https://github.com/noahzmr/testudo/a2ui/catalogs/dateo/v1`) is
+  `https://github.com/dateo/testudo/a2ui/catalogs/dateo/v1`) is
   generated from the props in
   `docs/development/design-system/components/index.d.ts` by a Go
   generator. It is checked in as a v1.0 catalog definition, and a test

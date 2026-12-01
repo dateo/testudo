@@ -10,10 +10,10 @@ import (
 
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/mesh"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/pathmon"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/mesh"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/pathmon"
 )
 
 // fabricCore is this node's part in the network between the sites: its

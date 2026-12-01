@@ -7,16 +7,16 @@ tags: [console, objects]
 resource: "testudo:console/live/intel"
 sources:
   - id: nav
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html"
     title: "The console's navigation"
   - id: page
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
   - id: extdata
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/extdata-pages.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/extdata-pages.js"
     title: "The external data pages"
   - id: fqdn
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/fqdn.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/fqdn.go"
     title: "Names that follow their address"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // credBook notes, on this node, when each credential's value was last

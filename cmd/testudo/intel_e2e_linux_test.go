@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestIntelEndToEnd: sources of the model are fetched into the node's

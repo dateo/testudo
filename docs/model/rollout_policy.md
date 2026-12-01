@@ -5,9 +5,9 @@ description: "RolloutPolicy says how a change spreads over the cluster: which me
 resource: "testudo:model/rollout_policy"
 sources:
   - id: model
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 

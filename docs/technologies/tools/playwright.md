@@ -7,7 +7,7 @@ status: draft
 tags: [testing, accessibility]
 sources:
   - id: pkg
-    resource: "https://github.com/noahzmr/testudo/blob/main/tests/e2e/package.json"
+    resource: "https://github.com/dateo/testudo/blob/main/tests/e2e/package.json"
     title: "The browser tests' dependencies"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

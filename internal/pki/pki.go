@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 const (

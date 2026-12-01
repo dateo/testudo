@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // What DHCP hands out where a scope does not say, from the node settings

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // handleMetricSeries answers GET /api/v1/metrics?series=&from=&to=&step=

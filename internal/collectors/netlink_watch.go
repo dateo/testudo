@@ -11,8 +11,8 @@ import (
 	"github.com/vishvananda/netlink"
 	"golang.org/x/sys/unix"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // NetlinkWatchCollector subscribes to the RTNETLINK multicast groups

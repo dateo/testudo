@@ -5,7 +5,7 @@ description: "Command list prints the module's real-kernel tests for scripts/net
 resource: "testudo:go/internal/testnet/kerneltests/list"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/testnet/kerneltests/list/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/testnet/kerneltests/list/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Command list prints the module's real-kernel tests for scripts/netns-tests.sh: "
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/testnet/kerneltests/list` |
+| Package | `github.com/dateo/testudo/internal/testnet/kerneltests/list` |
 | Files | 1 |
 
 ## Uses

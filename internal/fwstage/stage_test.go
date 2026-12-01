@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // deniedRunner is a process without network privileges.

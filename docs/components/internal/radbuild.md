@@ -5,7 +5,7 @@ description: "Package radbuild checks that the FreeRADIUS on this node is the bu
 resource: "testudo:go/internal/radbuild"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/radbuild/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/radbuild/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package radbuild checks that the FreeRADIUS on this node is the build shipped wi
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/radbuild` |
+| Package | `github.com/dateo/testudo/internal/radbuild` |
 | Files | 1 |
 
 ## Used by

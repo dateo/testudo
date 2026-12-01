@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/extdata"
-	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/extdata"
+	"github.com/dateo/testudo/internal/intel"
 )
 
 // ExtDataStore reads the entries of external data (ADR 0032, E9).

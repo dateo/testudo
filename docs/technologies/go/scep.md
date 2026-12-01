@@ -7,7 +7,7 @@ status: draft
 tags: [nac, pki, scep]
 sources:
   - id: scep
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/nac_scep.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/nac_scep.go"
     title: "SCEP for network access"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

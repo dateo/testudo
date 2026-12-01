@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/fwrender"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestNetnsVirtualAddress: a resource reached by a virtual address whose
@@ -54,7 +54,11 @@ func TestNetnsVirtualAddress(t *testing.T) {
 	if err := eng.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
-	nodeScope := func(n int, name string) model.Meta { m := meta(n, name); m.Scope = model.NodeScope(id(nodeN)); return m }
+	nodeScope := func(n int, name string) model.Meta {
+		m := meta(n, name)
+		m.Scope = model.NodeScope(id(nodeN))
+		return m
+	}
 	var ops []confstore.Op
 	for _, e := range []model.Entity{
 		&model.Site{Meta: meta(siteN, "hq")},

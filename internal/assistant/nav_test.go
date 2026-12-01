@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/assistant/navsrc"
+	"github.com/dateo/testudo/internal/assistant/navsrc"
 )
 
 // TestNavCurrent: nav.json is what navgen makes of today's console.

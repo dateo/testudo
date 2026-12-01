@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/lbrender"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/lbrender"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Access to published services. A load-balancer router can require a login

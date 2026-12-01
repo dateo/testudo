@@ -7,7 +7,7 @@ status: draft
 tags: [dynamic-dns, dns]
 sources:
   - id: client
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/cloudflare.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/cloudflare.go"
     title: "The Cloudflare client"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---

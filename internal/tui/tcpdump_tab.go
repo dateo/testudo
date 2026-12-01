@@ -9,8 +9,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/noahzmr/testudo/internal/capture"
-	"github.com/noahzmr/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/capture"
+	"github.com/dateo/testudo/internal/engine"
 )
 
 // tcpdumpTab drives the tcpdump capture subsystem from the TUI.

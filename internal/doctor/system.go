@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/probes"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/probes"
 )
 
 // netopsInfo is the production NetInfo, backed by a read-only netops.Writer.

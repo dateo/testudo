@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Deleting a host that others derive from (I3 of docs/decisions/

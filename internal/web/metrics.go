@@ -3,7 +3,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/noahzmr/testudo/internal/promtext"
+	"github.com/dateo/testudo/internal/promtext"
 )
 
 // handleHealthz answers while the process serves requests: a liveness

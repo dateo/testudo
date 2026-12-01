@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/radrender"
+	"github.com/dateo/testudo/internal/radrender"
 )
 
 // Renderer renders for FreeRADIUS 3.2.

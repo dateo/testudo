@@ -1,8 +1,8 @@
 package authz
 
 import (
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/perm"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/perm"
 )
 
 // AI principals (docs/decisions/0031-annotations-and-permissions.md, P4): an AI

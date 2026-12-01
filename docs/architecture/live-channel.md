@@ -6,10 +6,10 @@ status: draft
 tags: [console, live, sse]
 sources:
   - id: live
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/live.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/live.go"
     title: "The live channel"
   - id: perm
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/consoleperm.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/consoleperm.go"
     title: "Per-viewer filtering"
   - id: adr
     resource: "../decisions/0028-ui-state.md"

@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestPrivilegedPathEndToEnd runs the real binary with privilege separation:

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // J3 of docs/development/testing/journeys.md: deleting a host lists what derives

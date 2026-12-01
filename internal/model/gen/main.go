@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/noahzmr/testudo/internal/model/schema"
+	"github.com/dateo/testudo/internal/model/schema"
 )
 
 func main() {

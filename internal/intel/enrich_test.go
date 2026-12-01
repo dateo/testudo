@@ -181,7 +181,11 @@ func TestReferenceTablesBecomeStubs(t *testing.T) {
 		t.Fatal("not in time")
 	}
 	s.Sync(context.Background(), []Source{src})
-	wait(func() bool { s.mu.Lock(); defer s.mu.Unlock(); return s.tables["geo"].stub() && s.Index().enrich != nil })
+	wait(func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.tables["geo"].stub() && s.Index().enrich != nil
+	})
 	x := s.Index()
 	if c := x.Lookup(netip.MustParseAddr("192.0.2.9")).Country; c != "DE" {
 		t.Errorf("lookup through the enrichment: %q", c)

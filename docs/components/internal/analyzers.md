@@ -5,7 +5,7 @@ description: "Package analyzers consumes events and emits AnomalyEvents on the b
 resource: "testudo:go/internal/analyzers"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/analyzers/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/analyzers/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package analyzers consumes events and emits AnomalyEvents on the bus.[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/analyzers` |
+| Package | `github.com/dateo/testudo/internal/analyzers` |
 | Files | 4 |
 
 ## Uses

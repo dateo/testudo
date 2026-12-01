@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/jobs"
+	"github.com/dateo/testudo/internal/jobs"
 )
 
 // Finished jobs come back after a restart, newest first, and no more than

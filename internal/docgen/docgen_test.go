@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/logstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func bundle(t *testing.T, files map[string]string) string {

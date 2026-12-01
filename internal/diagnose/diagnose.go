@@ -12,7 +12,7 @@ package diagnose
 import (
 	"context"
 	"fmt"
-	"github.com/noahzmr/testudo/internal/lanid"
+	"github.com/dateo/testudo/internal/lanid"
 	"net/netip"
 	"slices"
 	"sort"
@@ -20,11 +20,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/policylookup"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/policylookup"
 )
 
 // Query is the connection to follow.

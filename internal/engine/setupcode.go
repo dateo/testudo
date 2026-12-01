@@ -10,10 +10,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/localauth"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/localauth"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // The setup code (--first-admin=code, the appliance): a node with no local

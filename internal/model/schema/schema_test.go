@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestGeneratedFilesAreCurrent fails when a model change was not followed by

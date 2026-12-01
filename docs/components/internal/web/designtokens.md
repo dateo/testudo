@@ -5,7 +5,7 @@ description: "Package designtokens turns the design guide's token files (docs/de
 resource: "testudo:go/internal/web/designtokens"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/designtokens/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/designtokens/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package designtokens turns the design guide's token files (docs/development/desi
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/web/designtokens` |
+| Package | `github.com/dateo/testudo/internal/web/designtokens` |
 | Files | 1 |
 
 ## Used by

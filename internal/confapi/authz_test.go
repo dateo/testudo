@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // A permission limited to a kind's field groups (ADR P1, Z2): logging of

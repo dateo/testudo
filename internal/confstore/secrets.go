@@ -1,7 +1,7 @@
 package confstore
 
 import (
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // WithSecrets is the state as a node's renderers and integrations need it:

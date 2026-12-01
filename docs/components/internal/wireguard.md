@@ -5,7 +5,7 @@ description: "Package wireguard treats WireGuard as a first-class Testudo subsys
 resource: "testudo:go/internal/wireguard"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/wireguard/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/wireguard/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package wireguard treats WireGuard as a first-class Testudo subsystem rather tha
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/wireguard` |
+| Package | `github.com/dateo/testudo/internal/wireguard` |
 | Files | 5 |
 
 ## Uses

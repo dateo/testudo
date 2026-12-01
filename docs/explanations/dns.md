@@ -6,10 +6,10 @@ status: draft
 tags: [dns, learning]
 sources:
   - id: svcrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/svcrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go"
     title: "The services renderer"
   - id: dnstap
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/dnstap/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/dnstap/"
     title: "The dnstap reader"
   - id: rfc1034
     resource: "https://www.rfc-editor.org/rfc/rfc1034"

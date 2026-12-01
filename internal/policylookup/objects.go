@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/services"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/services"
 )
 
 // objects are the address and service objects a rule may reference.

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestReferencesLookupAndCatalog: an object's references both ways, the

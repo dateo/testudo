@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/docgen"
+	"github.com/dateo/testudo/internal/docgen"
 )
 
 func main() {

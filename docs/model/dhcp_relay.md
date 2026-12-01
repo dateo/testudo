@@ -5,9 +5,9 @@ description: "DHCPRelay passes DHCP requests of clients on the listed interfaces
 resource: "testudo:model/dhcp_relay"
 sources:
   - id: model
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 

@@ -5,9 +5,9 @@ description: "What the network devices did: links, VLANs, MAC moves, PoE, firmwa
 resource: "testudo:logs/netdev"
 sources:
   - id: store
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/logstore/logstore.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/logstore.go"
   - id: writers
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/logs.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/logs.go"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

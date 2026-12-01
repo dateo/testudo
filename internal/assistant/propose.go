@@ -11,11 +11,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/policylookup"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/policylookup"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // Proposals (ADR 0034, AI2, slice 4): the assistant drafts a change the

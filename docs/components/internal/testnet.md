@@ -5,7 +5,7 @@ description: "Package testnet builds throwaway network topologies for integratio
 resource: "testudo:go/internal/testnet"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/testnet/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/testnet/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package testnet builds throwaway network topologies for integration tests: netwo
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/testnet` |
+| Package | `github.com/dateo/testudo/internal/testnet` |
 | Files | 1 |
 
 ## Technologies

@@ -7,12 +7,12 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/aliasfeed"
-	"github.com/noahzmr/testudo/internal/dnstap"
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/ips"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/aliasfeed"
+	"github.com/dateo/testudo/internal/dnstap"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/ips"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // ExtDataStatus is what each store of external data says of its sources

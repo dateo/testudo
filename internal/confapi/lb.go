@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/lbrender"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/lbrender"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // CertMaker creates and stores certificate key material on the node. A

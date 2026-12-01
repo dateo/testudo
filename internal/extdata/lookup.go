@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/dnstap"
-	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/dnstap"
+	"github.com/dateo/testudo/internal/intel"
 )
 
 // Lookup answers what the external data says of an address, a network, a

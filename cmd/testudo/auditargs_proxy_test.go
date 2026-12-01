@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // TestAuditArgsKeepTheProxyEnvironmentOut: a proxy request that carries the

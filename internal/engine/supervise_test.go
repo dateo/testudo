@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/health"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/health"
 )
 
 func TestSuperviseRestartsThenRecovers(t *testing.T) {

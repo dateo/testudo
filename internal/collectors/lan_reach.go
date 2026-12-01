@@ -10,8 +10,8 @@ import (
 	"golang.org/x/net/icmp"
 	"golang.org/x/net/ipv4"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // LANReachabilityCollector pings every device in the discovery

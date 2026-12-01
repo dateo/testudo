@@ -5,7 +5,7 @@ description: "Package netops wraps Linux netlink operations (interfaces, routes,
 resource: "testudo:go/internal/netops"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/netops/"
 generated: { by: process:docgen, at: 2026-11-30T13:35:57Z }
 ---
 
@@ -17,7 +17,7 @@ Package netops wraps Linux netlink operations (interfaces, routes, firewall, NAT
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/netops` |
+| Package | `github.com/dateo/testudo/internal/netops` |
 | Files | 30 |
 
 ## Uses

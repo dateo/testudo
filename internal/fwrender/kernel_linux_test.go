@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestGoldenRulesetLoadsIntoAKernel gives the ruleset behind the golden file

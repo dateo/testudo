@@ -10,8 +10,8 @@ import (
 	"github.com/smallstep/pkcs7"
 	"github.com/smallstep/scep"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/pki"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/pki"
 )
 
 // SCEP (RFC 8894) for network access (docs/decisions/0026-nac.md R11):

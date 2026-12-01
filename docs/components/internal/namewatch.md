@@ -5,7 +5,7 @@ description: "Package namewatch keeps DNS names resolved (ADR 0035, DD5): each n
 resource: "testudo:go/internal/namewatch"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/namewatch/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/namewatch/"
 generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
@@ -17,7 +17,7 @@ Package namewatch keeps DNS names resolved (ADR 0035, DD5): each name is asked a
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/namewatch` |
+| Package | `github.com/dateo/testudo/internal/namewatch` |
 | Files | 1 |
 
 ## Used by

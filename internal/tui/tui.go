@@ -17,10 +17,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/noahzmr/testudo/internal/collectors"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/collectors"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // Tab is one screen within the app. Each implementation owns its data and

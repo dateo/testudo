@@ -7,10 +7,10 @@ status: draft
 tags: [yaml]
 sources:
   - id: lbrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The load-balancer renderer"
   - id: docgen
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/docgen/docgen.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/docgen/docgen.go"
     title: "The documentation tool"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

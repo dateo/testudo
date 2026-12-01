@@ -5,7 +5,7 @@ description: "A route of the console (outside /api/v1): any method: needs a sign
 resource: "testudo:console/api/me/totp/enroll"
 sources:
   - id: routes
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/routeneeds.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/routeneeds.go"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

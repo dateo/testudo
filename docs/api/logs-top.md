@@ -5,7 +5,7 @@ description: "GET The most frequent values of ?field= (src, dst, dport, sport, r
 resource: "testudo:api/api/v1/logs/top"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

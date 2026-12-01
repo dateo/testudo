@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/a2ui"
-	"github.com/noahzmr/testudo/internal/assistant/llm"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/a2ui"
+	"github.com/dateo/testudo/internal/assistant/llm"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // navScript answers like a small model: find_page with the question, then

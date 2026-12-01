@@ -5,7 +5,7 @@ description: "Package topograph builds the topology's graphs (ADR T4-T6 in docs/
 resource: "testudo:go/internal/topograph"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/topograph/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/topograph/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package topograph builds the topology's graphs (ADR T4-T6 in docs/decisions/0025
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/topograph` |
+| Package | `github.com/dateo/testudo/internal/topograph` |
 | Files | 3 |
 
 ## Uses

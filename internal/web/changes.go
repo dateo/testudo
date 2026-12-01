@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/invsnap"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/invsnap"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // New, gone and changed (ADR O4): an hourly snapshot of the inventory and

@@ -5,7 +5,7 @@ description: "Package mesh derives the network between the sites from the model:
 resource: "testudo:go/internal/mesh"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/mesh/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/mesh/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package mesh derives the network between the sites from the model: which tunnels
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/mesh` |
+| Package | `github.com/dateo/testudo/internal/mesh` |
 | Files | 1 |
 
 ## Uses

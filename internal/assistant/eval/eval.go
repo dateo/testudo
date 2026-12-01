@@ -18,12 +18,12 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/noahzmr/testudo/internal/a2ui"
-	"github.com/noahzmr/testudo/internal/assistant"
-	"github.com/noahzmr/testudo/internal/assistant/llm"
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/a2ui"
+	"github.com/dateo/testudo/internal/assistant"
+	"github.com/dateo/testudo/internal/assistant/llm"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // Scenario is one case of tests/assistant/scenarios.

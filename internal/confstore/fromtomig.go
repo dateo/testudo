@@ -3,7 +3,7 @@ package confstore
 import (
 	"encoding/json"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Schema 3 to 4 (ADR P2, docs/decisions/0024-policy.md): a firewall

@@ -6,10 +6,10 @@ status: draft
 tags: [learning-path, nac, 802.1x]
 sources:
   - id: wizards
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/wizards.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
   - id: nac
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/nac/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/nac/"
     title: "Network access control"
   - id: eapol
     resource: "https://w1.fi/wpa_supplicant/"

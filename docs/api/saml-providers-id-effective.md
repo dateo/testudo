@@ -5,7 +5,7 @@ description: "GET The SAML identity provider as one site or node sees it, with t
 resource: "testudo:api/api/v1/saml-providers/{id}/effective"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

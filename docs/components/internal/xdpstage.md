@@ -5,7 +5,7 @@ description: "Package xdpstage applies the model's early-drop filter: the networ
 resource: "testudo:go/internal/xdpstage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/xdpstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/xdpstage/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package xdpstage applies the model's early-drop filter: the networks of its alia
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/xdpstage` |
+| Package | `github.com/dateo/testudo/internal/xdpstage` |
 | Files | 1 |
 
 ## Uses

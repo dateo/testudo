@@ -3,7 +3,7 @@ package confstore
 import (
 	"encoding/json"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Schema 4 to 5 (ADR I2, docs/decisions/0023-identity-rules.md): a

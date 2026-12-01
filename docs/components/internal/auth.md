@@ -5,7 +5,7 @@ description: "Package auth stores Web UI users in a JSON file at ~/.testudo/user
 resource: "testudo:go/internal/auth"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/auth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/auth/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package auth stores Web UI users in a JSON file at ~/.testudo/users.json: bcrypt
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/auth` |
+| Package | `github.com/dateo/testudo/internal/auth` |
 | Files | 2 |
 
 ## Used by

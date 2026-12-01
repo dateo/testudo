@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/radrender"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/radrender"
 )
 
 // Request is an access request as FreeRADIUS hands it over.

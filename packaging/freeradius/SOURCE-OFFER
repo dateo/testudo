@@ -17,4 +17,4 @@ release as testudo-freeradius_<version>.source.tar. It holds:
 Testudo itself (MPL-2.0) runs FreeRADIUS as a separate program and does
 not link to it.
 
-Releases: https://github.com/noahzmr/testudo/releases
+Releases: https://github.com/dateo/testudo/releases

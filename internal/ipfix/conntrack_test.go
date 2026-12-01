@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/counters"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/counters"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // TestConntrackRecs: without packet capture the IPFIX records come from the

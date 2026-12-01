@@ -5,7 +5,7 @@ description: "Package pam is Testudo's privileged-access control plane: requests
 resource: "testudo:go/internal/pam"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/pam/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/pam/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package pam is Testudo's privileged-access control plane: requests for access, t
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/pam` |
+| Package | `github.com/dateo/testudo/internal/pam` |
 | Files | 1 |
 
 ## Uses

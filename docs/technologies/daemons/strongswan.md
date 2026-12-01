@@ -7,10 +7,10 @@ status: draft
 tags: [vpn, ipsec]
 sources:
   - id: ipsecstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ipsecstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ipsecstage/stage.go"
     title: "The IPsec stage"
   - id: confcore
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "Run directories and sockets"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

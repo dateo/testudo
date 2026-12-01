@@ -7,7 +7,7 @@ status: draft
 tags: [sso, oidc]
 sources:
   - id: oidcauth
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/oidcauth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/oidcauth/"
     title: "OIDC sign-in"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

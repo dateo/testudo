@@ -5,7 +5,7 @@ description: "Package replay reconstructs a historical session by reading its pe
 resource: "testudo:go/internal/replay"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/replay/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/replay/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package replay reconstructs a historical session by reading its persisted sample
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/replay` |
+| Package | `github.com/dateo/testudo/internal/replay` |
 | Files | 1 |
 
 ## Uses

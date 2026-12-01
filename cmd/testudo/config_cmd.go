@@ -12,14 +12,14 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/confimport"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/firewall"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/confimport"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/firewall"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // cmdConfig handles `testudo config <status|history|export|import-legacy|compact|verify>`.

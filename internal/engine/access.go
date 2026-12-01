@@ -15,13 +15,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/pam"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/pam"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // Privileged access over the model: the access manager (internal/pam)

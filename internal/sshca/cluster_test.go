@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // TestSharedCA: the CA's keys are entries of the (replicated) secret

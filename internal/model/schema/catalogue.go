@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Files generated from the annotation tags alone

@@ -12,14 +12,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/cluster"
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/mesh"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/cluster"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/mesh"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // MaxFailedMembers is how many members may fail to apply a change before

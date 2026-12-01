@@ -25,7 +25,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // Entries of the secret store (issue #21): the cluster replicates them,

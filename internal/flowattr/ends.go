@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/bindings"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/bindings"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // ends resolves a flow's two sides to what was known at its start (§6 of

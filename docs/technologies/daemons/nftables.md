@@ -7,13 +7,13 @@ status: draft
 tags: [firewall, netfilter]
 sources:
   - id: fwrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The firewall renderer"
   - id: fwstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwstage/stage.go"
     title: "The firewall stage"
   - id: nftconn
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/nftconn.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/netops/nftconn.go"
     title: "Reading rules and counters over netlink"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

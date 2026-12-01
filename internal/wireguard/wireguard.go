@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // Snapshot is the per-tick view of every WireGuard device published on the bus

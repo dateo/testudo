@@ -5,7 +5,7 @@ description: "Package units formats traffic the one way Testudo shows it (ADR fl
 resource: "testudo:go/internal/units"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/units/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/units/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package units formats traffic the one way Testudo shows it (ADR flow counters C6
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/units` |
+| Package | `github.com/dateo/testudo/internal/units` |
 | Files | 1 |
 
 ## Used by

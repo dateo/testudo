@@ -5,7 +5,7 @@ description: "Package metrics maintains rolling per-target counters consumed by 
 resource: "testudo:go/internal/metrics"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/metrics/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/metrics/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package metrics maintains rolling per-target counters consumed by the TUI and pe
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/metrics` |
+| Package | `github.com/dateo/testudo/internal/metrics` |
 | Files | 3 |
 
 ## Used by

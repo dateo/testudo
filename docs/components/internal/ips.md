@@ -5,7 +5,7 @@ description: "Package ips runs Suricata as the appliance's intrusion prevention:
 resource: "testudo:go/internal/ips"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ips/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ips/"
 generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 
@@ -17,7 +17,7 @@ Package ips runs Suricata as the appliance's intrusion prevention: its configura
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/ips` |
+| Package | `github.com/dateo/testudo/internal/ips` |
 | Files | 7 |
 
 ## Uses

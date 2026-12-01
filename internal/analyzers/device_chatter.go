@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // DeviceChatterDetector watches the per-device bandwidth history and

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // The console's live views are pushed, not polled. One builder makes the

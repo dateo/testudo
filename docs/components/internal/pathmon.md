@@ -5,7 +5,7 @@ description: "Package pathmon measures the fabric's tunnels (latency, jitter, lo
 resource: "testudo:go/internal/pathmon"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/pathmon/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/pathmon/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package pathmon measures the fabric's tunnels (latency, jitter, loss) and decide
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/pathmon` |
+| Package | `github.com/dateo/testudo/internal/pathmon` |
 | Files | 1 |
 
 ## Uses

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // DNSCollector resolves a fixed list of names at a fixed interval using the

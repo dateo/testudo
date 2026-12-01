@@ -5,10 +5,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/fwrender"
-	"github.com/noahzmr/testudo/internal/ips"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/ips"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // appRules are the enabled application rules that apply to the node, with

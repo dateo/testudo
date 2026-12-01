@@ -29,7 +29,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // Band is a usual range: median and the 10th and 90th percentile.

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func managementLines(t *testing.T, zones []string, withIfs bool) []string {

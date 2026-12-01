@@ -5,7 +5,7 @@ description: "Package flows aggregates packet-level updates into bidirectional 5
 resource: "testudo:go/internal/flows"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/flows/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/flows/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package flows aggregates packet-level updates into bidirectional 5-tuple summari
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/flows` |
+| Package | `github.com/dateo/testudo/internal/flows` |
 | Files | 5 |
 
 ## Uses

@@ -9,8 +9,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/svcrender"
-	"github.com/noahzmr/testudo/internal/svcstage"
+	"github.com/dateo/testudo/internal/svcrender"
+	"github.com/dateo/testudo/internal/svcstage"
 )
 
 // keaHooksDir finds Kea's hook libraries (the directory carries the

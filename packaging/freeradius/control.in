@@ -7,7 +7,7 @@ Priority: optional
 Installed-Size: @SIZE@
 Depends: adduser, acl, @DEPENDS@
 Suggests: winbind
-Homepage: https://github.com/noahzmr/testudo
+Homepage: https://github.com/dateo/testudo
 Description: FreeRADIUS built for Testudo's network access control
  FreeRADIUS 3.2, built from the signed upstream release with only the
  modules Testudo uses (EAP-TLS, PEAP, TTLS, REST, linelog, detail), installed

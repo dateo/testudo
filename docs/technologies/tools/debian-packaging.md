@@ -7,10 +7,10 @@ status: draft
 tags: [packaging]
 sources:
   - id: control
-    resource: "https://github.com/noahzmr/testudo/blob/main/packaging/debian/control.in"
+    resource: "https://github.com/dateo/testudo/blob/main/packaging/debian/control.in"
     title: "The package's control file"
   - id: build
-    resource: "https://github.com/noahzmr/testudo/blob/main/scripts/build-deb.sh"
+    resource: "https://github.com/dateo/testudo/blob/main/scripts/build-deb.sh"
     title: "Building the package"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

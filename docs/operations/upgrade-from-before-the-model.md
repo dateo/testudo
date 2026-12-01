@@ -6,10 +6,10 @@ status: draft
 tags: [upgrade, migration]
 sources:
   - id: fwmig
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/firewall/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/firewall/"
     title: "The one-time migration of firewall.json"
   - id: confcore
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "The engine's configuration core"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

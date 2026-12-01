@@ -6,10 +6,10 @@ status: draft
 tags: [nat, firewall, learning]
 sources:
   - id: golden
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/testdata/site.nft"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/testdata/site.nft"
     title: "A rendered ruleset (golden file)"
   - id: fwrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The firewall renderer"
   - id: rfc3022
     resource: "https://www.rfc-editor.org/rfc/rfc3022"

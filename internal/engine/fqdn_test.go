@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/namewatch"
+	"github.com/dateo/testudo/internal/namewatch"
 )
 
 func TestEndpointNames(t *testing.T) {

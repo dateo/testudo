@@ -5,7 +5,7 @@ description: "GET List Access settings objects; POST Create a Access settings."
 resource: "testudo:api/api/v1/access-settings"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
 ---
 

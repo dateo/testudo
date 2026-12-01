@@ -15,7 +15,7 @@ import (
 
 	"github.com/mdlayher/wifi"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // WiFiSnapshot is the per-interface rich wireless state the collector

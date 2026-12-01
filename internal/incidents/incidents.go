@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // Engine watches the bus for severe anomalies and persists incident bundles.

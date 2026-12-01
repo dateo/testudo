@@ -5,7 +5,7 @@ description: "Package fwrender turns the configuration model into one nftables r
 resource: "testudo:go/internal/fwrender"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/"
 generated: { by: process:docgen, at: 2026-11-30T07:58:59Z }
 ---
 
@@ -17,7 +17,7 @@ Package fwrender turns the configuration model into one nftables ruleset for one
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/fwrender` |
+| Package | `github.com/dateo/testudo/internal/fwrender` |
 | Files | 5 |
 
 ## Uses

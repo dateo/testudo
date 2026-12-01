@@ -2,7 +2,7 @@ package svcrender
 
 import (
 	"fmt"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 	"net"
 	"path/filepath"
 	"sort"

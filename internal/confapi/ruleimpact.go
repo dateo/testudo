@@ -7,9 +7,9 @@ import (
 	"net/netip"
 	"sort"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/policylookup"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/policylookup"
 )
 
 // ruleImpact answers POST /api/v1/rule-impact with a filter rule as the

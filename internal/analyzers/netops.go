@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // netopsPoller is the common ticker loop for the system-counter-driven

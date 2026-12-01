@@ -6,10 +6,10 @@ status: draft
 tags: [nac, 802.1x, radius, learning]
 sources:
   - id: nac
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/nac/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/nac/"
     title: "Network access control"
   - id: wizards
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/wizards.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
   - id: ieee
     resource: "https://standards.ieee.org/ieee/802.1X/7345/"

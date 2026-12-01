@@ -5,7 +5,7 @@ description: "GET What the PreviewCard shows of a data object: contents, freshne
 resource: "testudo:api/api/v1/extdata/{key}/preview"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T07:18:06Z }
 ---
 

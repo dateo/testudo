@@ -11,11 +11,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/secrets"
-	"github.com/noahzmr/testudo/internal/wgrender"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/wgrender"
 )
 
 // Runner is the privileged side. *netops.Writer implements it.

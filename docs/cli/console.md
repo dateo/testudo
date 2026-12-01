@@ -5,7 +5,7 @@ description: "The command line, testudo console: the appliance's setup screen: p
 resource: "testudo:cli/console"
 sources:
   - id: usage
-    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/main.go"
+    resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/main.go"
 generated: { by: process:docgen, at: 2026-11-30T20:42:00Z }
 ---
 

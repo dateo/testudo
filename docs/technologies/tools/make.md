@@ -7,7 +7,7 @@ status: draft
 tags: [build, ci]
 sources:
   - id: makefile
-    resource: "https://github.com/noahzmr/testudo/blob/main/Makefile"
+    resource: "https://github.com/dateo/testudo/blob/main/Makefile"
     title: "The Makefile"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

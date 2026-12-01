@@ -5,7 +5,7 @@ description: "Command gen writes the dateo A2UI catalog (internal/a2ui/dateo.jso
 resource: "testudo:go/internal/a2ui/gen"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/a2ui/gen/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/a2ui/gen/"
 generated: { by: process:docgen, at: 2026-11-27T12:19:01Z }
 ---
 
@@ -17,7 +17,7 @@ Command gen writes the dateo A2UI catalog (internal/a2ui/dateo.json) from the pr
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/a2ui/gen` |
+| Package | `github.com/dateo/testudo/internal/a2ui/gen` |
 | Files | 1 |
 
 ## Uses

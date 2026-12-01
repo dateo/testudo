@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestSignInRegistersRemoteUsers (ADR I1, I2): a single sign-on writes the

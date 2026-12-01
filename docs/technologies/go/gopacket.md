@@ -7,10 +7,10 @@ status: draft
 tags: [capture, discovery]
 sources:
   - id: capture
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/capture/capture.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/capture/capture.go"
     title: "Capture"
   - id: dhcpsniff
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/discovery/dhcpsniff.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/dhcpsniff.go"
     title: "DHCP fingerprints"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

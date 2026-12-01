@@ -5,7 +5,7 @@ description: "Package anomaly finds and keeps the anomalies the overviews show (
 resource: "testudo:go/internal/anomaly"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/anomaly/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/anomaly/"
 generated: { by: process:docgen, at: 2026-11-27T13:58:14Z }
 ---
 
@@ -17,7 +17,7 @@ Package anomaly finds and keeps the anomalies the overviews show (ADR O2, docs/d
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/anomaly` |
+| Package | `github.com/dateo/testudo/internal/anomaly` |
 | Files | 2 |
 
 ## Uses

@@ -2,13 +2,13 @@ package confapi
 
 import (
 	"encoding/json"
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/identity"
 	"net/http"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/localauth"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/localauth"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // localUser finds the local user the path names, answering for the caller

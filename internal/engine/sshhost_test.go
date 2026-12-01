@@ -11,11 +11,11 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/secrets"
-	"github.com/noahzmr/testudo/internal/sshca"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/sshca"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // TestSSHHostCert: an ssh resource's host key is signed for its names,

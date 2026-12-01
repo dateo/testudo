@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/pki"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/pki"
 )
 
 // Enrolment over EST (RFC 7030, docs/decisions/0026-nac.md R11): a device

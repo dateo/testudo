@@ -5,7 +5,7 @@ description: "Package ifstage configures the network devices the model's interfa
 resource: "testudo:go/internal/ifstage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ifstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ifstage/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package ifstage configures the network devices the model's interfaces name: thei
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/ifstage` |
+| Package | `github.com/dateo/testudo/internal/ifstage` |
 | Files | 2 |
 
 ## Uses

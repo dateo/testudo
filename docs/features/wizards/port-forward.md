@@ -6,10 +6,10 @@ status: draft
 tags: [console, wizard]
 sources:
   - id: wizards
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/wizards.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
   - id: render
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The NAT rendering"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

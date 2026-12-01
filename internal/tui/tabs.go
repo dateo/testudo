@@ -10,17 +10,17 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/noahzmr/testudo/internal/collectors"
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/integrations/guacamole"
-	sentryx "github.com/noahzmr/testudo/internal/integrations/sentry"
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/probes"
-	"github.com/noahzmr/testudo/internal/quality"
+	"github.com/dateo/testudo/internal/collectors"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/integrations/guacamole"
+	sentryx "github.com/dateo/testudo/internal/integrations/sentry"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/probes"
+	"github.com/dateo/testudo/internal/quality"
 )
 
 // tickMsg + slowTickMsg are owned by the App, not by individual tabs.

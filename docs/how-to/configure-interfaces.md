@@ -6,7 +6,7 @@ status: draft
 tags: [interfaces]
 sources:
   - id: ifstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ifstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ifstage/stage.go"
     title: "The interface stage"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

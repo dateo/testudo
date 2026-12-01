@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/testutil/golden"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/testutil/golden"
 )
 
 func id(n int) string                    { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/aliasfeed"
-	"github.com/noahzmr/testudo/internal/dnstap"
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/ips"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/aliasfeed"
+	"github.com/dateo/testudo/internal/dnstap"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/ips"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // The catalogue lists the model's data objects with their stores' status,

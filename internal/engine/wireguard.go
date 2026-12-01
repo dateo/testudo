@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/health"
-	"github.com/noahzmr/testudo/internal/storage"
-	"github.com/noahzmr/testudo/internal/wireguard"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/health"
+	"github.com/dateo/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/wireguard"
 )
 
 // wgUnprivilegedHint is the actionable remediation surfaced when WireGuard state

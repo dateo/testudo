@@ -5,7 +5,7 @@ description: "Package events defines the event bus that decouples collectors, an
 resource: "testudo:go/internal/events"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/events/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/events/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package events defines the event bus that decouples collectors, analyzers, stora
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/events` |
+| Package | `github.com/dateo/testudo/internal/events` |
 | Files | 1 |
 
 ## Used by

@@ -3,7 +3,7 @@ package assistant
 import (
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/okf"
+	"github.com/dateo/testudo/internal/okf"
 )
 
 // The documentation's evaluation set (prompt 18): what docs_search shows

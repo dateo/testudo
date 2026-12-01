@@ -7,7 +7,7 @@ status: draft
 tags: [interfaces, ubuntu]
 sources:
   - id: wg
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/wireguard.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/netops/wireguard.go"
     title: "Calling netplan"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

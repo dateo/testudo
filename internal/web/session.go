@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapi"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/confapi"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // consoleAccess reports whether a principal may use the console at all.

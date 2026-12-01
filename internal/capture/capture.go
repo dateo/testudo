@@ -18,8 +18,8 @@ import (
 	"github.com/google/gopacket/layers"
 	"github.com/google/gopacket/pcapgo"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // rawIPDecoder dispatches a frame that starts at the IP header (no link

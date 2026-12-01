@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // member is a web server on top of a secret store; two members on the same

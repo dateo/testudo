@@ -14,7 +14,7 @@ import (
 	"golang.org/x/net/ipv4"
 	"golang.org/x/net/ipv6"
 
-	"github.com/noahzmr/testudo/internal/config"
+	"github.com/dateo/testudo/internal/config"
 )
 
 // cmdHA handles `testudo ha fence`, which keepalived runs every two seconds

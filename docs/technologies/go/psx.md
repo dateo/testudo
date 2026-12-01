@@ -7,7 +7,7 @@ status: draft
 tags: [privsep, capabilities]
 sources:
   - id: drop
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/privsep/drop_linux.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/privsep/drop_linux.go"
     title: "Dropping privileges"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

@@ -5,7 +5,7 @@ description: "Package harender turns an HA pair of the model into what the two n
 resource: "testudo:go/internal/harender"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/harender/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/harender/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package harender turns an HA pair of the model into what the two nodes run: keep
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/harender` |
+| Package | `github.com/dateo/testudo/internal/harender` |
 | Files | 1 |
 
 ## Uses

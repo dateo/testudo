@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/assistant/llm"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/assistant/llm"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func TestIntents(t *testing.T) {

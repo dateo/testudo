@@ -5,7 +5,7 @@ description: "Package tui renders the operational Testudo console with Bubble Te
 resource: "testudo:go/internal/tui"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/tui/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/tui/"
 generated: { by: process:docgen, at: 2026-11-27T08:34:29Z }
 ---
 
@@ -17,7 +17,7 @@ Package tui renders the operational Testudo console with Bubble Tea + Lip Gloss.
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/tui` |
+| Package | `github.com/dateo/testudo/internal/tui` |
 | Files | 18 |
 
 ## Uses

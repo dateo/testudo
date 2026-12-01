@@ -8,15 +8,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/docs"
-	"github.com/noahzmr/testudo/internal/a2ui"
-	"github.com/noahzmr/testudo/internal/anomaly"
-	"github.com/noahzmr/testudo/internal/assistant"
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/diagnose"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/docs"
+	"github.com/dateo/testudo/internal/a2ui"
+	"github.com/dateo/testudo/internal/anomaly"
+	"github.com/dateo/testudo/internal/assistant"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/diagnose"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // The assistant (docs/decisions/0034-ai-assistant.md): the service is

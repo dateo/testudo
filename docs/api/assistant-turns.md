@@ -5,7 +5,7 @@ description: "POST Ask a question: the answer streams as server-sent events (ste
 resource: "testudo:api/api/v1/assistant/turns"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
 ---
 

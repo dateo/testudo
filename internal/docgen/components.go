@@ -26,7 +26,7 @@ type goPackage struct {
 	Imports    []string
 }
 
-const module = "github.com/noahzmr/testudo"
+const module = "github.com/dateo/testudo"
 
 // goPackages lists the repository's packages.
 func goPackages(repo string) ([]goPackage, error) {

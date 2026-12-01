@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // The fixtures are synthetic: a weekday-hour shaped series with noise,

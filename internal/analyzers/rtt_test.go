@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // runDetector feeds evs through a detector and returns the anomaly messages

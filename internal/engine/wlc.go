@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/tsdb"
-	"github.com/noahzmr/testudo/internal/wlc"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/wlc"
 )
 
 // Wireless controllers (network devices ADR N9): each enabled controller

@@ -5,7 +5,7 @@ description: "Package health tracks the runtime state of each Testudo subsystem 
 resource: "testudo:go/internal/health"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/health/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/health/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package health tracks the runtime state of each Testudo subsystem so the TUI, We
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/health` |
+| Package | `github.com/dateo/testudo/internal/health` |
 | Files | 1 |
 
 ## Used by

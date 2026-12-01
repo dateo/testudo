@@ -5,7 +5,7 @@ description: "Package identity turns a successful login into what the caller may
 resource: "testudo:go/internal/identity"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/identity/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/identity/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package identity turns a successful login into what the caller may do.[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/identity` |
+| Package | `github.com/dateo/testudo/internal/identity` |
 | Files | 1 |
 
 ## Uses

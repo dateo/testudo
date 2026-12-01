@@ -6,10 +6,10 @@ status: draft
 tags: [runbook, apparmor, services]
 sources:
   - id: svcstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/svcstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go"
     title: "The services stage and its dry runs"
   - id: apparmor
-    resource: "https://github.com/noahzmr/testudo/blob/main/packaging/apparmor/"
+    resource: "https://github.com/dateo/testudo/blob/main/packaging/apparmor/"
     title: "The AppArmor rules Testudo adds"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

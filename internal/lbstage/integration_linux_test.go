@@ -18,13 +18,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/pki"
-	"github.com/noahzmr/testudo/internal/secrets"
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/pki"
+	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 var (

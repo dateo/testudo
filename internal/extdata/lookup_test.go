@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // A lookup names every threat list, listed or not, the facets with their

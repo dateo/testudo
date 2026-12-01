@@ -5,7 +5,7 @@ description: "Package wgstage applies the WireGuard devices that internal/wgrend
 resource: "testudo:go/internal/wgstage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/wgstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/wgstage/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package wgstage applies the WireGuard devices that internal/wgrender produces.[^
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/wgstage` |
+| Package | `github.com/dateo/testudo/internal/wgstage` |
 | Files | 1 |
 
 ## Uses

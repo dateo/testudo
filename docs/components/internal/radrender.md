@@ -5,7 +5,7 @@ description: "Package radrender turns what Testudo decided about network access 
 resource: "testudo:go/internal/radrender"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/radrender/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/radrender/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package radrender turns what Testudo decided about network access into FreeRADIU
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/radrender` |
+| Package | `github.com/dateo/testudo/internal/radrender` |
 | Files | 1 |
 
 ## Used by

@@ -7,10 +7,10 @@ status: draft
 tags: [vpn, wireguard]
 sources:
   - id: wgstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/wgstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/wgstage/"
     title: "The WireGuard stage"
   - id: wgnetops
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/wireguard.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/netops/wireguard.go"
     title: "WireGuard through the privileged helper"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

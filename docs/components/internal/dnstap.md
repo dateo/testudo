@@ -5,7 +5,7 @@ description: "Package dnstap reads what the resolver answered whom (§6.1 of doc
 resource: "testudo:go/internal/dnstap"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/dnstap/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/dnstap/"
 generated: { by: process:docgen, at: 2026-11-27T07:42:15Z }
 ---
 
@@ -17,7 +17,7 @@ Package dnstap reads what the resolver answered whom (§6.1 of docs/development/
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/dnstap` |
+| Package | `github.com/dateo/testudo/internal/dnstap` |
 | Files | 1 |
 
 ## Used by

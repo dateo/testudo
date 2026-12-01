@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestHTTPSResourceNeedsGrant puts web applications behind the real proxy
@@ -103,7 +103,7 @@ func TestHTTPSResourceNeedsGrant(t *testing.T) {
 		// The proxy presents a certificate of the appliance's own
 		// authority; the test's browser does not know that authority.
 		return browser{&http.Client{Jar: jar, Timeout: 20 * time.Second,
-			Transport: &http.Transport{DialContext: dial, DisableKeepAlives: true, TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+			Transport:     &http.Transport{DialContext: dial, DisableKeepAlives: true, TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	}
 	do := func(b browser, method, target string, body any, hdr ...string) (int, string, http.Header) {

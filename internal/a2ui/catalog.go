@@ -7,7 +7,7 @@ import (
 )
 
 // CatalogID names the dateo catalog.
-const CatalogID = "https://github.com/noahzmr/testudo/a2ui/catalogs/dateo/v1"
+const CatalogID = "https://github.com/dateo/testudo/a2ui/catalogs/dateo/v1"
 
 // Entry is one component of the dateo catalog: its props interface in
 // docs/development/design-system/components/index.d.ts, the props that

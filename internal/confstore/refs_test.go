@@ -7,7 +7,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func rid(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }

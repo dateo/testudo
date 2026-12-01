@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confapi"
-	"github.com/noahzmr/testudo/internal/topograph"
+	"github.com/dateo/testudo/internal/confapi"
+	"github.com/dateo/testudo/internal/topograph"
 )
 
 // The fixtures are served only with the flag, and the views are checked.

@@ -7,7 +7,7 @@ status: draft
 tags: [documentation, diagrams]
 sources:
   - id: types
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/okf-types.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/okf-types.md"
     title: "The concept types and conventions"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

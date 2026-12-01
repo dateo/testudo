@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/cluster"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/cluster"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // A member is taken for alive when it reported within this time (members

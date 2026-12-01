@@ -2,7 +2,7 @@ package docgen
 
 import (
 	"fmt"
-	"github.com/noahzmr/testudo/internal/okf"
+	"github.com/dateo/testudo/internal/okf"
 	"strings"
 )
 

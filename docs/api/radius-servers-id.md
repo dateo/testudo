@@ -5,7 +5,7 @@ description: "DELETE Delete a RADIUS server; GET Read a RADIUS server; PUT Repla
 resource: "testudo:api/api/v1/radius-servers/{id}"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

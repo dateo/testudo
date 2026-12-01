@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // https resources of the access layer (docs/decisions/0036-access-by-name.md,

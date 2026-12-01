@@ -5,9 +5,9 @@ description: "LBBackendPool is a set of backends with a balancing policy. The ki
 resource: "testudo:model/lb_backend_pool"
 sources:
   - id: model
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-30T09:05:01Z }
 ---
 

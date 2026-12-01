@@ -5,7 +5,7 @@ description: "Package logstore keeps the node's log records (ADR 0011): one SQLi
 resource: "testudo:go/internal/logstore"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/logstore/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package logstore keeps the node's log records (ADR 0011): one SQLite file per ca
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/logstore` |
+| Package | `github.com/dateo/testudo/internal/logstore` |
 | Files | 1 |
 
 ## Uses

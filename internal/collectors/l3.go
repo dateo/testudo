@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // NeighConntrackCollector polls the two L3-state tables the platform was

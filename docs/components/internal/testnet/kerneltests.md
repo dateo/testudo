@@ -5,7 +5,7 @@ description: "Package kerneltests finds the tests that need a real kernel (netwo
 resource: "testudo:go/internal/testnet/kerneltests"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/testnet/kerneltests/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/testnet/kerneltests/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package kerneltests finds the tests that need a real kernel (network namespaces,
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/testnet/kerneltests` |
+| Package | `github.com/dateo/testudo/internal/testnet/kerneltests` |
 | Files | 1 |
 
 ## Used by

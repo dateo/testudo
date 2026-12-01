@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Ranks of the views, top to bottom.

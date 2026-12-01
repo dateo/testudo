@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/noahzmr/testudo/internal/diagnose"
+	"github.com/dateo/testudo/internal/diagnose"
 )
 
 // diagnoseConn answers POST /api/v1/diagnose: one connection followed

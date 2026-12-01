@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // IfaceHealthCollector polls every interface on Interval and emits an

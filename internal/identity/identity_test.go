@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/auth"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/auth"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func fixture(t *testing.T) (*confstore.Store, map[string]string) {

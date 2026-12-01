@@ -5,7 +5,7 @@ description: "Command gen writes the files derived from the model: the OpenAPI d
 resource: "testudo:go/internal/model/gen"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/gen/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/gen/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Command gen writes the files derived from the model: the OpenAPI document and th
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/model/gen` |
+| Package | `github.com/dateo/testudo/internal/model/gen` |
 | Files | 1 |
 
 ## Uses

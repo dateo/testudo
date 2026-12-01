@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/capture"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/integrations/guacamole"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/pam"
-	"github.com/noahzmr/testudo/internal/sshca"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/capture"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/integrations/guacamole"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/pam"
+	"github.com/dateo/testudo/internal/sshca"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // pamTickInterval is how often active grants are checked for expiry and

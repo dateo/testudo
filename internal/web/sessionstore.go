@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/oidcauth"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/oidcauth"
 )
 
 // Sessions, and the tickets and grants of published services, are kept in

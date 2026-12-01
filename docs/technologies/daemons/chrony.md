@@ -7,7 +7,7 @@ status: draft
 tags: [ntp, time]
 sources:
   - id: svcrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/svcrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go"
     title: "The services renderer"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

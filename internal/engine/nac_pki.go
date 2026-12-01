@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/nac"
-	"github.com/noahzmr/testudo/internal/pki"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/pki"
 )
 
 // Certificates for network access (docs/decisions/0026-nac.md R11): the

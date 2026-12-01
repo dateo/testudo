@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/svcrender"
+	"github.com/dateo/testudo/internal/svcrender"
 )
 
 func TestBlocklistZone(t *testing.T) {

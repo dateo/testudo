@@ -6,10 +6,10 @@ status: draft
 tags: [cluster, raft]
 sources:
   - id: cluster
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/cluster/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/cluster/"
     title: "The cluster"
   - id: clustercmd
-    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/cluster_cmd.go"
+    resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/cluster_cmd.go"
     title: "testudo cluster"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

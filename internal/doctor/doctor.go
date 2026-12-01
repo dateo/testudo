@@ -20,8 +20,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/probes"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/probes"
 )
 
 // Status is the outcome of a single diagnostic check.

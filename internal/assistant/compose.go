@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/a2ui"
+	"github.com/dateo/testudo/internal/a2ui"
 )
 
 var (

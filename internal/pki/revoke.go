@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // Revocation for the authorities that issue client certificates (network

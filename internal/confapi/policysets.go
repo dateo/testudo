@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // InstanceSync is what a sync does to one instance's rules.

@@ -6,10 +6,10 @@ status: draft
 tags: [nac, radius, 802.1x, mab]
 sources:
   - id: api
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/nac/api.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/nac/api.go"
     title: "The decision API"
   - id: decide
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/nac/decide.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/nac/decide.go"
     title: "The decision"
   - id: adr
     resource: "../decisions/0026-nac.md"

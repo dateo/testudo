@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/lanid"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/portal"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/lanid"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/portal"
 )
 
 // Captive portals: a device that signs in is an entry of the LAN identity

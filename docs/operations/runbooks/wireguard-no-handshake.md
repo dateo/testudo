@@ -6,7 +6,7 @@ status: draft
 tags: [runbook, wireguard, vpn]
 sources:
   - id: wireguard
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/wireguard/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/wireguard/"
     title: "The handshake anomaly"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

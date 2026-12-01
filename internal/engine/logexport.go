@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/logexport"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/logexport"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // The log export sends what the node records to the collectors the model

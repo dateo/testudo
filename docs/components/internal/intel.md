@@ -5,7 +5,7 @@ description: "Package intel keeps network intelligence on the node: where addres
 resource: "testudo:go/internal/intel"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/intel/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/intel/"
 generated: { by: process:docgen, at: 2026-11-27T07:50:06Z }
 ---
 
@@ -17,7 +17,7 @@ Package intel keeps network intelligence on the node: where addresses are (count
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/intel` |
+| Package | `github.com/dateo/testudo/internal/intel` |
 | Files | 18 |
 
 ## Used by

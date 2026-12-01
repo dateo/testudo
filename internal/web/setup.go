@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/identity"
 )
 
 // The first administrator by setup code (engine.ClaimSetup, the

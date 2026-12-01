@@ -7,25 +7,25 @@ tags: [dns, dynamic-dns, network]
 resource: "testudo:console/dynamic-dns"
 sources:
   - id: adr
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
     title: "ADR 0035: dynamic DNS"
   - id: kind
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/dynamicdns.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/dynamicdns.go"
     title: "The kind dynamic_dns"
   - id: runner
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/runner.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/runner.go"
     title: "The update loop's decisions"
   - id: engine
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/dynamicdns.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/dynamicdns.go"
     title: "The loop on the node"
   - id: custom
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/custom.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/custom.go"
     title: "The custom provider"
   - id: presets
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/presets.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/presets.json"
     title: "The dyndns2 presets"
   - id: page
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---

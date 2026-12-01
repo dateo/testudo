@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/assistant"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/assistant"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // The assistant finds objects by name as the person who asks: exact names

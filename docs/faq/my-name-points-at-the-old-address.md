@@ -7,10 +7,10 @@ status: draft
 tags: [faq, dynamic-dns]
 sources:
   - id: runner
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/runner.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/runner.go"
     title: "The update loop's decisions"
   - id: engine
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/dynamicdns.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/dynamicdns.go"
     title: "The loop on the node"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---

@@ -5,7 +5,7 @@ description: "Package flowattr places flows in the appliance's own terms: which 
 resource: "testudo:go/internal/flowattr"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/flowattr/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/flowattr/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package flowattr places flows in the appliance's own terms: which site, zone and
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/flowattr` |
+| Package | `github.com/dateo/testudo/internal/flowattr` |
 | Files | 4 |
 
 ## Uses

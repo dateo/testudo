@@ -6,16 +6,16 @@ status: draft
 tags: [flows, observability, bindings, dnstap, ipfix]
 sources:
   - id: flowattr
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/flowattr/ends.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/flowattr/ends.go"
     title: "Flow attribution and ends"
   - id: bindings
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/bindings/bindings.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/bindings/bindings.go"
     title: "The binding history"
   - id: dnstap
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/dnstap/dnstap.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/dnstap/dnstap.go"
     title: "dnstap reader"
   - id: ipfix
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ipfix/collector.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ipfix/collector.go"
     title: "IPFIX and NetFlow v9 collector"
   - id: adr
     resource: "../decisions/0033-journeys.md"

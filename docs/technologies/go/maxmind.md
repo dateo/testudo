@@ -7,13 +7,13 @@ status: draft
 tags: [geoip, intel]
 sources:
   - id: maxmind
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/intel/formats.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/intel/formats.go"
     title: "The mmdb importer"
   - id: aliasfeed
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/aliasfeed/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/aliasfeed/"
     title: "Alias feeds"
   - id: intel
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/intel/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/intel/"
     title: "Intelligence"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/probes"
+	"github.com/dateo/testudo/internal/probes"
 )
 
 // classify maps a probe/error string onto a machine-readable ErrorClass.

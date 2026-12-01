@@ -7,7 +7,7 @@ status: draft
 tags: [sso, saml]
 sources:
   - id: samlauth
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/samlauth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/samlauth/"
     title: "SAML sign-in"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

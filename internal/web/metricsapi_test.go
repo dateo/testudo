@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 func TestMetricLinesNameAndShift(t *testing.T) {

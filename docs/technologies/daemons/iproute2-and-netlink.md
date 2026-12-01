@@ -7,13 +7,13 @@ status: draft
 tags: [interfaces, routing, netlink]
 sources:
   - id: ifstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ifstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ifstage/stage.go"
     title: "The interface stage"
   - id: collectors
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/collectors/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/collectors/"
     title: "The collectors"
   - id: telemetry
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/telemetry/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/telemetry/"
     title: "Kernel counters over netlink"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

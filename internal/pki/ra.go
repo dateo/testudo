@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // The registration authority of an authority, for SCEP (RFC 8894): SCEP

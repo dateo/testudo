@@ -5,7 +5,7 @@ description: "Package wgrender turns the configuration model into the WireGuard 
 resource: "testudo:go/internal/wgrender"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/wgrender/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/wgrender/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package wgrender turns the configuration model into the WireGuard devices of one
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/wgrender` |
+| Package | `github.com/dateo/testudo/internal/wgrender` |
 | Files | 1 |
 
 ## Uses

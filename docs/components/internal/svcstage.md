@@ -5,7 +5,7 @@ description: "Package svcstage applies the node's network services: it writes wh
 resource: "testudo:go/internal/svcstage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/svcstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/svcstage/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package svcstage applies the node's network services: it writes what internal/sv
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/svcstage` |
+| Package | `github.com/dateo/testudo/internal/svcstage` |
 | Files | 3 |
 
 ## Uses

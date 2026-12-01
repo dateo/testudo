@@ -5,7 +5,7 @@ description: "Package model is the single source of truth for everything the app
 resource: "testudo:go/internal/model"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/"
 generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
 ---
 
@@ -17,7 +17,7 @@ Package model is the single source of truth for everything the appliance can be 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/model` |
+| Package | `github.com/dateo/testudo/internal/model` |
 | Files | 24 |
 
 ## Used by

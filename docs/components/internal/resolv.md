@@ -5,7 +5,7 @@ description: "Package resolv is how the node itself resolves names and keeps tim
 resource: "testudo:go/internal/resolv"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/resolv/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/resolv/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package resolv is how the node itself resolves names and keeps time (ADR 0015): 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/resolv` |
+| Package | `github.com/dateo/testudo/internal/resolv` |
 | Files | 1 |
 
 ## Used by

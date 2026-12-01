@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Hint says which filter rule a service needs so that clients can reach it.

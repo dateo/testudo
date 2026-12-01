@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // HTTPEndpointCollector GETs each endpoint at Interval and reports

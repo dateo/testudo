@@ -5,7 +5,7 @@ description: "Package portal is the logic of the captive portal that does not de
 resource: "testudo:go/internal/portal"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/portal/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/portal/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package portal is the logic of the captive portal that does not depend on the co
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/portal` |
+| Package | `github.com/dateo/testudo/internal/portal` |
 | Files | 1 |
 
 ## Used by

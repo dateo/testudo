@@ -5,7 +5,7 @@ description: "Package schema derives the OpenAPI document and the UI form descri
 resource: "testudo:go/internal/model/schema"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package schema derives the OpenAPI document and the UI form description from the
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/model/schema` |
+| Package | `github.com/dateo/testudo/internal/model/schema` |
 | Files | 2 |
 
 ## Uses

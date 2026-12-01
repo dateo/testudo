@@ -34,7 +34,7 @@ generated: { by: docs-agent/1, at: 2026-11-22T03:21:30Z }
     &nbsp;·&nbsp;
     <a href="#further-documentation">Docs</a>
     &nbsp;·&nbsp;
-    <a href="https://github.com/noahzmr/testudo/issues/new" target="_blank"><strong>Report an issue »</strong></a>
+    <a href="https://github.com/dateo/testudo/issues/new" target="_blank"><strong>Report an issue »</strong></a>
   </p>
 
   <p>
@@ -563,7 +563,7 @@ Testudo is **pure Go**. There is no `cgo` dependency, no `libpcap`, no `libsqlit
 1. **Clone**:
 
    ```bash
-   git clone https://github.com/noahzmr/testudo.git
+   git clone https://github.com/dateo/testudo.git
    cd testudo
    ```
 

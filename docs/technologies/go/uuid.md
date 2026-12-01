@@ -7,10 +7,10 @@ status: draft
 tags: [model, ids]
 sources:
   - id: confstore
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/confstore/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/confstore/"
     title: "The model store"
   - id: discovery
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/discovery/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/"
     title: "Discovery"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

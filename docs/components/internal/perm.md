@@ -5,7 +5,7 @@ description: "Package perm decides what a list of permissions allows."
 resource: "testudo:go/internal/perm"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/perm/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/perm/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package perm decides what a list of permissions allows.[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/perm` |
+| Package | `github.com/dateo/testudo/internal/perm` |
 | Files | 1 |
 
 ## Uses

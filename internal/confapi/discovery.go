@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/discovery"
 )
 
 // Discovery scans (ADR 0012): readers of discovery see the scans and

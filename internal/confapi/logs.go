@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/logstore"
 )
 
 // The log store (ADR 0011): records by the table's terms, newest first

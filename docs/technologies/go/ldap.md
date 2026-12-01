@@ -7,7 +7,7 @@ status: draft
 tags: [directory, ldap]
 sources:
   - id: ldap
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/dirauth/ldap.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/dirauth/ldap.go"
     title: "LDAP authentication"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/auth"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/localauth"
-	"github.com/noahzmr/testudo/internal/pam"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/auth"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/localauth"
+	"github.com/dateo/testudo/internal/pam"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // Privileged access (PAM). Role gating lives in protect: requests and

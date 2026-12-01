@@ -4,7 +4,7 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/okf"
+	"github.com/dateo/testudo/internal/okf"
 )
 
 // Library is the documentation the assistant reads and cites: the OKF

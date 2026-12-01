@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/lanid"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/lanid"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // The lookup with the From/To model (ADR P2-P4 and P6 in docs/development/design-system/policy):

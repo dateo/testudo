@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // The receiving side (§6.1 of docs/development/testing/journeys.md, Q7): flows

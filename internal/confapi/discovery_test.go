@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/discovery"
 )
 
 type fakeScans struct{ err error }

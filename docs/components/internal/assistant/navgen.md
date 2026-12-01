@@ -5,7 +5,7 @@ description: "Command navgen writes the console's navigation as the assistant kn
 resource: "testudo:go/internal/assistant/navgen"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/navgen/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/navgen/"
 generated: { by: process:docgen, at: 2026-11-27T13:58:14Z }
 ---
 
@@ -17,7 +17,7 @@ Command navgen writes the console's navigation as the assistant knows it (intern
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/assistant/navgen` |
+| Package | `github.com/dateo/testudo/internal/assistant/navgen` |
 | Files | 1 |
 
 ## Uses

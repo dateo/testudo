@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/probes"
-	"github.com/noahzmr/testudo/internal/quality"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/probes"
+	"github.com/dateo/testudo/internal/quality"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // rollupAlpha is the EMA weight of each fresh observation folded into a baseline

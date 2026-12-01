@@ -7,16 +7,16 @@ status: draft
 tags: [nac, radius, 802.1x]
 sources:
   - id: sources
-    resource: "https://github.com/noahzmr/testudo/blob/main/packaging/freeradius/SOURCES"
+    resource: "https://github.com/dateo/testudo/blob/main/packaging/freeradius/SOURCES"
     title: "The FreeRADIUS source Testudo builds"
   - id: radrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/radrender/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/radrender/"
     title: "The RADIUS renderer"
   - id: radstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/radstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/radstage/stage.go"
     title: "The RADIUS stage"
   - id: nac
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/nac/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/nac/"
     title: "Network access control"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

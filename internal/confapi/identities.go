@@ -5,8 +5,8 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/lanid"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/lanid"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // identityBindings answers GET /api/v1/identity-bindings (ADR I1 in

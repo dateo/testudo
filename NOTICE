@@ -4,7 +4,7 @@
 
 Project:    Testudo
 Owner:      Noah Zeumer
-Repository: https://github.com/noahzmr/testudo
+Repository: https://github.com/dateo/testudo
 Created:    2026-05-24
 Updated:    2026-05-24
 
@@ -119,7 +119,7 @@ name (as Section 3(a) requires), you must:
   (e) remove the Testudo ASCII banner and replace it with your own
       identity;
   (f) retain a short factual notice such as "Derived from Testudo by
-      Noah Zeumer - https://github.com/noahzmr/testudo" in your project's
+      Noah Zeumer - https://github.com/dateo/testudo" in your project's
       documentation, README, or about screen;
   (g) retain the copyright headers from any Testudo source files you
       reuse, as MPL-2.0 requires.

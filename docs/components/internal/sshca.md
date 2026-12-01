@@ -5,7 +5,7 @@ description: "Package sshca is a minimal SSH user certificate authority for brok
 resource: "testudo:go/internal/sshca"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/sshca/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/sshca/"
 generated: { by: process:docgen, at: 2026-11-30T09:40:30Z }
 ---
 
@@ -17,7 +17,7 @@ Package sshca is a minimal SSH user certificate authority for brokered shell acc
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/sshca` |
+| Package | `github.com/dateo/testudo/internal/sshca` |
 | Files | 1 |
 
 ## Uses

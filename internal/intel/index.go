@@ -144,7 +144,9 @@ type Index struct {
 }
 
 // stub is a reference table whose ranges live only in the enrichment.
-func (t *table) stub() bool { return (t.kind == KindGeo || t.kind == KindASN) && t.v4 == nil && t.v6 == nil && t.count > 0 }
+func (t *table) stub() bool {
+	return (t.kind == KindGeo || t.kind == KindASN) && t.v4 == nil && t.v6 == nil && t.count > 0
+}
 
 func newIndex(tables []*table) *Index {
 	ts := slices.Clone(tables)

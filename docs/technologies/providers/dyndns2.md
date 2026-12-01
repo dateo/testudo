@@ -7,10 +7,10 @@ status: draft
 tags: [dynamic-dns, dns]
 sources:
   - id: client
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/dyndns2.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/dyndns2.go"
     title: "The dyndns2 client"
   - id: tests
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/providers_test.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/providers_test.go"
     title: "The provider tests (a recorded fake)"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---

@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/logstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/overview"
+	"github.com/dateo/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/overview"
 )
 
 // The Network access overview (docs/development/design-system/nac, NAC-Overview;

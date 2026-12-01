@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestDNS01FromDynamicDNS: a certificate that takes DNS-01 from a dynamic

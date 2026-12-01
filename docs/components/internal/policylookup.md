@@ -5,7 +5,7 @@ description: "Package policylookup answers which filter rule a new connection me
 resource: "testudo:go/internal/policylookup"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/policylookup/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/policylookup/"
 generated: { by: process:docgen, at: 2026-11-27T13:58:14Z }
 ---
 
@@ -17,7 +17,7 @@ Package policylookup answers which filter rule a new connection meets: the model
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/policylookup` |
+| Package | `github.com/dateo/testudo/internal/policylookup` |
 | Files | 2 |
 
 ## Uses

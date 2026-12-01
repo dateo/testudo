@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/radrender"
+	"github.com/dateo/testudo/internal/radrender"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files in testdata")

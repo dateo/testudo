@@ -2,14 +2,14 @@ package web
 
 import (
 	"encoding/json"
-	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/authz"
 	"net/http"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confapi"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/perm"
+	"github.com/dateo/testudo/internal/confapi"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/perm"
 )
 
 // The console decides its routes with the route table (routeneeds.go);

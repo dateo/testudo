@@ -5,7 +5,7 @@ description: "Package pamauth authenticates people through the host's PAM stack,
 resource: "testudo:go/internal/pamauth"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/pamauth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/pamauth/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package pamauth authenticates people through the host's PAM stack, the way login
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/pamauth` |
+| Package | `github.com/dateo/testudo/internal/pamauth` |
 | Files | 2 |
 
 ## Used by

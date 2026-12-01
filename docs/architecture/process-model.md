@@ -6,10 +6,10 @@ status: draft
 tags: [security, privsep, processes]
 sources:
   - id: privsep
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/privsep/protocol.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/privsep/protocol.go"
     title: "Package privsep: the helper's protocol"
   - id: unit
-    resource: "https://github.com/noahzmr/testudo/blob/main/packaging/systemd/testudo.service"
+    resource: "https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo.service"
     title: "The systemd unit"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

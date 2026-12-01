@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/storage"
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // The dashboard's charts read the node's figures over time. Throughput,

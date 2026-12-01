@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/confstore"
 )
 
 // ClusterArea guards the cluster endpoints.

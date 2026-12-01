@@ -14,8 +14,8 @@ import (
 	"github.com/smallstep/scep"
 	"github.com/smallstep/scep/x509util"
 
-	"github.com/noahzmr/testudo/internal/pki"
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/pki"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // scepClient is a device enrolling over SCEP: its key, a self-signed

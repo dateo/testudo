@@ -3,14 +3,14 @@ package confapi
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/authz"
 	"net/http"
 	"strconv"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func masked(changes []confstore.Change) []confstore.Change {

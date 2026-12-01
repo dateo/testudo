@@ -7,10 +7,10 @@ status: draft
 tags: [ips, ids]
 sources:
   - id: ips
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ips/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ips/"
     title: "The IPS renderer"
   - id: ipsstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ipsstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ipsstage/stage.go"
     title: "The IPS stage"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

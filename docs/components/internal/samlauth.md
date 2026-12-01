@@ -5,7 +5,7 @@ description: "Package samlauth is the console's side of SAML 2.0 single sign-on:
 resource: "testudo:go/internal/samlauth"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/samlauth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/samlauth/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package samlauth is the console's side of SAML 2.0 single sign-on: a service pro
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/samlauth` |
+| Package | `github.com/dateo/testudo/internal/samlauth` |
 | Files | 2 |
 
 ## Used by

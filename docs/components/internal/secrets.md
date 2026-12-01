@@ -5,7 +5,7 @@ description: "Package secrets is the node-local store for key material: WireGuar
 resource: "testudo:go/internal/secrets"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/secrets/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/secrets/"
 generated: { by: process:docgen, at: 2026-11-30T09:40:30Z }
 ---
 
@@ -17,7 +17,7 @@ Package secrets is the node-local store for key material: WireGuard private and 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/secrets` |
+| Package | `github.com/dateo/testudo/internal/secrets` |
 | Files | 1 |
 
 ## Used by

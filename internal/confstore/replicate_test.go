@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // group is the simplest thing that agrees on records: an ordered list that

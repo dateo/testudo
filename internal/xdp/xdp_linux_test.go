@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 	"golang.org/x/sys/unix"
 )
 

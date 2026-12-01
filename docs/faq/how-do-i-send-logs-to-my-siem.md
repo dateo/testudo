@@ -7,7 +7,7 @@ status: draft
 tags: [faq]
 sources:
   - id: logexport
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/logexport/logexport.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/logexport/logexport.go"
     title: "The log exports"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

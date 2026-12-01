@@ -6,10 +6,10 @@ status: draft
 tags: [logs, siem, export]
 sources:
   - id: logexport
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/logexport/logexport.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/logexport/logexport.go"
     title: "The log exports"
   - id: configcmd
-    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/config_cmd.go"
+    resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/config_cmd.go"
     title: "testudo config verify"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

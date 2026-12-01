@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/jobs"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/jobs"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 func scanEngine(t *testing.T) *Engine {

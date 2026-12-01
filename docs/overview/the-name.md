@@ -6,7 +6,7 @@ status: draft
 tags: [name, branding]
 sources:
   - id: oldreadme
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/references/history/readme-before-prompt-18.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/references/history/readme-before-prompt-18.md"
     title: "The README before prompt 18 (What does Testudo mean?)"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
@@ -40,6 +40,6 @@ A turtle peeking out from under its shell - half forensic, half cozy. The termin
 
 The banner at the top of the README is that turtle, drawn in ASCII.[^oldreadme]
 Testudo is a product **by dateo**; the name, the logo and the banner are
-governed by [NOTICE](https://github.com/noahzmr/testudo/blob/main/NOTICE).
+governed by [NOTICE](https://github.com/dateo/testudo/blob/main/NOTICE).
 
 [^oldreadme]: The README before prompt 18 (What does Testudo mean?)

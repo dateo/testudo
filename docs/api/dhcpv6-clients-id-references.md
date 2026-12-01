@@ -5,7 +5,7 @@ description: "GET What this DHCPv6 client uses or what uses it, up to three step
 resource: "testudo:api/api/v1/dhcpv6-clients/{id}/references"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

@@ -6,10 +6,10 @@ status: draft
 tags: [nat, port-forward]
 sources:
   - id: wizards
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/wizards.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
   - id: fwrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The firewall renderer"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

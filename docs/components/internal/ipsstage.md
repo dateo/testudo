@@ -5,7 +5,7 @@ description: "Package ipsstage applies the model's IPS policy: Suricata runs wit
 resource: "testudo:go/internal/ipsstage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ipsstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ipsstage/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package ipsstage applies the model's IPS policy: Suricata runs with a configurat
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/ipsstage` |
+| Package | `github.com/dateo/testudo/internal/ipsstage` |
 | Files | 2 |
 
 ## Uses

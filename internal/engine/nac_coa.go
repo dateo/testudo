@@ -9,10 +9,10 @@ import (
 	"sort"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/harender"
-	"github.com/noahzmr/testudo/internal/hastage"
-	"github.com/noahzmr/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/harender"
+	"github.com/dateo/testudo/internal/hastage"
+	"github.com/dateo/testudo/internal/nac"
 )
 
 // Changes of authorization (R7) leave from the active node's shared

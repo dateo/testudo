@@ -7,7 +7,7 @@ status: draft
 tags: [faq]
 sources:
   - id: flowattr
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/flowattr/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/flowattr/"
     title: "Flow attribution"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

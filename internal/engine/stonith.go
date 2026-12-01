@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/fence"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/fence"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // STONITH: a node of an HA pair that took the virtual addresses over

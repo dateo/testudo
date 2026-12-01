@@ -6,10 +6,10 @@ status: draft
 tags: [configuration, apply, commit-confirm]
 sources:
   - id: confapply
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/confapply/engine.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/confapply/engine.go"
     title: "Package confapply"
   - id: confcore
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "The engine's stages"
   - id: adr17
     resource: "../decisions/0017-commit-confirm-by-impact.md"

@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/noahzmr/testudo/a2ui/catalogs/dateo/v1",
+  "$id": "https://github.com/dateo/testudo/a2ui/catalogs/dateo/v1",
   "protocolVersion": "1.0",
   "title": "dateo",
   "description": "The components Testudo's assistant may compose (docs/decisions/0034-ai-assistant.md). Generated from docs/development/design-system/components/index.d.ts; do not edit.",
-  "catalogId": "https://github.com/noahzmr/testudo/a2ui/catalogs/dateo/v1",
+  "catalogId": "https://github.com/dateo/testudo/a2ui/catalogs/dateo/v1",
   "components": {
     "Banner": {
       "type": "object",

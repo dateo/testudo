@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestLoggedPacketsOnARealKernel: a rule that logs to the group, a packet

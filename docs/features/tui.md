@@ -6,7 +6,7 @@ status: draft
 tags: [tui, terminal]
 sources:
   - id: chrome
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/tui/chrome.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/tui/chrome.go"
     title: "The TUI's chrome and commands"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

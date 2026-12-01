@@ -26,10 +26,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/pki"
+	"github.com/dateo/testudo/internal/secrets"
 	"github.com/hashicorp/raft"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/pki"
-	"github.com/noahzmr/testudo/internal/secrets"
 )
 
 // Entries of a member's own secret store that belong to the cluster. The
