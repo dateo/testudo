@@ -250,6 +250,26 @@ func (m Model) View() string {
 		fmt.Fprintf(&b, "\n%s  %s\n    %s\n", head.Render("Setup code"), good.Render(m.snap.SetupCode),
 			"Open the Web UI and type it to make the first administrator.")
 	}
+	for _, u := range m.snap.Uplinks {
+		got := "waiting for an address by DHCP"
+		if u.Addr != "" {
+			got = u.Addr
+			if u.Gateway != "" {
+				got += " from " + u.Gateway
+				if u.Router != "" {
+					got += " (" + u.Router + ")"
+				}
+			}
+		}
+		fmt.Fprintf(&b, "\n%s  %s %s\n", head.Render("Uplink"), u.Device, got)
+		if u.Clash != "" {
+			fix := "give the other port another network"
+			if dev, net, ok := strings.Cut(u.Suggest, " "); ok {
+				fix = "give " + dev + " another network, such as " + net + " (choose it, key a)"
+			}
+			fmt.Fprintf(&b, "    %s\n    %s\n", bad.Render(u.Clash+": nothing gets through."), fix)
+		}
+	}
 	if len(m.snap.BreakGlass) > 0 {
 		fmt.Fprintf(&b, "\n%s  %s\n", head.Render("Break-glass"), strings.Join(m.snap.BreakGlass, ", "))
 	} else {

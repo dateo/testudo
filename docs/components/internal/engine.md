@@ -6,7 +6,7 @@ resource: "testudo:go/internal/engine"
 sources:
   - id: package
     resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/"
-generated: { by: process:docgen, at: 2026-11-30T18:29:16Z }
+generated: { by: process:docgen, at: 2026-11-30T22:03:02Z }
 ---
 
 # internal/engine
@@ -18,7 +18,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 | | |
 | --- | --- |
 | Package | `github.com/noahzmr/testudo/internal/engine` |
-| Files | 78 |
+| Files | 79 |
 
 ## Uses
 
@@ -105,6 +105,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [internal/topograph](topograph.md)
 - [internal/topology](topology.md)
 - [internal/tsdb](tsdb.md)
+- [internal/uplink](uplink.md)
 - [internal/wgstage](wgstage.md)
 - [internal/wireguard](wireguard.md)
 - [internal/wlc](wlc.md)

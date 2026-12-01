@@ -57,12 +57,15 @@ type Snapshot struct {
 	SetupCode string
 	// BreakGlass are the host accounts in AdminGroup.
 	BreakGlass []string
+	// Uplinks are the ports that take their address by DHCP.
+	Uplinks []Uplink
 }
 
 // Source gathers a snapshot.
 type Source struct {
 	Call    Call
 	SysNet  string // /sys/class/net
+	ProcNet string // /proc/net (default), for the default routes and neighbours
 	WebPort int    // the Web UI's port
 	Host    func() (string, error)
 	Addrs   func(dev string) []string
@@ -105,6 +108,9 @@ func (s Source) Gather() Snapshot {
 		} else {
 			p.Admin = admin == nil
 		}
+	}
+	if err == nil {
+		snap.Uplinks = s.uplinks(snap.Ports)
 	}
 	for _, p := range snap.Ports {
 		if !p.Admin || p.Link != "up" {
