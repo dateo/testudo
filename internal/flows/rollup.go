@@ -11,15 +11,21 @@ import (
 // rolled up under the **non-local** counterpart so the dashboard shows
 // "talking to nas01.lan" rather than "talking to 192.168.1.20".
 type HostRollup struct {
-	Host      string // remote IP - always populated, never replaced by DNS
-	DNS       string // resolved name when known; renderers show it alongside Host
-	Country   string // optional - populated when a GeoIP DB is configured
-	IsLAN     bool   // true when the remote is RFC1918 / link-local
-	Bytes     uint64
-	Packets   uint64
-	Flows     int
-	FirstSeen int64 // unix milli
-	LastSeen  int64
+	Host    string // remote IP - always populated, never replaced by DNS
+	DNS     string // resolved name when known; renderers show it alongside Host
+	Country string // optional - populated when a GeoIP DB is configured
+	// ASN / ASOrg + ThreatLevel ride alongside Country; populated by the
+	// engine after TopHosts() runs (the rollup itself doesn't know about
+	// MaxMind, the engine joins the data in).
+	ASN         uint
+	ASOrg       string
+	ThreatLevel string
+	IsLAN       bool // true when the remote is RFC1918 / link-local
+	Bytes       uint64
+	Packets     uint64
+	Flows       int
+	FirstSeen   int64 // unix milli
+	LastSeen    int64
 }
 
 // ProcessRollup aggregates every flow owned by one local process.

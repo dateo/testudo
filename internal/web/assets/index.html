@@ -599,6 +599,19 @@
         <div class="muted" id="ipfix-status">status: -</div>
       </div>
       <div class="card">
+        <h2>MaxMind GeoIP enrichment</h2>
+        <div class="muted">Resolves remote IPs to country / ASN / anonymity flags. Free GeoLite2 .mmdb files work; auto-update needs a MaxMind license key.</div>
+        <div class="form-grid">
+          <label class="full"><input id="s-mm-en" type="checkbox"/> enable MaxMind enrichment</label>
+          <label class="full">DB directory<input id="s-mm-dir" placeholder="/var/lib/testudo/maxmind"/></label>
+          <label>account ID<input id="s-mm-aid" placeholder="(optional)"/></label>
+          <label>license key<input id="s-mm-key" type="password" placeholder="MaxMind license key"/></label>
+          <label class="full">editions<input id="s-mm-ed" placeholder="GeoLite2-Country,GeoLite2-City,GeoLite2-ASN"/></label>
+          <label><input id="s-mm-auto" type="checkbox"/> auto-update</label>
+          <label>refresh (h)<input id="s-mm-hrs" type="number" min="1"/></label>
+        </div>
+      </div>
+      <div class="card">
         <h2>Baseline maintenance</h2>
         <div class="muted">Baselines are auto-learned per (target, hour-of-day). Reset when the network legitimately changed (new ISP, moved desk). Requires "allow netops writes".</div>
         <div class="row"><button data-action="baseline-reset" class="btn btn-warn">Reset learned baselines</button></div>

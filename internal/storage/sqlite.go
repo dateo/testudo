@@ -186,6 +186,29 @@ CREATE TABLE IF NOT EXISTS flow_snapshots (
 );
 CREATE INDEX IF NOT EXISTS idx_flow_snapshots_session ON flow_snapshots(session_id, ts);
 
+-- MaxMind GeoIP enrichment cache. NOT session-scoped: a country / ASN
+-- lookup is stable across sessions, so cache hits survive process restarts
+-- and replay sessions reuse what live capture already resolved. TTL is
+-- enforced by the maxmind package on read; expired rows are simply ignored.
+CREATE TABLE IF NOT EXISTS geoip_cache (
+    ip            TEXT PRIMARY KEY,
+    country_iso   TEXT NOT NULL DEFAULT '',
+    country_name  TEXT NOT NULL DEFAULT '',
+    city          TEXT NOT NULL DEFAULT '',
+    latitude      REAL NOT NULL DEFAULT 0,
+    longitude     REAL NOT NULL DEFAULT 0,
+    asn           INTEGER NOT NULL DEFAULT 0,
+    as_org        TEXT NOT NULL DEFAULT '',
+    is_anonymous  INTEGER NOT NULL DEFAULT 0,
+    is_vpn        INTEGER NOT NULL DEFAULT 0,
+    is_tor        INTEGER NOT NULL DEFAULT 0,
+    is_hosting    INTEGER NOT NULL DEFAULT 0,
+    is_pub_proxy  INTEGER NOT NULL DEFAULT 0,
+    is_res_proxy  INTEGER NOT NULL DEFAULT 0,
+    threat_level  TEXT NOT NULL DEFAULT '',
+    updated_at    INTEGER NOT NULL
+);
+
 -- Audit log of every privileged mutation performed via the netops helper. NOT
 -- session-scoped: it is a security record that must survive session rotation.
 -- Appended by the privileged helper (which knows the requesting peer's uid via

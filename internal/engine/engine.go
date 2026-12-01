@@ -20,6 +20,7 @@ import (
 	"github.com/noahzmr/testudo/internal/flows"
 	"github.com/noahzmr/testudo/internal/health"
 	"github.com/noahzmr/testudo/internal/incidents"
+	"github.com/noahzmr/testudo/internal/integrations/maxmind"
 	"github.com/noahzmr/testudo/internal/ipfix"
 	"github.com/noahzmr/testudo/internal/metrics"
 	"github.com/noahzmr/testudo/internal/netops"
@@ -49,6 +50,7 @@ type Engine struct {
 	neigh     *collectors.NeighConntrackCollector
 	netwatch  *collectors.NetlinkWatchCollector
 	tcpinfo   *collectors.TCPInfoCollector
+	maxmind   *maxmind.Enricher
 	sup       *supervisor
 	sessionID string
 
@@ -209,6 +211,8 @@ func (e *Engine) Start(parent context.Context) error {
 	e.startIPFIX(ctx)
 	e.startBandwidthPoller(ctx)
 	e.startDeviceBandwidthSampler(ctx)
+	e.startMaxMind(ctx)
+	e.startMaxMindAnnotator(ctx)
 	return nil
 }
 
@@ -935,6 +939,15 @@ func (e *Engine) flowDecoratorLoop(ctx context.Context) {
 		e.flowsCacheMu.Lock()
 		e.flowsCache = dec
 		e.flowsCacheMu.Unlock()
+		// Enqueue both endpoints of every fresh flow for background GeoIP
+		// enrichment. The enricher dedupes against its own cache and drops
+		// private addresses, so a hot flow table doesn't flood the queue.
+		if e.maxmind != nil {
+			for _, f := range dec {
+				e.maxmind.Enqueue(f.Key.A.IP)
+				e.maxmind.Enqueue(f.Key.B.IP)
+			}
+		}
 	}
 	rebuild()
 	for {

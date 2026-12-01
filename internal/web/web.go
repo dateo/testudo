@@ -83,6 +83,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/snapshot", s.protect(s.handleSnapshot))
 	mux.HandleFunc("/api/settings", s.protect(s.handleSettings))
 	mux.HandleFunc("/api/baseline/reset", s.protect(s.handleBaselineReset))
+	mux.HandleFunc("/api/ip/", s.protect(s.handleIPLookup))
 	mux.HandleFunc("/api/probe", s.protect(s.handleProbe))
 	mux.HandleFunc("/api/sessions", s.protect(s.handleSessions))
 	mux.HandleFunc("/api/session/detail", s.protect(s.handleSessionDetail))
@@ -297,6 +298,13 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		IPFIXDomainID       uint32  `json:"ipfix_domain_id"`
 		EBPFEnabled         bool    `json:"ebpf_enabled"`
 		FlowRetransPct      float64 `json:"flow_retrans_pct"`
+		MaxMindEnabled      bool    `json:"maxmind_enabled"`
+		MaxMindDBDir        string  `json:"maxmind_db_dir"`
+		MaxMindAccountID    string  `json:"maxmind_account_id"`
+		MaxMindLicenseKey   string  `json:"maxmind_license_key"`
+		MaxMindEditions     string  `json:"maxmind_editions"`
+		MaxMindAutoUpdate   bool    `json:"maxmind_auto_update"`
+		MaxMindRefreshHours int     `json:"maxmind_refresh_hours"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -321,6 +329,13 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		t.IPFIXDomainID = body.IPFIXDomainID
 		t.EBPFEnabled = body.EBPFEnabled
 		t.FlowRetransPct = body.FlowRetransPct
+		t.MaxMindEnabled = body.MaxMindEnabled
+		t.MaxMindDBDir = body.MaxMindDBDir
+		t.MaxMindAccountID = body.MaxMindAccountID
+		t.MaxMindLicenseKey = body.MaxMindLicenseKey
+		t.MaxMindEditions = body.MaxMindEditions
+		t.MaxMindAutoUpdate = body.MaxMindAutoUpdate
+		t.MaxMindRefreshHours = body.MaxMindRefreshHours
 	})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

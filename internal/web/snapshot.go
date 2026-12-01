@@ -23,6 +23,8 @@ type snapshot struct {
 	Targets       []targetView         `json:"targets"`
 	DNS           []dnsView            `json:"dns"`
 	Flows         []flowView           `json:"flows"`
+	SankeyFlows   []sankeyFlowView     `json:"sankey_flows"`
+	TotalFlows    uint64               `json:"total_flows"`
 	Devices       []deviceView         `json:"devices"`
 	Ifaces        []ifaceView          `json:"ifaces"`
 	Routes        []routeView          `json:"routes"`
@@ -219,6 +221,30 @@ type flowView struct {
 	RTTms       float64 `json:"rtt_ms,omitempty"`
 	RetransRate float64 `json:"retrans_rate,omitempty"`
 	Cwnd        uint32  `json:"cwnd,omitempty"`
+
+	// MaxMind enrichment for the remote endpoint (B by convention when A is
+	// LAN). Empty until the enricher resolves the address.
+	CountryISO  string `json:"country_iso,omitempty"`
+	ASN         uint   `json:"asn,omitempty"`
+	ASOrg       string `json:"as_org,omitempty"`
+	ThreatLevel string `json:"threat_level,omitempty"`
+}
+
+// sankeyFlowView is the slim per-flow payload the Sankey diagram needs to
+// aggregate every flow tracked this session without ballooning the snapshot
+// JSON. It carries only the dimensions the front end groups by (process,
+// iface, service, host) plus the byte/packet weights. Heavy fields (TCP
+// telemetry, IP labels, MaxMind enrichment) are dropped on purpose.
+type sankeyFlowView struct {
+	Proto   string `json:"proto"`
+	Iface   string `json:"iface"`
+	Process string `json:"process"`
+	A       string `json:"a"`
+	B       string `json:"b"`
+	Service string `json:"service"`
+	DNS     string `json:"dns"`
+	Packets uint64 `json:"packets"`
+	Bytes   uint64 `json:"bytes"`
 }
 
 // telemetryView mirrors the TUI Health card's per-flow TCP telemetry source
@@ -261,6 +287,14 @@ type deviceView struct {
 	LLDPMgmtAddrs    []string `json:"lldp_mgmt_addrs,omitempty"`
 	LLDPCapabilities []string `json:"lldp_capabilities,omitempty"`
 	LLDPLocalIface   string   `json:"lldp_local_iface,omitempty"`
+
+	// MaxMind enrichment. Populated by the async enricher; empty for LAN
+	// devices and when no .mmdb file is configured.
+	CountryISO  string `json:"country_iso,omitempty"`
+	CountryName string `json:"country_name,omitempty"`
+	ASN         uint   `json:"asn,omitempty"`
+	ASOrg       string `json:"as_org,omitempty"`
+	ThreatLevel string `json:"threat_level,omitempty"`
 }
 
 type ifaceView struct {
@@ -419,6 +453,13 @@ type thresholdsView struct {
 	IPFIXDomainID       uint32  `json:"ipfix_domain_id"`
 	EBPFEnabled         bool    `json:"ebpf_enabled"`
 	FlowRetransPct      float64 `json:"flow_retrans_pct"`
+	MaxMindEnabled      bool    `json:"maxmind_enabled"`
+	MaxMindDBDir        string  `json:"maxmind_db_dir"`
+	MaxMindAccountID    string  `json:"maxmind_account_id"`
+	MaxMindLicenseKey   string  `json:"maxmind_license_key"`
+	MaxMindEditions     string  `json:"maxmind_editions"`
+	MaxMindAutoUpdate   bool    `json:"maxmind_auto_update"`
+	MaxMindRefreshHours int     `json:"maxmind_refresh_hours"`
 }
 
 type tcpdumpView struct {
@@ -456,12 +497,16 @@ type bandwidthView struct {
 }
 
 type hostRollupView struct {
-	Host    string `json:"host"`
-	DNS     string `json:"dns"`
-	IsLAN   bool   `json:"is_lan"`
-	Bytes   uint64 `json:"bytes"`
-	Packets uint64 `json:"packets"`
-	Flows   int    `json:"flows"`
+	Host        string `json:"host"`
+	DNS         string `json:"dns"`
+	IsLAN       bool   `json:"is_lan"`
+	Bytes       uint64 `json:"bytes"`
+	Packets     uint64 `json:"packets"`
+	Flows       int    `json:"flows"`
+	CountryISO  string `json:"country_iso,omitempty"`
+	ASN         uint   `json:"asn,omitempty"`
+	ASOrg       string `json:"as_org,omitempty"`
+	ThreatLevel string `json:"threat_level,omitempty"`
 }
 
 type procRollupView struct {
@@ -650,7 +695,36 @@ func (s *Server) buildSnapshot() snapshot {
 			fv.RetransRate = f.TCP.RetransRate
 			fv.Cwnd = f.TCP.Cwnd
 		}
+		// Attach the enrichment of the most-likely remote endpoint. We try
+		// B first (the usual "destination" side) and fall back to A so that
+		// flows where A is the remote also get a country/ASN badge.
+		if mm := eng.MaxMind(); mm != nil {
+			for _, ip := range []string{f.Key.B.IP, f.Key.A.IP} {
+				if r, ok := mm.Lookup(ip); ok && !r.Empty() {
+					fv.CountryISO = r.CountryISO
+					fv.ASN = r.ASN
+					fv.ASOrg = r.ASOrg
+					fv.ThreatLevel = r.ThreatLevel
+					break
+				}
+			}
+		}
 		snap.Flows = append(snap.Flows, fv)
+	}
+	snap.TotalFlows = eng.Flows().TotalEverSeen()
+
+	// Sankey payload: the full in-memory session set, decorated so process /
+	// service / DNS dimensions are populated. Stays slim by carrying only the
+	// fields the front-end Sankey groups by.
+	sessionFlows := flows.Decorate(eng.Flows().Snapshot(), eng.DNSCache(), eng.ProcMatcher())
+	snap.SankeyFlows = make([]sankeyFlowView, 0, len(sessionFlows))
+	for _, f := range sessionFlows {
+		snap.SankeyFlows = append(snap.SankeyFlows, sankeyFlowView{
+			Proto: f.Key.Proto, Iface: f.Key.Iface, Process: f.Process,
+			A: f.Key.A.String(), B: f.Key.B.String(),
+			Service: f.Service, DNS: f.DNSName,
+			Packets: f.Packets, Bytes: f.Bytes,
+		})
 	}
 
 	// Per-flow TCP telemetry source status (mirrors the TUI Health card).
@@ -695,6 +769,12 @@ func (s *Server) buildSnapshot() snapshot {
 				LLDPMgmtAddrs:    d.LLDPMgmtAddrs,
 				LLDPCapabilities: d.LLDPCapabilities,
 				LLDPLocalIface:   d.LLDPLocalIface,
+
+				CountryISO:  d.CountryISO,
+				CountryName: d.CountryName,
+				ASN:         d.ASN,
+				ASOrg:       d.ASOrg,
+				ThreatLevel: d.ThreatLevel,
 			})
 		}
 	}
@@ -823,10 +903,19 @@ func (s *Server) buildSnapshot() snapshot {
 	// Top-talkers rollups, built from the decorated flow snapshot.
 	decorated := flows.Decorate(eng.Flows().TopByRecency(500), eng.DNSCache(), eng.ProcMatcher())
 	for _, h := range flows.TopHosts(decorated, 20) {
-		snap.TopHosts = append(snap.TopHosts, hostRollupView{
+		hv := hostRollupView{
 			Host: h.Host, DNS: h.DNS, IsLAN: h.IsLAN,
 			Bytes: h.Bytes, Packets: h.Packets, Flows: h.Flows,
-		})
+		}
+		if mm := eng.MaxMind(); mm != nil {
+			if r, ok := mm.Lookup(h.Host); ok && !r.Empty() {
+				hv.CountryISO = r.CountryISO
+				hv.ASN = r.ASN
+				hv.ASOrg = r.ASOrg
+				hv.ThreatLevel = r.ThreatLevel
+			}
+		}
+		snap.TopHosts = append(snap.TopHosts, hv)
 	}
 	for _, p := range flows.TopProcesses(decorated, 20) {
 		snap.TopProcesses = append(snap.TopProcesses, procRollupView{
@@ -881,6 +970,13 @@ func (s *Server) buildSnapshot() snapshot {
 		IPFIXDomainID:       th.IPFIXDomainID,
 		EBPFEnabled:         th.EBPFEnabled,
 		FlowRetransPct:      th.FlowRetransPct,
+		MaxMindEnabled:      th.MaxMindEnabled,
+		MaxMindDBDir:        th.MaxMindDBDir,
+		MaxMindAccountID:    th.MaxMindAccountID,
+		MaxMindLicenseKey:   th.MaxMindLicenseKey,
+		MaxMindEditions:     th.MaxMindEditions,
+		MaxMindAutoUpdate:   th.MaxMindAutoUpdate,
+		MaxMindRefreshHours: th.MaxMindRefreshHours,
 	}
 	return snap
 }

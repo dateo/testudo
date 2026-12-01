@@ -53,6 +53,22 @@ type Device struct {
 	LLDPMgmtAddrs    []string // LLDP Management Address TLV(s)
 	LLDPCapabilities []string // bridge/router/wlan-ap/telephone/...
 	LLDPLocalIface   string   // local interface where the LLDPDU was seen
+
+	// MaxMind GeoIP enrichment. Populated asynchronously by the maxmind
+	// enricher when an internet-routable address is observed; empty for
+	// LAN devices. ThreatLevel is "" / "low" / "medium" / "high" - see
+	// internal/integrations/maxmind.classifyThreat.
+	CountryISO    string
+	CountryName   string
+	ASN           uint
+	ASOrg         string
+	IsAnonymous   bool
+	IsVPN         bool
+	IsTor         bool
+	IsHosting     bool
+	IsPublicProxy bool
+	IsResidProxy  bool
+	ThreatLevel   string
 }
 
 // Inventory is the canonical device table. Safe for concurrent use.
@@ -198,6 +214,50 @@ func (in *Inventory) Enrich(ip, deviceType, macType string) {
 	if macType != "" && d.MACType == "" {
 		d.MACType = macType
 	}
+}
+
+// GeoAnnotation carries the MaxMind enrichment payload pushed onto an
+// existing inventory record. Lives here (rather than in the maxmind
+// package) so discovery doesn't have to depend on integrations.
+type GeoAnnotation struct {
+	CountryISO    string
+	CountryName   string
+	ASN           uint
+	ASOrg         string
+	IsAnonymous   bool
+	IsVPN         bool
+	IsTor         bool
+	IsHosting     bool
+	IsPublicProxy bool
+	IsResidProxy  bool
+	ThreatLevel   string
+}
+
+// AnnotateGeo merges enrichment fields into an existing device. No-op when
+// the IP is unknown - the next Observe() will pick the row up. Doesn't
+// touch LastSeen so a stale device doesn't appear to revive when a
+// background enrichment lands.
+func (in *Inventory) AnnotateGeo(ip string, g GeoAnnotation) {
+	if ip == "" {
+		return
+	}
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	d, ok := in.m[ip]
+	if !ok {
+		return
+	}
+	d.CountryISO = g.CountryISO
+	d.CountryName = g.CountryName
+	d.ASN = g.ASN
+	d.ASOrg = g.ASOrg
+	d.IsAnonymous = g.IsAnonymous
+	d.IsVPN = g.IsVPN
+	d.IsTor = g.IsTor
+	d.IsHosting = g.IsHosting
+	d.IsPublicProxy = g.IsPublicProxy
+	d.IsResidProxy = g.IsResidProxy
+	d.ThreatLevel = g.ThreatLevel
 }
 
 // MarkStale removes devices that haven't been seen in `age` and returns

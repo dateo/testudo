@@ -327,6 +327,13 @@
       ipfix_endpoint:       val('s-ipfix-ep'),
       ipfix_interval_sec:   parseInt(val('s-ipfix-int') || '0', 10),
       ipfix_domain_id:      parseInt(val('s-ipfix-dom') || '0', 10),
+      maxmind_enabled:      document.getElementById('s-mm-en').checked,
+      maxmind_db_dir:       val('s-mm-dir'),
+      maxmind_account_id:   val('s-mm-aid'),
+      maxmind_license_key:  val('s-mm-key'),
+      maxmind_editions:     val('s-mm-ed'),
+      maxmind_auto_update:  document.getElementById('s-mm-auto').checked,
+      maxmind_refresh_hours: parseInt(val('s-mm-hrs') || '0', 10),
     };
   }
 
@@ -361,7 +368,7 @@
   }
   // Negotiated link speed (decimal, like ethtool / sysfs).
   function fmtMbps(mbps) {
-    if (!mbps || mbps <= 0) return '—';
+    if (!mbps || mbps <= 0) return '-';
     if (mbps >= 1000) {
       const g = mbps / 1000;
       return (g % 1 === 0 ? g.toFixed(0) : g.toFixed(1)) + ' Gbps';
@@ -602,14 +609,19 @@
     const ctUtil = (ct.max && ct.count) ? (ct.count / ct.max * 100) : 0;
     const ctState = ctUtil > 90 ? 'err' : (ctUtil > 70 ? 'warn' : '');
 
+    const totalFlows = snap.total_flows || 0;
+    const liveFlows = (snap.flows || []).length;
+
     document.getElementById('kpi-health').innerHTML = ''
+      + kpiTile('Total flows', fmtCount(totalFlows), {
+          sub: liveFlows + ' live · session lifetime' })
       + kpiTile('Active flows', String(tel.flows || 0), {
           sub: (tel.source || '-') + (tel.ebpf_available ? ' · eBPF' : '') })
-      + kpiTile('Worst RTT', rttMs > 0 ? rttMs.toFixed(1) + ' ms' : '—', {
+      + kpiTile('Worst RTT', rttMs > 0 ? rttMs.toFixed(1) + ' ms' : '-', {
           state: rttState, sub: 'threshold ' + rttThr + ' ms' })
-      + kpiTile('Worst retrans', rtx > 0 ? rtx.toFixed(2) + ' %' : '—', {
+      + kpiTile('Worst retrans', rtx > 0 ? rtx.toFixed(2) + ' %' : '-', {
           state: rtxState, sub: 'threshold ' + rtxThr + ' %' })
-      + kpiTile('Conntrack', ct.max ? (ct.count || 0) + ' / ' + ct.max : '—', {
+      + kpiTile('Conntrack', ct.max ? (ct.count || 0) + ' / ' + ct.max : '-', {
           state: ctState, sub: ct.max ? ctUtil.toFixed(1) + ' % used' : 'no data' });
 
     // --- Security: blocked traffic + structural faults -----------------
@@ -661,7 +673,7 @@
           sub: 'discovered hosts' })
       + kpiTile('Iface errors', fmtCount(ifErr), {
           state: ifErrState, sub: fmtCount(ifDrop) + ' drops · ' + ifaces.length + ' iface' + (ifaces.length === 1 ? '' : 's') })
-      + kpiTile('WiFi signal', worstSig === null ? '—' : worstSig.toFixed(0) + ' dBm', {
+      + kpiTile('WiFi signal', worstSig === null ? '-' : worstSig.toFixed(0) + ' dBm', {
           state: sigState, sub: worstSig === null ? 'no associated radio' : 'worst of associated' })
       + kpiTile('Subsystems', (subs.length - degraded) + ' / ' + subs.length, {
           state: subState, sub: degraded === 0 ? 'all running' : degraded + ' degraded' });
@@ -829,6 +841,25 @@
     ).join('') || '<tr><td colspan="8" class="muted">…awaiting flows</td></tr>';
   }
 
+  // sankeyFlowsFor builds the row set the Sankey aggregates from. It prefers
+  // the full-session payload (snap.sankey_flows - every flow the engine still
+  // tracks for this session, not just the top-100 recent shown in the table),
+  // falls back to snap.flows when the server is older, and applies the same
+  // tokenised filter the flow table uses so "selected" flows (whatever the
+  // operator typed in #flow-filter or clicked into via the Sankey itself)
+  // narrow the diagram too.
+  function sankeyFlowsFor(snap) {
+    const rows = (snap && (snap.sankey_flows || snap.flows)) || [];
+    const raw = (val('flow-filter') || '').toLowerCase().trim();
+    if (!raw) return rows;
+    const tokens = raw.split(/\s+/);
+    return rows.filter(f => {
+      const hay = [f.proto, f.iface, f.process, f.a, f.b, f.dns, f.service]
+        .map(x => String(x || '').toLowerCase()).join(' ');
+      return tokens.every(t => hay.includes(t));
+    });
+  }
+
   // Process -> Iface -> Service -> Host Sankey for the Flows tab. Aggregates
   // the live flow snapshot into a 4-column flow graph weighted by bytes or
   // packets. The Iface column makes tunnel traffic legible: a flow on wg0
@@ -850,7 +881,7 @@
 
     const data = (rows || []).filter(f => weightOf(f) > 0);
     if (!data.length) {
-      host.innerHTML = '<div class="sankey-empty">no flows yet — start capture in this tab</div>';
+      host.innerHTML = '<div class="sankey-empty">no flows yet - start capture in this tab</div>';
       return;
     }
 
@@ -935,7 +966,7 @@
       return 'Host';
     };
 
-    // Per-node flow count (rows touching this node) — useful in the tip
+    // Per-node flow count (rows touching this node) - useful in the tip
     // to tell "one big flow" apart from "many small flows".
     const nodeFlows = { P: new Map(), I: new Map(), S: new Map(), H: new Map() };
     const bumpFlow = (m, k) => m.set(k, (m.get(k) || 0) + 1);
@@ -945,7 +976,7 @@
       bumpFlow(nodeFlows.S, project(svcOf(f),   keepS));
       bumpFlow(nodeFlows.H, project(hostOf(f),  keepH));
     });
-    // Grand total per column — used for percent-of-traffic in tips.
+    // Grand total per column - used for percent-of-traffic in tips.
     const colTotal = { P: 0, I: 0, S: 0, H: 0 };
     data.forEach(f => {
       const v = weightOf(f);
@@ -1055,7 +1086,7 @@
             '<span>' + escape(fmtWeight(w)) + '</span></div>' +
           '<div class="tip-row"><span class="tip-muted">flows</span>' +
             '<span>' + flowsForNode(d.name) + '</span></div>' +
-          '<div class="tip-hint">click to filter — click again to clear</div>';
+          '<div class="tip-hint">click to filter - click again to clear</div>';
         showTip(html, evt);
       })
       .on('mousemove', moveTip)
@@ -1555,6 +1586,13 @@
     document.getElementById('s-ipfix-ep').value = t.ipfix_endpoint || '';
     document.getElementById('s-ipfix-int').value = t.ipfix_interval_sec || 30;
     document.getElementById('s-ipfix-dom').value = t.ipfix_domain_id || 0;
+    document.getElementById('s-mm-en').checked = !!t.maxmind_enabled;
+    document.getElementById('s-mm-dir').value = t.maxmind_db_dir || '';
+    document.getElementById('s-mm-aid').value = t.maxmind_account_id || '';
+    document.getElementById('s-mm-key').value = t.maxmind_license_key || '';
+    document.getElementById('s-mm-ed').value = t.maxmind_editions || '';
+    document.getElementById('s-mm-auto').checked = !!t.maxmind_auto_update;
+    document.getElementById('s-mm-hrs').value = t.maxmind_refresh_hours || 168;
   }
 
   function shortenMid(s, max) {
@@ -1708,7 +1746,7 @@
       renderTargets(snap.targets);
       renderDNS(snap.dns);
       renderFlows(snap.flows);
-      renderFlowsSankey(snap.flows);
+      renderFlowsSankey(sankeyFlowsFor(snap));
       renderDevices(snap.devices);
       renderNeighbours(snap.neighbours, snap.ip_conflicts);
       renderIfaces(snap.ifaces, snap.wifi);

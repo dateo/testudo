@@ -405,8 +405,8 @@ func (t *flowsTab) visibleCount() int {
 func (t *flowsTab) View(w, h int) string {
 	// innerW: inside boxStyle (border 2 + pad 2 = 4) without a row indent.
 	innerW := w - 4
-	widths := []int{6, 9, 16, 24, 14, 7, 9, 18, 12, 13, 9}
-	headers := []string{"PROTO", "IFACE", "PROCESS", "A => B", "SCOPE", "PKTS", "BYTES", "RTT·RTX·CWND", "DNS", "AGE", "BYTE A=>B"}
+	widths := []int{6, 9, 16, 24, 14, 7, 9, 18, 12, 13, 9, 14}
+	headers := []string{"PROTO", "IFACE", "PROCESS", "A => B", "SCOPE", "PKTS", "BYTES", "RTT·RTX·CWND", "DNS", "AGE", "BYTE A=>B", "GEO/THREAT"}
 	// Apply filter once per render.
 	visible := t.rows
 	if t.filter != "" {
@@ -490,10 +490,11 @@ func (t *flowsTab) View(w, h int) string {
 			tcp = fmt.Sprintf("%.0fms %.1f%% %d", f.TCP.RTTms(), f.TCP.RetransRate, f.TCP.Cwnd)
 		}
 		scope := scopePair(f.Key.A.IP, f.Key.B.IP)
+		geo := geoCellForFlow(t.eng, f)
 		row := renderTableRow(innerW, widths,
 			strings.ToUpper(f.Key.Proto), f.Key.Iface, proc, ab, scope,
 			fmt.Sprintf("%d", f.Packets), fmtBytes(f.Bytes), tcp, dns,
-			fmt.Sprintf("%s ago", age), fmtBytes(f.BytesAtoB))
+			fmt.Sprintf("%s ago", age), fmtBytes(f.BytesAtoB), geo)
 		if i == t.cursor {
 			rows = append(rows, selectedRowStyle.Render(row))
 		} else {
@@ -1668,6 +1669,30 @@ func (t *settingsTab) rows() []thresholdRow {
 			}},
 		{label: "Enable eBPF telemetry backend", value: bool01(th.EBPFEnabled), unit: "", isBool: true,
 			apply: func(t *config.Thresholds, v float64) { t.EBPFEnabled = v != 0 }},
+		// --- MaxMind GeoIP enrichment -----------------------------------
+		{label: "MaxMind enrichment", value: bool01(th.MaxMindEnabled), unit: "", isBool: true,
+			apply: func(t *config.Thresholds, v float64) { t.MaxMindEnabled = v != 0 }},
+		{label: "MaxMind DB directory", isString: true, stringValue: th.MaxMindDBDir,
+			stringHint:  "filesystem path holding GeoLite2-*.mmdb / GeoIP2-*.mmdb",
+			applyString: func(t *config.Thresholds, v string) { t.MaxMindDBDir = v }},
+		{label: "MaxMind account ID", isString: true, stringValue: th.MaxMindAccountID,
+			stringHint:  "blank for free-tier license-key auth",
+			applyString: func(t *config.Thresholds, v string) { t.MaxMindAccountID = v }},
+		{label: "MaxMind license key", isString: true, stringValue: th.MaxMindLicenseKey,
+			stringHint:  "MaxMind license key (required for auto-update)",
+			applyString: func(t *config.Thresholds, v string) { t.MaxMindLicenseKey = v }},
+		{label: "MaxMind editions", isString: true, stringValue: th.MaxMindEditions,
+			stringHint:  "comma-separated, e.g. GeoLite2-Country,GeoLite2-City,GeoLite2-ASN",
+			applyString: func(t *config.Thresholds, v string) { t.MaxMindEditions = v }},
+		{label: "MaxMind auto-update", value: bool01(th.MaxMindAutoUpdate), unit: "", isBool: true,
+			apply: func(t *config.Thresholds, v float64) { t.MaxMindAutoUpdate = v != 0 }},
+		{label: "MaxMind refresh interval", value: float64(th.MaxMindRefreshHours), unit: "h", stepBig: 24, stepSmall: 1,
+			apply: func(t *config.Thresholds, v float64) {
+				if v < 1 {
+					v = 1
+				}
+				t.MaxMindRefreshHours = int(v)
+			}},
 		// --- Baseline maintenance ---------------------------------------
 		{label: "Reset learned baselines", isAction: true, requireWrite: true,
 			action: func(s *settingsTab) tea.Cmd { return s.resetBaselines() }},
@@ -2126,9 +2151,9 @@ func (t *devicesTab) View(w, h int) string {
 	}
 	// innerW: inside boxStyle (border 2 + pad 2 = 4) without a row indent.
 	innerW := w - 4
-	widths := []int{16, 9, 18, 10, 16, 18, 14, 8}
+	widths := []int{16, 9, 18, 10, 16, 18, 14, 14, 8}
 	rows = append(rows, renderTableRow(innerW, widths,
-		"IP", "SCOPE", "HOSTNAME", "TYPE", "VENDOR", "PROTOCOLS", "BW (10m TX)", "LAST"))
+		"IP", "SCOPE", "HOSTNAME", "TYPE", "VENDOR", "PROTOCOLS", "BW (10m TX)", "GEO/THREAT", "LAST"))
 	bw := t.eng.DeviceBandwidth()
 	for i, d := range t.devices {
 		age := time.Since(d.LastSeen).Truncate(time.Second)
@@ -2166,7 +2191,7 @@ func (t *devicesTab) View(w, h int) string {
 		}
 		row := renderTableRow(innerW, widths,
 			ipCell, scopeTag(d.IP), dashIfEmpty(d.Hostname), dashIfEmpty(d.DeviceType),
-			vendorCell, protoCell, bwCell,
+			vendorCell, protoCell, bwCell, geoCellForDevice(d),
 			fmt.Sprintf("%s ago", age))
 		switch {
 		case i == t.cursor:
@@ -2285,6 +2310,23 @@ func renderDeviceDetail(d discovery.Device) string {
 		add("LLDP caps", strings.Join(d.LLDPCapabilities, ", "))
 	}
 	add("LLDP local-if", d.LLDPLocalIface)
+	if d.CountryISO != "" || d.CountryName != "" {
+		loc := d.CountryISO
+		if d.CountryName != "" {
+			loc = d.CountryName + " (" + d.CountryISO + ")"
+		}
+		add("GeoIP", loc)
+	}
+	if d.ASN != 0 {
+		asLine := fmt.Sprintf("AS%d", d.ASN)
+		if d.ASOrg != "" {
+			asLine += " " + d.ASOrg
+		}
+		add("ASN", asLine)
+	}
+	if d.ThreatLevel != "" {
+		add("Threat level", d.ThreatLevel)
+	}
 	if len(d.OpenPorts) > 0 {
 		parts := make([]string, len(d.OpenPorts))
 		for i, p := range d.OpenPorts {

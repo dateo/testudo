@@ -56,6 +56,18 @@ type Thresholds struct {
 	// when the host-wide rate is fine.
 	EBPFEnabled    bool    // enable eBPF backend (requires -tags ebpf + caps)
 	FlowRetransPct float64 // per-flow RTX-rate alert threshold, percent
+
+	// MaxMind GeoIP enrichment. Empty MaxMindDBDir disables the service so the
+	// rest of the engine treats lookups as no-ops. AccountID + LicenseKey are
+	// only needed for the background updater; manual .mmdb deployment works
+	// with just MaxMindDBDir set. See internal/integrations/maxmind.
+	MaxMindEnabled      bool   // master switch
+	MaxMindDBDir        string // directory holding GeoLite2-*.mmdb / GeoIP2-*.mmdb files
+	MaxMindAccountID    string // commercial editions; blank for free-tier license-key auth
+	MaxMindLicenseKey   string // MaxMind license key for downloads
+	MaxMindEditions     string // comma-separated edition IDs (e.g. "GeoLite2-City,GeoLite2-ASN")
+	MaxMindAutoUpdate   bool   // periodic .mmdb refresh (requires license key)
+	MaxMindRefreshHours int    // refresh cadence in hours; default 168 (weekly)
 }
 
 func DefaultThresholds() Thresholds {
@@ -73,6 +85,11 @@ func DefaultThresholds() Thresholds {
 		IPFIXDomainID:      0,
 		EBPFEnabled:        false,
 		FlowRetransPct:     5,
+		MaxMindEnabled:     false,
+		MaxMindDBDir:       "",
+		MaxMindEditions:    "GeoLite2-Country,GeoLite2-City,GeoLite2-ASN",
+		MaxMindAutoUpdate:  false,
+		MaxMindRefreshHours: 168,
 	}
 }
 

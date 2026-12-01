@@ -134,6 +134,10 @@ type Aggregator struct {
 	mu      sync.RWMutex
 	table   map[FlowKey]*FlowStats
 	maxKeep int // bounds memory; oldest are evicted when exceeded
+	// totalEverSeen counts distinct flow keys ever inserted into the table.
+	// Eviction does not decrement it, so dashboards can show a lifetime total
+	// that survives the in-memory cap.
+	totalEverSeen uint64
 }
 
 func NewAggregator() *Aggregator {
@@ -156,6 +160,7 @@ func (a *Aggregator) Update(iface string, srcIP string, srcPort uint16, dstIP st
 		}
 		st = &FlowStats{Key: key, FirstSeen: now}
 		a.table[key] = st
+		a.totalEverSeen++
 	}
 	st.Packets++
 	st.Bytes += bytes
@@ -186,6 +191,7 @@ func (a *Aggregator) ApplyTCPStats(iface, srcIP string, srcPort uint16, dstIP st
 		}
 		fs = &FlowStats{Key: key, FirstSeen: now}
 		a.table[key] = fs
+		a.totalEverSeen++
 	}
 	st.Updated = now
 	fs.TCP = st
@@ -218,11 +224,23 @@ func (a *Aggregator) Snapshot() []FlowStats {
 
 // Reset empties the flow table. Useful when an operator wants a clean slate
 // without restarting the engine - e.g. after enabling/disabling capture from
-// the TUI.
+// the TUI. The lifetime total counter is also zeroed so the operator-visible
+// "fresh start" is consistent across both views.
 func (a *Aggregator) Reset() {
 	a.mu.Lock()
 	a.table = make(map[FlowKey]*FlowStats)
+	a.totalEverSeen = 0
 	a.mu.Unlock()
+}
+
+// TotalEverSeen returns the cumulative count of distinct flow keys ever
+// inserted into the aggregator. Unlike len(table), eviction does not reduce
+// this number, so it stays monotonic across the lifetime of the engine
+// (Reset() is the only path that clears it).
+func (a *Aggregator) TotalEverSeen() uint64 {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.totalEverSeen
 }
 
 // canonicalKey returns the FlowKey with endpoints ordered, plus a flag
