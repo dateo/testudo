@@ -39,8 +39,8 @@ func cmdConsole(args []string) error {
 	src := setupconsole.Source{Call: call, SysNet: "/sys/class/net", WebPort: *port, Accounts: accounts,
 		// While the daemon does not answer, the screen says what its unit
 		// is doing (systemctl is-active prints the state, exit code aside).
-		Unit: func() string {
-			out, _ := exec.Command("systemctl", "is-active", "testudo.service").Output()
+		Unit: func(name string) string {
+			out, _ := exec.Command("systemctl", "is-active", name).Output()
 			return strings.TrimSpace(string(out))
 		}}
 	version := engine.Version

@@ -27,10 +27,12 @@ func TestPortOff(t *testing.T) {
 // and where to look.
 func TestDaemonState(t *testing.T) {
 	src := source(t, &fakeAPI{get: map[string]any{}})
-	src.Unit = func() string { return "failed" }
+	src.Unit = func(name string) string {
+		return map[string]string{DaemonUnit: "failed", StateMountUnit: "active"}[name]
+	}
 	snap := src.Gather()
-	if snap.DaemonState != "failed" {
-		t.Fatalf("state %q", snap.DaemonState)
+	if snap.DaemonState != "failed" || snap.StateMount != "active" {
+		t.Fatalf("states %q %q", snap.DaemonState, snap.StateMount)
 	}
 	v := run(t, New(Deps{Version: "1"}), snapMsg(snap)).View()
 	for _, want := range []string{"testudo.service failed", "journalctl -u testudo -b"} {
@@ -40,8 +42,21 @@ func TestDaemonState(t *testing.T) {
 	}
 	// Answering again: no state asked.
 	src = source(t, factoryAPI())
-	src.Unit = func() string { t.Fatal("asked the unit while the daemon answers"); return "" }
+	src.Unit = func(string) string { t.Fatal("asked the unit while the daemon answers"); return "" }
 	src.Gather()
+}
+
+// No state partition (repart found no room on a small disk): the screen
+// says so rather than that the daemon failed.
+func TestStateNotMounted(t *testing.T) {
+	src := source(t, &fakeAPI{get: map[string]any{}})
+	src.Unit = func(name string) string {
+		return map[string]string{DaemonUnit: "inactive", StateMountUnit: "failed"}[name]
+	}
+	v := run(t, New(Deps{Version: "1"}), snapMsg(src.Gather())).View()
+	if !strings.Contains(v, "state partition is not mounted (failed)") {
+		t.Fatalf("no word on the state partition:\n%s", v)
+	}
 }
 
 // The screen fills the terminal: the keys on its last line but one, the

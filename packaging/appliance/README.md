@@ -42,6 +42,11 @@ re-imaging the box keeps it, and a factory reset wipes only it
 (`systemd-repart --factory-reset=yes`, then reboot). `testudo.service`
 starts only once the partition is mounted.
 
+**The disk needs 32 GB or more** (internal disk or USB stick): the three
+fixed partitions take 16.5 GB, and on a smaller disk `systemd-repart`
+finds no room for the state partition. Testudo then never starts; the
+console says "its state partition is not mounted".
+
 ## root
 
 root's password is `testudo` and has to be changed at the first login

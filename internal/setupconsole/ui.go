@@ -546,6 +546,8 @@ func (m Model) View() string {
 	if err := m.snap.Daemon; err != nil {
 		why := err.Error()
 		switch st := m.snap.DaemonState; {
+		case m.snap.StateMount != "" && m.snap.StateMount != "active" && st != "active":
+			why = "its state partition is not mounted (" + m.snap.StateMount + "); a disk under 17 GB has no room for it: lsblk"
 		case st == "failed":
 			why = "testudo.service failed"
 		case st == "activating" || st == "reloading":
