@@ -2,6 +2,8 @@ package main
 
 import (
 	"flag"
+	"os/exec"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -34,7 +36,13 @@ func cmdConsole(args []string) error {
 		return c.call(method, path, body, ifMatch, out)
 	}
 	accounts := setupconsole.HostAccounts{GroupFile: "/etc/group"}
-	src := setupconsole.Source{Call: call, SysNet: "/sys/class/net", WebPort: *port, Accounts: accounts}
+	src := setupconsole.Source{Call: call, SysNet: "/sys/class/net", WebPort: *port, Accounts: accounts,
+		// While the daemon does not answer, the screen says what its unit
+		// is doing (systemctl is-active prints the state, exit code aside).
+		Unit: func() string {
+			out, _ := exec.Command("systemctl", "is-active", "testudo.service").Output()
+			return strings.TrimSpace(string(out))
+		}}
 	version := engine.Version
 	if version == "" {
 		version = "dev"

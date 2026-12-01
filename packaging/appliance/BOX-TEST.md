@@ -64,10 +64,17 @@ zstd -dc testudo-fw6d_<version>.raw.zst | dd of=/dev/sdX bs=4M conv=fsync status
 
 Take the sticks out and reboot.
 
-**Expect:** systemd-boot, then Debian, then within about a minute the
-**setup console** on the screen (no login prompt): "Testudo <version>", the
-Web UI's address `https://192.168.1.1:8443`, a **setup code**
-`XXXX-XXXX-XXXX` and six ports `port1` to `port6`.
+**Expect:** systemd-boot, then a quiet boot (no kernel or service lines
+on the screen), then within about a minute the **setup console** over the
+whole screen (no login prompt): "Testudo <version>", the Web UI's address
+`https://192.168.1.1:8443`, a **setup code** `XXXX-XXXX-XXXX` and six
+ports `port1` to `port6`; a port with a cable shows `up`, one without
+`down` (`off` only if it was never brought up). Something written over
+the screen is gone after `r` or within 30 s.
+
+**If it says "Testudo is not answering"** for more than a minute, it
+names the state of `testudo.service` (starting, failed). Alt+F2, root,
+then `journalctl -u testudo -b | tail -50` says why; send that output.
 
 ## 3. Which socket is which
 

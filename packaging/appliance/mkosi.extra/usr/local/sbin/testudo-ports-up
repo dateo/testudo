@@ -1,0 +1,10 @@
+#!/bin/sh
+# Brings the box's ports up, without addresses, so a cable shows its link
+# on the console and the LEDs (testudo-ports-up.service). Waits for udev
+# to have named them port1 to port6 first.
+udevadm settle --timeout=15 || true
+for d in /sys/class/net/port*; do
+	[ -e "$d" ] || continue
+	ip link set dev "$(basename "$d")" up || echo "testudo-ports-up: $(basename "$d") stays down" >&2
+done
+exit 0

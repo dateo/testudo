@@ -26,7 +26,7 @@ type Call func(method, path string, body any, ifMatch int64, out any) error
 // interface on it here, the model's.
 type Port struct {
 	Device    string
-	Link      string // up, down, ...
+	Link      string // up, down (no carrier), off (not brought up), ...
 	SpeedMbps int    // 0 when unknown
 	MAC       string
 	Addrs     []string // the kernel's addresses with their prefixes
@@ -48,10 +48,13 @@ type Iface struct {
 
 // Snapshot is what the screen shows.
 type Snapshot struct {
-	Host    string
-	Daemon  error // nil: the daemon answered
-	Ports   []Port
-	Console []string // the Web UI's URLs
+	Host   string
+	Daemon error // nil: the daemon answered
+	// DaemonState is the daemon's unit's state while it does not answer
+	// (activating, failed, inactive), "" when unknown.
+	DaemonState string
+	Ports       []Port
+	Console     []string // the Web UI's URLs
 	// SetupCode is the code the Web UI's sign-in page asks for while the
 	// node waits for its first administrator; "" once it has one.
 	SetupCode string
@@ -71,6 +74,8 @@ type Source struct {
 	Addrs   func(dev string) []string
 	// Accounts lists the break-glass accounts; zero: none listed.
 	Accounts HostAccounts
+	// Unit reports the daemon's unit's state; nil: not asked.
+	Unit func() string
 }
 
 // Gather reads the ports and, when the daemon answers, the model.
@@ -91,6 +96,9 @@ func (s Source) Gather() Snapshot {
 	}
 	ifs, zones, admin, err := s.model(snap.Host)
 	snap.Daemon = err
+	if err != nil && s.Unit != nil {
+		snap.DaemonState = s.Unit()
+	}
 	if err == nil {
 		var st struct {
 			Code string `json:"code"`
@@ -142,7 +150,13 @@ func (s Source) ports(addrs func(string) []string) []Port {
 		if speed < 0 {
 			speed = 0
 		}
-		out = append(out, Port{Device: e.Name(), Link: read("operstate"), SpeedMbps: speed, MAC: read("address"), Addrs: addrs(e.Name())})
+		link := read("operstate")
+		// A port nothing brought up reports "down" with a cable in: it
+		// is off, not unplugged.
+		if fl, err := strconv.ParseUint(strings.TrimPrefix(read("flags"), "0x"), 16, 32); err == nil && fl&1 == 0 {
+			link = "off"
+		}
+		out = append(out, Port{Device: e.Name(), Link: link, SpeedMbps: speed, MAC: read("address"), Addrs: addrs(e.Name())})
 	}
 	sort.Slice(out, func(i, j int) bool { return natLess(out[i].Device, out[j].Device) })
 	return out

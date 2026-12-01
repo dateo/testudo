@@ -4,16 +4,19 @@
 # on tty1; the other consoles (Alt+F2 ...) keep theirs.
 [Unit]
 Description=Testudo setup console on tty1
-After=systemd-user-sessions.service testudo.service
+After=systemd-user-sessions.service testudo.service var-lib-testudo.mount
 Conflicts=getty@tty1.service
 Before=getty.target
 
 [Service]
-ExecStart=/usr/bin/testudo console
+# The daemon's storage named: without it the console looks for the daemon
+# where it has made its configuration, which on the first boot it has not
+# yet when the console starts, and never finds it.
+ExecStart=/usr/bin/testudo console --storage /var/lib/testudo
 # Bubble Tea v1 asks the terminal for its background colour when it
 # starts and waits 5 s for an answer the Linux console never gives;
-# termenv skips the question for TERM=screen*. The screen uses bold,
-# reverse and underline only, which both understand.
+# termenv skips the question for TERM=screen*. The console draws in the
+# Linux console's 16 colours whatever TERM says.
 Environment=TERM=screen
 StandardInput=tty
 StandardOutput=tty

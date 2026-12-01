@@ -10,6 +10,7 @@ enable var-lib-testudo.mount
 enable ssh.service
 enable testudo-console.service
 enable testudo-root-expire.service
+enable testudo-ports-up.service
 disable kea-dhcp4-server.service
 disable kea-dhcp6-server.service
 disable kea-ctrl-agent.service

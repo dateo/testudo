@@ -54,7 +54,7 @@ done
 info "which socket is which: testudo-port-map --blink, or key b on the console"
 
 echo "== services"
-for u in testudo.service testudo-console.service var-lib-testudo.mount frr.service; do
+for u in testudo.service testudo-console.service testudo-ports-up.service var-lib-testudo.mount frr.service; do
 	check "$u active" systemctl is-active --quiet "$u"
 done
 if systemctl is-active --quiet getty@tty1.service; then bad "getty@tty1 runs beside the console"; else ok "no login prompt on tty1 (the console is there)"; fi

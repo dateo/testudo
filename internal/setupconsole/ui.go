@@ -18,6 +18,10 @@ import (
 // Refresh is how often the screen reads the ports and the model again.
 const Refresh = 3 * time.Second
 
+// repaintEvery is how many refreshes go by before the screen is drawn
+// anew from scratch (30 s).
+const repaintEvery = 10
+
 // BlinkSeconds is how long a port blinks.
 const BlinkSeconds = 10
 
@@ -62,6 +66,8 @@ type Model struct {
 	blinking string
 	busy     bool
 	width    int
+	height   int
+	ticks    int // refreshes since the screen was last drawn anew
 
 	ports table.Model
 	input textinput.Model
@@ -164,12 +170,19 @@ func (m Model) working(note string, act tea.Cmd) (Model, tea.Cmd) {
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.width = msg.Width
+		m.width, m.height = msg.Width, msg.Height
 		m.layout()
 	case snapMsg:
 		m.snap, m.loaded = Snapshot(msg), true
 		m.layout()
 	case tickMsg:
+		// Now and then the whole screen anew: whatever the kernel or a
+		// service wrote over it is gone (Bubble Tea redraws only lines
+		// that changed).
+		m.ticks++
+		if m.ticks%repaintEvery == 0 {
+			return m, tea.Batch(m.gather(), tick(), tea.ClearScreen)
+		}
 		return m, tea.Batch(m.gather(), tick())
 	case spinner.TickMsg:
 		if !m.busy && m.blinking == "" {
@@ -325,7 +338,7 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.hostName, m.hostPass, m.note = "", "", ""
 		m.prompt(modeHostName, "", false)
 	case "r", "ctrl+l":
-		return m, m.gather()
+		return m, tea.Batch(m.gather(), tea.ClearScreen)
 	case "q", "ctrl+c":
 		return m, tea.Quit
 	}
@@ -381,14 +394,14 @@ func (m Model) hostKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// screenWidth is the width the screen draws in: the terminal's, 80 until
-// it is known, at most 110 (wider only spreads the table thin).
+// screenWidth is the width the screen draws in: the terminal's whole
+// width, 80 until it is known.
 func (m Model) screenWidth() int {
 	w := m.width
 	if w <= 0 {
 		w = 80
 	}
-	return max(min(w, 110), 60)
+	return max(w, 60)
 }
 
 // layout sizes the port table to the ports and the screen: the columns
@@ -532,10 +545,18 @@ func (m Model) View() string {
 	}
 	if err := m.snap.Daemon; err != nil {
 		why := err.Error()
-		if strings.Contains(why, "is not running here") {
-			why = "it is not running yet (or still starting)"
+		switch st := m.snap.DaemonState; {
+		case st == "failed":
+			why = "testudo.service failed"
+		case st == "activating" || st == "reloading":
+			why = "testudo.service is starting"
+		case st != "" && st != "active":
+			why = "testudo.service is " + st
+		case strings.Contains(why, "is not running here"):
+			why = "no control socket yet; it is still starting"
 		}
-		web = append(web, bad.Render("Testudo is not answering: "+why))
+		web = append(web, bad.Render("Testudo is not answering: "+why),
+			dim.Render("Why: Alt+F2, sign in as root, journalctl -u testudo -b"))
 	}
 	if m.snap.SetupCode != "" {
 		lw := w / 2
@@ -588,6 +609,7 @@ func (m Model) View() string {
 		out = append(out, panel("Ports", cAccent, w, strings.Split(m.ports.View(), "\n")...))
 	}
 
+	bottom := len(out)
 	// Break-glass, then the line of the moment: a question, an input, the
 	// last outcome, then the keys.
 	if len(m.snap.BreakGlass) > 0 {
@@ -641,10 +663,16 @@ func (m Model) View() string {
 	}
 	// Lines longer than the screen wrap, indented, rather than run off.
 	wrap := lipgloss.NewStyle().Width(w - 1)
+	rows := 0
 	for i, l := range out {
 		if lipgloss.Width(l) > w {
 			out[i] = strings.ReplaceAll(wrap.Render(l), "\n", "\n ")
 		}
+		rows += lipgloss.Height(out[i])
+	}
+	// The whole screen: the keys and the prompts at its foot.
+	if pad := m.height - rows - 1; pad > 0 {
+		out = append(out[:bottom], append(make([]string, pad), out[bottom:]...)...)
 	}
 	return strings.Join(out, "\n") + "\n"
 }
