@@ -20,6 +20,10 @@ skills-lock.json
 
 # Packages
 /dist/
+# mkosi's tools tree, kept between appliance builds (root's when mkosi ran
+# with sudo)
+/packaging/appliance/mkosi.tools/
+/packaging/appliance/mkosi.tools.manifest
 /.coverage/
 tests/docs/archify/
 docs/diagrams/rendered/delta/
