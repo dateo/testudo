@@ -1,0 +1,18 @@
+# The box's ports up from the start, without addresses: a port nothing
+# brought up shows no link with a cable in, on the console and on its
+# LEDs. Testudo configures the ports the model names (internal/ifstage)
+# and leaves the others as they are; it never takes a port down that it
+# did not configure.
+[Unit]
+Description=Testudo: the box's ports up
+After=systemd-udev-trigger.service systemd-udevd.service
+Before=testudo.service testudo-console.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Once udev has named them port1 to port6 (the .link files), each one up.
+ExecStart=/usr/local/sbin/testudo-ports-up
+
+[Install]
+WantedBy=multi-user.target
