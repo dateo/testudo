@@ -33,8 +33,8 @@ A dedicated installer (pick the disk, copy, reboot) is the next step.
 | --------------- | ----------- | ----------- | ----- |
 | ESP             | 512 MB      | image       | systemd-boot, the kernel |
 | `root-a`        | 8 GB        | image       | the system |
-| `_empty` (slot B) | 8 GB      | first boot  | nothing yet (see Updates) |
-| `testudo-state` | rest of disk | first boot | `/var/lib/testudo` |
+| `_empty` (slot B) | 8 GB      | first boot, where there is room | nothing yet (see Updates) |
+| `testudo-state` | rest of disk, 2 GB or more | first boot | `/var/lib/testudo` |
 
 `systemd-repart` grows the disk on the first boot from
 `mkosi.extra/usr/lib/repart.d`. Testudo's state has its own partition:
@@ -42,10 +42,11 @@ re-imaging the box keeps it, and a factory reset wipes only it
 (`systemd-repart --factory-reset=yes`, then reboot). `testudo.service`
 starts only once the partition is mounted.
 
-**The disk needs 32 GB or more** (internal disk or USB stick): the three
-fixed partitions take 16.5 GB, and on a smaller disk `systemd-repart`
-finds no room for the state partition. Testudo then never starts; the
-console says "its state partition is not mounted".
+**Disk size.** 16 GB is enough to run (a USB stick): there `systemd-repart`
+drops slot B (`Priority=10`) and the state partition gets the remaining
+5.8 GB. 32 GB or more keeps slot B for image updates (state 12 GB). Below
+about 11 GB the state partition (2 GB at least) does not fit: Testudo
+never starts, and the console says "its state partition is not mounted".
 
 ## root
 
