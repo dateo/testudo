@@ -51,10 +51,11 @@ type Snapshot struct {
 	Host   string
 	Daemon error // nil: the daemon answered
 	// DaemonState is the daemon's unit's state while it does not answer
-	// (activating, failed, inactive), "" when unknown.
-	DaemonState string
-	Ports       []Port
-	Console     []string // the Web UI's URLs
+	// (activating, failed, inactive), "" when unknown; StateMount is the
+	// state partition's mount unit's then (the daemon needs it).
+	DaemonState, StateMount string
+	Ports                   []Port
+	Console                 []string // the Web UI's URLs
 	// SetupCode is the code the Web UI's sign-in page asks for while the
 	// node waits for its first administrator; "" once it has one.
 	SetupCode string
@@ -63,6 +64,12 @@ type Snapshot struct {
 	// Uplinks are the ports that take their address by DHCP.
 	Uplinks []Uplink
 }
+
+// The units the screen asks about while the daemon does not answer.
+const (
+	DaemonUnit     = "testudo.service"
+	StateMountUnit = "var-lib-testudo.mount"
+)
 
 // Source gathers a snapshot.
 type Source struct {
@@ -74,8 +81,9 @@ type Source struct {
 	Addrs   func(dev string) []string
 	// Accounts lists the break-glass accounts; zero: none listed.
 	Accounts HostAccounts
-	// Unit reports the daemon's unit's state; nil: not asked.
-	Unit func() string
+	// Unit reports a systemd unit's state (systemctl is-active); nil:
+	// not asked.
+	Unit func(name string) string
 }
 
 // Gather reads the ports and, when the daemon answers, the model.
@@ -97,7 +105,8 @@ func (s Source) Gather() Snapshot {
 	ifs, zones, admin, err := s.model(snap.Host)
 	snap.Daemon = err
 	if err != nil && s.Unit != nil {
-		snap.DaemonState = s.Unit()
+		snap.DaemonState = s.Unit(DaemonUnit)
+		snap.StateMount = s.Unit(StateMountUnit)
 	}
 	if err == nil {
 		var st struct {

@@ -31,9 +31,11 @@ own=$(stat -c %U /usr/local/sbin/testudo-box-check /usr/lib/systemd/system/testu
 [ ! -e /root/.ssh/authorized_keys ] || { [ "$(stat -c %U /root/.ssh/authorized_keys)" = root ] && ok "root's SSH key belongs to root" || bad "/root/.ssh/authorized_keys belongs to $(stat -c %U /root/.ssh/authorized_keys): sshd ignores it"; }
 
 echo "== disk"
-for label in root-a _empty testudo-state; do
+for label in root-a testudo-state; do
 	check "partition $label" test -e "/dev/disk/by-partlabel/$label"
 done
+# Slot B is dropped on a disk without room for it (16 GB).
+[ -e /dev/disk/by-partlabel/_empty ] && ok "partition _empty (slot B)" || info "no slot B: the disk has no room for it (fine on 16 GB; updates need 32 GB)"
 src=$(findmnt -n -o SOURCE /var/lib/testudo 2>/dev/null)
 state=$(readlink -f /dev/disk/by-partlabel/testudo-state 2>/dev/null)
 [ -n "$src" ] && [ "$(readlink -f "$src")" = "$state" ] && ok "/var/lib/testudo on testudo-state ($src)" || bad "/var/lib/testudo on testudo-state (mounted from: ${src:-nothing})"

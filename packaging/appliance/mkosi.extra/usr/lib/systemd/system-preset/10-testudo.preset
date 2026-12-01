@@ -24,3 +24,13 @@ disable strongswan.service
 disable keepalived.service
 disable conntrackd.service
 disable snmpd.service
+# Testudo configures the ports itself (internal/ifstage); systemd-networkd
+# has nothing to do, and its wait-online would hold Testudo (after
+# network-online.target) for two minutes at every boot. Debian's
+# chronyd-restricted and chrony-wait are a second chrony beside Testudo's.
+disable systemd-networkd.service
+disable systemd-networkd.socket
+disable systemd-networkd-wait-online.service
+disable systemd-network-generator.service
+disable chronyd-restricted.service
+disable chrony-wait.service
