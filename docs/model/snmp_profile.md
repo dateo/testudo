@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-11-30T22:03:02Z }
 ---
 
 # SNMP profile
@@ -53,9 +53,9 @@ SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (
 | `priv_protocol` | string | omitempty,oneof=AES AES-192 AES-256 AES-192-C AES-256-C | none | general | read | Empty is AES; -C is the key extension Cisco uses; DES is not offered. |
 | `retries` | int, count | min=0,max=5 | none | general | read | Empty is 1. |
 | `security_level` | string | omitempty,oneof=authPriv authNoPriv | none | general | read | Empty is authPriv. |
+| `snmp_version` | string | required,oneof=v3 v2c | none | general | read | V3 with authentication and privacy; v2c only for gear that knows nothing else. |
 | `timeout` | string | omitempty,duration | none | general | read | Per request; empty is 2s. |
-| `username` | string | required_if=Version v3,max=64 | none | general | read | The SNMPv3 user devices are polled as. |
-| `version` | string | required,oneof=v3 v2c | none | general | read | V3 with authentication and privacy; v2c only for gear that knows nothing else. |
+| `username` | string | required_if=SNMPVersion v3,max=64 | none | general | read | The SNMPv3 user devices are polled as. |
 
 # References
 

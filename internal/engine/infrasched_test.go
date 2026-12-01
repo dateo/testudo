@@ -65,9 +65,9 @@ func TestAdoptedDevicesAreRead(t *testing.T) {
 	e.store = st
 	ctx := context.Background()
 	cred := &model.Credential{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000e1", Name: "auth"}, Type: "password"}
-	prof := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000e2", Name: "v3"}, Version: "v3", Username: "ro",
+	prof := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000e2", Name: "v3"}, SNMPVersion: "v3", Username: "ro",
 		SecurityLevel: "authNoPriv", AuthCredential: model.Ref[model.Credential]{ID: cred.ID}}
-	old := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000e3", Name: "old"}, Version: "v2c",
+	old := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000e3", Name: "old"}, SNMPVersion: "v2c",
 		Community: model.Ref[model.Credential]{ID: cred.ID}}
 	core := &model.NetworkDevice{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000e4", Name: "core"}, Match: "00:1b:21:aa:02:10",
 		Address: "192.0.2.2", Profile: model.Ref[model.SNMPProfile]{ID: prof.ID}, Role: "core", Adapter: "cisco", StateEvery: "2m"}

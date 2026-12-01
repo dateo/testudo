@@ -8133,16 +8133,16 @@
           "doc": "Empty is authPriv."
         },
         {
+          "path": "snmp_version",
+          "doc": "V3 with authentication and privacy; v2c only for gear that knows nothing else."
+        },
+        {
           "path": "timeout",
           "doc": "Per request; empty is 2s."
         },
         {
           "path": "username",
           "doc": "The SNMPv3 user devices are polled as."
-        },
-        {
-          "path": "version",
-          "doc": "V3 with authentication and privacy; v2c only for gear that knows nothing else."
         }
       ]
     },

@@ -24,7 +24,8 @@ import (
 // Version 2: a firewall rule's sides are lists of matches (D6).
 // Version 4: a firewall rule matches From and To blocks (ADR P2).
 // Version 5: a group's claim becomes its mappings (ADR I2).
-const SchemaVersion = 5
+// Version 6: an SNMP profile's version is snmp_version (#46).
+const SchemaVersion = 6
 
 // Kind names an entity type on the wire, in URLs and in references.
 type Kind string

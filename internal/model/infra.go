@@ -11,10 +11,12 @@ import (
 // SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and
 // its keys (or v2c with a community). Its secrets are credentials.
 type SNMPProfile struct {
-	_              KindDesc `kind:"name=snmp_profile,label=SNMP profile,group=discovery,perm=discovery.snmp_profile,ai=read+propose,risk=low" doc:"SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (or v2c with a community). Its secrets are credentials."`
-	Meta           `yaml:",inline"`
-	Version        string          `json:"version" yaml:"version" validate:"required,oneof=v3 v2c" ui:"label=Version,widget=select,order=10,help=v3 with authentication and privacy; v2c only for gear that knows nothing else" doc:"V3 with authentication and privacy; v2c only for gear that knows nothing else." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
-	Username       string          `json:"username,omitempty" yaml:"username,omitempty" validate:"required_if=Version v3,max=64" ui:"label=User,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The SNMPv3 user devices are polled as."`
+	_    KindDesc `kind:"name=snmp_profile,label=SNMP profile,group=discovery,perm=discovery.snmp_profile,ai=read+propose,risk=low" doc:"SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (or v2c with a community). Its secrets are credentials."`
+	Meta `yaml:",inline"`
+	// SNMPVersion is not called Version: that is Meta's revision, which a
+	// field of the same JSON name would hide (dateo/testudo#46).
+	SNMPVersion    string          `json:"snmp_version" yaml:"snmp_version" validate:"required,oneof=v3 v2c" ui:"label=Version,widget=select,order=10,help=v3 with authentication and privacy; v2c only for gear that knows nothing else" doc:"V3 with authentication and privacy; v2c only for gear that knows nothing else." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	Username       string          `json:"username,omitempty" yaml:"username,omitempty" validate:"required_if=SNMPVersion v3,max=64" ui:"label=User,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The SNMPv3 user devices are polled as."`
 	SecurityLevel  string          `json:"security_level,omitempty" yaml:"security_level,omitempty" validate:"omitempty,oneof=authPriv authNoPriv" ui:"label=Security level,widget=select,order=30,help=Empty is authPriv" doc:"Empty is authPriv." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	AuthProtocol   string          `json:"auth_protocol,omitempty" yaml:"auth_protocol,omitempty" validate:"omitempty,oneof=SHA SHA-224 SHA-256 SHA-384 SHA-512" ui:"label=Authentication,widget=select,order=40,help=Empty is SHA; MD5 is not offered" doc:"Empty is SHA; MD5 is not offered." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	AuthCredential Ref[Credential] `json:"auth_credential,omitzero" yaml:"auth_credential,omitempty" validate:"-" ui:"label=Authentication password,widget=ref-picker,ref=credential,role=authenticates_with,order=50" ref:"role=authenticates_with" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The credential with the SNMPv3 authentication password."`
@@ -35,7 +37,7 @@ const KindSNMPProfile Kind = "snmp_profile"
 // Rules: v3 needs its keys; v2c its community.
 func (p *SNMPProfile) Rules() []FieldError {
 	var out []FieldError
-	switch p.Version {
+	switch p.SNMPVersion {
 	case "v3":
 		if p.AuthCredential.IsZero() {
 			out = append(out, FieldError{Field: "auth_credential", Rule: "required", Message: "SNMPv3 needs the authentication password"})
