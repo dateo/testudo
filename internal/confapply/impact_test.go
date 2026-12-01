@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func createOp(t *testing.T, e model.Entity) []confstore.Op {

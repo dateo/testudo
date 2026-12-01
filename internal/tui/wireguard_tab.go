@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/wireguard"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/wireguard"
 )
 
 // wireguardTab renders live WireGuard devices and peers - handshake age,

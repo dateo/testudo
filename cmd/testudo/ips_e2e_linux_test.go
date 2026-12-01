@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestIPSEndToEnd: an IPS policy of the model runs Suricata inline on the

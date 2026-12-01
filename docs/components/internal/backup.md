@@ -5,7 +5,7 @@ description: "Package backup writes and restores an encrypted copy of what a nod
 resource: "testudo:go/internal/backup"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/backup/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/backup/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package backup writes and restores an encrypted copy of what a node needs to com
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/backup` |
+| Package | `github.com/dateo/testudo/internal/backup` |
 | Files | 1 |
 
 ## Uses

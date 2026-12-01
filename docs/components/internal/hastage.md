@@ -5,7 +5,7 @@ description: "Package hastage applies an HA pair on a node: it writes the files 
 resource: "testudo:go/internal/hastage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/hastage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/hastage/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package hastage applies an HA pair on a node: it writes the files that internal/
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/hastage` |
+| Package | `github.com/dateo/testudo/internal/hastage` |
 | Files | 1 |
 
 ## Uses

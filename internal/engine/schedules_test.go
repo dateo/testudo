@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // This node's enabled schedules are due when their last run is older

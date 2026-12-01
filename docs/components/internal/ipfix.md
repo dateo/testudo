@@ -5,7 +5,7 @@ description: "Package ipfix exports Testudo flow data over the IETF IPFIX protoc
 resource: "testudo:go/internal/ipfix"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ipfix/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ipfix/"
 generated: { by: process:docgen, at: 2026-11-30T13:35:57Z }
 ---
 
@@ -17,7 +17,7 @@ Package ipfix exports Testudo flow data over the IETF IPFIX protocol (RFC 7011).
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/ipfix` |
+| Package | `github.com/dateo/testudo/internal/ipfix` |
 | Files | 4 |
 
 ## Uses

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 type SessionSummary struct {

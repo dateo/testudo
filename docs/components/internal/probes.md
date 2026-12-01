@@ -5,7 +5,7 @@ description: "Package probes implements user-triggered, one-shot diagnostic test
 resource: "testudo:go/internal/probes"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/probes/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/probes/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package probes implements user-triggered, one-shot diagnostic tests initiated fr
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/probes` |
+| Package | `github.com/dateo/testudo/internal/probes` |
 | Files | 1 |
 
 ## Used by

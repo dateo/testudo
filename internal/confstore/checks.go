@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Semantic checks look at the whole candidate model. They run on every

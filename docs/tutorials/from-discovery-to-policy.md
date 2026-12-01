@@ -6,10 +6,10 @@ status: draft
 tags: [learning-path, inventory, hosts]
 sources:
   - id: journeys
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/development/testing/journeys.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/development/testing/journeys.md"
     title: "Journeys: everything works together"
   - id: evidence
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/discovery/evidence.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/evidence.go"
     title: "Device evidence and its precedence"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

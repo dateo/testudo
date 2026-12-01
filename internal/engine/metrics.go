@@ -4,9 +4,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/health"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/promtext"
+	"github.com/dateo/testudo/internal/health"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/promtext"
 )
 
 // Metrics is the node's state for a Prometheus scrape: subsystems,

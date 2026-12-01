@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/anomaly"
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/ddns"
-	"github.com/noahzmr/testudo/internal/diagnose"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/policylookup"
+	"github.com/dateo/testudo/internal/anomaly"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/ddns"
+	"github.com/dateo/testudo/internal/diagnose"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/policylookup"
 )
 
 // Reads are the node's read-only paths the troubleshooting tools use

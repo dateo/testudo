@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/probes"
-	"github.com/noahzmr/testudo/internal/replay"
+	"github.com/dateo/testudo/internal/probes"
+	"github.com/dateo/testudo/internal/replay"
 )
 
 // handleProbe accepts a JSON POST and runs a single one-shot probe,

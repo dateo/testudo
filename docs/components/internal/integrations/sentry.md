@@ -5,7 +5,7 @@ description: "Package sentry wraps github.com/getsentry/sentry-go behind a DSN-g
 resource: "testudo:go/internal/integrations/sentry"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/integrations/sentry/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/integrations/sentry/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package sentry wraps github.com/getsentry/sentry-go behind a DSN-gated Init/Capt
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/integrations/sentry` |
+| Package | `github.com/dateo/testudo/internal/integrations/sentry` |
 | Files | 1 |
 
 ## Used by

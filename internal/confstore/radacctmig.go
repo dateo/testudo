@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // MigrateRADIUSAccounting moves the old accounting listeners onto

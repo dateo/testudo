@@ -12,7 +12,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/confstore"
 )
 
 // Command is one entry of the replicated log. Every entry says what it is

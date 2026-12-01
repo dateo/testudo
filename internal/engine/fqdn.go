@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/aliasfeed"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/namewatch"
+	"github.com/dateo/testudo/internal/aliasfeed"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/namewatch"
 )
 
 // Names that follow their address (ADR 0035, DD5): the entries of aliases

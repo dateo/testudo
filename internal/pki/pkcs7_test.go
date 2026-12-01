@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // TestCertsOnly: openssl reads the encoding as a PKCS#7 with the

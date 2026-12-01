@@ -6,7 +6,7 @@ status: draft
 tags: [cluster, ha, raft, fabric]
 sources:
   - id: cluster
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/cluster/manager.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/cluster/manager.go"
     title: "Package cluster"
   - id: adr2
     resource: "../decisions/0002-raft-library.md"
@@ -15,7 +15,7 @@ sources:
     resource: "../decisions/0004-ha-pairs-as-raft-members.md"
     title: "ADR 0004: HA pairs as Raft members"
   - id: confapply
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/confapply/cluster.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/confapply/cluster.go"
     title: "Applying in a cluster"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

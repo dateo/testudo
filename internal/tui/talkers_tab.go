@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // talkersTab presents three sniffnet-style rollups in one place:

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // TestMayCreate: a member that may not make the authority (a cluster's

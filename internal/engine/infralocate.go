@@ -6,9 +6,9 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // "Where is it plugged in?" (network devices ADR N7): a MAC, an address,

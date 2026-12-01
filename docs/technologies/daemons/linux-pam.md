@@ -7,10 +7,10 @@ status: draft
 tags: [authentication, pam]
 sources:
   - id: pamauth
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/pamauth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/pamauth/"
     title: "Host authentication through PAM (cgo build)"
   - id: pamd
-    resource: "https://github.com/noahzmr/testudo/blob/main/packaging/pam.d/testudo"
+    resource: "https://github.com/dateo/testudo/blob/main/packaging/pam.d/testudo"
     title: "The PAM service file Testudo installs"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

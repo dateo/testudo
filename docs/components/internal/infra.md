@@ -5,7 +5,7 @@ description: "Package infra maps the network infrastructure from what its switch
 resource: "testudo:go/internal/infra"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/infra/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/infra/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package infra maps the network infrastructure from what its switches and firewal
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/infra` |
+| Package | `github.com/dateo/testudo/internal/infra` |
 | Files | 15 |
 
 ## Used by

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // How an object relates to another one.

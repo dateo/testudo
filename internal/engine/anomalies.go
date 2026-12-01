@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/anomaly"
+	"github.com/dateo/testudo/internal/anomaly"
 )
 
 // Anomalies is the node's anomaly detector (ADR O2); nil when the node

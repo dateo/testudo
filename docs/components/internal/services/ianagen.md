@@ -5,7 +5,7 @@ description: "Command ianagen reads the IANA Service Name and Transport Protocol
 resource: "testudo:go/internal/services/ianagen"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/services/ianagen/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/services/ianagen/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Command ianagen reads the IANA Service Name and Transport Protocol Port Number R
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/services/ianagen` |
+| Package | `github.com/dateo/testudo/internal/services/ianagen` |
 | Files | 1 |
 
 [^package]: The package in the repository

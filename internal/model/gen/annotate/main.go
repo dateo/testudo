@@ -23,8 +23,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/model/schema"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model/schema"
 )
 
 func main() {

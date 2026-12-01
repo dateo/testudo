@@ -15,9 +15,9 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/resolv"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/resolv"
 )
 
 // The DNS names of hosts (ADR 0009) are resolved here and their addresses

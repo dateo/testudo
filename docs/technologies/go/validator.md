@@ -7,7 +7,7 @@ status: draft
 tags: [model, validation]
 sources:
   - id: model
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/"
     title: "The configuration model"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

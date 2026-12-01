@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // Flow counter audit (docs/references/audits/flow-counters-audit.md). These tests failed

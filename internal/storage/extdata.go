@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/intel"
 )
 
 // The history of external data (ADR 0032, E3): one row per update of a

@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/telemetry"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/telemetry"
 )
 
 // A near-idle flow with one retransmit out of five segments reads "20%"; it

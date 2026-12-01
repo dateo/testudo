@@ -5,7 +5,7 @@ description: "The command line, testudo config: the configuration model (read)."
 resource: "testudo:cli/config"
 sources:
   - id: usage
-    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/main.go"
+    resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/main.go"
 generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 

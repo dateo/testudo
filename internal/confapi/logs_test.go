@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/logstore"
 )
 
 // Traffic is the firewall's to read, the system's categories the

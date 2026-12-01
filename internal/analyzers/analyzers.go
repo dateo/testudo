@@ -16,9 +16,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/metrics"
 )
 
 // Analyzer is the unit of correlation. Run blocks until ctx ends.

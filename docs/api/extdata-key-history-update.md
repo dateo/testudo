@@ -5,7 +5,7 @@ description: "GET One update of a source with the entries it added and removed (
 resource: "testudo:api/api/v1/extdata/{key}/history/{update}"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 

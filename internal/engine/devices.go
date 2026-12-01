@@ -5,10 +5,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/bindings"
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/bindings"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // deviceRetention is how long a device no source has seen is kept, with

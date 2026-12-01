@@ -12,7 +12,7 @@ sources:
     resource: "https://www.rfc-editor.org/rfc/rfc7296"
     title: "RFC 7296: IKEv2"
   - id: wgstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/wgstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/wgstage/"
     title: "The WireGuard stage"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

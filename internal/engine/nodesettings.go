@@ -6,10 +6,10 @@ import (
 	"log"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/confstore"
-	sentryx "github.com/noahzmr/testudo/internal/integrations/sentry"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/confstore"
+	sentryx "github.com/dateo/testudo/internal/integrations/sentry"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // A node's thresholds and integrations are model objects (node_settings):

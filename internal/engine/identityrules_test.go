@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/aliasfeed"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/fwrender"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/aliasfeed"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestIdentityRuleFollowsBindings (ADR I3, I4 in docs/development/design-system/identity): a

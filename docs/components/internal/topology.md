@@ -5,7 +5,7 @@ description: "Package topology builds an in-memory graph of devices and the conn
 resource: "testudo:go/internal/topology"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/topology/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/topology/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package topology builds an in-memory graph of devices and the connections observ
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/topology` |
+| Package | `github.com/dateo/testudo/internal/topology` |
 | Files | 1 |
 
 ## Uses

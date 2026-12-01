@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // ipsecReconcileLoop keeps the IPsec tunnels loaded in charon. systemd

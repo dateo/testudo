@@ -7,10 +7,10 @@ status: draft
 tags: [pppoe, interfaces]
 sources:
   - id: ifstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ifstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ifstage/stage.go"
     title: "The interface stage"
   - id: unit
-    resource: "https://github.com/noahzmr/testudo/blob/main/packaging/systemd/testudo-pppoe@.service"
+    resource: "https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo-pppoe@.service"
     title: "The PPPoE unit"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // ProbeResult is the latest outcome for one (source, target) tuple.

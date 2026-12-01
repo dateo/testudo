@@ -5,7 +5,7 @@ description: "Package flowcorr joins what several sites saw of the same connecti
 resource: "testudo:go/internal/flowcorr"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/flowcorr/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/flowcorr/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package flowcorr joins what several sites saw of the same connections.[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/flowcorr` |
+| Package | `github.com/dateo/testudo/internal/flowcorr` |
 | Files | 1 |
 
 ## Uses

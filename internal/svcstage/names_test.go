@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/svcrender"
+	"github.com/dateo/testudo/internal/svcrender"
 )
 
 func TestDesiredNames(t *testing.T) {

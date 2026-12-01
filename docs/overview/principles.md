@@ -6,16 +6,16 @@ status: draft
 tags: [principles]
 sources:
   - id: fwstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwstage/stage.go"
     title: "The firewall stage and its drift check"
   - id: privsep
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/privsep/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/privsep/"
     title: "The privileged helper"
   - id: vendor
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/vendor/README.md"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/vendor/README.md"
     title: "The vendored front-end libraries"
   - id: oldreadme
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/references/history/readme-before-prompt-18.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/references/history/readme-before-prompt-18.md"
     title: "The README before prompt 18 (its design philosophy)"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

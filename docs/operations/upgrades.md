@@ -6,10 +6,10 @@ status: draft
 tags: [upgrade]
 sources:
   - id: hacmd
-    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/ha_cmd.go"
+    resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/ha_cmd.go"
     title: "HA pairs"
   - id: web
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/web.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/web.go"
     title: "The readiness endpoint"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

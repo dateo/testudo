@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/secrets"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // Access requests are shared by the members of a cluster: each is an entry

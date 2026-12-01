@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // kindStage is a fake stage that says what it reads.

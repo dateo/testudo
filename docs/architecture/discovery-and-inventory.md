@@ -6,10 +6,10 @@ status: draft
 tags: [discovery, devices, evidence, nmap, merge]
 sources:
   - id: evidence
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/discovery/evidence.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/evidence.go"
     title: "The evidence model"
   - id: merge
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/discovery/merge.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/merge.go"
     title: "Merges and suggestions"
   - id: adr
     resource: "../decisions/0033-journeys.md"

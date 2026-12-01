@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/backup"
-	"github.com/noahzmr/testudo/internal/config"
+	"github.com/dateo/testudo/internal/backup"
+	"github.com/dateo/testudo/internal/config"
 )
 
 // cmdBackup writes, checks and restores encrypted backups of a node.

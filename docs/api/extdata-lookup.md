@@ -5,7 +5,7 @@ description: "GET What the external data says of an address, a network, a domain
 resource: "testudo:api/api/v1/extdata/lookup"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T07:04:29Z }
 ---
 

@@ -44,7 +44,7 @@ import (
 
 	"golang.org/x/crypto/scrypt"
 
-	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/confstore"
 )
 
 // Magic opens every archive.

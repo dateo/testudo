@@ -5,7 +5,7 @@ description: "DELETE Delete a Access settings; GET Read a Access settings; PUT R
 resource: "testudo:api/api/v1/access-settings/{id}"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
 ---
 

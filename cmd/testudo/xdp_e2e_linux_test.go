@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestEarlyDropEndToEnd: an early-drop filter of the model drops a listed

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/bindings"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/bindings"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // The relations of §6 of docs/development/testing/journeys.md: a flow's ends are

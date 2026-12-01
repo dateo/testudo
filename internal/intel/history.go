@@ -100,7 +100,7 @@ type span struct{ lo, hi u128 }
 // spans are a table's networks as one sorted list, IPv4 in the low bits.
 func (t *table) spans() []struct {
 	span
-	a uint32
+	a  uint32
 	v4 bool
 } {
 	out := make([]struct {

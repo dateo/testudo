@@ -5,7 +5,7 @@ description: "Package authz decides what a principal may do (docs/decisions/0031
 resource: "testudo:go/internal/authz"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/authz/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/authz/"
 generated: { by: process:docgen, at: 2026-11-27T13:14:17Z }
 ---
 
@@ -17,7 +17,7 @@ Package authz decides what a principal may do (docs/decisions/0031-annotations-a
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/authz` |
+| Package | `github.com/dateo/testudo/internal/authz` |
 | Files | 2 |
 
 ## Uses

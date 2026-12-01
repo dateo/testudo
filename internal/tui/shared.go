@@ -2,14 +2,14 @@ package tui
 
 import (
 	"fmt"
-	"github.com/noahzmr/testudo/internal/units"
+	"github.com/dateo/testudo/internal/units"
 	"strings"
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/noahzmr/testudo/internal/netlabel"
+	"github.com/dateo/testudo/internal/netlabel"
 )
 
 // Shared styles. Bumping any of these globally re-skins the whole TUI.

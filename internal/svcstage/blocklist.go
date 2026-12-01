@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/svcrender"
+	"github.com/dateo/testudo/internal/svcrender"
 )
 
 // BlocklistZone is the response policy zone for a resolver's filtering:

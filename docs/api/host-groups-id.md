@@ -5,7 +5,7 @@ description: "DELETE Delete a Host group; GET Read a Host group; PUT Replace a H
 resource: "testudo:api/api/v1/host-groups/{id}"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

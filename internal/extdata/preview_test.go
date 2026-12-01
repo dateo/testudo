@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/intel"
 )
 
 // The card names the one warning that matters, the most serious first;

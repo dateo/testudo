@@ -6,7 +6,7 @@ import (
 	"net"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // serviceChecks keep DHCP, router advertisements, DNS and NTP coherent:

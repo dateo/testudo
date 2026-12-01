@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/confstore"
 )
 
 // memPrefs keeps preferences in memory; fail makes every save fail.

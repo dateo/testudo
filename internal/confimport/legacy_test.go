@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/firewall"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/testutil/golden"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/firewall"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/testutil/golden"
 )
 
 const key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="

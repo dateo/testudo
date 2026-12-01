@@ -5,7 +5,7 @@ description: "Command drill rehearses what a cluster's operators hope never to d
 resource: "testudo:go/scripts/drill"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/scripts/drill/"
+    resource: "https://github.com/dateo/testudo/blob/main/scripts/drill/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Command drill rehearses what a cluster's operators hope never to do, on containe
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/scripts/drill` |
+| Package | `github.com/dateo/testudo/scripts/drill` |
 | Files | 1 |
 
 [^package]: The package in the repository

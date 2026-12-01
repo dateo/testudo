@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/oidcauth"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/oidcauth"
 )
 
 // oidcSession is what a session that began at the identity provider keeps:

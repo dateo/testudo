@@ -5,7 +5,7 @@ description: "Package eval runs the assistant's evaluation scenarios (docs/decis
 resource: "testudo:go/internal/assistant/eval"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/eval/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/eval/"
 generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
@@ -17,7 +17,7 @@ Package eval runs the assistant's evaluation scenarios (docs/decisions/0034-ai-a
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/assistant/eval` |
+| Package | `github.com/dateo/testudo/internal/assistant/eval` |
 | Files | 2 |
 
 ## Uses

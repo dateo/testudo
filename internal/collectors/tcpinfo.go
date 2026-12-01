@@ -6,10 +6,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/telemetry"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/telemetry"
 )
 
 // TCPInfoCollector samples per-flow TCP quality (smoothed RTT, retransmit rate,

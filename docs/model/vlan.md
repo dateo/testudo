@@ -5,9 +5,9 @@ description: "VLAN is a tagged sub-interface of a node's device. The kind's fiel
 resource: "testudo:model/vlan"
 sources:
   - id: model
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ---
 

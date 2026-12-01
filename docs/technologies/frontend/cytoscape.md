@@ -7,7 +7,7 @@ status: draft
 tags: [console]
 sources:
   - id: vendor
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/vendor/README.md"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/vendor/README.md"
     title: "The vendored front-end libraries"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

@@ -5,7 +5,7 @@ description: "Package icmpecho sends one ICMP echo request and waits for its rep
 resource: "testudo:go/internal/icmpecho"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/icmpecho/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/icmpecho/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package icmpecho sends one ICMP echo request and waits for its reply.[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/icmpecho` |
+| Package | `github.com/dateo/testudo/internal/icmpecho` |
 | Files | 1 |
 
 ## Used by

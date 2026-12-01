@@ -6,13 +6,13 @@ status: draft
 tags: [console, wizard, appliance]
 sources:
   - id: wizards
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/wizards.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
   - id: setup
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/setupcode.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/setupcode.go"
     title: "The setup code"
   - id: uplink
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/uplink/uplink.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/uplink/uplink.go"
     title: "The uplink's clash check"
 generated: { by: docs-agent/1, at: 2026-11-30T19:00:00Z }
 ---

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // scaleN is the size of the scale tests: modest by default, an

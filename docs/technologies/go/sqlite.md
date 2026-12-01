@@ -7,10 +7,10 @@ status: draft
 tags: [storage, sqlite]
 sources:
   - id: storage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/storage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/storage/"
     title: "Storage"
   - id: logstore
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/logstore/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/"
     title: "The log store"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

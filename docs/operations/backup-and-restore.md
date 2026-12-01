@@ -6,10 +6,10 @@ status: draft
 tags: [backup, restore]
 sources:
   - id: backupcmd
-    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/backup_cmd.go"
+    resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/backup_cmd.go"
     title: "testudo backup"
   - id: backup
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/backup/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/backup/"
     title: "The archive format"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

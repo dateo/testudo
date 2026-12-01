@@ -5,7 +5,7 @@ description: "Package collectors gathers telemetry from the network stack and pu
 resource: "testudo:go/internal/collectors"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/collectors/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/collectors/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package collectors gathers telemetry from the network stack and publishes it as 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/collectors` |
+| Package | `github.com/dateo/testudo/internal/collectors` |
 | Files | 18 |
 
 ## Uses

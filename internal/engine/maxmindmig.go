@@ -7,9 +7,9 @@ import (
 	"log"
 	"strings"
 
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 	"github.com/google/uuid"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
 )
 
 // maxmindURL is where MaxMind serves an edition to its account holders.

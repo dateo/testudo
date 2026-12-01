@@ -6,7 +6,7 @@ status: draft
 tags: [routing, bgp, ospf, learning]
 sources:
   - id: frrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/frrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/frrender/render.go"
     title: "The FRR renderer"
   - id: rfc2328
     resource: "https://www.rfc-editor.org/rfc/rfc2328"

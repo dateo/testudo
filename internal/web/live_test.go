@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // fakeSource is a snapshot that tests change by hand.

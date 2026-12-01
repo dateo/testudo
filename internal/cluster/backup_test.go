@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/backup"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/backup"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // TestBackupBringsALostClusterBack: a member's backup holds the consensus

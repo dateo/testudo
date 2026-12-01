@@ -6,16 +6,16 @@ status: draft
 tags: [security, permissions, secrets, audit]
 sources:
   - id: privsep
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/privsep/protocol.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/privsep/protocol.go"
     title: "Privilege separation"
   - id: seccomp
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/privsep/seccomp_linux_amd64.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/privsep/seccomp_linux_amd64.go"
     title: "The helper's seccomp filter"
   - id: secrets
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/secrets/secrets.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/secrets/secrets.go"
     title: "The secret store"
   - id: authz
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/authz/authz.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/authz/authz.go"
     title: "One decision for every permission"
   - id: adr
     resource: "../decisions/0031-annotations-and-permissions.md"

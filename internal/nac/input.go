@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/radrender"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/radrender"
 )
 
 // Deps are what the plan needs from the node to become FreeRADIUS input.

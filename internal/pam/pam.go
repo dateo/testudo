@@ -26,10 +26,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/auth"
-	"github.com/noahzmr/testudo/internal/counters"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/auth"
+	"github.com/dateo/testudo/internal/counters"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // Resource kinds. l3 is a plain network reach; ssh / rdp / https additionally

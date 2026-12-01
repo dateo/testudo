@@ -5,7 +5,7 @@ description: "Package cluster replicates the control plane between nodes with Ra
 resource: "testudo:go/internal/cluster"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/cluster/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/cluster/"
 generated: { by: process:docgen, at: 2026-11-30T18:32:50Z }
 ---
 
@@ -17,7 +17,7 @@ Package cluster replicates the control plane between nodes with Raft: the config
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/cluster` |
+| Package | `github.com/dateo/testudo/internal/cluster` |
 | Files | 7 |
 
 ## Uses

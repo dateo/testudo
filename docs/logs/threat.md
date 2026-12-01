@@ -5,9 +5,9 @@ description: "Reserved for threat detections. Nothing writes it yet: the IPS's a
 resource: "testudo:logs/threat"
 sources:
   - id: store
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/logstore/logstore.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/logstore.go"
   - id: writers
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/logs.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/logs.go"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

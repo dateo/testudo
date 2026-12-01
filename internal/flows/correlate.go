@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/services"
+	"github.com/dateo/testudo/internal/services"
 )
 
 // reverseNegativeTTL is how long a failed/empty PTR lookup is suppressed

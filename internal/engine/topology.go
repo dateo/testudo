@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/harender"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/topograph"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/harender"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/topograph"
 )
 
 // TopologyObserved is the model and what this node knows now that the

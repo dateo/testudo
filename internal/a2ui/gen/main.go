@@ -12,7 +12,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/a2ui"
+	"github.com/dateo/testudo/internal/a2ui"
 )
 
 func main() {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/fwrender"
 )
 
 // countingRunner is a kernel table with one rule whose counter the test

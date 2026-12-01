@@ -11,12 +11,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/health"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/sshca"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/health"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/sshca"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // Renewal of SSH host certificates (issue #13). Testudo cannot install a

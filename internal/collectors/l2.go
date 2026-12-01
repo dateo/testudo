@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // L2Collector watches two cheap L2 signals that L3 monitoring misses

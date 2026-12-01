@@ -6,10 +6,10 @@ status: draft
 tags: [flows, observability, learning]
 sources:
   - id: flowattr
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/flowattr/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/flowattr/"
     title: "Flow attribution"
   - id: ipfix
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ipfix/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ipfix/"
     title: "The IPFIX and NetFlow collector"
   - id: rfc7011
     resource: "https://www.rfc-editor.org/rfc/rfc7011"

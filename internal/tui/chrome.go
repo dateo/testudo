@@ -11,7 +11,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/noahzmr/testudo/internal/health"
+	"github.com/dateo/testudo/internal/health"
 )
 
 // inputMode tracks which on-screen single-line editor (if any) currently

@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/fwrender"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/svcrender"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/svcrender"
 )
 
 func factory(t *testing.T) *config.FactoryNetwork {

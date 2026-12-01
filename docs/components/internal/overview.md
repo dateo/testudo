@@ -5,7 +5,7 @@ description: "Package overview holds the overview dashboards as data (ADR O5, do
 resource: "testudo:go/internal/overview"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/overview/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/overview/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package overview holds the overview dashboards as data (ADR O5, docs/decisions/0
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/overview` |
+| Package | `github.com/dateo/testudo/internal/overview` |
 | Files | 1 |
 
 ## Used by

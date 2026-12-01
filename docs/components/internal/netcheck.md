@@ -5,7 +5,7 @@ description: "Package netcheck finds where the network devices and Testudo disag
 resource: "testudo:go/internal/netcheck"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netcheck/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/netcheck/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package netcheck finds where the network devices and Testudo disagree, and what 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/netcheck` |
+| Package | `github.com/dateo/testudo/internal/netcheck` |
 | Files | 3 |
 
 ## Uses

@@ -21,8 +21,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 type historyMode int

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/perm"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/perm"
 )
 
 const (

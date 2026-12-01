@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/intel"
 )
 
 func TestExtDataHistory(t *testing.T) {

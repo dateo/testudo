@@ -5,7 +5,7 @@ description: "Package lanid knows which user is behind an address of the LAN: th
 resource: "testudo:go/internal/lanid"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lanid/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/lanid/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package lanid knows which user is behind an address of the LAN: the switches and
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/lanid` |
+| Package | `github.com/dateo/testudo/internal/lanid` |
 | Files | 4 |
 
 ## Uses

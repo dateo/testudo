@@ -5,7 +5,7 @@ description: "Package setupconsole is the console on an appliance's screen (tty1
 resource: "testudo:go/internal/setupconsole"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/setupconsole/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/setupconsole/"
 generated: { by: process:docgen, at: 2026-11-30T22:03:02Z }
 ---
 
@@ -17,7 +17,7 @@ Package setupconsole is the console on an appliance's screen (tty1): which port 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/setupconsole` |
+| Package | `github.com/dateo/testudo/internal/setupconsole` |
 | Files | 7 |
 
 ## Uses

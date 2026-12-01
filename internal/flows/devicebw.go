@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/counters"
+	"github.com/dateo/testudo/internal/counters"
 )
 
 // DeviceBandwidth holds a rolling per-device RX/TX byte history. Each

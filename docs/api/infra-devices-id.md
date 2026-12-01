@@ -5,7 +5,7 @@ description: "GET One device's newest record: identity, chassis, ports with stat
 resource: "testudo:api/api/v1/infra-devices/{id}"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

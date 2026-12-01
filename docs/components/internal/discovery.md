@@ -5,7 +5,7 @@ description: "Package discovery enumerates and tracks devices on local and route
 resource: "testudo:go/internal/discovery"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/discovery/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package discovery enumerates and tracks devices on local and routed networks.[^p
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/discovery` |
+| Package | `github.com/dateo/testudo/internal/discovery` |
 | Files | 18 |
 
 ## Uses

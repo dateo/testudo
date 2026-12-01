@@ -5,7 +5,7 @@ description: "Package lbrender turns the configuration model's load-balancing ob
 resource: "testudo:go/internal/lbrender"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbrender/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/"
 generated: { by: process:docgen, at: 2026-11-30T08:12:57Z }
 ---
 
@@ -17,7 +17,7 @@ Package lbrender turns the configuration model's load-balancing objects into the
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/lbrender` |
+| Package | `github.com/dateo/testudo/internal/lbrender` |
 | Files | 3 |
 
 ## Uses

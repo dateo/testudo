@@ -7,10 +7,10 @@ import (
 	"os"
 	"runtime/debug"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Default data (ADR 0016): at the first start the engine makes the

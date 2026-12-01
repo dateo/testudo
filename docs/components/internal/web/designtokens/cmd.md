@@ -5,7 +5,7 @@ description: "Command cmd writes internal/web/assets/tokens.css from the design 
 resource: "testudo:go/internal/web/designtokens/cmd"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/designtokens/cmd/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/designtokens/cmd/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Command cmd writes internal/web/assets/tokens.css from the design guide (go gene
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/web/designtokens/cmd` |
+| Package | `github.com/dateo/testudo/internal/web/designtokens/cmd` |
 | Files | 1 |
 
 ## Uses

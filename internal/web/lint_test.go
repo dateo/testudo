@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model/schema"
+	"github.com/dateo/testudo/internal/model/schema"
 )
 
 // The console's design lints (docs/development/design-system/Review-gate.md, "Automated"):

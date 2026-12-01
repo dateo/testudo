@@ -5,7 +5,7 @@ description: "Package docs embeds the documentation bundle's Markdown, which the
 resource: "testudo:go/docs"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/"
 generated: { by: process:docgen, at: 2026-11-27T12:25:21Z }
 ---
 
@@ -17,7 +17,7 @@ Package docs embeds the documentation bundle's Markdown, which the assistant rea
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/docs` |
+| Package | `github.com/dateo/testudo/docs` |
 | Files | 1 |
 
 ## Used by

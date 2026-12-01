@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/infra"
 )
 
 // cmdInfra: `testudo infra record` walks network devices for test

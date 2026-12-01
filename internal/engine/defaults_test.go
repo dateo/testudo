@@ -5,10 +5,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/fwrender"
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func seed(t *testing.T, store *confstore.Store, mode, rel string) int {

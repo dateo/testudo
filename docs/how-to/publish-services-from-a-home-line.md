@@ -6,13 +6,13 @@ status: draft
 tags: [dynamic-dns, load-balancing, https, acme]
 sources:
   - id: wizards
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/wizards.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
   - id: ddns
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/dynamicdns.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/dynamicdns.go"
     title: "The dynamic DNS loop"
   - id: lbrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The load-balancer renderer"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---

@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/logstore"
 )
 
 // ---- log categories -------------------------------------------------------

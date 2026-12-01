@@ -5,7 +5,7 @@ description: "Package bindings keeps who had an address when (§6.2 of docs/deve
 resource: "testudo:go/internal/bindings"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/bindings/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/bindings/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package bindings keeps who had an address when (§6.2 of docs/development/testin
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/bindings` |
+| Package | `github.com/dateo/testudo/internal/bindings` |
 | Files | 1 |
 
 ## Used by

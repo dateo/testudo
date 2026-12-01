@@ -5,7 +5,7 @@ description: "Package pki is the appliance's internal certificate authority: it 
 resource: "testudo:go/internal/pki"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/pki/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/pki/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package pki is the appliance's internal certificate authority: it issues server 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/pki` |
+| Package | `github.com/dateo/testudo/internal/pki` |
 | Files | 4 |
 
 ## Uses

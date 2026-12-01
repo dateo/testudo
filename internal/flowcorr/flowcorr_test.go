@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 func f(iface, proto, a string, ap uint16, b string, bp uint16, bytes uint64, at time.Time, attrs flows.Attrs) flows.FlowStats {

@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/doctor"
+	"github.com/dateo/testudo/internal/doctor"
 )
 
 // cmdDoctor runs the layered connectivity diagnosis and prints a bottom-up

@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // What a host brings with it (step 3.6 of docs/decisions/

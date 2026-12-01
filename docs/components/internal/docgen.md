@@ -5,7 +5,7 @@ description: "Package docgen keeps docs/ a valid Open Knowledge Format bundle (p
 resource: "testudo:go/internal/docgen"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/docgen/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/docgen/"
 generated: { by: process:docgen, at: 2026-11-27T12:30:26Z }
 ---
 
@@ -17,7 +17,7 @@ Package docgen keeps docs/ a valid Open Knowledge Format bundle (prompt 18, docs
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/docgen` |
+| Package | `github.com/dateo/testudo/internal/docgen` |
 | Files | 10 |
 
 ## Uses

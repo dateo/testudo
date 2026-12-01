@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // stage is a member's running system: it remembers every configuration it

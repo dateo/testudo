@@ -5,7 +5,7 @@ description: "Package oidcauth is the OpenID Connect relying party: the authoriz
 resource: "testudo:go/internal/oidcauth"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/oidcauth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/oidcauth/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package oidcauth is the OpenID Connect relying party: the authorization code flo
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/oidcauth` |
+| Package | `github.com/dateo/testudo/internal/oidcauth` |
 | Files | 1 |
 
 ## Used by

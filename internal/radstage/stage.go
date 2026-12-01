@@ -32,13 +32,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/nac"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/radbuild"
-	"github.com/noahzmr/testudo/internal/radrender"
-	v3 "github.com/noahzmr/testudo/internal/radrender/v3"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/radbuild"
+	"github.com/dateo/testudo/internal/radrender"
+	v3 "github.com/dateo/testudo/internal/radrender/v3"
 )
 
 // Runner is the privileged side: the daemon's unit. *netops.Writer

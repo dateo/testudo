@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/ddns"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/ddns"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // DynamicDNSUpdateAction is the operational action "Update now" of a

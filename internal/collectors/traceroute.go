@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/probes"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/probes"
 )
 
 // TracerouteCollector traces each target on a slow cadence and emits:

@@ -5,7 +5,7 @@ description: "Package diagnose answers \"why can't A reach B\": it follows one c
 resource: "testudo:go/internal/diagnose"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/diagnose/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/diagnose/"
 generated: { by: process:docgen, at: 2026-11-27T13:58:14Z }
 ---
 
@@ -17,7 +17,7 @@ Package diagnose answers "why can't A reach B": it follows one connection throug
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/diagnose` |
+| Package | `github.com/dateo/testudo/internal/diagnose` |
 | Files | 1 |
 
 ## Uses

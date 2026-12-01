@@ -109,7 +109,7 @@ func init() {
 			return t.done()
 		}})
 	register(Importer{Name: "feodo-json", Kind: KindThreat, Refresh: time.Hour, MinRefresh: 5 * time.Minute,
-		Doc: "Feodo Tracker's botnet C2 blocklist as JSON (ipblocklist.json): each address with its malware family, port, status and first seen",
+		Doc:   "Feodo Tracker's botnet C2 blocklist as JSON (ipblocklist.json): each address with its malware family, port, status and first seen",
 		Parse: parseFeodo})
 	register(Importer{Name: "dbip-country-csv", Kind: KindGeo, Member: ".csv", Refresh: 7 * 24 * time.Hour, MinRefresh: 24 * time.Hour,
 		Doc: "DB-IP's country CSV (start,end,country), such as the free IP to Country Lite (CC BY 4.0)",

@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/anomaly"
-	"github.com/noahzmr/testudo/internal/logstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/overview"
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/anomaly"
+	"github.com/dateo/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/overview"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // Generic sources keep area overviews data: a definition names one of

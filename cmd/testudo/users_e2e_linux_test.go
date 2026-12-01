@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/auth"
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/auth"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestLocalUsersEndToEnd: a node of an older install with users.json

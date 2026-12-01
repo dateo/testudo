@@ -9,9 +9,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/setupconsole"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/setupconsole"
 )
 
 // cmdConsole runs the setup console (internal/setupconsole): the screen

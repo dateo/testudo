@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/noahzmr/testudo/internal/web/designtokens"
+	"github.com/dateo/testudo/internal/web/designtokens"
 )
 
 func main() {

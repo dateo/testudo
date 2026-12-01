@@ -6,10 +6,10 @@ status: draft
 tags: [monitoring, prometheus, snmp]
 sources:
   - id: metrics
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/metrics.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/metrics.go"
     title: "The metrics"
   - id: web
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/web.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/web.go"
     title: "The health endpoints"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

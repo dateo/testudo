@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netcheck"
-	"github.com/noahzmr/testudo/internal/overview"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netcheck"
+	"github.com/dateo/testudo/internal/overview"
 )
 
 // The Network devices overview (network devices ADR N10,

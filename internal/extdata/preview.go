@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/intel"
 )
 
 // Preview is what the PreviewCard shows (ADR 0032, E8): small, so that

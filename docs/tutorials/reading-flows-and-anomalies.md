@@ -6,13 +6,13 @@ status: draft
 tags: [learning-path, flows, anomalies]
 sources:
   - id: flowattr
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/flowattr/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/flowattr/"
     title: "Flow attribution"
   - id: anomaly
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/config/config.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/config/config.go"
     title: "The default thresholds"
   - id: replay
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/replay/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/replay/"
     title: "Replay"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

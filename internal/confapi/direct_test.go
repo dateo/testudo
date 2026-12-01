@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/confstore"
 )
 
 // A change that alters nothing running is applied directly (ADR 0017):

@@ -7,7 +7,7 @@ status: draft
 tags: [faq]
 sources:
   - id: wgpeer
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/entities.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/entities.go"
     title: "The WireGuard peer and its preshared_ref"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

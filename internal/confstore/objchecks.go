@@ -3,8 +3,8 @@ package confstore
 import (
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/services"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/services"
 )
 
 // objectChecks keep hosts, services and their groups meaningful: a host

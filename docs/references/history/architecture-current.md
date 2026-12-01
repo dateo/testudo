@@ -17,7 +17,7 @@ references are to the tree at commit `b80d362`.
 
 ## 1. Shape of the system
 
-Testudo is one Go binary (`cmd/testudo`, module `github.com/noahzmr/testudo`,
+Testudo is one Go binary (`cmd/testudo`, module `github.com/dateo/testudo`,
 Go 1.25, pure Go, no cgo). About 47k lines of non-test Go in 33 packages under
 `internal/`. Licensed MPL-2.0.
 

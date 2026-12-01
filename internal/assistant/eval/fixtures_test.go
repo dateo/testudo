@@ -5,8 +5,8 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/diagnose"
-	"github.com/noahzmr/testudo/internal/policylookup"
+	"github.com/dateo/testudo/internal/diagnose"
+	"github.com/dateo/testudo/internal/policylookup"
 )
 
 // TestFixtures: every fixture builds, and its fault shows in the console's

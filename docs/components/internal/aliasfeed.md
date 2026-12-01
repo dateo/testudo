@@ -5,7 +5,7 @@ description: "Package aliasfeed keeps the content of aliases that are filled at 
 resource: "testudo:go/internal/aliasfeed"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/aliasfeed/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/aliasfeed/"
 generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 
@@ -17,7 +17,7 @@ Package aliasfeed keeps the content of aliases that are filled at run time: URL 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/aliasfeed` |
+| Package | `github.com/dateo/testudo/internal/aliasfeed` |
 | Files | 1 |
 
 ## Uses

@@ -7,13 +7,13 @@ tags: [console, system]
 resource: "testudo:console/live/certs"
 sources:
   - id: nav
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html"
     title: "The console's navigation"
   - id: page
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
   - id: lbrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The ACME resolvers"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

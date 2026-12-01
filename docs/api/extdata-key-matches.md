@@ -5,7 +5,7 @@ description: "GET Per day how often traffic of a data object was blocked, allowe
 resource: "testudo:api/api/v1/extdata/{key}/matches"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T07:14:21Z }
 ---
 

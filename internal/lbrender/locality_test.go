@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func TestBackendsAtOtherSitesTakeOver(t *testing.T) {

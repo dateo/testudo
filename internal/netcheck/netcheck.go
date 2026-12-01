@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/infra"
 )
 
 // The checks (their ids are check_exception's).

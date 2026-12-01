@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/counters"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/counters"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // Manager keeps an Exporter's lifecycle in sync with what the operator has

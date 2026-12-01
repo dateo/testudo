@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/infra"
 )
 
 // The commands a finding offers to copy, per vendor (N8). Testudo never

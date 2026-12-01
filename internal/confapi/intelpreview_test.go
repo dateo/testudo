@@ -5,7 +5,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // A preview makes the node fetch, so readers may not ask for one; the

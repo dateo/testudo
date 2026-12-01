@@ -7,7 +7,7 @@ status: draft
 tags: [faq]
 sources:
   - id: nacscope
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/nac.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/nac.go"
     title: "Network access scopes"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

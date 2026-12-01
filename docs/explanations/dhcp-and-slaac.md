@@ -6,7 +6,7 @@ status: draft
 tags: [dhcp, ipv6, learning]
 sources:
   - id: svcrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/svcrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go"
     title: "The services renderer"
   - id: rfc2131
     resource: "https://www.rfc-editor.org/rfc/rfc2131"

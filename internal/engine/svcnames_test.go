@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestFlowsAreNamedByTheModelsServices: a service bound to a host names

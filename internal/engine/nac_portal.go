@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/logstore"
 )
 
 // The captive portal's quarantine page (docs/development/design-system/nac: "Quarantine ·

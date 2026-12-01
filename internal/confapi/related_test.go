@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // J1 of docs/development/testing/journeys.md: a new host's related objects, their

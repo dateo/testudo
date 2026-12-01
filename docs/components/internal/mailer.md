@@ -5,7 +5,7 @@ description: "Package mailer opens a session with a mail server for the few mail
 resource: "testudo:go/internal/mailer"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/mailer/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/mailer/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package mailer opens a session with a mail server for the few mails the console 
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/mailer` |
+| Package | `github.com/dateo/testudo/internal/mailer` |
 | Files | 1 |
 
 ## Used by

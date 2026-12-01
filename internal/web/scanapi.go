@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapi"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/nac"
-	"github.com/noahzmr/testudo/internal/storage"
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/confapi"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // scanAPI gives the API the engine's scans, its errors in the API's terms.

@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/localauth"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/localauth"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Local users are objects of the model (Settings → Users); administrators

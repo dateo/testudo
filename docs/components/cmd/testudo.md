@@ -5,7 +5,7 @@ description: "Testudo - terminal-native network quality observatory."
 resource: "testudo:go/cmd/testudo"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/"
+    resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/"
 generated: { by: process:docgen, at: 2026-11-30T18:29:16Z }
 ---
 
@@ -17,7 +17,7 @@ Testudo - terminal-native network quality observatory.[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/cmd/testudo` |
+| Package | `github.com/dateo/testudo/cmd/testudo` |
 | Files | 13 |
 
 ## Uses

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/bindings"
+	"github.com/dateo/testudo/internal/bindings"
 )
 
 // SaveBindings replaces the stored bindings of each address given, in one

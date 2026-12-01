@@ -5,7 +5,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/noahzmr/testudo/internal/pamauth"
+	"github.com/dateo/testudo/internal/pamauth"
 )
 
 // PAM logins run on the privileged side: checking a local password means

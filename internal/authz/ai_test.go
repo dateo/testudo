@@ -3,7 +3,7 @@ package authz
 import (
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func TestAIActsWithinThePersonAndTheTags(t *testing.T) {

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/lbrender"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/lbrender"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 type envFake struct {

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/ipfix"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/ipfix"
 )
 
 // Flows that switches and routers export (§6.1 of

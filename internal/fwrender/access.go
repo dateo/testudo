@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Access by name (docs/decisions/0036-access-by-name.md, DA2): a resource

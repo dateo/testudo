@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // Node is one host in the topology.

@@ -9,9 +9,9 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/sshca"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/sshca"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 func hostKeyLine(t *testing.T) string {

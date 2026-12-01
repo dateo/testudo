@@ -6,7 +6,7 @@ status: draft
 tags: [cluster, raft, learning]
 sources:
   - id: cluster
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/cluster/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/cluster/"
     title: "The cluster"
   - id: raft
     resource: "https://raft.github.io/"

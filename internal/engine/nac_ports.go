@@ -8,9 +8,9 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/nac"
 )
 
 // Zone scopes and the VLANs a switch carries come from the switches'

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Virtual addresses of access resources (docs/decisions/0036-access-by-name.md,

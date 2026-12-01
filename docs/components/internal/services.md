@@ -5,7 +5,7 @@ description: "Package services names L4 ports (ADR 0016): a small curated overla
 resource: "testudo:go/internal/services"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/services/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/services/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package services names L4 ports (ADR 0016): a small curated overlay of the proto
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/services` |
+| Package | `github.com/dateo/testudo/internal/services` |
 | Files | 1 |
 
 ## Used by

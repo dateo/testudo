@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // TestPortTraffic (network devices ADR N5): two state reads a minute

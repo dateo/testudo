@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/firewall"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/firewall"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestLegacyFirewallMovesIntoTheModel: a node of an older install starts

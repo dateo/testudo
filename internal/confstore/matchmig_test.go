@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestMigrateRuleMatches: a schema-1 rule's split fields become one list

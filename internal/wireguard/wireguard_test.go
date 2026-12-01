@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 func TestClassifyPeer(t *testing.T) {

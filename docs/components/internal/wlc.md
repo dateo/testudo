@@ -5,7 +5,7 @@ description: "Package wlc reads wireless controllers for the access point views 
 resource: "testudo:go/internal/wlc"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/wlc/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/wlc/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package wlc reads wireless controllers for the access point views (N9 of docs/de
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/wlc` |
+| Package | `github.com/dateo/testudo/internal/wlc` |
 | Files | 2 |
 
 ## Used by

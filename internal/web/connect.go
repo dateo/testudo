@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/jobs"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/jobs"
 )
 
 // handleDeviceScan runs an on-demand TCP scan against one host's

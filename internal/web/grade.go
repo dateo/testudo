@@ -4,14 +4,14 @@ import (
 	"net"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/collectors"
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/quality"
-	"github.com/noahzmr/testudo/internal/telemetry"
+	"github.com/dateo/testudo/internal/collectors"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/quality"
+	"github.com/dateo/testudo/internal/telemetry"
 )
 
 // computeGradeView mirrors the TUI's ComputeGrade so the dashboard's

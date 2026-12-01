@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // MigrateAddressAliases moves aliases of addresses and ports into the kinds

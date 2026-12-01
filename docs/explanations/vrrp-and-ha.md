@@ -6,10 +6,10 @@ status: draft
 tags: [ha, vrrp, learning]
 sources:
   - id: harender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/harender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/harender/render.go"
     title: "The HA renderer"
   - id: fence
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fence/fence.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fence/fence.go"
     title: "Fencing"
   - id: rfc5798
     resource: "https://www.rfc-editor.org/rfc/rfc5798"

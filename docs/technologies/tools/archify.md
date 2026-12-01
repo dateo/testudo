@@ -7,10 +7,10 @@ status: draft
 tags: [documentation, diagrams]
 sources:
   - id: deps
-    resource: "https://github.com/noahzmr/testudo/blob/main/scripts/docs-deps.sh"
+    resource: "https://github.com/dateo/testudo/blob/main/scripts/docs-deps.sh"
     title: "Fetching Archify"
   - id: diagrams
-    resource: "https://github.com/noahzmr/testudo/blob/main/scripts/diagrams.sh"
+    resource: "https://github.com/dateo/testudo/blob/main/scripts/diagrams.sh"
     title: "Validating and rendering diagrams"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

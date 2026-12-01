@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/assistant"
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/assistant"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // AssistantResource is the permission resource of asking the assistant.

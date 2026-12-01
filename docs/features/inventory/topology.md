@@ -7,10 +7,10 @@ tags: [console, inventory]
 resource: "testudo:console/live/topology"
 sources:
   - id: nav
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html"
     title: "The console's navigation"
   - id: page
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/topology.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/topology.js"
     title: "The page"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/jobs"
+	"github.com/dateo/testudo/internal/jobs"
 )
 
 // The one who started a job and readers of its area see it; others do

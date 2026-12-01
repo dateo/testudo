@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Vars are the values of a custom provider's placeholders.

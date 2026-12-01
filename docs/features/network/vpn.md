@@ -7,13 +7,13 @@ tags: [console, network]
 resource: "testudo:console/live/wireguard"
 sources:
   - id: nav
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html"
     title: "The console's navigation"
   - id: page
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/config.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
   - id: sync
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/wg_sync_linux.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/netops/wg_sync_linux.go"
     title: "The WireGuard sync"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
+	"github.com/dateo/testudo/internal/config"
 )
 
 // controlSocketPath is where the daemon listens for the command line.

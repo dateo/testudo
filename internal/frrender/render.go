@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/mesh"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/mesh"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Options are the node-local facts the model does not hold.

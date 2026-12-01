@@ -9,8 +9,8 @@ import (
 
 	"github.com/hashicorp/raft"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // fsm applies agreed commands: records go to the configuration store, the

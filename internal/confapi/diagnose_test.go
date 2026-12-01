@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/diagnose"
+	"github.com/dateo/testudo/internal/diagnose"
 )
 
 // Diagnosing reads the rule base: firewall:read is enough, and the query

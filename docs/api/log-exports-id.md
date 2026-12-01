@@ -5,7 +5,7 @@ description: "DELETE Delete a Log export; GET Read a Log export; PUT Replace a L
 resource: "testudo:api/api/v1/log-exports/{id}"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

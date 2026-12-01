@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/testutil/golden"
+	"github.com/dateo/testudo/internal/testutil/golden"
 )
 
 // The contract of the configuration API (docs/decisions/0027-test-architecture.md T1

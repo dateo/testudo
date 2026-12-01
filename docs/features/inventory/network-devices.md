@@ -7,10 +7,10 @@ tags: [console, inventory]
 resource: "testudo:console/live/netdev-overview"
 sources:
   - id: nav
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/index.html"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html"
     title: "The console's navigation"
   - id: page
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/netdev-pages.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/netdev-pages.js"
     title: "The page"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

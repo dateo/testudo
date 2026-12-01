@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/dnstap"
-	"github.com/noahzmr/testudo/internal/fwrender"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/secrets"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/dnstap"
+	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // TestLookupFollower: a peer of a person with access resolves a name of a

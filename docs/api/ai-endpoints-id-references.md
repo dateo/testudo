@@ -5,7 +5,7 @@ description: "GET What this AI model endpoint uses or what uses it, up to three 
 resource: "testudo:api/api/v1/ai-endpoints/{id}/references"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T12:10:35Z }
 ---
 

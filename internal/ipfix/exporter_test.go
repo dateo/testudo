@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/counters"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/counters"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // TestMessageCarriesTranslation decodes what the exporter sends: the

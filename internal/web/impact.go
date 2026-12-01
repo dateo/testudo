@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapi"
+	"github.com/dateo/testudo/internal/confapi"
 )
 
 // connections are the connections the node tracks now, each with its

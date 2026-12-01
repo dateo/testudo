@@ -5,7 +5,7 @@ description: "A route of the console (outside /api/v1): GET: needs view on firew
 resource: "testudo:console/api/flows/external"
 sources:
   - id: routes
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/routeneeds.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/routeneeds.go"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

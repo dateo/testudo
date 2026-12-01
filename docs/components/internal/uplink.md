@@ -5,7 +5,7 @@ description: "Package uplink knows what a node's uplink says about the network i
 resource: "testudo:go/internal/uplink"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/uplink/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/uplink/"
 generated: { by: process:docgen, at: 2026-11-30T22:03:02Z }
 ---
 
@@ -17,7 +17,7 @@ Package uplink knows what a node's uplink says about the network in front of it:
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/uplink` |
+| Package | `github.com/dateo/testudo/internal/uplink` |
 | Files | 1 |
 
 ## Used by

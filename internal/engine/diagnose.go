@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/netip"
 
-	"github.com/noahzmr/testudo/internal/diagnose"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/diagnose"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // Diagnose follows one connection through this node: the kernel's route,

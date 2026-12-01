@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // KindReader is a stage that says which kinds of the model its Render

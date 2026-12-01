@@ -6,10 +6,10 @@ status: draft
 tags: [ips, ids, learning]
 sources:
   - id: fwrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The firewall renderer"
   - id: xdp
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/xdp/xdp.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/xdp/xdp.go"
     title: "XDP early drop"
   - id: suricata
     resource: "https://docs.suricata.io/"

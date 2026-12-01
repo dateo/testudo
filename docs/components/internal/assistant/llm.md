@@ -5,7 +5,7 @@ description: "Package llm talks to language models over the OpenAI-compatible ch
 resource: "testudo:go/internal/assistant/llm"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/llm/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/llm/"
 generated: { by: process:docgen, at: 2026-11-27T12:39:16Z }
 ---
 
@@ -17,7 +17,7 @@ Package llm talks to language models over the OpenAI-compatible chat completions
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/assistant/llm` |
+| Package | `github.com/dateo/testudo/internal/assistant/llm` |
 | Files | 3 |
 
 ## Used by

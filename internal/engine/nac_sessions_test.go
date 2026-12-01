@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/nac"
 )
 
 // TestNACSessionHandOver: the partner's sessions are known here (R6) and

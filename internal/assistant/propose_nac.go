@@ -10,11 +10,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/nac"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // NACChange is one session a candidate configuration would answer

@@ -22,8 +22,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // KeyRef names the node's fabric private key in its own secret store. It is

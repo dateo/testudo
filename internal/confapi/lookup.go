@@ -5,8 +5,8 @@ import (
 	"net/netip"
 	"strconv"
 
-	"github.com/noahzmr/testudo/internal/policylookup"
-	"github.com/noahzmr/testudo/internal/services"
+	"github.com/dateo/testudo/internal/policylookup"
+	"github.com/dateo/testudo/internal/services"
 )
 
 // policyLookup answers which filter rule a new connection meets, from the

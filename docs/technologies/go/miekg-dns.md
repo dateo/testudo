@@ -7,13 +7,13 @@ status: draft
 tags: [dns, dynamic-dns]
 sources:
   - id: rfc2136
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/rfc2136.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/rfc2136.go"
     title: "The RFC 2136 client"
   - id: tests
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/providers_test.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/providers_test.go"
     title: "The provider tests (an in-process TSIG server)"
   - id: adr
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
     title: "ADR 0035: dynamic DNS"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---

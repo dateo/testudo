@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // What is enforced comes from the engine (ADR 0013): a kind is applied,

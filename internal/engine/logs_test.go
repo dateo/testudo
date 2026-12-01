@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/logstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Logged packets, alerts, changes of the model and the program's log

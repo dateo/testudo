@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // TLSCertCollector dials each "host:port" target on a slow cadence (hours,

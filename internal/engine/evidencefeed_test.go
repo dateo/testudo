@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/nac"
-	"github.com/noahzmr/testudo/internal/svcstage"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/svcstage"
 )
 
 func TestLeasesAsEvidence(t *testing.T) {

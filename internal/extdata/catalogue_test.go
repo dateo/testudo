@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/aliasfeed"
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/ips"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/aliasfeed"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/ips"
+	"github.com/dateo/testudo/internal/model"
 )
 
 func TestParseKey(t *testing.T) {

@@ -3,7 +3,7 @@ package perm
 import (
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 const (

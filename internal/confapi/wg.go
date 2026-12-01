@@ -3,8 +3,8 @@ package confapi
 import (
 	"net/http"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/wgrender"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/wgrender"
 )
 
 // KeyMaker creates WireGuard key material on the node. Private keys of

@@ -5,7 +5,7 @@ description: "Package promtext writes metrics in the Prometheus text exposition 
 resource: "testudo:go/internal/promtext"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/promtext/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/promtext/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package promtext writes metrics in the Prometheus text exposition format (versio
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/promtext` |
+| Package | `github.com/dateo/testudo/internal/promtext` |
 | Files | 1 |
 
 ## Used by

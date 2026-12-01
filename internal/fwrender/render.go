@@ -18,12 +18,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/harender"
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/mesh"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/svcrender"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/harender"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/mesh"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/svcrender"
 )
 
 // Table is the nftables table this package owns, in the inet family so IPv4

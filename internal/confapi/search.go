@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // The ObjectPicker's and the command palette's search (docs/decisions/

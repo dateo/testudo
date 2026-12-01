@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/storage"
-	"github.com/noahzmr/testudo/internal/tsdb"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/tsdb"
 )
 
 // SeriesStore is the node's series store for the overview dashboards (ADR O1,

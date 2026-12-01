@@ -19,14 +19,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/capture"
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/engine"
-	sentryx "github.com/noahzmr/testudo/internal/integrations/sentry"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/privsep"
-	"github.com/noahzmr/testudo/internal/storage"
-	"github.com/noahzmr/testudo/internal/tui"
+	"github.com/dateo/testudo/internal/capture"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/engine"
+	sentryx "github.com/dateo/testudo/internal/integrations/sentry"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/privsep"
+	"github.com/dateo/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/tui"
 )
 
 const banner = `      ___    __________ ________   ______ __________  __   __   _______     ______

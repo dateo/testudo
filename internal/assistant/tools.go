@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/assistant/llm"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/assistant/llm"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Tool is one thing the assistant may do for a person (ADR 0034, AI2). It

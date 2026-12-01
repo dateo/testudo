@@ -181,7 +181,7 @@ Size: about 1,400 concepts, mostly generated (about 700 API, 88 model,
    `references/history/` marked deprecated keeps the links without a
    chatbot citing them as current behaviour.
 6. **Citations to code at a commit:** `sources` entries use
-   `https://github.com/noahzmr/testudo/blob/<commit>/<path>`. docgen
+   `https://github.com/dateo/testudo/blob/<commit>/<path>`. docgen
    refreshes the commit when a concept is re-verified.
 7. **Retrieval check:** a BM25 retriever in Go (no model, no network) over
    title, description, headings and body. The question's expected

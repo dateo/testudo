@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/config"
+	"github.com/dateo/testudo/internal/config"
 )
 
 // A default-deny policy keeps SSH, the console and, on a cluster member,

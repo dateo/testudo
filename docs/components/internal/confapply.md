@@ -5,7 +5,7 @@ description: "Package confapply turns a change to the configuration model into a
 resource: "testudo:go/internal/confapply"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/confapply/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/confapply/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package confapply turns a change to the configuration model into a change of the
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/confapply` |
+| Package | `github.com/dateo/testudo/internal/confapply` |
 | Files | 3 |
 
 ## Uses

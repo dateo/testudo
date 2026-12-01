@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/intel"
 )
 
 // RuleSource is a published rule set: a .rules file or an archive of them

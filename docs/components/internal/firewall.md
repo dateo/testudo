@@ -5,7 +5,7 @@ description: "Package firewall reads the policy file of the firewall manager Tes
 resource: "testudo:go/internal/firewall"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/firewall/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/firewall/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package firewall reads the policy file of the firewall manager Testudo had befor
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/firewall` |
+| Package | `github.com/dateo/testudo/internal/firewall` |
 | Files | 1 |
 
 ## Uses

@@ -5,8 +5,8 @@ import (
 	"net/netip"
 	"sort"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/policylookup"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/policylookup"
 )
 
 // Conn is a connection the node tracks now, with its direction: in (to

@@ -5,7 +5,7 @@ description: "Package ddns keeps host names at a DNS provider pointed at the add
 resource: "testudo:go/internal/ddns"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ddns/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/"
 generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 
@@ -17,7 +17,7 @@ Package ddns keeps host names at a DNS provider pointed at the address a site ha
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/ddns` |
+| Package | `github.com/dateo/testudo/internal/ddns` |
 | Files | 10 |
 
 ## Uses

@@ -5,9 +5,9 @@ description: "Packets the firewall rules logged: accepted, dropped and rejected,
 resource: "testudo:logs/traffic"
 sources:
   - id: store
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/logstore/logstore.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/logstore.go"
   - id: writers
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/logs.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/logs.go"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

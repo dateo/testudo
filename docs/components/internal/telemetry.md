@@ -5,7 +5,7 @@ description: "Package telemetry delivers per-flow TCP quality (RTT, retransmits,
 resource: "testudo:go/internal/telemetry"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/telemetry/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/telemetry/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package telemetry delivers per-flow TCP quality (RTT, retransmits, cwnd) and dro
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/telemetry` |
+| Package | `github.com/dateo/testudo/internal/telemetry` |
 | Files | 3 |
 
 ## Used by

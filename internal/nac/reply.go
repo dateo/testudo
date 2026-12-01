@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/radrender"
+	"github.com/dateo/testudo/internal/radrender"
 )
 
 // Reply is what a role puts into an Access-Accept. Each field's radius tag

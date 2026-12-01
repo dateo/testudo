@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/assistant/llm"
+	"github.com/dateo/testudo/internal/assistant/llm"
 )
 
 // The assistant's health (System › Health › Assistant): every link of the

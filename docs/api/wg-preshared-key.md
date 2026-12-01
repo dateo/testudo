@@ -5,7 +5,7 @@ description: "POST Create a preshared key in the node's secret store; the key is
 resource: "testudo:api/api/v1/wg/preshared-key"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

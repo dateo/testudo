@@ -10,8 +10,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // The console's navigation as the assistant knows it (ADR 0034, slice 2):

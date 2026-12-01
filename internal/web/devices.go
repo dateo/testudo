@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // deviceDetail is one device with everything said about it: the resolved

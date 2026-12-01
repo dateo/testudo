@@ -7,7 +7,7 @@ status: draft
 tags: [testing]
 sources:
   - id: netns
-    resource: "https://github.com/noahzmr/testudo/blob/main/scripts/netns-tests.sh"
+    resource: "https://github.com/dateo/testudo/blob/main/scripts/netns-tests.sh"
     title: "The real-kernel test runner"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

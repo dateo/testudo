@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/identity"
 )
 
 // The console's route table (docs/decisions/0031-annotations-and-permissions.md,

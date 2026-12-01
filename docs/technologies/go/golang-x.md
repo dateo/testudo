@@ -7,13 +7,13 @@ status: draft
 tags: [go]
 sources:
   - id: privsep
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/privsep/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/privsep/"
     title: "The privileged helper"
   - id: icmpecho
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/icmpecho/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/icmpecho/"
     title: "ICMP probes"
   - id: sshca
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/sshca/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/sshca/"
     title: "The SSH user CA"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

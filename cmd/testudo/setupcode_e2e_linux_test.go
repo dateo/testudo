@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestSetupCodeEndToEnd: a node started with --first-admin=code makes no

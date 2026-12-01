@@ -15,12 +15,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/fwrender"
-	"github.com/noahzmr/testudo/internal/localauth"
-	"github.com/noahzmr/testudo/internal/mailer"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/portal"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/fwrender"
+	"github.com/dateo/testudo/internal/localauth"
+	"github.com/dateo/testudo/internal/mailer"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/portal"
 )
 
 // The captive portal's page: each enabled portal of the node is served on

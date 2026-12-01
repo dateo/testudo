@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/health"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/health"
 )
 
 // supervisor wraps every collector goroutine so one panic degrades one

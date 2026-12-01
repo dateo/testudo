@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/collectors"
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/quality"
+	"github.com/dateo/testudo/internal/collectors"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/quality"
 )
 
 // healthyWAN is one good WAN target so the grade has a spine to start from.

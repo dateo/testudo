@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // Behind a FRITZ!Box the factory network's uplink gets 192.168.178.x:

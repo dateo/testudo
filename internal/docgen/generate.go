@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/web"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/web"
 )
 
 // The generated concepts (prompt 18, step 2.2): written by docgen from the
@@ -52,7 +52,7 @@ func codeURL(p string) string {
 	if strings.Contains(p, "://") {
 		return p
 	}
-	return "https://github.com/noahzmr/testudo/blob/main/" + p
+	return "https://github.com/dateo/testudo/blob/main/" + p
 }
 
 func yq(s string) string {
@@ -235,7 +235,7 @@ func roleWords(role string) string {
 func typeName(t reflect.Type) string {
 	s := t.String()
 	s = strings.ReplaceAll(s, "model.", "")
-	s = strings.ReplaceAll(s, "github.com/noahzmr/testudo/internal/", "")
+	s = strings.ReplaceAll(s, "github.com/dateo/testudo/internal/", "")
 	return s
 }
 

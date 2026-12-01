@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/icmpecho"
+	"github.com/dateo/testudo/internal/icmpecho"
 )
 
 // Target is one tunnel to measure: its device and the peer's address on it.

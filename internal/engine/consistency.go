@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/health"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/netcheck"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/health"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/netcheck"
 )
 
 // The consistency checker (ADR I5 of docs/decisions/0033-journeys.md):

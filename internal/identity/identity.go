@@ -7,15 +7,15 @@ package identity
 
 import (
 	"errors"
-	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/authz"
 	"slices"
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/auth"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/perm"
+	"github.com/dateo/testudo/internal/auth"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/perm"
 )
 
 // Where a login was proven.

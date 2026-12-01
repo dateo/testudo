@@ -5,9 +5,9 @@ description: "What a permission on Dynamic DNS (dynamic_dns) allows: its actions
 resource: "testudo:permission/services.dynamic_dns"
 sources:
   - id: catalogue
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/perm.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/perm.json"
   - id: authz
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/authz/authz.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/authz/authz.go"
 generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
 ---
 

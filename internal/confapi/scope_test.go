@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestPermissionsLimitedToASite: an operator of one branch changes that

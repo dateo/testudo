@@ -6,13 +6,13 @@ status: draft
 tags: [conntrack, firewall, learning]
 sources:
   - id: golden
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/testdata/site.nft"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/testdata/site.nft"
     title: "A rendered ruleset (golden file)"
   - id: harender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/harender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/harender/render.go"
     title: "The HA renderer"
   - id: pam
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/pam/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/pam/"
     title: "Access grants"
   - id: ctman
     resource: "https://conntrack-tools.netfilter.org/manual.html"

@@ -5,7 +5,7 @@ description: "Package a2ui is the agent side of A2UI v1.0 (https://a2ui.org, the
 resource: "testudo:go/internal/a2ui"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/a2ui/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/a2ui/"
 generated: { by: process:docgen, at: 2026-11-27T12:39:16Z }
 ---
 
@@ -17,7 +17,7 @@ Package a2ui is the agent side of A2UI v1.0 (https://a2ui.org, the schemas in sp
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/a2ui` |
+| Package | `github.com/dateo/testudo/internal/a2ui` |
 | Files | 3 |
 
 ## Used by

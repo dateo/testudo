@@ -14,12 +14,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/engine"
-	sentryx "github.com/noahzmr/testudo/internal/integrations/sentry"
-	"github.com/noahzmr/testudo/internal/probes"
-	"github.com/noahzmr/testudo/internal/web"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/engine"
+	sentryx "github.com/dateo/testudo/internal/integrations/sentry"
+	"github.com/dateo/testudo/internal/probes"
+	"github.com/dateo/testudo/internal/web"
 )
 
 // promptPassword reads a password line from stdin after a prompt on

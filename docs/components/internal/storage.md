@@ -5,7 +5,7 @@ description: "Package storage persists sessions, metric samples, and operational
 resource: "testudo:go/internal/storage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/storage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/storage/"
 generated: { by: process:docgen, at: 2026-11-30T09:25:51Z }
 ---
 
@@ -17,7 +17,7 @@ Package storage persists sessions, metric samples, and operational events to SQL
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/storage` |
+| Package | `github.com/dateo/testudo/internal/storage` |
 | Files | 18 |
 
 ## Uses

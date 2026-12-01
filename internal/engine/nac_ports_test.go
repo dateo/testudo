@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/nac"
 )
 
 // TestNACSwitchIndex: a client's switch is the network device it names,

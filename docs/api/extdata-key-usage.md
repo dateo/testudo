@@ -5,7 +5,7 @@ description: "GET The objects of the model that use a data object: intel aliases
 resource: "testudo:api/api/v1/extdata/{key}/usage"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T07:11:35Z }
 ---
 

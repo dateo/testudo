@@ -5,7 +5,7 @@ description: "Package capture provides pure-Go packet capture via AF_PACKET (Lin
 resource: "testudo:go/internal/capture"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/capture/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/capture/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package capture provides pure-Go packet capture via AF_PACKET (Linux).[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/capture` |
+| Package | `github.com/dateo/testudo/internal/capture` |
 | Files | 5 |
 
 ## Uses

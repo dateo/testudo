@@ -5,7 +5,7 @@ description: "Command annotate fills in the annotation tags of the model (docs/d
 resource: "testudo:go/internal/model/gen/annotate"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/gen/annotate/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/gen/annotate/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Command annotate fills in the annotation tags of the model (docs/decisions/0031-
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/model/gen/annotate` |
+| Package | `github.com/dateo/testudo/internal/model/gen/annotate` |
 | Files | 1 |
 
 ## Uses

@@ -9,10 +9,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/harender"
-	"github.com/noahzmr/testudo/internal/hastage"
-	"github.com/noahzmr/testudo/internal/lbrender"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/harender"
+	"github.com/dateo/testudo/internal/hastage"
+	"github.com/dateo/testudo/internal/lbrender"
 )
 
 // pairRole says whether this node is in an enabled HA pair and whether it

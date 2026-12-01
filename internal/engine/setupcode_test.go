@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confapply"
-	"github.com/noahzmr/testudo/internal/localauth"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confapply"
+	"github.com/dateo/testudo/internal/localauth"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // setupEngine is an engine with a model, its apply engine and the

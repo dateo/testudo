@@ -5,7 +5,7 @@ description: "Package dirauth proves a user name and password against a director
 resource: "testudo:go/internal/dirauth"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/dirauth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/dirauth/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package dirauth proves a user name and password against a directory: an LDAP ser
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/dirauth` |
+| Package | `github.com/dateo/testudo/internal/dirauth` |
 | Files | 6 |
 
 ## Uses

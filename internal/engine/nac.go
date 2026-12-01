@@ -18,18 +18,18 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/dirauth"
-	"github.com/noahzmr/testudo/internal/health"
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/lanid"
-	"github.com/noahzmr/testudo/internal/lbrender"
-	"github.com/noahzmr/testudo/internal/logstore"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/nac"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/radbuild"
-	"github.com/noahzmr/testudo/internal/radstage"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/dirauth"
+	"github.com/dateo/testudo/internal/health"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/lanid"
+	"github.com/dateo/testudo/internal/lbrender"
+	"github.com/dateo/testudo/internal/logstore"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/nac"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/radbuild"
+	"github.com/dateo/testudo/internal/radstage"
 )
 
 // Network access (docs/decisions/0026-nac.md): FreeRADIUS is configured by

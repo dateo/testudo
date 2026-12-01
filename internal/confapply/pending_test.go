@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/confstore"
 )
 
 // viewCluster is a cluster member that only answers View.

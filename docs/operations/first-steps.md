@@ -6,13 +6,13 @@ status: draft
 tags: [getting-started]
 sources:
   - id: pamd
-    resource: "https://github.com/noahzmr/testudo/blob/main/packaging/pam.d/testudo"
+    resource: "https://github.com/dateo/testudo/blob/main/packaging/pam.d/testudo"
     title: "The PAM service"
   - id: web
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/config.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/config.go"
     title: "Apply and confirm in the API"
   - id: configcmd
-    resource: "https://github.com/noahzmr/testudo/blob/main/cmd/testudo/config_cmd.go"
+    resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/config_cmd.go"
     title: "testudo config"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

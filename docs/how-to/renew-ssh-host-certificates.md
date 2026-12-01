@@ -6,10 +6,10 @@ status: draft
 tags: [pam, ssh, certificates]
 sources:
   - id: hostcerts
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/sshhostcerts.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/sshhostcerts.go"
     title: "SSH host certificates"
   - id: adr
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/decisions/0036-access-by-name.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0036-access-by-name.md"
     title: "ADR 0036: privileged access by name"
 generated: { by: docs-agent/1, at: 2026-11-30T12:00:00Z }
 ---
@@ -113,5 +113,5 @@ the Access tab follows.
   member that had its own keys before the CA was shared lists them on its
   Access tab; remove those from `known_hosts` and `TrustedUserCAKeys`.
 
-[^hostcerts]: [SSH host certificates](https://github.com/noahzmr/testudo/blob/main/internal/engine/sshhostcerts.go)
-[^adr]: [ADR 0036: privileged access by name](https://github.com/noahzmr/testudo/blob/main/docs/decisions/0036-access-by-name.md)
+[^hostcerts]: [SSH host certificates](https://github.com/dateo/testudo/blob/main/internal/engine/sshhostcerts.go)
+[^adr]: [ADR 0036: privileged access by name](https://github.com/dateo/testudo/blob/main/docs/decisions/0036-access-by-name.md)

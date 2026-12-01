@@ -14,8 +14,8 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/privsep"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/privsep"
 )
 
 // nftRunnerArg selects the nft runner: a child of the privileged helper whose

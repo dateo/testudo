@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/lbrender"
+	"github.com/dateo/testudo/internal/lbrender"
 )
 
 // A node that becomes the active one of its pair gets its partner's copy

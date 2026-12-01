@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/radrender"
+	"github.com/dateo/testudo/internal/radrender"
 )
 
 // fakeDecider stands in for Testudo's decision API: per MAC it accepts

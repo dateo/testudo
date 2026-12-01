@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // InternalDNSCollector queries the LAN's DNS resolvers directly (not via

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/identity"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/overview"
+	"github.com/dateo/testudo/internal/identity"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/overview"
 )
 
 func TestWallPairing(t *testing.T) {

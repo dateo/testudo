@@ -5,8 +5,8 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/intel"
 )
 
 // Countries, networks and their kind come from the intelligence store's

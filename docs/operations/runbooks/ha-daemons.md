@@ -6,10 +6,10 @@ status: draft
 tags: [runbook, ha]
 sources:
   - id: harender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/harender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/harender/render.go"
     title: "The HA renderer"
   - id: confcore
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "Run directories"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // maxScanAddresses is what a scan covers at most: a /16.

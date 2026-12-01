@@ -1,4 +1,4 @@
-module github.com/noahzmr/testudo
+module github.com/dateo/testudo
 
 go 1.25.6
 

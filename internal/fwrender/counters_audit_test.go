@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // TestFlowCountersOffloadFlowtableCounts (cause 2, flow counter audit,

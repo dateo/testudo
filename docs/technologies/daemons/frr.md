@@ -7,10 +7,10 @@ status: draft
 tags: [routing, bgp, ospf]
 sources:
   - id: frrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/frrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/frrender/render.go"
     title: "The FRR renderer"
   - id: frrstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/frrstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/frrstage/"
     title: "The FRR stage"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

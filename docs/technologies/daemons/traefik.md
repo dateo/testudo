@@ -7,16 +7,16 @@ status: draft
 tags: [load-balancing, proxy]
 sources:
   - id: lbrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The load-balancer renderer"
   - id: lbstage
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/lbstage/stage.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/lbstage/stage.go"
     title: "The load-balancer stage"
   - id: proxy
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/netops/proxy.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/netops/proxy.go"
     title: "Finding the binary"
   - id: confcore
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/engine/confcore.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "The proxy's local addresses"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---

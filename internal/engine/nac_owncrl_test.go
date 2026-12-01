@@ -5,8 +5,8 @@ import (
 	"encoding/pem"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/pki"
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/pki"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 // TestNACOwnCRLFollowsTheAuthority: the CRL of Testudo's own authority is

@@ -5,7 +5,7 @@ description: "Package golden compares rendered output with files under testdata/
 resource: "testudo:go/internal/testutil/golden"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/testutil/golden/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/testutil/golden/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package golden compares rendered output with files under testdata/ so a change t
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/testutil/golden` |
+| Package | `github.com/dateo/testudo/internal/testutil/golden` |
 | Files | 1 |
 
 ## Used by

@@ -19,9 +19,9 @@ import (
 
 	"github.com/jimlambrt/gldap"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/lanid"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/lanid"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // nacDirectory runs an LDAPS server with a service account and alice, who

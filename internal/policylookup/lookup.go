@@ -7,15 +7,15 @@ package policylookup
 
 import (
 	"fmt"
-	"github.com/noahzmr/testudo/internal/lanid"
+	"github.com/dateo/testudo/internal/lanid"
 	"net/netip"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Query is a new connection.

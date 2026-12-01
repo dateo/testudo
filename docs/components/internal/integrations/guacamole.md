@@ -5,7 +5,7 @@ description: "Package guacamole helps the TUI/Web UI hand off to an Apache Guaca
 resource: "testudo:go/internal/integrations/guacamole"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/integrations/guacamole/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/integrations/guacamole/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package guacamole helps the TUI/Web UI hand off to an Apache Guacamole instance.
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/integrations/guacamole` |
+| Package | `github.com/dateo/testudo/internal/integrations/guacamole` |
 | Files | 3 |
 
 ## Used by

@@ -23,7 +23,7 @@ import (
 // with "docs" changes documentation only (a comment, a path in one), so the
 // code it touches does not make concepts stale.
 
-const repoURL = "https://github.com/noahzmr/testudo/blob/main/"
+const repoURL = "https://github.com/dateo/testudo/blob/main/"
 
 // Stale is a written concept whose sources changed after it.
 type Stale struct {

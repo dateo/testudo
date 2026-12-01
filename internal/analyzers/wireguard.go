@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/events"
-	"github.com/noahzmr/testudo/internal/wireguard"
+	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/wireguard"
 )
 
 // WireGuardHandshakeDetector rides the WireGuard snapshot stream and raises an

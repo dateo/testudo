@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // temporaryRuleLoop reloads the packet filter when a temporary rule's end

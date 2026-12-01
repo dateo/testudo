@@ -6,7 +6,7 @@ package collectors
 import (
 	"context"
 
-	"github.com/noahzmr/testudo/internal/events"
+	"github.com/dateo/testudo/internal/events"
 )
 
 // Collector is the unit of telemetry production. Run blocks until ctx ends.

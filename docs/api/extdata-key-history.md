@@ -5,7 +5,7 @@ description: "GET A source's updates, newest first, each with its result (applie
 resource: "testudo:api/api/v1/extdata/{key}/history"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T06:58:01Z }
 ---
 

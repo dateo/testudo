@@ -5,7 +5,7 @@ description: "Package invsnap keeps hourly snapshots of the inventory-like state
 resource: "testudo:go/internal/invsnap"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/invsnap/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/invsnap/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package invsnap keeps hourly snapshots of the inventory-like state the overviews
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/invsnap` |
+| Package | `github.com/dateo/testudo/internal/invsnap` |
 | Files | 1 |
 
 ## Used by

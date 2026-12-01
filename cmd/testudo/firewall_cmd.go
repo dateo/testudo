@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/engine"
 )
 
 // cmdFirewall handles `testudo firewall <status|rules>`: what the running

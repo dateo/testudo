@@ -6,13 +6,13 @@ status: draft
 tags: [console, wizard, dynamic-dns]
 sources:
   - id: wizards
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/wizards.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
   - id: spec
-    resource: "https://github.com/noahzmr/testudo/blob/main/tests/e2e/specs/publish-home.spec.mjs"
+    resource: "https://github.com/dateo/testudo/blob/main/tests/e2e/specs/publish-home.spec.mjs"
     title: "The browser test of the wizard"
   - id: adr
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
     title: "ADR 0035, DD7"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---

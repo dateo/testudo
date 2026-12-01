@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/capture"
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/capture"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/netops"
 )
 
 // readJSON binds the request body to v and writes a 400 on failure.

@@ -5,7 +5,7 @@ description: "GET Counts of the records per ?step= (such as 10m), grouped ?by= a
 resource: "testudo:api/api/v1/logs/histogram"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

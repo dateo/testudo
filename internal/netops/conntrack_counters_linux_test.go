@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestFlowCountersConntrackExactOnARealKernel (causes 1 and 3, flow counter

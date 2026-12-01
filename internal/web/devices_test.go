@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/secrets"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/secrets"
 )
 
 func TestDeviceDetailNeedsDiscoveryAndHidesPersonalData(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestPollsARealAgent: net-snmp's agent with an SNMPv3 user (SHA-256,

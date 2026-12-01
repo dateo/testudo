@@ -6,12 +6,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/bindings"
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/infra"
-	"github.com/noahzmr/testudo/internal/lanid"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/svcstage"
+	"github.com/dateo/testudo/internal/bindings"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/lanid"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/svcstage"
 )
 
 // What the rest of Testudo knows about devices becomes evidence in the

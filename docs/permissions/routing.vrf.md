@@ -5,9 +5,9 @@ description: "What a permission on VRF (vrf) allows: its actions, field groups a
 resource: "testudo:permission/routing.vrf"
 sources:
   - id: catalogue
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/perm.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/perm.json"
   - id: authz
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/authz/authz.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/authz/authz.go"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

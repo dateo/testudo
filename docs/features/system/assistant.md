@@ -7,16 +7,16 @@ tags: [console, system, ai]
 resource: "testudo:console/assistant"
 sources:
   - id: adr
-    resource: "https://github.com/noahzmr/testudo/blob/main/docs/decisions/0034-ai-assistant.md"
+    resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0034-ai-assistant.md"
     title: "ADR 0034: the AI assistant"
   - id: service
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/service.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/service.go"
     title: "The assistant service"
   - id: panel
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/assistant.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/assistant.js"
     title: "The panel"
   - id: reads
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/assistant/reads.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/reads.go"
     title: "The read tools"
 generated: { by: docs-agent/1, at: 2026-11-27T18:00:00Z }
 ---

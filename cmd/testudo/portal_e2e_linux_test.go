@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/testnet"
+	"github.com/dateo/testudo/internal/testnet"
 )
 
 // TestCaptivePortalEndToEnd: a guest on a portal's zone reaches nothing

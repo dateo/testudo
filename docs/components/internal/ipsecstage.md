@@ -5,7 +5,7 @@ description: "Package ipsecstage applies the model's IPsec tunnels: strongSwan's
 resource: "testudo:go/internal/ipsecstage"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/ipsecstage/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/ipsecstage/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package ipsecstage applies the model's IPsec tunnels: strongSwan's charon runs a
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/ipsecstage` |
+| Package | `github.com/dateo/testudo/internal/ipsecstage` |
 | Files | 1 |
 
 ## Uses

@@ -14,7 +14,7 @@ package perm
 import (
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Perm is one parsed permission.

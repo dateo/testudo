@@ -8,7 +8,7 @@ package docgen
 import (
 	"bytes"
 	"fmt"
-	"github.com/noahzmr/testudo/internal/okf"
+	"github.com/dateo/testudo/internal/okf"
 	"io/fs"
 	"os"
 	"path"

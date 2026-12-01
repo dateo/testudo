@@ -6,16 +6,16 @@ status: draft
 tags: [learning-path, firewall, packet-path]
 sources:
   - id: golden
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/testdata/site.nft"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/testdata/site.nft"
     title: "A rendered ruleset (golden file)"
   - id: fwrender
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The firewall renderer"
   - id: xdp
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/xdp/xdp.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/xdp/xdp.go"
     title: "XDP early drop"
   - id: nflog
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/nflog/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/nflog/"
     title: "Logged packets"
   - id: nfhooks
     resource: "https://wiki.nftables.org/wiki-nftables/index.php/Netfilter_hooks"

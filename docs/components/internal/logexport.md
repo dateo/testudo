@@ -5,7 +5,7 @@ description: "Package logexport sends Testudo's records to a log collector or SI
 resource: "testudo:go/internal/logexport"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/logexport/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/logexport/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package logexport sends Testudo's records to a log collector or SIEM: syslog (RF
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/logexport` |
+| Package | `github.com/dateo/testudo/internal/logexport` |
 | Files | 1 |
 
 ## Used by

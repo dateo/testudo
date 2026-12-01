@@ -5,7 +5,7 @@ description: "Package web implements the optional HTTP UI."
 resource: "testudo:go/internal/web"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/"
 generated: { by: process:docgen, at: 2026-11-30T18:29:16Z }
 ---
 
@@ -17,7 +17,7 @@ Package web implements the optional HTTP UI.[^package]
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/web` |
+| Package | `github.com/dateo/testudo/internal/web` |
 | Files | 46 |
 
 ## Uses

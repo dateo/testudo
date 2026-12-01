@@ -5,7 +5,7 @@ description: "Package frrender turns the configuration model into the routing se
 resource: "testudo:go/internal/frrender"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/frrender/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/frrender/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package frrender turns the configuration model into the routing setup of one nod
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/frrender` |
+| Package | `github.com/dateo/testudo/internal/frrender` |
 | Files | 1 |
 
 ## Uses

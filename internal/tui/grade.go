@@ -8,13 +8,13 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/noahzmr/testudo/internal/collectors"
-	"github.com/noahzmr/testudo/internal/config"
-	"github.com/noahzmr/testudo/internal/flows"
-	"github.com/noahzmr/testudo/internal/metrics"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/quality"
-	"github.com/noahzmr/testudo/internal/telemetry"
+	"github.com/dateo/testudo/internal/collectors"
+	"github.com/dateo/testudo/internal/config"
+	"github.com/dateo/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/metrics"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/quality"
+	"github.com/dateo/testudo/internal/telemetry"
 )
 
 // NetworkGrade is the dashboard's at-a-glance summary of overall network

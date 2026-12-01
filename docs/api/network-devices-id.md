@@ -5,7 +5,7 @@ description: "DELETE Delete a Network device; GET Read a Network device; PUT Rep
 resource: "testudo:api/api/v1/network-devices/{id}"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
 ---
 

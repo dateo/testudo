@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/auth"
-	"github.com/noahzmr/testudo/internal/netops"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/auth"
+	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // fakeGrants stands in for the model: the grants that exist.

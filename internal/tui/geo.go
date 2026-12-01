@@ -3,9 +3,9 @@ package tui
 import (
 	"strings"
 
-	"github.com/noahzmr/testudo/internal/discovery"
-	"github.com/noahzmr/testudo/internal/engine"
-	"github.com/noahzmr/testudo/internal/flows"
+	"github.com/dateo/testudo/internal/discovery"
+	"github.com/dateo/testudo/internal/engine"
+	"github.com/dateo/testudo/internal/flows"
 )
 
 // geoCellForFlow renders the "GEO/THREAT" cell for one flow: what the

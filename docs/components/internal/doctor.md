@@ -5,7 +5,7 @@ description: "Package doctor implements `testudo doctor`: a layered, first-faili
 resource: "testudo:go/internal/doctor"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/doctor/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/doctor/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package doctor implements `testudo doctor`: a layered, first-failing-layer conne
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/doctor` |
+| Package | `github.com/dateo/testudo/internal/doctor` |
 | Files | 3 |
 
 ## Uses

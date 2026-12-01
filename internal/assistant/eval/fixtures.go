@@ -6,12 +6,12 @@ import (
 	"os"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/anomaly"
-	"github.com/noahzmr/testudo/internal/assistant"
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/ddns"
-	"github.com/noahzmr/testudo/internal/diagnose"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/anomaly"
+	"github.com/dateo/testudo/internal/assistant"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/ddns"
+	"github.com/dateo/testudo/internal/diagnose"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // The troubleshooting scenarios run on fixtures (ADR 0034, AI7): one

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Rules of the From/To model (ADR P2-P4 in docs/development/design-system/policy).

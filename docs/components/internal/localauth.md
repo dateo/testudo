@@ -5,7 +5,7 @@ description: "Package localauth checks the passwords and one-time codes of the m
 resource: "testudo:go/internal/localauth"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/localauth/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/localauth/"
 generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
 ---
 
@@ -17,7 +17,7 @@ Package localauth checks the passwords and one-time codes of the model's local u
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/localauth` |
+| Package | `github.com/dateo/testudo/internal/localauth` |
 | Files | 1 |
 
 ## Uses

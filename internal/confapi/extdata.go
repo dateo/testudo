@@ -10,13 +10,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/aliasfeed"
-	"github.com/noahzmr/testudo/internal/authz"
-	"github.com/noahzmr/testudo/internal/extdata"
-	"github.com/noahzmr/testudo/internal/intel"
-	"github.com/noahzmr/testudo/internal/ips"
-	"github.com/noahzmr/testudo/internal/model"
-	"github.com/noahzmr/testudo/internal/storage"
+	"github.com/dateo/testudo/internal/aliasfeed"
+	"github.com/dateo/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/extdata"
+	"github.com/dateo/testudo/internal/intel"
+	"github.com/dateo/testudo/internal/ips"
+	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/storage"
 )
 
 // ExtDataResource is the permission resource of external data (ADR 0032,

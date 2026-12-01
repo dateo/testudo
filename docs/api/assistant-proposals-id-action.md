@@ -5,7 +5,7 @@ description: "POST Accept (into a new change set of the caller, or the one named
 resource: "testudo:api/api/v1/assistant-proposals/{id}/{action}"
 sources:
   - id: openapi
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/model/schema/openapi.json"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
 generated: { by: process:docgen, at: 2026-11-27T14:25:14Z }
 ---
 

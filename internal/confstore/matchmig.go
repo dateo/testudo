@@ -3,7 +3,7 @@ package confstore
 import (
 	"encoding/json"
 
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // Schema 1 to 2 (docs/decisions/0020-design-system-rollout.md, D6): a firewall rule's

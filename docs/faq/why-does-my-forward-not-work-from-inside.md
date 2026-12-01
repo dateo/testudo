@@ -7,10 +7,10 @@ status: draft
 tags: [faq, nat, dynamic-dns]
 sources:
   - id: render
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwrender/render.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The NAT rendering"
   - id: netns
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/fwstage/reflection_linux_test.go"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/fwstage/reflection_linux_test.go"
     title: "The real-kernel test of reflection on a changing address"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---

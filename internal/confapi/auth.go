@@ -7,14 +7,14 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"github.com/noahzmr/testudo/internal/authz"
+	"github.com/dateo/testudo/internal/authz"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/confstore"
-	"github.com/noahzmr/testudo/internal/model"
+	"github.com/dateo/testudo/internal/confstore"
+	"github.com/dateo/testudo/internal/model"
 )
 
 // SecretKeeper puts a value into the node's secret store under a new name

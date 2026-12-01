@@ -5,7 +5,7 @@ description: "Package okf reads an OKF documentation bundle: its concepts with t
 resource: "testudo:go/internal/okf"
 sources:
   - id: package
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/okf/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/okf/"
 generated: { by: process:docgen, at: 2026-11-27T12:30:26Z }
 ---
 
@@ -17,7 +17,7 @@ Package okf reads an OKF documentation bundle: its concepts with their frontmatt
 
 | | |
 | --- | --- |
-| Package | `github.com/noahzmr/testudo/internal/okf` |
+| Package | `github.com/dateo/testudo/internal/okf` |
 | Files | 1 |
 
 ## Used by

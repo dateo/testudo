@@ -6,10 +6,10 @@ status: draft
 tags: [nac, 802.1x, radius]
 sources:
   - id: wizards
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/web/assets/wizards.js"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
   - id: nac
-    resource: "https://github.com/noahzmr/testudo/blob/main/internal/nac/"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/nac/"
     title: "Network access control"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---

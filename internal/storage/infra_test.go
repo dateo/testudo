@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noahzmr/testudo/internal/infra"
+	"github.com/dateo/testudo/internal/infra"
 )
 
 func TestInfraDevicesAndChanges(t *testing.T) {

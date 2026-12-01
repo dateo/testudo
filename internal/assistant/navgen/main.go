@@ -10,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/noahzmr/testudo/internal/assistant/navsrc"
+	"github.com/dateo/testudo/internal/assistant/navsrc"
 )
 
 func main() {
