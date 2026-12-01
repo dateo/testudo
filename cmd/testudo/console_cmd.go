@@ -5,6 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 
 	"github.com/noahzmr/testudo/internal/config"
 	"github.com/noahzmr/testudo/internal/engine"
@@ -52,8 +53,10 @@ func cmdConsole(args []string) error {
 		},
 		HostAccount: accounts.Create,
 	})
-	// The screen uses no colours; asking the terminal for its background
-	// would only wait on one that never answers.
+	// The Linux console has 16 colours, the screen's palette: no
+	// 256-colour codes, whatever TERM says. Its background is dark; asking
+	// the terminal would only wait on one that never answers.
+	lipgloss.SetColorProfile(termenv.ANSI)
 	lipgloss.SetHasDarkBackground(true)
 	_, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
 	return err

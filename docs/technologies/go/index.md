@@ -1,6 +1,6 @@
 # Technology
 
-* [Bubble Tea and Lip Gloss](bubbletea.md) - The terminal UI: Bubble Tea's update loop, Lip Gloss's styles and the ANSI helpers.
+* [Bubble Tea, Bubbles and Lip Gloss](bubbletea.md) - The terminal UI: Bubble Tea's update loop, the Bubbles components, Lip Gloss's styles and the ANSI helpers.
 * [eBPF (cilium/ebpf)](ebpf.md) - XDP early drop: a program in the network driver drops packets from listed hostile networks before the kernel spends anything on them.
 * [Go extended libraries (golang.org/x)](golang-x.md) - The Go team's libraries outside the standard library: system calls, network protocols and cryptography.
 * [gopacket](gopacket.md) - Packet decoding for capture and passive discovery: Ethernet, IP, TCP, UDP, ARP and DHCP layers.

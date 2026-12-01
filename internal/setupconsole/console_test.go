@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -218,16 +219,28 @@ func TestSetAdminPassword(t *testing.T) {
 
 func keys(s string) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)} }
 
-// run feeds msg to the model and runs the command it returns (one level),
-// as the program would.
+// run feeds msg to the model and runs the command it returns (one level,
+// each of a batch), as the program would.
 func run(t *testing.T, m Model, msg tea.Msg) Model {
 	t.Helper()
 	nm, cmd := m.Update(msg)
 	m = nm.(Model)
-	if cmd != nil {
-		if out := cmd(); out != nil {
-			if _, isBatch := out.(tea.BatchMsg); !isBatch {
-				nm, _ = m.Update(out)
+	if cmd == nil {
+		return m
+	}
+	out := cmd()
+	batch, isBatch := out.(tea.BatchMsg)
+	if !isBatch {
+		batch = tea.BatchMsg{func() tea.Msg { return out }}
+	}
+	for _, c := range batch {
+		if c == nil {
+			continue
+		}
+		// The spinner's turns are skipped: they only wait and turn.
+		if o := c(); o != nil {
+			if _, turn := o.(spinner.TickMsg); !turn {
+				nm, _ = m.Update(o)
 				m = nm.(Model)
 			}
 		}
