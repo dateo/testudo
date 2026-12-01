@@ -31,14 +31,33 @@ own=$(stat -c %U /usr/local/sbin/testudo-box-check /usr/lib/systemd/system/testu
 [ ! -e /root/.ssh/authorized_keys ] || { [ "$(stat -c %U /root/.ssh/authorized_keys)" = root ] && ok "root's SSH key belongs to root" || bad "/root/.ssh/authorized_keys belongs to $(stat -c %U /root/.ssh/authorized_keys): sshd ignores it"; }
 
 echo "== disk"
+# Everything on the disk the system runs from (/): systemd-repart lays it
+# out, /dev/testudo-state is its state partition (70-testudo-state.rules).
+rootdev=/dev/$(basename "$(readlink -f "/sys/dev/block/$(mountpoint -d /)")")
+disk=$(basename "$(readlink -f "/sys/dev/block/$(mountpoint -d /)/..")")
+info "system disk: $(lsblk -dno NAME,TRAN,SIZE,MODEL "/dev/$disk" 2>/dev/null | tr -s ' ')"
+[ "$(lsblk -dno TRAN "/dev/$disk" 2>/dev/null)" = usb ] && info "the system runs from a USB disk: the internal disk is installed by writing the image to it (README.md)"
+labels=$(lsblk -nro PARTLABEL "/dev/$disk" 2>/dev/null)
 for label in root-a testudo-state; do
-	check "partition $label" test -e "/dev/disk/by-partlabel/$label"
+	echo "$labels" | grep -qx "$label" && ok "partition $label on $disk" || bad "partition $label on $disk"
 done
 # Slot B is dropped on a disk without room for it (16 GB).
-[ -e /dev/disk/by-partlabel/_empty ] && ok "partition _empty (slot B)" || info "no slot B: the disk has no room for it (fine on 16 GB; updates need 32 GB)"
+echo "$labels" | grep -qx _empty && ok "partition _empty (slot B)" || info "no slot B: the disk has no room for it (fine on 16 GB; updates need 32 GB)"
 src=$(findmnt -n -o SOURCE /var/lib/testudo 2>/dev/null)
-state=$(readlink -f /dev/disk/by-partlabel/testudo-state 2>/dev/null)
-[ -n "$src" ] && [ "$(readlink -f "$src")" = "$state" ] && ok "/var/lib/testudo on testudo-state ($src)" || bad "/var/lib/testudo on testudo-state (mounted from: ${src:-nothing})"
+state=$(readlink -f /dev/testudo-state 2>/dev/null)
+[ -n "$src" ] && [ -n "$state" ] && [ "$(readlink -f "$src")" = "$state" ] && /usr/local/libexec/testudo-on-root-disk "${state#/dev/}" && ok "/var/lib/testudo on testudo-state of $disk ($src)" || bad "/var/lib/testudo on testudo-state of $disk (mounted from: ${src:-nothing})"
+# Another disk with Testudo on it (the stick the box ran from): harmless
+# while the system runs from this one, but the same image written twice
+# has the same partition UUIDs, and the boot may take root from either.
+for d in $(lsblk -dnro NAME,TYPE | awk '$2 == "disk" {print $1}'); do
+	[ "$d" = "$disk" ] && continue
+	lsblk -nro PARTLABEL "/dev/$d" 2>/dev/null | grep -qx -e root-a -e testudo-state || continue
+	if lsblk -nro PARTUUID "/dev/$d" | grep -qxF "$(lsblk -ndo PARTUUID "$rootdev")"; then
+		bad "$d holds the same image as $disk (same partition UUIDs): take it out before the next boot"
+	else
+		info "$d holds another Testudo ($(lsblk -dno TRAN,SIZE "/dev/$d" | tr -s ' ')): not used; take it out"
+	fi
+done
 info "$(df -h /var/lib/testudo | awk 'NR==2 {print "state: " $2 " size, " $4 " free"}')"
 [ "$(stat -c %a /var/lib/testudo)" = 700 ] && ok "/var/lib/testudo is 0700" || bad "/var/lib/testudo mode $(stat -c %a /var/lib/testudo)"
 

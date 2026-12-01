@@ -1,0 +1,9 @@
+#!/bin/sh
+# testudo-on-root-disk <partition>: succeeds when the partition (a kernel
+# name such as sda4 or nvme0n1p4) lies on the disk the root file system
+# is on. For 70-testudo-state.rules.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+part=$(readlink -f "/sys/class/block/$1/..")
+root=$(readlink -f "/sys/dev/block/$(mountpoint -d /)/..")
+[ -n "$part" ] && [ "$part" = "$root" ]
