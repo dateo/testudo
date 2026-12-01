@@ -11,8 +11,11 @@ hands out addresses by DHCP or a DSL/fibre line with its PPPoE login.
 
 ## 1. Build the image (on your machine)
 
-mkosi 25 or newer (the current release is v27.1). Debian 12's package is
-too old for the configuration; take it from git:
+mkosi 25 or newer (the current release is v27.1), and Debian's archive
+keyring, which mkosi checks its Debian tools tree with (Ubuntu installs it
+only on request: `sudo apt install debian-archive-keyring`). The mkosi
+packages of Debian 12 and older Ubuntu releases are too old; take it from
+git:
 
 ```sh
 git clone https://github.com/systemd/mkosi ~/src/mkosi
@@ -34,13 +37,22 @@ key in `ROOT_SSH_KEY` lets root in over SSH (SSH takes no root password).
 
 It builds the Testudo package and Testudo's FreeRADIUS for Debian 13 in
 docker, then the image in mkosi's tools tree (downloaded on the first run).
-Try it as yourself first; if mkosi stops at the partitioning for lack of
-privileges, run the last step (`mkosi ... build`, printed by the script)
-with `sudo`.
+It builds as yourself where it can. On a kernel that keeps capabilities
+from unprivileged user namespaces (Ubuntu's kernels:
+`kernel.apparmor_restrict_unprivileged_userns = 1`), mkosi stops with
+"prctl: Operation not permitted"; the script sees the setting and runs
+mkosi with `sudo` (it asks for your password) and hands the result back
+to you. `MKOSI='…'` chooses yourself how mkosi runs.
 
 **Expect:** the `.raw.zst` file, roughly 1 to 2 GB packed.
 
 ## 2. Put it on the box
+
+**Secure Boot off first.** The image's boot loader and kernel are not
+signed yet, so a FW6D with Secure Boot on stops with "invalid signature".
+In the firmware setup (Del at power-on): Security › Secure Boot ›
+**Secure Boot: Disabled** (on some firmware versions it is under Boot),
+then Save & Exit. Signed boot is a later change.
 
 Boot the FW6D from the Debian live stick (F11 or Esc for the boot menu,
 depending on the firmware) and write the image to the internal disk:

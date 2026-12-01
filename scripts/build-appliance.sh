@@ -15,6 +15,9 @@
 #                  testudo, which root has to change at the first login;
 #                  one given here is kept (a test box)
 #   ROOT_SSH_KEY   a public key file root accepts over SSH (a test box)
+#   MKOSI          how to run mkosi (default: mkosi, or sudo mkosi where
+#                  the kernel keeps capabilities from unprivileged user
+#                  namespaces, as Ubuntu's does)
 set -eu
 
 cd "$(git rev-parse --show-toplevel)"
@@ -22,6 +25,13 @@ root=$PWD
 command -v mkosi >/dev/null || { echo "build-appliance: mkosi is not installed (25 or newer; packaging/appliance/BOX-TEST.md says how)" >&2; exit 1; }
 mv=$(mkosi --version 2>/dev/null | grep -o '[0-9][0-9]*' | head -1)
 [ "${mv:-0}" -ge 25 ] || { echo "build-appliance: mkosi ${mv:-?} is too old; 25 or newer (packaging/appliance/BOX-TEST.md)" >&2; exit 1; }
+# mkosi builds its tools tree from Debian (on a Debian or Ubuntu host) and
+# checks Debian's archive with the host's keyring, which Ubuntu installs
+# only on request.
+[ -e /usr/share/keyrings/debian-archive-keyring.gpg ] || {
+	echo "build-appliance: /usr/share/keyrings/debian-archive-keyring.gpg is missing: mkosi needs it for its Debian tools tree (sudo apt install debian-archive-keyring)" >&2
+	exit 1
+}
 
 debs="$root/dist/appliance/debs"
 rm -rf "$debs" && mkdir -p "$debs"
@@ -53,10 +63,36 @@ if [ -n "${ROOT_SSH_KEY:-}" ]; then
 	install -m 0600 "$ROOT_SSH_KEY" "$keys/root/.ssh/authorized_keys"
 	set -- "$@" --extra-tree="$keys"
 fi
-mkosi -C packaging/appliance \
+# mkosi builds unprivileged in a user namespace, through systemd-nsresourced
+# or, without it (systemd before 256), one of its own. A kernel that keeps
+# capabilities from unprivileged user namespaces (AppArmor's
+# kernel.apparmor_restrict_unprivileged_userns, on by default in Ubuntu's
+# kernels) refuses that ("prctl: Operation not permitted"): mkosi runs as
+# root then, rather than turning the restriction off for the whole host.
+mkosi=${MKOSI:-mkosi}
+asroot=0
+if [ -z "${MKOSI:-}" ] && [ "$(id -u)" != 0 ] &&
+	[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ]; then
+	echo "build-appliance: this kernel keeps capabilities from unprivileged user namespaces; mkosi runs with sudo" >&2
+	mkosi="sudo $(command -v mkosi)"
+	asroot=1
+fi
+if [ "$asroot" = 1 ]; then
+	# Whatever happens, dist/appliance is yours again afterwards: a later
+	# run removes what this one left there.
+	trap 'sudo chown -R "$(id -u):$(id -g)" "$root/dist/appliance"' EXIT
+	# Files of the extra trees keep root as their owner in the image.
+	for t in "${keys:-}" "${marker:-}"; do
+		if [ -n "$t" ] && [ -d "$t" ]; then sudo chown -R 0:0 "$t"; fi
+	done
+fi
+$mkosi -C packaging/appliance \
 	--tools-tree=default \
 	--package-directory="$debs" \
 	--image-version="$imgver" \
 	--output-directory="$root/dist/appliance" \
 	"$@" --force build
+if [ "$asroot" = 1 ]; then
+	sudo chown -R "$(id -u):$(id -g)" "$root/dist/appliance"
+fi
 ls -l dist/appliance | sed 1d
