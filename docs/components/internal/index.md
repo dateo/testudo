@@ -120,6 +120,7 @@
 * [internal/tsdb](tsdb.md) - Package tsdb keeps the series the overview dashboards draw (ADR O1, docs/decisions/0021-overview-dashboards.md).
 * [internal/tui](tui.md) - Package tui renders the operational Testudo console with Bubble Tea + Lip Gloss.
 * [internal/units](units.md) - Package units formats traffic the one way Testudo shows it (ADR flow counters C6, QC1): volumes in bytes and rates in bits per second, both with decimal prefixes (kB, MB, GB; kbit/s, Mbit/s, Gbit/s).
+* [internal/uplink](uplink.md) - Package uplink knows what a node's uplink says about the network in front of it: whether the address a router in front handed out by DHCP is in the same network as one of the node's own (then nothing gets through: the node cannot tell the two networks apart), a free network for the LAN instead, and what the router in front is (a FRITZ!Box, by the vendor of its MAC address).
 * [internal/web](web.md) - Package web implements the optional HTTP UI.
 * [internal/wgrender](wgrender.md) - Package wgrender turns the configuration model into the WireGuard devices of one node, and into the configuration a client needs to connect.
 * [internal/wgstage](wgstage.md) - Package wgstage applies the WireGuard devices that internal/wgrender produces.

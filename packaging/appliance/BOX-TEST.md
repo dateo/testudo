@@ -98,8 +98,19 @@ setup code.
 
 Cable from your router (or modem) to **port1**.
 
-- **DHCP:** in the wizard, "By DHCP", Next until the end. Nothing to
-  change when port1 already asks by DHCP: close the wizard.
+- **Behind a FRITZ!Box** (or another home router; the default): the
+  console shows *Uplink port1 192.168.178.x from 192.168.178.1
+  (FRITZ!Box)*. In the wizard, "Behind a home router", IPv6 "Yes", and
+  the router's settings from the step *In front*, then create and apply
+  and **confirm** within 60 s. With the FRITZ!Box's prefix setting on,
+  the laptop gets an IPv6 address on the LAN within a minute
+  (`ip -6 addr`), and `ping -6 debian.org` answers.
+- **A router on 192.168.1.0/24:** the console shows the clash in bold
+  under *Uplink* with a free network; the wizard stops at *Details*.
+  Change port2 with key a, then run the wizard again.
+- **DHCP straight from a cable modem:** "By DHCP straight from the
+  provider", Next until the end. Nothing to change when port1 already
+  asks by DHCP: close the wizard.
 - **PPPoE** (if you have the line): "PPPoE", user name and password from
   the provider; VLAN 7 for Deutsche Telekom when the modem does not tag.
   Create and apply, then **confirm** in the bar at the top within 60 s.

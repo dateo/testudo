@@ -339,6 +339,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	}
 	if e.netops != nil {
 		go e.gatewayLoop(ctx)
+		go e.uplinkClashLoop(ctx)
 		go e.peerExpiryLoop(ctx)
 		go e.forwardAuthLoop(ctx)
 		go e.serviceNamesLoop(ctx)

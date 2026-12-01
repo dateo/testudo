@@ -26,7 +26,7 @@ const WIZARDS = [
   { title: 'Threat protection', text: 'Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.', run: () => threatProtection() },
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
   { title: 'Set up network access', text: 'Switches and access points ask Testudo who may join: their shared secret, the methods, registration and quarantine, started in Monitor.', run: () => networkAccess() },
-  { title: 'First setup', text: 'A new node: how its uplink reaches the internet (DHCP, a fixed address or PPPoE) and where its LAN is.', run: () => firstSetup() },
+  { title: 'First setup', text: 'A new node: how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE) and where its LAN is.', run: () => firstSetup() },
 ];
 
 // Each wizard starts where its task starts (docs/webui-concept-3.md §7):
@@ -683,11 +683,38 @@ async function networkAccess() {
   });
 }
 
+// v4net is an IPv4 address with its prefix as [network, bits]; null for
+// anything else.
+function v4net(cidr) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/.exec(cidr || '');
+  if (!m) return null;
+  const bits = +m[5], ip = ((+m[1] << 24) | (+m[2] << 16) | (+m[3] << 8) | +m[4]) >>> 0;
+  const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
+  return [(ip & mask) >>> 0, bits];
+}
+// v4overlap reports whether two IPv4 networks share addresses.
+function v4overlap(a, b) {
+  const x = v4net(a), y = v4net(b);
+  if (!x || !y) return false;
+  const bits = Math.min(x[1], y[1]), mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
+  return ((x[0] & mask) >>> 0) === ((y[0] & mask) >>> 0);
+}
+// freeLAN is the first LAN network none of taken overlaps, as the engine
+// suggests it (internal/uplink).
+function freeLAN(taken) {
+  return ['192.168.10.1/24', '192.168.20.1/24', '192.168.30.1/24', '10.10.10.1/24', '172.20.10.1/24']
+    .find(c => !taken.some(t => v4overlap(c, t))) || '';
+}
+
 // firstSetup is the first-setup wizard of an appliance (packaging/appliance):
 // the factory network made port1 the uplink by DHCP and port2 the LAN; this
 // says how the uplink really reaches the internet. The LAN's address is
 // changed on the box's screen (testudo console, key a): from the browser
 // the change would cut the browser off before it could be confirmed.
+// Behind a home router (a FRITZ!Box) the uplink stays on DHCP; the wizard
+// checks that the router's network is not the LAN's, asks the router for
+// an IPv6 prefix for the LAN, and says what to set on the router
+// (docs/features/wizards/first-setup.md).
 async function firstSetup() {
   const [ifsRes, zonesRes] = await Promise.all([api('GET', '/interfaces'), api('GET', '/zones')]);
   const ifs = ifsRes.data || [], zones = zonesRes.data || [];
@@ -701,9 +728,10 @@ async function firstSetup() {
   wizard('First setup', [
     { title: 'Uplink', render: s => el('div', {},
       el('p', { class: 'wizard-q', text: `How does ${wan.device} reach the internet?` }),
-      field(s, 'mode', 'Connection', { options: [['dhcp', 'By DHCP: a cable modem or a router in front'], ['static', 'A fixed address from the provider'],
-        ['pppoe', 'PPPoE: a DSL or fibre modem in bridge mode']], value: wan.dhcp ? 'dhcp' : (wan.addresses || []).length ? 'static' : 'dhcp' })) },
-    { title: 'Details', render: s => s.mode === 'static' ? el('div', {},
+      field(s, 'mode', 'Connection', { options: [['router', 'Behind a home router: a FRITZ!Box, Speedport, Vodafone Station or the like'],
+        ['dhcp', 'By DHCP straight from the provider: a cable modem in bridge mode'], ['static', 'A fixed address from the provider'],
+        ['pppoe', 'PPPoE: a DSL or fibre modem in bridge mode']], value: wan.dhcp ? 'router' : (wan.addresses || []).length ? 'static' : 'router' })) },
+    { title: 'Details', render: s => s.mode === 'router' ? behindRouter(s) : s.mode === 'static' ? el('div', {},
       field(s, 'address', 'Address of the uplink', { placeholder: '203.0.113.10/29', value: (wan.addresses || [])[0] }, 'With its prefix, as the provider gave it.'),
       field(s, 'gateway', 'Gateway', { placeholder: '203.0.113.9' }, 'The provider\'s router; the default route goes there.'))
       : s.mode === 'pppoe' ? el('div', {},
@@ -715,13 +743,38 @@ async function firstSetup() {
           : s.address.split('/')[0] === s.gateway ? 'The gateway is the provider\'s router, not this address.' : null)
         : s.mode === 'pppoe' ? (!s.user ? 'The user name from the provider.' : !s.secret ? 'The password from the provider.'
           : s.vid && !(+s.vid >= 1 && +s.vid <= 4094) ? 'The VLAN tag is 1 to 4094, or empty.' : null)
+        : s.mode === 'router' && s.clash ? s.clash
         : null },
     { title: 'LAN', render: () => el('div', {},
       el('p', { class: 'wizard-q', text: lan ? `The LAN is ${lan.device} with ${(lan.addresses || []).join(', ') || 'no address'}; devices there get addresses by DHCP.` : 'There is no LAN interface yet.' }),
       el('p', { class: 'subtle', text: 'To give the LAN another address, use the box\'s screen (key a): changed from here, it would cut this browser off before you could confirm.' }),
       el('p', { class: 'subtle', text: 'Make a break-glass account on the box\'s screen too (key h): a host account that signs in here and over SSH from the LAN when the console\'s own users fail.' })) },
+    { title: 'In front', render: s => s.mode === 'router' ? routerChecklist(s) : el('div', {},
+      el('p', { class: 'wizard-q', text: s.mode === 'pppoe' ? 'The modem stays in bridge mode: this node dials the connection itself. Nothing to set on it.'
+        : `Nothing to set in front of ${wan.device}: it talks to the provider directly.` })) },
   ], async (s, create, update) => {
     const scope = wan.scope;
+    if (s.mode === 'router') {
+      let changed = false;
+      if (!wan.dhcp) { await update('interfaces', wan, { dhcp: true, addresses: [] }); changed = true; }
+      if (s.ipv6 === 'pd' && lan) {
+        const [c6, ra] = await Promise.all([api('GET', '/dhcpv6-clients'), api('GET', '/router-adverts')]);
+        if (!(c6.data || []).some(c => c.interface === wan.id)) {
+          // A FRITZ!Box hands a router behind it a /62 when it may (the
+          // setting the checklist names), else what it has; the LAN gets
+          // the first /64 and announces it.
+          await create('dhcpv6-clients', { name: 'wan-dhcpv6', scope, enabled: true, interface: wan.id, address: true, prefix_length: 62,
+            delegate: [{ interface: lan.id, subnet_id: 0 }] });
+          changed = true;
+        }
+        if (!(ra.data || []).some(a => a.interface === lan.id)) {
+          await create('router-adverts', { name: 'lan-ra', scope: lan.scope, enabled: true, interface: lan.id, mode: 'slaac' });
+          changed = true;
+        }
+      }
+      if (!changed) throw new Error(`Nothing to change: ${wan.device} takes its address by DHCP${s.ipv6 === 'pd' ? ' and asks for an IPv6 prefix' : ''} already. Close the wizard; the setup is done.`);
+      return;
+    }
     if (s.mode === 'dhcp') {
       if (wan.dhcp) throw new Error(`Nothing to change: ${wan.device} takes its address by DHCP already. Close the wizard; the setup is done.`);
       await update('interfaces', wan, { dhcp: true, addresses: [] });
@@ -748,4 +801,43 @@ async function firstSetup() {
       mtu: 1492, default_route: true, peer_dns: false });
     await create('interfaces', { name: 'wan-ppp', scope, enabled: true, device: 'ppp0', zone: wan.zone });
   });
+
+  // behindRouter is the details step behind a home router: what the uplink
+  // got from it, whether that is the LAN's network (then nothing gets
+  // through and the LAN moves first), and IPv6 for the LAN.
+  async function behindRouter(s) {
+    const snap = await fetch('/api/snapshot', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const got = ((snap?.ifaces || []).find(i => i.name === wan.device)?.addrs || []).filter(v4net);
+    const own = ifs.filter(i => i.id !== wan.id && i.enabled !== false).flatMap(i => (i.addresses || []).filter(v4net).map(a => [i, a]));
+    const hit = got.flatMap(g => own.filter(([, a]) => v4overlap(g, a)).map(([i, a]) => [g, i, a]))[0];
+    s.clash = null;
+    let status;
+    if (hit) {
+      const [g, i, a] = hit, free = freeLAN([...got, ...own.map(([, x]) => x)]);
+      s.clash = `The router in front uses the network of ${i.device} (${a}): first give ${i.device} another network${free ? ', such as ' + free : ''}, on the box's screen (key a), then run this wizard again.`;
+      status = el('div', { class: 'banner banner-danger' }, Sheet.icon('circle-x'), el('div', {
+        text: `${wan.device} got ${g} from the router in front, in the same network as ${i.device} (${a}). Nothing gets through like this. ${s.clash}` }));
+    } else if (got.length) {
+      status = el('p', { class: 'wizard-q', text: `${wan.device} has ${got.join(', ')} from the router in front. It does not clash with the LAN.` });
+    } else {
+      status = el('div', { class: 'banner banner-warning' }, Sheet.icon('triangle-alert'), el('div', {
+        text: `${wan.device} has no address from a router yet. Is its cable in one of the router's LAN sockets? You can go on; the box's screen shows the address once it has one.` }));
+    }
+    return el('div', {}, status,
+      field(s, 'ipv6', 'IPv6 for the LAN', { options: [['pd', 'Yes: ask the router for a prefix and announce it on the LAN'], ['no', 'No: IPv4 only']], value: lan ? 'pd' : 'no' },
+        lan ? `The router delegates a prefix (a /62 is asked for); ${lan.device} announces its first /64. The router has to allow it: see the next step.` : 'There is no LAN interface to announce a prefix on.'));
+  }
+
+  // routerChecklist says what to set on the router in front, with the
+  // FRITZ!Box's menu paths.
+  function routerChecklist(s) {
+    const li = (t, d) => el('li', {}, el('strong', { text: t }), el('div', { class: 'subtle', text: d }));
+    return el('div', {},
+      el('p', { class: 'wizard-q', text: 'On the router in front (menu paths of a FRITZ!Box; other routers name them alike):' }),
+      el('ol', { class: 'wizard-list' },
+        li('Always the same address for this node', `Heimnetz › Netzwerk › this node (${wan.device}) › edit › "Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen". Port sharing needs a fixed address.`),
+        s.ipv6 === 'pd' ? li('Prefixes for routers behind it', 'Heimnetz › Netzwerk › Netzwerkeinstellungen › IPv6-Einstellungen › DHCPv6-Server: "DNS-Server, Präfix (IA_PD) und IPv6-Adresse (IA_NA) zuweisen". Without it the LAN gets no IPv6.') : null,
+        li('Only what you serve from inside', 'Internet › Freigaben › Portfreigaben: share single ports with this node, such as UDP 51820 for WireGuard. Not "Exposed Host": that hands this node every port.'),
+        li('Two NATs are fine', 'The router translates its network, this node the LAN. Everything goes out; nothing comes in unless shared on both.')));
+  }
 }
