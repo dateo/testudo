@@ -1,10 +1,12 @@
+# The state partition on the disk the system runs from
+# (udev/rules.d/70-testudo-state.rules), never another disk's.
 [Unit]
 Description=Testudo state partition
 After=systemd-repart.service
 Before=testudo.service
 
 [Mount]
-What=/dev/disk/by-partlabel/testudo-state
+What=/dev/testudo-state
 Where=/var/lib/testudo
 Type=ext4
 Options=nodev,nosuid,noexec

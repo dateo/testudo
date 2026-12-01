@@ -1,0 +1,11 @@
+# /dev/testudo-state: the partition labelled testudo-state on the disk the
+# system runs from, which var-lib-testudo.mount mounts. Not
+# /dev/disk/by-partlabel/testudo-state: with a second disk that has one
+# too (the USB stick the box ran from before), that link names either.
+# systemd-repart lays out the same disk, the one behind /.
+ACTION=="remove", GOTO="testudo_state_end"
+SUBSYSTEM!="block", GOTO="testudo_state_end"
+ENV{DEVTYPE}!="partition", GOTO="testudo_state_end"
+ENV{ID_PART_ENTRY_NAME}!="testudo-state", GOTO="testudo_state_end"
+PROGRAM=="/usr/local/libexec/testudo-on-root-disk %k", SYMLINK+="testudo-state"
+LABEL="testudo_state_end"
