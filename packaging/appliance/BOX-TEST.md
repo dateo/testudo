@@ -48,6 +48,12 @@ to you. `MKOSI='…'` chooses yourself how mkosi runs.
 
 ## 2. Put it on the box
 
+**Secure Boot off first.** The image's boot loader and kernel are not
+signed yet, so a FW6D with Secure Boot on stops with "invalid signature".
+In the firmware setup (Del at power-on): Security › Secure Boot ›
+**Secure Boot: Disabled** (on some firmware versions it is under Boot),
+then Save & Exit. Signed boot is a later change.
+
 Boot the FW6D from the Debian live stick (F11 or Esc for the boot menu,
 depending on the firmware) and write the image to the internal disk:
 
