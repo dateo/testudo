@@ -45,8 +45,8 @@ A dedicated installer (pick the disk, copy, reboot) is the next step.
 | `_empty` (slot B) | 8 GB      | first boot, where there is room | nothing yet (see Updates) |
 | `testudo-state` | rest of disk, 2 GB or more | first boot | `/var/lib/testudo` |
 
-`systemd-repart` grows the disk on the first boot from
-`mkosi.extra/usr/lib/repart.d`: the disk the system booted from (root is
+`systemd-repart` (Debian's package of that name, not part of `systemd`)
+grows the disk on the first boot from `mkosi.extra/usr/lib/repart.d`: the disk the system booted from (root is
 found on the disk of the ESP that booted, there is no `root=`), never
 another one. `/var/lib/testudo` is mounted from `/dev/testudo-state`, the
 `testudo-state` partition of that same disk
