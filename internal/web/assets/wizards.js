@@ -120,7 +120,23 @@ function wizard(title, steps, build) {
       made.push({ plural, kind: S.forms.find(f => f.plural === plural)?.kind, id: obj.id, name: obj.name });
       return obj.id;
     };
-    try { await build(state, create, update); } catch (e) { return fail(e.message); }
+    let note;
+    try { note = await build(state, create, update); } catch (e) { return fail(e.message); }
+    // Nothing to make or change: no review, a clear end instead of a dead
+    // one, and no empty change set left behind.
+    if (!made.length) {
+      await api('DELETE', '/changesets/' + cs);
+      cs = null;
+      done = true;
+      fill(prog, all.map(st => el('li', { class: 'done' }, el('span', {}, Sheet.icon('check'), st.title))));
+      fill(body, el('div', { class: 'empty wizard-done' }, el('div', { class: 'ico' }, Sheet.icon('circle-check-big')),
+        el('h4', { text: `${title}: nothing to change` }), el('p', { text: typeof note === 'string' && note ? note : 'Everything is as this asks already.' })));
+      back.hidden = true;
+      count.textContent = '';
+      next.textContent = 'Done';
+      next.disabled = false;
+      return;
+    }
     const plan = await api('POST', '/plan', { changesets: [cs] });
     if (!plan.ok) return fail(plan.data?.message ? `The model refuses the change. ${plan.data.message}` : 'The model refuses the change.');
     const changes = plan.data.changes || [];
@@ -714,9 +730,14 @@ function freeLAN(taken) {
 // Behind a home router (a FRITZ!Box) the uplink stays on DHCP; the wizard
 // checks that the router's network is not the LAN's, asks the router for
 // an IPv6 prefix for the LAN, and says what to set on the router
-// (docs/features/wizards/first-setup.md).
+// It starts with what the node is for (home, small office, enterprise),
+// which sets the defaults of the later steps and preselects the best
+// practices: checkboxes of objects it makes or changes in the same change,
+// and recommendations it only names (docs/features/wizards/first-setup.md).
 async function firstSetup() {
-  const [ifsRes, zonesRes] = await Promise.all([api('GET', '/interfaces'), api('GET', '/zones')]);
+  const [ifsRes, zonesRes, fwRes, resRes, ntpRes, ipsRes, catRes, intelRes, aliasRes, xdpRes] = await Promise.all([api('GET', '/interfaces'), api('GET', '/zones'),
+    api('GET', '/firewall-policies'), api('GET', '/dns-resolvers'), api('GET', '/ntp-services'), api('GET', '/ips-policies'),
+    api('GET', '/intel/catalog'), api('GET', '/intel-sources'), api('GET', '/aliases'), api('GET', '/xdp-filters')]);
   const ifs = ifsRes.data || [], zones = zonesRes.data || [];
   const zoneName = id => zones.find(z => z.id === id)?.name || '';
   const factory = name => ifs.find(i => i.labels?.default === 'factory-network' && i.name === name);
@@ -725,12 +746,106 @@ async function firstSetup() {
   if (!wan) return toast('First setup needs the uplink: an interface in the zone wan. Make one under Network › Interfaces.', 'err');
   const isCIDR4 = v => /^(\d{1,3}\.){3}\d{1,3}\/([89]|[12]\d|30)$/.test(v || '');
   const isIP4 = v => /^(\d{1,3}\.){3}\d{1,3}$/.test(v || '');
+
+  // What the node is for, and per purpose the best practices this setup
+  // makes (on: preselected for) and those it only recommends.
+  const PROFILES = [
+    { id: 'home', title: 'Home: a household, its devices, perhaps a home office' },
+    { id: 'office', title: 'Small office: a business of a few to some dozen people' },
+    { id: 'enterprise', title: 'Enterprise: a site of a larger organisation, with its own IT' },
+  ];
+  const all = ['home', 'office', 'enterprise'];
+  const policy = (fwRes.data || [])[0];
+  const resolvers = (resRes.data || []).filter(r => r.enabled !== false);
+  const known = new Set((intelRes.data || []).map(x => x.url));
+  const offer = (catRes.data?.sources || []).filter(e => e.category && !e.token && !known.has(e.url));
+  const THREATS = ['malware', 'phishing', 'c2'];
+  const PRACTICES = [
+    { id: 'firewall', title: 'A stricter packet filter', on: all, available: () => !!policy,
+      missing: 'There is no firewall policy to change.',
+      text: prof => 'Drops packets no connection knows and limits how fast one source opens TCP connections (SYN floods)'
+        + (prof === 'enterprise' ? ', and logs what the policy drops, for the record.' : '.'),
+      apply: async (s, create, update) => {
+        const want = { drop_invalid: true, syn_flood_guard: true, ...(s.profile === 'enterprise' ? { log_drops: true } : {}) };
+        if (Object.entries(want).every(([k, v]) => policy[k] === v)) return false;
+        await update('firewall-policies', policy, want);
+        return true;
+      } },
+    { id: 'threats', title: 'Threat lists, dropped on the uplink', on: all, available: () => offer.length > 0 || (intelRes.data || []).length > 0,
+      missing: 'No threat lists are available to this node.',
+      text: () => `Free lists of known attackers, botnets and command-and-control servers, refreshed at their own pace; their addresses are dropped on ${wan.device} before the packet filter sees them.`,
+      apply: async (s, create) => {
+        let changed = false;
+        for (const e of offer) {
+          await create('intel-sources', { name: e.name, enabled: true, importer: e.importer, url: e.url, license: e.license,
+            ...(e.refresh ? { refresh: e.refresh } : {}), category: e.category, ...(e.confidence ? { confidence: e.confidence } : {}) });
+          changed = true;
+        }
+        if (!(xdpRes.data || []).some(x => (x.interfaces || []).includes(wan.id))) {
+          const alias = (aliasRes.data || []).find(a => a.name === 'threat-sources')?.id
+            || await create('aliases', { name: 'threat-sources', type: 'intel', entries: ['category:c2', 'category:botnet', 'category:attacker'] });
+          await create('xdp-filters', { name: 'early-drop', scope: wan.scope, enabled: true, interfaces: [wan.id], aliases: [alias] });
+          changed = true;
+        }
+        return changed;
+      } },
+    { id: 'dnsfilter', title: 'DNS filtering', on: all, available: () => resolvers.length > 0,
+      missing: 'There is no resolver to filter.',
+      text: () => 'The resolver does not answer names the threat lists give as malware, phishing or command and control. DNSSEC stays on.',
+      apply: async (s, create, update) => {
+        let changed = false;
+        for (const r of resolvers) {
+          const cats = [...new Set([...(r.block_categories || []), ...THREATS])];
+          if (cats.length === (r.block_categories || []).length && r.dnssec) continue;
+          await update('dns-resolvers', r, { block_categories: cats, dnssec: true });
+          changed = true;
+        }
+        return changed;
+      } },
+    { id: 'time', title: 'Time for the LAN', on: all, available: () => !!lan,
+      missing: 'There is no LAN interface to serve time on.',
+      text: () => `This node keeps its clock from the Debian pool and serves time on ${lan?.device}: logs, certificates and one-time codes need clocks that agree.`,
+      apply: async (s, create, update) => {
+        const have = ntpRes.data || [];
+        if (have.some(n => (n.interfaces || []).includes(lan.id))) return false;
+        if (have[0]) {
+          await update('ntp-services', have[0], { interfaces: [...(have[0].interfaces || []), lan.id] });
+        } else {
+          await create('ntp-services', { name: 'lan-time', scope: lan.scope, enabled: true, interfaces: [lan.id], pools: ['2.debian.pool.ntp.org'] });
+        }
+        return true;
+      } },
+    { id: 'ips', title: 'Intrusion detection (IPS)', on: ['office', 'enterprise'], available: () => !!lan?.zone,
+      missing: 'There is no LAN zone to inspect.',
+      text: prof => prof === 'enterprise'
+        ? 'Suricata inspects the LAN\'s traffic inline and drops what its rules drop; listed names in DNS, TLS and HTTP are reported.'
+        : 'Suricata inspects a copy of the LAN\'s traffic and reports what its rules find; nothing is dropped, nothing slows down.',
+      apply: async (s, create) => {
+        if ((ipsRes.data || []).some(x => (x.zones || []).includes(lan.zone))) return false;
+        await create('ips-policies', { name: 'lan-ips', scope: lan.scope, enabled: true, mode: s.profile === 'enterprise' ? 'ips' : 'ids', zones: [lan.zone], threat_categories: THREATS });
+        return true;
+      } },
+  ];
+  const RECOMMEND = [
+    { on: all, title: 'A second factor for every administrator', text: 'One-time codes (TOTP) from an authenticator app: each administrator turns them on in their own account; Users and groups shows who has.' },
+    { on: all, title: 'Remote access through the VPN only', text: 'The Remote access VPN wizard, never a port forward to the Web UI or SSH.' },
+    { on: all, title: 'A break-glass account', text: 'On the box\'s screen, key h: it signs in when the console\'s own users fail.' },
+    { on: ['home', 'office'], title: 'Untrusted devices apart', text: 'Guests, TVs and smart plugs in a network of their own that reaches only the internet: the New network segment wizard.' },
+    { on: ['enterprise'], title: 'Logs to your SIEM', text: 'Log export sends the firewall\'s, the IPS\'s and the sign-ins\' records to a syslog server or SIEM.' },
+    { on: ['enterprise'], title: 'Management from a zone of its own', text: 'A management network (VLAN) as the firewall policy\'s management zone, instead of the LAN.' },
+    { on: ['enterprise'], title: 'Sign-in through your directory', text: 'Identity sources: OIDC, SAML or LDAP instead of local users.' },
+    { on: ['enterprise'], title: 'A second node', text: 'Cluster & HA: a pair that takes over when one fails.' },
+  ];
   wizard('First setup', [
+    { title: 'Purpose', render: s => el('div', {},
+      el('p', { class: 'wizard-q', text: 'What is this node for?' }),
+      field(s, 'profile', 'Purpose', { options: PROFILES.map(p => [p.id, p.title]), value: 'home' }),
+      el('p', { class: 'subtle', text: 'It sets the defaults of the next steps and picks the best practices for it; you can change each of them.' })) },
     { title: 'Uplink', render: s => el('div', {},
       el('p', { class: 'wizard-q', text: `How does ${wan.device} reach the internet?` }),
       field(s, 'mode', 'Connection', { options: [['router', 'Behind a home router: a FRITZ!Box, Speedport, Vodafone Station or the like'],
         ['dhcp', 'By DHCP straight from the provider: a cable modem in bridge mode'], ['static', 'A fixed address from the provider'],
-        ['pppoe', 'PPPoE: a DSL or fibre modem in bridge mode']], value: wan.dhcp ? 'router' : (wan.addresses || []).length ? 'static' : 'router' })) },
+        ['pppoe', 'PPPoE: a DSL or fibre modem in bridge mode']], value: (wan.addresses || []).length && !wan.dhcp ? 'static' : s.profile === 'enterprise' ? 'static' : 'router' })) },
     { title: 'Details', render: s => s.mode === 'router' ? behindRouter(s) : s.mode === 'static' ? el('div', {},
       field(s, 'address', 'Address of the uplink', { placeholder: '203.0.113.10/29', value: (wan.addresses || [])[0] }, 'With its prefix, as the provider gave it.'),
       field(s, 'gateway', 'Gateway', { placeholder: '203.0.113.9' }, 'The provider\'s router; the default route goes there.'))
@@ -752,7 +867,18 @@ async function firstSetup() {
     { title: 'In front', render: s => s.mode === 'router' ? routerChecklist(s) : el('div', {},
       el('p', { class: 'wizard-q', text: s.mode === 'pppoe' ? 'The modem stays in bridge mode: this node dials the connection itself. Nothing to set on it.'
         : `Nothing to set in front of ${wan.device}: it talks to the provider directly.` })) },
+    { title: 'Best practices', render: s => practicesStep(s) },
   ], async (s, create, update) => {
+    const uplink = await setUplink(s, create, update);
+    const practices = await applyPractices(s, create, update);
+    if (!uplink && !practices) {
+      return `${wan.device} is set up as asked already${s.mode === 'router' && s.ipv6 === 'pd' ? ', with an IPv6 prefix for the LAN' : ''}, and the best practices you chose are in place. The setup is done.`;
+    }
+  });
+
+  // setUplink makes the uplink as the steps say; it reports whether it
+  // changed anything.
+  async function setUplink(s, create, update) {
     const scope = wan.scope;
     if (s.mode === 'router') {
       let changed = false;
@@ -772,19 +898,18 @@ async function firstSetup() {
           changed = true;
         }
       }
-      if (!changed) throw new Error(`Nothing to change: ${wan.device} takes its address by DHCP${s.ipv6 === 'pd' ? ' and asks for an IPv6 prefix' : ''} already. Close the wizard; the setup is done.`);
-      return;
+      return changed;
     }
     if (s.mode === 'dhcp') {
-      if (wan.dhcp) throw new Error(`Nothing to change: ${wan.device} takes its address by DHCP already. Close the wizard; the setup is done.`);
+      if (wan.dhcp) return false;
       await update('interfaces', wan, { dhcp: true, addresses: [] });
-      return;
+      return true;
     }
     if (s.mode === 'static') {
       await update('interfaces', wan, { dhcp: false, addresses: [s.address] });
       const gw = await create('gateways', { name: 'wan-gateway', scope, enabled: true, interface: wan.id, address: s.gateway });
       await create('routes', { name: 'default-route', scope, enabled: true, destination: '0.0.0.0/0', gateway: gw });
-      return;
+      return true;
     }
     // PPPoE: the session runs over the port (or its VLAN), its device ppp0
     // joins the zone of the uplink, so the masquerade and the rules of
@@ -800,7 +925,46 @@ async function firstSetup() {
     await create('pppoe', { name: 'wan-pppoe', scope, enabled: true, device: 'ppp0', parent, username: s.user, credential: cred,
       mtu: 1492, default_route: true, peer_dns: false });
     await create('interfaces', { name: 'wan-ppp', scope, enabled: true, device: 'ppp0', zone: wan.zone });
-  });
+    return true;
+  }
+
+  // practicesStep offers the best practices of the purpose as checkboxes
+  // (preselected for it, each with why), and names what it only
+  // recommends.
+  function practicesStep(s) {
+    const prof = s.profile || 'home';
+    if (s.practicesFor !== prof) {
+      s.practices = PRACTICES.filter(p => p.on.includes(prof) && p.available()).map(p => p.id);
+      s.practicesFor = prof;
+    }
+    const box = p => {
+      const input = el('input', { type: 'checkbox', checked: s.practices.includes(p.id) || null, disabled: !p.available() || null,
+        'aria-label': p.title });
+      input.addEventListener('change', () => {
+        s.practices = input.checked ? [...new Set([...s.practices, p.id])] : s.practices.filter(x => x !== p.id);
+      });
+      return el('li', {}, el('label', { class: 'wizard-check' }, input, el('span', {}, el('strong', { text: p.title }),
+        el('div', { class: 'subtle', text: p.available() ? p.text(prof) : p.missing }))));
+    };
+    return el('div', {},
+      el('p', { class: 'wizard-q', text: `Best practices for ${PROFILES.find(p => p.id === prof).title.split(':')[0].toLowerCase()}: what this setup makes or changes as well.` }),
+      el('ul', { class: 'wizard-list wizard-practices' }, PRACTICES.map(box)),
+      el('p', { class: 'wizard-q', text: 'Recommended, set up separately:' }),
+      el('ul', { class: 'wizard-list' }, RECOMMEND.filter(r => r.on.includes(prof)).map(r => el('li', {}, el('strong', { text: r.title }), el('div', { class: 'subtle', text: r.text })))),
+      el('p', { class: 'subtle', text: 'Default-deny stays on, and the Web UI and SSH stay reachable from the LAN only.' }));
+  }
+
+  // applyPractices makes or changes the objects of the chosen best
+  // practices; each leaves alone what is in place already. It reports
+  // whether it changed anything.
+  async function applyPractices(s, create, update) {
+    let changed = false;
+    for (const id of s.practices || []) {
+      const p = PRACTICES.find(x => x.id === id);
+      if (p?.available() && await p.apply(s, create, update)) changed = true;
+    }
+    return changed;
+  }
 
   // behindRouter is the details step behind a home router: what the uplink
   // got from it, whether that is the LAN's network (then nothing gets

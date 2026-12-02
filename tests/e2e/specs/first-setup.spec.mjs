@@ -5,8 +5,26 @@
 // it, the credential with the password (never in the model), the PPPoE
 // link and its ppp0 in the uplink's zone, as one change. Behind a home
 // router (a FRITZ!Box) it keeps the uplink on DHCP, asks the router for an
-// IPv6 prefix for the LAN and says what to set on the router.
+// IPv6 prefix for the LAN and says what to set on the router. It starts by
+// asking what the node is for, and ends with that purpose's best practices
+// as checkboxes, made in the same change.
 import { test, expect, a11y } from '../fixtures.mjs';
+
+const next = sheet => sheet.locator('.sheet-foot .btn-primary').click();
+// purpose answers the first step: what the node is for.
+async function purpose(page, sheet, profile = 'home') {
+  await expect(sheet).toContainText('What is this node for?');
+  await page.selectOption('select[aria-label="Purpose"]', profile);
+  await next(sheet);
+}
+// noPractices unticks every best practice, for a run about the uplink.
+async function noPractices(sheet) {
+  await expect(sheet).toContainText('Recommended, set up separately');
+  // Every box, not the :checked ones: that list shrinks with each uncheck.
+  for (const box of await sheet.locator('.wizard-practices input:not([disabled])').all()) await box.uncheck();
+  await expect(sheet.locator('.wizard-practices input:checked')).toHaveCount(0);
+  await next(sheet);
+}
 
 // factoryNetwork makes the factory network, as an appliance's first start
 // makes it: a site, this node, zones wan and lan, and their interfaces on
@@ -39,8 +57,9 @@ test('first setup: a PPPoE uplink over VLAN 7', async ({ page, api, consoleURL }
   // Where the sign-in with the setup code leads: the wizard opens.
   await page.goto(consoleURL + '/?setup=1');
   const sheet = page.locator('.wizard-sheet');
-  await expect(sheet).toContainText('How does port1 reach the internet?');
   await expect(page).toHaveURL(url => !url.search.includes('setup'));
+  await purpose(page, sheet);
+  await expect(sheet).toContainText('How does port1 reach the internet?');
   await page.selectOption('select[aria-label="Connection"]', 'pppoe');
   await sheet.locator('.sheet-foot .btn-primary').click();
   // Nothing typed: the user name is asked for.
@@ -55,6 +74,7 @@ test('first setup: a PPPoE uplink over VLAN 7', async ({ page, api, consoleURL }
   await sheet.locator('.sheet-foot .btn-primary').click();
   await expect(sheet).toContainText('The modem stays in bridge mode');
   await sheet.locator('.sheet-foot .btn-primary').click();
+  await noPractices(sheet);
   await page.waitForSelector('.wizard-body .wizard-review');
   await expect(sheet.locator('.wizard-review')).toContainText('wan-pppoe');
   await sheet.locator('.sheet-foot .btn-primary').click();
@@ -83,6 +103,7 @@ test('first setup: behind a FRITZ!Box, with IPv6 for the LAN', async ({ page, ap
   const { scope, wan, lan } = await factoryNetwork(api);
   await page.goto(consoleURL + '/?setup=1');
   const sheet = page.locator('.wizard-sheet');
+  await purpose(page, sheet);
   await expect(sheet).toContainText('How does port1 reach the internet?');
   // Behind a home router is the first choice and the default.
   await expect(page.locator('select[aria-label="Connection"]')).toHaveValue('router');
@@ -97,6 +118,7 @@ test('first setup: behind a FRITZ!Box, with IPv6 for the LAN', async ({ page, ap
   await expect(sheet).toContainText('Präfix (IA_PD)');
   await expect(sheet).toContainText('Not "Exposed Host"');
   await sheet.locator('.sheet-foot .btn-primary').click();
+  await noPractices(sheet);
   await page.waitForSelector('.wizard-body .wizard-review');
   await expect(sheet.locator('.wizard-review')).toContainText('wan-dhcpv6');
   await expect(sheet.locator('.wizard-review')).toContainText('lan-ra');
@@ -111,4 +133,56 @@ test('first setup: behind a FRITZ!Box, with IPv6 for the LAN', async ({ page, ap
   expect(up.dhcp).toBe(true);
   expect(c6).toMatchObject({ name: 'wan-dhcpv6', scope, address: true, prefix_length: 62, delegate: [{ interface: lan.id, subnet_id: 0 }] });
   expect(ra).toMatchObject({ name: 'lan-ra', scope, mode: 'slaac' });
+});
+
+test('first setup: a small office, with its best practices in the same change', async ({ page, api, consoleURL }) => {
+  const { scope, lan } = await factoryNetwork(api);
+  await page.goto(consoleURL + '/?setup=1');
+  const sheet = page.locator('.wizard-sheet');
+  await purpose(page, sheet, 'office');
+  // A small office behind a home router: the uplink as it is.
+  await expect(page.locator('select[aria-label="Connection"]')).toHaveValue('router');
+  await next(sheet);
+  await page.selectOption('select[aria-label="IPv6 for the LAN"]', 'no');
+  await next(sheet);
+  await next(sheet);
+  await next(sheet);
+  // The office's practices are ticked, each with why; the IPS only reports.
+  await expect(sheet).toContainText('Best practices for small office');
+  await expect(sheet.getByRole('checkbox', { name: 'Time for the LAN' })).toBeChecked();
+  await expect(sheet.getByRole('checkbox', { name: 'Intrusion detection (IPS)' })).toBeChecked();
+  await expect(sheet).toContainText('inspects a copy of the LAN');
+  await expect(sheet).toContainText('A second factor for every administrator');
+  await expect(sheet).not.toContainText('Logs to your SIEM');
+  await a11y(page, 'the best practices of the first-setup wizard');
+  await next(sheet);
+  await page.waitForSelector('.wizard-body .wizard-review');
+  await expect(sheet.locator('.wizard-review')).toContainText('lan-ips');
+  await next(sheet);
+  await expect(sheet).toContainText('First setup: applied');
+  await api.send('POST', '/api/v1/apply/confirm');
+
+  const list = async plural => { const b = (await api.send('GET', '/api/v1/' + plural)).body; return Array.isArray(b) ? b : b.items || []; };
+  const ntp = (await list('ntp-services')).find(n => (n.interfaces || []).includes(lan.id));
+  const ips = (await list('ips-policies')).find(x => x.name === 'lan-ips');
+  expect(ntp).toBeTruthy();
+  expect(ips).toMatchObject({ mode: 'ids', zones: [lan.zone], scope });
+});
+
+test('first setup: run again with nothing to change, it ends cleanly', async ({ page, api, consoleURL }) => {
+  await factoryNetwork(api);
+  await page.goto(consoleURL + '/?setup=1');
+  const sheet = page.locator('.wizard-sheet');
+  await purpose(page, sheet);
+  await next(sheet);
+  await page.selectOption('select[aria-label="IPv6 for the LAN"]', 'no');
+  await next(sheet);
+  await next(sheet);
+  await next(sheet);
+  await noPractices(sheet);
+  // No dead end: a clear end, no review, and Done closes the sheet.
+  await expect(sheet).toContainText('First setup: nothing to change');
+  await expect(sheet).toContainText('The setup is done.');
+  await next(sheet);
+  await expect(sheet).toBeHidden();
 });
