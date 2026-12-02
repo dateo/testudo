@@ -170,6 +170,7 @@ func loadSnapshot(path string) (*State, error) {
 			if err != nil {
 				return nil, fmt.Errorf("confstore: %s: %w", path, err)
 			}
+			restoreRevision(e, snap.Index)
 			st.objects[kind][e.GetMeta().ID] = e
 		}
 	}

@@ -538,6 +538,7 @@ func (s *State) apply(r Record) (*State, error) {
 		if err != nil {
 			return nil, fmt.Errorf("confstore: record %d: %w", r.Index, err)
 		}
+		restoreRevision(e, r.Index)
 		next.objects[c.Kind][c.ID] = e
 	}
 	if r.PutChangeSet != nil || len(r.DeleteChangeSets) > 0 {

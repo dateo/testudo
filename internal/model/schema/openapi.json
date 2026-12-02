@@ -17858,6 +17858,16 @@
             "title": "Security level",
             "type": "string"
           },
+          "snmp_version": {
+            "description": "V3 with authentication and privacy; v2c only for gear that knows nothing else.",
+            "enum": [
+              "v3",
+              "v2c"
+            ],
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          },
           "timeout": {
             "description": "Per request; empty is 2s.",
             "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
@@ -17883,24 +17893,21 @@
             "maxLength": 64,
             "title": "User",
             "type": "string",
-            "x-required-if": "Version v3"
+            "x-required-if": "SNMPVersion v3"
           },
           "version": {
-            "description": "V3 with authentication and privacy; v2c only for gear that knows nothing else.",
-            "enum": [
-              "v3",
-              "v2c"
-            ],
-            "minLength": 1,
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
             "title": "Version",
-            "type": "string"
+            "type": "integer"
           }
         },
         "required": [
           "id",
           "name",
           "scope",
-          "version"
+          "snmp_version"
         ],
         "type": "object",
         "x-kind": "snmp_profile",

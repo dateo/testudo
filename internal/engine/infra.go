@@ -83,11 +83,11 @@ func (e *Engine) snmpProfiles(st *confstore.State, refs []model.Ref[model.SNMPPr
 			continue
 		}
 		p := o.(*model.SNMPProfile)
-		if p.Version == "v2c" && !allowV2C {
+		if p.SNMPVersion == "v2c" && !allowV2C {
 			skipped++
 			continue
 		}
-		ip := infra.Profile{Name: p.Name, Version: p.Version, Username: p.Username, SecurityLevel: p.SecurityLevel,
+		ip := infra.Profile{Name: p.Name, Version: p.SNMPVersion, Username: p.Username, SecurityLevel: p.SecurityLevel,
 			AuthProtocol: p.AuthProtocol, PrivProtocol: p.PrivProtocol, Context: p.Context, Port: p.Port, Retries: p.Retries}
 		if p.Timeout != "" {
 			ip.Timeout, _ = time.ParseDuration(p.Timeout)

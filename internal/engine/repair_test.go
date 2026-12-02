@@ -78,7 +78,7 @@ func TestInfraWaitsForCredentials(t *testing.T) {
 	defer e.conf.store.Close()
 	ctx := context.Background()
 	cred := &model.Credential{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000c1", Name: "snmp-auth"}, Type: "password"}
-	prof := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000c2", Name: "lab"}, Version: "v3", Username: "opsanio",
+	prof := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000c2", Name: "lab"}, SNMPVersion: "v3", Username: "opsanio",
 		SecurityLevel: "authNoPriv", AuthCredential: model.Ref[model.Credential]{ID: cred.ID}}
 	disc := &model.InfraDiscovery{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000c3", Name: "lab"}, Enabled: true,
 		Seeds: []string{"192.0.2.1"}, Profiles: []model.Ref[model.SNMPProfile]{{ID: prof.ID}}, Every: "15m"}
@@ -103,7 +103,7 @@ func TestInfraV2CIsAnOptIn(t *testing.T) {
 	defer e.conf.store.Close()
 	ctx := context.Background()
 	cred := &model.Credential{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000d1", Name: "community"}, Type: "password"}
-	prof := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000d2", Name: "old-gear"}, Version: "v2c",
+	prof := &model.SNMPProfile{Meta: model.Meta{ID: "00000000-0000-4000-8000-0000000000d2", Name: "old-gear"}, SNMPVersion: "v2c",
 		Community: model.Ref[model.Credential]{ID: cred.ID}}
 	for _, o := range []model.Entity{cred, prof} {
 		if _, err := e.conf.store.Create(ctx, "test", o); err != nil {

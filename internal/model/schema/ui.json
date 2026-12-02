@@ -22418,7 +22418,7 @@
           "perm_group": "general"
         },
         {
-          "name": "version",
+          "name": "snmp_version",
           "label": "Version",
           "type": "string",
           "widget": "select",
