@@ -20,6 +20,10 @@
 # Everything lands in dist/appliance-vm. The VM has two network cards
 # (QEMU user networking), not the FW6D's six i211: the ports are not
 # named port1 ... port6 there, the disk is what this tests.
+#
+# The image's serial console (ttyS0) is this terminal: a login prompt
+# there once the VM has booted (root), output to copy. Ctrl-a x stops the
+# VM, Ctrl-a c switches to QEMU's monitor and back.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 vm=dist/appliance-vm
@@ -61,6 +65,7 @@ run() {
 		-netdev user,id=n1 -device e1000,netdev=n1 \
 		-netdev user,id=n2 -device e1000,netdev=n2 \
 		-name "testudo $name" \
+		-serial mon:stdio \
 		"$@"
 }
 
@@ -129,7 +134,7 @@ clean)
 	rm -rf "$vm"
 	;;
 *)
-	sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
 	exit 2
 	;;
 esac
