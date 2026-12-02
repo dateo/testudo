@@ -1,7 +1,7 @@
 ---
 type: Feature
 title: "Wizard: First setup"
-description: "A new appliance: how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE) and where its LAN is."
+description: "A new appliance: what it is for (home, small office, enterprise), how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE), where its LAN is, and the best practices for its purpose."
 status: draft
 tags: [console, wizard, appliance]
 sources:
@@ -19,7 +19,7 @@ generated: { by: docs-agent/1, at: 2026-11-30T19:00:00Z }
 
 # Wizard: First setup
 
-A new appliance: how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE) and where its LAN is.[^wizards]
+A new appliance: what it is for (home, small office, enterprise), how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE), where its LAN is, and the best practices for its purpose.[^wizards]
 
 # How it starts
 
@@ -30,22 +30,31 @@ itself.[^setup] It can also be started from the search (Ctrl K).
 
 # The steps
 
-1. **Uplink:** behind a home router (a FRITZ!Box, Speedport, Vodafone
+1. **Purpose:** home (a household, perhaps a home office), small office
+   (a few to some dozen people) or enterprise (a site of a larger
+   organisation, with its own IT). It preselects the best practices (step
+   6); for an enterprise the uplink starts at a fixed address.
+2. **Uplink:** behind a home router (a FRITZ!Box, Speedport, Vodafone
    Station: the default), by DHCP straight from the provider (a cable
    modem in bridge mode), a fixed address from the provider, or PPPoE (a
    DSL or fibre modem in bridge mode).
-2. **Details:** behind a home router, the address the uplink got from it
+3. **Details:** behind a home router, the address the uplink got from it
    and whether that is in the LAN's network (see below), and whether the
    LAN gets IPv6 from the router; for a fixed address, the address with its prefix and the
    gateway; for PPPoE, the user name, the password and, when the modem
    does not tag, the VLAN (Deutsche Telekom: 7).
-3. **LAN:** where the LAN is. Its address is changed on the box's screen
+4. **LAN:** where the LAN is. Its address is changed on the box's screen
    (`testudo console`, key a): changed from the browser, it would cut the
    browser off before the change could be confirmed.
-4. **In front:** behind a home router, what to set on it (see below);
+5. **In front:** behind a home router, what to set on it (see below);
    for PPPoE, that the modem stays in bridge mode.
-5. **Review:** every object it creates or changes, as one change set,
-   applied and confirmed like any other change.
+6. **Best practices:** checkboxes, ticked for the purpose, each saying
+   why (see below); untick what is not wanted. Below them, what the
+   wizard only recommends.
+7. **Review:** every object it creates or changes, as one change set,
+   applied and confirmed like any other change. When everything is as
+   asked already, the wizard says so and ends: a second run changes
+   nothing.
 
 # Behind a home router
 
@@ -76,6 +85,35 @@ address translations, which is fine for going out).
     which hands the node every port.
 - The router's network is the zone `wan`: the Web UI and SSH stay closed
   from there, as from the internet.
+
+# Best practices
+
+What the wizard makes or changes when ticked; each leaves alone what is in
+place already.
+
+| Practice | Ticked for | What it does |
+| --- | --- | --- |
+| A stricter packet filter | all | the [firewall policy](../../model/firewall_policy.md) drops invalid packets and guards against SYN floods; for an enterprise it logs its drops |
+| Threat lists, dropped on the uplink | all | the free [intel sources](../../model/intel_source.md) of the catalog, an [alias](../../model/alias.md) `threat-sources` (c2, botnet, attacker) and an [XDP filter](../../model/xdp_filter.md) `early-drop` on the uplink |
+| DNS filtering | all | every [resolver](../../model/dns_resolver.md) blocks malware, phishing and c2 names and keeps DNSSEC on |
+| Time for the LAN | all | an [NTP service](../../model/ntp_service.md) `lan-time` on the LAN (Debian pool), or the LAN added to the one there is |
+| Intrusion detection (IPS) | small office, enterprise | an [IPS policy](../../model/ips_policy.md) `lan-ips` on the LAN's zone: detection only (`ids`) for a small office, inline (`ips`) for an enterprise |
+
+A practice the node cannot have (no firewall policy, no resolver, no
+threat lists in the catalog) is shown greyed out, with why.
+
+Recommended, set up separately (the wizard makes none of them):
+
+- all: a second factor (TOTP) for every administrator; management over
+  the VPN only; the break-glass access on the box's screen (key h).
+- home and small office: untrusted devices (IoT, guests) in a zone of
+  their own.
+- enterprise: logs to the SIEM (Log export), a management zone of its
+  own, the organisation's identity sources, and a second node (Cluster &
+  HA).
+
+Default-deny stays on, and the Web UI and SSH stay reachable from the LAN
+only, whatever is ticked.
 
 # What it makes
 
