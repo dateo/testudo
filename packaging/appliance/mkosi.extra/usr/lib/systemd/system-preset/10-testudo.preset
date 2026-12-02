@@ -11,6 +11,10 @@ enable ssh.service
 enable testudo-console.service
 enable testudo-root-expire.service
 enable testudo-ports-up.service
+# Testudo starts its FreeRADIUS once the model has a RADIUS client and its
+# configuration exists; enabled (systemd's default for a unit no preset
+# names), it failed at every boot and every 2 s after, with nothing to run.
+disable testudo-radius.service
 disable kea-dhcp4-server.service
 disable kea-dhcp6-server.service
 disable kea-ctrl-agent.service
