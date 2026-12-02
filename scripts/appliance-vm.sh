@@ -15,11 +15,18 @@
 # testudo-box-check has to fail); by default the stick gets UUIDs of its
 # own, as a stick from an earlier build has.
 #
+# The network: the first card is port1, the uplink, behind QEMU's NAT
+# (DHCP, the internet); the second is port2, the LAN, 192.168.1.0/24 with
+# QEMU at 192.168.1.2 as a laptop on the cable. From this machine:
+# https://localhost:8443 is the Web UI at 192.168.1.1, ssh -p 2222
+# root@localhost is SSH (a key of ROOT_SSH_KEY).
+#
 # Needs qemu-system-x86_64, qemu-img, OVMF (apt install qemu-system-x86
 # qemu-utils ovmf), zstd, sfdisk and mke2fs; KVM when /dev/kvm is usable.
-# Everything lands in dist/appliance-vm. The VM has two network cards
-# (QEMU user networking), not the FW6D's six i211: the ports are not
-# named port1 ... port6 there, the disk is what this tests.
+# Everything lands in dist/appliance-vm. The VM has two e1000 cards, not
+# the FW6D's six i211: no .link file matches them, and testudo-ports-up
+# names them port1 and port2 by PCI order (testudo-box-check says FAIL for
+# the driver and the missing port3 ... port6).
 #
 # The image's serial console (ttyS0) is this terminal: a login prompt
 # there once the VM has booted (root), output to copy. Ctrl-a x stops the
@@ -63,7 +70,8 @@ run() {
 		-drive if=pflash,format=raw,file="$vm/$name.vars" \
 		-device qemu-xhci,id=xhci \
 		-netdev user,id=n1 -device e1000,netdev=n1 \
-		-netdev user,id=n2 -device e1000,netdev=n2 \
+		-netdev user,id=n2,net=192.168.1.0/24,host=192.168.1.2,dhcpstart=192.168.1.250,hostfwd=tcp:127.0.0.1:8443-192.168.1.1:8443,hostfwd=tcp:127.0.0.1:2222-192.168.1.1:22 \
+		-device e1000,netdev=n2 \
 		-name "testudo $name" \
 		-serial mon:stdio \
 		"$@"
@@ -134,7 +142,7 @@ clean)
 	rm -rf "$vm"
 	;;
 *)
-	sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
 	exit 2
 	;;
 esac

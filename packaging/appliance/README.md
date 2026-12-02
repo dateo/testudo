@@ -89,7 +89,11 @@ The ports are named `port1` … `port6` by their PCI path
 follow the case and zones and interfaces in the model stay put across
 kernels. **The mapping from PCI path to the case's labels is not checked
 yet:** run `testudo-port-map --blink` on a box (or key b on the console), note which
-port blinks for which path, and correct the `.link` files.
+port blinks for which path, and correct the `.link` files. When none of
+them matches (other PCI paths, another board, a VM), `testudo-ports-up`
+names the Ethernet ports `port1`, `port2`, … in the order of their PCI
+addresses before Testudo starts, so the factory network still has its
+uplink and its LAN (`192.168.1.1` on `port2`).
 
 ## Daemons
 
