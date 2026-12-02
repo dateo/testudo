@@ -260,7 +260,7 @@ func TestKeaRunsAsItsUnit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := "KEA_DHCP" + fam + "_ARGS=-c " + dir + "/" + name + ".conf\nKEA_PIDFILE_DIR=" + dir + "\nKEA_LOCKFILE_DIR=" + dir + "\n"
+		want := "KEA_DHCP" + fam + "_ARGS=-c " + dir + "/" + name + ".conf\nKEA_PIDFILE_DIR=" + dir + "\nKEA_LOCKFILE_DIR=" + dir + "\nKEA_CONTROL_SOCKET_DIR=" + dir + "/kea\n"
 		if string(env) != want {
 			t.Errorf("%s: environment file %q, want %q", name, env, want)
 		}
@@ -334,5 +334,25 @@ func TestUnitsMayLoseTheirRunDirectory(t *testing.T) {
 	}
 	if seen == 0 {
 		t.Error("no unit reads an environment file from /run/testudo-svc")
+	}
+}
+
+// Kea 2.6.3 and later refuse lease files outside the directory their
+// environment names: the data directory of the request goes there, and
+// a path that is not clean is refused before anything starts.
+func TestKeaEnvDataDir(t *testing.T) {
+	r := DaemonRequest{Name: "kea-dhcp4", Mode: DaemonEnsure, ConfigFile: "/run/x/kea-dhcp4.conf", RunDir: "/run/x", DataDir: "/var/lib/testudo/services"}
+	env := strings.Join(KeaEnv(r), "\n")
+	for _, want := range []string{"KEA_CONTROL_SOCKET_DIR=/run/x/kea", "KEA_DHCP_DATA_DIR=/var/lib/testudo/services"} {
+		if !strings.Contains(env, want) {
+			t.Errorf("env %q lacks %s", env, want)
+		}
+	}
+	if err := checkRequest(r, daemonSpecs["kea-dhcp4"]); err != nil {
+		t.Errorf("clean data directory refused: %v", err)
+	}
+	r.DataDir = "relative/dir"
+	if err := checkRequest(r, daemonSpecs["kea-dhcp4"]); err == nil {
+		t.Error("a relative data directory is accepted")
 	}
 }

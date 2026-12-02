@@ -35,11 +35,15 @@ const (
 	// intelligence records (not part of the rendered result).
 	Blocklist     = "blocklist.rpz"
 	BlocklistZone = "blocklist.testudo."
-	Kea4Socket    = "kea4.sock"
-	Kea6Socket    = "kea6.sock"
-	UnboundCtl    = "unbound.ctl"
-	Leases4       = "kea-leases4.csv"
-	Leases6       = "kea-leases6.csv"
+	// KeaSocketDir holds Kea's control sockets, under the run directory:
+	// Kea (2.6.3 and later) opens them only in one directory, mode 0750,
+	// which its environment names (KEA_CONTROL_SOCKET_DIR).
+	KeaSocketDir = "kea"
+	Kea4Socket   = KeaSocketDir + "/kea4.sock"
+	Kea6Socket   = KeaSocketDir + "/kea6.sock"
+	UnboundCtl   = "unbound.ctl"
+	Leases4      = "kea-leases4.csv"
+	Leases6      = "kea-leases6.csv"
 
 	// HAPort4 and HAPort6 are where the Kea servers of an HA pair talk to
 	// each other, on the sync link.

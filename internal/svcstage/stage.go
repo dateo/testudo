@@ -226,6 +226,11 @@ func (s *Stage) Check(ctx context.Context, raw []byte) error {
 		cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 		cmd := check(file)
 		cmd = exec.CommandContext(cctx, cmd.Path, cmd.Args[1:]...)
+		if d == svcrender.DaemonKea4 || d == svcrender.DaemonKea6 {
+			// The check holds the paths to the rules the server does
+			// (Kea 2.6.3 and later): with the server's environment.
+			cmd.Env = append(os.Environ(), netops.KeaEnv(netops.DaemonRequest{RunDir: s.RunDir, DataDir: s.Dir})...)
+		}
 		out, err := cmd.CombinedOutput()
 		cancel()
 		if err != nil {
@@ -292,6 +297,15 @@ func (s *Stage) ensureLeaseNames() error {
 	if err := os.Chmod(s.RunDir, 0o755); err != nil {
 		return err
 	}
+	// Kea's control sockets: a directory of their own, 0750, as Kea
+	// asks of it (svcrender.KeaSocketDir).
+	kea := filepath.Join(s.RunDir, svcrender.KeaSocketDir)
+	if err := os.MkdirAll(kea, 0o750); err != nil {
+		return err
+	}
+	if err := os.Chmod(kea, 0o750); err != nil {
+		return err
+	}
 	p := filepath.Join(s.RunDir, svcrender.LeaseNames)
 	if _, err := os.Stat(p); errors.Is(err, os.ErrNotExist) {
 		return writeFile(p, nil, 0o644)
@@ -302,6 +316,9 @@ func (s *Stage) ensureLeaseNames() error {
 func (s *Stage) req(name string, mode netops.DaemonMode, res svcrender.Result) netops.DaemonRequest {
 	r := netops.DaemonRequest{Name: name, Mode: mode, ConfigFile: filepath.Join(s.RunDir, svcrender.ConfOf[name]),
 		RunDir: s.RunDir, LogFile: filepath.Join(s.Dir, name+".log")}
+	if name == svcrender.DaemonKea4 || name == svcrender.DaemonKea6 {
+		r.DataDir = s.Dir
+	}
 	if name == svcrender.DaemonChrony && res.ServeOnly {
 		r.Options = []string{"serve-only"}
 	}

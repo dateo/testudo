@@ -124,7 +124,7 @@ func TestEveryServiceOnTheLAN(t *testing.T) {
 		`"name": "domain-name-servers"`, `"name": "ntp-servers"`, `"data": "home.arpa"`,
 		`"hw-address": "52:54:00:aa:00:01"`, `"hostname": "nas.home.arpa"`,
 		`"ddns-send-updates": true`, `"ddns-qualifying-suffix": "home.arpa."`, `"enable-updates": true`,
-		`"dhcp-socket-type": "raw"`, `libdhcp_lease_cmds.so`, `/var/lib/testudo/services/kea-leases4.csv`, `/run/testudo-svc/kea4.sock`)
+		`"dhcp-socket-type": "raw"`, `libdhcp_lease_cmds.so`, `/var/lib/testudo/services/kea-leases4.csv`, `/run/testudo-svc/kea/kea4.sock`)
 	if strings.Contains(k4, "libdhcp_ha.so") {
 		t.Error("a single node renders HA")
 	}

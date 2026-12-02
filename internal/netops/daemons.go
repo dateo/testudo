@@ -56,6 +56,9 @@ type DaemonRequest struct {
 	// Interface is the device of a daemon that runs once per interface
 	// (the DHCP clients).
 	Interface string `json:"interface,omitempty"`
+	// DataDir is where a daemon keeps what lasts across restarts (Kea:
+	// the lease files).
+	DataDir string `json:"data_dir,omitempty"`
 }
 
 func (r DaemonRequest) has(option string) bool {
@@ -95,10 +98,19 @@ type daemonSpec struct {
 	unitEnv string
 }
 
-// keaEnv keeps Kea's pid and lock files in the run directory instead of
-// the distribution's.
-func keaEnv(r DaemonRequest) []string {
-	return []string{"KEA_PIDFILE_DIR=" + r.RunDir, "KEA_LOCKFILE_DIR=" + r.RunDir}
+// KeaEnv keeps Kea's pid and lock files in the run directory instead of
+// the distribution's. Kea 2.6.3 and later open control sockets and lease
+// files only in the directories their environment names (else
+// /run/kea and /var/lib/kea), and refuse to start otherwise: the
+// sockets are in the run directory's kea/, the leases in the data
+// directory. Older Kea ignores the two variables.
+func KeaEnv(r DaemonRequest) []string {
+	env := []string{"KEA_PIDFILE_DIR=" + r.RunDir, "KEA_LOCKFILE_DIR=" + r.RunDir,
+		"KEA_CONTROL_SOCKET_DIR=" + filepath.Join(r.RunDir, "kea")}
+	if r.DataDir != "" {
+		env = append(env, "KEA_DHCP_DATA_DIR="+r.DataDir)
+	}
+	return env
 }
 
 var daemonSpecs = map[string]daemonSpec{
@@ -114,10 +126,10 @@ var daemonSpecs = map[string]daemonSpec{
 	// testudo.service's NoNewPrivileges would keep AppArmor from letting
 	// kea-dhcp4 run kea-lfc under its own profile, and the lease file
 	// would never be cleaned up.
-	"kea-dhcp4": {paths: []string{"/usr/sbin/kea-dhcp4"}, conf: "kea-dhcp4.conf", hup: true, env: keaEnv,
+	"kea-dhcp4": {paths: []string{"/usr/sbin/kea-dhcp4"}, conf: "kea-dhcp4.conf", hup: true, env: KeaEnv,
 		unit: "testudo-kea-dhcp4", unitEnv: "kea-dhcp4.env",
 		args: func(r DaemonRequest) []string { return []string{"-c", r.ConfigFile} }},
-	"kea-dhcp6": {paths: []string{"/usr/sbin/kea-dhcp6"}, conf: "kea-dhcp6.conf", hup: true, env: keaEnv,
+	"kea-dhcp6": {paths: []string{"/usr/sbin/kea-dhcp6"}, conf: "kea-dhcp6.conf", hup: true, env: KeaEnv,
 		unit: "testudo-kea-dhcp6", unitEnv: "kea-dhcp6.env",
 		args: func(r DaemonRequest) []string { return []string{"-c", r.ConfigFile} }},
 	// Unbound drops to its own user; its configuration lives where that
@@ -285,6 +297,9 @@ func checkRequest(req DaemonRequest, spec daemonSpec) error {
 		}
 	} else if req.Interface != "" || !cleanPath(req.ConfigFile) || filepath.Base(req.ConfigFile) != spec.conf || !cleanPath(req.RunDir) {
 		return fmt.Errorf("%s: bad configuration or run directory path", req.Name)
+	}
+	if req.DataDir != "" && !cleanPath(req.DataDir) {
+		return fmt.Errorf("%s: bad data directory path", req.Name)
 	}
 	for _, o := range req.Options {
 		known := false

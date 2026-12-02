@@ -39,6 +39,10 @@ for p in $(lsblk -lnpo NAME "$dev" | sed 1d); do umount "$p" 2>/dev/null || true
 wipefs -a "$dev" >/dev/null
 zstd -dc "$img" | dd of="$dev" bs=4M conv=fsync status=progress
 sync
+# The kernel and udev read the new partition table, so lsblk shows its
+# labels.
+blockdev --rereadpt "$dev" 2>/dev/null || true
+udevadm settle --timeout=10 2>/dev/null || true
 echo
 lsblk -o NAME,SIZE,PARTLABEL "$dev"
 echo
