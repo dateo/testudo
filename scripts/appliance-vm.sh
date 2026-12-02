@@ -23,10 +23,19 @@
 #
 # Needs qemu-system-x86_64, qemu-img, OVMF (apt install qemu-system-x86
 # qemu-utils ovmf), zstd, sfdisk and mke2fs; KVM when /dev/kvm is usable.
-# Everything lands in dist/appliance-vm. The VM has two e1000 cards, not
-# the FW6D's six i211: no .link file matches them, and testudo-ports-up
-# names them port1 and port2 by PCI order (testudo-box-check says FAIL for
-# the driver and the missing port3 ... port6).
+# Everything lands in dist/appliance-vm, and takes room on this machine's
+# disk: the stick is a raw file, and its first boot formats testudo-state
+# over all of it, so it holds its full 16 GB after that boot (the stick
+# command checks for 17 GB free first). The SSD is qcow2 on purpose: the
+# same first boot leaves it at about 1 GB. Never make it a raw file of
+# 512 GB; that boot fills this machine's disk.
+#
+# Everything else in dist/appliance-vm stays small.
+#
+# The VM has two e1000 cards, not the FW6D's six i211: no .link file
+# matches them, and testudo-ports-up names them port1 and port2 by PCI
+# order (testudo-box-check says FAIL for the driver and the missing
+# port3 ... port6).
 #
 # The image's serial console (ttyS0) is this terminal: a login prompt
 # there once the VM has booted (root), output to copy. Ctrl-a x stops the
@@ -85,9 +94,17 @@ usb() { # usb <id> <file> <bootindex> [readonly]
 	echo "-drive if=none,id=$1,file=$2,format=raw$ro -device usb-storage,bus=xhci.0,drive=$1,removable=on,bootindex=$3"
 }
 
+# room <GB>: at least that much free on the disk of $vm, or stop.
+room() {
+	free=$(df -Pk "$vm" | awk 'NR==2 {print int($4 / 1048576)}')
+	[ "$free" -ge "$1" ] || { echo "appliance-vm: needs $1 GB free for $vm, has $free GB" >&2; exit 1; }
+}
+
 case ${1:-} in
 stick)
 	img=$(image "${2:-}")
+	rm -f "$vm/stick.raw"
+	room 17 # the stick's 16 GB, all of it written by its first boot
 	echo "appliance-vm: $vm/stick.raw from $img (16 GB)"
 	zstd -dc "$img" >"$vm/stick.raw"
 	truncate -s 15401484288 "$vm/stick.raw" # the SanDisk: 30081024 sectors
@@ -142,7 +159,7 @@ clean)
 	rm -rf "$vm"
 	;;
 *)
-	sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'
 	exit 2
 	;;
 esac
