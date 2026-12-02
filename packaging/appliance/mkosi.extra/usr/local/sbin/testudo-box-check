@@ -30,6 +30,8 @@ own=$(stat -c %U /usr/local/sbin/testudo-box-check /usr/lib/systemd/system/testu
 [ "$own" = "root " ] && ok "the image's own files belong to root" || bad "the image's own files belong to: $own"
 [ ! -e /root/.ssh/authorized_keys ] || { [ "$(stat -c %U /root/.ssh/authorized_keys)" = root ] && ok "root's SSH key belongs to root" || bad "/root/.ssh/authorized_keys belongs to $(stat -c %U /root/.ssh/authorized_keys): sshd ignores it"; }
 
+check "login at the consoles (/usr/bin/login)" test -x /usr/bin/login
+
 echo "== disk"
 # Everything on the disk the system runs from (/): systemd-repart lays it
 # out, /dev/testudo-state is its state partition (70-testudo-state.rules).
