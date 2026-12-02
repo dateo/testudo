@@ -111,7 +111,9 @@ func (s *Server) directoryLogin(w http.ResponseWriter, r *http.Request, st *conf
 			_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msg, Username: user}))
 			return true
 		}
-		s.startSession(w, p, &login, nil)
+		if !s.secondFactor(w, r, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login}, "", false) {
+			return true
+		}
 		s.Engine.Audit(p.Name, "login", fmt.Sprintf(`{"source":%q,"directory":%q,"role":%q,"from":%q}`, d.source, d.name, p.LegacyRole(), from), nil)
 		http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
 		return true

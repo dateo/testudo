@@ -31,6 +31,9 @@
   .login-caps { display: flex; align-items: center; gap: 6px; font: var(--type-caption); color: var(--warning); }
   .login-caps .i, .banner .i { width: 16px; height: 16px; flex: none; }
   .login-code { font: var(--type-data); font-size: var(--font-size-section-title); letter-spacing: .3em; }
+  /* A QR code scans on white, in the dark theme too. */
+  .login-qr { align-self: center; padding: var(--space-2); background: var(--qr-ground); border-radius: var(--radius-md); line-height: 0; }
+  .login-secret { display: block; margin-top: var(--space-2); font: var(--type-data); word-break: break-all; user-select: all; }
   .login-go { height: 40px; width: 100%; font: var(--type-body); font-weight: 500; }
   .login-links { justify-content: space-between; }
   .lnk-muted { color: var(--fg-muted); font: var(--type-table); text-decoration: none; }

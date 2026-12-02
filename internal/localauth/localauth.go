@@ -7,7 +7,9 @@ package localauth
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base32"
+	"encoding/hex"
 	"errors"
 	"net/url"
 	"strings"
@@ -46,6 +48,58 @@ const MinPassword = 10
 func PasswordEntry(userID string) string { return "user-" + userID + "-password" }
 func TOTPEntry(userID string) string     { return "user-" + userID + "-totp" }
 
+// ExternalTOTPEntry names the TOTP secret of a user of another identity
+// source (host, ldap, radius, tacacs, oidc, saml): by the source and who
+// it says the user is (the subject of a single sign-on, else the user
+// name), so a directory's user needs no user object to have one. The
+// name is hashed: it stays a valid entry name whatever the user name.
+func ExternalTOTPEntry(source, subject, username string) string {
+	key := subject
+	if key == "" {
+		key = strings.ToLower(username)
+	}
+	h := sha256.Sum256([]byte(source + "\x00" + key))
+	return "mfa-" + source + "-" + hex.EncodeToString(h[:16]) + "-totp"
+}
+
+// UserTOTPEntry names the TOTP secret of a user object, of any source.
+func UserTOTPEntry(u *model.User) string {
+	if u.Source == "local" {
+		return TOTPEntry(u.ID)
+	}
+	return ExternalTOTPEntry(u.Source, u.Subject, u.Username)
+}
+
+// NewTOTP makes a TOTP secret and the otpauth URI that carries it, without
+// storing it: the caller keeps it until a code proves the app has it.
+func NewTOTP(issuer, account string) (secret, uri string, err error) {
+	raw := make([]byte, 20)
+	if _, err := rand.Read(raw); err != nil {
+		return "", "", err
+	}
+	secret = base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(raw)
+	if issuer == "" {
+		issuer = "Testudo"
+	}
+	q := url.Values{}
+	q.Set("secret", secret)
+	q.Set("issuer", issuer)
+	q.Set("algorithm", "SHA1")
+	q.Set("digits", "6")
+	q.Set("period", "30")
+	return secret, "otpauth://totp/" + url.PathEscape(issuer+":"+account) + "?" + q.Encode(), nil
+}
+
+// VerifyEntry checks a one-time code against the secret under an entry.
+func VerifyEntry(sec Secrets, entry, code string, now time.Time) bool {
+	secret, err := sec.Get(entry)
+	return err == nil && len(secret) > 0 && auth.ValidateTOTP(string(secret), Code(code), now)
+}
+
+// Code is a one-time code as typed, without its spaces: the sign-in page
+// shows it as "123 456".
+func Code(typed string) string { return strings.Join(strings.Fields(typed), "") }
+
 // Find returns the local user with a user name, or nil.
 func Find(st *confstore.State, username string) *model.User {
 	if st == nil {
@@ -80,10 +134,10 @@ func Authenticate(st *confstore.State, sec Secrets, username, password, code str
 		return nil, ErrDisabled
 	}
 	if secret, err := sec.Get(TOTPEntry(u.ID)); err == nil && len(secret) > 0 {
-		if strings.TrimSpace(code) == "" {
+		if Code(code) == "" {
 			return nil, ErrTOTPRequired
 		}
-		if !auth.ValidateTOTP(string(secret), strings.TrimSpace(code), now) {
+		if !auth.ValidateTOTP(string(secret), Code(code), now) {
 			return nil, ErrInvalid
 		}
 	}
@@ -93,8 +147,7 @@ func Authenticate(st *confstore.State, sec Secrets, username, password, code str
 // VerifyCode checks a user's one-time code only: the second step of a
 // sign-in whose password was checked in the first.
 func VerifyCode(sec Secrets, userID, code string, now time.Time) bool {
-	secret, err := sec.Get(TOTPEntry(userID))
-	return err == nil && len(secret) > 0 && auth.ValidateTOTP(string(secret), strings.TrimSpace(code), now)
+	return VerifyEntry(sec, TOTPEntry(userID), code, now)
 }
 
 // Verify checks a user's password only.
@@ -133,24 +186,14 @@ func MFAEnrolled(sec Secrets, userID string) bool { return sec.Has(TOTPEntry(use
 // show once. An existing secret is replaced: that is how a lost
 // authenticator is recovered.
 func EnrollTOTP(sec Secrets, u *model.User, issuer string) (string, error) {
-	raw := make([]byte, 20)
-	if _, err := rand.Read(raw); err != nil {
+	secret, uri, err := NewTOTP(issuer, u.Username)
+	if err != nil {
 		return "", err
 	}
-	secret := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(raw)
-	if err := sec.Put(TOTPEntry(u.ID), []byte(secret)); err != nil {
+	if err := sec.Put(UserTOTPEntry(u), []byte(secret)); err != nil {
 		return "", err
 	}
-	if issuer == "" {
-		issuer = "Testudo"
-	}
-	q := url.Values{}
-	q.Set("secret", secret)
-	q.Set("issuer", issuer)
-	q.Set("algorithm", "SHA1")
-	q.Set("digits", "6")
-	q.Set("period", "30")
-	return "otpauth://totp/" + url.PathEscape(issuer+":"+u.Username) + "?" + q.Encode(), nil
+	return uri, nil
 }
 
 // SetTOTPSecret stores an existing base32 TOTP secret, for imported users.
@@ -160,10 +203,15 @@ func SetTOTPSecret(sec Secrets, userID, secret string) error {
 
 // DisableTOTP removes a user's second factor.
 func DisableTOTP(sec Secrets, userID string) error {
-	if !sec.Has(TOTPEntry(userID)) {
+	return DisableEntry(sec, TOTPEntry(userID))
+}
+
+// DisableEntry removes the second factor under an entry.
+func DisableEntry(sec Secrets, entry string) error {
+	if !sec.Has(entry) {
 		return nil
 	}
-	return sec.Delete(TOTPEntry(userID))
+	return sec.Delete(entry)
 }
 
 // Forget removes a user's secrets, after the user object is gone.

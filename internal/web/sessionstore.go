@@ -135,6 +135,8 @@ type sessionDoc struct {
 	Login   *identity.Login `json:"login,omitempty"`
 	OIDC    *oidcDoc        `json:"oidc,omitempty"`
 	SAML    *samlDoc        `json:"saml,omitempty"`
+	// Enroll: the session may only set up its second factor.
+	Enroll bool `json:"enroll,omitempty"`
 }
 
 type samlDoc struct {
@@ -149,7 +151,7 @@ type oidcDoc struct {
 }
 
 func docOf(rec *sessionRecord) sessionDoc {
-	d := sessionDoc{User: rec.user, Expires: rec.expiresAt, Login: rec.login}
+	d := sessionDoc{User: rec.user, Expires: rec.expiresAt, Login: rec.login, Enroll: rec.enroll}
 	if o := rec.oidc; o != nil {
 		d.OIDC = &oidcDoc{Tokens: o.tokens, Subject: o.subject, SessionID: o.sessionID}
 	}
@@ -197,7 +199,7 @@ func (s *Server) loadSession(sid string) *sessionRecord {
 	if err != nil || !consoleAccess(p) {
 		return nil
 	}
-	rec = &sessionRecord{user: d.User, role: p.LegacyRole(), principal: p, login: d.Login, expiresAt: d.Expires}
+	rec = &sessionRecord{user: d.User, role: p.LegacyRole(), principal: p, login: d.Login, expiresAt: d.Expires, enroll: d.Enroll}
 	if st != nil {
 		rec.index = st.Index()
 	}

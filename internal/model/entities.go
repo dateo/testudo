@@ -672,6 +672,9 @@ type Role struct {
 	_           KindDesc `kind:"name=role,label=Role,group=iam,perm=iam.role,ai=read,risk=high" doc:"Role is a named set of permissions of the form \"<area>:<read|write>\"."`
 	Meta        `yaml:",inline"`
 	Permissions []string `json:"permissions" yaml:"permissions" validate:"required,min=1,max=64,dive,permission" ui:"label=Permissions,widget=multi-select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the role may do, as permissions (area:verb, optionally @site or @node)."`
+	// RequireMFA: its members sign in with a second factor, where the
+	// sign-in settings let Testudo ask for its code.
+	RequireMFA bool `json:"require_mfa,omitempty" yaml:"require_mfa,omitempty" validate:"-" ui:"label=Members need a second factor,order=20,help=Its members sign in with a one-time code; which sources Testudo asks is in Sign-in settings (local users when there are none)" doc:"Its members sign in with a one-time code from an authenticator app, when they come from a source the sign-in settings let Testudo ask (local users when there are no settings). Who has none yet gets a session that can only set one up." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 }
 
 func (Role) Kind() Kind { return KindRole }

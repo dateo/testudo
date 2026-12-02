@@ -64,6 +64,12 @@ func (s *Server) handleMeTOTPEnroll(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &b) {
 		return
 	}
+	// A session that has to set up its second factor just proved who it
+	// is: the code it confirms the secret with is the check (mfa.go).
+	if rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord); rec != nil && rec.enroll {
+		s.setupTOTP(w, rec)
+		return
+	}
 	u := s.me(w, r)
 	if u == nil {
 		return
@@ -88,6 +94,10 @@ func (s *Server) handleMeTOTPDisable(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if !readJSON(w, r, &b) {
+		return
+	}
+	if rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord); rec != nil && rec.principal.NeedsMFA {
+		http.Error(w, "your sign-in requires a second factor: set up a new one to replace it instead", http.StatusConflict)
 		return
 	}
 	u := s.me(w, r)

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/static/icons.css">
   <link rel="stylesheet" href="/static/login.css">
   <script src="/static/login.js" defer></script>
+  {{if eq .Step "mfa-setup"}}<script src="/static/mfa-setup.js" defer></script>{{end}}
 </head>
 <body class="login">
   <aside class="login-brand" aria-label="This node">
@@ -47,6 +48,28 @@
         <button type="submit" class="btn btn-primary login-go" data-busy="Verifying…">Verify</button>
       </form>
       <div class="row login-links"><a class="lnk-muted" href="/login">Back</a></div>
+      {{else if eq .Step "mfa-setup"}}
+      <span class="login-tag">Second factor</span>
+      <h1>Set up your one-time codes</h1>
+      <p class="login-sub">Signing in as <span translate="no">{{.Username}}</span> needs a code from an authenticator app (such as Aegis, FreeOTP or Google Authenticator) as well. Set it up once; the console opens after.</p>
+      <div id="mfa-error" hidden></div>
+      <div class="stack" id="mfa-start-box">
+        <button type="button" class="btn btn-primary login-go" id="mfa-start" data-busy="Making a code…" data-idle="Show the code to scan">Show the code to scan</button>
+      </div>
+      <form class="stack" id="mfa-form" hidden>
+        <div class="login-qr" id="mfa-qr"></div>
+        <details>
+          <summary>Cannot scan? Type it in instead</summary>
+          <code class="mono login-secret" id="mfa-uri" translate="no"></code>
+        </details>
+        <div class="field">
+          <label for="mfa-code">Code from the app</label>
+          <input class="input login-code" id="mfa-code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
+            autocomplete="one-time-code" spellcheck="false" placeholder="123 456…" required>
+        </div>
+        <button type="submit" class="btn btn-primary login-go" data-busy="Checking…" data-idle="Confirm and continue">Confirm and continue</button>
+      </form>
+      <div class="row login-links"><button type="button" class="btn btn-sm btn-ghost" id="mfa-signout">Sign out</button></div>
       {{else if eq .Step "setup"}}
       <span class="login-tag">First start</span>
       <h1>Set up this Testudo</h1>

@@ -307,7 +307,7 @@ func (s *Server) handleLive(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-check.C:
-			if s.session(r) == nil {
+			if s.fullSession(r) == nil {
 				write(sseMessage("end", []byte(`{"reason":"session ended"}`)))
 				return
 			}

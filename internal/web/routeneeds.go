@@ -53,6 +53,7 @@ var routeNeeds = map[string]routeNeed{
 	"/api/me/passwd":       session,
 	"/api/me/totp/enroll":  session,
 	"/api/me/totp/disable": session,
+	"/api/me/totp/confirm": session,
 
 	// Privileged access: a request is checked against the access policies;
 	// a grant's SSH certificate and the launchpad are the caller's own.

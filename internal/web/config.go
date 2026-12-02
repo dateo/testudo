@@ -147,6 +147,10 @@ func (s *Server) mountConfig(mux *http.ServeMux) error {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
+		if rec.enroll {
+			http.Error(w, msgSetupFirst, http.StatusForbidden)
+			return
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			if !sameOrigin(r) {
 				http.Error(w, "cross-origin request rejected", http.StatusForbidden)

@@ -8,7 +8,7 @@ sources:
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T14:05:12Z }
 ---
 
 # Role
@@ -45,3 +45,4 @@ Role is a named set of permissions of the form "<area>:<read|write>".
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `permissions` | []string | required,min=1,max=64,dive,permission | none | general | read | What the role may do, as permissions (area:verb, optionally @site or @node). |
+| `require_mfa` | bool | - | none | general | read | Its members sign in with a one-time code from an authenticator app, when they come from a source the sign-in settings let Testudo ask (local users when there are no settings). Who has none yet gets a session that can only set one up. |

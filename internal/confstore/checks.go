@@ -240,6 +240,7 @@ func runChecks(s *State) []Problem {
 	serviceChecks(s, add)
 	objectChecks(s, add)
 	accessChecks(s, add)
+	signInChecks(s, add)
 
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]

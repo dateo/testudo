@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"github.com/dateo/testudo/internal/auth"
-	"github.com/dateo/testudo/internal/identity"
-	"github.com/dateo/testudo/internal/localauth"
 	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/storage"
 )
@@ -27,13 +25,7 @@ func (s *Server) subjectFrom(r *http.Request) pam.Subject {
 	if rec == nil {
 		return pam.Subject{Role: auth.RoleViewer}
 	}
-	mfa := false
-	if rec.principal.Source == identity.SourceLocal {
-		if u := localauth.Find(s.modelState(), rec.user); u != nil {
-			mfa = localauth.MFAEnrolled(s.Engine.LocalSecrets(), u.ID)
-		}
-	}
-	return pam.Subject{Name: rec.user, Role: rec.role, MFA: mfa}
+	return pam.Subject{Name: rec.user, Role: rec.role, MFA: s.hasFactor(rec.login)}
 }
 
 func (s *Server) pamManager(w http.ResponseWriter) (*pam.Manager, bool) {

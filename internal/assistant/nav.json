@@ -269,6 +269,7 @@
     "scan_schedule": "devices",
     "service": "svccat",
     "service_group": "svccat",
+    "sign_in_settings": "identity",
     "site": "cluster",
     "snmp_agent": "settings",
     "snmp_profile": "netdev",
