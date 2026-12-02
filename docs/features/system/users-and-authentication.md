@@ -40,6 +40,6 @@ Who may do what is one model of users and fine-grained permissions, from any ide
 
 # Limits and details
 
-Local password hashes and TOTP secrets live in the secret store.
+Local password hashes and TOTP secrets live in the secret store. Who has to sign in with a one-time code (everyone, or a role's members, per identity source) is [Required second factor](second-factor.md).
 
 [^page]: The page

@@ -117,3 +117,51 @@ func TestNewPassword(t *testing.T) {
 		seen[p] = true
 	}
 }
+
+// A second factor of another source is kept by source and who it says the
+// user is: the same entry for the sign-in and for the user object an
+// administrator resets it on, whatever the case of the name.
+func TestExternalTOTPEntry(t *testing.T) {
+	_, sec, alice := setup(t)
+	e := ExternalTOTPEntry("ldap", "", "Dirk")
+	if !secrets.ValidName(e) || len(e) > 63 {
+		t.Fatalf("entry %q is not a valid secret name", e)
+	}
+	if e != ExternalTOTPEntry("ldap", "", "dirk") || e == ExternalTOTPEntry("radius", "", "dirk") {
+		t.Fatal("the entry must be per source and not per case of the name")
+	}
+	if got := UserTOTPEntry(&model.User{Username: "dirk", Source: "ldap"}); got != e {
+		t.Fatalf("a user object's entry %q is not the sign-in's %q", got, e)
+	}
+	sso := ExternalTOTPEntry("oidc", "sub-1", "olga")
+	if sso != UserTOTPEntry(&model.User{Username: "renamed", Source: "oidc", Subject: "sub-1"}) {
+		t.Fatal("a single sign-on's entry follows its subject, not its name")
+	}
+	if UserTOTPEntry(alice) != TOTPEntry(alice.ID) {
+		t.Fatal("a local user's entry is by id")
+	}
+	secret, uri, err := NewTOTP("Testudo", "dirk")
+	if err != nil || secret == "" || uri == "" {
+		t.Fatalf("NewTOTP: %v", err)
+	}
+	if sec.Has(e) {
+		t.Fatal("NewTOTP must not store the secret")
+	}
+	if err := sec.Put(e, []byte(secret)); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	code, err := auth.TOTPCode(secret, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !VerifyEntry(sec, e, code[:3]+" "+code[3:], now) {
+		t.Fatal("a code as the sign-in page shows it (123 456) is the code")
+	}
+	if !VerifyEntry(sec, e, code, now) || VerifyEntry(sec, e, "000000", now) && code != "000000" {
+		t.Fatal("VerifyEntry checks the code against the entry's secret")
+	}
+	if err := DisableEntry(sec, e); err != nil || sec.Has(e) {
+		t.Fatalf("DisableEntry: %v", err)
+	}
+}

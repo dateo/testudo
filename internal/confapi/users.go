@@ -14,6 +14,17 @@ import (
 // localUser finds the local user the path names, answering for the caller
 // when it cannot.
 func (s *Server) localUser(w http.ResponseWriter, r *http.Request, verb string) *model.User {
+	u := s.anyUser(w, r, verb)
+	if u != nil && u.Source != "local" {
+		fail(w, http.StatusConflict, "conflict", "only local users keep a password here; this one logs in through "+u.Source)
+		return nil
+	}
+	return u
+}
+
+// anyUser finds the user the path names, of any source: a second factor
+// Testudo asks for is kept for users of every source.
+func (s *Server) anyUser(w http.ResponseWriter, r *http.Request, verb string) *model.User {
 	if s.LocalSecrets == nil {
 		fail(w, http.StatusServiceUnavailable, "unavailable", "local users are not available on this node")
 		return nil
@@ -28,23 +39,18 @@ func (s *Server) localUser(w http.ResponseWriter, r *http.Request, verb string) 
 		fail(w, http.StatusNotFound, "not_found", "no such user")
 		return nil
 	}
-	u := obj.(*model.User)
-	if u.Source != "local" {
-		fail(w, http.StatusConflict, "conflict", "only local users keep a password here; this one logs in through "+u.Source)
-		return nil
-	}
-	return u
+	return obj.(*model.User)
 }
 
 // userCredentials says whether a local user has a password and a second
 // factor, without either.
 func (s *Server) userCredentials(w http.ResponseWriter, r *http.Request) {
-	u := s.localUser(w, r, "read")
+	u := s.anyUser(w, r, "read")
 	if u == nil {
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]bool{"password": localauth.HasPassword(s.LocalSecrets, u.ID),
-		"mfa": localauth.MFAEnrolled(s.LocalSecrets, u.ID)})
+	writeJSON(w, http.StatusOK, map[string]bool{"password": u.Source == "local" && localauth.HasPassword(s.LocalSecrets, u.ID),
+		"mfa": s.LocalSecrets.Has(localauth.UserTOTPEntry(u))})
 }
 
 // setUserPassword gives a local user a new password.
@@ -70,10 +76,10 @@ func (s *Server) setUserPassword(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// enrollUserTOTP gives a local user a new second factor and returns the
+// enrollUserTOTP gives a user a new second factor and returns the
 // otpauth URI, once.
 func (s *Server) enrollUserTOTP(w http.ResponseWriter, r *http.Request) {
-	u := s.localUser(w, r, "write")
+	u := s.anyUser(w, r, "write")
 	if u == nil {
 		return
 	}
@@ -86,13 +92,14 @@ func (s *Server) enrollUserTOTP(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]string{"otpauth": uri})
 }
 
-// disableUserTOTP removes a local user's second factor.
+// disableUserTOTP removes a user's second factor: at the next sign-in a
+// user who needs one sets up a new one.
 func (s *Server) disableUserTOTP(w http.ResponseWriter, r *http.Request) {
-	u := s.localUser(w, r, "write")
+	u := s.anyUser(w, r, "write")
 	if u == nil {
 		return
 	}
-	err := localauth.DisableTOTP(s.LocalSecrets, u.ID)
+	err := localauth.DisableEntry(s.LocalSecrets, localauth.UserTOTPEntry(u))
 	s.auditCredential(r, "user_totp_disable", u.Username, err)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "internal", err.Error())

@@ -123,6 +123,11 @@ type sessionRecord struct {
 	index     int64
 	oidc      *oidcSession
 	saml      *samlSession
+	// enroll: the session may only set up the second factor its sign-in
+	// requires (mfa.go); pendingTOTP is the secret made for it until a
+	// code confirms it, on this member only.
+	enroll      bool
+	pendingTOTP string
 }
 
 const (
@@ -293,6 +298,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/me/passwd", s.protect(s.handleMePasswd))
 	mux.HandleFunc("/api/me/totp/enroll", s.protect(s.handleMeTOTPEnroll))
 	mux.HandleFunc("/api/me/totp/disable", s.protect(s.handleMeTOTPDisable))
+	mux.HandleFunc("/api/me/totp/confirm", s.protect(s.handleMeTOTPConfirm))
 
 	// User management (admin only - see adminOnly).
 
@@ -446,6 +452,14 @@ func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && !sameOrigin(r) {
 			http.Error(w, "cross-origin request rejected", http.StatusForbidden)
+			return
+		}
+		if rec.enroll && !setupPaths[r.URL.Path] {
+			if strings.HasPrefix(r.URL.Path, "/api/") {
+				http.Error(w, msgSetupFirst, http.StatusForbidden)
+				return
+			}
+			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
 		// What the route needs (routeneeds.go), decided by internal/authz;
@@ -645,6 +659,10 @@ func (s *Server) loginCode(w http.ResponseWriter, r *http.Request, from string) 
 		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msgStepExpired}))
 		return
 	}
+	if rec, next := s.steps.pending(c.Value); rec != nil {
+		s.pendingCode(w, r, c.Value, from, rec, next)
+		return
+	}
 	st, sec := s.modelState(), s.Engine.LocalSecrets()
 	u := localauth.Find(st, user)
 	if u == nil || !localauth.VerifyCode(sec, u.ID, r.FormValue("code"), time.Now()) {
@@ -672,7 +690,7 @@ func (s *Server) loginCode(w http.ResponseWriter, r *http.Request, from string) 
 // finishLocalLogin ends a local sign-in: a session, or the page with what
 // went wrong.
 func (s *Server) finishLocalLogin(w http.ResponseWriter, r *http.Request, u *model.User, user, from string, err error) {
-	st, sec := s.modelState(), s.Engine.LocalSecrets()
+	st := s.modelState()
 	var p identity.Principal
 	login := identity.Login{Source: identity.SourceLocal, Username: user}
 	if err == nil {
@@ -695,28 +713,32 @@ func (s *Server) finishLocalLogin(w http.ResponseWriter, r *http.Request, u *mod
 		_ = s.loginTmpl.Execute(w, s.loginView(view))
 		return
 	}
-	s.startSession(w, p, &login, nil)
-	s.Engine.Audit(u.Username, "login", fmt.Sprintf(`{"source":"local","role":%q,"mfa":%v,"from":%q}`, p.LegacyRole(), localauth.MFAEnrolled(sec, u.ID), from), nil)
+	// The code was checked with the password when the user has one.
+	mfa := s.hasFactor(&login)
+	rec := &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login}
+	s.secondFactor(w, r, rec, "", mfa)
+	s.Engine.Audit(u.Username, "login", fmt.Sprintf(`{"source":"local","role":%q,"mfa":%v,"mfa_setup":%v,"from":%q}`, p.LegacyRole(), mfa, rec.enroll, from), nil)
 	http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
 }
 
 // handleMe tells the page who is logged in and what they may do.
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	rec := r.Context().Value(sessionCtxKey).(*sessionRecord)
-	mfa := false
-	if rec.principal.Source == identity.SourceLocal {
-		if u := localauth.Find(s.modelState(), rec.user); u != nil {
-			mfa = localauth.MFAEnrolled(s.Engine.LocalSecrets(), u.ID)
-		}
-	}
+	s.mu.RLock()
+	setup := rec.enroll
+	s.mu.RUnlock()
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
+		// A second factor the sign-in requires, and whether the session
+		// has to set it up before anything else.
+		"mfa_required": rec.principal.NeedsMFA,
+		"mfa_setup":    setup,
 		"user":         rec.user,
 		"role":         rec.role,
 		"source":       rec.principal.Source,
 		"permissions":  rec.principal.Permissions,
 		"break_glass":  rec.principal.BreakGlass,
-		"mfa_enrolled": mfa,
+		"mfa_enrolled": s.hasFactor(rec.login),
 		"can_approve":  rec.role.CanApprove(),
 		"tls":          s.TLS.Enabled(),
 		// The top bar's scope: which node, its role in a cluster, health.
@@ -771,6 +793,12 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	// private: the page sits behind the session cookie; no-cache: revalidate
 	// by ETag so a new build's asset hashes are picked up on the next load.
 	w.Header().Set("Cache-Control", "private, no-cache")
+	// A session that has to set up its second factor gets that page and
+	// nothing of the console (mfa.go).
+	if rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord); rec != nil && rec.enroll {
+		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Step: "mfa-setup", Username: rec.user}))
+		return
+	}
 	s.index.write(w, r)
 }
 

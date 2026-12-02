@@ -32,6 +32,7 @@ var consumers = map[model.Kind][]string{
 	model.KindUser:               {"sign-in and permissions"},
 	model.KindGroup:              {"sign-in and permissions"},
 	model.KindRole:               {"sign-in and permissions"},
+	model.KindSignInSettings:     {"sign-in and permissions"},
 	model.KindAPIToken:           {"sign-in and permissions"},
 	model.KindWallDisplay:        {"wall displays"},
 	model.KindNetworkDevice:      {"network devices"},

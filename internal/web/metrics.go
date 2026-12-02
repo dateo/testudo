@@ -36,7 +36,7 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if s.session(r) == nil {
+	if s.fullSession(r) == nil {
 		w.Header().Set("WWW-Authenticate", `Bearer realm="testudo"`)
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return

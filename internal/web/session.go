@@ -212,7 +212,9 @@ func (s *Server) pamLogin(w http.ResponseWriter, r *http.Request, user, pass, co
 		deny(http.StatusForbidden, loginView{Error: msg}, err)
 		return
 	}
-	s.startSession(w, p, &login, nil)
+	if !s.secondFactor(w, r, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login}, "", false) {
+		return
+	}
 	s.Engine.Audit(p.Name, "login", fmt.Sprintf(`{"source":"pam","role":%q,"break_glass":%v,"from":%q}`, p.LegacyRole(), p.BreakGlass, from), nil)
 	http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
 }

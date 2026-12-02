@@ -272,8 +272,10 @@ func (s *Server) handleSAMLACS(w http.ResponseWriter, r *http.Request) {
 		s.loginError(w, http.StatusForbidden, msg)
 		return
 	}
-	s.beginSession(w, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login,
-		saml: &samlSession{nameID: id.Subject, sessionIndex: id.SessionIndex}, expiresAt: time.Now().Add(sessionTTL)})
+	if !s.secondFactor(w, r, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login,
+		saml: &samlSession{nameID: id.Subject, sessionIndex: id.SessionIndex}}, flow.next, false) {
+		return
+	}
 	s.Engine.Audit(p.Name, "login", fmt.Sprintf(`{"source":"saml","subject":%q,"role":%q,"from":%q}`, id.Subject, p.LegacyRole(), clientIP(r)), nil)
 	http.Redirect(w, r, flow.next, http.StatusSeeOther)
 }

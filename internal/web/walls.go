@@ -184,7 +184,7 @@ func readOnly(rec *sessionRecord) bool {
 func (s *Server) protectWall(next http.HandlerFunc) http.HandlerFunc {
 	session := s.protect(next)
 	return func(w http.ResponseWriter, r *http.Request) {
-		if s.session(r) != nil {
+		if s.fullSession(r) != nil {
 			session(w, r)
 			return
 		}
@@ -225,7 +225,7 @@ func (s *Server) handleWallState(w http.ResponseWriter, r *http.Request) {
 			"rotate_seconds": wallRotate(d.Rotate), "scope": d.Site.ID})
 		return
 	}
-	if rec := s.session(r); rec != nil {
+	if rec := s.fullSession(r); rec != nil {
 		if !readOnly(rec) {
 			writeJSONResp(w, map[string]any{"mode": "pair-elsewhere", "user": rec.user})
 			return

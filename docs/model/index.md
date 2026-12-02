@@ -76,6 +76,7 @@
 * [Scan schedule (scan_schedule)](scan_schedule.md) - ScanSchedule runs a discovery scan on a node at an interval (ADR 0012). The kind's fields, validation, references and permissions.
 * [Service (service)](service.md) - Service is a protocol and its ports. The kind's fields, validation, references and permissions.
 * [Service group (service_group)](service_group.md) - ServiceGroup is a named set of services, service groups and entries of the built-in catalogue, for one purpose. The kind's fields, validation, references and permissions.
+* [Sign-in settings (sign_in_settings)](sign_in_settings.md) - SignInSettings are how the console's sign-in works everywhere: whether everyone needs a second factor, and for which identity sources Testudo asks for its own one-time code. The kind's fields, validation, references and permissions.
 * [Site (site)](site.md) - Site is one location of the cluster. The kind's fields, validation, references and permissions.
 * [SNMP agent (snmp_agent)](snmp_agent.md) - SNMPAgent answers SNMPv3 requests on the listed interfaces, from the listed networks only: the interface counters, addresses and routes of the node (IF-MIB, IP-MIB and the like), read-only. The kind's fields, validation, references and permissions.
 * [SNMP profile (snmp_profile)](snmp_profile.md) - SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (or v2c with a community). The kind's fields, validation, references and permissions.

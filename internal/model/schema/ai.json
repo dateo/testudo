@@ -2932,6 +2932,10 @@
         {
           "path": "permissions",
           "doc": "What the role may do, as permissions (area:verb, optionally @site or @node)."
+        },
+        {
+          "path": "require_mfa",
+          "doc": "Its members sign in with a one-time code from an authenticator app, when they come from a source the sign-in settings let Testudo ask (local users when there are no settings). Who has none yet gets a session that can only set one up."
         }
       ]
     },
@@ -10316,6 +10320,92 @@
         {
           "path": "target",
           "doc": "An address or a network of at most a /16 (IPv6 a /112); an interface such as eth0; or zone:lan for the networks of a zone's interfaces."
+        }
+      ]
+    },
+    {
+      "kind": "sign_in_settings",
+      "label": "Sign-in settings",
+      "doc": "SignInSettings are how the console's sign-in works everywhere: whether everyone needs a second factor, and for which identity sources Testudo asks for its own one-time code. There is at most one, global. A role can require a second factor of its members as well.",
+      "risk": "high",
+      "propose": true,
+      "fields": [
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "mfa_sources",
+          "doc": "The identity sources whose users Testudo asks for its own one-time code when the switch or one of their roles requires a second factor; empty is local users only. A source that is left out is trusted to ask for a second factor itself, such as an identity provider with MFA."
+        },
+        {
+          "path": "require_mfa",
+          "doc": "Every user of the sources in MFA sources signs in with a one-time code from an authenticator app, whatever their roles; a role can require it of its members alone. Who has none yet gets a session that can only set one up. Sessions that are open keep going; it applies from the next sign-in."
         }
       ]
     }

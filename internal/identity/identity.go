@@ -118,6 +118,10 @@ type Principal struct {
 	// BreakGlass is set when the permissions come from the host's
 	// break-glass group and not from the model.
 	BreakGlass bool `json:"break_glass,omitempty"`
+	// NeedsMFA: the caller signs in with Testudo's one-time code, because
+	// the sign-in settings or one of their roles require a second factor
+	// and the settings let Testudo ask their source. Never for break-glass.
+	NeedsMFA bool `json:"needs_mfa,omitempty"`
 }
 
 // Can reports whether the caller may read or write an area. Write implies
@@ -190,15 +194,7 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 	if st == nil {
 		return p, ErrNoRole
 	}
-	want := "host"
-	switch in.Source {
-	case SourceOIDC:
-		want = "oidc"
-	case SourceLocal:
-		want = "local"
-	case SourceLDAP, SourceRADIUS, SourceTACACS, SourceSAML:
-		want = in.Source
-	}
+	want := UserSource(in.Source)
 	var user *model.User
 	for _, e := range st.List(model.KindUser) {
 		u := e.(*model.User)
@@ -249,13 +245,18 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 		}
 	}
 	perms := map[string]bool{}
+	settings := SignInSettings(st)
+	asked := settings.AsksAt(want)
 	for id := range roles {
 		if e, ok := st.Get(model.KindRole, id); ok {
-			for _, perm := range e.(*model.Role).Permissions {
+			role := e.(*model.Role)
+			for _, perm := range role.Permissions {
 				perms[perm] = true
 			}
+			p.NeedsMFA = p.NeedsMFA || (asked && role.RequireMFA)
 		}
 	}
+	p.NeedsMFA = p.NeedsMFA || (asked && settings != nil && settings.RequireMFA)
 	if len(perms) == 0 {
 		return p, ErrNoRole
 	}
@@ -268,6 +269,30 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 	sort.Strings(p.Groups)
 	sort.Strings(p.Permissions)
 	return p, nil
+}
+
+// SignInSettings returns the model's sign-in settings, or nil.
+func SignInSettings(st *confstore.State) *model.SignInSettings {
+	if st == nil {
+		return nil
+	}
+	var out *model.SignInSettings
+	for _, e := range st.List(model.KindSignInSettings) {
+		if s := e.(*model.SignInSettings); out == nil || s.Name < out.Name {
+			out = s
+		}
+	}
+	return out
+}
+
+// UserSource names the identity source of a login as a user object (and
+// the sign-in settings) name it: pam is host.
+func UserSource(source string) string {
+	switch source {
+	case SourceOIDC, SourceLocal, SourceLDAP, SourceRADIUS, SourceTACACS, SourceSAML:
+		return source
+	}
+	return "host"
 }
 
 // Cap returns the permissions of want that the holder of have also has, so

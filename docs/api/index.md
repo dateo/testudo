@@ -144,6 +144,7 @@
 * [/api/flows/external](console-flows-external.md) - A route of the console (outside /api/v1): GET: needs view on firewall or interfaces.
 * [/api/live](console-live.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/me/passwd](console-me-passwd.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
+* [/api/me/totp/confirm](console-me-totp-confirm.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/me/totp/disable](console-me-totp-disable.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/me/totp/enroll](console-me-totp-enroll.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/me](console-me.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
@@ -623,6 +624,12 @@
 * [/api/v1/services](services.md) - GET List Service objects; POST Create a Service.
 * [/api/v1/settings/effective/test](settings-effective-test.md) - POST Resolve a name through this node's resolver and read its clock's offset against the first time source.
 * [/api/v1/settings/effective](settings-effective.md) - GET The DNS servers, search domains, time sources, time zone and DHCP defaults in effect on this node, each with where it comes from.
+* [/api/v1/sign-in-settings/{id}/effective](sign-in-settings-id-effective.md) - GET The Sign-in settings as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/sign-in-settings/{id}/references](sign-in-settings-id-references.md) - GET What this Sign-in settings uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/sign-in-settings/{id}/used-by](sign-in-settings-id-used-by.md) - GET List the objects that reference this Sign-in settings.
+* [/api/v1/sign-in-settings/{id}/uses](sign-in-settings-id-uses.md) - GET List the objects this Sign-in settings references.
+* [/api/v1/sign-in-settings/{id}](sign-in-settings-id.md) - DELETE Delete a Sign-in settings; GET Read a Sign-in settings; PUT Replace a Sign-in settings.
+* [/api/v1/sign-in-settings](sign-in-settings.md) - GET List Sign-in settings objects; POST Create a Sign-in settings.
 * [/api/v1/sites/{id}/effective](sites-id-effective.md) - GET The Site as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/sites/{id}/references](sites-id-references.md) - GET What this Site uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/sites/{id}/used-by](sites-id-used-by.md) - GET List the objects that reference this Site.

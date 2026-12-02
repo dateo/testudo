@@ -162,6 +162,14 @@ func sortedKeys(m map[string]model.Entity) []string {
 	return out
 }
 
+// signInChecks: one sign-in settings object.
+func signInChecks(s *State, add func(e model.Entity, field, format string, args ...any)) {
+	all := sortedByName(s.objects[model.KindSignInSettings])
+	for _, e := range all[min(1, len(all)):] {
+		add(e, "name", "there is one sign-in settings object, %q already exists", all[0].GetMeta().Name)
+	}
+}
+
 // accessChecks: one access settings object; pools that overlap no network
 // of the installation; a virtual address per resource that is its own.
 func accessChecks(s *State, add func(e model.Entity, field, format string, args ...any)) {

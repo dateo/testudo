@@ -24,6 +24,10 @@ type loginStep struct {
 	user, from string
 	expires    time.Time
 	tries      int
+	// pending is the session of a sign-in that is not a local user's
+	// password, waiting for its code; next is where the code leads.
+	pending *sessionRecord
+	next    string
 }
 
 type loginSteps struct {
@@ -48,6 +52,25 @@ func (l *loginSteps) start(user, from string, now time.Time) string {
 	}
 	l.m[tok] = &loginStep{user: user, from: from, expires: now.Add(loginStepTTL)}
 	return tok
+}
+
+// startPending records a sign-in whose session waits for its code.
+func (l *loginSteps) startPending(rec *sessionRecord, next, from string, now time.Time) string {
+	tok := l.start(rec.user, from, now)
+	l.mu.Lock()
+	l.m[tok].pending, l.m[tok].next = rec, next
+	l.mu.Unlock()
+	return tok
+}
+
+// pending returns the session a step holds, if it holds one.
+func (l *loginSteps) pending(tok string) (*sessionRecord, string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if st := l.m[tok]; st != nil {
+		return st.pending, st.next
+	}
+	return nil, ""
 }
 
 // user returns who the step belongs to, when it is still valid for this

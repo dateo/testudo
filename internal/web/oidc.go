@@ -186,7 +186,10 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		s.loginError(w, http.StatusForbidden, msg)
 		return
 	}
-	s.startSession(w, p, &login, &oidcSession{tokens: tokens, subject: id.Subject, sessionID: id.SessionID})
+	if !s.secondFactor(w, r, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login,
+		oidc: &oidcSession{tokens: tokens, subject: id.Subject, sessionID: id.SessionID}}, "", false) {
+		return
+	}
 	s.Engine.Audit(p.Name, "login", fmt.Sprintf(`{"source":"oidc","subject":%q,"role":%q,"from":%q}`, id.Subject, p.LegacyRole(), clientIP(r)), nil)
 	http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
 }

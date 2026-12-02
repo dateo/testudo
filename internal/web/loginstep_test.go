@@ -71,6 +71,18 @@ func TestLoginPageSteps(t *testing.T) {
 	if strings.Contains(setup, `name="code"`) {
 		t.Fatal("the setup step must not ask for a one-time code")
 	}
+	mfa := render(loginView{Step: "mfa-setup", Username: "dirk"})
+	for _, want := range []string{`id="mfa-start"`, `id="mfa-form"`, `id="mfa-code"`, `/static/mfa-setup.js`, `id="mfa-signout"`} {
+		if !strings.Contains(mfa, want) {
+			t.Fatalf("the second factor's set-up has no %s", want)
+		}
+	}
+	if strings.Contains(mfa, `name="password"`) || strings.Contains(mfa, `action="/login"`) {
+		t.Fatal("the set-up of a second factor must not ask for the password or post to the sign-in")
+	}
+	if strings.Contains(first, "mfa-setup.js") {
+		t.Fatal("the sign-in page loads the set-up's script")
+	}
 	notice := render(loginView{NoticeTitle: "Authorized use only", NoticeText: []string{"Access is logged."}})
 	if !strings.Contains(notice, "<b>Authorized use only</b>") {
 		t.Fatal("the sign-in notice is missing")

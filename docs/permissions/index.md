@@ -43,6 +43,7 @@
 * [iam.radius_server](iam.radius_server.md) - What a permission on RADIUS server (radius_server) allows: its actions, field groups and scopes.
 * [iam.role](iam.role.md) - What a permission on Role (role) allows: its actions, field groups and scopes.
 * [iam.saml_provider](iam.saml_provider.md) - What a permission on SAML identity provider (saml_provider) allows: its actions, field groups and scopes.
+* [iam.sign_in_settings](iam.sign_in_settings.md) - What a permission on Sign-in settings (sign_in_settings) allows: its actions, field groups and scopes.
 * [iam.tacacs_server](iam.tacacs_server.md) - What a permission on TACACS+ server (tacacs_server) allows: its actions, field groups and scopes.
 * [iam.user](iam.user.md) - What a permission on User (user) allows: its actions, field groups and scopes.
 * [interfaces.bond](interfaces.bond.md) - What a permission on Bond (bond) allows: its actions, field groups and scopes.
