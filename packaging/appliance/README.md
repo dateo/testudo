@@ -25,6 +25,15 @@ lsblk                                            # find the internal disk
 zstd -dc testudo-fw6d_<version>.raw.zst | dd of=/dev/sdX bs=4M conv=fsync
 ```
 
+`install-to-disk` (this directory) does that for you: put it next to the
+image (a third partition of the live stick, ext4, labelled
+`testudo-img`), then on the box `sudo mount /dev/disk/by-label/testudo-img
+/mnt && sh /mnt/install-to-disk`. It offers only disks that are not on
+USB and writes once the disk's name is typed back.
+`scripts/appliance-vm.sh` tries all of it in QEMU: the live stick, an
+empty 512 GB NVMe disk, the first boot from it, and an old Testudo stick
+plugged in beside it.
+
 A dedicated installer (pick the disk, copy, reboot) is the next step.
 
 ## Disk layout

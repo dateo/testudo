@@ -1,0 +1,45 @@
+#!/bin/sh
+# install-to-disk [image]: writes the Testudo appliance image to the box's
+# internal disk, from a Debian live system (README.md, "Installing on a
+# box"). Put it next to testudo-fw6d_<version>.raw.zst on the stick and run
+# it there: it offers only disks that are not on USB (not the stick), shows
+# the one it chose and writes only after its name is typed back. Everything
+# on that disk is lost; the first boot of the image lays it out.
+set -eu
+[ "$(id -u)" = 0 ] || exec sudo sh "$0" "$@"
+
+here=$(dirname "$(readlink -f "$0")")
+img=${1:-$(ls "$here"/testudo-fw6d_*.raw.zst 2>/dev/null | sort -V | tail -1)}
+[ -n "$img" ] && [ -f "$img" ] || { echo "install-to-disk: no testudo-fw6d_*.raw.zst next to this script; name the image" >&2; exit 1; }
+command -v zstd >/dev/null || { echo "install-to-disk: zstd is missing (apt install zstd)" >&2; exit 1; }
+
+disks=$(lsblk -dnpo NAME,TRAN,TYPE | awk '$NF == "disk" && $2 != "usb" {print $1}')
+[ -n "$disks" ] || { echo "install-to-disk: no internal disk found (lsblk shows only USB disks); is the SSD enabled in the firmware?" >&2; lsblk -o NAME,SIZE,TRAN,MODEL >&2; exit 1; }
+
+echo "Image: $img"
+echo
+echo "Internal disks:"
+lsblk -o NAME,SIZE,TRAN,MODEL,PARTLABEL $disks
+echo
+if [ "$(echo "$disks" | wc -l)" = 1 ]; then
+	dev=$disks
+else
+	printf 'Which disk (for example /dev/nvme0n1)? '
+	read -r dev
+	echo "$disks" | grep -qx "$dev" || { echo "install-to-disk: $dev is not one of the internal disks above" >&2; exit 1; }
+fi
+name=$(basename "$dev")
+printf 'Everything on %s (%s) is erased. Type %s to write the image: ' "$dev" "$(lsblk -dno SIZE,MODEL "$dev" | tr -s ' ')" "$name"
+read -r answer
+[ "$answer" = "$name" ] || { echo "Nothing written."; exit 1; }
+
+# Nothing of the disk mounted, and no old partition table left behind
+# (the backup GPT at the end of the disk included).
+for p in $(lsblk -lnpo NAME "$dev" | sed 1d); do umount "$p" 2>/dev/null || true; done
+wipefs -a "$dev" >/dev/null
+zstd -dc "$img" | dd of="$dev" bs=4M conv=fsync status=progress
+sync
+echo
+lsblk -o NAME,SIZE,PARTLABEL "$dev"
+echo
+echo "Done. Take the stick out and reboot (systemctl reboot); the first boot lays out $dev."
