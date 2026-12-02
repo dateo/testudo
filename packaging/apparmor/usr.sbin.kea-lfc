@@ -4,9 +4,10 @@
 /var/lib/testudo/services/ r,
 /var/lib/testudo/services/** rwk,
 # Kea's logger lock (KEA_LOCKFILE_DIR is the run directory) and the
-# control sockets' locks, which kea-lfc inherits from kea-dhcp4/6.
+# control sockets' locks in kea/ (KEA_CONTROL_SOCKET_DIR), which kea-lfc
+# inherits from kea-dhcp4/6.
 /run/testudo-svc/logger_lockfile rwk,
-/run/testudo-svc/kea[46].sock.lock r,
+/run/testudo-svc/kea/kea[46].sock.lock r,
 # Kea starts kea-lfc without its environment, so kea-lfc also tries its
 # logger lock in the distribution's /run/kea (owned by _kea) as root. It
 # runs without that lock; refuse the override quietly instead of logging it.
