@@ -25,12 +25,12 @@ Leases are evidence: they tie an address to a MAC address and a host name at a t
 
 ## How Testudo uses it
 
-The services renderer writes `kea-dhcp4.conf` and `kea-dhcp6.conf` into `/run/testudo-svc`; the stage checks each with `kea-dhcp4 -t` before it reloads.[^svcrender][^svcstage] Leases come back over the control socket (`kea4.sock`, `kea6.sock`) and become bindings. An HA pair runs Kea's HA hook on both members over the sync link. Reservations follow their host object: see [discovery and inventory](../../architecture/discovery-and-inventory.md).
+The services renderer writes `kea-dhcp4.conf` and `kea-dhcp6.conf` into `/run/testudo-svc`; the stage checks each with `kea-dhcp4 -t` before it reloads.[^svcrender][^svcstage] Leases come back over the control socket (`kea/kea4.sock`, `kea/kea6.sock` in that directory) and become bindings. Kea 2.6.3 and later (Debian 13) open control sockets and lease files only in the directories their environment names, and refuse to start otherwise: Testudo starts Kea, and runs its check, with `KEA_CONTROL_SOCKET_DIR=/run/testudo-svc/kea` (mode 0750, as Kea asks) and `KEA_DHCP_DATA_DIR` set to where it keeps the leases (`/var/lib/testudo/services`). An HA pair runs Kea's HA hook on both members over the sync link. Reservations follow their host object: see [discovery and inventory](../../architecture/discovery-and-inventory.md).
 
 ## Debugging
 
 - `kea-dhcp4 -t /run/testudo-svc/kea-dhcp4.conf` repeats the stage's check.
-- `echo '{"command":"lease4-get-all"}' | socat - UNIX:/run/testudo-svc/kea4.sock` shows the leases Testudo reads.
+- `echo '{"command":"lease4-get-all"}' | socat - UNIX:/run/testudo-svc/kea/kea4.sock` shows the leases Testudo reads.
 - Kea runs as `testudo-kea-dhcp4.service` and `testudo-kea-dhcp6.service`; its log is `/var/lib/testudo/services/kea-dhcp4.log` and the leases are in `/var/lib/testudo/services`.
 - A refused check naming a file under `/run/testudo-svc` usually means an AppArmor profile was not reloaded: `dmesg | grep DENIED`.
 - No offer reaching a client on another network: the relay (see [dnsmasq](dnsmasq.md)) and the firewall's UDP 67/68.
