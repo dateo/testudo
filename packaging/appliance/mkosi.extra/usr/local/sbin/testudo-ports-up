@@ -2,7 +2,29 @@
 # Brings the box's ports up, without addresses, so a cable shows its link
 # on the console and the LEDs (testudo-ports-up.service). Waits for udev
 # to have named them port1 to port6 first.
+#
+# When no .link file matched (another board, PCI paths not as the FW6D's
+# .link files say, a VM), the Ethernet ports get the names port1, port2,
+# ... in the order of their PCI addresses: the factory network has its
+# uplink on port1 and its LAN (192.168.1.1) on port2, and a box with no
+# port of those names would have no address to reach it at.
 udevadm settle --timeout=15 || true
+if ! ls -d /sys/class/net/port[1-9]* >/dev/null 2>&1; then
+	i=0
+	for n in $(for d in /sys/class/net/*; do
+		# Ethernet (type 1) with a device behind it, not wireless.
+		[ -e "$d/device" ] && [ "$(cat "$d/type")" = 1 ] && [ ! -e "$d/wireless" ] || continue
+		echo "$(basename "$(readlink -f "$d/device")") $(basename "$d")"
+	done | sort | cut -d' ' -f2); do
+		i=$((i + 1))
+		ip link set dev "$n" down 2>/dev/null || true
+		if ip link set dev "$n" name "port$i"; then
+			echo "testudo-ports-up: $n is port$i (no .link file matched: named by PCI order)" >&2
+		else
+			echo "testudo-ports-up: $n stays $n (renaming to port$i failed)" >&2
+		fi
+	done
+fi
 for d in /sys/class/net/port*; do
 	[ -e "$d" ] || continue
 	ip link set dev "$(basename "$d")" up || echo "testudo-ports-up: $(basename "$d") stays down" >&2

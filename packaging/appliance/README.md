@@ -25,6 +25,15 @@ lsblk                                            # find the internal disk
 zstd -dc testudo-fw6d_<version>.raw.zst | dd of=/dev/sdX bs=4M conv=fsync
 ```
 
+`install-to-disk` (this directory) does that for you: put it next to the
+image (a third partition of the live stick, ext4, labelled
+`testudo-img`), then on the box `sudo mount /dev/disk/by-label/testudo-img
+/mnt && sh /mnt/install-to-disk`. It offers only disks that are not on
+USB and writes once the disk's name is typed back.
+`scripts/appliance-vm.sh` tries all of it in QEMU: the live stick, an
+empty 512 GB NVMe disk, the first boot from it, and an old Testudo stick
+plugged in beside it.
+
 A dedicated installer (pick the disk, copy, reboot) is the next step.
 
 ## Disk layout
@@ -36,8 +45,8 @@ A dedicated installer (pick the disk, copy, reboot) is the next step.
 | `_empty` (slot B) | 8 GB      | first boot, where there is room | nothing yet (see Updates) |
 | `testudo-state` | rest of disk, 2 GB or more | first boot | `/var/lib/testudo` |
 
-`systemd-repart` grows the disk on the first boot from
-`mkosi.extra/usr/lib/repart.d`: the disk the system booted from (root is
+`systemd-repart` (Debian's package of that name, not part of `systemd`)
+grows the disk on the first boot from `mkosi.extra/usr/lib/repart.d`: the disk the system booted from (root is
 found on the disk of the ESP that booted, there is no `root=`), never
 another one. `/var/lib/testudo` is mounted from `/dev/testudo-state`, the
 `testudo-state` partition of that same disk
@@ -80,7 +89,11 @@ The ports are named `port1` … `port6` by their PCI path
 follow the case and zones and interfaces in the model stay put across
 kernels. **The mapping from PCI path to the case's labels is not checked
 yet:** run `testudo-port-map --blink` on a box (or key b on the console), note which
-port blinks for which path, and correct the `.link` files.
+port blinks for which path, and correct the `.link` files. When none of
+them matches (other PCI paths, another board, a VM), `testudo-ports-up`
+names the Ethernet ports `port1`, `port2`, … in the order of their PCI
+addresses before Testudo starts, so the factory network still has its
+uplink and its LAN (`192.168.1.1` on `port2`).
 
 ## Daemons
 
