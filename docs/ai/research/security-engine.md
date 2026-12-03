@@ -4,7 +4,7 @@ title: "security-engine: AI integration"
 description: "How the security engine integrates AI: agent loop, MCP tools, A2UI, safety and pseudonymisation."
 status: draft
 tags: [ai, research]
-timestamp: "2026-11-26T18:00:00Z"
+timestamp: "2026-12-03T14:15:21Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 
@@ -1035,7 +1035,8 @@ skips structural keys (ids, paths, enum values) so references do not break
 
 **Licence.** security-engine, dashboards-plugin and (by context) plugin-sdk are
 proprietary the vendor code, "All rights reserved". No code may be copied into
-MPL-2.0 Testudo. Everything below is a pattern to reimplement from scratch.
+MPL-2.0 Testudo (Apache-2.0 since 2026-12-03). Everything below is a
+pattern to reimplement from scratch.
 
 | Pattern | Effort | What Testudo must change |
 |---|---|---|

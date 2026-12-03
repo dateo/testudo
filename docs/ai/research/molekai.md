@@ -4,7 +4,7 @@ title: "molekai: AI integration"
 description: "How molekai integrates AI: agent loop, server-built A2UI surfaces and tools."
 status: draft
 tags: [ai, research]
-timestamp: "2026-11-26T18:00:00Z"
+timestamp: "2026-12-03T14:15:21Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 
@@ -91,8 +91,8 @@ licence file; `web/package.json` says `"private": true, "license":
 "UNLICENSED"`; `molekai-py:pyproject.toml` has no licence field. Treat all
 as proprietary, internal (vendor/dateo). `molekai-web:LICENSE-NOTICE.md`
 covers only third-party dependencies (allow-list MIT/BSD/Apache-2.0/ISC/0BSD,
-OFL for fonts). Nothing may be copied into Testudo (MPL-2.0); everything
-below is a pattern to reimplement.
+OFL for fonts). Nothing may be copied into Testudo (MPL-2.0; Apache-2.0 since
+2026-12-03); everything below is a pattern to reimplement.
 
 ## 3. Model access
 

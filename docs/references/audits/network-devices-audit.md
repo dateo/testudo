@@ -4,7 +4,7 @@ title: "Audit: network device views (prompt 9, step 1)"
 description: "The brief describes only internal/discovery/snmp.go and passive LLDP."
 status: deprecated
 tags: [moved]
-timestamp: "2026-11-24T13:25:16Z"
+timestamp: "2026-12-03T14:15:21Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 
@@ -135,8 +135,9 @@ switch. Options:
    tables still line up). The owner runs it against the switches in reach
    (the scan lab or another network).
 2. **Public recordings**: LibreNMS's test data is GPL-3.0 and cannot go
-   into this MPL-2.0 repository; snmpsim's sample data (BSD) has no
-   modern switch. Not an option beyond reading them for reference.
+   into this MPL-2.0 repository (Apache-2.0 since 2026-12-03); snmpsim's
+   sample data (BSD) has no modern switch. Not an option beyond reading
+   them for reference.
 3. **Synthetic fixtures** written from the vendors' MIB documentation
    (as today's fake devices, but per vendor and complete), for what no
    one can record. They prove the parser, not the vendor.

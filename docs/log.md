@@ -1,6 +1,7 @@
 # Documentation log
 
 ## 2026-12-03
+* **Update**: the dated records that call Testudo MPL-2.0 note that it is Apache-2.0 since 2026-12-03: [ADR 0002](decisions/0002-raft-library.md), the AI research ([inventory](ai/research/inventory.md), [ml](ai/research/ml.md), [molekai](ai/research/molekai.md), [reuse](ai/research/reuse.md), [security-engine](ai/research/security-engine.md)) and [the network devices audit](references/audits/network-devices-audit.md). `make docs-deps` runs `go mod download` first, so `docs-check` finds the module licences on a fresh module cache.
 * **Update**: every concept carries `tags`, `status` and `timestamp`, deprecated stubs carry `generated`, concepts with `sources` end with a `# Citations` section, and twelve descriptions are one sentence now; `docgen` writes all of these into the generated concepts and `docgen check` fails without them ([conventions](okf-types.md), [workflow](development/documentation.md)).
 * **Update**: Testudo is relicensed under Apache-2.0; releases up to v1.0.0 stay under MPL-2.0. The branding terms moved from NOTICE to TRADEMARKS.md, NOTICE now carries the copyright and third-party attributions; [the licence FAQ](faq/under-which-licence-is-testudo-and-may-i-fork-it.md), [third-party software](technologies/third-party-licences.md) and [what the name means](overview/the-name.md) follow.
 

@@ -4,7 +4,7 @@ title: "AI research: reusable assets"
 description: "What of the four code bases could be reused; the decision is to reuse none of it and reimplement the patterns."
 status: draft
 tags: [ai, research]
-timestamp: "2026-11-26T18:00:00Z"
+timestamp: "2026-12-03T14:15:21Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 
@@ -14,8 +14,9 @@ generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 security-engine is proprietary (the vendor, all rights reserved); the
 skills repos and `ml` carry no licence; molekai-web says `UNLICENSED`.
 Everything below in part A is a **design to reimplement** in Testudo
-(MPL-2.0). Part B lists open-source components Testudo could take
-directly, with their licences to verify before use.
+(MPL-2.0; Apache-2.0 since 2026-12-03). Part B lists open-source
+components Testudo could take directly, with their licences to verify
+before use.
 
 Effort: S ≤ 2 days, M ≤ 2 weeks, L > 2 weeks, for one engineer, including
 tests.
