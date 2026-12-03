@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "OIDC provider (oidc_provider)"
-description: "OIDCProvider is the identity provider people log in through. The kind's fields, validation, references and permissions."
+description: "OIDCProvider is the identity provider people log in through; the kind's fields, validation, references and permissions."
+tags: [model, configuration, oidc-provider]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/oidc_provider"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # OIDC provider
@@ -53,3 +56,8 @@ OIDCProvider is the identity provider people log in through. The client secret i
 | `scopes` | []string | max=16,dive,min=1,max=64 | none | general | read | Openid profile and email are always requested. |
 | `signing_algs` | []string | max=8,dive,oneof=RS256 RS384 RS512 ES256 ES384 ES512 PS256 PS384 PS512 EdDSA | none | general | read | Default RS256 and ES256. |
 | `username_claim` | string | max=64 | none | general | read | Default preferred_username. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

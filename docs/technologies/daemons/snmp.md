@@ -15,6 +15,7 @@ sources:
   - id: discovery
     resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/"
     title: "Discovery"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -50,6 +51,12 @@ The services renderer writes `snmpd.conf`, readable by root only because it hold
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `svcrender`: [The services renderer](https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go)
+- `infra`: [Network devices](https://github.com/dateo/testudo/blob/main/internal/infra/)
+- `discovery`: [Discovery](https://github.com/dateo/testudo/blob/main/internal/discovery/)
 
 [^svcrender]: The services renderer
 [^infra]: Network devices

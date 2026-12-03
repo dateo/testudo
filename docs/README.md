@@ -2,6 +2,9 @@
 type: Overview
 title: "Testudo documentation"
 description: "Where to start in the documentation bundle: the index, the areas it covers and how it is kept current."
+status: stable
+tags: [overview]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

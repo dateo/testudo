@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Intelligence source (intel_source)"
-description: "IntelSource is a source of network intelligence: a country or AS database, a provider's list of its service ranges, or a threat list. The kind's fields, validation, references and permissions."
+description: "IntelSource is a source of network intelligence: a country or AS database, a provider's list of its service ranges, or a threat list; the kind's fields, validation, references and permissions."
+tags: [model, configuration, intel-source]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/intel_source"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T07:04:29Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Intelligence source
@@ -69,3 +72,8 @@ IntelSource is a source of network intelligence: a country or AS database, a pro
 # References
 
 - `credential` (authenticates_with: authenticates with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

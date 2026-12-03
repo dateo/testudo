@@ -2,6 +2,9 @@
 type: Design Rule
 title: "AppShell"
 description: "The console frame: dark sidebar with the firewall-first navigation, light top bar with scope, search, pending changes and activity, then the page."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

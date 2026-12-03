@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Zone (zone)"
-description: "Zone groups interfaces and tunnels that share a trust level. The kind's fields, validation, references and permissions."
+description: "Zone groups interfaces and tunnels that share a trust level; the kind's fields, validation, references and permissions."
+tags: [model, configuration, zone]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/zone"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Zone
@@ -47,3 +50,8 @@ Zone groups interfaces and tunnels that share a trust level.
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -12,6 +12,7 @@ sources:
   - id: pamd
     resource: "https://github.com/dateo/testudo/blob/main/packaging/pam.d/testudo"
     title: "The PAM service file Testudo installs"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -46,6 +47,11 @@ Host authentication is an opt-in cgo build (`internal/pamauth`) and uses the PAM
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `pamauth`: [Host authentication through PAM (cgo build)](https://github.com/dateo/testudo/blob/main/internal/pamauth/)
+- `pamd`: [The PAM service file Testudo installs](https://github.com/dateo/testudo/blob/main/packaging/pam.d/testudo)
 
 [^pamauth]: Host authentication through PAM (cgo build)
 [^pamd]: The PAM service file Testudo installs

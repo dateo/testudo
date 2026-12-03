@@ -18,6 +18,7 @@ sources:
   - id: nac
     resource: "https://github.com/dateo/testudo/blob/main/internal/nac/"
     title: "Network access control"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -57,6 +58,13 @@ Testudo builds FreeRADIUS from a pinned source release into the package `testudo
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `sources`: [The FreeRADIUS source Testudo builds](https://github.com/dateo/testudo/blob/main/packaging/freeradius/SOURCES)
+- `radrender`: [The RADIUS renderer](https://github.com/dateo/testudo/blob/main/internal/radrender/)
+- `radstage`: [The RADIUS stage](https://github.com/dateo/testudo/blob/main/internal/radstage/stage.go)
+- `nac`: [Network access control](https://github.com/dateo/testudo/blob/main/internal/nac/)
 
 [^sources]: The FreeRADIUS source Testudo builds
 [^radrender]: The RADIUS renderer

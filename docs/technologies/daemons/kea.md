@@ -12,6 +12,7 @@ sources:
   - id: svcstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go"
     title: "The services stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -50,6 +51,11 @@ The services renderer writes `kea-dhcp4.conf` and `kea-dhcp6.conf` into `/run/te
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `svcrender`: [The services renderer](https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go)
+- `svcstage`: [The services stage](https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go)
 
 [^svcrender]: The services renderer
 [^svcstage]: The services stage

@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/app.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -38,5 +39,10 @@ A failing daemon or check should be visible with its cause.
 # Limits and details
 
 The model consistency checks count here too.
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/app.js)
 
 [^page]: The page

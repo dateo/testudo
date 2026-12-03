@@ -15,6 +15,7 @@ sources:
   - id: adr
     resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
     title: "ADR 0035: dynamic DNS"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -68,6 +69,12 @@ signature and records the update section.[^tests]
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `rfc2136`: [The RFC 2136 client](https://github.com/dateo/testudo/blob/main/internal/ddns/rfc2136.go)
+- `tests`: [The provider tests (an in-process TSIG server)](https://github.com/dateo/testudo/blob/main/internal/ddns/providers_test.go)
+- `adr`: [ADR 0035: dynamic DNS](https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md)
 
 [^rfc2136]: The RFC 2136 client
 [^tests]: The provider tests (an in-process TSIG server)

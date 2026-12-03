@@ -2,11 +2,14 @@
 type: API Endpoint
 title: "/api/v1/sign-in-settings/{id}/references"
 description: "GET What this Sign-in settings uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses."
+tags: [api, rest]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:api/api/v1/sign-in-settings/{id}/references"
 sources:
   - id: openapi
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T14:05:12Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # /api/v1/sign-in-settings/{id}/references
@@ -18,3 +21,7 @@ What this Sign-in settings uses or what uses it, up to three steps away: direct 
 | Status | Meaning |
 | --- | --- |
 | 200 | References |
+
+# Citations
+
+- `openapi`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

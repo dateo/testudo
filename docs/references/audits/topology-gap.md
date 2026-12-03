@@ -3,6 +3,8 @@ type: Reference
 title: "Topology: the build against the drafts (prompt 12, step 1)"
 description: "Both draw with Cytoscape (vendored 3.30.2, MIT), used by nothing else."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T17:19:51Z"
 generated: { by: docs-agent/1, at: 2026-11-24T17:19:51Z }
 ---
 

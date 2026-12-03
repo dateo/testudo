@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Static route (route)"
-description: "Route is a static route. The kind's fields, validation, references and permissions."
+description: "Route is a static route; the kind's fields, validation, references and permissions."
+tags: [model, configuration, route]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/route"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Static route
@@ -55,3 +58,8 @@ Route is a static route.
 
 - `gateway` (routes_via: routes via)
 - `vrf` (in_vrf: routes in)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

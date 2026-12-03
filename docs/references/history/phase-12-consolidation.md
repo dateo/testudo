@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 12: one source of truth"
 description: "Phases 1 to 11 put every new subsystem on the configuration model, but the code from before the model kept working next to it: a firewall manager with its own policy file, a WireGuard provisioner, users in a JSON file, access resources…"
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T19:07:07Z"
 generated: { by: docs-agent/1, at: 2026-11-21T19:07:07Z }
 ---
 

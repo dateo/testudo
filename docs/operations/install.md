@@ -17,6 +17,7 @@ sources:
   - id: default
     resource: "https://github.com/dateo/testudo/blob/main/packaging/default/testudo"
     title: "Extra arguments of the service"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -94,6 +95,13 @@ changes are model changes like any other. See the [CLI commands](../cli/index.md
 
 [First steps](first-steps.md). Upgrading an installation older than the
 configuration model: [Upgrade from a build before the model](upgrade-from-before-the-model.md).
+
+# Citations
+
+- `control`: [The package's dependencies](https://github.com/dateo/testudo/blob/main/packaging/debian/control.in)
+- `build`: [Building the package](https://github.com/dateo/testudo/blob/main/scripts/build-deb.sh)
+- `unit`: [The service unit](https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo.service)
+- `default`: [Extra arguments of the service](https://github.com/dateo/testudo/blob/main/packaging/default/testudo)
 
 [^control]: The package's dependencies
 [^build]: Building the package

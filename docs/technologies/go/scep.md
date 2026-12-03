@@ -9,6 +9,7 @@ sources:
   - id: scep
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/nac_scep.go"
     title: "SCEP for network access"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -44,5 +45,9 @@ Devices enrol with a one-time code as the challenge password; Testudo's authorit
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `scep`: [SCEP for network access](https://github.com/dateo/testudo/blob/main/internal/engine/nac_scep.go)
 
 [^scep]: SCEP for network access

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Firewall policy (firewall_policy)"
-description: "FirewallPolicy holds the packet filter's defaults: whether unmatched traffic is dropped and which baseline traffic is always let through so the operator cannot be locked out. The kind's fields, validation, references and permissions."
+description: "FirewallPolicy holds the packet filter's defaults: whether unmatched traffic is dropped and which baseline traffic is always let through so the operator cannot be locked out; the kind's fields, validation, references and permissions."
+tags: [model, configuration, firewall-policy]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/firewall_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T17:19:44Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Firewall policy
@@ -63,3 +66,8 @@ FirewallPolicy holds the packet filter's defaults: whether unmatched traffic is 
 # References
 
 - `management_zones` (managed_from: is managed from)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Certificate authority (certificate_authority)"
-description: "CertificateAuthority is an authority whose certificates are trusted: one of Testudo's own (internal/pki) or an existing PKI's (R11). The kind's fields, validation, references and permissions."
+description: "CertificateAuthority is an authority whose certificates are trusted: one of Testudo's own (internal/pki) or an existing PKI's (R11); the kind's fields, validation, references and permissions."
+tags: [model, configuration, certificate-authority]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/certificate_authority"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Certificate authority
@@ -57,3 +60,8 @@ CertificateAuthority is an authority whose certificates are trusted: one of Test
 # References
 
 - `est_credential` (authenticates_with: authenticates with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

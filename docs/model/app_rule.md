@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Application rule (app_rule)"
-description: "AppRule accepts or drops connections by what the IPS recognises on them: the application and the server name the client asks for (TLS and QUIC server names, HTTP hosts). The kind's fields, validation, references and permissions."
+description: "AppRule accepts or drops connections by what the IPS recognises on them: the application and the server name the client asks for (TLS and QUIC server names, HTTP hosts); the kind's fields, validation, references and permissions."
+tags: [model, configuration, app-rule]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/app_rule"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Application rule
@@ -57,3 +60,8 @@ AppRule accepts or drops connections by what the IPS recognises on them: the app
 
 - `destination` (matches_to: matches traffic to)
 - `source` (matches_from: matches traffic from)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

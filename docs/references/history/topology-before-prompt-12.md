@@ -3,6 +3,8 @@ type: Reference
 title: "Topology"
 description: "The topology subsystem builds an in-memory graph of devices and the conversations between them."
 status: deprecated
+tags: [moved]
+timestamp: "2026-05-26T07:46:26Z"
 generated: { by: docs-agent/1, at: 2026-05-26T07:46:26Z }
 ---
 

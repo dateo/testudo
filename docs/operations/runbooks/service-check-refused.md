@@ -11,6 +11,7 @@ sources:
   - id: apparmor
     resource: "https://github.com/dateo/testudo/blob/main/packaging/apparmor/"
     title: "The AppArmor rules Testudo adds"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -39,6 +40,11 @@ and removal.[^apparmor] A profile that was not reloaded refuses the files.
 
 Daemon logs are in `/var/lib/testudo/services/<daemon>.log`; the
 configuration in `/run/testudo-svc`.
+
+# Citations
+
+- `svcstage`: [The services stage and its dry runs](https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go)
+- `apparmor`: [The AppArmor rules Testudo adds](https://github.com/dateo/testudo/blob/main/packaging/apparmor/)
 
 [^apparmor]: The AppArmor rules Testudo adds
 [^svcstage]: The services stage and its dry runs

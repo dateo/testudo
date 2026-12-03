@@ -2,6 +2,9 @@
 type: Architecture
 title: "Firewall"
 description: "The packet filter is the configuration model, rendered into one nftables table, loaded in one transaction and loaded again whenever the kernel drifts from it."
+status: stable
+tags: [architecture]
+timestamp: "2026-11-23T19:12:53Z"
 generated: { by: docs-agent/1, at: 2026-11-23T19:12:53Z }
 ---
 

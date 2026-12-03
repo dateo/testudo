@@ -9,6 +9,7 @@ sources:
   - id: pkg
     resource: "https://github.com/dateo/testudo/blob/main/tests/e2e/package.json"
     title: "The browser tests' dependencies"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -44,5 +45,9 @@ The console is the product for most users; it is tested in a real browser, in li
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `pkg`: [The browser tests' dependencies](https://github.com/dateo/testudo/blob/main/tests/e2e/package.json)
 
 [^pkg]: The browser tests' dependencies

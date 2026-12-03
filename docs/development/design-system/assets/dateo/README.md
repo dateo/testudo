@@ -2,6 +2,9 @@
 type: Reference
 title: "dateo"
 description: "dateo company mark, Datum d (approved)."
+status: stable
+tags: [development, design-system, reference]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

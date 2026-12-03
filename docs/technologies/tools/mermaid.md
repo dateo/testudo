@@ -9,6 +9,7 @@ sources:
   - id: types
     resource: "https://github.com/dateo/testudo/blob/main/docs/okf-types.md"
     title: "The concept types and conventions"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -36,5 +37,9 @@ Concepts embed Mermaid blocks; the documentation check requires every diagram to
 
 <!-- facts -->
 <!-- /facts -->
+
+# Citations
+
+- `types`: [The concept types and conventions](https://github.com/dateo/testudo/blob/main/docs/okf-types.md)
 
 [^types]: The concept types and conventions

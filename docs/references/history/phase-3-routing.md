@@ -1,8 +1,10 @@
 ---
 type: Reference
 title: "Phase 3: routing"
-description: "Design note. The status at the end says what is verified and what is not."
+description: "Design note for Phase 3, routing, with a closing status of what is verified and what is not."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-23T18:45:11Z"
 generated: { by: docs-agent/1, at: 2026-11-23T18:45:11Z }
 ---
 

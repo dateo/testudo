@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Group (group)"
-description: "Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/development/design-system/identity). The kind's fields, validation, references and permissions."
+description: "Group is a group of users: given by the model, mapped from an identity provider's group (a claim value), and nested in other groups (ADR I2 in docs/development/design-system/identity); the kind's fields, validation, references and permissions."
+tags: [model, configuration, group]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/group"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Group
@@ -55,3 +58,8 @@ Group is a group of users: given by the model, mapped from an identity provider'
 
 - `member_of` (member_of: is a member of)
 - `roles` (has_role: has role)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

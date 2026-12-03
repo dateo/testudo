@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 16: directories, single sign-on and users on the LAN"
 description: "Enterprises keep their people in Active Directory or another LDAP directory, sign in through an identity provider, and run RADIUS or TACACS+ for the administrators of network devices."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T02:22:49Z"
 generated: { by: docs-agent/1, at: 2026-11-22T02:22:49Z }
 ---
 

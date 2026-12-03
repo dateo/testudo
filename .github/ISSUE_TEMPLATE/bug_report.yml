@@ -1,0 +1,52 @@
+name: Bug report
+description: Testudo shows something wrong, lets through or blocks the wrong traffic, crashes or a command fails.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Security problems do not belong here: report them privately, see SECURITY.md.
+        Remove addresses, host and user names, keys and secrets you do not want public from anything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: Testudo version
+      description: The output of `testudo version`.
+      placeholder: testudo v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: install
+    attributes:
+      label: Installation
+      description: Appliance image or Debian package, the distribution, single node or HA pair.
+      placeholder: Debian package on Debian 13, HA pair
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The console page or wizard, the API route or the `testudo` command.
+      placeholder: Policy › Firewall rules, rule "web to dmz"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: The error, a description of the screen, or the traffic that passed or was dropped and what the rules say.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Logs
+      description: |
+        The log lines around it: Logs & monitoring › Logs, or `journalctl -u testudo`.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Since when it happens, whether an earlier version worked, screenshots.

@@ -1,7 +1,10 @@
 ---
 type: Architecture Decision
 title: "ADR: external data made readable (prompt 16, step 2)"
-description: "Decision. Every external data object has a catalogue key and one catalogue entry, whatever store holds its data:"
+description: "External data made readable: every external data object has one catalogue key and entry, whatever store holds its data."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-26T14:17:52Z"
 generated: { by: docs-agent/1, at: 2026-11-26T14:17:52Z }
 ---
 

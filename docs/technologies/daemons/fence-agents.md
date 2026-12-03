@@ -9,6 +9,7 @@ sources:
   - id: fence
     resource: "https://github.com/dateo/testudo/blob/main/internal/fence/fence.go"
     title: "Fencing"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -42,5 +43,9 @@ A fencing device of the model names an agent (`fence_ipmilan`, `fence_redfish`, 
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `fence`: [Fencing](https://github.com/dateo/testudo/blob/main/internal/fence/fence.go)
 
 [^fence]: Fencing

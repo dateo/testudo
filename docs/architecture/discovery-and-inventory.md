@@ -14,6 +14,7 @@ sources:
   - id: adr
     resource: "../decisions/0033-journeys.md"
     title: "ADR: everything works together (I1, I2)"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -74,6 +75,12 @@ nothing lost.
 Evidence lives in the node's SQLite (`device_records`,
 `device_evidence`) and is kept 90 days after a device was last seen.
 Merges and host links are model objects and replicate.
+
+# Citations
+
+- `evidence`: [The evidence model](https://github.com/dateo/testudo/blob/main/internal/discovery/evidence.go)
+- `merge`: [Merges and suggestions](https://github.com/dateo/testudo/blob/main/internal/discovery/merge.go)
+- `adr`: [ADR: everything works together (I1, I2)](../decisions/0033-journeys.md)
 
 [^evidence]: The evidence model
 [^merge]: Merges and suggestions

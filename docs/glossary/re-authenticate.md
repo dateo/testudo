@@ -5,6 +5,7 @@ description: "Asking the switch to run a device's authentication again, so a new
 status: draft
 tags: [glossary]
 aliases: ["CoA", "Change of Authorization"]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

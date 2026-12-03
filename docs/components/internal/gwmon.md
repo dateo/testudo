@@ -2,11 +2,14 @@
 type: Component
 title: "internal/gwmon"
 description: "Package gwmon watches gateways."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/gwmon"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/gwmon/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/gwmon
@@ -28,5 +31,9 @@ Package gwmon watches gateways.[^package]
 ## Used by
 
 - [internal/engine](engine.md)
+
+# Citations
+
+- `package`: [internal/gwmon/](https://github.com/dateo/testudo/blob/main/internal/gwmon/)
 
 [^package]: The package in the repository

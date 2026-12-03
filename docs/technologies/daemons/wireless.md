@@ -9,6 +9,7 @@ sources:
   - id: wifi
     resource: "https://github.com/dateo/testudo/blob/main/internal/collectors/wifi.go"
     title: "The Wi-Fi collector"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -43,5 +44,9 @@ The Wi-Fi collector reads interfaces and stations with mdlayher/wifi and falls b
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `wifi`: [The Wi-Fi collector](https://github.com/dateo/testudo/blob/main/internal/collectors/wifi.go)
 
 [^wifi]: The Wi-Fi collector

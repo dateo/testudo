@@ -11,6 +11,7 @@ sources:
   - id: web
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/web.go"
     title: "The readiness endpoint"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -37,6 +38,11 @@ curl -fsk https://localhost:8443/readyz
 The first start of a new version migrates the model where needed and
 logs each migration; [Upgrade from before the model](upgrade-from-before-the-model.md)
 lists them.
+
+# Citations
+
+- `hacmd`: [HA pairs](https://github.com/dateo/testudo/blob/main/cmd/testudo/ha_cmd.go)
+- `web`: [The readiness endpoint](https://github.com/dateo/testudo/blob/main/internal/web/web.go)
 
 [^hacmd]: HA pairs
 [^web]: The readiness endpoint

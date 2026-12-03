@@ -11,6 +11,7 @@ sources:
   - id: web
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/web.go"
     title: "The health endpoints"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -57,6 +58,11 @@ ones: poll each node. See [SNMP](../technologies/daemons/snmp.md).
 
 The audit log (System › [Changes](../features/system/changes.md)) records every
 change, apply, rollback, login and override with the person behind it.
+
+# Citations
+
+- `metrics`: [The metrics](https://github.com/dateo/testudo/blob/main/internal/engine/metrics.go)
+- `web`: [The health endpoints](https://github.com/dateo/testudo/blob/main/internal/web/web.go)
 
 [^web]: The health endpoints
 [^metrics]: The metrics

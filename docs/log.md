@@ -1,6 +1,7 @@
 # Documentation log
 
 ## 2026-12-03
+* **Update**: every concept carries `tags`, `status` and `timestamp`, deprecated stubs carry `generated`, concepts with `sources` end with a `# Citations` section, and twelve descriptions are one sentence now; `docgen` writes all of these into the generated concepts and `docgen check` fails without them ([conventions](okf-types.md), [workflow](development/documentation.md)).
 * **Update**: Testudo is relicensed under Apache-2.0; releases up to v1.0.0 stay under MPL-2.0. The branding terms moved from NOTICE to TRADEMARKS.md, NOTICE now carries the copyright and third-party attributions; [the licence FAQ](faq/under-which-licence-is-testudo-and-may-i-fork-it.md), [third-party software](technologies/third-party-licences.md) and [what the name means](overview/the-name.md) follow.
 
 ## 2026-11-27

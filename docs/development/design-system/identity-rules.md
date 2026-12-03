@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Audit: firewall rules for users and groups (prompt 11, step 1)"
 description: "What the brief does not mention, and changes the work:"
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T15:06:07Z"
 generated: { by: docs-agent/1, at: 2026-11-24T15:06:07Z }
 ---
 

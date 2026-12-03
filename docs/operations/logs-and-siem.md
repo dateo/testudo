@@ -11,6 +11,7 @@ sources:
   - id: configcmd
     resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/config_cmd.go"
     title: "testudo config verify"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -38,6 +39,11 @@ the built-in default. Whether a node may write to the kernel stays its own
 switch (Settings, "allow netops writes", or `--allow-netops-write`).
 
 See [Monitor Testudo](monitoring.md) for metrics and SNMP.
+
+# Citations
+
+- `logexport`: [The log exports](https://github.com/dateo/testudo/blob/main/internal/logexport/logexport.go)
+- `configcmd`: [testudo config verify](https://github.com/dateo/testudo/blob/main/cmd/testudo/config_cmd.go)
 
 [^logexport]: The log exports
 [^configcmd]: testudo config verify

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Policy set instance (policy_set_instance)"
-description: "PolicySetInstance places a set: the From and To zones of its rules, the sources and destinations its rules leave open, and where in the order its rules start. The kind's fields, validation, references and permissions."
+description: "PolicySetInstance places a set: the From and To zones of its rules, the sources and destinations its rules leave open, and where in the order its rules start; the kind's fields, validation, references and permissions."
+tags: [model, configuration, policy-set-instance]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/policy_set_instance"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Policy set instance
@@ -59,3 +62,8 @@ PolicySetInstance places a set: the From and To zones of its rules, the sources 
 - `set` (uses: uses)
 - `source` (matches_from: matches traffic from)
 - `to_zones` (matches_to: matches traffic to)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

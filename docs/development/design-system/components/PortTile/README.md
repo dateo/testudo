@@ -2,6 +2,9 @@
 type: Design Rule
 title: "PortTile"
 description: "One port of a network device, as a tile on its FrontPanel (docs/design/network-devices, artboard NetDevice-Components)."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T13:25:16Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 

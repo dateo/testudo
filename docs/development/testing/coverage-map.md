@@ -2,6 +2,9 @@
 type: Reference
 title: "Test coverage map"
 description: "An inventory of what Testudo can do, the tests that hold each capability, the layer each test is at, and what is missing."
+status: stable
+tags: [development, testing, reference]
+timestamp: "2026-11-26T14:17:52Z"
 generated: { by: docs-agent/1, at: 2026-11-26T14:17:52Z }
 ---
 

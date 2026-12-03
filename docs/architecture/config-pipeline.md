@@ -14,6 +14,7 @@ sources:
   - id: adr17
     resource: "../decisions/0017-commit-confirm-by-impact.md"
     title: "ADR 0017: confirmation by what a commit changes"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -83,6 +84,12 @@ A change is committed once, by the leader. Every member applies it
 itself, first the **canary** (the leader, or the member the rollout
 policy names), then the others once it is healthy. A canary that fails
 takes the change back for everyone. See [cluster and HA](cluster-and-ha.md).
+
+# Citations
+
+- `confapply`: [Package confapply](https://github.com/dateo/testudo/blob/main/internal/confapply/engine.go)
+- `confcore`: [The engine's stages](https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go)
+- `adr17`: [ADR 0017: confirmation by what a commit changes](../decisions/0017-commit-confirm-by-impact.md)
 
 [^confapply]: Package confapply
 [^confcore]: The engine's stages

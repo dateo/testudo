@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Network device (network_device)"
-description: "NetworkDevice adopts a device a discovery found: it gets a name, a site, a role and a profile, and is read even outside the discoveries' networks, by the node of its site. The kind's fields, validation, references and permissions."
+description: "NetworkDevice adopts a device a discovery found: it gets a name, a site, a role and a profile, and is read even outside the discoveries' networks, by the node of its site; the kind's fields, validation, references and permissions."
+tags: [model, configuration, network-device]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/network_device"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Network device
@@ -60,3 +63,8 @@ NetworkDevice adopts a device a discovery found: it gets a name, a site, a role 
 
 - `profile` (authenticates_with: authenticates with)
 - `site` (belongs_to: belongs to)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

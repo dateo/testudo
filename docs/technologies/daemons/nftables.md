@@ -15,6 +15,7 @@ sources:
   - id: nftconn
     resource: "https://github.com/dateo/testudo/blob/main/internal/netops/nftconn.go"
     title: "Reading rules and counters over netlink"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -53,6 +54,12 @@ The firewall renderer turns the model (rules, zones, NAT, access grants, the pol
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `fwrender`: [The firewall renderer](https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go)
+- `fwstage`: [The firewall stage](https://github.com/dateo/testudo/blob/main/internal/fwstage/stage.go)
+- `nftconn`: [Reading rules and counters over netlink](https://github.com/dateo/testudo/blob/main/internal/netops/nftconn.go)
 
 [^fwrender]: The firewall renderer
 [^fwstage]: The firewall stage

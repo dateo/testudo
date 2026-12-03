@@ -12,6 +12,7 @@ sources:
   - id: scanjob
     resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/scanjob.go"
     title: "Scan jobs"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -45,6 +46,11 @@ A scan job runs nmap with XML output; ports, services and OS guesses become evid
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `nmap`: [Running nmap](https://github.com/dateo/testudo/blob/main/internal/discovery/nmap.go)
+- `scanjob`: [Scan jobs](https://github.com/dateo/testudo/blob/main/internal/discovery/scanjob.go)
 
 [^nmap]: Running nmap
 [^scanjob]: Scan jobs

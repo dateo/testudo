@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Concept is one Markdown file of the bundle with its frontmatter.
@@ -213,8 +214,14 @@ func Check(root string) ([]Problem, error) {
 		if strings.TrimSpace(c.Description) == "" {
 			add(c.Path, "no description")
 		}
-		if by, _ := c.Generated["by"].(string); by == "" && c.Status != "deprecated" {
+		if by, _ := c.Generated["by"].(string); by == "" {
 			add(c.Path, "no generated.by: say who wrote it (process:docgen, docs-agent/<n> or human:<id>)")
+		}
+		if c.Generated["at"] == nil {
+			add(c.Path, "no generated.at: when it last changed")
+		}
+		for _, m := range metaProblems(c) {
+			add(c.Path, "%s", m)
 		}
 		for _, m := range linkRe.FindAllStringSubmatch(c.Body, -1) {
 			if p := brokenLink(root, c.Path, m[1]); p != "" {
@@ -280,6 +287,84 @@ func Check(root string) ([]Problem, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].String() < out[j].String() })
 	return out, nil
+}
+
+// statuses are the lifecycle values of OKF §5.4.
+var statuses = map[string]bool{"draft": true, "stable": true, "deprecated": true}
+
+// metaProblems are what a concept's frontmatter lacks beyond type, title
+// and generated (docs/okf-types.md, Conventions): a one-sentence
+// description, tags, status, timestamp, and a # Citations section that
+// names every entry of its sources.
+func metaProblems(c Concept) []string {
+	var out []string
+	if strings.TrimSpace(c.Description) != "" && Sentences(c.Description) > 1 {
+		out = append(out, "the description has more than one sentence")
+	}
+	if len(c.Tags) == 0 {
+		out = append(out, "no tags")
+	}
+	switch {
+	case c.Status == "":
+		out = append(out, "no status (draft, stable or deprecated)")
+	case !statuses[c.Status]:
+		out = append(out, fmt.Sprintf("status %q is not draft, stable or deprecated", c.Status))
+	}
+	if c.Timestamp == "" {
+		out = append(out, "no timestamp")
+	} else if _, err := time.Parse(time.RFC3339, c.Timestamp); err != nil {
+		out = append(out, fmt.Sprintf("timestamp %q is not an ISO 8601 time with its offset", c.Timestamp))
+	}
+	if len(c.Sources) > 0 {
+		cit, ok := Citations(c.Body)
+		if !ok {
+			out = append(out, "sources without a # Citations section")
+		} else {
+			for _, s := range c.Sources {
+				if s.Resource == "" {
+					out = append(out, fmt.Sprintf("source %q without a resource", s.ID))
+				} else if !strings.Contains(cit, s.Resource) {
+					out = append(out, fmt.Sprintf("# Citations does not cite %s", s.Resource))
+				}
+			}
+		}
+	}
+	return out
+}
+
+var citationsRe = regexp.MustCompile(`(?m)^# Citations[ \t]*$`)
+
+// Citations is the text of a body's # Citations section, up to the next
+// top-level heading, and whether it has one.
+func Citations(body string) (string, bool) {
+	loc := citationsRe.FindStringIndex(body)
+	if loc == nil {
+		return "", false
+	}
+	rest := body[loc[1]:]
+	if i := regexp.MustCompile(`(?m)^# `).FindStringIndex(rest); i != nil {
+		rest = rest[:i[0]]
+	}
+	return rest, true
+}
+
+var (
+	sentenceEnd = regexp.MustCompile("([A-Za-z0-9_.]*)[.!?][\"')\\]]*\\s+[A-Z0-9\"(`]")
+	abbrevs     = map[string]bool{"e.g": true, "i.e": true, "etc": true, "vs": true, "cf": true, "approx": true, "no": true, "No": true}
+)
+
+// Sentences counts the sentences of a text, roughly: a full stop, question
+// or exclamation mark followed by a capital, a digit or a quote starts the
+// next one, except after e.g., i.e., etc. and the like.
+func Sentences(s string) int {
+	s = oneLine(s)
+	n := 1
+	for _, m := range sentenceEnd.FindAllStringSubmatch(s, -1) {
+		if !abbrevs[m[1]] {
+			n++
+		}
+	}
+	return n
 }
 
 // brokenLink is the target of a relative link that does not exist ("" when

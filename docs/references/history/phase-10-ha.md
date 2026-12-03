@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 10: Intra-site HA, hardening and operations"
 description: "A site can now run two nodes as an active/standby pair: the service addresses move with VRRP, and the connections move with them because the standby has the active node's connection table."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-23T16:32:22Z"
 generated: { by: docs-agent/1, at: 2026-11-23T16:32:22Z }
 ---
 

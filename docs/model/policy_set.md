@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Policy set (policy_set)"
-description: "PolicySet is the rules, in order. The kind's fields, validation, references and permissions."
+description: "PolicySet is the rules, in order; the kind's fields, validation, references and permissions."
+tags: [model, configuration, policy-set]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/policy_set"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Policy set
@@ -60,3 +63,8 @@ PolicySet is the rules, in order.
 - `rules.destination` (matches_to: matches traffic to)
 - `rules.services` (matches_ports: matches the ports of)
 - `rules.source` (matches_from: matches traffic from)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

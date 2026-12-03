@@ -12,6 +12,7 @@ sources:
   - id: discovery
     resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/"
     title: "Discovery"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -44,6 +45,11 @@ The store assigns random UUIDs to new objects; discovery derives device IDs with
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `confstore`: [The model store](https://github.com/dateo/testudo/blob/main/internal/confstore/)
+- `discovery`: [Discovery](https://github.com/dateo/testudo/blob/main/internal/discovery/)
 
 [^confstore]: The model store
 [^discovery]: Discovery

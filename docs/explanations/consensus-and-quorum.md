@@ -11,6 +11,7 @@ sources:
   - id: raft
     resource: "https://raft.github.io/"
     title: "The Raft consensus algorithm"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -56,6 +57,11 @@ When a majority is lost for good, `testudo cluster recover --unsafe`
 makes a survivor a cluster of one; whatever only the lost members had is
 gone. See [Lost quorum](../operations/runbooks/quorum-lost.md) and
 [Build a cluster of sites](../operations/build-a-cluster.md).
+
+# Citations
+
+- `cluster`: [The cluster](https://github.com/dateo/testudo/blob/main/internal/cluster/)
+- `raft`: [The Raft consensus algorithm](https://raft.github.io/)
 
 [^raft]: The Raft consensus algorithm
 [^cluster]: The cluster

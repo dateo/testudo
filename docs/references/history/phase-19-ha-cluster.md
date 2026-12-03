@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 19: fencing, backups of the cluster, a canary of your choice"
 description: "Three gaps that matter when a site or the whole cluster goes wrong."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T02:39:04Z"
 generated: { by: docs-agent/1, at: 2026-11-22T02:39:04Z }
 ---
 

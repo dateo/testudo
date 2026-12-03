@@ -11,6 +11,7 @@ sources:
   - id: render
     resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The NAT rendering"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -45,6 +46,11 @@ Every object of a run carries the wizard's name as a label and refers to the fir
 # Permissions
 
 Creating each of them: [`firewall.filter_rule`](../../permissions/firewall.filter_rule.md), [`firewall.nat_rule`](../../permissions/firewall.nat_rule.md). A user without them does not see the wizard.
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `render`: [The NAT rendering](https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go)
 
 [^wizards]: The wizards
 [^render]: The NAT rendering

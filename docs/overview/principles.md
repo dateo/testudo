@@ -17,6 +17,7 @@ sources:
   - id: oldreadme
     resource: "https://github.com/dateo/testudo/blob/main/docs/references/history/readme-before-prompt-18.md"
     title: "The README before prompt 18 (its design philosophy)"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -53,6 +54,13 @@ generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 The name: *Testudo* is Latin for tortoise and the Roman shield formation,
 a shell of interlocking shields without gaps; see [what the name means](the-name.md). Testudo is a product
 **by dateo**.
+
+# Citations
+
+- `fwstage`: [The firewall stage and its drift check](https://github.com/dateo/testudo/blob/main/internal/fwstage/stage.go)
+- `privsep`: [The privileged helper](https://github.com/dateo/testudo/blob/main/internal/privsep/)
+- `vendor`: [The vendored front-end libraries](https://github.com/dateo/testudo/blob/main/internal/web/assets/vendor/README.md)
+- `oldreadme`: [The README before prompt 18 (its design philosophy)](https://github.com/dateo/testudo/blob/main/docs/references/history/readme-before-prompt-18.md)
 
 [^fwstage]: The firewall stage and its drift check
 [^oldreadme]: The README before prompt 18 (its design philosophy)

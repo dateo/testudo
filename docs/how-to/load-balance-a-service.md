@@ -11,6 +11,7 @@ sources:
   - id: lbrender
     resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The load-balancer renderer"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -35,6 +36,11 @@ Start **Load balancing** from Network › [Load balancing](../features/network/l
 
 Kernel mode needs nothing beyond nftables; proxy mode needs
 [Traefik](../technologies/daemons/traefik.md).
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `lbrender`: [The load-balancer renderer](https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go)
 
 [^wizards]: The wizards
 [^lbrender]: The load-balancer renderer

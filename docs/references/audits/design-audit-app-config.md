@@ -3,6 +3,8 @@ type: Reference
 title: "Vercel Web Interface Guidelines review: app.js + config.js"
 description: "Scope: internal/web/assets/app.js (2361 lines), internal/web/assets/config.js (2726 lines), read in full."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

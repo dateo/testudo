@@ -8,6 +8,7 @@ sources:
   - id: wizards
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -31,5 +32,9 @@ Every object of a run carries the wizard's name as a label and refers to the fir
 # Permissions
 
 Creating each of them: [`firewall.intel_source`](../../permissions/firewall.intel_source.md), [`firewall.ips_policy`](../../permissions/firewall.ips_policy.md), [`firewall.xdp_filter`](../../permissions/firewall.xdp_filter.md). A user without them does not see the wizard.
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
 
 [^wizards]: The wizards

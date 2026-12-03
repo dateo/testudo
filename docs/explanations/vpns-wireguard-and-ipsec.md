@@ -14,6 +14,7 @@ sources:
   - id: wgstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/wgstage/"
     title: "The WireGuard stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -57,6 +58,12 @@ language of firewalls and cloud VPN gateways.
   what may cross. See [VPN](../features/network/vpn.md),
   [Set up a remote access VPN](../how-to/remote-access-vpn.md) and
   [Connect a site with IPsec](../how-to/connect-a-site-with-ipsec.md).
+
+# Citations
+
+- `wg`: [WireGuard protocol](https://www.wireguard.com/protocol/)
+- `rfc7296`: [RFC 7296: IKEv2](https://www.rfc-editor.org/rfc/rfc7296)
+- `wgstage`: [The WireGuard stage](https://github.com/dateo/testudo/blob/main/internal/wgstage/)
 
 [^wg]: WireGuard protocol
 [^rfc7296]: RFC 7296: IKEv2

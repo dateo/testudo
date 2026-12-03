@@ -2,11 +2,14 @@
 type: Component
 title: "internal/wireguard"
 description: "Package wireguard treats WireGuard as a first-class Testudo subsystem rather than a generic interface."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/wireguard"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/wireguard/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/wireguard
@@ -34,5 +37,9 @@ Package wireguard treats WireGuard as a first-class Testudo subsystem rather tha
 ## Technologies
 
 - [yaml](../../technologies/go/yaml.md)
+
+# Citations
+
+- `package`: [internal/wireguard/](https://github.com/dateo/testudo/blob/main/internal/wireguard/)
 
 [^package]: The package in the repository

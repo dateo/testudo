@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Backend pool (lb_backend_pool)"
-description: "LBBackendPool is a set of backends with a balancing policy. The kind's fields, validation, references and permissions."
+description: "LBBackendPool is a set of backends with a balancing policy; the kind's fields, validation, references and permissions."
+tags: [model, configuration, lb-backend-pool]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/lb_backend_pool"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T09:05:01Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Backend pool
@@ -66,3 +69,8 @@ LBBackendPool is a set of backends with a balancing policy.
 
 - `backend_ca` (trusts: trusts certificates of)
 - `backends.site` (belongs_to: belongs to)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

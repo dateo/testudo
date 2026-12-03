@@ -20,6 +20,7 @@ sources:
   - id: adr
     resource: "../decisions/0033-journeys.md"
     title: "ADR: everything works together (I6)"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -96,6 +97,14 @@ the names clients resolved to it. The lookup of an address
 A collector on the node setting's UDP port decodes IPFIX (RFC 7011) and
 NetFlow v9 (RFC 3954) with their templates.[^ipfix] Testudo also exports
 its own flows as IPFIX or NetFlow v9.
+
+# Citations
+
+- `flowattr`: [Flow attribution and ends](https://github.com/dateo/testudo/blob/main/internal/flowattr/ends.go)
+- `bindings`: [The binding history](https://github.com/dateo/testudo/blob/main/internal/bindings/bindings.go)
+- `dnstap`: [dnstap reader](https://github.com/dateo/testudo/blob/main/internal/dnstap/dnstap.go)
+- `ipfix`: [IPFIX and NetFlow v9 collector](https://github.com/dateo/testudo/blob/main/internal/ipfix/collector.go)
+- `adr`: [ADR: everything works together (I6)](../decisions/0033-journeys.md)
 
 [^flowattr]: Flow attribution and ends
 [^bindings]: The binding history

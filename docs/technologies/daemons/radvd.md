@@ -9,6 +9,7 @@ sources:
   - id: svcrender
     resource: "https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go"
     title: "The services renderer"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -42,5 +43,9 @@ The services renderer writes `radvd.conf` from the IPv6 settings of interfaces a
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `svcrender`: [The services renderer](https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go)
 
 [^svcrender]: The services renderer

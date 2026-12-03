@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Dynamic DNS (dynamic_dns)"
-description: "DynamicDNS keeps host names at a DNS provider pointed at the address this site has now (a home line, DSL or LTE whose address changes); it decides where a name points, not what is allowed. The kind's fields, validation, references and permissions."
+description: "DynamicDNS keeps host names at a DNS provider pointed at the address this site has now (a home line, DSL or LTE whose address changes); it decides where a name points, not what is allowed; the kind's fields, validation, references and permissions."
+tags: [model, configuration, dynamic-dns]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/dynamic_dns"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T06:01:44Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Dynamic DNS
@@ -70,3 +73,8 @@ DynamicDNS keeps host names at a DNS provider pointed at the address this site h
 
 - `credential` (authenticates_with: authenticates with)
 - `interface` (publishes_address_of: publishes in DNS the address of)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

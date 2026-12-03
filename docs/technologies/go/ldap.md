@@ -9,6 +9,7 @@ sources:
   - id: ldap
     resource: "https://github.com/dateo/testudo/blob/main/internal/dirauth/ldap.go"
     title: "LDAP authentication"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -44,5 +45,9 @@ Directory authentication binds as the user (or searches with a service account, 
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `ldap`: [LDAP authentication](https://github.com/dateo/testudo/blob/main/internal/dirauth/ldap.go)
 
 [^ldap]: LDAP authentication

@@ -12,6 +12,7 @@ sources:
   - id: console
     resource: "https://github.com/dateo/testudo/blob/main/internal/setupconsole/ui.go"
     title: "The setup console's screen"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -53,6 +54,11 @@ The appliance's setup console ([testudo console](../../cli/console.md)) is one B
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `tui`: [The terminal UI](https://github.com/dateo/testudo/blob/main/internal/tui/)
+- `console`: [The setup console's screen](https://github.com/dateo/testudo/blob/main/internal/setupconsole/ui.go)
 
 [^tui]: The terminal UI
 [^console]: The setup console's screen

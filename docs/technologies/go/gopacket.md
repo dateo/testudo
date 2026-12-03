@@ -12,6 +12,7 @@ sources:
   - id: dhcpsniff
     resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/dhcpsniff.go"
     title: "DHCP fingerprints"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -44,6 +45,11 @@ The capture reads packets from AF_PACKET sockets and decodes them with gopacket'
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `capture`: [Capture](https://github.com/dateo/testudo/blob/main/internal/capture/capture.go)
+- `dhcpsniff`: [DHCP fingerprints](https://github.com/dateo/testudo/blob/main/internal/discovery/dhcpsniff.go)
 
 [^capture]: Capture
 [^dhcpsniff]: DHCP fingerprints

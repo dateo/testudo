@@ -2,6 +2,9 @@
 type: Design Rule
 title: "List fields (prompt 10, audit)"
 description: "List fields (prompt 10, audit)."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T15:06:07Z"
 generated: { by: docs-agent/1, at: 2026-11-24T15:06:07Z }
 ---
 

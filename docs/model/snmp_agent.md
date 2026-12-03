@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "SNMP agent (snmp_agent)"
-description: "SNMPAgent answers SNMPv3 requests on the listed interfaces, from the listed networks only: the interface counters, addresses and routes of the node (IF-MIB, IP-MIB and the like), read-only. The kind's fields, validation, references and permissions."
+description: "SNMPAgent answers SNMPv3 requests on the listed interfaces, from the listed networks only: the interface counters, addresses and routes of the node (IF-MIB, IP-MIB and the like), read-only; the kind's fields, validation, references and permissions."
+tags: [model, configuration, snmp-agent]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/snmp_agent"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # SNMP agent
@@ -55,3 +58,8 @@ SNMPAgent answers SNMPv3 requests on the listed interfaces, from the listed netw
 
 - `interfaces` (listens_on: listens on)
 - `users` (answers: answers)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

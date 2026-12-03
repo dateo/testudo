@@ -2,6 +2,9 @@
 type: Feature
 title: "Alerts"
 description: "The alert engine listens for KindAnomaly events on the bus and maintains a deduplicated, severity-ranked list for the UI and replay."
+status: stable
+tags: [features, logs-monitoring, feature]
+timestamp: "2026-05-26T07:46:26Z"
 generated: { by: docs-agent/1, at: 2026-05-26T07:46:26Z }
 ---
 

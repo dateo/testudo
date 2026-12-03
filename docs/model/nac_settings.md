@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Network access settings (nac_settings)"
-description: "NACSettings is how network access works at a site (or everywhere). The kind's fields, validation, references and permissions."
+description: "NACSettings is how network access works at a site (or everywhere); the kind's fields, validation, references and permissions."
+tags: [model, configuration, nac-settings]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/nac_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Network access settings
@@ -61,3 +64,8 @@ NACSettings is how network access works at a site (or everywhere).
 
 - `server_certificate` (signs_with: uses certificate)
 - `trusted_cas` (trusts: trusts certificates of)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -3,6 +3,8 @@ type: Reference
 title: "Screenshots: every page and SideSheet kind (baseline a858fbf)"
 description: "1,652 screenshots at 1440, 1100 and 390 px in light and dark: every sidebar entry and tab, the login page, the palette, the 8 wizards, and the side sheet of all 74 kinds in view and edit state."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "API token (api_token)"
-description: "APIToken lets a program call the API. The kind's fields, validation, references and permissions."
+description: "APIToken lets a program call the API; the kind's fields, validation, references and permissions."
+tags: [model, configuration, api-token]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/api_token"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # API token
@@ -49,3 +52,8 @@ APIToken lets a program call the API. Only a hash of the token is kept.
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `owner` | string | required,max=255 | none | general | read | The person who made the token; its permissions stay within theirs. |
 | `permissions` | []string | required,min=1,max=64,dive,permission | none | general | read | What the token may do, as permissions (area:verb, optionally @site or @node). |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

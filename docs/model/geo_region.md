@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Region (geo_region)"
-description: "GeoRegion is a named set of countries a firewall rule's location can name (ADR P3 in docs/development/design-system/policy): EU, DACH, a continent, or one an operator makes. The kind's fields, validation, references and permissions."
+description: "GeoRegion is a named set of countries a firewall rule's location can name (ADR P3 in docs/development/design-system/policy): EU, DACH, a continent, or one an operator makes; the kind's fields, validation, references and permissions."
+tags: [model, configuration, geo-region]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/geo_region"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Region
@@ -46,3 +49,8 @@ GeoRegion is a named set of countries a firewall rule's location can name (ADR P
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

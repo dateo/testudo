@@ -17,6 +17,7 @@ sources:
   - id: confapply
     resource: "https://github.com/dateo/testudo/blob/main/internal/confapply/cluster.go"
     title: "Applying in a cluster"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -94,6 +95,13 @@ failover in their own ways:
 
 Fencing (Redfish and fence agents) keeps a member that lost contact from
 holding the addresses twice.
+
+# Citations
+
+- `cluster`: [Package cluster](https://github.com/dateo/testudo/blob/main/internal/cluster/manager.go)
+- `adr2`: [ADR 0002: hashicorp/raft for the control-plane log](../decisions/0002-raft-library.md)
+- `adr4`: [ADR 0004: HA pairs as Raft members](../decisions/0004-ha-pairs-as-raft-members.md)
+- `confapply`: [Applying in a cluster](https://github.com/dateo/testudo/blob/main/internal/confapply/cluster.go)
 
 [^cluster]: Package cluster
 [^adr2]: ADR 0002: hashicorp/raft for the control-plane log

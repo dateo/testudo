@@ -4,6 +4,7 @@ title: "ADR: dynamic DNS, and services that follow a changing address"
 description: "How Testudo keeps names pointed at a WAN address that changes (dynamic DNS), and how NAT, rules, the load balancer, certificates and WireGuard keep working when it does."
 status: draft
 tags: [dns, dynamic-dns, nat, load-balancing, acme]
+timestamp: "2026-11-28T09:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T09:00:00Z }
 ---
 

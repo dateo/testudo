@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Audit: list inputs, granular rules, one rule base (prompt 10, step 1)"
 description: "on the server (dive,<rule>); internal/model/validate.go has a table of rules with a description and, where one exists, a JSON Schema pattern that the schema exports."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T15:06:07Z"
 generated: { by: docs-agent/1, at: 2026-11-24T15:06:07Z }
 ---
 

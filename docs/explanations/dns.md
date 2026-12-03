@@ -17,6 +17,7 @@ sources:
   - id: rfc8375
     resource: "https://www.rfc-editor.org/rfc/rfc8375"
     title: "RFC 8375: home.arpa"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -62,6 +63,13 @@ the names of each address (reverse answers and the names clients
 resolved to it), which the address lookup shows without a live query.
 See [DNS](../features/network/dns.md) and
 [Unbound](../technologies/daemons/unbound.md).
+
+# Citations
+
+- `svcrender`: [The services renderer](https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go)
+- `dnstap`: [The dnstap reader](https://github.com/dateo/testudo/blob/main/internal/dnstap/)
+- `rfc1034`: [RFC 1034: Domain names, concepts](https://www.rfc-editor.org/rfc/rfc1034)
+- `rfc8375`: [RFC 8375: home.arpa](https://www.rfc-editor.org/rfc/rfc8375)
 
 [^rfc1034]: RFC 1034: Domain names, concepts
 [^rfc8375]: RFC 8375: home.arpa

@@ -2,13 +2,16 @@
 type: Log Category
 title: "Log category system"
 description: "The daemon's own log lines, by the package that wrote them."
+tags: [logs, system]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:logs/system"
 sources:
   - id: store
     resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/logstore.go"
   - id: writers
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/logs.go"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # system
@@ -44,3 +47,8 @@ Every record has these fields; empty ones are left out.
 | `out_iface` | string |
 | `message` | string |
 | `extra` | map[string]interface {} |
+
+# Citations
+
+- `store`: [internal/logstore/logstore.go](https://github.com/dateo/testudo/blob/main/internal/logstore/logstore.go)
+- `writers`: [internal/engine/logs.go](https://github.com/dateo/testudo/blob/main/internal/engine/logs.go)

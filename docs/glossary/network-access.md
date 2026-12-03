@@ -5,6 +5,7 @@ description: "Deciding per device and port which role a device gets when it join
 status: draft
 tags: [glossary]
 aliases: ["NAC"]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

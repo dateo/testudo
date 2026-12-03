@@ -14,6 +14,7 @@ sources:
   - id: suricata
     resource: "https://docs.suricata.io/"
     title: "Suricata documentation"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -59,6 +60,12 @@ Encrypted traffic shows only its handshake (the TLS server name), not its
 content. Signatures only know what is known; anomaly detection covers
 some of the rest. See [Threat prevention](../features/policy/threat-prevention.md)
 and [Turn on threat protection](../how-to/turn-on-threat-protection.md).
+
+# Citations
+
+- `fwrender`: [The firewall renderer](https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go)
+- `xdp`: [XDP early drop](https://github.com/dateo/testudo/blob/main/internal/xdp/xdp.go)
+- `suricata`: [Suricata documentation](https://docs.suricata.io/)
 
 [^suricata]: Suricata documentation
 [^fwrender]: The firewall renderer

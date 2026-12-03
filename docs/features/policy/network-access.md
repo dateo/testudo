@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/nac.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -43,5 +44,10 @@ A port or SSID should give each device the network it is allowed, decided centra
 # Limits and details
 
 Quarantine and registration are built-in roles; certificates for EAP-TLS come from the NAC CA (EST, SCEP).
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/nac.js)
 
 [^page]: The page

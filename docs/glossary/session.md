@@ -5,6 +5,7 @@ description: "One tracked connection of the firewall: its two ends, its state an
 status: draft
 tags: [glossary]
 aliases: ["conntrack entry"]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

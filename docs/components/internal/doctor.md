@@ -2,11 +2,14 @@
 type: Component
 title: "internal/doctor"
 description: "Package doctor implements `testudo doctor`: a layered, first-failing-layer connectivity diagnosis built by composing Testudo's existing probe and netlink primitives (internal/probes, internal/netops)."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/doctor"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/doctor/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/doctor
@@ -28,5 +31,9 @@ Package doctor implements `testudo doctor`: a layered, first-failing-layer conne
 ## Used by
 
 - [cmd/testudo](../cmd/testudo.md)
+
+# Citations
+
+- `package`: [internal/doctor/](https://github.com/dateo/testudo/blob/main/internal/doctor/)
 
 [^package]: The package in the repository

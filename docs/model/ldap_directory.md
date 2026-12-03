@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "LDAP directory (ldap_directory)"
-description: "LDAPDirectory proves console logins against an LDAP directory or Active Directory; the groups it reports map to the model's groups by their claim value (the group's common name or its DN). The kind's fields, validation, references and permissions."
+description: "LDAPDirectory proves console logins against an LDAP directory or Active Directory; the groups it reports map to the model's groups by their claim value (the group's common name or its DN); the kind's fields, validation, references and permissions."
+tags: [model, configuration, ldap-directory]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/ldap_directory"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # LDAP directory
@@ -61,3 +64,8 @@ LDAPDirectory proves console logins against an LDAP directory or Active Director
 # References
 
 - `credential` (authenticates_with: authenticates with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Guest vouchers (voucher_batch)"
-description: "VoucherBatch is a set of voucher codes for a captive portal, made from a key the cluster keeps: the console shows them for printing. The kind's fields, validation, references and permissions."
+description: "VoucherBatch is a set of voucher codes for a captive portal, made from a key the cluster keeps: the console shows them for printing; the kind's fields, validation, references and permissions."
+tags: [model, configuration, voucher-batch]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/voucher_batch"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Guest vouchers
@@ -55,3 +58,8 @@ VoucherBatch is a set of voucher codes for a captive portal, made from a key the
 # References
 
 - `portal` (belongs_to: belongs to)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -5,6 +5,7 @@ description: "The built-in role of devices Testudo has quarantined: a remediatio
 status: draft
 tags: [glossary]
 aliases: ["auth-fail VLAN"]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

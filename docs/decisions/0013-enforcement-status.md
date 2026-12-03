@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0013: What is enforced comes from the engine"
 description: "config.js keeps a hard-coded ENFORCED list and shows \"Stored, versioned and audited; not applied to the running system yet.\" for every kind outside it."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-22T17:42:09Z"
 generated: { by: docs-agent/1, at: 2026-11-22T17:42:09Z }
 ---
 

@@ -3,6 +3,8 @@ type: Reference
 title: "Authorization inventory"
 description: "All paths are relative to the repository root."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-26T14:17:52Z"
 generated: { by: docs-agent/1, at: 2026-11-26T14:17:52Z }
 ---
 

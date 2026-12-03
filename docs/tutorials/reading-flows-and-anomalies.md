@@ -14,6 +14,7 @@ sources:
   - id: replay
     resource: "https://github.com/dateo/testudo/blob/main/internal/replay/"
     title: "Replay"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -70,6 +71,12 @@ changed just before an incident.
 
 A flow from last week names a host that has since been deleted. Where
 does the name come from? (The snapshot stored with the flow.)
+
+# Citations
+
+- `flowattr`: [Flow attribution](https://github.com/dateo/testudo/blob/main/internal/flowattr/)
+- `anomaly`: [The default thresholds](https://github.com/dateo/testudo/blob/main/internal/config/config.go)
+- `replay`: [Replay](https://github.com/dateo/testudo/blob/main/internal/replay/)
 
 [^flowattr]: Flow attribution
 [^anomaly]: The anomaly engine

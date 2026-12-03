@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Interface rules"
 description: "The implementation rules every screen of the console, the login page and the websites follows."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "DHCPv6 client (dhcpv6_client)"
-description: "DHCPv6Client asks a provider's DHCPv6 server on an upstream interface for an address, a delegated prefix, or both. The kind's fields, validation, references and permissions."
+description: "DHCPv6Client asks a provider's DHCPv6 server on an upstream interface for an address, a delegated prefix, or both; the kind's fields, validation, references and permissions."
+tags: [model, configuration, dhcpv6-client]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/dhcpv6_client"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # DHCPv6 client
@@ -56,3 +59,8 @@ DHCPv6Client asks a provider's DHCPv6 server on an upstream interface for an add
 
 - `delegate.interface` (delegates_to: hands prefixes to)
 - `interface` (client_on: is a client on)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

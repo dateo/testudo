@@ -2,11 +2,14 @@
 type: Component
 title: "internal/model"
 description: "Package model is the single source of truth for everything the appliance can be configured to do."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/model"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/"
-generated: { by: process:docgen, at: 2026-12-02T14:05:12Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/model
@@ -74,5 +77,9 @@ Package model is the single source of truth for everything the appliance can be 
 ## Technologies
 
 - [validator](../../technologies/go/validator.md)
+
+# Citations
+
+- `package`: [internal/model/](https://github.com/dateo/testudo/blob/main/internal/model/)
 
 [^package]: The package in the repository

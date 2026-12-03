@@ -5,6 +5,7 @@ description: "Destination NAT of a port outside to a server inside, together wit
 status: draft
 tags: [glossary]
 aliases: ["DNAT"]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

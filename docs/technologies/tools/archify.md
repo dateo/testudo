@@ -12,6 +12,7 @@ sources:
   - id: diagrams
     resource: "https://github.com/dateo/testudo/blob/main/scripts/diagrams.sh"
     title: "Validating and rendering diagrams"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -44,6 +45,11 @@ Diagram sources reviewable as text, renders that do not change unless the source
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `deps`: [Fetching Archify](https://github.com/dateo/testudo/blob/main/scripts/docs-deps.sh)
+- `diagrams`: [Validating and rendering diagrams](https://github.com/dateo/testudo/blob/main/scripts/diagrams.sh)
 
 [^deps]: Fetching Archify
 [^diagrams]: Validating and rendering diagrams

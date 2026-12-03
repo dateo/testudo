@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0005: Libraries and structure of the web console"
 description: "The console grows from a visibility tool into an enterprise firewall console: a navigation by task, one pattern for every object of the model, a rule table by zones, wizards, a topology and live charts."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-22T02:41:21Z"
 generated: { by: docs-agent/1, at: 2026-11-22T02:41:21Z }
 ---
 

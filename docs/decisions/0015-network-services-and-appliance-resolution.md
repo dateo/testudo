@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0015: One page per network service, and the box's own DNS and time"
 description: "DHCP scopes, relays, router advertisements, the DNS resolver, DNS records and NTP are six tabs of one \"Network services\" page; an interface cannot offer \"serve DHCP here\"."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-23T09:01:29Z"
 generated: { by: docs-agent/1, at: 2026-11-23T09:01:29Z }
 ---
 

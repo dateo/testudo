@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/development/design-system/assets/Logos/testudo-horizontal-reversed.svg">
+    <img src="docs/development/design-system/assets/Logos/testudo-horizontal.svg" alt="Testudo" width="374">
+  </picture>
+</p>
+
 ```text
       ___    __________ ________   ______ __________  __   __   _______     ______
  ,,  // \\   \__    __/ |  ____/  /  ___/ \__    __/ |  | |  | |   ___  \  /  __   \
@@ -9,9 +16,9 @@
 
 # Testudo
 
-**A firewall that shows you the network it protects.** Testudo is an
-enterprise firewall and a network observability platform in one Linux
-appliance: packet filter, NAT, VPN, routing, DHCP, DNS, network access
+Testudo is an enterprise firewall and network observability platform in
+one Linux appliance. It is a firewall that shows you the network it
+protects: packet filter, NAT, VPN, routing, DHCP, DNS, network access
 control and load balancing, together with flows, devices, topology,
 anomalies and replay. One configuration model, one console, one binary.
 
@@ -133,8 +140,10 @@ the TUI read the engine and write to the model. The
 - [Operating Testudo](docs/operations/operating-testudo.md) and the
   [how-tos](docs/how-to/index.md).
 - [Concept types](docs/okf-types.md) and how the bundle is kept current.
-- [Contributing and development](DEVELOPER.md): building, tests
-  (`make ci`) and the design system.
+- [Contributing](CONTRIBUTING.md) (bug reports, pull requests) and
+  [development](DEVELOPER.md): building, tests (`make ci`) and the design
+  system. Security problems go privately to a GitHub security advisory:
+  see [SECURITY.md](SECURITY.md).
 - [Architecture decisions](docs/decisions/index.md).
 - [`llms.txt`](llms.txt): a map of the documentation for tools and
   assistants.

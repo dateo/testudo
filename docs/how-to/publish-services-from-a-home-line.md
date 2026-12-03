@@ -14,6 +14,7 @@ sources:
   - id: lbrender
     resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The load-balancer renderer"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -80,6 +81,12 @@ A service that is not HTTP (SSH, a game server): the
 PPPoE line it names the interface and no address, with NAT reflection, so
 the forward follows the address too
 ([Why does my forward not work from inside?](../faq/why-does-my-forward-not-work-from-inside.md)).
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `ddns`: [The dynamic DNS loop](https://github.com/dateo/testudo/blob/main/internal/engine/dynamicdns.go)
+- `lbrender`: [The load-balancer renderer](https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go)
 
 [^wizards]: The wizards
 [^ddns]: The dynamic DNS loop

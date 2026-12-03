@@ -9,6 +9,7 @@ sources:
   - id: vendor
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/vendor/README.md"
     title: "The vendored front-end libraries"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -42,5 +43,9 @@ The files are vendored, embedded into the binary and served from `/static/vendor
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `vendor`: [The vendored front-end libraries](https://github.com/dateo/testudo/blob/main/internal/web/assets/vendor/README.md)
 
 [^vendor]: The vendored front-end libraries

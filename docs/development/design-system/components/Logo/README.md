@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Logo"
 description: "The Testudo mark Formation: a tortoise whose shell is built from interlocking plates, the Roman testudo and a firewall in one picture; Testudo is a product of dateo."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

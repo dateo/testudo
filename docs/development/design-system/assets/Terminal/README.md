@@ -2,6 +2,9 @@
 type: Reference
 title: "Terminal"
 description: "Terminal artwork for the Testudo TUI and CLI, built on a pixel grid and drawn with Unicode half blocks."
+status: stable
+tags: [development, design-system, reference]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

@@ -9,6 +9,7 @@ sources:
   - id: web
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/web.go"
     title: "The health endpoints"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -19,5 +20,9 @@ generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 `/metrics` needs a session or an API token. Create a token with read permissions only and scrape with `Authorization: Bearer <token>`. `/healthz` and `/readyz` need no login.[^web]
 
 **Read more:** [Monitor Testudo](../operations/monitoring.md).
+
+# Citations
+
+- `web`: [The health endpoints](https://github.com/dateo/testudo/blob/main/internal/web/web.go)
 
 [^web]: The health endpoints

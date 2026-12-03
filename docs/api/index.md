@@ -58,9 +58,9 @@
 * [/api/v1/assistant/health](assistant-health.md) - GET The assistant's chain on this node (node settings, model, address, reachability, use, last failure) for whoever may read the model endpoints.
 * [/api/v1/assistant-proposals/{id}/{action}](assistant-proposals-id-action.md) - POST Accept (into a new change set of the caller, or the one named) or dismiss one of the caller's proposals, with the hash shown; nothing is applied.
 * [/api/v1/assistant-proposals/{id}](assistant-proposals-id.md) - GET One of the caller's proposals with its ops, for Edit first.
-* [/api/v1/assistant/turns](assistant-turns.md) - POST Ask a question: the answer streams as server-sent events (step, a2ui, done, turn; error). The A2UI messages are built and checked by the server.
+* [/api/v1/assistant/turns](assistant-turns.md) - POST Ask a question: the answer streams as server-sent events (step, a2ui, done, turn; error).
 * [/api/v1/assistant](assistant.md) - GET Whether the assistant can be asked here, why not, its model's name, location and size, and whether the caller may ask.
-* [/api/v1/audit](audit.md) - GET The newest audit rows: logins, configuration changes, applies, rollbacks and privileged operations. Query: limit, op (prefix).
+* [/api/v1/audit](audit.md) - GET The newest audit rows: logins, configuration changes, applies, rollbacks and privileged operations.
 * [/api/v1/bgp-neighbors/{id}/effective](bgp-neighbors-id-effective.md) - GET The BGP neighbor as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/bgp-neighbors/{id}/references](bgp-neighbors-id-references.md) - GET What this BGP neighbor uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/bgp-neighbors/{id}/used-by](bgp-neighbors-id-used-by.md) - GET List the objects that reference this BGP neighbor.
@@ -180,7 +180,7 @@
 * [/api/v1/credentials/{id}/test](credentials-id-test.md) - POST Try a credential for every object that uses it, the way that object does; needs the right to change credentials.
 * [/api/v1/credentials/{id}/used-by](credentials-id-used-by.md) - GET List the objects that reference this Credential.
 * [/api/v1/credentials/{id}/uses](credentials-id-uses.md) - GET List the objects this Credential references.
-* [/api/v1/credentials/{id}/value](credentials-id-value.md) - PUT Write a credential's value to the node's secret store; the credential records that it is set, when and by whom. The value is never sent back by any interface.
+* [/api/v1/credentials/{id}/value](credentials-id-value.md) - PUT Write a credential's value to the node's secret store; the credential records that it is set, when and by whom.
 * [/api/v1/credentials/{id}](credentials-id.md) - DELETE Delete a Credential; GET Read a Credential; PUT Replace a Credential.
 * [/api/v1/credentials/status](credentials-status.md) - GET The last test of each credential, by credential id.
 * [/api/v1/credentials](credentials.md) - GET List Credential objects; POST Create a Credential.
@@ -236,7 +236,7 @@
 * [/api/v1/dns-resolvers](dns-resolvers.md) - GET List DNS resolver objects; POST Create a DNS resolver.
 * [/api/v1/dynamic-dns/{id}/effective](dynamic-dns-id-effective.md) - GET The Dynamic DNS as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/dynamic-dns/{id}/references](dynamic-dns-id-references.md) - GET What this Dynamic DNS uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
-* [/api/v1/dynamic-dns/{id}/update](dynamic-dns-id-update.md) - POST Update a dynamic DNS entry's names now, on this node, whatever is due; needs the action dynamic_dns.update on the entry and is audited. On an HA pair only the node that holds the addresses updates.
+* [/api/v1/dynamic-dns/{id}/update](dynamic-dns-id-update.md) - POST Update a dynamic DNS entry's names now, on this node, whatever is due; needs the action dynamic_dns.update on the entry and is audited.
 * [/api/v1/dynamic-dns/{id}/used-by](dynamic-dns-id-used-by.md) - GET List the objects that reference this Dynamic DNS.
 * [/api/v1/dynamic-dns/{id}/uses](dynamic-dns-id-uses.md) - GET List the objects this Dynamic DNS references.
 * [/api/v1/dynamic-dns/{id}](dynamic-dns-id.md) - DELETE Delete a Dynamic DNS; GET Read a Dynamic DNS; PUT Replace a Dynamic DNS.
@@ -248,10 +248,10 @@
 * [/api/v1/extdata/attribution](extdata-attribution.md) - GET What to show next to enriched values: the reference sources that answer countries and networks, every enabled source with its publisher, licence and attribution, and the registries built in (OUI, IANA).
 * [/api/v1/extdata/{key}/accept](extdata-key-accept.md) - POST Make the version held back the source's records; needs update on the source and is audited.
 * [/api/v1/extdata/{key}/entries](extdata-key-entries.md) - GET A data object's entries, searched and paged: a source's records with the fields it keeps, a list's networks, a country's or an AS's ranges, a region's countries, a category's sources.
-* [/api/v1/extdata/{key}/export](extdata-key-export.md) - GET A data object's entries as a file: a source as plain, csv, json or stix21; a list, a country or an AS as plain or csv. The attribution and licence are in X-Attribution and X-Licence, and in a first comment line of plain and csv; needs firewall.extdata:export.
+* [/api/v1/extdata/{key}/export](extdata-key-export.md) - GET A data object's entries as a file: a source as plain, csv, json or stix21; a list, a country or an AS as plain or csv.
 * [/api/v1/extdata/{key}/history/{update}](extdata-key-history-update.md) - GET One update of a source with the entries it added and removed (lists, up to 20,000) or its per-country and per-AS summary and moves (reference sources).
-* [/api/v1/extdata/{key}/history](extdata-key-history.md) - GET A source's updates, newest first, each with its result (applied, unchanged, held back, failed), counts and summary; and the version held back, if any. Kept 90 days.
-* [/api/v1/extdata/{key}/matches](extdata-key-matches.md) - GET Per day how often traffic of a data object was blocked, allowed, refused by DNS filtering or dropped early, by who counted it (flows, the firewall log, DNS); and the rules whose only external data object it is, with their hits since applied. Kept 90 days.
+* [/api/v1/extdata/{key}/history](extdata-key-history.md) - GET A source's updates, newest first, each with its result (applied, unchanged, held back, failed), counts and summary; and the version held back, if any.
+* [/api/v1/extdata/{key}/matches](extdata-key-matches.md) - GET Per day how often traffic of a data object was blocked, allowed, refused by DNS filtering or dropped early, by who counted it (flows, the firewall log, DNS); and the rules whose only external data object it is, with their hits since applied.
 * [/api/v1/extdata/{key}/preview](extdata-key-preview.md) - GET What the PreviewCard shows of a data object: contents, freshness, today's matches, what uses it (what the caller may read) and the one warning that matters; cached for a minute.
 * [/api/v1/extdata/{key}/usage](extdata-key-usage.md) - GET The objects of the model that use a data object: intel aliases' selectors, rule locations, regions, DNS filtering and IPS categories, and for a source whatever uses its category; derived, never stored.
 * [/api/v1/extdata/{key}](extdata-key.md) - GET One data object by its key: source:<id>, list:<id>, ips:<id>, region:<id>, country:DE, as:3320 or category:c2.
@@ -430,8 +430,8 @@
 * [/api/v1/middlewares/{id}/uses](middlewares-id-uses.md) - GET List the objects this Middleware references.
 * [/api/v1/middlewares/{id}](middlewares-id.md) - DELETE Delete a Middleware; GET Read a Middleware; PUT Replace a Middleware.
 * [/api/v1/middlewares](middlewares.md) - GET List Middleware objects; POST Create a Middleware.
-* [/api/v1/nac/certificates/{serial}/revoke](nac-certificates-serial-revoke.md) - POST Revokes a certificate of Testudo's network access authority: refused at once during the handshake, and in the authority's CRL. Audited.
-* [/api/v1/nac/certificates](nac-certificates.md) - POST Signs a client certificate request (PEM; the key stays on the device) with Testudo's network access authority for a year: the name is the request's CN unless cn is given; with endpoint the endpoint is bound to the certificate. Audited.
+* [/api/v1/nac/certificates/{serial}/revoke](nac-certificates-serial-revoke.md) - POST Revokes a certificate of Testudo's network access authority: refused at once during the handshake, and in the authority's CRL.
+* [/api/v1/nac/certificates](nac-certificates.md) - POST Signs a client certificate request (PEM; the key stays on the device) with Testudo's network access authority for a year: the name is the request's CN unless cn is given; with endpoint the endpoint is bound to the certificate.
 * [/api/v1/nac-endpoints/{id}/effective](nac-endpoints-id-effective.md) - GET The Endpoint as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/nac-endpoints/{id}/references](nac-endpoints-id-references.md) - GET What this Endpoint uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/nac-endpoints/{id}/used-by](nac-endpoints-id-used-by.md) - GET List the objects that reference this Endpoint.
@@ -439,7 +439,7 @@
 * [/api/v1/nac-endpoints/{id}](nac-endpoints-id.md) - DELETE Delete a Endpoint; GET Read a Endpoint; PUT Replace a Endpoint.
 * [/api/v1/nac-endpoints](nac-endpoints.md) - GET List Endpoint objects; POST Create a Endpoint.
 * [/api/v1/nac/engine](nac-engine.md) - GET FreeRADIUS on this node: whether it is the build shipped with Testudo (and why not), its version, whether it runs, the HA role it follows, the fail mode, and the findings of the network access plan.
-* [/api/v1/nac/enrolment-codes](nac-enrolment-codes.md) - POST Makes a one-time code with which a device enrols a client certificate for an endpoint over EST (POST /.well-known/est/simpleenroll, the code as the HTTP Basic password); shown once, valid valid_days (default 7, at most 30); with authority, an external authority's EST service signs. Audited.
+* [/api/v1/nac/enrolment-codes](nac-enrolment-codes.md) - POST Makes a one-time code with which a device enrols a client certificate for an endpoint over EST (POST /.well-known/est/simpleenroll, the code as the HTTP Basic password); shown once, valid valid_days (default 7, at most 30); with authority, an external authority's EST service signs.
 * [/api/v1/nac/impact](nac-impact.md) - GET The sessions the model now in force answers differently from when they started (another role, or refused): what confirming the waiting change re-authenticates or disconnects; each with its MAC, the role it has and the one it would get.
 * [/api/v1/nac-policies/{id}/effective](nac-policies-id-effective.md) - GET The Network access policy as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/nac-policies/{id}/references](nac-policies-id-references.md) - GET What this Network access policy uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.

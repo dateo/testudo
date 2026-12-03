@@ -11,6 +11,7 @@ sources:
   - id: backup
     resource: "https://github.com/dateo/testudo/blob/main/internal/backup/"
     title: "The archive format"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -52,6 +53,11 @@ testudo backup restore --storage /var/lib/testudo --in fw1.tbk --passphrase-file
 testudo cluster recover --unsafe --cluster-raft <addr>
 systemctl start testudo
 ```
+
+# Citations
+
+- `backupcmd`: [testudo backup](https://github.com/dateo/testudo/blob/main/cmd/testudo/backup_cmd.go)
+- `backup`: [The archive format](https://github.com/dateo/testudo/blob/main/internal/backup/)
 
 [^backupcmd]: testudo backup
 [^backup]: The archive format

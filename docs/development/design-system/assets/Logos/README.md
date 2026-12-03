@@ -2,6 +2,9 @@
 type: Reference
 title: "Logos"
 description: "Testudo logo files (mark: Formation)."
+status: stable
+tags: [development, design-system, reference]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

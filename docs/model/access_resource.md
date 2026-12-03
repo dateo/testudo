@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Access resource (access_resource)"
-description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https). The kind's fields, validation, references and permissions."
+description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https); the kind's fields, validation, references and permissions."
+tags: [model, configuration, access-resource]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/access_resource"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T09:05:01Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Access resource
@@ -68,3 +71,8 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 - `certificate` (signs_with: uses certificate)
 - `listeners` (reached_on: is reached on)
 - `target_host` (gives_access: gives access to)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -9,6 +9,7 @@ sources:
   - id: client
     resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/desec.go"
     title: "The deSEC client"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -44,5 +45,9 @@ The TTL is at least 3600 s, deSEC's minimum.[^client]
 ## Upstream
 
 - [deSEC API: rrsets](https://desec.readthedocs.io/en/latest/dns/rrsets.html)
+
+# Citations
+
+- `client`: [The deSEC client](https://github.com/dateo/testudo/blob/main/internal/ddns/desec.go)
 
 [^client]: The deSEC client

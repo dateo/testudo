@@ -2,6 +2,9 @@
 type: Design Rule
 title: "CommandPalette"
 description: "Ctrl K (Cmd K) from anywhere: one field that finds pages, objects, addresses and actions."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

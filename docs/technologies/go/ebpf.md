@@ -9,6 +9,7 @@ sources:
   - id: xdp
     resource: "https://github.com/dateo/testudo/blob/main/internal/xdp/xdp.go"
     title: "XDP early drop"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -43,5 +44,9 @@ The program is assembled in Go; its lists are longest-prefix-match maps filled f
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `xdp`: [XDP early drop](https://github.com/dateo/testudo/blob/main/internal/xdp/xdp.go)
 
 [^xdp]: XDP early drop

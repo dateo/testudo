@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR: exact flow counters (prompt 15, part A, step 2)"
 description: "Decision. net.netfilter.nfconntrackacct and nfconntracktimestamp join the privileged helper's sysctl allow list (internal/netops/sysctl.go); Testudo sets both to 1 at start and Health and Doctor report them (WARN when off, with the…"
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-26T15:49:35Z"
 generated: { by: docs-agent/1, at: 2026-11-26T15:49:35Z }
 ---
 

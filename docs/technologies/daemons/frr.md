@@ -12,6 +12,7 @@ sources:
   - id: frrstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/frrstage/"
     title: "The FRR stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -49,6 +50,11 @@ The FRR renderer writes one complete `frr.conf` from the model's routing objects
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `frrender`: [The FRR renderer](https://github.com/dateo/testudo/blob/main/internal/frrender/render.go)
+- `frrstage`: [The FRR stage](https://github.com/dateo/testudo/blob/main/internal/frrstage/)
 
 [^frrender]: The FRR renderer
 [^frrstage]: The FRR stage

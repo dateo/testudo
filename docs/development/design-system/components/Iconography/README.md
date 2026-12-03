@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Iconography"
 description: "The rules for icons: Lucide only, one meaning per icon, always with a word unless space forbids it, colour only for state."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T13:25:16Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 

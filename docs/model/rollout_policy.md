@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Rollout policy (rollout_policy)"
-description: "RolloutPolicy says how a change spreads over the cluster: which member tries it first (the canary) and how many members may fail to apply it before it is taken back everywhere. The kind's fields, validation, references and permissions."
+description: "RolloutPolicy says how a change spreads over the cluster: which member tries it first (the canary) and how many members may fail to apply it before it is taken back everywhere; the kind's fields, validation, references and permissions."
+tags: [model, configuration, rollout-policy]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/rollout_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Rollout policy
@@ -52,3 +55,8 @@ RolloutPolicy says how a change spreads over the cluster: which member tries it 
 
 - `canary_node` (tries_first: tries first on)
 - `canary_site` (tries_first: tries first on)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

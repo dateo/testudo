@@ -2,11 +2,14 @@
 type: API Endpoint
 title: "/api/v1/policy-lookup"
 description: "GET Which filter rule a new connection meets first, from the model, with the rules before it that may match and a destination NAT it meets."
+tags: [api, rest]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:api/api/v1/policy-lookup"
 sources:
   - id: openapi
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # /api/v1/policy-lookup
@@ -29,3 +32,7 @@ Which filter rule a new connection meets first, from the model, with the rules b
 | --- | --- |
 | 200 | The answer |
 | 400 |  |
+
+# Citations
+
+- `openapi`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

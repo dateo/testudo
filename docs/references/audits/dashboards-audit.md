@@ -3,6 +3,8 @@ type: Reference
 title: "Audit: the overview dashboards against the console (prompt 8, step 1)"
 description: "The decisions this audit asks for are in adr-overviews.md."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0019: ACME certificates on an HA pair"
 description: "Both nodes of an HA pair run the load balancer's proxy with the same configuration, and both ordered every ACME certificate."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-24T08:23:43Z"
 generated: { by: docs-agent/1, at: 2026-11-24T08:23:43Z }
 ---
 

@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -34,5 +35,10 @@ Clients and the firewall itself keep the same time, which logs and certificates 
 | Navigation | Network › NTP (`#/live/ntp`) |
 | Kinds of the model | [ntp_service](../../model/ntp_service.md) |
 | Permissions | [`services.ntp_service`](../../permissions/services.ntp_service.md) |
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
 
 [^page]: The page

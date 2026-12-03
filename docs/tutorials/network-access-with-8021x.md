@@ -14,6 +14,7 @@ sources:
   - id: eapol
     resource: "https://w1.fi/wpa_supplicant/"
     title: "wpa_supplicant and eapol_test"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -72,6 +73,12 @@ switch. Keep MAB devices in narrow roles.
 
 What does Monitor protect you from? (Locking out every device on a
 switch because one policy or certificate was wrong.)
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `nac`: [Network access control](https://github.com/dateo/testudo/blob/main/internal/nac/)
+- `eapol`: [wpa_supplicant and eapol_test](https://w1.fi/wpa_supplicant/)
 
 [^wizards]: The wizards
 [^nac]: Network access control

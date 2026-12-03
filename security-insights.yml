@@ -1,0 +1,78 @@
+header:
+  schema-version: 2.2.0
+  last-updated: '2026-12-03'
+  last-reviewed: '2026-12-03'
+  url: https://raw.githubusercontent.com/dateo/testudo/main/security-insights.yml
+  comment: >
+    Security Insights for Testudo, a dateo project at github.com/dateo/testudo:
+    an enterprise firewall and network observability platform in one Linux
+    appliance.
+
+project:
+  name: Testudo
+  administrators:
+    - name: Noah Zeumer
+      social: https://github.com/noahzmr
+      primary: true
+  repositories:
+    - name: testudo
+      url: https://github.com/dateo/testudo
+      comment: The appliance - source, documentation, packaging and the issue tracker.
+    - name: terraform-provider-testudo
+      url: https://github.com/dateo/terraform-provider-testudo
+      comment: Codebase - the Terraform provider for Testudo's configuration API (private for now).
+    - name: dateo.testudo
+      url: https://github.com/dateo/dateo.testudo
+      comment: Codebase - the Ansible collection for Testudo (private for now).
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/dateo/testudo/blob/main/SECURITY.md
+    contact:
+      name: dateo security
+      email: info+security@dateo.io
+      primary: true
+    comment: >
+      Report privately to info+security@dateo.io or through a GitHub security advisory:
+      https://github.com/dateo/testudo/security/advisories/new
+  documentation:
+    quickstart-guide: https://github.com/dateo/testudo/blob/main/README.md#how-to-try-it
+    detailed-guide: https://github.com/dateo/testudo/blob/main/docs/index.md
+
+repository:
+  url: https://github.com/dateo/testudo
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: false
+  core-team:
+    - name: Noah Zeumer
+      social: https://github.com/noahzmr
+      primary: true
+  documentation:
+    contributing-guide: https://github.com/dateo/testudo/blob/main/CONTRIBUTING.md
+    security-policy: https://github.com/dateo/testudo/blob/main/SECURITY.md
+  license:
+    url: https://github.com/dateo/testudo/blob/main/LICENSE
+    expression: Apache-2.0
+  release:
+    automated-pipeline: false
+    distribution-points:
+      - uri: https://github.com/dateo/testudo/releases
+        comment: Release notes; the Debian package and the appliance image are built from the tagged source (scripts/build-deb.sh, scripts/build-appliance.sh).
+  security:
+    assessments:
+      self:
+        comment: >
+          No OpenSSF Baseline self-assessment document yet; the dateo repository
+          audit of 2026-12-03 recorded the Level 1 gaps this file and SECURITY.md close.
+    tools:
+      - name: go vet
+        type: SAST
+        rulesets:
+          - default
+        integration:
+          adhoc: true
+          ci: true
+          release: false
+        results: {}
+        comment: make vet, part of make ci; the hosted CI workflow runs on demand.

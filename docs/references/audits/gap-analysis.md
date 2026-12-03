@@ -3,6 +3,8 @@ type: Reference
 title: "Gap analysis: current state vs target appliance"
 description: "Effort is rough engineering time for one experienced engineer, including tests and documentation."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T02:39:13Z"
 generated: { by: docs-agent/1, at: 2026-11-22T02:39:13Z }
 ---
 

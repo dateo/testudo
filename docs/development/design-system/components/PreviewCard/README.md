@@ -3,6 +3,8 @@ type: Design Rule
 title: "PreviewCard"
 description: "What an external data object is before you use it: what it contains, where it comes from and how fresh, your matches today, what uses it, and the one warning that matters; on hover, focus and in pickers."
 status: draft
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

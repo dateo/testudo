@@ -2,11 +2,14 @@
 type: Component
 title: "internal/firewall"
 description: "Package firewall reads the policy file of the firewall manager Testudo had before the configuration model (firewall.json)."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/firewall"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/firewall/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/firewall
@@ -29,5 +32,9 @@ Package firewall reads the policy file of the firewall manager Testudo had befor
 - [cmd/testudo](../cmd/testudo.md)
 - [internal/confimport](confimport.md)
 - [internal/engine](engine.md)
+
+# Citations
+
+- `package`: [internal/firewall/](https://github.com/dateo/testudo/blob/main/internal/firewall/)
 
 [^package]: The package in the repository

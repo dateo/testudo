@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Intended finding (check_exception)"
-description: "CheckException records \"Mark as intended\" for a finding of the checks against Testudo (N8): the finding is shown as intended, not raised. The kind's fields, validation, references and permissions."
+description: "CheckException records \"Mark as intended\" for a finding of the checks against Testudo (N8): the finding is shown as intended, not raised; the kind's fields, validation, references and permissions."
+tags: [model, configuration, check-exception]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/check_exception"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Intended finding
@@ -48,3 +51,8 @@ CheckException records "Mark as intended" for a finding of the checks against Te
 | `reason` | string | max=500 | none | general | read | Why the finding is accepted, for whoever reads it later. |
 | `subject` | string | required,max=256 | none | general | read | The finding's subject: a device or port or VLAN or MAC. |
 | `until` | *time.Time | - | none | general | read | Empty: until removed. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -3,6 +3,8 @@ type: Design Rule
 title: "Assistant"
 description: "The assistant pattern: a panel docked beside the page, the message types, proposals reviewed like any change, citations checked in code, visible uncertainty, and the A2UI catalog the assistant may compose from."
 status: draft
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-27T15:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T15:00:00Z }
 ---
 

@@ -9,6 +9,7 @@ sources:
   - id: client
     resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/duckdns.go"
     title: "The DuckDNS client"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -47,5 +48,9 @@ error never names the URL.[^client]
 ## Upstream
 
 - [DuckDNS spec](https://www.duckdns.org/spec.jsp)
+
+# Citations
+
+- `client`: [The DuckDNS client](https://github.com/dateo/testudo/blob/main/internal/ddns/duckdns.go)
 
 [^client]: The DuckDNS client

@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0001: Managed Traefik instead of a native Go proxy"
 description: "The appliance needs L7 routing (host, path, headers, TLS termination, HTTP/2 and HTTP/3, middlewares), L4 routing by SNI with passthrough or termination, UDP services, PROXY protocol, weighted balancing, sticky sessions, health checks,…"
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-14T12:17:13Z"
 generated: { by: docs-agent/1, at: 2026-11-14T12:17:13Z }
 ---
 

@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR: Rolling out the Testudo Console Design System"
 description: "The console is ~14,000 lines of vanilla JS/CSS/HTML embedded in the Go binary (internal/web/assets/), loaded as classic defer scripts under a strict CSP (script-src 'self')."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

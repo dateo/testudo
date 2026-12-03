@@ -2,6 +2,9 @@
 type: Architecture
 title: "WireGuard"
 description: "WireGuard has two halves in Testudo: monitoring (this page) and the tunnels and peers themselves, which are objects of the configuration model configured by the WireGuard stage (phase-4-vpn.md)."
+status: stable
+tags: [architecture]
+timestamp: "2026-11-21T18:13:27Z"
 generated: { by: docs-agent/1, at: 2026-11-21T18:13:27Z }
 ---
 

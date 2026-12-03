@@ -4,6 +4,7 @@ title: "Interface"
 description: "A network attachment of a node: a physical port (`eth0`), Wi-Fi, a VLAN, a bond, a bridge or a tunnel (`wg0`); in the model an interface object configures one device."
 status: draft
 tags: [glossary]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

@@ -2,11 +2,14 @@
 type: Component
 title: "internal/logstore"
 description: "Package logstore keeps the node's log records (ADR 0011): one SQLite file per category and day under its directory, so retention is a file delete, each index stays small and log writes stay away from the main database."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/logstore"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/logstore
@@ -34,5 +37,9 @@ Package logstore keeps the node's log records (ADR 0011): one SQLite file per ca
 ## Technologies
 
 - [sqlite](../../technologies/go/sqlite.md)
+
+# Citations
+
+- `package`: [internal/logstore/](https://github.com/dateo/testudo/blob/main/internal/logstore/)
 
 [^package]: The package in the repository

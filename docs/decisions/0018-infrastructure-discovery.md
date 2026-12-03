@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0018: Infrastructure discovery over SNMP"
 description: "Testudo's topology is drawn from traffic: who talks to whom (flows, the device inventory, passive LLDP on its own ports)."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-23T15:45:21Z"
 generated: { by: docs-agent/1, at: 2026-11-23T15:45:21Z }
 ---
 

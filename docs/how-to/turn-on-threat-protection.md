@@ -11,6 +11,7 @@ sources:
   - id: ipsstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/ipsstage/stage.go"
     title: "The IPS stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -53,6 +54,11 @@ sources instead of downloading them.
 
 Its events are in `/var/lib/testudo/ips/eve.json` and the logs; its own
 log in `journalctl -u testudo-ips`.
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `ipsstage`: [The IPS stage](https://github.com/dateo/testudo/blob/main/internal/ipsstage/stage.go)
 
 [^wizards]: The wizards
 [^ipsstage]: The IPS stage

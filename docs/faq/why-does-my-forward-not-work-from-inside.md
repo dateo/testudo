@@ -12,6 +12,7 @@ sources:
   - id: netns
     resource: "https://github.com/dateo/testudo/blob/main/internal/fwstage/reflection_linux_test.go"
     title: "The real-kernel test of reflection on a changing address"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -40,6 +41,11 @@ and that the name resolves to the current address
 
 **Read more:** [Wizard: Port forward](../features/wizards/port-forward.md),
 [Dynamic DNS](../features/network/dynamic-dns.md).
+
+# Citations
+
+- `render`: [The NAT rendering](https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go)
+- `netns`: [The real-kernel test of reflection on a changing address](https://github.com/dateo/testudo/blob/main/internal/fwstage/reflection_linux_test.go)
 
 [^render]: The NAT rendering
 [^netns]: The real-kernel test of reflection on a changing address

@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 9: Flow analysis for the new paths"
 description: "The capture pipeline from before is unchanged in what it counts: one entry per interface and connection, bytes and packets per direction (the Phase 0 baseline guards it at every commit)."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T15:15:23Z"
 generated: { by: docs-agent/1, at: 2026-11-21T15:15:23Z }
 ---
 

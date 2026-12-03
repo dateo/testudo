@@ -12,6 +12,7 @@ sources:
   - id: docgen
     resource: "https://github.com/dateo/testudo/blob/main/internal/docgen/docgen.go"
     title: "The documentation tool"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -44,6 +45,11 @@ The load-balancer renderer writes Traefik's files with it; docgen reads every co
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `lbrender`: [The load-balancer renderer](https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go)
+- `docgen`: [The documentation tool](https://github.com/dateo/testudo/blob/main/internal/docgen/docgen.go)
 
 [^lbrender]: The load-balancer renderer
 [^docgen]: The documentation tool

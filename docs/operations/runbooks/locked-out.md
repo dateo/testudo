@@ -8,6 +8,7 @@ sources:
   - id: web
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/config.go"
     title: "Apply, confirm and rollback"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -36,5 +37,9 @@ The console or SSH stops answering right after a change.
 
 Default-deny and every other model change are commit-confirm. See the
 [firewall](../../architecture/firewall.md).
+
+# Citations
+
+- `web`: [Apply, confirm and rollback](https://github.com/dateo/testudo/blob/main/internal/web/config.go)
 
 [^web]: Apply, confirm and rollback

@@ -11,6 +11,7 @@ sources:
   - id: confcore
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "Run directories"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -39,6 +40,11 @@ conntrackd down on a member.
 
 See [keepalived](../../technologies/daemons/keepalived.md) and
 [conntrack-tools](../../technologies/daemons/conntrack-tools.md).
+
+# Citations
+
+- `harender`: [The HA renderer](https://github.com/dateo/testudo/blob/main/internal/harender/render.go)
+- `confcore`: [Run directories](https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go)
 
 [^harender]: The HA renderer
 [^confcore]: Run directories

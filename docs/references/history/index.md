@@ -1,7 +1,7 @@
 # Reference
 
 * [Architecture: current state](architecture-current.md) - What existed in the repository before the appliance work started; kept as the reference point it was written as.
-* [Phase 1: data model and configuration core](phase-1-config-core.md) - Design note for Phase 1. The status at the end says what later phases still owe.
+* [Phase 1: data model and configuration core](phase-1-config-core.md) - Design note for Phase 1, the data model and configuration core, with a closing status of what later phases still owed.
 * [Phase 10: Intra-site HA, hardening and operations](phase-10-ha.md) - A site can now run two nodes as an active/standby pair: the service addresses move with VRRP, and the connections move with them because the standby has the active node's connection table.
 * [Phase 11: DHCP, DNS and NTP per interface](phase-11-services.md) - A node now hands out addresses, answers name lookups and serves time to the networks behind it.
 * [Phase 12: one source of truth](phase-12-consolidation.md) - Phases 1 to 11 put every new subsystem on the configuration model, but the code from before the model kept working next to it: a firewall manager with its own policy file, a WireGuard provisioner, users in a JSON file, access resources…
@@ -12,12 +12,12 @@
 * [Phase 17: network intelligence, DNS filtering and the IPS](phase-17-intel-ips.md) - Countries and autonomous systems, the ranges of cloud and SaaS services, and lists of hostile addresses and names all come from outside sources, in as many formats as there are vendors.
 * [Phase 18: fast path, early drop and scale](phase-18-performance.md) - A firewall that does everything right still has to keep up.
 * [Phase 19: fencing, backups of the cluster, a canary of your choice](phase-19-ha-cluster.md) - Three gaps that matter when a site or the whole cluster goes wrong.
-* [Phase 2: packet filter and NAT](phase-2-packet-filter.md) - Design note. The status at the end says what was enforced at the end of the phase and what was still owed. Since Phase 12 the firewall manager and the bridge are gone and the model's ruleset is the only one (phase-12-consolidation.md).
+* [Phase 2: packet filter and NAT](phase-2-packet-filter.md) - Design note for Phase 2, the packet filter and NAT, with a closing status of what was enforced and owed (since Phase 12 the model's ruleset is the only one).
 * [Phase 20: the IPS on its own, application rules, early drop, the SYN proxy](phase-20-ips-and-early-drop.md) - Follow-ups of phases 17 and 18, and what they left open.
 * [Phase 21: the captive portal](phase-21-captive-portal.md) - Guests and devices that do not do 802.1X get onto a network by signing in on a page of the firewall.
-* [Phase 3: routing](phase-3-routing.md) - Design note. The status at the end says what is verified and what is not.
-* [Phase 4: WireGuard and identity-aware access](phase-4-vpn.md) - Design note. The status at the end says what is verified and what is not.
-* [Phase 5: Load balancing, SNI routing and certificates](phase-5-load-balancing.md) - Design: ADR 0001. The model's load-balancer objects now drive two data planes from one definition: a managed proxy (Traefik) for HTTP, TLS and SNI, and the packet filter for plain TCP and UDP at kernel speed.
+* [Phase 3: routing](phase-3-routing.md) - Design note for Phase 3, routing, with a closing status of what is verified and what is not.
+* [Phase 4: WireGuard and identity-aware access](phase-4-vpn.md) - Design note for Phase 4, WireGuard and identity-aware access, with a closing status of what is verified and what is not.
+* [Phase 5: Load balancing, SNI routing and certificates](phase-5-load-balancing.md) - Design note for Phase 5 (ADR 0001): load-balancer objects drive a managed Traefik proxy for HTTP, TLS and SNI and the packet filter for plain TCP and UDP.
 * [Phase 6: PAM, OIDC, roles and audit](phase-6-identity.md) - Who someone is can be proven in four ways.
 * [Phase 7: The cluster core](phase-7-cluster.md) - Decisions: ADR 0002 (hashicorp/raft), ADR 0004 (pairs inside a site, which arrive with Phase 10).
 * [Phase 8: The fabric between the sites](phase-8-fabric.md) - The network between the sites is not configured; it is derived.

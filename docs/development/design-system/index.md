@@ -7,7 +7,7 @@
 
 * [Component architecture](Component-architecture.md) - How components are built so they stay small as the console grows.
 * [Interface rules](Interface-rules.md) - The implementation rules every screen of the console, the login page and the websites follows.
-* [design-system](README.md) - Testudo is a firewall first. The console speaks the language of firewall and Windows administrators, shows the state of the network at a glance, and lets every object be found, referenced and changed in one consistent way. These rules…
+* [design-system](README.md) - The rules of the console's design system: firewall first, the language of firewall and Windows administrators, the network's state at a glance, and every object found, referenced and changed the same way.
 * [Review gate](Review-gate.md) - A screen, component or page is done when every line below holds.
 * [Taste: what reads as made, not generated](Taste.md) - Testudo is judged by security people who distrust anything that looks generated.
 * [Laws of UX in Testudo](UX-laws.md) - Every screen of the console, the TUI and the websites is checked against these laws.

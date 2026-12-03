@@ -9,6 +9,7 @@ sources:
   - id: trademarks
     resource: "https://github.com/dateo/testudo/blob/main/TRADEMARKS.md"
     title: "TRADEMARKS.md"
+timestamp: "2026-12-03T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -19,5 +20,9 @@ generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 Testudo is licensed under the Apache License 2.0; releases up to v1.0.0 were published under the Mozilla Public License 2.0. The name, the logo and the banner are governed by TRADEMARKS.md: fork and modify freely, but ship a substantively different product under its own name.[^trademarks]
 
 **Read more:** [Third-party software](../technologies/third-party-licences.md).
+
+# Citations
+
+- `trademarks`: [TRADEMARKS.md](https://github.com/dateo/testudo/blob/main/TRADEMARKS.md)
 
 [^trademarks]: TRADEMARKS.md

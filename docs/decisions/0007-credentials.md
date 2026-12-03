@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0007: Credentials as a kind of the model"
 description: "16 fields in 13 kinds keep a secret inline (token, bindpassword, secret, psk, password, …; inventory)."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-22T17:19:15Z"
 generated: { by: docs-agent/1, at: 2026-11-22T17:19:15Z }
 ---
 
