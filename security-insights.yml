@@ -53,7 +53,7 @@ repository:
     security-policy: https://github.com/dateo/testudo/blob/main/SECURITY.md
   license:
     url: https://github.com/dateo/testudo/blob/main/LICENSE
-    expression: MPL-2.0
+    expression: Apache-2.0
   release:
     automated-pipeline: false
     distribution-points:

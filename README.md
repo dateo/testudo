@@ -150,9 +150,11 @@ the TUI read the engine and write to the model. The
 
 ## Licence
 
-Testudo is licensed under the **Mozilla Public License 2.0**
-([LICENSE](LICENSE)). The name, the logo and the banner are governed by
-[NOTICE](NOTICE): fork and modify freely, but ship a substantively
-different product under its own name.
+Testudo is licensed under the **Apache License 2.0**
+([LICENSE](LICENSE); attributions in [NOTICE](NOTICE)). Releases up to
+v1.0.0 were published under the Mozilla Public License 2.0. The name, the
+logo and the banner are governed by [TRADEMARKS.md](TRADEMARKS.md): fork
+and modify freely, but ship a substantively different product under its
+own name.
 
 Copyright (c) 2026 Noah Zeumer. Testudo is a product **by dateo**.

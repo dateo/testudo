@@ -51,8 +51,9 @@ Security problems are not reported in public issues: see
 - **No binaries or secrets** in the repository: build artifacts come from
   `make` and the packaging scripts, credentials from the environment or
   files that `.gitignore` keeps out.
-- **Licence**: Testudo is licensed under the Mozilla Public License 2.0
-  ([LICENSE](LICENSE)); the name and logo are governed by [NOTICE](NOTICE).
-  By contributing you agree that your contribution is licensed under the
-  MPL-2.0. New source files start with the header in
+- **Licence**: Testudo is licensed under the Apache License 2.0
+  ([LICENSE](LICENSE); attributions in [NOTICE](NOTICE)); the name and logo
+  are governed by [TRADEMARKS.md](TRADEMARKS.md). By contributing you agree
+  that your contribution is licensed under Apache-2.0. New source files
+  start with the header in
   [COPYRIGHT_HEADER.txt](COPYRIGHT_HEADER.txt).

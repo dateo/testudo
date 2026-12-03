@@ -22,7 +22,7 @@
 * [Is the documentation available in German?](is-the-documentation-available-in-german.md) - Not yet: English first, German later under docs/de.
 * [My name points at the old address](my-name-points-at-the-old-address.md) - The entry's sheet says why: stopped by the provider, failing with back-off, no address on the interface, the HA partner updates, or the DNS answer is still cached.
 * [My WireGuard interface is UP. Why is the tunnel dead?](my-wireguard-interface-is-up-why-is-the-tunnel-dead.md) - Link state says nothing about WireGuard; the age of each peer's last handshake does.
-* [Under which licence is Testudo, and may I fork it?](under-which-licence-is-testudo-and-may-i-fork-it.md) - MPL-2.0; forks are welcome under a name of their own.
+* [Under which licence is Testudo, and may I fork it?](under-which-licence-is-testudo-and-may-i-fork-it.md) - Apache-2.0; forks are welcome under a name of their own.
 * [What does Monitor mode do in network access?](what-does-monitor-mode-do-in-network-access.md) - It lets every device in and records what Enforce would have done.
 * [What happens to traffic when the cluster loses its majority?](what-happens-to-traffic-when-the-cluster-loses-its-majority.md) - Traffic keeps flowing with the configuration each node has; only changes stop.
 * [What happens to traffic when the IPS stops?](what-happens-to-traffic-when-the-ips-stops.md) - By default it passes (bypass); a fail-closed policy drops it instead.

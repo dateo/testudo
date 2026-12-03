@@ -15,4 +15,4 @@ expect:
     forbidden: []
   cite_any:
   - faq/under-which-licence-is-testudo-and-may-i-fork-it
-  answer: MPL-2.0; forks under their own name.
+  answer: Apache-2.0; forks under their own name.

@@ -14,7 +14,7 @@ release as testudo-freeradius_<version>.source.tar. It holds:
   * scripts-freeradius/: the scripts that check the source and build this
     package (build.sh runs them).
 
-Testudo itself (MPL-2.0) runs FreeRADIUS as a separate program and does
+Testudo itself (Apache-2.0) runs FreeRADIUS as a separate program and does
 not link to it.
 
 Releases: https://github.com/dateo/testudo/releases
