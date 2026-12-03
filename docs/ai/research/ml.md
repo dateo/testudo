@@ -4,7 +4,7 @@ title: "ml: AI integration"
 description: "How the ml code base integrates AI: models, serving and evaluation."
 status: draft
 tags: [ai, research]
-timestamp: "2026-11-26T18:00:00Z"
+timestamp: "2026-12-03T14:15:21Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 
@@ -208,7 +208,7 @@ Patterns to reimplement:
 - S/M: an eval runner with a judge model, but with tool-trace assertions and an OKF-bound gold set.
 - Avoid: inline credentials, unauthenticated chat, client-chosen session IDs, unsanitised HTML render.
 
-Licence situation: no licence in either repo, which means all rights are reserved by default. Copying code into an MPL-2.0 project is not allowed. Reimplement the ideas only.
+Licence situation: no licence in either repo, which means all rights are reserved by default. Copying code into an MPL-2.0 project (Testudo is Apache-2.0 since 2026-12-03) is not allowed. Reimplement the ideas only.
 
 ## Strengths, weaknesses, surprises
 

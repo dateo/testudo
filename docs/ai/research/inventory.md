@@ -4,7 +4,7 @@ title: "AI research: inventory and reading plan"
 description: "What the four internal code bases contain and the order they were read in."
 status: draft
 tags: [ai, research]
-timestamp: "2026-11-26T18:00:00Z"
+timestamp: "2026-12-03T14:15:21Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 
@@ -25,9 +25,9 @@ Snapshot: 2026-11-26. Paths are relative to the internal source tree.
 | `skill-plugins` | **not a repo**: a folder with 10 repos (9 skill plugins, 1 empty and marked for deletion) | 2026-11-23..25 | no licence file |
 | `molekai` | **not a repo**: a folder with 12 repos; 3 are relevant to AI | 2026-11-21..26 | `molekai-web/LICENSE-NOTICE.md` lists third-party licences only; no licence for molekai's own code |
 
-The licence position matters for reuse: Testudo is MPL-2.0, and none of the
-four declares a licence that would let code be copied into it. See the
-question at the end.
+The licence position matters for reuse: Testudo is MPL-2.0 (Apache-2.0
+since 2026-12-03), and none of the four declares a licence that would let
+code be copied into it. See the question at the end.
 
 ## 1. `security-engine` (the main subject)
 
@@ -126,6 +126,6 @@ all 60.
    for the platform (referenced from the osint README)
    that holds design decisions on AI and should be read too?
 2. **Reuse and licence.** security-engine is proprietary (the vendor) and the
-   others carry no licence. Can code be copied into MPL-2.0 Testudo at all, or
-   should the reports treat these code bases as *patterns to reimplement*
-   only?
+   others carry no licence. Can code be copied into MPL-2.0 Testudo
+   (Apache-2.0 since 2026-12-03) at all, or should the reports treat these
+   code bases as *patterns to reimplement* only?

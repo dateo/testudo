@@ -4,7 +4,7 @@ title: "ADR 0002: hashicorp/raft for the control-plane log"
 description: "The cluster replicates the control plane only: the model, change sets, identities, key metadata and membership."
 status: stable
 tags: [decisions, architecture-decision]
-timestamp: "2026-11-15T12:58:08Z"
+timestamp: "2026-12-03T14:15:21Z"
 generated: { by: docs-agent/1, at: 2026-11-15T12:58:08Z }
 ---
 
@@ -21,13 +21,13 @@ identities, key metadata and membership. It needs 3 or 5 voters across at
 least three locations, non-voting members for further sites, WAN-tolerant
 timeouts, pre-vote, snapshots, versioned commands for mixed-version clusters,
 and a documented recovery path for lost quorum. Testudo is pure Go and
-MPL-2.0.
+MPL-2.0 (Apache-2.0 since 2026-12-03).
 
 Candidates:
 
 | | hashicorp/raft | etcd-io/raft |
 | --- | --- | --- |
-| License | MPL-2.0 (same as Testudo) | Apache-2.0 |
+| License | MPL-2.0 (Testudo's licence at the time; Testudo is Apache-2.0 since 2026-12-03) | Apache-2.0 |
 | Scope | complete library: transport, log and snapshot store interfaces, membership, leadership transfer | the consensus state machine only |
 | What we write | FSM, a TLS stream layer, the join protocol | all of that plus transport, write-ahead log, snapshot shipping, the ready loop |
 | Non-voters | yes (`AddNonvoter`) | yes (learners) |
