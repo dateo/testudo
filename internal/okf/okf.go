@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -23,12 +24,22 @@ type Concept struct {
 	Title       string
 	Description string
 	Status      string
+	Tags        []string
+	Timestamp   string // the last meaningful change, ISO 8601 with offset
+	Sources     []Source
 	Question    string // FAQ concepts: the question as people ask it
 	Generated   map[string]any
 	Verified    []map[string]any // who checked it against the code, and when
 	StaleAfter  string           // set when its code changed after it
 	Body        string
 	Err         error // the frontmatter does not parse
+}
+
+// Source is one entry of a concept's sources (OKF §5.1).
+type Source struct {
+	ID       string `yaml:"id"`
+	Resource string `yaml:"resource"`
+	Title    string `yaml:"title"`
 }
 
 // FrontmatterRe matches a concept's frontmatter.
@@ -74,6 +85,9 @@ func Parse(rel, text string) Concept {
 		Title       string           `yaml:"title"`
 		Description string           `yaml:"description"`
 		Status      string           `yaml:"status"`
+		Tags        []string         `yaml:"tags"`
+		Timestamp   any              `yaml:"timestamp"`
+		Sources     []Source         `yaml:"sources"`
 		Question    string           `yaml:"question"`
 		Generated   map[string]any   `yaml:"generated"`
 		Verified    []map[string]any `yaml:"verified"`
@@ -85,6 +99,13 @@ func Parse(rel, text string) Concept {
 	}
 	c.Type, c.Title, c.Description, c.Status, c.Question, c.Generated = fm.Type, fm.Title, fm.Description, fm.Status, fm.Question, fm.Generated
 	c.Verified, c.StaleAfter = fm.Verified, fm.StaleAfter
+	c.Tags, c.Sources = fm.Tags, fm.Sources
+	switch t := fm.Timestamp.(type) {
+	case string:
+		c.Timestamp = t
+	case time.Time:
+		c.Timestamp = t.Format(time.RFC3339)
+	}
 	return c
 }
 

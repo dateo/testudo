@@ -2,6 +2,9 @@
 type: Reference
 title: "Concept types"
 description: "The OKF type values this bundle uses, what each is for, and whether it is written or generated; the docs check accepts no other."
+status: stable
+tags: [overview, reference]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -35,9 +38,33 @@ has a `type` from this table. `make docs-check` fails on any other.
 
 ## Conventions
 
-- **Required frontmatter.** Every concept has `type`, `title`, a
-  one-sentence `description` and `generated` (`by`, `at`). OKF requires
-  only `type`; this bundle requires more.
+- **Required frontmatter.** Every concept, deprecated stubs included,
+  has `type`, `title`, a one-sentence `description`, `tags`, `status`,
+  `timestamp` and `generated` (`by`, `at`), as the dateo conventions ask.
+  OKF requires only `type`; this bundle requires more, and `docgen check`
+  fails on a concept that lacks one:
+  - `description`: one sentence (the check counts a full stop, question
+    or exclamation mark followed by a capital, a digit or a quote as the
+    start of another one, except after e.g., i.e., etc.);
+  - `tags`: a non-empty YAML list of short lowercase words, for example
+    `[firewall, nat]`; generated concepts carry their directory and what
+    they describe, stubs carry `[moved]`;
+  - `status`: `draft` (not reviewed yet), `stable` (ready) or `deprecated`
+    (kept for links), the values of OKF §5.4; an ADR's decision state
+    (accepted, approved) goes in its body;
+  - `timestamp`: an ISO 8601 time with its offset, quoted
+    (`"2026-11-27T12:00:00Z"`), the last meaningful change; it equals
+    `generated.at`. OKF v0.2 reads `generated.at` and keeps `timestamp` as
+    the legacy key; the dateo conventions require both.
+- **Sources and citations.** A concept derived from code lists it in
+  `sources` (`id`, `resource`, optional `title`) and ends with a
+  `# Citations` section that names every entry: one list item per
+  source, its id in backticks and a link to its resource, titled with its
+  `title`. Claims in the body cite a source
+  as a footnote keyed by its id (`[^id]`, OKF §5.1); the footnote
+  definitions follow the `# Citations` list. The check fails on a concept
+  with `sources` and no `# Citations`, or a source the section does not
+  link. `docgen` writes the section of the generated concepts.
 - **Who wrote it:**
   - `process:docgen` for generated concepts;
   - `docs-agent/<n>` for concepts an agent wrote. The actor names the
@@ -64,4 +91,8 @@ has a `type` from this table. `make docs-check` fails on any other.
   `make docs-stale` sets `stale_after`, `docgen review` lists them. See
   [Write and keep the documentation current](development/documentation.md).
 - **Moved concepts** leave a stub at their old path (`status:
-  deprecated`) for one release.
+  deprecated`, `tags: [moved]`) for one release. A stub has `timestamp`
+  and `generated` like any concept: who moved it and when.
+- **Frontmatter-only commits.** A commit whose subject starts with
+  `docs(okf):` changes only frontmatter and `# Citations`; the freshness
+  check does not count it as a change of the concepts it touches.

@@ -21,7 +21,9 @@ import (
 // again once the concept is changed after its code. Generated concepts are
 // never stale: docs-check regenerates them. A commit whose subject starts
 // with "docs" changes documentation only (a comment, a path in one), so the
-// code it touches does not make concepts stale.
+// code it touches does not make concepts stale; one whose subject starts
+// with "docs(okf):" changes only frontmatter and citations, so it does not
+// make the concepts it touches fresh either.
 
 const repoURL = "https://github.com/dateo/testudo/blob/main/"
 
@@ -32,6 +34,11 @@ type Stale struct {
 	Changed time.Time // when that source changed
 	Since   time.Time // when the concept last changed
 }
+
+// metaPrefix starts the subject of a commit that changes only the
+// frontmatter of concepts (tags, status, timestamp, a # Citations list of
+// their sources): it makes no concept fresher and no code newer.
+const metaPrefix = "docs(okf):"
 
 // lastChanges is when each file of the repository last changed: its last
 // commit that is not a documentation commit, or now for a file with
@@ -45,7 +52,7 @@ func lastChanges(repo string) (map[string]time.Time, error) {
 	}
 	last := map[string]time.Time{}
 	var at time.Time
-	docsOnly := false
+	docsOnly, metaOnly := false, false
 	sc := bufio.NewScanner(bytes.NewReader(out))
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	for sc.Scan() {
@@ -56,8 +63,9 @@ func lastChanges(repo string) (map[string]time.Time, error) {
 			n, _ := strconv.ParseInt(stamp, 10, 64)
 			at = time.Unix(n, 0).UTC()
 			docsOnly = strings.HasPrefix(subject, "docs:") || strings.HasPrefix(subject, "docs(")
+			metaOnly = strings.HasPrefix(subject, metaPrefix)
 		case l != "":
-			if docsOnly && !strings.HasPrefix(l, "docs/") {
+			if metaOnly || docsOnly && !strings.HasPrefix(l, "docs/") {
 				continue
 			}
 			if _, ok := last[l]; !ok { // the log is newest first
