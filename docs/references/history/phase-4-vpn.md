@@ -1,8 +1,10 @@
 ---
 type: Reference
 title: "Phase 4: WireGuard and identity-aware access"
-description: "Design note. The status at the end says what is verified and what is not."
+description: "Design note for Phase 4, WireGuard and identity-aware access, with a closing status of what is verified and what is not."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-15T10:39:58Z"
 generated: { by: docs-agent/1, at: 2026-11-15T10:39:58Z }
 ---
 

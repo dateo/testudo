@@ -18,6 +18,7 @@ sources:
   - id: reads
     resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/reads.go"
     title: "The read tools"
+timestamp: "2026-11-27T18:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T18:00:00Z }
 ---
 
@@ -79,6 +80,13 @@ the assistant read for this answer.[^service]
   answers only when a site keeps them.
 - **Quality** is measured by `make eval` against a live model, with
   thresholds per model size (`tests/assistant`).
+
+# Citations
+
+- `adr`: [ADR 0034: the AI assistant](https://github.com/dateo/testudo/blob/main/docs/decisions/0034-ai-assistant.md)
+- `service`: [The assistant service](https://github.com/dateo/testudo/blob/main/internal/assistant/service.go)
+- `panel`: [The panel](https://github.com/dateo/testudo/blob/main/internal/web/assets/assistant.js)
+- `reads`: [The read tools](https://github.com/dateo/testudo/blob/main/internal/assistant/reads.go)
 
 [^adr]: ADR 0034: the AI assistant
 [^service]: The assistant service

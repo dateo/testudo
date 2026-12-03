@@ -1,8 +1,10 @@
 ---
 type: Reference
 title: "Phase 1: data model and configuration core"
-description: "Design note for Phase 1. The status at the end says what later phases still owe."
+description: "Design note for Phase 1, the data model and configuration core, with a closing status of what later phases still owed."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-14T13:50:59Z"
 generated: { by: docs-agent/1, at: 2026-11-14T13:50:59Z }
 ---
 

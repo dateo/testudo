@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Host (host)"
-description: "Host is an address object: one machine or network by its addresses, its DNS names, or both. The kind's fields, validation, references and permissions."
+description: "Host is an address object: one machine or network by its addresses, its DNS names, or both; the kind's fields, validation, references and permissions."
+tags: [model, configuration, host]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/host"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Host
@@ -49,3 +52,8 @@ Host is an address object: one machine or network by its addresses, its DNS name
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `tags` | []string | max=32,dive,objname | none | general | read | Words for grouping and filtering hosts. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

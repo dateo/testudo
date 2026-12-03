@@ -20,6 +20,7 @@ sources:
   - id: adr
     resource: "../decisions/0031-annotations-and-permissions.md"
     title: "ADR: model annotations and fine-grained permissions"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -74,6 +75,14 @@ flowchart TB
 
 See [identity and permissions](identity-and-permissions.md) and
 [privileged access](privileged-access.md).
+
+# Citations
+
+- `privsep`: [Privilege separation](https://github.com/dateo/testudo/blob/main/internal/privsep/protocol.go)
+- `seccomp`: [The helper's seccomp filter](https://github.com/dateo/testudo/blob/main/internal/privsep/seccomp_linux_amd64.go)
+- `secrets`: [The secret store](https://github.com/dateo/testudo/blob/main/internal/secrets/secrets.go)
+- `authz`: [One decision for every permission](https://github.com/dateo/testudo/blob/main/internal/authz/authz.go)
+- `adr`: [ADR: model annotations and fine-grained permissions](../decisions/0031-annotations-and-permissions.md)
 
 [^privsep]: Privilege separation
 [^seccomp]: The helper's seccomp filter

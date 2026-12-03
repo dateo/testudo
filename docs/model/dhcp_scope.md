@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "DHCP scope (dhcp_scope)"
-description: "DHCPScope hands out addresses on one interface, for one address family: the family of its subnet. The kind's fields, validation, references and permissions."
+description: "DHCPScope hands out addresses on one interface, for one address family: the family of its subnet; the kind's fields, validation, references and permissions."
+tags: [model, configuration, dhcp-scope]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/dhcp_scope"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # DHCP scope
@@ -65,3 +68,8 @@ DHCPScope hands out addresses on one interface, for one address family: the fami
 
 - `interface` (serves: serves)
 - `reservations.host` (reserves_for: reserves an address for)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -2,6 +2,9 @@
 type: Design Rule
 title: "SideSheetStates"
 description: "The states of the inspector beside its view mode: edit, wizard, discard confirmation, loading and error, all in the same panel with the same frame."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

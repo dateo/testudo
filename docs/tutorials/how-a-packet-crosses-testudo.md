@@ -20,6 +20,7 @@ sources:
   - id: nfhooks
     resource: "https://wiki.nftables.org/wiki-nftables/index.php/Netfilter_hooks"
     title: "Netfilter hooks"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -124,6 +125,14 @@ On a test node, `nft list table inet testudo` shows the same chains;
 `conntrack -L -p tcp --dport 443` shows the translated connection.
 
 **Next path:** [From discovery to policy](from-discovery-to-policy.md).
+
+# Citations
+
+- `golden`: [A rendered ruleset (golden file)](https://github.com/dateo/testudo/blob/main/internal/fwrender/testdata/site.nft)
+- `fwrender`: [The firewall renderer](https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go)
+- `xdp`: [XDP early drop](https://github.com/dateo/testudo/blob/main/internal/xdp/xdp.go)
+- `nflog`: [Logged packets](https://github.com/dateo/testudo/blob/main/internal/nflog/)
+- `nfhooks`: [Netfilter hooks](https://wiki.nftables.org/wiki-nftables/index.php/Netfilter_hooks)
 
 [^golden]: A rendered ruleset (golden file)
 [^xdp]: XDP early drop

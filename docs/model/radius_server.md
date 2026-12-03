@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "RADIUS server (radius_server)"
-description: "RADIUSServer proves console logins against RADIUS servers (with PAP and a Message-Authenticator); the groups come from the answer's Filter-Id or Class attribute. The kind's fields, validation, references and permissions."
+description: "RADIUSServer proves console logins against RADIUS servers (with PAP and a Message-Authenticator); the groups come from the answer's Filter-Id or Class attribute; the kind's fields, validation, references and permissions."
+tags: [model, configuration, radius-server]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/radius_server"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # RADIUS server
@@ -55,3 +58,8 @@ RADIUSServer proves console logins against RADIUS servers (with PAP and a Messag
 # References
 
 - `credential` (authenticates_with: authenticates with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR: topology renderer, updates and layout (prompt 14, part C, step 2)"
 description: "At the sizes measured the map is not slow by the brief's metrics: first render 165–203 ms cold (416–499 ms at 4x CPU), 60 fps pan and zoom, no long task in a minute of live updates, heap levelling at 8–10 MB."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-26T15:16:06Z"
 generated: { by: docs-agent/1, at: 2026-11-26T15:16:06Z }
 ---
 

@@ -14,6 +14,7 @@ sources:
   - id: rfc7011
     resource: "https://www.rfc-editor.org/rfc/rfc7011"
     title: "RFC 7011: IPFIX"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -57,6 +58,12 @@ device that had the address then, not with today's.
 
 Next: [Reading flows and anomalies](../tutorials/reading-flows-and-anomalies.md),
 [observability](../architecture/observability.md).
+
+# Citations
+
+- `flowattr`: [Flow attribution](https://github.com/dateo/testudo/blob/main/internal/flowattr/)
+- `ipfix`: [The IPFIX and NetFlow collector](https://github.com/dateo/testudo/blob/main/internal/ipfix/)
+- `rfc7011`: [RFC 7011: IPFIX](https://www.rfc-editor.org/rfc/rfc7011)
 
 [^rfc7011]: RFC 7011: IPFIX
 [^ipfix]: The IPFIX and NetFlow collector

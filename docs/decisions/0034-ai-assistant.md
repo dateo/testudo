@@ -4,6 +4,7 @@ title: "ADR: the AI assistant (AI integration, part 2)"
 description: "Seven decisions for Testudo's assistant: model access, generated tools, the permission and redaction path, the A2UI catalog and renderer, the Go agent side, conversation storage and the evaluation gate."
 status: draft
 tags: [ai, assistant, a2ui]
+timestamp: "2026-11-27T13:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T13:00:00Z }
 ---
 

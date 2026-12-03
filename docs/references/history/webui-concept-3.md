@@ -3,6 +3,8 @@ type: Reference
 title: "Web console, third round: concept"
 description: "The principle: every change is applied live, so each thing has one place."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T14:47:14Z"
 generated: { by: docs-agent/1, at: 2026-11-22T14:47:14Z }
 ---
 

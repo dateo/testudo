@@ -3,6 +3,8 @@ type: Reference
 title: "Vercel Web Interface Guidelines review: CSS and HTML shell"
 description: "Scope: internal/web/assets/{app.css, config.css, shell.css, table.css, index.html, login.html}."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Stepper"
 description: "The progress line of a Wizard: where you are, what is done, what comes."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

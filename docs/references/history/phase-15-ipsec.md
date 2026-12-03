@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 15: IPsec site-to-site"
 description: "Partners, branch offices running other vendors' firewalls and cloud VPN gateways (AWS, Azure, Google) speak IKEv2/IPsec, not WireGuard."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T20:39:20Z"
 generated: { by: docs-agent/1, at: 2026-11-21T20:39:20Z }
 ---
 

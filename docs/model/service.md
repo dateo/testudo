@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Service (service)"
-description: "Service is a protocol and its ports. The kind's fields, validation, references and permissions."
+description: "Service is a protocol and its ports; the kind's fields, validation, references and permissions."
+tags: [model, configuration, service]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/service"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Service
@@ -54,3 +57,8 @@ Service is a protocol and its ports. Bound to hosts it is one application on tho
 # References
 
 - `hosts` (runs_on: runs on)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

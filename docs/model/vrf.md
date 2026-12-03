@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "VRF (vrf)"
-description: "VRF is a routing instance. The kind's fields, validation, references and permissions."
+description: "VRF is a routing instance; the kind's fields, validation, references and permissions."
+tags: [model, configuration, vrf]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/vrf"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # VRF
@@ -47,3 +50,8 @@ VRF is a routing instance.
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `networks` | []string | max=64,dive,cidr | none | general | read | Usually set per site through an override. |
 | `table` | uint32 | required,min=1,max=4294967294 | none | general | read | The kernel routing table of the VRF. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

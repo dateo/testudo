@@ -8,6 +8,7 @@ sources:
   - id: fwstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/fwstage/stage.go"
     title: "The firewall stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -34,5 +35,9 @@ policy to be right again.
    or let the other tool use a table of its own.
 3. Rules of other tables (Docker, libvirt) are not drift; they still see
    every packet. See [iptables](../../technologies/daemons/iptables.md).
+
+# Citations
+
+- `fwstage`: [The firewall stage](https://github.com/dateo/testudo/blob/main/internal/fwstage/stage.go)
 
 [^fwstage]: The firewall stage

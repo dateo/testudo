@@ -2,6 +2,9 @@
 type: Feature
 title: "Replay"
 description: "Replay reconstructs a past session: flows, topology, firewall counters, NAT state, alerts, and metrics - all timeline-navigable."
+status: stable
+tags: [features, logs-monitoring, feature]
+timestamp: "2026-05-26T07:46:26Z"
 generated: { by: docs-agent/1, at: 2026-05-26T07:46:26Z }
 ---
 

@@ -16,7 +16,7 @@ import (
 func bundle(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
-	files["okf-types.md"] = "---\ntype: Reference\ntitle: T\ndescription: d\ngenerated: { by: docs-agent/1 }\n---\n\n| `Reference` | x |\n| `Feature` | y |\n"
+	files["okf-types.md"] = "---\ntype: Reference\ntitle: T\ndescription: d\ntags: [t]\nstatus: stable\ntimestamp: \"2026-11-27T00:00:00Z\"\ngenerated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }\n---\n\n| `Reference` | x |\n| `Feature` | y |\n"
 	for p, s := range files {
 		full := filepath.Join(root, p)
 		_ = os.MkdirAll(filepath.Dir(full), 0o755)
@@ -27,7 +27,7 @@ func bundle(t *testing.T, files map[string]string) string {
 	return root
 }
 
-const good = "---\ntype: Feature\ntitle: Alerts\ndescription: What alerts are.\ngenerated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }\n---\n\n# Alerts\n\nSee [the types](../okf-types.md).\n"
+const good = "---\ntype: Feature\ntitle: Alerts\ndescription: What alerts are.\ntags: [t]\nstatus: stable\ntimestamp: \"2026-11-27T00:00:00Z\"\ngenerated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }\n---\n\n# Alerts\n\nSee [the types](../okf-types.md).\n"
 
 func TestCheckFindsWhatIsWrong(t *testing.T) {
 	root := bundle(t, map[string]string{
@@ -61,7 +61,7 @@ func TestCheckFindsWhatIsWrong(t *testing.T) {
 func TestIndexesAndAWrittenBundleChecksClean(t *testing.T) {
 	root := bundle(t, map[string]string{
 		"features/alerts.md": good,
-		"alerts.md":          "---\ntype: Reference\ntitle: \"Moved: Alerts\"\ndescription: Moved.\nstatus: deprecated\n---\n\nMoved to [x](features/alerts.md).\n",
+		"alerts.md":          "---\ntype: Reference\ntitle: \"Moved: Alerts\"\ndescription: Moved.\nstatus: deprecated\ntags: [moved]\ntimestamp: \"2026-11-27T00:00:00Z\"\ngenerated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }\n---\n\nMoved to [x](features/alerts.md).\n",
 	})
 	if err := WriteIndexes(root); err != nil {
 		t.Fatal(err)
@@ -294,5 +294,47 @@ func TestFreshness(t *testing.T) {
 	commit("docs: drop old", "2026-01-05T00:00:00Z")
 	if m, err := MovedWithoutStub(root, "base"); err != nil || len(m) != 1 || m[0] != "docs/old.md" {
 		t.Fatalf("moved without stub: %v %v", m, err)
+	}
+}
+
+func TestCheckWantsTheOKFConventions(t *testing.T) {
+	root := bundle(t, map[string]string{
+		"features/bare.md": "---\ntype: Feature\ntitle: X\ndescription: One. Two.\nstatus: accepted\ngenerated: { by: human:a }\n---\n",
+		"features/when.md": "---\ntype: Feature\ntitle: X\ndescription: d, e.g. this one.\ntags: [x]\nstatus: draft\ntimestamp: yesterday\n" +
+			"generated: { by: human:a, at: 2026-11-27T00:00:00Z }\n---\n",
+		"features/cites.md": "---\ntype: Feature\ntitle: X\ndescription: d.\ntags: [x]\nstatus: draft\ntimestamp: \"2026-11-27T00:00:00Z\"\n" +
+			"sources:\n  - id: a\n    resource: \"https://example.com/a\"\n  - id: b\n    resource: \"https://example.com/b\"\n" +
+			"generated: { by: human:a, at: 2026-11-27T00:00:00Z }\n---\n\nSee.[^a]\n\n# Citations\n\n- `a`: [a](https://example.com/a)\n\n[^a]: A\n",
+		"features/none.md": "---\ntype: Feature\ntitle: X\ndescription: d.\ntags: [x]\nstatus: draft\ntimestamp: \"2026-11-27T00:00:00Z\"\n" +
+			"sources:\n  - id: a\n    resource: \"https://example.com/a\"\ngenerated: { by: human:a, at: 2026-11-27T00:00:00Z }\n---\n\nSee.[^a]\n\n[^a]: A\n",
+	})
+	ps, err := Check(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, p := range ps {
+		got[p.String()] = true
+	}
+	for _, want := range []string{
+		"features/bare.md: the description has more than one sentence", "features/bare.md: no tags", "features/bare.md: no timestamp",
+		`features/bare.md: status "accepted" is not draft, stable or deprecated`, "features/bare.md: no generated.at: when it last changed",
+		`features/when.md: timestamp "yesterday" is not an ISO 8601 time with its offset`,
+		"features/cites.md: # Citations does not cite https://example.com/b", "features/none.md: sources without a # Citations section",
+	} {
+		if !got[want] {
+			t.Errorf("missing %q in %v", want, ps)
+		}
+	}
+	if got["features/when.md: the description has more than one sentence"] {
+		t.Error("e.g. ended a sentence")
+	}
+}
+
+func TestSentences(t *testing.T) {
+	for s, want := range map[string]int{"One.": 1, "One. Two.": 2, "Uses v1.2.3 and e.g. this. Fine.": 2, "What? Yes.": 2, "a.b and c": 1} {
+		if got := Sentences(s); got != want {
+			t.Errorf("Sentences(%q) = %d, want %d", s, got, want)
+		}
 	}
 }

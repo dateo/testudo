@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "NAT rule (nat_rule)"
-description: "NATRule is a destination, source, masquerade or one-to-one translation. The kind's fields, validation, references and permissions."
+description: "NATRule is a destination, source, masquerade or one-to-one translation; the kind's fields, validation, references and permissions."
+tags: [model, configuration, nat-rule]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/nat_rule"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # NAT rule
@@ -63,3 +66,8 @@ NATRule is a destination, source, masquerade or one-to-one translation.
 - `interface` (translates_on: translates on)
 - `translate_host` (forwards_to: forwards to)
 - `zone` (translates_on: translates on)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -41,5 +42,10 @@ Administrators should reach a server only when they need to, approved by someone
 # Limits and details
 
 Grants are model objects; revoking one kills its live connections. Target passwords are never stored in Testudo.
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js)
 
 [^page]: The page

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Node settings (node_settings)"
-description: "NodeSettings are a node's monitoring thresholds and integrations. The kind's fields, validation, references and permissions."
+description: "NodeSettings are a node's monitoring thresholds and integrations; the kind's fields, validation, references and permissions."
+tags: [model, configuration, node-settings]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/node_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T12:10:35Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Node settings
@@ -118,3 +121,8 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 - `sentry_credential` (authenticates_with: authenticates with)
 - `summary_mail_credential` (authenticates_with: authenticates with)
 - `summary_webhook_credential` (authenticates_with: authenticates with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

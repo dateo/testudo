@@ -12,6 +12,7 @@ sources:
   - id: units
     resource: "https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo-dhcpcd@.service"
     title: "The client units"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -47,6 +48,11 @@ An interface in DHCP mode gets an IPv4 client run as a unit per device: dhclient
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `ifstage`: [The interface stage](https://github.com/dateo/testudo/blob/main/internal/ifstage/stage.go)
+- `units`: [The client units](https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo-dhcpcd@.service)
 
 [^ifstage]: The interface stage
 [^units]: The client units

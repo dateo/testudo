@@ -3,6 +3,8 @@ type: Reference
 title: "Architecture: current state"
 description: "What existed in the repository before the appliance work started; kept as the reference point it was written as."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T18:13:27Z"
 generated: { by: docs-agent/1, at: 2026-11-21T18:13:27Z }
 ---
 

@@ -14,6 +14,7 @@ sources:
   - id: rfc4271
     resource: "https://www.rfc-editor.org/rfc/rfc4271"
     title: "RFC 4271: BGP-4"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -58,6 +59,12 @@ Static routes, OSPF and BGP are model objects; the FRR renderer writes
 one `frr.conf` from them and FRR installs the routes.[^frrender] The
 **fabric** between sites uses BGP over tunnels, built from the model. See
 [Routing](../features/network/routing.md) and [FRR](../technologies/daemons/frr.md).
+
+# Citations
+
+- `frrender`: [The FRR renderer](https://github.com/dateo/testudo/blob/main/internal/frrender/render.go)
+- `rfc2328`: [RFC 2328: OSPF version 2](https://www.rfc-editor.org/rfc/rfc2328)
+- `rfc4271`: [RFC 4271: BGP-4](https://www.rfc-editor.org/rfc/rfc4271)
 
 [^rfc2328]: RFC 2328: OSPF version 2
 [^rfc4271]: RFC 4271: BGP-4

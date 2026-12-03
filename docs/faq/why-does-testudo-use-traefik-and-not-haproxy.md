@@ -9,6 +9,7 @@ sources:
   - id: lbrender
     resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The load-balancer renderer"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -19,5 +20,9 @@ generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 Layer-7 load balancing (HTTP, TLS, SNI, ACME) runs Traefik through its file provider, which changes routers and services at run time; TCP and UDP balancing runs in the kernel through nftables.[^lbrender] Debian does not package Traefik, so its release binary goes to `/usr/local/bin/traefik`.
 
 **Read more:** [Traefik](../technologies/daemons/traefik.md).
+
+# Citations
+
+- `lbrender`: [The load-balancer renderer](https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go)
 
 [^lbrender]: The load-balancer renderer

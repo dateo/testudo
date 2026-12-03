@@ -1,7 +1,10 @@
 ---
 type: Design Rule
 title: "design-system"
-description: "Testudo is a firewall first. The console speaks the language of firewall and Windows administrators, shows the state of the network at a glance, and lets every object be found, referenced and changed in one consistent way. These rules…"
+description: "The rules of the console's design system: firewall first, the language of firewall and Windows administrators, the network's state at a glance, and every object found, referenced and changed the same way."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T15:06:07Z"
 generated: { by: docs-agent/1, at: 2026-11-24T15:06:07Z }
 ---
 

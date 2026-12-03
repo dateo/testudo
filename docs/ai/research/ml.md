@@ -4,6 +4,7 @@ title: "ml: AI integration"
 description: "How the ml code base integrates AI: models, serving and evaluation."
 status: draft
 tags: [ai, research]
+timestamp: "2026-11-26T18:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 

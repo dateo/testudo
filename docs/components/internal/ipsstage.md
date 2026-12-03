@@ -2,11 +2,14 @@
 type: Component
 title: "internal/ipsstage"
 description: "Package ipsstage applies the model's IPS policy: Suricata runs with a configuration rendered from it, the rule sources' rules as the policy changes them, and datasets of the threat domains the intelligence records list."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/ipsstage"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/ipsstage/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/ipsstage
@@ -31,5 +34,9 @@ Package ipsstage applies the model's IPS policy: Suricata runs with a configurat
 ## Used by
 
 - [internal/engine](engine.md)
+
+# Citations
+
+- `package`: [internal/ipsstage/](https://github.com/dateo/testudo/blob/main/internal/ipsstage/)
 
 [^package]: The package in the repository

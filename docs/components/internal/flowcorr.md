@@ -2,11 +2,14 @@
 type: Component
 title: "internal/flowcorr"
 description: "Package flowcorr joins what several sites saw of the same connections."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/flowcorr"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/flowcorr/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/flowcorr
@@ -27,5 +30,9 @@ Package flowcorr joins what several sites saw of the same connections.[^package]
 ## Used by
 
 - [internal/engine](engine.md)
+
+# Citations
+
+- `package`: [internal/flowcorr/](https://github.com/dateo/testudo/blob/main/internal/flowcorr/)
 
 [^package]: The package in the repository

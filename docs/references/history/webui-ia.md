@@ -3,6 +3,8 @@ type: Reference
 title: "Web console: one place per thing"
 description: "Audit of the console's structure as of commit f1c12bd, for the third round (structure and behaviour, not colours)."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-23T15:54:20Z"
 generated: { by: docs-agent/1, at: 2026-11-23T15:54:20Z }
 ---
 

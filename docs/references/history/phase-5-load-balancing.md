@@ -1,8 +1,10 @@
 ---
 type: Reference
 title: "Phase 5: Load balancing, SNI routing and certificates"
-description: "Design: ADR 0001. The model's load-balancer objects now drive two data planes from one definition: a managed proxy (Traefik) for HTTP, TLS and SNI, and the packet filter for plain TCP and UDP at kernel speed."
+description: "Design note for Phase 5 (ADR 0001): load-balancer objects drive a managed Traefik proxy for HTTP, TLS and SNI and the packet filter for plain TCP and UDP."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T07:35:12Z"
 generated: { by: docs-agent/1, at: 2026-11-24T07:35:12Z }
 ---
 

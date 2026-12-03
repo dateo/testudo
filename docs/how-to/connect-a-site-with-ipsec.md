@@ -11,6 +11,7 @@ sources:
   - id: ipsecstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/ipsecstage/stage.go"
     title: "The IPsec stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -48,6 +49,11 @@ Only one charon can run. Disable the distribution's:
 The VPN page shows whether each tunnel is up. `journalctl -u
 testudo-ipsec` and `/var/lib/testudo/ipsec/charon.log` show the
 negotiation. See [strongSwan](../technologies/daemons/strongswan.md).
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `ipsecstage`: [The IPsec stage](https://github.com/dateo/testudo/blob/main/internal/ipsecstage/stage.go)
 
 [^wizards]: The wizards
 [^ipsecstage]: The IPsec stage

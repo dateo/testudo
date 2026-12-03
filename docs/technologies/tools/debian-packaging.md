@@ -12,6 +12,7 @@ sources:
   - id: build
     resource: "https://github.com/dateo/testudo/blob/main/scripts/build-deb.sh"
     title: "Building the package"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -39,6 +40,11 @@ Debian and Ubuntu are the platforms; their package manager installs the daemons 
 
 <!-- facts -->
 <!-- /facts -->
+
+# Citations
+
+- `control`: [The package's control file](https://github.com/dateo/testudo/blob/main/packaging/debian/control.in)
+- `build`: [Building the package](https://github.com/dateo/testudo/blob/main/scripts/build-deb.sh)
 
 [^control]: The package's control file
 [^build]: Building the package

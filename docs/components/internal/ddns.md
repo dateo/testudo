@@ -2,11 +2,14 @@
 type: Component
 title: "internal/ddns"
 description: "Package ddns keeps host names at a DNS provider pointed at the address a site has now (docs/decisions/0035-dynamic-dns.md)."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/ddns"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/"
-generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/ddns
@@ -34,5 +37,9 @@ Package ddns keeps host names at a DNS provider pointed at the address a site ha
 ## Technologies
 
 - [miekg-dns](../../technologies/go/miekg-dns.md)
+
+# Citations
+
+- `package`: [internal/ddns/](https://github.com/dateo/testudo/blob/main/internal/ddns/)
 
 [^package]: The package in the repository

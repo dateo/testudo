@@ -15,6 +15,7 @@ sources:
   - id: sshca
     resource: "https://github.com/dateo/testudo/blob/main/internal/sshca/"
     title: "The SSH user CA"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -49,6 +50,12 @@ x/sys carries the system calls of the helper, the capture and netlink; x/net the
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `privsep`: [The privileged helper](https://github.com/dateo/testudo/blob/main/internal/privsep/)
+- `icmpecho`: [ICMP probes](https://github.com/dateo/testudo/blob/main/internal/icmpecho/)
+- `sshca`: [The SSH user CA](https://github.com/dateo/testudo/blob/main/internal/sshca/)
 
 [^privsep]: The privileged helper
 [^icmpecho]: ICMP probes

@@ -15,6 +15,7 @@ sources:
   - id: intel
     resource: "https://github.com/dateo/testudo/blob/main/internal/intel/"
     title: "Intelligence"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -50,6 +51,12 @@ An intelligence source of the importer `mmdb` downloads a database (MaxMind's wi
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `maxmind`: [The mmdb importer](https://github.com/dateo/testudo/blob/main/internal/intel/formats.go)
+- `aliasfeed`: [Alias feeds](https://github.com/dateo/testudo/blob/main/internal/aliasfeed/)
+- `intel`: [Intelligence](https://github.com/dateo/testudo/blob/main/internal/intel/)
 
 [^maxmind]: The MaxMind integration
 [^aliasfeed]: Alias feeds

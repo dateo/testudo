@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0009: Hosts, services, their groups and shared policy sets"
 description: "Addresses and ports are alias entries (free text, no protocol, no FQDN) or inline strings on rules; the service catalogue is a read-only Go map of 53 entries."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-22T13:35:16Z"
 generated: { by: docs-agent/1, at: 2026-11-22T13:35:16Z }
 ---
 

@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Wizard"
 description: "A guided task that creates several related objects in one change set: it starts where the task begins, runs inside the SideSheet, shows everything it will create, and ends with links to the result."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

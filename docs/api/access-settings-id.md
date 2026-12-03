@@ -2,11 +2,14 @@
 type: API Endpoint
 title: "/api/v1/access-settings/{id}"
 description: "DELETE Delete a Access settings; GET Read a Access settings; PUT Replace a Access settings."
+tags: [api, rest]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:api/api/v1/access-settings/{id}"
 sources:
   - id: openapi
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # /api/v1/access-settings/{id}
@@ -52,3 +55,7 @@ Replace a Access settings
 | 409 |  |
 | 422 |  |
 | 428 |  |
+
+# Citations
+
+- `openapi`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

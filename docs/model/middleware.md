@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Middleware (middleware)"
-description: "Middleware is a reusable request-processing step. The kind's fields, validation, references and permissions."
+description: "Middleware is a reusable request-processing step; the kind's fields, validation, references and permissions."
+tags: [model, configuration, middleware]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/middleware"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Middleware
@@ -46,3 +49,8 @@ Middleware is a reusable request-processing step.
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `settings` | map[string]string | max=64,dive,keys,objname,endkeys,max=1024 | none | general | read | The middleware's settings by name, as its type takes them. |
 | `type` | string | required,oneof=headers rate_limit ip_allow_list retry circuit_breaker compress forward_auth redirect | none | general | read | What the middleware does to requests, such as rate_limit or forward_auth. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

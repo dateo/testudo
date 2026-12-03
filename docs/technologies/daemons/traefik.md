@@ -18,6 +18,7 @@ sources:
   - id: confcore
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "The proxy's local addresses"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -53,6 +54,13 @@ The load-balancer renderer writes Traefik's static and dynamic configuration (YA
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `lbrender`: [The load-balancer renderer](https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go)
+- `lbstage`: [The load-balancer stage](https://github.com/dateo/testudo/blob/main/internal/lbstage/stage.go)
+- `proxy`: [Finding the binary](https://github.com/dateo/testudo/blob/main/internal/netops/proxy.go)
+- `confcore`: [The proxy's local addresses](https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go)
 
 [^lbrender]: The load-balancer renderer
 [^lbstage]: The load-balancer stage

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Default data (data_defaults)"
-description: "DataDefaults is the ledger of the default data sources (ADR 0016): the mode chosen at the first start, and every default ever offered, so a source the operator deleted or switched off is not made again and a default new in a later release is offered, not added. The kind's fields, validation, references and permissions."
+description: "DataDefaults is the ledger of the default data sources (ADR 0016): the mode chosen at the first start, and every default ever offered, so a source the operator deleted or switched off is not made again and a default new in a later release is offered, not added; the kind's fields, validation, references and permissions."
+tags: [model, configuration, data-defaults]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/data_defaults"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Default data
@@ -49,3 +52,8 @@ DataDefaults is the ledger of the default data sources (ADR 0016): the mode chos
 | `offered.made` | bool | - | none | general | read | Made says it was created; false: it was only offered. |
 | `offered.name` | string | required,max=64 | none | general | read | The data source a default offers. |
 | `offered.release` | string | max=64 | none | general | read | The release of the default data offered. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

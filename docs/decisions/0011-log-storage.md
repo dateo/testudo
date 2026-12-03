@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0011: A bounded, indexed log store on the node"
 description: "Logged packets live in memory (200), daemon logs go to unrotated files or journald, raft logs are discarded, the audit log is unbounded and alerts have no retention (inventory)."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-23T08:01:16Z"
 generated: { by: docs-agent/1, at: 2026-11-23T08:01:16Z }
 ---
 

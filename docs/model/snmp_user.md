@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "SNMP user (snmp_user)"
-description: "SNMPUser is an SNMPv3 user of the node's SNMP agent: authenticated with SHA-256 and encrypted with AES, read-only. The kind's fields, validation, references and permissions."
+description: "SNMPUser is an SNMPv3 user of the node's SNMP agent: authenticated with SHA-256 and encrypted with AES, read-only; the kind's fields, validation, references and permissions."
+tags: [model, configuration, snmp-user]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/snmp_user"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # SNMP user
@@ -54,3 +57,8 @@ SNMPUser is an SNMPv3 user of the node's SNMP agent: authenticated with SHA-256 
 
 - `auth_credential` (authenticates_with: authenticates with)
 - `priv_credential` (authenticates_with: authenticates with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

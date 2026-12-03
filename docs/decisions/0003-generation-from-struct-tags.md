@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0003: Generating OpenAPI, UI forms and validation from the model"
 description: "Every entity will be a Go struct in internal/model carrying json, yaml, validate, ui and secret tags."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-14T13:01:11Z"
 generated: { by: docs-agent/1, at: 2026-11-14T13:01:11Z }
 ---
 

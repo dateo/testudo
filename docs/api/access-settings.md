@@ -2,11 +2,14 @@
 type: API Endpoint
 title: "/api/v1/access-settings"
 description: "GET List Access settings objects; POST Create a Access settings."
+tags: [api, rest]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:api/api/v1/access-settings"
 sources:
   - id: openapi
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # /api/v1/access-settings
@@ -39,3 +42,7 @@ Create a Access settings
 | --- | --- |
 | 201 | Access settings |
 | 422 |  |
+
+# Citations
+
+- `openapi`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

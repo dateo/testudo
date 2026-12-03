@@ -12,6 +12,7 @@ sources:
   - id: pam
     resource: "https://github.com/dateo/testudo/blob/main/internal/pam/pam.go"
     title: "Privileged access"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -40,6 +41,11 @@ The integration creates and opens connections through Guacamole's REST API when 
 
 <!-- facts -->
 <!-- /facts -->
+
+# Citations
+
+- `guac`: [The Guacamole integration](https://github.com/dateo/testudo/blob/main/internal/integrations/guacamole/)
+- `pam`: [Privileged access](https://github.com/dateo/testudo/blob/main/internal/pam/pam.go)
 
 [^guac]: The Guacamole integration
 [^pam]: Privileged access

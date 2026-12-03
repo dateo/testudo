@@ -2,6 +2,9 @@
 type: Design Rule
 title: "VlanChip and VLAN cell"
 description: "VlanChip: a VLAN by number and name, with its colour square: \"■ 20 Clients\"."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T13:25:16Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 

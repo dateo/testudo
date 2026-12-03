@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "SNMP profile (snmp_profile)"
-description: "SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (or v2c with a community). The kind's fields, validation, references and permissions."
+description: "SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (or v2c with a community); the kind's fields, validation, references and permissions."
+tags: [model, configuration, snmp-profile]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/snmp_profile"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T22:03:02Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # SNMP profile
@@ -62,3 +65,8 @@ SNMPProfile is a way to ask devices over SNMP: SNMPv3 with a user and its keys (
 - `auth_credential` (authenticates_with: authenticates with)
 - `community_credential` (authenticates_with: authenticates with)
 - `priv_credential` (authenticates_with: authenticates with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

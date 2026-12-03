@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Device merge (device_merge)"
-description: "DeviceMerge says that the inventory's devices listed are one machine: a laptop on Wi-Fi and wired, a phone whose private address rotated. The kind's fields, validation, references and permissions."
+description: "DeviceMerge says that the inventory's devices listed are one machine: a laptop on Wi-Fi and wired, a phone whose private address rotated; the kind's fields, validation, references and permissions."
+tags: [model, configuration, device-merge]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/device_merge"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Device merge
@@ -46,3 +49,8 @@ DeviceMerge says that the inventory's devices listed are one machine: a laptop o
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

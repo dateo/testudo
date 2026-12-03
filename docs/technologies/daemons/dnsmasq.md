@@ -9,6 +9,7 @@ sources:
   - id: relay
     resource: "https://github.com/dateo/testudo/blob/main/internal/svcrender/relay.go"
     title: "The relay renderer"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -42,5 +43,9 @@ The services renderer writes `dnsmasq-relay.conf` with `port=0`, which turns DNS
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `relay`: [The relay renderer](https://github.com/dateo/testudo/blob/main/internal/svcrender/relay.go)
 
 [^relay]: The relay renderer

@@ -2,11 +2,14 @@
 type: Component
 title: "internal/discovery"
 description: "Package discovery enumerates and tracks devices on local and routed networks."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/discovery"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/discovery
@@ -41,5 +44,9 @@ Package discovery enumerates and tracks devices on local and routed networks.[^p
 - [oui](../../technologies/go/oui.md)
 - [snmp](../../technologies/daemons/snmp.md)
 - [uuid](../../technologies/go/uuid.md)
+
+# Citations
+
+- `package`: [internal/discovery/](https://github.com/dateo/testudo/blob/main/internal/discovery/)
 
 [^package]: The package in the repository

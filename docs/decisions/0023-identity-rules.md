@@ -1,7 +1,10 @@
 ---
 type: Architecture Decision
 title: "ADR: firewall rules for users and groups (prompt 11, step 2)"
-description: "Decision. internal/lanid becomes the one identity map; nothing new is started beside it. A binding is address → user, groups, device, source, confidence, since, until:"
+description: "Firewall rules for users and groups: internal/lanid as the one identity map, whose bindings of address to user, groups and device carry a source and a confidence."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-24T15:43:42Z"
 generated: { by: docs-agent/1, at: 2026-11-24T15:43:42Z }
 ---
 

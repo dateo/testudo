@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Fabric (fabric)"
-description: "Fabric is the network between the sites: a WireGuard tunnel for every pair of nodes at different sites (or between every spoke and every hub) and every color they share, with BGP over the tunnels. The kind's fields, validation, references and permissions."
+description: "Fabric is the network between the sites: a WireGuard tunnel for every pair of nodes at different sites (or between every spoke and every hub) and every color they share, with BGP over the tunnels; the kind's fields, validation, references and permissions."
+tags: [model, configuration, fabric]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/fabric"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Fabric
@@ -58,3 +61,8 @@ Fabric is the network between the sites: a WireGuard tunnel for every pair of no
 # References
 
 - `zone` (in_zone: is in)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

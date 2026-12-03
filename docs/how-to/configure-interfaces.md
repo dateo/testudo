@@ -8,6 +8,7 @@ sources:
   - id: ifstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/ifstage/stage.go"
     title: "The interface stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -52,5 +53,9 @@ scope for .100 to .199 and a rule for each zone the segment may reach.
 show the DHCP client; the lease is kept while Testudo restarts. If the
 distribution's network configuration (ifupdown, netplan, NetworkManager)
 also manages a device, let only one of them set its addresses.
+
+# Citations
+
+- `ifstage`: [The interface stage](https://github.com/dateo/testudo/blob/main/internal/ifstage/stage.go)
 
 [^ifstage]: The interface stage

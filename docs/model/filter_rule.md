@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Filter rule (filter_rule)"
-description: "FilterRule is one ordered packet-filter rule. The kind's fields, validation, references and permissions."
+description: "FilterRule is one ordered packet-filter rule; the kind's fields, validation, references and permissions."
+tags: [model, configuration, filter-rule]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/filter_rule"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T14:25:14Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Filter rule
@@ -98,3 +101,8 @@ FilterRule is one ordered packet-filter rule. It matches From one side To the ot
 - `to_locations.regions` (located_in: matches addresses in)
 - `to_zones` (matches_to: matches traffic to)
 - `tunnel` (through: matches traffic through)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

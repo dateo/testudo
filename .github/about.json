@@ -1,0 +1,14 @@
+{
+  "description": "Testudo is an enterprise firewall and network observability platform in one Linux appliance.",
+  "homepage": "",
+  "topics": [
+    "go",
+    "linux",
+    "firewall",
+    "nftables",
+    "network-observability",
+    "radius",
+    "wireguard",
+    "ipsec"
+  ]
+}

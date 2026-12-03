@@ -11,6 +11,7 @@ sources:
   - id: evidence
     resource: "https://github.com/dateo/testudo/blob/main/internal/discovery/evidence.go"
     title: "Device evidence and its precedence"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -72,6 +73,11 @@ Why does a DNS record name a host instead of holding an address? (So it
 cannot keep answering with an address the host no longer has.)
 
 **Next path:** [Reading flows and anomalies](reading-flows-and-anomalies.md).
+
+# Citations
+
+- `journeys`: [Journeys: everything works together](https://github.com/dateo/testudo/blob/main/docs/development/testing/journeys.md)
+- `evidence`: [Device evidence and its precedence](https://github.com/dateo/testudo/blob/main/internal/discovery/evidence.go)
 
 [^journeys]: Journeys: everything works together
 [^evidence]: Device evidence and its precedence

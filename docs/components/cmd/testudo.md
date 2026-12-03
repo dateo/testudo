@@ -2,11 +2,14 @@
 type: Component
 title: "cmd/testudo"
 description: "Testudo - terminal-native network quality observatory."
+tags: [components, go, cmd]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/cmd/testudo"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/"
-generated: { by: process:docgen, at: 2026-11-30T18:29:16Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # cmd/testudo
@@ -50,5 +53,9 @@ Testudo - terminal-native network quality observatory.[^package]
 
 - [bubbletea](../../technologies/go/bubbletea.md)
 - [golang-x](../../technologies/go/golang-x.md)
+
+# Citations
+
+- `package`: [cmd/testudo/](https://github.com/dateo/testudo/blob/main/cmd/testudo/)
 
 [^package]: The package in the repository

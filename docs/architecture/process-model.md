@@ -11,6 +11,7 @@ sources:
   - id: unit
     resource: "https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo.service"
     title: "The systemd unit"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -65,6 +66,11 @@ The managed daemons (Kea, Unbound, chrony, FRR, keepalived, conntrackd,
 strongSwan, Suricata, FreeRADIUS, Traefik) run as their own units or
 children, each with its own user and AppArmor profile where the package
 has one. See [the daemons](daemons.md).
+
+# Citations
+
+- `privsep`: [Package privsep: the helper's protocol](https://github.com/dateo/testudo/blob/main/internal/privsep/protocol.go)
+- `unit`: [The systemd unit](https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo.service)
 
 [^privsep]: Package privsep: the helper's protocol
 [^unit]: The systemd unit

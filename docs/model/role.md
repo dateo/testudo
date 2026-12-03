@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Role (role)"
-description: "Role is a named set of permissions of the form \"\u003carea\u003e:\u003cread|write\u003e\". The kind's fields, validation, references and permissions."
+description: "Role is a named set of permissions of the form \"\u003carea\u003e:\u003cread|write\u003e\"; the kind's fields, validation, references and permissions."
+tags: [model, configuration, role]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/role"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T14:05:12Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Role
@@ -46,3 +49,8 @@ Role is a named set of permissions of the form "<area>:<read|write>".
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `permissions` | []string | required,min=1,max=64,dive,permission | none | general | read | What the role may do, as permissions (area:verb, optionally @site or @node). |
 | `require_mfa` | bool | - | none | general | read | Its members sign in with a one-time code from an authenticator app, when they come from a source the sign-in settings let Testudo ask (local users when there are no settings). Who has none yet gets a session that can only set one up. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

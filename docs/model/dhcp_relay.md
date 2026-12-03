@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "DHCP relay (dhcp_relay)"
-description: "DHCPRelay passes DHCP requests of clients on the listed interfaces to DHCP servers elsewhere, for IPv4 and IPv6 alike: the family of each server decides. The kind's fields, validation, references and permissions."
+description: "DHCPRelay passes DHCP requests of clients on the listed interfaces to DHCP servers elsewhere, for IPv4 and IPv6 alike: the family of each server decides; the kind's fields, validation, references and permissions."
+tags: [model, configuration, dhcp-relay]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/dhcp_relay"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # DHCP relay
@@ -51,3 +54,8 @@ DHCPRelay passes DHCP requests of clients on the listed interfaces to DHCP serve
 # References
 
 - `interfaces` (listens_on: listens on)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

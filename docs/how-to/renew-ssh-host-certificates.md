@@ -11,6 +11,7 @@ sources:
   - id: adr
     resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0036-access-by-name.md"
     title: "ADR 0036: privileged access by name"
+timestamp: "2026-11-30T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-30T12:00:00Z }
 ---
 
@@ -112,6 +113,11 @@ the Access tab follows.
   is signed with the same key, and every member's Access tab knows it. A
   member that had its own keys before the CA was shared lists them on its
   Access tab; remove those from `known_hosts` and `TrustedUserCAKeys`.
+
+# Citations
+
+- `hostcerts`: [SSH host certificates](https://github.com/dateo/testudo/blob/main/internal/engine/sshhostcerts.go)
+- `adr`: [ADR 0036: privileged access by name](https://github.com/dateo/testudo/blob/main/docs/decisions/0036-access-by-name.md)
 
 [^hostcerts]: [SSH host certificates](https://github.com/dateo/testudo/blob/main/internal/engine/sshhostcerts.go)
 [^adr]: [ADR 0036: privileged access by name](https://github.com/dateo/testudo/blob/main/docs/decisions/0036-access-by-name.md)

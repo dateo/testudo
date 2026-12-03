@@ -3,6 +3,8 @@ type: Reference
 title: "Web UI defects: audit (r14)"
 description: "Reported: when live data arrives, a page jumps back to its first sub-tab."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-26T14:17:52Z"
 generated: { by: docs-agent/1, at: 2026-11-26T14:17:52Z }
 ---
 

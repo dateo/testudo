@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0012: Discovery scans are jobs in /api/v1"
 description: "An nmap scan today is one request to /api/device/nmap-scan that blocks for up to five minutes (internal/web/connect.go), reports through a toast and folds its hosts into the device inventory without a record of the scan."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-23T09:12:48Z"
 generated: { by: docs-agent/1, at: 2026-11-23T09:12:48Z }
 ---
 

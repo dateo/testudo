@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Site (site)"
-description: "Site is one location of the cluster. The kind's fields, validation, references and permissions."
+description: "Site is one location of the cluster; the kind's fields, validation, references and permissions."
+tags: [model, configuration, site]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/site"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Site
@@ -55,3 +58,8 @@ Site is one location of the cluster.
 # References
 
 - `voter` (decided_by: is decided by)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

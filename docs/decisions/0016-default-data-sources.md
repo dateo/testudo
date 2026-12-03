@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0016: Default data sources, first run and an offline bundle"
 description: "A fresh install seeds only roles; country, ASN, cloud service, known-bad tags, service names and NIC vendors stay empty until someone adds sources by hand, and the charts that use them stay empty with them."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-23T07:45:28Z"
 generated: { by: docs-agent/1, at: 2026-11-23T07:45:28Z }
 ---
 

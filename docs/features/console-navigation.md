@@ -2,6 +2,9 @@
 type: Feature
 title: "Where each object lives in the console"
 description: "The console's navigation by task: which page holds each kind of object, and where the wizards and live views are."
+status: stable
+tags: [features, feature]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

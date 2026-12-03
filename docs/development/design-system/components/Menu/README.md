@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Menu"
 description: "The overflow menu of a row, a SideSheet or a split button: a short list of actions on one thing."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

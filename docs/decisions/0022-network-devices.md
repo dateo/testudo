@@ -1,7 +1,10 @@
 ---
 type: Architecture Decision
 title: "ADR: network device views (prompt 9, step 2)"
-description: "Decision. Keep github.com/gosnmp/gosnmp (BSD-2-Clause, pure Go, already in go.mod since ADR 0018) rather than extending the hand-rolled client: it already does BulkWalk, GETNEXT for v1-only gear, and USM with SHA-1 to SHA-512 and…"
+description: "How Testudo reads switches, access points and routers over SNMP with gosnmp, and which network device views the console shows from what they report."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-24T13:25:16Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 

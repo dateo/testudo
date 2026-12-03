@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Certificate (certificate)"
-description: "Certificate is a TLS certificate. The kind's fields, validation, references and permissions."
+description: "Certificate is a TLS certificate; the kind's fields, validation, references and permissions."
+tags: [model, configuration, certificate]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/certificate"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Certificate
@@ -60,3 +63,8 @@ Certificate is a TLS certificate. The private key is not part of the model; KeyR
 # References
 
 - `dns_from` (validates_with: proves its names with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

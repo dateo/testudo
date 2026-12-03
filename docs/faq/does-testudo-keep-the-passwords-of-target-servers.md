@@ -9,6 +9,7 @@ sources:
   - id: pam
     resource: "https://github.com/dateo/testudo/blob/main/internal/pam/pam.go"
     title: "Privileged access"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -19,5 +20,9 @@ generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 Brokered SSH and RDP sessions go through Apache Guacamole and an SSH user CA. Target passwords stay with the broker.[^pam]
 
 **Read more:** [Apache Guacamole](../technologies/daemons/guacamole.md).
+
+# Citations
+
+- `pam`: [Privileged access](https://github.com/dateo/testudo/blob/main/internal/pam/pam.go)
 
 [^pam]: Privileged access

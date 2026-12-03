@@ -11,6 +11,7 @@ sources:
   - id: svcstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go"
     title: "The services stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -65,6 +66,11 @@ Daemon logs: `/var/lib/testudo/services/<daemon>.log`; configuration:
 `/run/testudo-svc`. A refused check: [A service's configuration check is refused](../operations/runbooks/service-check-refused.md).
 See [Kea](../technologies/daemons/kea.md), [Unbound](../technologies/daemons/unbound.md),
 [chrony](../technologies/daemons/chrony.md).
+
+# Citations
+
+- `svcrender`: [The services renderer](https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go)
+- `svcstage`: [The services stage](https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go)
 
 [^svcrender]: The services renderer
 [^svcstage]: The services stage

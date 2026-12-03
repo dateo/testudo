@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 13: interfaces for real networks"
 description: "The interface stage (Phase 12) configured existing devices."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T19:51:11Z"
 generated: { by: docs-agent/1, at: 2026-11-21T19:51:11Z }
 ---
 

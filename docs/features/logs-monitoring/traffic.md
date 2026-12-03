@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/app.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -41,5 +42,10 @@ Traffic should name the machines and people behind addresses, as they were at th
 Flows exported by switches (IPFIX, NetFlow v9) are resolved the same way and say who saw them.
 
 A line under the flows table names the sources of the countries and networks shown and links to their attribution (`#/data/about`).
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/app.js)
 
 [^page]: The page

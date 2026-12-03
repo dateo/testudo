@@ -2,11 +2,14 @@
 type: Component
 title: "internal/wgrender"
 description: "Package wgrender turns the configuration model into the WireGuard devices of one node, and into the configuration a client needs to connect."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/wgrender"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/wgrender/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/wgrender
@@ -31,5 +34,9 @@ Package wgrender turns the configuration model into the WireGuard devices of one
 
 - [internal/confapi](confapi.md)
 - [internal/wgstage](wgstage.md)
+
+# Citations
+
+- `package`: [internal/wgrender/](https://github.com/dateo/testudo/blob/main/internal/wgrender/)
 
 [^package]: The package in the repository

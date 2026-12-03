@@ -17,6 +17,7 @@ sources:
   - id: rfc8415
     resource: "https://www.rfc-editor.org/rfc/rfc8415"
     title: "RFC 8415: DHCPv6"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -57,6 +58,13 @@ updates a device with its MAC, vendor, name and fingerprint. A
 reservation can name a **host** and follows it. On an HA pair both nodes
 run DHCP hot-standby. See [Serve DHCP, DNS and NTP](../how-to/serve-dhcp-dns-ntp.md)
 and [From discovery to policy](../tutorials/from-discovery-to-policy.md).
+
+# Citations
+
+- `svcrender`: [The services renderer](https://github.com/dateo/testudo/blob/main/internal/svcrender/render.go)
+- `rfc2131`: [RFC 2131: DHCP](https://www.rfc-editor.org/rfc/rfc2131)
+- `rfc4862`: [RFC 4862: IPv6 stateless address autoconfiguration](https://www.rfc-editor.org/rfc/rfc4862)
+- `rfc8415`: [RFC 8415: DHCPv6](https://www.rfc-editor.org/rfc/rfc8415)
 
 [^rfc2131]: RFC 2131: DHCP
 [^rfc4862]: RFC 4862: IPv6 stateless address autoconfiguration

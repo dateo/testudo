@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "DNS record (dns_record)"
-description: "DNSRecord is a name the resolver answers itself. The kind's fields, validation, references and permissions."
+description: "DNSRecord is a name the resolver answers itself; the kind's fields, validation, references and permissions."
+tags: [model, configuration, dns-record]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/dns_record"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # DNS record
@@ -54,3 +57,8 @@ DNSRecord is a name the resolver answers itself. A and AAAA records get their re
 # References
 
 - `target_host` (publishes: publishes in DNS)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

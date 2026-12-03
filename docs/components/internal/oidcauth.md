@@ -2,11 +2,14 @@
 type: Component
 title: "internal/oidcauth"
 description: "Package oidcauth is the OpenID Connect relying party: the authorization code flow with PKCE, strict validation of ID tokens, refresh, logout at the provider and logout by the provider (back-channel)."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/oidcauth"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/oidcauth/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/oidcauth
@@ -27,5 +30,9 @@ Package oidcauth is the OpenID Connect relying party: the authorization code flo
 ## Technologies
 
 - [oidc](../../technologies/go/oidc.md)
+
+# Citations
+
+- `package`: [internal/oidcauth/](https://github.com/dateo/testudo/blob/main/internal/oidcauth/)
 
 [^package]: The package in the repository

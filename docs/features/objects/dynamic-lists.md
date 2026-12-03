@@ -18,6 +18,7 @@ sources:
   - id: fqdn
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/fqdn.go"
     title: "Names that follow their address"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -63,6 +64,13 @@ cannot be resolved and are refused.
 See also threat intelligence import and export.
 
 Exporting a data object's entries needs `firewall.extdata:export`; every built-in role that reads has it. Hovering a data object anywhere in the console shows its preview card. Where the data comes from and under which licence is on `#/data/about`. Country and AS data come from intelligence sources only: a MaxMind integration of the node settings became `mmdb` sources on the first start of this version. See [ADR 0032](../../decisions/0032-external-data.md).
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
+- `extdata`: [The external data pages](https://github.com/dateo/testudo/blob/main/internal/web/assets/extdata-pages.js)
+- `fqdn`: [Names that follow their address](https://github.com/dateo/testudo/blob/main/internal/engine/fqdn.go)
 
 [^page]: The page
 [^extdata]: The external data pages

@@ -30,9 +30,10 @@ type file struct {
 	text string
 }
 
-func frontmatter(typ, title, desc, resource string, sources [][2]string, at string) string {
+func frontmatter(typ, title, desc, resource string, tags []string, sources [][2]string, at string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "---\ntype: %s\ntitle: %s\ndescription: %s\n", typ, yq(title), yq(oneLine(desc)))
+	fmt.Fprintf(&b, "tags: [%s]\nstatus: stable\ntimestamp: %q\n", strings.Join(tagList(tags), ", "), at)
 	if resource != "" {
 		fmt.Fprintf(&b, "resource: %s\n", yq(resource))
 	}
@@ -43,6 +44,33 @@ func frontmatter(typ, title, desc, resource string, sources [][2]string, at stri
 		}
 	}
 	fmt.Fprintf(&b, "generated: { by: %s, at: %s }\n---\n\n", genActor, at)
+	return b.String()
+}
+
+var tagRe = regexp.MustCompile(`[^a-z0-9]+`)
+
+// tagList are tags as plain lowercase words joined by "-", each once.
+func tagList(tags []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, t := range tags {
+		t = strings.Trim(tagRe.ReplaceAllString(strings.ToLower(t), "-"), "-")
+		if t != "" && !seen[t] {
+			seen[t] = true
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// citations is the # Citations section of a generated concept: every
+// entry of its sources, by id, with the code it links to.
+func citations(sources [][2]string) string {
+	var b strings.Builder
+	b.WriteString("\n# Citations\n\n")
+	for _, s := range sources {
+		fmt.Fprintf(&b, "- `%s`: [%s](%s)\n", s[0], s[1], codeURL(s[1]))
+	}
 	return b.String()
 }
 
@@ -82,7 +110,7 @@ func Generate(root, at string) error {
 	}
 	made := map[string]bool{}
 	for _, f := range fs {
-		f.text = strings.Replace(f.text, "at: @AT@", "at: "+at, 1)
+		f.text = strings.ReplaceAll(f.text, "@AT@", at)
 		p := filepath.Join(root, f.path)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			return err
@@ -151,7 +179,7 @@ func generated(root string) ([]file, error) {
 	return fs, nil
 }
 
-var atRe = regexp.MustCompile(`(?m)^generated: \{ by: process:docgen, at: [^}]*\}$`)
+var atRe = regexp.MustCompile(`(?m)^(generated: \{ by: process:docgen, at: [^}]*\}|timestamp: .*)$`)
 
 // sameButTime reports whether two generated texts differ only in when.
 func sameButTime(a, b string) bool {
@@ -189,8 +217,9 @@ func modelKinds() []file {
 	for _, k := range model.Kinds() {
 		d := k.Desc
 		var b strings.Builder
-		b.WriteString(frontmatter("Data Model Kind", fmt.Sprintf("%s (%s)", k.Title, k.Kind), firstSentence(d.Doc)+" The kind's fields, validation, references and permissions.",
-			"testudo:model/"+string(k.Kind), [][2]string{{"model", "internal/model"}, {"schema", "internal/model/schema/openapi.json"}}, "@AT@"))
+		src := [][2]string{{"model", "internal/model"}, {"schema", "internal/model/schema/openapi.json"}}
+		b.WriteString(frontmatter("Data Model Kind", fmt.Sprintf("%s (%s)", k.Title, k.Kind), kindDescription(k.Title, d.Doc),
+			"testudo:model/"+string(k.Kind), []string{"model", "configuration", string(k.Kind)}, src, "@AT@"))
 		fmt.Fprintf(&b, "# %s\n\n%s\n\n", k.Title, oneLine(d.Doc))
 		fmt.Fprintf(&b, "| | |\n| --- | --- |\n| Kind | `%s` |\n| API | [`/api/v1/%s`](../api/%s.md) |\n| Console | `%s` |\n| Scopes | %s |\n",
 			k.Kind, k.Plural, apiSlug("/api/v1/"+k.Plural), k.Menu, strings.Join(k.Scopes, ", "))
@@ -220,9 +249,20 @@ func modelKinds() []file {
 		if len(refs) > 0 {
 			fmt.Fprintf(&b, "\n# References\n\n%s\n", "- "+strings.Join(refs, "\n- "))
 		}
+		b.WriteString(citations(src))
 		out = append(out, file{path: "model/" + string(k.Kind) + ".md", text: b.String()})
 	}
 	return out
+}
+
+// kindDescription is one sentence on a kind: what its doc's first sentence
+// says, and what the concept lists.
+func kindDescription(title, doc string) string {
+	f := strings.TrimRight(firstSentence(doc), ".!?")
+	if f == "" {
+		f = title
+	}
+	return f + "; the kind's fields, validation, references and permissions."
 }
 
 func roleWords(role string) string {
@@ -269,14 +309,16 @@ func permissions(root string) ([]file, error) {
 		if r.Kind == "" { // a resource that is no kind of the model
 			of, about = r.Label, r.Label
 		}
+		src := [][2]string{{"catalogue", "internal/model/schema/perm.json"}, {"authz", "internal/authz/authz.go"}}
 		s.WriteString(frontmatter("Permission", r.Resource, fmt.Sprintf("What a permission on %s allows: its actions, field groups and scopes.", of),
-			"testudo:permission/"+r.Resource, [][2]string{{"catalogue", "internal/model/schema/perm.json"}, {"authz", "internal/authz/authz.go"}}, "@AT@"))
+			"testudo:permission/"+r.Resource, []string{"permissions", "authorization", r.Area}, src, "@AT@"))
 		fmt.Fprintf(&s, "# %s\n\nThe permission resource of %s in the area `%s`; risk %s.\n\n", r.Resource, about, r.Area, orDash(r.Risk))
 		fmt.Fprintf(&s, "| | |\n| --- | --- |\n| Actions | %s |\n| Field groups | %s |\n| Scopes | %s |\n\n",
 			"`"+strings.Join(r.Actions, "`, `")+"`", "`"+strings.Join(r.FieldGroups, "`, `")+"`", strings.Join(r.Scopes, ", "))
 		fmt.Fprintf(&s, "# Examples\n\n```\n%s:view\n%s:update[%s]@site:<uuid>\n%s.*:write\n```\n\n", r.Resource, r.Resource, first(r.FieldGroups), r.Area)
 		s.WriteString("The grammar is `<resource>:<action>[<field groups>]@<scope>`; `" + r.Area + ":read` and `" + r.Area +
 			":write` of before still work (read is view; write is view, create, update, delete, apply, confirm and rollback).\n")
+		s.WriteString(citations(src))
 		out = append(out, file{path: "permissions/" + r.Resource + ".md", text: s.String()})
 	}
 	return out, nil
@@ -348,10 +390,11 @@ func apiPaths(root string) ([]file, error) {
 			var o op
 			_ = json.Unmarshal(ops[m], &o)
 			decoded[m] = o
-			summaries = append(summaries, strings.ToUpper(m)+" "+strings.TrimSuffix(o.Summary, "."))
+			summaries = append(summaries, strings.ToUpper(m)+" "+strings.TrimRight(firstSentence(o.Summary), ".")) // the description is one sentence
 		}
 		desc := strings.Join(summaries, "; ") + "."
-		s.WriteString(frontmatter("API Endpoint", p, desc, "testudo:api"+p, [][2]string{{"openapi", "internal/model/schema/openapi.json"}}, "@AT@"))
+		src := [][2]string{{"openapi", "internal/model/schema/openapi.json"}}
+		s.WriteString(frontmatter("API Endpoint", p, desc, "testudo:api"+p, []string{"api", "rest"}, src, "@AT@"))
 		fmt.Fprintf(&s, "# %s\n\n", p)
 		for _, m := range methods {
 			o := decoded[m]
@@ -379,7 +422,7 @@ func apiPaths(root string) ([]file, error) {
 				s.WriteString("\n")
 			}
 		}
-		out = append(out, file{path: "api/" + apiSlug(p) + ".md", text: strings.TrimRight(s.String(), "\n") + "\n"})
+		out = append(out, file{path: "api/" + apiSlug(p) + ".md", text: strings.TrimRight(s.String(), "\n") + "\n" + citations(src)})
 	}
 	return out, nil
 }
@@ -423,8 +466,9 @@ func consoleRoutes(api []file) []file {
 			}
 			parts = append(parts, m+": needs "+r.Needs)
 		}
+		src := [][2]string{{"routes", "internal/web/routeneeds.go"}}
 		s.WriteString(frontmatter("API Endpoint", p, "A route of the console (outside /api/v1): "+strings.Join(parts, "; ")+".",
-			"testudo:console"+p, [][2]string{{"routes", "internal/web/routeneeds.go"}}, "@AT@"))
+			"testudo:console"+p, []string{"api", "console"}, src, "@AT@"))
 		fmt.Fprintf(&s, "# %s\n\nA route of the console, behind its session check; not part of the versioned configuration API.\n\n| Method | Needs |\n| --- | --- |\n", p)
 		for _, r := range byPath[p] {
 			m := r.Pattern
@@ -433,6 +477,7 @@ func consoleRoutes(api []file) []file {
 			}
 			fmt.Fprintf(&s, "| %s | %s |\n", m, cell(r.Needs))
 		}
+		s.WriteString(citations(src))
 		out = append(out, file{path: "api/" + slug + ".md", text: s.String()})
 	}
 	return out

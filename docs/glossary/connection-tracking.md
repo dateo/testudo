@@ -5,6 +5,7 @@ description: "The kernel's table of connections that makes a firewall stateful."
 status: draft
 tags: [glossary]
 aliases: ["conntrack"]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

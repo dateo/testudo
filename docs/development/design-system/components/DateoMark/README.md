@@ -2,6 +2,9 @@
 type: Design Rule
 title: "DateoMark"
 description: "The dateo company mark Datum d: a lowercase d with a data point in its counter, the company that makes data visible; dateo is the master brand behind Testudo."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

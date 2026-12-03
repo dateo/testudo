@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/logs.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -42,5 +43,10 @@ What happened is searched in one place, and what is unusual is pointed out.
 Each category has its own retention.
 
 A line under the logged packets (category Traffic) names the sources of the countries and networks shown and links to their attribution (`#/data/about`).
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/logs.js)
 
 [^page]: The page

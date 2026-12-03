@@ -2,11 +2,14 @@
 type: Component
 title: "internal/cluster"
 description: "Package cluster replicates the control plane between nodes with Raft: the configuration model, change sets, the state of a rollout, secrets (sealed), and who the members are."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/cluster"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/cluster/"
-generated: { by: process:docgen, at: 2026-11-30T18:32:50Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/cluster
@@ -37,5 +40,9 @@ Package cluster replicates the control plane between nodes with Raft: the config
 ## Technologies
 
 - [raft](../../technologies/go/raft.md)
+
+# Citations
+
+- `package`: [internal/cluster/](https://github.com/dateo/testudo/blob/main/internal/cluster/)
 
 [^package]: The package in the repository

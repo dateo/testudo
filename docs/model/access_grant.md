@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Access grant (access_grant)"
-description: "AccessGrant is access to a resource that one user has for a limited time: what an approved request, a policy without approval or a break-glass becomes. The kind's fields, validation, references and permissions."
+description: "AccessGrant is access to a resource that one user has for a limited time: what an approved request, a policy without approval or a break-glass becomes; the kind's fields, validation, references and permissions."
+tags: [model, configuration, access-grant]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/access_grant"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Access grant
@@ -59,3 +62,8 @@ AccessGrant is access to a resource that one user has for a limited time: what a
 - `policy` (granted_under: was granted under)
 - `resource` (gives_access: gives access to)
 - `user` (granted_to: is granted to)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

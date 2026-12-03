@@ -14,6 +14,7 @@ sources:
   - id: adr
     resource: "../decisions/0026-nac.md"
     title: "ADR: network access control"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -67,6 +68,12 @@ sequenceDiagram
   in the identity map. See [observability](observability.md).
 - **HA.** In an HA pair, FreeRADIUS answers on the pair's shared address
   from the active member.
+
+# Citations
+
+- `api`: [The decision API](https://github.com/dateo/testudo/blob/main/internal/nac/api.go)
+- `decide`: [The decision](https://github.com/dateo/testudo/blob/main/internal/nac/decide.go)
+- `adr`: [ADR: network access control](../decisions/0026-nac.md)
 
 [^api]: The decision API
 [^decide]: The decision

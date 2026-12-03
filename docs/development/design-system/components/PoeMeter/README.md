@@ -2,6 +2,9 @@
 type: Design Rule
 title: "PoeMeter"
 description: "PoE as a budget: a bar with \"212 of 740 W\"."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T13:25:16Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 

@@ -3,6 +3,8 @@ type: Reference
 title: "External data objects: audit"
 description: "Scope: every piece of data Testudo takes from outside and lets operators assign or read: threat lists, countries, regions, networks (AS), cloud and service ranges, DNS categories, IPS rule sources, URL tables, and the compiled-in…"
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-26T14:17:52Z"
 generated: { by: docs-agent/1, at: 2026-11-26T14:17:52Z }
 ---
 

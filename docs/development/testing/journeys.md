@@ -2,6 +2,9 @@
 type: Reference
 title: "Journeys: everything works together"
 description: "States: works, partly (some effects happen), broken (the effects that happen are wrong), missing (no effect beyond the first step)."
+status: stable
+tags: [development, testing, reference]
+timestamp: "2026-11-26T18:46:44Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:46:44Z }
 ---
 

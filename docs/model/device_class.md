@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Device class (device_class)"
-description: "DeviceClass is an operator's word on what a device or host of the infrastructure map is: its class, and a name to show for it. The kind's fields, validation, references and permissions."
+description: "DeviceClass is an operator's word on what a device or host of the infrastructure map is: its class, and a name to show for it; the kind's fields, validation, references and permissions."
+tags: [model, configuration, device-class]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/device_class"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Device class
@@ -47,3 +50,8 @@ DeviceClass is an operator's word on what a device or host of the infrastructure
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

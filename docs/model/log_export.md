@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Log export (log_export)"
-description: "LogExport sends records of the chosen categories to a log collector or SIEM: syslog or CEF over UDP, TCP or TLS, or JSON lines. The kind's fields, validation, references and permissions."
+description: "LogExport sends records of the chosen categories to a log collector or SIEM: syslog or CEF over UDP, TCP or TLS, or JSON lines; the kind's fields, validation, references and permissions."
+tags: [model, configuration, log-export]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/log_export"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Log export
@@ -52,3 +55,8 @@ LogExport sends records of the chosen categories to a log collector or SIEM: sys
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `server_name` | string | omitempty,hostname_rfc1123 | none | general | read | For TLS when it differs from the collector's host. |
 | `transport` | string | required,oneof=udp tcp tls | none | general | read | How the logs are sent: udp, tcp or tls. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

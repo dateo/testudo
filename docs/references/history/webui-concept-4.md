@@ -3,6 +3,8 @@ type: Reference
 title: "Web console, round 4: firewall first, an overview per area, answers that stay"
 description: "Audits: webui-ia.md §8 (navigation, tasks, tree test) and webui-feedback.md (toasts, dialogs, loading, empty states)."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T17:42:09Z"
 generated: { by: docs-agent/1, at: 2026-11-22T17:42:09Z }
 ---
 

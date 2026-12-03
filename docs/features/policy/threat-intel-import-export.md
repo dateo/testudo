@@ -2,6 +2,9 @@
 type: Feature
 title: "Threat intel: import, export and credentials"
 description: "Audit of how lists come into Testudo and how integrations hold their secrets (commit f1c12bd), and the source and credential model that replaces it."
+status: stable
+tags: [features, policy, feature]
+timestamp: "2026-11-22T13:32:54Z"
 generated: { by: docs-agent/1, at: 2026-11-22T13:32:54Z }
 ---
 

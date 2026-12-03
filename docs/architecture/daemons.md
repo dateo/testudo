@@ -14,6 +14,7 @@ sources:
   - id: svcstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go"
     title: "The services stage and its dry runs"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -54,6 +55,12 @@ runner.[^daemons]
   `unbound-checkconf`, `chronyd -p`, `dnsmasq --test`, `nft -c`.[^svcstage]
 - **Feeding back.** What the daemons report goes back into the engine as
   events, evidence or bindings. See [observability](observability.md).
+
+# Citations
+
+- `daemons`: [The daemons the helper starts, checks and reloads](https://github.com/dateo/testudo/blob/main/internal/netops/daemons.go)
+- `confcore`: [The engine's stages](https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go)
+- `svcstage`: [The services stage and its dry runs](https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go)
 
 [^daemons]: The daemons the helper starts, checks and reloads
 [^confcore]: The engine's stages

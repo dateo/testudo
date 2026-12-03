@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Credential (credential)"
-description: "Credential is a reusable, write-only secret. The kind's fields, validation, references and permissions."
+description: "Credential is a reusable, write-only secret; the kind's fields, validation, references and permissions."
+tags: [model, configuration, credential]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/credential"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Credential
@@ -61,3 +64,8 @@ Credential is a reusable, write-only secret.
 # References
 
 - `certificate` (signs_with: uses certificate)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

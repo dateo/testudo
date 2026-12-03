@@ -17,6 +17,7 @@ sources:
   - id: ctman
     resource: "https://conntrack-tools.netfilter.org/manual.html"
     title: "conntrack-tools manual"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -65,6 +66,13 @@ Testudo uses the table in three more places:
 
 `conntrack -L` lists the table, `conntrack -E` prints events as they
 happen.[^ctman]
+
+# Citations
+
+- `golden`: [A rendered ruleset (golden file)](https://github.com/dateo/testudo/blob/main/internal/fwrender/testdata/site.nft)
+- `harender`: [The HA renderer](https://github.com/dateo/testudo/blob/main/internal/harender/render.go)
+- `pam`: [Access grants](https://github.com/dateo/testudo/blob/main/internal/pam/)
+- `ctman`: [conntrack-tools manual](https://conntrack-tools.netfilter.org/manual.html)
 
 [^golden]: A rendered ruleset (golden file)
 [^harender]: The HA renderer

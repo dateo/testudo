@@ -1,19 +1,22 @@
 ---
 type: Log Category
 title: "Log category threat"
-description: "Reserved for threat detections. Nothing writes it yet: the IPS's alerts are in `alert`."
+description: "Reserved for threat detections; nothing writes it yet, since the IPS's alerts are in `alert`."
+tags: [logs, threat]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:logs/threat"
 sources:
   - id: store
     resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/logstore.go"
   - id: writers
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/logs.go"
-generated: { by: process:docgen, at: 2026-11-27T05:46:56Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # threat
 
-Reserved for threat detections. Nothing writes it yet: the IPS's alerts are in `alert`.
+Reserved for threat detections; nothing writes it yet, since the IPS's alerts are in `alert`.
 
 | | |
 | --- | --- |
@@ -44,3 +47,8 @@ Every record has these fields; empty ones are left out.
 | `out_iface` | string |
 | `message` | string |
 | `extra` | map[string]interface {} |
+
+# Citations
+
+- `store`: [internal/logstore/logstore.go](https://github.com/dateo/testudo/blob/main/internal/logstore/logstore.go)
+- `writers`: [internal/engine/logs.go](https://github.com/dateo/testudo/blob/main/internal/engine/logs.go)

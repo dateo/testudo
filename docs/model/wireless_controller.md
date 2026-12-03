@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Wireless controller (wireless_controller)"
-description: "WirelessController is a controller the access point views read (network devices ADR N9), read only, with a read-only local account. The kind's fields, validation, references and permissions."
+description: "WirelessController is a controller the access point views read (network devices ADR N9), read only, with a read-only local account; the kind's fields, validation, references and permissions."
+tags: [model, configuration, wireless-controller]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/wireless_controller"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Wireless controller
@@ -56,3 +59,8 @@ WirelessController is a controller the access point views read (network devices 
 # References
 
 - `password_credential` (authenticates_with: authenticates with)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

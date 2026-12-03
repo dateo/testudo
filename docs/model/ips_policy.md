@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Intrusion prevention (ips_policy)"
-description: "IPSPolicy runs Suricata on the node's forwarded traffic: inline, where what its rules drop is dropped, or on a copy, where it only reports. The kind's fields, validation, references and permissions."
+description: "IPSPolicy runs Suricata on the node's forwarded traffic: inline, where what its rules drop is dropped, or on a copy, where it only reports; the kind's fields, validation, references and permissions."
+tags: [model, configuration, ips-policy]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/ips_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Intrusion prevention
@@ -61,3 +64,8 @@ IPSPolicy runs Suricata on the node's forwarded traffic: inline, where what its 
 
 - `rule_sources` (uses: uses)
 - `zones` (protects: protects)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

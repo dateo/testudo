@@ -11,6 +11,7 @@ sources:
   - id: golden
     resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/testdata/site.nft"
     title: "A rendered ruleset (golden file)"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -58,6 +59,11 @@ back after 60 seconds unless confirmed. See [the firewall](../architecture/firew
 
 Related: [Firewall rules](../features/policy/firewall-rules.md),
 [How a packet crosses Testudo](../tutorials/how-a-packet-crosses-testudo.md).
+
+# Citations
+
+- `fwrender`: [The firewall renderer](https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go)
+- `golden`: [A rendered ruleset (golden file)](https://github.com/dateo/testudo/blob/main/internal/fwrender/testdata/site.nft)
 
 [^fwrender]: The firewall renderer
 [^golden]: A rendered ruleset (golden file)

@@ -1,7 +1,10 @@
 ---
 type: Architecture Decision
 title: "ADR: list inputs, granular rules, one rule base (prompt 10, step 2)"
-description: "Decision. widget=list takes a type: ui:\"widget=list,list=<type>\", plus ordered where the service uses the order. Types: port, port-range, address, domain, fqdn, email, asn, text, and two the fields need that the brief does not name:…"
+description: "Typed list inputs (ports, addresses, domains and more), granular rule matching and one rule base for every firewall rule."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-24T15:06:07Z"
 generated: { by: docs-agent/1, at: 2026-11-24T15:06:07Z }
 ---
 

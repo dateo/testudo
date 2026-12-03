@@ -2,6 +2,9 @@
 type: Design Rule
 title: "ObjectPill"
 description: "The one way an object reference looks anywhere: type icon, name, click opens it in the side sheet, hover shows its key facts."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

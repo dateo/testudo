@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "VLAN (vlan)"
-description: "VLAN is a tagged sub-interface of a node's device. The kind's fields, validation, references and permissions."
+description: "VLAN is a tagged sub-interface of a node's device; the kind's fields, validation, references and permissions."
+tags: [model, configuration, vlan]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/vlan"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # VLAN
@@ -53,3 +56,8 @@ VLAN is a tagged sub-interface of a node's device.
 # References
 
 - `parent` (built_on: is built on)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

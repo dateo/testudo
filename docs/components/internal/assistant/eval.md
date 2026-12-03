@@ -2,11 +2,14 @@
 type: Component
 title: "internal/assistant/eval"
 description: "Package eval runs the assistant's evaluation scenarios (docs/decisions/0034-ai-assistant.md, AI7): make ci against recorded answers or a scripted model, make eval against a live model with the thresholds of its size class."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/assistant/eval"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/eval/"
-generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/assistant/eval
@@ -36,5 +39,9 @@ Package eval runs the assistant's evaluation scenarios (docs/decisions/0034-ai-a
 ## Technologies
 
 - [yaml](../../../technologies/go/yaml.md)
+
+# Citations
+
+- `package`: [internal/assistant/eval/](https://github.com/dateo/testudo/blob/main/internal/assistant/eval/)
 
 [^package]: The package in the repository

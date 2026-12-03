@@ -3,6 +3,8 @@ type: Reference
 title: "The README before prompt 18"
 description: "The root README as it was before the documentation became a bundle; its feature list, glossary, CLI reference and configuration move into concepts of their own."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T03:21:30Z"
 generated: { by: docs-agent/1, at: 2026-11-22T03:21:30Z }
 ---
 

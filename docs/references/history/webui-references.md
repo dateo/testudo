@@ -3,6 +3,8 @@ type: Reference
 title: "Web console: references"
 description: "What the console takes from other design systems and libraries."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T11:40:20Z"
 generated: { by: docs-agent/1, at: 2026-11-22T11:40:20Z }
 ---
 

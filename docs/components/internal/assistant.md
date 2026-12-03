@@ -2,11 +2,14 @@
 type: Component
 title: "internal/assistant"
 description: "Package assistant is Testudo's assistant (docs/decisions/0034-ai-assistant.md): it answers from the documentation and, in later slices, finds pages, troubleshoots with read-only tools and drafts changes for a person to review."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/assistant"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/assistant/"
-generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/assistant
@@ -41,5 +44,9 @@ Package assistant is Testudo's assistant (docs/decisions/0034-ai-assistant.md): 
 - [internal/confapi](confapi.md)
 - [internal/engine](engine.md)
 - [internal/web](web.md)
+
+# Citations
+
+- `package`: [internal/assistant/](https://github.com/dateo/testudo/blob/main/internal/assistant/)
 
 [^package]: The package in the repository

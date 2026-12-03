@@ -14,6 +14,7 @@ sources:
   - id: configcmd
     resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/config_cmd.go"
     title: "testudo config"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -46,6 +47,12 @@ the model; `testudo config compact` folds old history into a snapshot.[^configcm
 **Why it works this way:** every change is a change of the model, applied
 by stages and confirmed or rolled back as a whole. See the
 [configuration pipeline](../architecture/config-pipeline.md).
+
+# Citations
+
+- `pamd`: [The PAM service](https://github.com/dateo/testudo/blob/main/packaging/pam.d/testudo)
+- `web`: [Apply and confirm in the API](https://github.com/dateo/testudo/blob/main/internal/web/config.go)
+- `configcmd`: [testudo config](https://github.com/dateo/testudo/blob/main/cmd/testudo/config_cmd.go)
 
 [^pamd]: The PAM service
 [^web]: Apply and confirm in the API

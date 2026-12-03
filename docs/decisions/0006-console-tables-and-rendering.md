@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0006: One table and one way to render in the web console"
 description: "The console renders two ways (audit, F1): the live views write HTML strings into fixed elements (app.js, 58 innerHTML writes), the model pages build nodes with el() (config.js, rules.js, wizards.js)."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-22T11:56:08Z"
 generated: { by: docs-agent/1, at: 2026-11-22T11:56:08Z }
 ---
 

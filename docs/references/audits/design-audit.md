@@ -3,6 +3,8 @@ type: Reference
 title: "Audit: the console against the Testudo Console Design System"
 description: "Phase 0 of prompt 7, written 2026-11-23 against a858fbf."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

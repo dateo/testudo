@@ -4,6 +4,7 @@ title: "Operating Testudo"
 description: "The tasks of running a Testudo appliance, in the order you meet them: install, first steps, cluster and HA, monitoring, backup, upgrades, and the runbooks for when something is broken."
 status: draft
 tags: [operations]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

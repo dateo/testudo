@@ -11,6 +11,7 @@ sources:
   - id: clustercmd
     resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/cluster_cmd.go"
     title: "testudo cluster"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -57,6 +58,11 @@ the sites from the model; the keys fill in by themselves.
 
 See [Lost quorum](runbooks/quorum-lost.md) (`testudo cluster recover`)[^clustercmd] and
 [A site cut off from the cluster](runbooks/site-cut-off.md).
+
+# Citations
+
+- `cluster`: [The cluster](https://github.com/dateo/testudo/blob/main/internal/cluster/)
+- `clustercmd`: [testudo cluster](https://github.com/dateo/testudo/blob/main/cmd/testudo/cluster_cmd.go)
 
 [^cluster]: The cluster
 [^clustercmd]: testudo cluster

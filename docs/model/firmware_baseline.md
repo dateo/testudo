@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Firmware baseline (firmware_baseline)"
-description: "FirmwareBaseline is the firmware the admin expects for a vendor's models (N8): the console runs offline and looks nothing up. The kind's fields, validation, references and permissions."
+description: "FirmwareBaseline is the firmware the admin expects for a vendor's models (N8): the console runs offline and looks nothing up; the kind's fields, validation, references and permissions."
+tags: [model, configuration, firmware-baseline]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/firmware_baseline"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Firmware baseline
@@ -48,3 +51,8 @@ FirmwareBaseline is the firmware the admin expects for a vendor's models (N8): t
 | `minimum_version` | string | max=64 | none | general | read | Older firmware is a finding. |
 | `models` | string | required,max=128 | none | general | read | A pattern such as C9300-* (* is any text). |
 | `vendor` | string | required,max=64 | none | general | read | As the device reports it such as Cisco. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

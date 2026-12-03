@@ -1,5 +1,8 @@
 # Documentation log
 
+## 2026-12-03
+* **Update**: every concept carries `tags`, `status` and `timestamp`, deprecated stubs carry `generated`, concepts with `sources` end with a `# Citations` section, and twelve descriptions are one sentence now; `docgen` writes all of these into the generated concepts and `docgen check` fails without them ([conventions](okf-types.md), [workflow](development/documentation.md)).
+
 ## 2026-11-27
 * **Creation**: [what the name means](overview/the-name.md), the story of the old README (the tortoise genus, the Roman formation, the mascot) kept as a concept, with a short section in the root README.
 * **Update**: [the web console](features/console.md) split into concepts of one subject each: [where each object lives](features/console-navigation.md), [the rule table and the wizards](features/console-rules-and-wizards.md), [empty states](development/design-system/empty-states.md) (the catalogue `empty.test.cjs` checks) and [what is built, laws, words and tests](development/console-status.md).

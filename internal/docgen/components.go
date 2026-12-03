@@ -124,7 +124,8 @@ func components(root string) ([]file, error) {
 			desc = fmt.Sprintf("Package %s (%s).", p.Name, r)
 		}
 		var b strings.Builder
-		b.WriteString(frontmatter("Component", r, desc, "testudo:go/"+r, [][2]string{{"package", r + "/"}}, "@AT@"))
+		src := [][2]string{{"package", r + "/"}}
+		b.WriteString(frontmatter("Component", r, desc, "testudo:go/"+r, componentTags(r), src, "@AT@"))
 		fmt.Fprintf(&b, "# %s\n\n", r)
 		if strings.TrimSpace(p.Doc) != "" {
 			b.WriteString("## Responsibility\n\n")
@@ -176,10 +177,21 @@ func components(root string) ([]file, error) {
 			sort.Strings(ext)
 			section("External imports", quoteAll(ext))
 		}
-		fmt.Fprintf(&b, "[^package]: The package in the repository\n")
+		b.WriteString(strings.TrimPrefix(citations(src), "\n"))
+		fmt.Fprintf(&b, "\n[^package]: The package in the repository\n")
 		fs = append(fs, file{path: me, text: b.String()})
 	}
 	return fs, nil
+}
+
+// componentTags are a package's tags: components, go, and the directory
+// it lives in (internal, cmd, ...).
+func componentTags(r string) []string {
+	tags := []string{"components", "go"}
+	if top, _, ok := strings.Cut(r, "/"); ok && top != "go" && top != "components" {
+		tags = append(tags, top)
+	}
+	return tags
 }
 
 func quoteAll(s []string) []string {

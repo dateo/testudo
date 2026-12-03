@@ -4,6 +4,7 @@ title: "Chain"
 description: "An ordered list of nftables rules attached to a point in the packet's path: input (to the firewall), forward (through it), output (from it)."
 status: draft
 tags: [glossary]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

@@ -15,6 +15,7 @@ sources:
   - id: sync
     resource: "https://github.com/dateo/testudo/blob/main/internal/netops/wg_sync_linux.go"
     title: "The WireGuard sync"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -50,6 +51,12 @@ A peer's endpoint may be a DNS name (another site on a home line with
 to 1 hour) and, when its address changed and the peer has had no
 handshake for more than 135 s, sets the endpoint to the new address; a
 live session that roamed is left alone.[^sync]
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
+- `sync`: [The WireGuard sync](https://github.com/dateo/testudo/blob/main/internal/netops/wg_sync_linux.go)
 
 [^page]: The page
 [^sync]: The WireGuard sync

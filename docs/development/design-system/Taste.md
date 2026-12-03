@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Taste: what reads as made, not generated"
 description: "Testudo is judged by security people who distrust anything that looks generated."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 
