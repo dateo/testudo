@@ -12,6 +12,7 @@ sources:
   - id: logstore
     resource: "https://github.com/dateo/testudo/blob/main/internal/logstore/"
     title: "The log store"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -45,6 +46,11 @@ Storage keeps metrics, samples and alerts in SQLite; the log store keeps its par
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `storage`: [Storage](https://github.com/dateo/testudo/blob/main/internal/storage/)
+- `logstore`: [The log store](https://github.com/dateo/testudo/blob/main/internal/logstore/)
 
 [^storage]: Storage
 [^logstore]: The log store

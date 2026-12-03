@@ -2,11 +2,14 @@
 type: Component
 title: "internal/fwstage"
 description: "Package fwstage applies the nftables ruleset that internal/fwrender produces from the model: the policy and baseline, the rules, NAT, kernel load balancing, access grants."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/fwstage"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/fwstage/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/fwstage
@@ -35,5 +38,9 @@ Package fwstage applies the nftables ruleset that internal/fwrender produces fro
 
 - [golang-x](../../technologies/go/golang-x.md)
 - [iproute2-and-netlink](../../technologies/daemons/iproute2-and-netlink.md)
+
+# Citations
+
+- `package`: [internal/fwstage/](https://github.com/dateo/testudo/blob/main/internal/fwstage/)
 
 [^package]: The package in the repository

@@ -2,6 +2,9 @@
 type: Design Rule
 title: "DataTable"
 description: "The one table for every list in the console: objects, rules, sessions, logs, leases, scan results."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

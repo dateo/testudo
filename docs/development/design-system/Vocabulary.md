@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Vocabulary"
 description: "The console names what an administrator manages."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-25T06:58:21Z"
 generated: { by: docs-agent/1, at: 2026-11-25T06:58:21Z }
 ---
 

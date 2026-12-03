@@ -9,6 +9,7 @@ sources:
   - id: tacacs
     resource: "https://github.com/dateo/testudo/blob/main/internal/dirauth/tacacs.go"
     title: "TACACS+ authentication"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -43,5 +44,9 @@ Users authenticate with PAP; groups come from an authorisation request for the c
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `tacacs`: [TACACS+ authentication](https://github.com/dateo/testudo/blob/main/internal/dirauth/tacacs.go)
 
 [^tacacs]: TACACS+ authentication

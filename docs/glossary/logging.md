@@ -5,6 +5,7 @@ description: "Recording packets a rule matched: off, new connections only, or al
 status: draft
 tags: [glossary]
 aliases: ["NFLOG"]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

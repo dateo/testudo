@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0002: hashicorp/raft for the control-plane log"
 description: "The cluster replicates the control plane only: the model, change sets, identities, key metadata and membership."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-15T12:58:08Z"
 generated: { by: docs-agent/1, at: 2026-11-15T12:58:08Z }
 ---
 

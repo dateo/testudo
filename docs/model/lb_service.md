@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Load balancer service (lb_service)"
-description: "LBService is a listener. The kind's fields, validation, references and permissions."
+description: "LBService is a listener; the kind's fields, validation, references and permissions."
+tags: [model, configuration, lb-service]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/lb_service"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Load balancer service
@@ -58,3 +61,8 @@ LBService is a listener.
 - `default_pool` (forwards_to: forwards to)
 - `vrf` (in_vrf: routes in)
 - `zone` (in_zone: is in)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

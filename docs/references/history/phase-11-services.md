@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 11: DHCP, DNS and NTP per interface"
 description: "A node now hands out addresses, answers name lookups and serves time to the networks behind it."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T16:40:50Z"
 generated: { by: docs-agent/1, at: 2026-11-21T16:40:50Z }
 ---
 

@@ -4,6 +4,7 @@ title: "AI research: comparison matrix"
 description: "How the four internal code bases compare on model access, tools, safety, UI and evaluation."
 status: draft
 tags: [ai, research]
+timestamp: "2026-11-26T18:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 

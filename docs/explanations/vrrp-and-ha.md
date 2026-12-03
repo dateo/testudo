@@ -14,6 +14,7 @@ sources:
   - id: rfc5798
     resource: "https://www.rfc-editor.org/rfc/rfc5798"
     title: "RFC 5798: VRRP version 3"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -64,6 +65,12 @@ The pair shares traffic; the [cluster](consensus-and-quorum.md) shares
 configuration. A pair can keep forwarding without a cluster majority, but
 cannot take changes. See [cluster and HA](../architecture/cluster-and-ha.md) and
 [Set up an HA pair](../operations/ha-pair.md).
+
+# Citations
+
+- `harender`: [The HA renderer](https://github.com/dateo/testudo/blob/main/internal/harender/render.go)
+- `fence`: [Fencing](https://github.com/dateo/testudo/blob/main/internal/fence/fence.go)
+- `rfc5798`: [RFC 5798: VRRP version 3](https://www.rfc-editor.org/rfc/rfc5798)
 
 [^rfc5798]: RFC 5798: VRRP version 3
 [^harender]: The HA renderer

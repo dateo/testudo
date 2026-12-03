@@ -4,6 +4,7 @@ title: "AI research: reusable assets"
 description: "What of the four code bases could be reused; the decision is to reuse none of it and reimplement the patterns."
 status: draft
 tags: [ai, research]
+timestamp: "2026-11-26T18:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 

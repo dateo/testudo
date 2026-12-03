@@ -4,6 +4,7 @@ title: "Documentation audit (prompt 18, step 1)"
 description: "Step 1 of prompt 18: audit only, no code."
 tags: [documentation, okf, audit]
 status: draft
+timestamp: "2026-11-26T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-26T00:00:00Z }
 sources:
   - id: okf
@@ -202,5 +203,10 @@ Size: about 1,400 concepts, mostly generated (about 700 API, 88 model,
 | D8 | Who verifies | You (`human:noahzmr`) for architecture, security and NAC concepts, as the prompt says; nothing is marked verified before you review it |
 | D10 | Actor for agent-written concepts | `docs-agent/<n>`: the commit hooks reject the assistant's product and company names in staged files, so the actor names the role, not the model |
 | D9 | Order against prompts 16 and 17 | Prompt 17 (approval pending) first, then 18, then 16. The docs bundle builds on the final shape of devices and journeys |
+
+# Citations
+
+- `okf`: [Open Knowledge Format v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+- `archify`: [Archify](https://github.com/tt-a1i/archify)
 
 [^okf]: Open Knowledge Format v0.2, §3–§11.

@@ -11,6 +11,7 @@ sources:
   - id: rfc4291
     resource: "https://www.rfc-editor.org/rfc/rfc4291"
     title: "RFC 4291: IPv6 addressing"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -70,6 +71,11 @@ a DNAT rule and the filter rule that lets the sources in
 ([Publish a server](../how-to/publish-a-server.md)); `10.1.0.0/16`.
 
 **Next path:** [How a packet crosses Testudo](how-a-packet-crosses-testudo.md).
+
+# Citations
+
+- `rfc1918`: [RFC 1918: private address space](https://www.rfc-editor.org/rfc/rfc1918)
+- `rfc4291`: [RFC 4291: IPv6 addressing](https://www.rfc-editor.org/rfc/rfc4291)
 
 [^rfc1918]: RFC 1918: private address space
 [^rfc4291]: RFC 4291: IPv6 addressing

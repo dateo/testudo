@@ -2,6 +2,9 @@
 type: Feature
 title: "The rule table and the wizards"
 description: "How the console shows and edits filter rules (by direction and zone pair, hits, flags, drag to reorder, drafted where they land) and how its wizards make several objects as one change."
+status: stable
+tags: [features, feature]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

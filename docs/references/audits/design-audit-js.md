@@ -3,6 +3,8 @@ type: Reference
 title: "Vercel Web Interface Guidelines review: console JS (excluding app.js, config.js, vendor/)"
 description: "Scope: internal/web/assets/{activity,chart,charts,convert,dashboard,diagnose,empty,feedback,infra,logs,nav,overview,rules,scans,sheet,shell,table,topology,wizards}.js."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

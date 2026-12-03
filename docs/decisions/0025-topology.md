@@ -1,7 +1,10 @@
 ---
 type: Architecture Decision
 title: "ADR: one topology, laid out in layers (prompt 12, step 2)"
-description: "Decision. Inventory › Topology (#/live/topology) is the only map, with the views Logical, Physical and Sites in one toolbar and everything in the address:…"
+description: "One topology page under Inventory with the Logical, Physical and Sites views in one toolbar, its state in the address and its layout in layers."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-24T17:19:51Z"
 generated: { by: docs-agent/1, at: 2026-11-24T17:19:51Z }
 ---
 

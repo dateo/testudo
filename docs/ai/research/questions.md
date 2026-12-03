@@ -4,6 +4,7 @@ title: "AI research: open questions"
 description: "The open questions of the AI research and the decisions taken on them."
 status: draft
 tags: [ai, research]
+timestamp: "2026-11-26T18:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 

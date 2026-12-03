@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR: everything works together (prompt 17)"
 description: "The journey map (journeys.md) shows one cause behind most gaps:"
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-26T19:03:33Z"
 generated: { by: docs-agent/1, at: 2026-11-26T19:03:33Z }
 ---
 

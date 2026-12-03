@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Access role (nac_role)"
-description: "NACRole is what a session gets: a zone (its VLAN is resolved per site and switch), timeouts and an optional filter. The kind's fields, validation, references and permissions."
+description: "NACRole is what a session gets: a zone (its VLAN is resolved per site and switch), timeouts and an optional filter; the kind's fields, validation, references and permissions."
+tags: [model, configuration, nac-role]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/nac_role"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Access role
@@ -60,3 +63,8 @@ NACRole is what a session gets: a zone (its VLAN is resolved per site and switch
 - `vlans.client` (applies_to: sets network access for)
 - `vlans.site` (belongs_to: belongs to)
 - `zone` (assigns_zone: puts sessions into)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

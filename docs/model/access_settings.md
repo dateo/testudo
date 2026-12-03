@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Access settings (access_settings)"
-description: "AccessSettings are how privileged access works everywhere: the pools the virtual addresses of resources come from. The kind's fields, validation, references and permissions."
+description: "AccessSettings are how privileged access works everywhere: the pools the virtual addresses of resources come from; the kind's fields, validation, references and permissions."
+tags: [model, configuration, access-settings]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/access_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-30T06:30:21Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Access settings
@@ -46,3 +49,8 @@ AccessSettings are how privileged access works everywhere: the pools the virtual
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `virtual_pool_v4` | string | omitempty,cidr | none | general | read | The IPv4 network the virtual addresses of resources come from; empty is 100.70.0.0/16. It must not overlap an interface, a tunnel's addresses, a site's networks or a resource's target; clients need it in their tunnel's routes. Changing it gives every resource outside the new pool a new address. |
 | `virtual_pool_v6` | string | omitempty,cidr | none | general | read | A unique local IPv6 network (in fc00::/7, /48 to /120) the virtual addresses of resources come from. One /64 with a random global ID (RFC 4193) is generated when the settings are made; empty gives resources no IPv6 virtual address. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

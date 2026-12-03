@@ -2,11 +2,14 @@
 type: Component
 title: "internal/intel"
 description: "Package intel keeps network intelligence on the node: where addresses are (country), who runs them (autonomous system), which service they belong to (cloud and SaaS ranges), and which are known to be hostile (threat lists of addresses, domains and URLs)."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/intel"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/intel/"
-generated: { by: process:docgen, at: 2026-11-27T07:50:06Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/intel
@@ -35,5 +38,9 @@ Package intel keeps network intelligence on the node: where addresses are (count
 ## Technologies
 
 - [maxmind](../../technologies/go/maxmind.md)
+
+# Citations
+
+- `package`: [internal/intel/](https://github.com/dateo/testudo/blob/main/internal/intel/)
 
 [^package]: The package in the repository

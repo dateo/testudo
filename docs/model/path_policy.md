@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Path policy (path_policy)"
-description: "PathPolicy steers marked traffic to the other sites over a chosen kind of path. The kind's fields, validation, references and permissions."
+description: "PathPolicy steers marked traffic to the other sites over a chosen kind of path; the kind's fields, validation, references and permissions."
+tags: [model, configuration, path-policy]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/path_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Path policy
@@ -48,3 +51,8 @@ PathPolicy steers marked traffic to the other sites over a chosen kind of path. 
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `prefer` | string | required,max=32 | none | general | read | Lowest_latency or lowest_loss or a color. |
 | `table` | uint32 | omitempty,min=1,max=4294967294 | none | general | read | Chosen automatically when empty. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

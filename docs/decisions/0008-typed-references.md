@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0008: Every pointer a typed reference, with a role"
 description: "62 fields are Ref[T] (stored as the target's UUID); they drive /uses, /used-by, ?with=usedby and the delete check."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-22T14:47:14Z"
 generated: { by: docs-agent/1, at: 2026-11-22T14:47:14Z }
 ---
 

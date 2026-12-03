@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0010: An intel source is transport, credential, format and mapping"
 description: "intelsource.importer is an enum of 14 Go parsers; a new feed format needs code, there is no upload, no CSV or JSON mapping, no STIX, TAXII or MISP, no preview and no export (audit)."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-23T07:34:39Z"
 generated: { by: docs-agent/1, at: 2026-11-23T07:34:39Z }
 ---
 

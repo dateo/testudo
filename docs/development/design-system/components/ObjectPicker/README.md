@@ -2,6 +2,9 @@
 type: Design Rule
 title: "ObjectPicker"
 description: "The single input for every field that refers to other things: a searchable combobox over all data sources that can fill the field, with chips for the chosen values."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

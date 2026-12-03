@@ -2,6 +2,9 @@
 type: Design Rule
 title: "DataSourceChip"
 description: "Where a reading came from and how old it is, on every device, section and value: \"SNMPv3 · 1 min ago\", \"SNMPv2c · community\" (warning: clear text), \"LLDP only\", \"ARP only\", \"Controller API\", \"Stale · read 3 h ago\" (danger)."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T13:25:16Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 

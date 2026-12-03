@@ -3,6 +3,8 @@ type: Reference
 title: "Web console audit"
 description: "Audit of the console as of commit 43a7c8e (the look of webui.md applied), before the table, live-view and dashboard work."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T13:17:55Z"
 generated: { by: docs-agent/1, at: 2026-11-22T13:17:55Z }
 ---
 

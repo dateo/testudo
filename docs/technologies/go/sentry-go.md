@@ -9,6 +9,7 @@ sources:
   - id: sentry
     resource: "https://github.com/dateo/testudo/blob/main/internal/integrations/sentry/sentry.go"
     title: "The Sentry integration"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -41,5 +42,9 @@ With a DSN in the settings, panics and reported errors go to that Sentry server;
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `sentry`: [The Sentry integration](https://github.com/dateo/testudo/blob/main/internal/integrations/sentry/sentry.go)
 
 [^sentry]: The Sentry integration

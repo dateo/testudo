@@ -12,6 +12,7 @@ sources:
   - id: confcore
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "Run directories and sockets"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -52,6 +53,11 @@ The IPsec stage writes charon's `strongswan.conf` and loads connections, secrets
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `ipsecstage`: [The IPsec stage](https://github.com/dateo/testudo/blob/main/internal/ipsecstage/stage.go)
+- `confcore`: [Run directories and sockets](https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go)
 
 [^ipsecstage]: The IPsec stage
 [^confcore]: Run directories and sockets

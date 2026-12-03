@@ -1,8 +1,10 @@
 ---
 type: Reference
 title: "Phase 2: packet filter and NAT"
-description: "Design note. The status at the end says what was enforced at the end of the phase and what was still owed. Since Phase 12 the firewall manager and the bridge are gone and the model's ruleset is the only one (phase-12-consolidation.md)."
+description: "Design note for Phase 2, the packet filter and NAT, with a closing status of what was enforced and owed (since Phase 12 the model's ruleset is the only one)."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T18:13:27Z"
 generated: { by: docs-agent/1, at: 2026-11-21T18:13:27Z }
 ---
 

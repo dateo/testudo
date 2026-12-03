@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Captive portal (captive_portal)"
-description: "CaptivePortal holds the devices on the networks of its zones until their user signs in on its page: with a voucher, an account of a directory, by accepting the terms, or by registering an email address. The kind's fields, validation, references and permissions."
+description: "CaptivePortal holds the devices on the networks of its zones until their user signs in on its page: with a voucher, an account of a directory, by accepting the terms, or by registering an email address; the kind's fields, validation, references and permissions."
+tags: [model, configuration, captive-portal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/captive_portal"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Captive portal
@@ -67,3 +70,8 @@ CaptivePortal holds the devices on the networks of its zones until their user si
 - `garden` (lets_through: lets through to)
 - `smtp_credential` (authenticates_with: authenticates with)
 - `zones` (protects: protects)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

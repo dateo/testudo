@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "WireGuard tunnel (wg_tunnel)"
-description: "WGTunnel is one WireGuard device. The kind's fields, validation, references and permissions."
+description: "WGTunnel is one WireGuard device; the kind's fields, validation, references and permissions."
+tags: [model, configuration, wg-tunnel]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/wg_tunnel"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # WireGuard tunnel
@@ -60,3 +63,8 @@ WGTunnel is one WireGuard device. Its private key is never part of the model; Ke
 # References
 
 - `zone` (in_zone: is in)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

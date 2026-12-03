@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -41,5 +42,10 @@ Who may do what is one model of users and fine-grained permissions, from any ide
 # Limits and details
 
 Local password hashes and TOTP secrets live in the secret store. Who has to sign in with a one-time code (everyone, or a role's members, per identity source) is [Required second factor](second-factor.md).
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js)
 
 [^page]: The page

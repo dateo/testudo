@@ -2,11 +2,14 @@
 type: Component
 title: "internal/replay"
 description: "Package replay reconstructs a historical session by reading its persisted samples back into the metrics aggregator."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/replay"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/replay/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/replay
@@ -29,5 +32,9 @@ Package replay reconstructs a historical session by reading its persisted sample
 
 - [internal/tui](tui.md)
 - [internal/web](web.md)
+
+# Citations
+
+- `package`: [internal/replay/](https://github.com/dateo/testudo/blob/main/internal/replay/)
 
 [^package]: The package in the repository

@@ -2,11 +2,14 @@
 type: CLI Command
 title: "testudo user"
 description: "The command line, testudo user: local users of the model (roles: read-only, approver, operator, admin)."
+tags: [cli, user]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:cli/user"
 sources:
   - id: usage
     resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/main.go"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # testudo user
@@ -23,3 +26,7 @@ generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
 ```sh
 testudo user list
 ```
+
+# Citations
+
+- `usage`: [cmd/testudo/main.go](https://github.com/dateo/testudo/blob/main/cmd/testudo/main.go)

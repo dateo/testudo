@@ -9,6 +9,7 @@ sources:
   - id: samlauth
     resource: "https://github.com/dateo/testudo/blob/main/internal/samlauth/"
     title: "SAML sign-in"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -45,5 +46,9 @@ Testudo is a SAML service provider: it publishes its metadata, verifies the sign
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `samlauth`: [SAML sign-in](https://github.com/dateo/testudo/blob/main/internal/samlauth/)
 
 [^samlauth]: SAML sign-in

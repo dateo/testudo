@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 18: fast path, early drop and scale"
 description: "A firewall that does everything right still has to keep up."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T15:32:51Z"
 generated: { by: docs-agent/1, at: 2026-11-24T15:32:51Z }
 ---
 

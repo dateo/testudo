@@ -2,6 +2,9 @@
 type: Design Rule
 title: "LoadingStates"
 description: "How the console waits: choose by expected duration, keep the layout still, keep old data visible, and say what is happening."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/overview-page.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -39,5 +40,10 @@ An administrator should see in one glance whether anything needs them, before op
 # Limits and details
 
 Every panel says what it shows or why it cannot (no data yet, no permission).
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/overview-page.js)
 
 [^page]: The page

@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Product and company websites"
 description: "testudo's product site and dateo.io follow the same tokens, logo rules and Taste rules as the console, with these additions for marketing pages."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

@@ -3,6 +3,8 @@ type: Reference
 title: "Web console: how it answers"
 description: "Audit for round 4 of the web console (2026-11-22): every way the console tells the operator what happened, what is loading, what is empty and what needs a decision."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T17:34:25Z"
 generated: { by: docs-agent/1, at: 2026-11-22T17:34:25Z }
 ---
 

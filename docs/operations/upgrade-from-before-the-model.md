@@ -11,6 +11,7 @@ sources:
   - id: confcore
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "The engine's configuration core"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -52,6 +53,11 @@ only switched off, with a log line. The node settings' MaxMind fields are
 read-only from then on. A single
 node does that when it starts; in a cluster the leader does it, through
 the cluster's log, also after an import of an older snapshot.
+
+# Citations
+
+- `fwmig`: [The one-time migration of firewall.json](https://github.com/dateo/testudo/blob/main/internal/firewall/)
+- `confcore`: [The engine's configuration core](https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go)
 
 [^confcore]: The engine's configuration core
 [^fwmig]: The one-time migration of firewall.json

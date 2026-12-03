@@ -1,7 +1,10 @@
 ---
 type: Architecture Decision
 title: "ADR: the overview dashboards (prompt 8, step 2)"
-description: "Decision. A new pure-Go package internal/tsdb keeps the series the overviews draw in fixed-size ring files under <storage>/tsdb/: one file per series and tier, three tiers, 1 minute for 48 hours, 5 minutes for 30 days, 1 hour for 13…"
+description: "How the overview dashboards keep and draw their series: a pure-Go ring-file store (internal/tsdb) in three tiers, sized for the smallest appliance, with a wall mode behind a pairing-code token."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

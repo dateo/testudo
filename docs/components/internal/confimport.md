@@ -2,11 +2,14 @@
 type: Component
 title: "internal/confimport"
 description: "Package confimport translates the state Testudo kept before the configuration model existed (firewall.json, live WireGuard devices) into model objects."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/confimport"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/confimport/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/confimport
@@ -31,5 +34,9 @@ Package confimport translates the state Testudo kept before the configuration mo
 
 - [cmd/testudo](../cmd/testudo.md)
 - [internal/engine](engine.md)
+
+# Citations
+
+- `package`: [internal/confimport/](https://github.com/dateo/testudo/blob/main/internal/confimport/)
 
 [^package]: The package in the repository

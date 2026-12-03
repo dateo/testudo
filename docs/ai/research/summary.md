@@ -4,6 +4,7 @@ title: "AI research: summary"
 description: "Summary of the AI research (part 1 of the AI integration): the files, the findings and the recommended direction."
 status: draft
 tags: [ai, research]
+timestamp: "2026-11-26T18:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 

@@ -14,6 +14,7 @@ sources:
   - id: adr
     resource: "../decisions/0028-ui-state.md"
     title: "ADR: UI state under live data"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -62,6 +63,12 @@ The views keep their state while data arrives:[^adr]
   rows the operator is working on.
 - **Pause** holds every view and hands over the newest state once on
   Resume.
+
+# Citations
+
+- `live`: [The live channel](https://github.com/dateo/testudo/blob/main/internal/web/live.go)
+- `perm`: [Per-viewer filtering](https://github.com/dateo/testudo/blob/main/internal/web/consoleperm.go)
+- `adr`: [ADR: UI state under live data](../decisions/0028-ui-state.md)
 
 [^live]: The live channel
 [^perm]: Per-viewer filtering

@@ -2,11 +2,14 @@
 type: Component
 title: "internal/tui"
 description: "Package tui renders the operational Testudo console with Bubble Tea + Lip Gloss."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/tui"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/tui/"
-generated: { by: process:docgen, at: 2026-11-27T08:34:29Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/tui
@@ -50,5 +53,9 @@ Package tui renders the operational Testudo console with Bubble Tea + Lip Gloss.
 ## Technologies
 
 - [bubbletea](../../technologies/go/bubbletea.md)
+
+# Citations
+
+- `package`: [internal/tui/](https://github.com/dateo/testudo/blob/main/internal/tui/)
 
 [^package]: The package in the repository

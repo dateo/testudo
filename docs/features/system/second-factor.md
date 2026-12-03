@@ -14,6 +14,7 @@ sources:
   - id: secrets
     resource: "https://github.com/dateo/testudo/blob/main/internal/localauth/localauth.go"
     title: "Where the secrets are kept"
+timestamp: "2026-12-02T17:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-02T17:00:00Z }
 ---
 
@@ -81,6 +82,12 @@ logs or SQLite (as local passwords):[^secrets]
   moves to another member mid-way starts again.
 - The host's PAM stack may ask for a code of its own; with `host` among the
   sources, Testudo asks for its code as well.
+
+# Citations
+
+- `mfa`: [The second factor at sign-in](https://github.com/dateo/testudo/blob/main/internal/web/mfa.go)
+- `resolve`: [Who needs one](https://github.com/dateo/testudo/blob/main/internal/identity/identity.go)
+- `secrets`: [Where the secrets are kept](https://github.com/dateo/testudo/blob/main/internal/localauth/localauth.go)
 
 [^mfa]: The second factor at sign-in
 [^resolve]: Who needs one

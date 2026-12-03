@@ -9,6 +9,7 @@ sources:
   - id: oidcauth
     resource: "https://github.com/dateo/testudo/blob/main/internal/oidcauth/"
     title: "OIDC sign-in"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -45,5 +46,9 @@ The sign-in runs the authorisation code flow with PKCE and verifies the ID token
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `oidcauth`: [OIDC sign-in](https://github.com/dateo/testudo/blob/main/internal/oidcauth/)
 
 [^oidcauth]: OIDC sign-in

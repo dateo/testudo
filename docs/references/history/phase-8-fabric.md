@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 8: The fabric between the sites"
 description: "The network between the sites is not configured; it is derived."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T14:40:49Z"
 generated: { by: docs-agent/1, at: 2026-11-21T14:40:49Z }
 ---
 

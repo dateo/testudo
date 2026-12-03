@@ -2,6 +2,9 @@
 type: Design Rule
 title: "StatusBadge"
 description: "Badges, verdicts and dots show state; every state has a colour, an icon or text, and the same word everywhere."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

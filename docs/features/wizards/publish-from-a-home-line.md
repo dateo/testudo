@@ -14,6 +14,7 @@ sources:
   - id: adr
     resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
     title: "ADR 0035, DD7"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -78,6 +79,12 @@ The browser test walks the NetBox example and reads the change set.[^spec]
 Creating each of them: `services.dynamic_dns`, `objects.credential`,
 `pki.certificate`, the load balancer's kinds, `firewall.alias` and
 `firewall.filter_rule`. A user without them does not see the wizard.
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `spec`: [The browser test of the wizard](https://github.com/dateo/testudo/blob/main/tests/e2e/specs/publish-home.spec.mjs)
+- `adr`: [ADR 0035, DD7](https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md)
 
 [^wizards]: The wizards
 [^spec]: The browser test of the wizard

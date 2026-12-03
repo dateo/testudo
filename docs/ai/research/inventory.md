@@ -4,6 +4,7 @@ title: "AI research: inventory and reading plan"
 description: "What the four internal code bases contain and the order they were read in."
 status: draft
 tags: [ai, research]
+timestamp: "2026-11-26T18:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:00:00Z }
 ---
 

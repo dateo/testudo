@@ -2,6 +2,9 @@
 type: Design Rule
 title: "OverviewGrid"
 description: "The layout every area Overview uses: a 12-column grid, a fixed KPI row, then chart rows that are always filled edge to edge."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

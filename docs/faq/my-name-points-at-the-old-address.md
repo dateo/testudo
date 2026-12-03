@@ -12,6 +12,7 @@ sources:
   - id: engine
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/dynamicdns.go"
     title: "The loop on the node"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -34,6 +35,11 @@ While the published address differs from the current one for more than
 `dynamic-dns` as degraded.
 
 **Read more:** [Dynamic DNS](../features/network/dynamic-dns.md).
+
+# Citations
+
+- `runner`: [The update loop's decisions](https://github.com/dateo/testudo/blob/main/internal/ddns/runner.go)
+- `engine`: [The loop on the node](https://github.com/dateo/testudo/blob/main/internal/engine/dynamicdns.go)
 
 [^runner]: The update loop's decisions
 [^engine]: The loop on the node

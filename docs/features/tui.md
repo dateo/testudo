@@ -8,6 +8,7 @@ sources:
   - id: chrome
     resource: "https://github.com/dateo/testudo/blob/main/internal/tui/chrome.go"
     title: "The TUI's chrome and commands"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -40,5 +41,9 @@ for example `:if`, `:fw`, `:wg`, `:pcap` and `:top`.
   through the helper, as in the console.
 
 See the [CLI commands](../cli/index.md) and [the console](console.md).
+
+# Citations
+
+- `chrome`: [The TUI's chrome and commands](https://github.com/dateo/testudo/blob/main/internal/tui/chrome.go)
 
 [^chrome]: The TUI's chrome and commands

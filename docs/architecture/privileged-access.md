@@ -2,6 +2,9 @@
 type: Architecture
 title: "Privileged access (PAM)"
 description: "Testudo's access layer turns the WireGuard concentrator into a remote privileged access system: a human requests time-boxed access to a named resource, a different human approves it (or a policy auto-approves), the grant is compiled…"
+status: stable
+tags: [architecture]
+timestamp: "2026-11-21T19:07:22Z"
 generated: { by: docs-agent/1, at: 2026-11-21T19:07:22Z }
 ---
 

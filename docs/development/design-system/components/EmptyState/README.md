@@ -2,6 +2,9 @@
 type: Design Rule
 title: "EmptyState"
 description: "What a region shows when it has nothing to show: why, and the one thing to do next."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

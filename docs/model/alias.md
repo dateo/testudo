@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Alias (alias)"
-description: "Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), the addresses of users and groups, or what DNS names resolve to. The kind's fields, validation, references and permissions."
+description: "Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), the addresses of users and groups, or what DNS names resolve to; the kind's fields, validation, references and permissions."
+tags: [model, configuration, alias]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/alias"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-28T10:48:27Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Alias
@@ -53,3 +56,8 @@ Alias is a named set of hosts, networks or ports, or a set filled at run time: f
 # References
 
 - `members` (includes: includes)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

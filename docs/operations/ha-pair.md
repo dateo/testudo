@@ -11,6 +11,7 @@ sources:
   - id: cluster
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/cluster.go"
     title: "Voter failover"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -55,6 +56,11 @@ the connections and the leases move. What it cannot do alone is decide:
 the model takes no change (the API answers 503) until the voter is back.
 For changes during a failure, add a third node as a witness voter; if the
 voter is lost for good, see [Lost quorum](runbooks/quorum-lost.md).
+
+# Citations
+
+- `harender`: [The HA renderer](https://github.com/dateo/testudo/blob/main/internal/harender/render.go)
+- `cluster`: [Voter failover](https://github.com/dateo/testudo/blob/main/internal/engine/cluster.go)
 
 [^harender]: The HA renderer
 [^cluster]: Voter failover

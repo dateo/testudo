@@ -2,6 +2,9 @@
 type: Architecture
 title: "Identity, roles and audit"
 description: "Who may do what and who did it: users, groups and roles, permissions as area:read or area:write scoped to a site or node, and every privileged action attributable to a person."
+status: stable
+tags: [architecture]
+timestamp: "2026-11-21T21:02:57Z"
 generated: { by: docs-agent/1, at: 2026-11-21T21:02:57Z }
 ---
 

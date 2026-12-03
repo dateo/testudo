@@ -11,6 +11,7 @@ sources:
   - id: wgstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/wgstage/"
     title: "The WireGuard stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -47,6 +48,11 @@ The VPN page shows each peer's last handshake. No handshake: [A WireGuard peer h
 
 For access that is granted for a time and approved by someone else, see
 [Grant just-in-time access](grant-just-in-time-access.md).
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `wgstage`: [The WireGuard stage](https://github.com/dateo/testudo/blob/main/internal/wgstage/)
 
 [^wizards]: The wizards
 [^wgstage]: The WireGuard stage

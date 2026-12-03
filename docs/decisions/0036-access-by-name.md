@@ -2,8 +2,9 @@
 type: Architecture Decision
 title: "ADR: privileged access by name"
 description: "How a just-in-time grant opens a resource that users reach by DNS name: names on resources, a virtual address per resource, the VPN interface's resolver, https resources behind the proxy, and grants that follow what a name resolves to."
-status: accepted
+status: stable
 tags: [pam, access, dns, wireguard, firewall, proxy]
+timestamp: "2026-11-30T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-30T12:00:00Z }
 ---
 

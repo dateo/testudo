@@ -2,11 +2,14 @@
 type: Component
 title: "internal/storage"
 description: "Package storage persists sessions, metric samples, and operational events to SQLite."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/storage"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/storage/"
-generated: { by: process:docgen, at: 2026-11-30T09:25:51Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/storage
@@ -43,5 +46,9 @@ Package storage persists sessions, metric samples, and operational events to SQL
 ## Technologies
 
 - [sqlite](../../technologies/go/sqlite.md)
+
+# Citations
+
+- `package`: [internal/storage/](https://github.com/dateo/testudo/blob/main/internal/storage/)
 
 [^package]: The package in the repository

@@ -3,6 +3,8 @@ type: Design Rule
 title: "DataObjectHeader"
 description: "The header of every external data object's page: kind, name, health, publisher, licence, size, cadence and confidence in one row of facts."
 status: draft
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

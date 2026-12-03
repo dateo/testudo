@@ -2,11 +2,14 @@
 type: Component
 title: "internal/invsnap"
 description: "Package invsnap keeps hourly snapshots of the inventory-like state the overviews compare over time (ADR O4, docs/development/design-system/dashboards/ adr-overviews.md): devices, neighbours, tunnels, intel feeds, certificates, listening services, destination countries and networks."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/invsnap"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/invsnap/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/invsnap
@@ -23,5 +26,9 @@ Package invsnap keeps hourly snapshots of the inventory-like state the overviews
 ## Used by
 
 - [internal/web](web.md)
+
+# Citations
+
+- `package`: [internal/invsnap/](https://github.com/dateo/testudo/blob/main/internal/invsnap/)
 
 [^package]: The package in the repository

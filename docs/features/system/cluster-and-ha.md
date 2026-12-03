@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -35,5 +36,10 @@ Several firewalls share one model and fail over without losing connections.
 | Navigation | System › Cluster & HA (`#/live/cluster`) |
 | Kinds of the model | [site](../../model/site.md), [cluster_node](../../model/cluster_node.md), [ha_pair](../../model/ha_pair.md), [rollout_policy](../../model/rollout_policy.md), [fence_device](../../model/fence_device.md) |
 | Permissions | [`cluster.cluster_node`](../../permissions/cluster.cluster_node.md), [`cluster.fence_device`](../../permissions/cluster.fence_device.md), [`cluster.ha_pair`](../../permissions/cluster.ha_pair.md), [`cluster.rollout_policy`](../../permissions/cluster.rollout_policy.md), [`cluster.site`](../../permissions/cluster.site.md) |
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
 
 [^page]: The page

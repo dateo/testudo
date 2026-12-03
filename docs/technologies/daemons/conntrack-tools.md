@@ -12,6 +12,7 @@ sources:
   - id: pam
     resource: "https://github.com/dateo/testudo/blob/main/internal/pam/"
     title: "Access grants and their teardown"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -46,6 +47,11 @@ The HA renderer writes `conntrackd.conf`; its control socket lives in `/run/test
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `harender`: [The HA renderer](https://github.com/dateo/testudo/blob/main/internal/harender/render.go)
+- `pam`: [Access grants and their teardown](https://github.com/dateo/testudo/blob/main/internal/pam/)
 
 [^harender]: The HA renderer
 [^pam]: Access grants and their teardown

@@ -4,6 +4,7 @@ title: "MAB"
 description: "MAC authentication bypass: a switch sends a device's MAC address as its identity, for devices without 802.1X."
 status: draft
 tags: [glossary]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

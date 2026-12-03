@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR: where UI state lives, and what live data may touch (prompt 14, part B, step 2)"
 description: "The third row is only safe if the DOM is never replaced under a mounted view by data."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-26T14:44:49Z"
 generated: { by: docs-agent/1, at: 2026-11-26T14:44:49Z }
 ---
 

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "PPPoE link (pppoe)"
-description: "PPPoE is a dial-up link over Ethernet to a provider: a PPP device (such as ppp0) that an interface of the model can put in a zone. The kind's fields, validation, references and permissions."
+description: "PPPoE is a dial-up link over Ethernet to a provider: a PPP device (such as ppp0) that an interface of the model can put in a zone; the kind's fields, validation, references and permissions."
+tags: [model, configuration, pppoe]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/pppoe"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # PPPoE link
@@ -60,3 +63,8 @@ PPPoE is a dial-up link over Ethernet to a provider: a PPP device (such as ppp0)
 
 - `credential` (authenticates_with: authenticates with)
 - `parent` (built_on: is built on)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

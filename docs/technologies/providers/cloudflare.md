@@ -9,6 +9,7 @@ sources:
   - id: client
     resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/cloudflare.go"
     title: "The Cloudflare client"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -46,5 +47,9 @@ rest is retried with back-off.
 ## Upstream
 
 - [Cloudflare API: DNS records](https://developers.cloudflare.com/api/resources/dns/subresources/records/)
+
+# Citations
+
+- `client`: [The Cloudflare client](https://github.com/dateo/testudo/blob/main/internal/ddns/cloudflare.go)
 
 [^client]: The Cloudflare client

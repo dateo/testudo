@@ -3,6 +3,8 @@ type: Reference
 title: "Flow byte and packet counters: audit"
 description: "Reported defect: byte and packet counters of flows are wrong or missing."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-26T14:17:52Z"
 generated: { by: docs-agent/1, at: 2026-11-26T14:17:52Z }
 ---
 

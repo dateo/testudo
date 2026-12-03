@@ -14,6 +14,7 @@ sources:
   - id: uplink
     resource: "https://github.com/dateo/testudo/blob/main/internal/uplink/uplink.go"
     title: "The uplink's clash check"
+timestamp: "2026-11-30T19:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-30T19:00:00Z }
 ---
 
@@ -131,6 +132,12 @@ only, whatever is ticked.
   the uplink's zone, so its address translation and rules apply.
 
 Every object of a run carries the wizard's name as a label and refers to the first one, so each shows the others among its references.
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `setup`: [The setup code](https://github.com/dateo/testudo/blob/main/internal/engine/setupcode.go)
+- `uplink`: [The uplink's clash check](https://github.com/dateo/testudo/blob/main/internal/uplink/uplink.go)
 
 [^wizards]: The wizards
 [^setup]: The setup code

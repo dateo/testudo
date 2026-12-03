@@ -11,6 +11,7 @@ sources:
   - id: nac
     resource: "https://github.com/dateo/testudo/blob/main/internal/nac/"
     title: "Network access control"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -63,6 +64,11 @@ the Settings tab of Network access. Scopes go from the most specific
 
 The NAC log shows the decision and the policy that made it. See
 [FreeRADIUS](../technologies/daemons/freeradius.md) for the server's side.
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `nac`: [Network access control](https://github.com/dateo/testudo/blob/main/internal/nac/)
 
 [^wizards]: The wizards
 [^nac]: Network access control

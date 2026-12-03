@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Access policy (access_policy)"
-description: "AccessPolicy says who may request access to a resource and under which conditions. The kind's fields, validation, references and permissions."
+description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
+tags: [model, configuration, access-policy]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Access policy
@@ -57,3 +60,8 @@ AccessPolicy says who may request access to a resource and under which condition
 - `groups` (lets_in: lets in)
 - `resource` (gives_access: gives access to)
 - `users` (lets_in: lets in)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

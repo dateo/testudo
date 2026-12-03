@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 20: the IPS on its own, application rules, early drop, the SYN proxy"
 description: "Follow-ups of phases 17 and 18, and what they left open."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T01:45:22Z"
 generated: { by: docs-agent/1, at: 2026-11-22T01:45:22Z }
 ---
 

@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 7: The cluster core"
 description: "Decisions: ADR 0002 (hashicorp/raft), ADR 0004 (pairs inside a site, which arrive with Phase 10)."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T22:25:53Z"
 generated: { by: docs-agent/1, at: 2026-11-21T22:25:53Z }
 ---
 

@@ -2,11 +2,14 @@
 type: Component
 title: "internal/collectors"
 description: "Package collectors gathers telemetry from the network stack and publishes it as events on the bus."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/collectors"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/collectors/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/collectors
@@ -41,5 +44,9 @@ Package collectors gathers telemetry from the network stack and publishes it as 
 - [golang-x](../../technologies/go/golang-x.md)
 - [iproute2-and-netlink](../../technologies/daemons/iproute2-and-netlink.md)
 - [wireless](../../technologies/daemons/wireless.md)
+
+# Citations
+
+- `package`: [internal/collectors/](https://github.com/dateo/testudo/blob/main/internal/collectors/)
 
 [^package]: The package in the repository

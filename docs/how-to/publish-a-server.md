@@ -11,6 +11,7 @@ sources:
   - id: fwrender
     resource: "https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go"
     title: "The firewall renderer"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -62,6 +63,11 @@ From outside, connect to the port. The NAT rule's and the filter rule's
 counters rise. Nothing: the sources of the filter rule, then whether the
 server's own firewall and its default route (back through Testudo) allow
 the answer.
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `fwrender`: [The firewall renderer](https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go)
 
 [^wizards]: The wizards
 [^fwrender]: The firewall renderer

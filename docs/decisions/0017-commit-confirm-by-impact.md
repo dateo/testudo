@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0017: Confirmation by what a commit changes"
 description: "Every commit applies at once and rolls back unless confirmed within 60 s (confapply.DefaultWindow)."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-23T08:29:54Z"
 generated: { by: docs-agent/1, at: 2026-11-23T08:29:54Z }
 ---
 

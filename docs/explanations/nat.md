@@ -14,6 +14,7 @@ sources:
   - id: rfc3022
     resource: "https://www.rfc-editor.org/rfc/rfc3022"
     title: "RFC 3022: Traditional NAT"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -58,6 +59,12 @@ and IPv6 rules from the same object where both apply.
 
 Related: [NAT & port forwarding](../features/policy/nat.md),
 [How a packet crosses Testudo](../tutorials/how-a-packet-crosses-testudo.md).
+
+# Citations
+
+- `golden`: [A rendered ruleset (golden file)](https://github.com/dateo/testudo/blob/main/internal/fwrender/testdata/site.nft)
+- `fwrender`: [The firewall renderer](https://github.com/dateo/testudo/blob/main/internal/fwrender/render.go)
+- `rfc3022`: [RFC 3022: Traditional NAT](https://www.rfc-editor.org/rfc/rfc3022)
 
 [^rfc3022]: RFC 3022: Traditional NAT
 [^golden]: A rendered ruleset (golden file)

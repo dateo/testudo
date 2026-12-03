@@ -2,6 +2,9 @@
 type: Feature
 title: "The web console"
 description: "The web console: a client of the model and the live views that runs offline, its principles, look, object pattern, tables, activity centre and Overview."
+status: stable
+tags: [features, feature]
+timestamp: "2026-11-26T18:27:49Z"
 generated: { by: docs-agent/1, at: 2026-11-26T18:27:49Z }
 ---
 

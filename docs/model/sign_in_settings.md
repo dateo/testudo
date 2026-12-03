@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Sign-in settings (sign_in_settings)"
-description: "SignInSettings are how the console's sign-in works everywhere: whether everyone needs a second factor, and for which identity sources Testudo asks for its own one-time code. The kind's fields, validation, references and permissions."
+description: "SignInSettings are how the console's sign-in works everywhere: whether everyone needs a second factor, and for which identity sources Testudo asks for its own one-time code; the kind's fields, validation, references and permissions."
+tags: [model, configuration, sign-in-settings]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/sign_in_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T14:05:12Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Sign-in settings
@@ -46,3 +49,8 @@ SignInSettings are how the console's sign-in works everywhere: whether everyone 
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `mfa_sources` | []string | max=7,dive,oneof=local host ldap radius tacacs oidc saml | none | general | read | The identity sources whose users Testudo asks for its own one-time code when the switch or one of their roles requires a second factor; empty is local users only. A source that is left out is trusted to ask for a second factor itself, such as an identity provider with MFA. |
 | `require_mfa` | bool | - | none | general | read | Every user of the sources in MFA sources signs in with a one-time code from an authenticator app, whatever their roles; a role can require it of its members alone. Who has none yet gets a session that can only set one up. Sessions that are open keep going; it applies from the next sign-in. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

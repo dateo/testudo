@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -36,5 +37,10 @@ Rules name "HTTPS" rather than 443/tcp, and a service bound to hosts is one appl
 | Tabs | Overview |
 | Kinds of the model | [service](../../model/service.md), [service_group](../../model/service_group.md) |
 | Permissions | [`objects.service`](../../permissions/objects.service.md), [`objects.service_group`](../../permissions/objects.service_group.md) |
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
 
 [^page]: The page

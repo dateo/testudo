@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "User (user)"
-description: "User is an identity known to the appliance. The kind's fields, validation, references and permissions."
+description: "User is an identity known to the appliance; the kind's fields, validation, references and permissions."
+tags: [model, configuration, user]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/user"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # User
@@ -61,3 +64,8 @@ User is an identity known to the appliance. Credentials are not stored here: loc
 - `groups` (member_of: is a member of)
 - `mapped_groups` (member_of: is a member of)
 - `roles` (has_role: has role)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

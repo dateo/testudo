@@ -3,6 +3,8 @@ type: Reference
 title: "Audit: network device views (prompt 9, step 1)"
 description: "The brief describes only internal/discovery/snmp.go and passive LLDP."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T13:25:16Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "WireGuard peer (wg_peer)"
-description: "WGPeer is one peer of a tunnel, optionally bound to an identity. The kind's fields, validation, references and permissions."
+description: "WGPeer is one peer of a tunnel, optionally bound to an identity; the kind's fields, validation, references and permissions."
+tags: [model, configuration, wg-peer]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/wg_peer"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # WireGuard peer
@@ -62,3 +65,8 @@ WGPeer is one peer of a tunnel, optionally bound to an identity.
 - `groups` (member_of: is a member of)
 - `tunnel` (belongs_to: belongs to)
 - `user` (belongs_to: belongs to)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

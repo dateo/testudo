@@ -11,6 +11,7 @@ sources:
   - id: confcore
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "The engine's configuration core"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -71,6 +72,11 @@ An interactive version, with dark and light themes and export, is the
 | Access | [Identity and permissions](identity-and-permissions.md), [privileged access](privileged-access.md), [network access control](nac.md) |
 | Console | [The live channel](live-channel.md) |
 | Data | [Storage and retention](storage-and-retention.md) |
+
+# Citations
+
+- `readme`: [Project overview](https://github.com/dateo/testudo/blob/main/README.md)
+- `confcore`: [The engine's configuration core](https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go)
 
 [^readme]: Project overview
 [^confcore]: The engine's configuration core

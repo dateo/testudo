@@ -20,6 +20,7 @@ sources:
   - id: rfc3580
     resource: "https://www.rfc-editor.org/rfc/rfc3580"
     title: "RFC 3580: 802.1X RADIUS usage guidelines"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -75,6 +76,14 @@ captive portal), quarantined ones to a remediation page.
 
 Next: [Network access with 802.1X](../tutorials/network-access-with-8021x.md) and
 [Enable network access control in Monitor mode](../how-to/enable-nac-in-monitor-mode.md).
+
+# Citations
+
+- `nac`: [Network access control](https://github.com/dateo/testudo/blob/main/internal/nac/)
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `ieee`: [IEEE 802.1X](https://standards.ieee.org/ieee/802.1X/7345/)
+- `rfc5216`: [RFC 5216: EAP-TLS](https://www.rfc-editor.org/rfc/rfc5216)
+- `rfc3580`: [RFC 3580: 802.1X RADIUS usage guidelines](https://www.rfc-editor.org/rfc/rfc3580)
 
 [^ieee]: IEEE 802.1X
 [^rfc5216]: RFC 5216: EAP-TLS

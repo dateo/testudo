@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "DNS resolver (dns_resolver)"
-description: "DNSResolver is the node's caching resolver. The kind's fields, validation, references and permissions."
+description: "DNSResolver is the node's caching resolver; the kind's fields, validation, references and permissions."
+tags: [model, configuration, dns-resolver]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/dns_resolver"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # DNS resolver
@@ -63,3 +66,8 @@ DNSResolver is the node's caching resolver. It answers only on the listed interf
 # References
 
 - `interfaces` (listens_on: listens on)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

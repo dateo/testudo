@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Scan schedule (scan_schedule)"
-description: "ScanSchedule runs a discovery scan on a node at an interval (ADR 0012). The kind's fields, validation, references and permissions."
+description: "ScanSchedule runs a discovery scan on a node at an interval (ADR 0012); the kind's fields, validation, references and permissions."
+tags: [model, configuration, scan-schedule]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/scan_schedule"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Scan schedule
@@ -50,3 +53,8 @@ ScanSchedule runs a discovery scan on a node at an interval (ADR 0012). It is sc
 | `ports` | string | max=512 | none | general | read | For the ports profile such as 22;80;443;8000-8100 (commas work too). |
 | `profile` | string | required,oneof=ping quick services os ports | none | general | read | Ping: who is there; quick: common ports; services: and what answers; os: and the operating system; ports: the ports below. |
 | `target` | string | required,scantarget | none | general | read | An address or a network of at most a /16 (IPv6 a /112); an interface such as eth0; or zone:lan for the networks of a zone's interfaces. |
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

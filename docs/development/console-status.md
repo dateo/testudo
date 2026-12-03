@@ -2,6 +2,9 @@
 type: Reference
 title: "The console: what is built, laws, words and tests"
 description: "What the web console has built and where, which law of UX each page applies, what is still open, the words it uses for one thing each, and how it is tested."
+status: stable
+tags: [development, reference]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

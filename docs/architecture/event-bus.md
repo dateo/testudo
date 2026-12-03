@@ -2,6 +2,9 @@
 type: Architecture
 title: "The event bus and the observation subsystems"
 description: "Testudo is organised as a set of loosely-coupled subsystems that communicate through an in-process event bus."
+status: stable
+tags: [architecture]
+timestamp: "2026-05-26T07:46:26Z"
 generated: { by: docs-agent/1, at: 2026-05-26T07:46:26Z }
 ---
 

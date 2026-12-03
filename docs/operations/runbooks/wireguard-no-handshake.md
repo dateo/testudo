@@ -8,6 +8,7 @@ sources:
   - id: wireguard
     resource: "https://github.com/dateo/testudo/blob/main/internal/wireguard/"
     title: "The handshake anomaly"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -39,5 +40,9 @@ signal.[^wireguard]
 
 `wg show` on the node shows endpoints, handshakes and bytes. See
 [WireGuard](../../technologies/daemons/wireguard.md).
+
+# Citations
+
+- `wireguard`: [The handshake anomaly](https://github.com/dateo/testudo/blob/main/internal/wireguard/)
 
 [^wireguard]: The handshake anomaly

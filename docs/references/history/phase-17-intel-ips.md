@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 17: network intelligence, DNS filtering and the IPS"
 description: "Countries and autonomous systems, the ranges of cloud and SaaS services, and lists of hostile addresses and names all come from outside sources, in as many formats as there are vendors."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T01:22:40Z"
 generated: { by: docs-agent/1, at: 2026-11-22T01:22:40Z }
 ---
 

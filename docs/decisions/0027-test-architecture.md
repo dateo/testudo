@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR: test architecture and gates (prompt 14, step 2)"
 description: "The product stays build-step-free; Node and @playwright/test are a development and CI dependency only, pinned in tests/e2e/package.json with its lockfile (QT1)."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-26T15:53:40Z"
 generated: { by: docs-agent/1, at: 2026-11-26T15:53:40Z }
 ---
 

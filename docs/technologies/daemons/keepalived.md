@@ -9,6 +9,7 @@ sources:
   - id: harender
     resource: "https://github.com/dateo/testudo/blob/main/internal/harender/render.go"
     title: "The HA renderer"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -44,5 +45,9 @@ The HA renderer writes `keepalived.conf` from the pair's model objects, and the 
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `harender`: [The HA renderer](https://github.com/dateo/testudo/blob/main/internal/harender/render.go)
 
 [^harender]: The HA renderer

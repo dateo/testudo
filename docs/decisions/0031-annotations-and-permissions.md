@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR: complete model annotations and fine-grained permissions (prompt 15, parts B and C, step 2)"
 description: "Every exported field of every registered kind (and of the structs nested in it) carries:"
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-26T16:54:30Z"
 generated: { by: docs-agent/1, at: 2026-11-26T16:54:30Z }
 ---
 

@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Network access policy (nac_policy)"
-description: "NACPolicy is one rule of network access: first match wins. The kind's fields, validation, references and permissions."
+description: "NACPolicy is one rule of network access: first match wins; the kind's fields, validation, references and permissions."
+tags: [model, configuration, nac-policy]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/nac_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T15:38:14Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Network access policy
@@ -76,3 +79,8 @@ NACPolicy is one rule of network access: first match wins.
 - `when.issuers` (matches_device: matches)
 - `when.sites` (matches_device: matches)
 - `when.users` (matches_device: matches)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

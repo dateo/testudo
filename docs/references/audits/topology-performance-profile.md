@@ -3,6 +3,8 @@ type: Reference
 title: "Topology: performance profile and drawing against the drafts (r14 audit)"
 description: "--topology-fixtures; each also carries the Logical draft's model):"
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-26T15:36:04Z"
 generated: { by: docs-agent/1, at: 2026-11-26T15:36:04Z }
 ---
 

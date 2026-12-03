@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "HA pair (ha_pair)"
-description: "HAPair makes two nodes of a site one router: VRRP moves the virtual addresses to whichever node is up, and conntrackd keeps the standby's connection table in step over a dedicated link, so connections survive the move. The kind's fields, validation, references and permissions."
+description: "HAPair makes two nodes of a site one router: VRRP moves the virtual addresses to whichever node is up, and conntrackd keeps the standby's connection table in step over a dedicated link, so connections survive the move; the kind's fields, validation, references and permissions."
+tags: [model, configuration, ha-pair]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/ha_pair"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # HA pair
@@ -62,3 +65,8 @@ HAPair makes two nodes of a site one router: VRRP moves the virtual addresses to
 - `instances.interface` (runs_on: runs on)
 - `nodes` (includes: includes)
 - `sync_interface` (syncs_over: syncs over)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

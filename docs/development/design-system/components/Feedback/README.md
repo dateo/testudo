@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Feedback"
 description: "How the console answers every action: choose the channel by scope and lifetime."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

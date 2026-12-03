@@ -4,6 +4,7 @@ title: "Learning paths"
 description: "The tutorials in the order to take them, what each needs first and which explanations it builds on."
 status: draft
 tags: [learning-path]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

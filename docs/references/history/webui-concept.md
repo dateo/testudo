@@ -3,6 +3,8 @@ type: Reference
 title: "Web console: tables, live views, dashboard (concept)"
 description: "Every page and every view state is a route, so back, forward, reload and a pasted link restore it (audit A1, M6):"
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T11:56:08Z"
 generated: { by: docs-agent/1, at: 2026-11-22T11:56:08Z }
 ---
 

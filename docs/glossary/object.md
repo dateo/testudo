@@ -4,6 +4,7 @@ title: "Object"
 description: "One entry of the model, of one type (kind), with a stable ID, a name, a version and a scope."
 status: draft
 tags: [glossary]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

@@ -2,11 +2,14 @@
 type: Component
 title: "internal/flows"
 description: "Package flows aggregates packet-level updates into bidirectional 5-tuple summaries."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/flows"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/flows/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/flows
@@ -39,5 +42,9 @@ Package flows aggregates packet-level updates into bidirectional 5-tuple summari
 - [internal/topology](topology.md)
 - [internal/tui](tui.md)
 - [internal/web](web.md)
+
+# Citations
+
+- `package`: [internal/flows/](https://github.com/dateo/testudo/blob/main/internal/flows/)
 
 [^package]: The package in the repository

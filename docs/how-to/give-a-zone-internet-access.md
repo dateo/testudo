@@ -8,6 +8,7 @@ sources:
   - id: wizards
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js"
     title: "The wizards"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -32,5 +33,9 @@ Start **Internet access for a zone** from Policy › [NAT & port forwarding](../
 
 A zone's own default action is unchanged: whatever no rule accepts is
 dropped (zones the wizards make drop by default).
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
 
 [^wizards]: The wizards

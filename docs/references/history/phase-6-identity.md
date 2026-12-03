@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 6: PAM, OIDC, roles and audit"
 description: "Who someone is can be proven in four ways."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-21T18:13:27Z"
 generated: { by: docs-agent/1, at: 2026-11-21T18:13:27Z }
 ---
 

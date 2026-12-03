@@ -3,6 +3,8 @@ type: Reference
 title: "Audit: network access control with FreeRADIUS 3.2 (prompt 13, step 1)"
 description: "Audit: network access control with FreeRADIUS 3.2 (prompt 13, step 1)."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T19:41:28Z"
 generated: { by: docs-agent/1, at: 2026-11-24T19:41:28Z }
 ---
 

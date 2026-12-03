@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Laws of UX in Testudo"
 description: "Every screen of the console, the TUI and the websites is checked against these laws."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 

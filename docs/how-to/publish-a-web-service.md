@@ -11,6 +11,7 @@ sources:
   - id: lbrender
     resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The load-balancer renderer"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -50,6 +51,11 @@ The renderer turns them into Traefik's configuration.[^lbrender]
 `curl -v https://<host name>/` from outside. A backend marked down: its
 health check path (`/` must answer) and the firewall between the node and
 the backend.
+
+# Citations
+
+- `wizards`: [The wizards](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
+- `lbrender`: [The load-balancer renderer](https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go)
 
 [^wizards]: The wizards
 [^lbrender]: The load-balancer renderer

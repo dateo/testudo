@@ -12,6 +12,7 @@ sources:
   - id: tests
     resource: "https://github.com/dateo/testudo/blob/main/internal/ddns/providers_test.go"
     title: "The provider tests (a recorded fake)"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -65,6 +66,11 @@ and every answer class against a recorded fake.[^tests]
 ## Upstream
 
 - [The dyndns2 protocol (Dyn's documentation)](https://help.dyn.com/remote-access-api/)
+
+# Citations
+
+- `client`: [The dyndns2 client](https://github.com/dateo/testudo/blob/main/internal/ddns/dyndns2.go)
+- `tests`: [The provider tests (a recorded fake)](https://github.com/dateo/testudo/blob/main/internal/ddns/providers_test.go)
 
 [^client]: The dyndns2 client
 [^tests]: The provider tests (a recorded fake)

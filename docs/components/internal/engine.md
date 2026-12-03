@@ -2,11 +2,14 @@
 type: Component
 title: "internal/engine"
 description: "Package engine wires collectors, analyzers, storage, correlation, and the metric/flow aggregators behind a single Start/Stop lifecycle."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/engine"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/"
-generated: { by: process:docgen, at: 2026-11-30T22:03:02Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/engine
@@ -123,5 +126,9 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [scep](../../technologies/go/scep.md)
 - [uuid](../../technologies/go/uuid.md)
 - [wireguard](../../technologies/daemons/wireguard.md)
+
+# Citations
+
+- `package`: [internal/engine/](https://github.com/dateo/testudo/blob/main/internal/engine/)
 
 [^package]: The package in the repository

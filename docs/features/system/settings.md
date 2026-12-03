@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -41,5 +42,10 @@ Defaults that fit most networks, changed globally, per site or per node.
 Only the switch for kernel writes is the node's own.
 
 The MaxMind fields of the node settings are read-only: an enabled MaxMind integration became `mmdb` intelligence sources on the first start of this build. The Integrations card for MaxMind links to External data (`#/data`).
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
 
 [^page]: The page

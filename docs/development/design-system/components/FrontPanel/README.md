@@ -2,6 +2,9 @@
 type: Design Rule
 title: "FrontPanel"
 description: "The device as printed on its front: PortTiles in their physical order."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T13:25:16Z"
 generated: { by: docs-agent/1, at: 2026-11-24T13:25:16Z }
 ---
 

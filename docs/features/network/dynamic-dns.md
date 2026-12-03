@@ -27,6 +27,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
+timestamp: "2026-11-28T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
 ---
 
@@ -176,6 +177,16 @@ update again.
   outside. Ask the provider for a public IPv4 address, or publish over IPv6.
 - DuckDNS names end in `.duckdns.org`; Cloudflare, deSEC and RFC 2136 names
   must be in the entry's zone.
+
+# Citations
+
+- `adr`: [ADR 0035: dynamic DNS](https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md)
+- `kind`: [The kind dynamic_dns](https://github.com/dateo/testudo/blob/main/internal/model/dynamicdns.go)
+- `runner`: [The update loop's decisions](https://github.com/dateo/testudo/blob/main/internal/ddns/runner.go)
+- `engine`: [The loop on the node](https://github.com/dateo/testudo/blob/main/internal/engine/dynamicdns.go)
+- `custom`: [The custom provider](https://github.com/dateo/testudo/blob/main/internal/ddns/custom.go)
+- `presets`: [The dyndns2 presets](https://github.com/dateo/testudo/blob/main/internal/ddns/presets.json)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
 
 [^adr]: ADR 0035: dynamic DNS
 [^runner]: The update loop's decisions

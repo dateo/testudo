@@ -12,6 +12,7 @@ sources:
   - id: ipsstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/ipsstage/stage.go"
     title: "The IPS stage"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -48,6 +49,11 @@ The IPS renderer writes Suricata's configuration and rule selection; the IPS sta
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `ips`: [The IPS renderer](https://github.com/dateo/testudo/blob/main/internal/ips/)
+- `ipsstage`: [The IPS stage](https://github.com/dateo/testudo/blob/main/internal/ipsstage/stage.go)
 
 [^ips]: The IPS renderer
 [^ipsstage]: The IPS stage

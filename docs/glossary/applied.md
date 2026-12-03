@@ -5,6 +5,7 @@ description: "The state of a change the node runs; the others are Pending and Fa
 status: draft
 tags: [glossary]
 aliases: ["in sync", "in effect"]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

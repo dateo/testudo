@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 14: logging, SIEM and monitoring"
 description: "What a security team asks of a firewall before it goes in: every logged packet and every change where their SIEM can see it, an audit trail nobody can quietly rewrite, SNMP for the network monitoring, and flow records in the format…"
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-24T12:08:57Z"
 generated: { by: docs-agent/1, at: 2026-11-24T12:08:57Z }
 ---
 

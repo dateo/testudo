@@ -1,14 +1,17 @@
 ---
 type: Data Model Kind
 title: "Endpoint (nac_endpoint)"
-description: "NACEndpoint is what is durable and decided about one device: who owns it, whether it is registered or quarantined, which certificate it uses. The kind's fields, validation, references and permissions."
+description: "NACEndpoint is what is durable and decided about one device: who owns it, whether it is registered or quarantined, which certificate it uses; the kind's fields, validation, references and permissions."
+tags: [model, configuration, nac-endpoint]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:model/nac_endpoint"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-11-27T06:24:59Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # Endpoint
@@ -65,3 +68,8 @@ NACEndpoint is what is durable and decided about one device: who owns it, whethe
 - `device_kind` (uses: uses)
 - `host` (uses: uses)
 - `owner` (belongs_to: belongs to)
+
+# Citations
+
+- `model`: [internal/model](https://github.com/dateo/testudo/blob/main/internal/model)
+- `schema`: [internal/model/schema/openapi.json](https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json)

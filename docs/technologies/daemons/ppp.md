@@ -12,6 +12,7 @@ sources:
   - id: unit
     resource: "https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo-pppoe@.service"
     title: "The PPPoE unit"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -45,6 +46,11 @@ A PPPoE interface runs as the unit `testudo-pppoe@<iface>`; the credentials come
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `ifstage`: [The interface stage](https://github.com/dateo/testudo/blob/main/internal/ifstage/stage.go)
+- `unit`: [The PPPoE unit](https://github.com/dateo/testudo/blob/main/packaging/systemd/testudo-pppoe@.service)
 
 [^ifstage]: The interface stage
 [^unit]: The PPPoE unit

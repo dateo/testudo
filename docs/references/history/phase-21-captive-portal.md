@@ -3,6 +3,8 @@ type: Reference
 title: "Phase 21: the captive portal"
 description: "Guests and devices that do not do 802.1X get onto a network by signing in on a page of the firewall."
 status: deprecated
+tags: [moved]
+timestamp: "2026-11-22T02:22:49Z"
 generated: { by: docs-agent/1, at: 2026-11-22T02:22:49Z }
 ---
 

@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0004: How intra-site HA pairs count as Raft members"
 description: "Two layers of redundancy exist in the target:"
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-21T15:52:38Z"
 generated: { by: docs-agent/1, at: 2026-11-21T15:52:38Z }
 ---
 

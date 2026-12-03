@@ -2,6 +2,9 @@
 type: Design Rule
 title: "ListInput"
 description: "The input for every field that holds a list of typed values: ports, addresses, domains, servers, email addresses."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T15:06:07Z"
 generated: { by: docs-agent/1, at: 2026-11-24T15:06:07Z }
 ---
 

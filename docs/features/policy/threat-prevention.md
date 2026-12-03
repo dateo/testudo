@@ -12,6 +12,7 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
+timestamp: "2026-11-27T12:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -42,5 +43,10 @@ Known attacks and hostile sources should be stopped before they reach a server, 
 # Limits and details
 
 Inspection costs throughput; the Overview shows alerts and what was dropped early. Early drops are counted per list too, and each list's page under [External data](../objects/dynamic-lists.md) shows them.
+
+# Citations
+
+- `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
+- `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
 
 [^page]: The page

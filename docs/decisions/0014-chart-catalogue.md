@@ -2,6 +2,9 @@
 type: Architecture Decision
 title: "ADR 0014: One chart module with a fixed catalogue"
 description: "Charts live in two places: the dashboard (charts.js, uPlot) and the Sankey on the Flows page (app.js, d3-sankey)."
+status: stable
+tags: [decisions, architecture-decision]
+timestamp: "2026-11-23T07:51:14Z"
 generated: { by: docs-agent/1, at: 2026-11-23T07:51:14Z }
 ---
 

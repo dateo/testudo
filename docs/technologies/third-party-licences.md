@@ -2,6 +2,9 @@
 type: Reference
 title: "Third-party software"
 description: "Testudo itself is licensed under MPL-2.0 (see LICENSE and NOTICE)."
+status: stable
+tags: [technologies, reference]
+timestamp: "2026-11-25T06:58:21Z"
 generated: { by: docs-agent/1, at: 2026-11-25T06:58:21Z }
 ---
 

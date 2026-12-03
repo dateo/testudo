@@ -2,6 +2,9 @@
 type: Design Rule
 title: "Empty states"
 description: "One component for every empty page or table: an icon, a title, one sentence and at most one action, by variant; the catalogue of every empty state the console shows."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 

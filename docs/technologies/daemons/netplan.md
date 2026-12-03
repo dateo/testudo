@@ -9,6 +9,7 @@ sources:
   - id: wg
     resource: "https://github.com/dateo/testudo/blob/main/internal/netops/wireguard.go"
     title: "Calling netplan"
+timestamp: "2026-11-27T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
 ---
 
@@ -41,5 +42,9 @@ The helper runs `netplan <subcommand>` where a change has to go through the host
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->
+
+# Citations
+
+- `wg`: [Calling netplan](https://github.com/dateo/testudo/blob/main/internal/netops/wireguard.go)
 
 [^wg]: Calling netplan

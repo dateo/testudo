@@ -2,11 +2,14 @@
 type: Component
 title: "internal/localauth"
 description: "Package localauth checks the passwords and one-time codes of the model's local users."
+tags: [components, go, internal]
+status: stable
+timestamp: "2026-12-02T19:25:55Z"
 resource: "testudo:go/internal/localauth"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/localauth/"
-generated: { by: process:docgen, at: 2026-11-27T06:29:13Z }
+generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
 ---
 
 # internal/localauth
@@ -35,5 +38,9 @@ Package localauth checks the passwords and one-time codes of the model's local u
 ## Technologies
 
 - [golang-x](../../technologies/go/golang-x.md)
+
+# Citations
+
+- `package`: [internal/localauth/](https://github.com/dateo/testudo/blob/main/internal/localauth/)
 
 [^package]: The package in the repository

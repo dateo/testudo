@@ -2,6 +2,9 @@
 type: Design Rule
 title: "FormField"
 description: "Label above the control, help or error below; every form in side sheets, wizards and dialogs uses it."
+status: stable
+tags: [development, design-system, design-rule]
+timestamp: "2026-11-24T10:57:35Z"
 generated: { by: docs-agent/1, at: 2026-11-24T10:57:35Z }
 ---
 
