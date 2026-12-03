@@ -40,6 +40,6 @@ A turtle peeking out from under its shell - half forensic, half cozy. The termin
 
 The banner at the top of the README is that turtle, drawn in ASCII.[^oldreadme]
 Testudo is a product **by dateo**; the name, the logo and the banner are
-governed by [NOTICE](https://github.com/dateo/testudo/blob/main/NOTICE).
+governed by [TRADEMARKS.md](https://github.com/dateo/testudo/blob/main/TRADEMARKS.md).
 
 [^oldreadme]: The README before prompt 18 (What does Testudo mean?)

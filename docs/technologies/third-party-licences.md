@@ -1,13 +1,14 @@
 ---
 type: Reference
 title: "Third-party software"
-description: "Testudo itself is licensed under MPL-2.0 (see LICENSE and NOTICE)."
+description: "Testudo itself is licensed under Apache-2.0 (see LICENSE and NOTICE)."
 generated: { by: docs-agent/1, at: 2026-11-25T06:58:21Z }
 ---
 
 # Third-party software
 
-Testudo itself is licensed under MPL-2.0 (see `LICENSE` and `NOTICE`).
+Testudo itself is licensed under Apache-2.0 (see `LICENSE` and `NOTICE`; the
+branding terms are in `TRADEMARKS.md`).
 
 Licenses below were checked against each project's repository on 2026-11-14 and, for the modules added since, against their LICENSE files on 2026-11-21.
 Re-check before adding a dependency or reusing anything.

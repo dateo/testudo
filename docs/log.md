@@ -1,5 +1,8 @@
 # Documentation log
 
+## 2026-12-03
+* **Update**: Testudo is relicensed under Apache-2.0; releases up to v1.0.0 stay under MPL-2.0. The branding terms moved from NOTICE to TRADEMARKS.md, NOTICE now carries the copyright and third-party attributions; [the licence FAQ](faq/under-which-licence-is-testudo-and-may-i-fork-it.md), [third-party software](technologies/third-party-licences.md) and [what the name means](overview/the-name.md) follow.
+
 ## 2026-11-27
 * **Creation**: [what the name means](overview/the-name.md), the story of the old README (the tortoise genus, the Roman formation, the mascot) kept as a concept, with a short section in the root README.
 * **Update**: [the web console](features/console.md) split into concepts of one subject each: [where each object lives](features/console-navigation.md), [the rule table and the wizards](features/console-rules-and-wizards.md), [empty states](development/design-system/empty-states.md) (the catalogue `empty.test.cjs` checks) and [what is built, laws, words and tests](development/console-status.md).

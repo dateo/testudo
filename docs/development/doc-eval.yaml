@@ -642,7 +642,7 @@ questions:
     concepts: [faq/what-happens-to-traffic-when-the-ips-stops]
   - id: q160
     question: "Is Testudo open source and can I fork it?"
-    answer: "MPL-2.0; forks under their own name."
+    answer: "Apache-2.0; forks under their own name."
     concepts: [faq/under-which-licence-is-testudo-and-may-i-fork-it]
   - id: q161
     question: "Is there documentation in German?"

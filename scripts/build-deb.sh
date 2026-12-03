@@ -44,8 +44,10 @@ docker run --rm --network none \
 		install -d $root/etc/apparmor.d/testudo
 		install -m 0644 packaging/apparmor/* $root/etc/apparmor.d/testudo/
 		install -m 0644 packaging/default/testudo $root/etc/default/testudo
-		install -m 0644 LICENSE $root/usr/share/doc/testudo/copyright
-		install -m 0644 README.md $root/usr/share/doc/testudo/
+		# copyright: the NOTICE (holder, attributions), then the Apache-2.0 text.
+		{ cat NOTICE; printf "\n"; cat LICENSE; } > $root/usr/share/doc/testudo/copyright
+		chmod 0644 $root/usr/share/doc/testudo/copyright
+		install -m 0644 README.md NOTICE TRADEMARKS.md $root/usr/share/doc/testudo/
 		# The operating guide and the how-tos, as their concepts (docs/operations, docs/how-to).
 		cp -R docs/operations docs/how-to $root/usr/share/doc/testudo/ && chmod -R u=rwX,go=rX $root/usr/share/doc/testudo
 		install -m 0644 packaging/debian/conffiles $root/DEBIAN/
