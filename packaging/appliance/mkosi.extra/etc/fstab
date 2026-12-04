@@ -1,0 +1,6 @@
+# Nothing to mount from here: the root partition is found by the boot
+# (systemd-gpt-auto), /var/lib/testudo by var-lib-testudo.mount.
+#
+# The file has to exist all the same: Debian's dhclient-script reads it
+# (wait_for_rw) before it writes resolv.conf, and without it the script
+# fails, so dhclient declines every lease it gets and asks again.
