@@ -58,14 +58,15 @@ then Save & Exit. Signed boot is a later change.
 
 Write the installer stick (`dist/appliance/testudo-fw6d-installer_<version>.raw`,
 README.md "Installing on a box") and boot the FW6D from it (F11 or Esc
-for the boot menu, depending on the firmware). The installer starts on
-the screen: it shows the internal disk (the mSATA or 2.5" SSD, not the
-stick) with what is on it now; type the disk's name to write the image.
+for the boot menu, depending on the firmware). Nothing to type: the
+installer starts on the screen, shows the internal disk (the mSATA or
+2.5" SSD, not the stick) with what is on it now, and writes the image
+after a 10 s countdown.
 
 **Expect:** the image written and "OK: ... bytes as in the image", a boot
-entry "Testudo", then a restart into the box after 30 s (the stick may
-stay in or come out). An old system's LVM or swap on the SSD does not
-stop it.
+entry "Testudo", then a restart into the box after 10 s. The stick may
+stay in or come out; an old system's LVM or swap on the SSD does not stop
+it.
 
 **Then:** systemd-boot, then a quiet boot (no kernel or service lines
 on the screen), then within about a minute the **setup console** over the

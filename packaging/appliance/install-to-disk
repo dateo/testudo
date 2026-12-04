@@ -1,12 +1,17 @@
-#!/bin/sh
-# install-to-disk [image]: writes the Testudo appliance image to the box's
-# internal disk (README.md, "Installing on a box"). The installer stick
-# runs it by itself; from a Debian live system, put it next to
-# testudo-fw6d_<version>.raw.zst and run it there. It offers only disks
-# that are neither on USB nor hold the running system or the image, shows
-# the one it chose with what is on it, and writes only after its name is
-# typed back. Everything on that disk is lost; the first boot of the image
-# lays it out.
+#!/bin/bash
+# install-to-disk [--auto] [image]: writes the Testudo appliance image to
+# the box's internal disk (README.md, "Installing on a box"). The
+# installer stick runs it by itself, with --auto; from a Debian live
+# system, put it next to testudo-fw6d_<version>.raw.zst and run it there.
+# It offers only disks that are neither on USB nor hold the running system
+# or the image, shows the one it chose with what is on it, and writes only
+# after its name is typed back. Everything on that disk is lost; the first
+# boot of the image lays it out.
+#
+# --auto, with exactly one such disk: no question, a 10 s countdown that
+# any key stops (then the question). A disk that already holds this very
+# image version is not written again (the stick left in, a restart): only
+# the boot entry is made, and the box restarts into it.
 #
 # What an earlier system left active on the disk (LVM volumes, software
 # RAID, swap, mounts: a Debian live system switches them on by itself) is
@@ -15,7 +20,10 @@
 # ("Testudo") and the next boot, so the box restarts into it even with
 # the stick still in.
 set -eu
-[ "$(id -u)" = 0 ] || exec sudo sh "$0" "$@"
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
+[ "$(id -u)" = 0 ] || exec sudo bash "$0" "$@"
+auto=0
+if [ "${1:-}" = --auto ]; then auto=1; shift; fi
 
 here=$(dirname "$(readlink -f "$0")")
 img=${1:-$(ls "$here"/testudo-fw6d_*.raw.zst 2>/dev/null | sort -V | tail -1)}
@@ -50,9 +58,84 @@ else
 	echo "$disks" | grep -qx "$dev" || { echo "install-to-disk: $dev is not one of the internal disks above" >&2; exit 1; }
 fi
 name=$(basename "$dev")
-printf 'Everything on %s (%s) is erased. Type %s to write the image: ' "$dev" "$(lsblk -dno SIZE,MODEL "$dev" | tr -s ' ' | sed 's/^ //; s/ $//')" "$name"
-read -r answer
-[ "$answer" = "$name" ] || { echo "Nothing written."; exit 1; }
+what="$dev ($(lsblk -dno SIZE,MODEL "$dev" | tr -s ' ' | sed 's/^ //; s/ $//'))"
+
+# The image's version (testudo-fw6d_<version>.raw.zst), and the version
+# the disk holds now (IMAGE_VERSION of root-a's os-release), if any.
+version=$(basename "$img" .raw.zst); version=${version#testudo-fw6d_}
+installed() {
+	local root mnt v=
+	root=$(lsblk -lnpo NAME,PARTLABEL "$dev" | awk '$2 == "root-a" {print $1; exit}')
+	[ -n "$root" ] || return 0
+	mnt=$(mktemp -d)
+	if mount -o ro "$root" "$mnt" 2>/dev/null; then
+		v=$(sed -n 's/^IMAGE_VERSION=//p' "$mnt/usr/lib/os-release" 2>/dev/null | tr -d '"')
+		umount "$mnt"
+	fi
+	rmdir "$mnt"
+	echo "$v"
+}
+
+# boot_entry: the firmware's first boot entry, this disk's ESP and the
+# boot loader on it. A failure here is no failure of the install: the
+# firmware finds the disk on its own once the stick is out.
+boot_entry() {
+	if [ -d /sys/firmware/efi ] && command -v efibootmgr >/dev/null; then
+		esp=$(lsblk -lnpo NAME,PARTTYPE "$dev" | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')
+		part=$(cat "/sys/class/block/$(basename "${esp:-none}")/partition" 2>/dev/null || true)
+		loader='\EFI\BOOT\BOOTX64.EFI'
+		mnt=$(mktemp -d)
+		if [ -n "$part" ] && mount -o ro "$esp" "$mnt" 2>/dev/null; then
+			[ -f "$mnt/EFI/systemd/systemd-bootx64.efi" ] && loader='\EFI\systemd\systemd-bootx64.efi'
+			umount "$mnt"
+		fi
+		rmdir "$mnt"
+		if [ -n "$part" ]; then
+			for b in $(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Testudo\([[:space:]].*\)\{0,1\}$/\1/p'); do
+				efibootmgr -q -b "$b" -B || true
+			done
+			# First in the boot order, and the next boot (BootNext) as well:
+			# firmware may put a removable stick back in front of it (OVMF
+			# does), and the restart after this one must not be the stick.
+			if efibootmgr -q -c -d "$dev" -p "$part" -L Testudo -l "$loader"; then
+				entry=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Testudo\([[:space:]].*\)\{0,1\}$/\1/p' | head -1)
+				[ -n "$entry" ] && efibootmgr -q -n "$entry" || true
+				echo "Boot entry: Testudo on $dev, first in the firmware's boot order and the next boot."
+			else
+				echo "install-to-disk: no boot entry made; take the stick out before the box restarts" >&2
+			fi
+		fi
+	fi
+}
+
+case $auto in
+1)
+	now=$(installed)
+	if [ -n "$now" ] && [ "$now" = "$version" ]; then
+		echo "$what already holds Testudo $version: nothing to write."
+		boot_entry
+		exit 0
+	fi
+	[ -n "$now" ] && echo "$what holds Testudo $now; it is replaced by $version."
+	if [ "$(echo "$disks" | wc -l)" = 1 ]; then
+		stop=0
+		echo "Everything on $what is erased. Any key stops."
+		for i in $(seq 10 -1 1); do
+			printf '\rWriting in %2d s ' "$i"
+			if read -r -s -n 1 -t 1 _; then stop=1; break; fi
+		done
+		echo
+		[ "$stop" = 1 ] && auto=0
+	else
+		auto=0
+	fi
+	;;
+esac
+if [ "$auto" = 0 ]; then
+	printf 'Everything on %s is erased. Type %s to write the image: ' "$what" "$name"
+	read -r answer
+	[ "$answer" = "$name" ] || { echo "Nothing written."; exit 1; }
+fi
 
 # release <block device name>: unmounts it, switches its swap off, and
 # first does the same to what is built on it (LVM volumes, crypt and other
@@ -108,35 +191,7 @@ echo "OK: $bytes bytes as in the image."
 blockdev --rereadpt "$dev" 2>/dev/null || true
 udevadm settle --timeout=10 2>/dev/null || true
 
-# The firmware's first boot entry: this disk's ESP and the boot loader on
-# it. A failure here is no failure of the install: the firmware finds the
-# disk on its own once the stick is out.
-if [ -d /sys/firmware/efi ] && command -v efibootmgr >/dev/null; then
-	esp=$(lsblk -lnpo NAME,PARTTYPE "$dev" | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')
-	part=$(cat "/sys/class/block/$(basename "${esp:-none}")/partition" 2>/dev/null || true)
-	loader='\EFI\BOOT\BOOTX64.EFI'
-	mnt=$(mktemp -d)
-	if [ -n "$part" ] && mount -o ro "$esp" "$mnt" 2>/dev/null; then
-		[ -f "$mnt/EFI/systemd/systemd-bootx64.efi" ] && loader='\EFI\systemd\systemd-bootx64.efi'
-		umount "$mnt"
-	fi
-	rmdir "$mnt"
-	if [ -n "$part" ]; then
-		for b in $(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Testudo\([[:space:]].*\)\{0,1\}$/\1/p'); do
-			efibootmgr -q -b "$b" -B || true
-		done
-		# First in the boot order, and the next boot (BootNext) as well:
-		# firmware may put a removable stick back in front of it (OVMF
-		# does), and the restart after this one must not be the stick.
-		if efibootmgr -q -c -d "$dev" -p "$part" -L Testudo -l "$loader"; then
-			entry=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Testudo\([[:space:]].*\)\{0,1\}$/\1/p' | head -1)
-			[ -n "$entry" ] && efibootmgr -q -n "$entry" || true
-			echo "Boot entry: Testudo on $dev, first in the firmware's boot order and the next boot."
-		else
-			echo "install-to-disk: no boot entry made; take the stick out before the box restarts" >&2
-		fi
-	fi
-fi
+boot_entry
 
 echo
 lsblk -o NAME,SIZE,PARTLABEL "$dev"

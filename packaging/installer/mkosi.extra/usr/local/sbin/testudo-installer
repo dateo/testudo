@@ -1,8 +1,8 @@
 #!/bin/bash
 # testudo-installer: the installer stick's screen (testudo-installer.service
-# on tty1). Runs install-to-disk with the image the stick carries, then
-# restarts into the installed box. Keys afterwards: Enter, s (a shell),
-# p (power off).
+# on tty1). Runs install-to-disk --auto with the image the stick carries
+# (no question with one internal disk), then restarts into the installed
+# box after 10 s. Keys afterwards: Enter, s (a shell), p (power off).
 set -u
 dir=/usr/share/testudo-installer
 img=$(ls "$dir"/testudo-fw6d_*.raw.zst 2>/dev/null | sort -V | tail -1)
@@ -16,7 +16,7 @@ if [ -z "$img" ]; then
 	echo "This stick carries no image (testudo-fw6d_*.raw.zst in $dir)."
 	ok=1
 else
-	sh "$dir/install-to-disk" "$img"
+	bash "$dir/install-to-disk" --auto "$img"
 	ok=$?
 fi
 
@@ -24,7 +24,7 @@ echo
 if [ "$ok" = 0 ]; then
 	echo "Installed. Take the stick out; the box restarts into Testudo."
 	prompt="Restarting in %2d s (Enter: now, s: a shell, p: power off) "
-	wait=30
+	wait=10
 else
 	echo "Not installed (see above)."
 	prompt="Enter: try again, s: a shell, r: restart, p: power off "

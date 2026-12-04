@@ -24,13 +24,17 @@ lost):
 sudo dd if=dist/appliance/testudo-fw6d-installer_<version>.raw of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
-Boot the box from it (Secure Boot off, BOX-TEST.md step 2). The installer
-starts on the screen by itself (`packaging/installer`): it shows the
-internal disk and what is on it, writes the image once the disk's name is
-typed back, compares what it wrote, makes the disk the firmware's first
-boot entry ("Testudo") and restarts into it after 30 s. Keys then: Enter
-(restart now), s (a shell), p (power off). The first boot of the image
-fills the rest of the disk (Disk layout).
+Boot the box from it (Secure Boot off, BOX-TEST.md step 2). Nothing to
+type: the installer starts on the screen by itself (`packaging/installer`),
+shows the internal disk and what is on it, and writes the image after a
+10 s countdown (any key stops it and asks for the disk's name instead).
+It compares what it wrote, makes the disk the firmware's first boot entry
+("Testudo") and its next boot, and restarts into it after another 10 s
+(keys then: Enter restarts now, s gives a shell, p powers off). The stick
+may stay in: booted again, the installer sees the disk already holds this
+image version, writes nothing and restarts into it. With more than one
+internal disk it asks which. The first boot of the image fills the rest
+of the disk (Disk layout).
 
 What an earlier system left on the disk does not stop it: LVM volumes,
 software RAID and swap that are active are taken down before the disk is
@@ -38,7 +42,8 @@ written (a Debian live system activates them by itself).
 
 The installer is `install-to-disk` (this directory) with the image next
 to it. It also runs from any live system: put it beside
-`testudo-fw6d_<version>.raw.zst` and run `sh install-to-disk`. It offers
+`testudo-fw6d_<version>.raw.zst` and run `sh install-to-disk` (there it
+asks). It offers
 only disks that are neither on USB nor hold the running system or the
 image, and writes once the disk's name is typed back.
 `scripts/appliance-vm.sh` tries the way onto a box in QEMU: the live
