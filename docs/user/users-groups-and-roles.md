@@ -11,6 +11,9 @@ sources:
   - id: identity
     resource: "https://github.com/dateo/testudo/blob/main/internal/identity/"
     title: "Identity"
+  - id: creds
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
+    title: "A user's credentials in the console"
 timestamp: "2026-12-04T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
@@ -24,26 +27,59 @@ are objects of the configuration model, the same on every member of a
 cluster. In the console it is **System › Users & authentication**.[^page]
 Background: [identity and permissions](../architecture/identity-and-permissions.md).
 
-## The overview
+## The page
 
-**Overview** counts users, how many have a second factor, administrators
-without one, and the audit records of the last 24 hours. **Administrators
-without a second factor** is a to-do list.
+| Tab | What it is for |
+| --- | --- |
+| **Overview** | Users, how many have a second factor, administrators without one, audit records of the last 24 hours |
+| **Users** | Every user with their identity source |
+| **User groups** | Groups and the roles they give |
+| **Roles** | Built-in and own roles with their permissions |
+| **Sign-in settings** | Who needs a second factor, and for which sources Testudo asks for the code |
+| **API tokens**, **Wall displays** | Tokens for scripts; read-only screens for a NOC |
+| **Identity provider**, **LDAP / AD**, **RADIUS**, **TACACS+**, **SAML**, **RADIUS accounting** | Outside sources of users and groups |
+| **Signed-in addresses** | Which user is behind which address now |
 
 ![Users & authentication overview: users, second factors, administrators and audit records](images/users.png)
 
-## Users
+**Administrators without a second factor** on the Overview is a to-do
+list.
+
+**Users** lists each user with name, email, **Identity source** and how
+many objects use them. At Brightwater all staff are local users.
+
+![Users: Brightwater's staff, all local users, with their email and how many objects use each](images/user-list.png)
 
 A user comes from an **identity source**: `local` (password in Testudo's
 secret store), `host` (the machine's own accounts through PAM), or a
 directory or identity provider (`oidc`, `saml`, `ldap`, `radius`,
-`tacacs`).[^identity] **Create user** makes a local user; users of a
-provider appear when they first sign in.
+`tacacs`).[^identity] Users of a provider appear when they first sign in.
 
-A user's **groups** decide most of what they get. A disabled user can no
-longer sign in or ask for privileged access.
+## Create a local user
 
-## Groups
+1. On **Users**, click **Create user**.
+2. Enter the username and email, and pick the user's **Groups**.
+3. Click **Apply**.
+4. Open the user. Under **Credentials**, click **Set password** (at least
+   10 characters). Until then the sheet says *No password yet: this user
+   cannot log in*.[^creds]
+
+A **Disabled** user can no longer sign in or ask for privileged access.
+
+## Reset a password or a second factor
+
+1. Open the user on **Users**.
+2. Under **Credentials**:
+   - **Set password** gives a new password;
+   - **Replace second factor** (or **Enroll second factor**) shows the
+     new code's setup once, to add to the authenticator app;
+   - **Remove second factor** lets the user sign in with the password
+     alone until a new factor is enrolled.
+
+From the host, as root: `testudo user passwd <name>` and
+`testudo user totp disable <name>`.
+
+## Give a role through a group
 
 Groups collect users and give them **roles**. A group can also map a
 group or claim of an identity provider (for example an Entra ID group),
@@ -51,37 +87,55 @@ so membership follows the directory.
 
 ![User groups: each group with the role it gives and how many members it has](images/user-groups.png)
 
-At Brightwater, `it-ops` gives the `it-operator` role and may ask for
-privileged access, `approvers` approve requests, `security` gets the built-in
-`auditor` role (reads everything, changes nothing), and `finance`, `sales` and `warehouse` decide the
-network their laptops get.
+1. On **User groups**, open or create a group.
+2. Pick its **Roles**, and under **Mapped from** the provider group or
+   claim it follows, if any.
+3. Click **Apply**.
+4. Add local users to it on the user, under **Groups**.
 
-## Roles and permissions
+At Brightwater, `it-ops` gives the `it-operator` role and may ask for
+privileged access, `approvers` approve requests, `security` gets the
+built-in `auditor` role (reads everything, changes nothing), and
+`finance`, `sales` and `warehouse` decide the network their laptops get.
+
+## Make your own role
 
 A role is a list of permissions of the form `area:read` or
 `area:write`, optionally narrowed to one site or one node
 (`@site:<id>`, `@node:<id>`). The built-in roles cover the usual
-cases (`admin`, `operator`, `read-only`, `firewall-editor`,
-`nac-operator`, `security-analyst`, `vpn-user` and others); your own sit
-next to them.
+cases (`admin`, `operator`, `read-only`, `approver`, `firewall-editor`,
+`network-editor`, `nac-operator`, `security-analyst`, `auditor`,
+`vpn-user`); your own sit next to them.[^identity]
 
 ![Roles: built-in and own roles with their permissions](images/roles.png)
 
-**Check access** on a user says whether they may do one thing, and which
-permission allows it.
-**Members need a second factor** on a role makes its members set up a
-one-time code at their next sign-in ([required second factor](../features/system/second-factor.md)).
+1. On **Roles**, click **Create role**.
+2. List its permissions.
+3. Tick **Members need a second factor** if its members must sign in
+   with a one-time code ([required second factor](../features/system/second-factor.md)).
+4. Click **Apply**.
 
-## Identity providers
+## Require a second factor
 
-The tabs **Identity provider**, **LDAP / AD**, **RADIUS**, **TACACS+** and
-**SAML** connect outside sources; **Sign-in settings** says who needs a
-second factor and for which sources Testudo asks for the code. **API tokens** are for
-scripts; **Wall displays** are read-only screens for a NOC.
+**Sign-in settings** holds one object. On a new node it is empty.
+
+![Sign-in settings: no settings yet, with the button to create them](images/sign-in-settings.png)
+
+1. Click **Create Sign-in settings**.
+2. Tick **Everyone needs a second factor**, or leave it off and require
+   it per role.
+3. Under **Testudo asks for its code at**, pick the sources; empty means
+   local users only. Leave out a provider that asks for its own second
+   factor.
+4. Click **Apply**. Users without a factor set one up at their next
+   sign-in, before they see anything else.
+
+## Check what a user may do
+
+Open the user: **Check access** says whether they may do one thing, and
+which permission decides.[^page]
 
 ## The same identities elsewhere
-
-The users and groups here are the ones the rest of Testudo uses:
 
 - **Privileged access:** policies name groups ([Privileged access](privileged-access.md)).
 - **Network access control:** NAC policies give a role by group
@@ -90,8 +144,21 @@ The users and groups here are the ones the rest of Testudo uses:
   the person to whichever address they have.
 - **VPN peers** belong to a user ([Remote access VPN](remote-access-vpn.md)).
 
+## Troubleshooting
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| A user lost their second factor | New phone | **Remove second factor** or **Replace second factor** under **Credentials** |
+| Only a QR code after signing in | A role or the sign-in settings require a factor the user has not set up | Scan it and enter the first code |
+| *No password yet: this user cannot log in* | A local user without a password | **Set password** |
+| Single sign-on fails for everyone | The identity provider is down | Sign in as a local user ([Identity provider down](../operations/runbooks/identity-provider-down.md)) |
+| A page is missing for a user | Their roles cannot read it | **Check access**, then change the group's roles |
+
+More: [Troubleshooting](troubleshooting.md).
+
 ## Related
 
+- [Users and authentication](../features/system/users-and-authentication.md), the feature.
 - [How do I reset the password of the user testudo?](../faq/how-do-i-reset-the-password-of-the-user-testudo.md)
 - [Locked out](../operations/runbooks/locked-out.md)
 
@@ -99,6 +166,8 @@ The users and groups here are the ones the rest of Testudo uses:
 
 - `page`: [The Users & authentication page](https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js)
 - `identity`: [Identity](https://github.com/dateo/testudo/blob/main/internal/identity/)
+- `creds`: [A user's credentials in the console](https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js)
 
 [^page]: The Users & authentication page
 [^identity]: Identity
+[^creds]: A user's credentials in the console
