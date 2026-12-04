@@ -15,8 +15,8 @@ sources:
   - id: confcore
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/confcore.go"
     title: "Run directories and sockets"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Unbound

@@ -20,8 +20,8 @@ sources:
   - id: rfc3580
     resource: "https://www.rfc-editor.org/rfc/rfc3580"
     title: "RFC 3580: 802.1X RADIUS usage guidelines"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # 802.1X, EAP and MAC authentication

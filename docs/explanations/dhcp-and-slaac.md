@@ -17,8 +17,8 @@ sources:
   - id: rfc8415
     resource: "https://www.rfc-editor.org/rfc/rfc8415"
     title: "RFC 8415: DHCPv6"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # DHCP, router advertisements and SLAAC

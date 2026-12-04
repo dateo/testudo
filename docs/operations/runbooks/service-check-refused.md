@@ -11,8 +11,8 @@ sources:
   - id: apparmor
     resource: "https://github.com/dateo/testudo/blob/main/packaging/apparmor/"
     title: "The AppArmor rules Testudo adds"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # A service's configuration check is refused
@@ -39,7 +39,10 @@ and removal.[^apparmor] A profile that was not reloaded refuses the files.
    `unbound-checkconf`, `chronyd -p`, `dnsmasq --test`).[^svcstage]
 
 Daemon logs are in `/var/lib/testudo/services/<daemon>.log`; the
-configuration in `/run/testudo-svc`.
+configuration in `/run/testudo-svc`. Kea's control sockets are in
+`/run/testudo-svc/kea/` (Kea 2.6.3 and later open them only there); the
+`kea-lfc` profile allows their locks in that directory, so reload it too
+after an update.[^apparmor][^svcstage]
 
 # Citations
 

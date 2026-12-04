@@ -11,8 +11,8 @@ sources:
   - id: nac
     resource: "https://github.com/dateo/testudo/blob/main/internal/nac/"
     title: "Network access control"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Enable network access control in Monitor mode

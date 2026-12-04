@@ -1,5 +1,5 @@
 {
-  "description": "Testudo is an enterprise firewall and network observability platform in one Linux appliance.",
+  "description": "Enterprise firewall in one Linux appliance: packet filter, VPN, network access control (802.1X), privileged access management and identity, with flow observability.",
   "homepage": "",
   "topics": [
     "go",
@@ -9,6 +9,11 @@
     "network-observability",
     "radius",
     "wireguard",
-    "ipsec"
+    "ipsec",
+    "nac",
+    "802-1x",
+    "privileged-access-management",
+    "identity-and-access-management",
+    "zero-trust"
   ]
 }

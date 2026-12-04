@@ -14,8 +14,8 @@ sources:
   - id: eapol
     resource: "https://w1.fi/wpa_supplicant/"
     title: "wpa_supplicant and eapol_test"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Network access with 802.1X

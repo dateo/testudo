@@ -14,8 +14,8 @@ sources:
   - id: adr
     resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0035-dynamic-dns.md"
     title: "ADR 0035, DD7"
-timestamp: "2026-11-28T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Wizard: Publish from a home line

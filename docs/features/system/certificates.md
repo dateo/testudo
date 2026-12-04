@@ -16,7 +16,7 @@ sources:
     resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The ACME resolvers"
 timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Certificates & credentials

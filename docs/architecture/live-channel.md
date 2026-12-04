@@ -14,8 +14,8 @@ sources:
   - id: adr
     resource: "../decisions/0028-ui-state.md"
     title: "ADR: UI state under live data"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # The live channel
@@ -46,6 +46,8 @@ sequenceDiagram
   events), then only the parts that changed.
 - An alert, a link or route change, or a change of access goes out
   without waiting for the next round.
+- The channel ends when the session does. A session that still has to
+  set up its second factor gets none.[^live]
 
 # What a viewer sees
 

@@ -12,8 +12,8 @@ sources:
   - id: docgen
     resource: "https://github.com/dateo/testudo/blob/main/internal/docgen/docgen.go"
     title: "The documentation tool"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # YAML (gopkg.in/yaml.v3)
@@ -26,7 +26,7 @@ Traefik and netplan read YAML; the documentation bundle's frontmatter is YAML.
 
 ## How Testudo uses it
 
-The load-balancer renderer writes Traefik's files with it; docgen reads every concept's frontmatter with it.[^lbrender][^docgen]
+The load-balancer renderer writes Traefik's files with it; docgen reads every concept's frontmatter with it, through `internal/okf`.[^lbrender][^docgen]
 
 ## Debugging
 

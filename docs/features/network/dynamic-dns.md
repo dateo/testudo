@@ -28,7 +28,7 @@ sources:
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
 timestamp: "2026-11-28T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Dynamic DNS

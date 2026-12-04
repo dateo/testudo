@@ -8,8 +8,8 @@ sources:
   - id: web
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/config.go"
     title: "Apply, confirm and rollback"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Locked out by a change
@@ -31,7 +31,13 @@ The console or SSH stops answering right after a change.
    On an appliance, a break-glass account (a host user in `testudo-admin`,
    made on the box's screen with key h of `testudo console`) signs in to
    the console and over SSH from the LAN; the screen's key p gives the
-   administrator `testudo` a new password.
+   administrator `testudo` a new password. Break-glass never needs a
+   second factor.
+4. **Only a QR code after signing in:** a role or the Sign-in settings
+   require a second factor and the user has none yet. Until the first
+   code from the app confirms it, the console shows only that page and
+   the API answers 403.[^web] An administrator can reset a user's second
+   factor in System › [Users & authentication](../../features/system/users-and-authentication.md).
 
 ## Why
 

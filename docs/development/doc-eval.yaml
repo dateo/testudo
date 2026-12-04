@@ -788,3 +788,23 @@ questions:
     question: "How do I publish NetBox from my home line by name with a valid certificate?"
     answer: "The wizard Publish from a home line: a dynamic DNS entry, the proxy on the WAN zone, a Let's Encrypt certificate and the rules, in one change set."
     concepts: [how-to/publish-services-from-a-home-line, features/wizards/publish-from-a-home-line]
+  - id: q201
+    question: "How do I request privileged access to a server and who approves it?"
+    answer: "On Zero-trust access › Grants: pick the resource, a duration and a justification; an approver other than yourself approves it."
+    concepts: [user/privileged-access, how-to/grant-just-in-time-access]
+  - id: q202
+    question: "Where do I see which network access control policy gives a device its VLAN?"
+    answer: "Policy › Network access › Policies, checked in order; the first match gives a role with its zone and VLAN."
+    concepts: [user/network-access-control, features/policy/network-access]
+  - id: q203
+    question: "How do groups and roles decide what a user may do in the console?"
+    answer: "A group gives roles; a role lists permissions area:read or area:write, optionally for one site or node."
+    concepts: [user/users-groups-and-roles, architecture/identity-and-permissions]
+  - id: q204
+    question: "What happens after I save a change in the console, and how do I roll it back?"
+    answer: "It applies at once; a change to what runs waits 60 s for its confirmation, with Roll back now, and Changes › Change history can revert it."
+    concepts: [user/getting-started, features/system/changes]
+  - id: q205
+    question: "How are the screenshots of the user guides made?"
+    answer: "scripts/docs-demo: a throwaway console in an isolated container, seeded with the made-up company Brightwater Logistics."
+    concepts: [development/docs-demo]

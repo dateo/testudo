@@ -18,9 +18,21 @@
 
 Testudo is an enterprise firewall and network observability platform in
 one Linux appliance. It is a firewall that shows you the network it
-protects: packet filter, NAT, VPN, routing, DHCP, DNS, network access
-control and load balancing, together with flows, devices, topology,
-anomalies and replay. One configuration model, one console, one binary.
+protects: packet filter, NAT, VPN, routing, DHCP, DNS and load balancing,
+together with flows, devices, topology, anomalies and replay. It also
+decides who gets in:
+
+- **Network access control (NAC):** 802.1X and MAB for switches and
+  Wi-Fi, a role, zone and VLAN for every device, Monitor before Enforce.
+- **Privileged access management (PAM):** just-in-time access to
+  servers and networks, approved by someone else, time-limited, revoked
+  with its live connections, and written to a hash-chained audit log.
+- **Identity and access management:** users, groups and fine-grained
+  roles from local accounts, LDAP/AD, OIDC, SAML, RADIUS or TACACS+,
+  with a required second factor; the same identities drive the firewall
+  rules, the VPN and NAC.
+
+One configuration model, one console, one binary.
 
 ## Why
 
@@ -42,12 +54,15 @@ answer, with its history.
 
 | Area | What you get | Read more |
 | --- | --- | --- |
-| Policy | Zone-based rules with sections, aliases and GeoIP; NAT and port forwards; IPS and threat lists; 802.1X and MAB network access; zero-trust access grants; a guest portal | [firewall](docs/architecture/firewall.md), [features](docs/features/index.md) |
+| Policy | Zone-based rules with sections, aliases and GeoIP; NAT and port forwards; IPS and threat lists; a guest portal | [firewall](docs/architecture/firewall.md), [features](docs/features/index.md) |
+| Network access control | 802.1X (EAP-TLS) and MAB through FreeRADIUS; roles that give a zone and VLAN; policies by group, certificate, vendor, port or SSID; Monitor and Enforce per scope; quarantine and registration | [network access](docs/user/network-access-control.md), [NAC ADR](docs/decisions/0026-nac.md) |
+| Privileged access | Resources and access policies; just-in-time grants approved by someone else; break-glass; brokered SSH and RDP with an SSH CA; revoke kills live connections; hash-chained access-event log | [privileged access](docs/user/privileged-access.md), [architecture](docs/architecture/privileged-access.md) |
 | Objects | Hosts, services and groups that DNS records, DHCP reservations and port forwards follow when they change | [journeys](docs/development/testing/journeys.md) |
 | Network | Interfaces, VLANs, bonds, routing with BGP and OSPF, DHCP, DNS, NTP, WireGuard and IPsec VPNs, load balancing | [features](docs/features/index.md) |
 | Inventory | Every device with what each source said about it (ARP, DHCP, LLDP, SNMP, nmap, NAC, switch MAC tables), merges, network devices and a layered topology | [devices ADR](docs/decisions/0033-journeys.md) |
 | Logs & monitoring | Flows with their device, host, user and the DNS name asked for; logs; sessions; anomalies; alerts; replay | [alerts](docs/features/logs-monitoring/alerts.md), [replay](docs/features/logs-monitoring/replay.md) |
-| System | Users, roles and fine-grained permissions with SSO; a cluster with HA pairs; certificates; changes that alter what runs roll back unless confirmed | [identity and permissions](docs/architecture/identity-and-permissions.md) |
+| Identity | Users, groups and roles with fine-grained permissions per site or node; local, host, LDAP/AD, OIDC, SAML, RADIUS and TACACS+ sources; a required second factor; API tokens | [users, groups and roles](docs/user/users-groups-and-roles.md), [identity and permissions](docs/architecture/identity-and-permissions.md) |
+| System | A cluster with HA pairs; certificates; changes that alter what runs roll back unless confirmed | [features](docs/features/index.md) |
 
 The full list is in the [documentation index](docs/index.md), with one
 concept per feature, kind of the model, API route, permission, log
@@ -134,6 +149,8 @@ the TUI read the engine and write to the model. The
 
 ## Where to learn more
 
+- [User guides](docs/user/index.md): the console page by page, with
+  screenshots.
 - [Documentation index](docs/index.md): every concept, by area.
 - [Learning paths](docs/tutorials/learning-paths.md): tutorials from
   networking basics to 802.1X, with the explanations behind them.

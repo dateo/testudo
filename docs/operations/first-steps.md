@@ -14,8 +14,8 @@ sources:
   - id: configcmd
     resource: "https://github.com/dateo/testudo/blob/main/cmd/testudo/config_cmd.go"
     title: "testudo config"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # First steps after installing
@@ -24,7 +24,9 @@ generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
    users, groups and roles; or an OIDC or SAML provider; or host accounts
    through PAM (`/etc/pam.d/testudo`).[^pamd] Put the administrators' host
    accounts into the group `testudo-admin`: they get in when everything
-   else fails.
+   else fails. A role, or the Sign-in settings for everyone, can require
+   a second factor; whoever has none yet sets it up at the next sign-in
+   before anything else.[^web]
 2. **Zones and interfaces.** Zones are on Policy › [Firewall rules](../features/policy/firewall-rules.md);
    then Network › [Interfaces](../features/network/interfaces.md): the zone of
    each device and, where Testudo should set them, its addresses, DHCP
