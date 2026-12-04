@@ -7,20 +7,48 @@
 // With names, only those pictures are taken again.
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { open } from './console.mjs';
+import { open, base } from './console.mjs';
 
 const out = process.env.TESTUDO_SHOTS || resolve(import.meta.dirname, '../../docs/user/images');
 mkdirSync(out, { recursive: true });
 const { browser, page, api } = await open();
 const only = new Set(process.argv.slice(2));
 
-// go opens a page from the menu, then one of its tabs.
-const go = async (label, tab) => {
-  await page.locator('nav').getByRole('link', { name: label, exact: true }).first().click();
-  await page.waitForTimeout(1200);
+// go opens a page from the menu (by its link, as the label may carry a
+// counter), then one of its tabs.
+const L = p => '#/live/' + p;
+const go = async (href, tab) => {
+  // Every picture starts from a freshly loaded console: a page opened a
+  // second time keeps the view of its last tab.
+  await page.goto(base + '/');
+  await page.waitForSelector('.nav-group-label', { state: 'attached' });
+  // Click the menu entry until the menu marks that page as the current one:
+  // a page still rendering from the last route can take the click away.
+  let here = false;
+  for (let i = 0; i < 8 && !here; i++) {
+    await page.evaluate(h => {
+      // The menu entry by its page: the console rewrites the link to the
+      // entry's first view (#/live/firewall-overview).
+      const a = [...document.querySelectorAll('a.nav-item')].find(x => x.dataset.tab === h.split('/').pop() || x.getAttribute('href') === h);
+      if (a) a.click(); else location.hash = h;
+    }, href);
+    await page.waitForTimeout(1300);
+    here = await page.evaluate(h => { const a = document.querySelector('a.nav-item[aria-current=page]'); return !!a && (a.dataset.tab === h.split('/').pop() || a.getAttribute('href') === h); }, href);
+  }
+  if (!here) throw new Error(`page ${href} did not open`);
   if (tab) {
-    await page.locator('.pane.active, main').first().getByRole('tab', { name: tab, exact: true }).first().click();
-    await page.waitForTimeout(1200);
+    let ok = false;
+    for (let i = 0; i < 20 && !ok; i++) {
+      if (i) await page.waitForTimeout(400);
+      ok = await page.evaluate(t => {
+      const b = [...document.querySelectorAll('[role=tab]')].filter(x => x.offsetParent)
+        .find(x => x.textContent.trim().replace(/\s*\d+$/, '') === t);
+      if (b) b.click();
+      return !!b;
+      }, tab);
+    }
+    if (!ok) throw new Error(`no tab ${tab}`);
+    await page.waitForTimeout(1300);
   }
 };
 // The pointer out of the way; the menu's Recent list changes with every
@@ -56,36 +84,94 @@ const flows = [
     ends: { a: an ? { name: an, quality: 'exact' } : { quality: 'unknown' }, b: bn ? { name: bn, quality: 'exact' } : { quality: 'unknown' } } },
 }));
 
-const pushFlows = async () => { await api('POST', '/api/test/live-push', { flows }); await page.waitForTimeout(800); };
+// The engine's next tick replaces pushed flows, so push them again just
+// before the picture.
+const pushFlows = async () => {
+  for (let i = 0; i < 3; i++) { await api('POST', '/api/test/live-push', { flows }); await page.waitForTimeout(300); }
+};
+const settle = ms => async () => page.waitForTimeout(ms);
 const shots = [
-  ['overview', 'Overview'],
-  ['firewall-rules', 'Firewall rules', 'Rules'],
-  ['nat', 'NAT & port forwarding'],
-  ['host-groups', 'Hosts & groups', 'Host groups'],
-  ['zero-trust-grants', 'Zero-trust access', 'Grants'],
-  ['zero-trust-resources', 'Zero-trust access', 'Resources'],
-  ['zero-trust-policies', 'Zero-trust access', 'Access policies'],
-  ['zero-trust-overview', 'Zero-trust access', 'Overview'],
-  ['network-access', 'Network access', 'Overview'],
-  ['network-access-policies', 'Network access', 'Policies'],
-  ['network-access-roles', 'Network access', 'Roles'],
-  ['users', 'Users & authentication'],
-  ['hosts', 'Hosts & groups', 'Hosts'],
-  ['traffic', 'Traffic', 'Flows', pushFlows],
-  ['interfaces', 'Interfaces', 'Interfaces'],
-  ['dhcp', 'DHCP', 'Scopes'],
-  ['devices', 'Devices', 'Devices'],
-  ['user-groups', 'Users & authentication', 'User groups'],
-  ['roles', 'Users & authentication', 'Roles'],
-  ['vpn-peers', 'VPN', 'Peers'],
-  ['changes', 'Changes', 'Change history'],
+  // Getting started
+  ['overview', L('dashboard')],
+  ['compare-sites', L('sites')],
+  ['changes', L('changes'), 'Change history'],
+  ['change-sets', L('changes'), 'Change sets'],
+  ['audit-log', L('changes'), 'Audit log'],
+  // Policy
+  ['firewall-overview', L('firewall'), 'Overview'],
+  ['firewall-rules', L('firewall'), 'Rules'],
+  ['firewall-zones', L('firewall'), 'Zones'],
+  ['nat', L('nat'), 'Overview'],
+  ['threat-prevention', L('ips'), 'Overview'],
+  ['ips-policy', L('ips'), 'IPS policy'],
+  ['early-drop', L('ips'), 'Early drop'],
+  ['network-access', L('nac-overview'), 'Overview'],
+  ['network-access-policies', L('nac-overview'), 'Policies'],
+  ['network-access-roles', L('nac-overview'), 'Roles'],
+  ['network-access-endpoints', L('nac-overview'), 'Endpoints'],
+  ['network-access-clients', L('nac-overview'), 'RADIUS clients'],
+  ['zero-trust-overview', L('access'), 'Overview'],
+  ['zero-trust-grants', L('access'), 'Grants'],
+  ['zero-trust-resources', L('access'), 'Resources'],
+  ['zero-trust-policies', L('access'), 'Access policies'],
+  ['guest-access', L('guests'), 'Overview'],
+  ['captive-portals', L('guests'), 'Captive portals'],
+  ['vouchers', L('guests'), 'Vouchers'],
+  // Objects
+  ['hosts', L('objects'), 'Hosts'],
+  ['host-groups', L('objects'), 'Host groups'],
+  ['services', L('svccat'), 'Services'],
+  ['dynamic-lists', L('intel'), 'Lists'],
+  ['intel-sources', L('intel'), 'Intelligence sources'],
+  // Logs & monitoring
+  ['logs-overview', L('logs'), 'Overview'],
+  ['alerts', L('logs'), 'Alerts'],
+  ['anomalies', L('logs'), 'Anomalies'],
+  ['traffic', L('flows'), 'Flows', pushFlows],
+  ['sessions', L('sessions'), 'Sessions'],
+  ['replay', L('history')],
+  // Network
+  ['interfaces', L('ifaces'), 'Interfaces'],
+  ['routing-static', L('routes'), 'Static routes'],
+  ['routing-gateways', L('routes'), 'Gateways'],
+  ['routing-bgp', L('routes'), 'BGP'],
+  ['routing-table', L('routes'), 'Routing table'],
+  ['dhcp', L('dhcp'), 'Scopes'],
+  ['dns-records', L('dns'), 'Records'],
+  ['dns-resolver', L('dns'), 'Resolver'],
+  ['ntp', L('ntp'), 'Service'],
+  ['vpn-tunnels', L('wireguard'), 'Tunnels'],
+  ['vpn-peers', L('wireguard'), 'Peers'],
+  ['load-balancing', L('lb'), 'Load balancer services'],
+  ['load-balancing-pools', L('lb'), 'Pools'],
+  // Inventory
+  ['devices', L('devices'), 'Devices'],
+  ['network-devices', L('netdev-overview'), 'Adopted'],
+  ['snmp-profiles', L('netdev-overview'), 'SNMP profiles'],
+  // System
+  ['users', L('identity'), 'Overview'],
+  ['user-list', L('identity'), 'Users'],
+  ['user-groups', L('identity'), 'User groups'],
+  ['roles', L('identity'), 'Roles'],
+  ['sign-in-settings', L('identity'), 'Sign-in settings'],
+  ['health', L('health'), 'Overview'],
+  ['health-subsystems', L('health'), 'Subsystems'],
+  ['diagnostics', L('diagnostics'), 'Diagnose connectivity'],
+  ['diagnostics-probes', L('diagnostics'), 'Probes'],
+  ['diagnostics-captures', L('diagnostics'), 'Captures'],
+  ['cluster', L('cluster'), 'Cluster status'],
+  ['certificates', L('certs'), 'Certificates'],
+  ['credentials', L('certs'), 'Credentials'],
+  ['settings', L('settings'), 'Node settings'],
+  ['log-export', L('settings'), 'Log export'],
+  ['integrations', L('settings'), 'Integrations'],
 ];
 
-for (const [name, label, tab, prep] of shots) {
+for (const [name, href, tab, prep] of shots) {
   if (only.size && !only.has(name)) continue;
-  await go(label, tab);
-  if (prep) await prep();
+  try { await go(href, tab); } catch (e) { console.error(name, 'not taken:', e.message.split('\n')[0]); continue; }
   await tidy();
+  if (prep) await prep();
   await page.screenshot({ path: `${out}/${name}.png` });
   console.log(name);
 }

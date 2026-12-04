@@ -367,7 +367,7 @@ questions:
   - id: q091
     question: "A branch office lost its link to the cluster. Can I still change something there?"
     answer: "An emergency override by a break-glass administrator."
-    concepts: [operations/runbooks/site-cut-off, faq/what-happens-to-traffic-when-the-cluster-loses-its-majority]
+    concepts: [operations/runbooks/site-cut-off, faq/what-happens-to-traffic-when-the-cluster-loses-its-majority, user/cluster-and-ha]
   - id: q092
     question: "Two of three cluster nodes are destroyed. How do I continue?"
     answer: "testudo cluster recover --unsafe on the survivor, then join new members."
@@ -383,7 +383,7 @@ questions:
   - id: q095
     question: "A road warrior's VPN shows CRITICAL. What should I check?"
     answer: "Reachability of the listen port, keys, endpoint, allowed IPs."
-    concepts: [operations/runbooks/wireguard-no-handshake, technologies/daemons/wireguard]
+    concepts: [operations/runbooks/wireguard-no-handshake, technologies/daemons/wireguard, user/remote-access-vpn]
   - id: q096
     question: "Someone added an nft rule by hand and it disappeared. Why?"
     answer: "The drift check reloads the model's table every 30 seconds."
@@ -507,7 +507,7 @@ questions:
   - id: q126
     question: "How do I turn a device I discovered into an object I can use in rules?"
     answer: "Convert it to a host, which rules, DNS and DHCP can name."
-    concepts: [tutorials/from-discovery-to-policy]
+    concepts: [tutorials/from-discovery-to-policy, user/devices-and-hosts]
   - id: q127
     question: "How do I configure the switch side of 802.1X?"
     answer: "RADIUS server with the shared secret, accounting, CoA, 802.1X with MAB fallback."
@@ -531,7 +531,7 @@ questions:
   - id: q132
     question: "Where do I search the firewall logs?"
     answer: "Logs & monitoring › Logs."
-    concepts: [features/logs-monitoring/logs]
+    concepts: [features/logs-monitoring/logs, user/logs-alerts-and-anomalies]
   - id: q133
     question: "Where do I see current traffic by host and service?"
     answer: "Logs & monitoring › Traffic."
@@ -539,7 +539,7 @@ questions:
   - id: q134
     question: "Where can I list and kill active sessions?"
     answer: "Logs & monitoring › Sessions."
-    concepts: [features/logs-monitoring/sessions]
+    concepts: [features/logs-monitoring/sessions, user/sessions-and-replay]
   - id: q135
     question: "Where are guests registered through a captive portal?"
     answer: "Policy › Guest access."
@@ -595,7 +595,7 @@ questions:
   - id: q148
     question: "Does Testudo record full packet captures all the time?"
     answer: "No, flows; captures only on purpose."
-    concepts: [faq/does-testudo-store-every-packet]
+    concepts: [faq/does-testudo-store-every-packet, user/diagnostics, user/traffic-and-flows]
   - id: q149
     question: "Are WireGuard private keys stored in the database?"
     answer: "No, in the node's secret store only."
@@ -639,7 +639,7 @@ questions:
   - id: q159
     question: "Is the network down when Suricata crashes?"
     answer: "No by default, bypass; fail-closed drops."
-    concepts: [faq/what-happens-to-traffic-when-the-ips-stops]
+    concepts: [faq/what-happens-to-traffic-when-the-ips-stops, user/threat-prevention]
   - id: q160
     question: "Is Testudo open source and can I fork it?"
     answer: "Apache-2.0; forks under their own name."
@@ -803,8 +803,28 @@ questions:
   - id: q204
     question: "What happens after I save a change in the console, and how do I roll it back?"
     answer: "It applies at once; a change to what runs waits 60 s for its confirmation, with Roll back now, and Changes › Change history can revert it."
-    concepts: [user/getting-started, features/system/changes]
+    concepts: [user/getting-started, features/system/changes, user/changes-and-audit]
   - id: q205
     question: "How are the screenshots of the user guides made?"
     answer: "scripts/docs-demo: a throwaway console in an isolated container, seeded with the made-up company Brightwater Logistics."
     concepts: [development/docs-demo]
+  - id: q206
+    question: "A device is blocked and I do not know why. Where do I start?"
+    answer: "The troubleshooting guide: Which rule? on Firewall rules, the rule hits, then the alerts and the health of the subsystems."
+    concepts: [user/troubleshooting, user/firewall-rules-and-nat]
+  - id: q207
+    question: "How do I add a static route or a gateway in the console?"
+    answer: "Network › Routing: a gateway object first, then a static route that names it."
+    concepts: [user/routing, features/network/routing]
+  - id: q208
+    question: "How do I give visitors internet access with vouchers?"
+    answer: "Policy › Guest access: a captive portal for the guest zone and a voucher batch."
+    concepts: [user/guest-access, features/policy/guest-access]
+  - id: q209
+    question: "How do I send the logs to a SIEM from the console?"
+    answer: "System › Settings › Log export: a collector, transport and format (syslog, CEF or JSON)."
+    concepts: [user/settings-and-integrations, operations/logs-and-siem, faq/how-do-i-send-logs-to-my-siem]
+  - id: q210
+    question: "How do I take a packet capture of one connection?"
+    answer: "System › Diagnostics › Captures, or Capture this connection on a flow; set a duration."
+    concepts: [user/diagnostics]

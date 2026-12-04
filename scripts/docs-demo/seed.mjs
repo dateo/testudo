@@ -256,6 +256,39 @@ for (const [name, role_, when] of [
 await mk('nac-scopes', { name: 'office-switches', applies: 'zone', zone: zone.lan, mode: 'enforce', default_role: nacRole.visitor, note: 'Enforced since the rollout in October' });
 await mk('nac-scopes', { name: 'warehouse-switches', applies: 'zone', zone: zone.iot, mode: 'monitor', default_role: nacRole.visitor, note: 'Two weeks of monitor mode before enforcing' });
 
+// ---- Routing, site-to-site VPN and services ----
+const S = 'site:' + site.hq;
+const gwIsp = await mk('gateways', { name: 'isp-a', address: '203.0.113.1', interface: iface.uplink, enabled: true, monitor: '203.0.113.1', scope: S });
+const gwWh = await mk('gateways', { name: 'warehouse-router', address: '10.20.10.254', interface: iface.rack, enabled: true, scope: S });
+await mk('routes', { name: 'default', destination: '0.0.0.0/0', gateway: gwIsp, enabled: true, scope: S });
+await mk('routes', { name: 'warehouse-south', destination: '10.40.0.0/16', gateway: gwWh, enabled: true, scope: S });
+await mk('bgp-neighbors', { name: 'isp-a', address: '203.0.113.1', local_as: 64512, remote_as: 64496, announce: ['203.0.113.0/29'], enabled: true, scope: S });
+await mk('ospf-areas', { name: 'backbone', area: '0.0.0.0', interfaces: [iface.rack, iface.office], enabled: true, scope: S });
+await mk('dns-resolvers', { name: 'office-resolver', mode: 'recursive', enabled: true, scope: S, interfaces: [iface.office, iface.rack, iface.visitors], dnssec: true,
+  block_categories: ['malware', 'phishing', 'c2'], domain_forwards: [{ domain: 'corp.example', servers: ['10.20.10.11', '10.20.10.12'] }] });
+await mk('ntp-services', { name: 'office-time', enabled: true, scope: S, interfaces: [iface.office, iface.rack, iface.phones], pools: ['pool.ntp.example'] });
+const pool = await mk('lb-backend-pools', { name: 'portal-servers', algorithm: 'weighted_round_robin',
+  backends: [{ address: '192.0.2.10:443', weight: 100 }, { address: '192.0.2.11:443', weight: 100 }], health_check: { type: 'tcp', interval: '5s', timeout: '2s' } });
+await mk('lb-services', { name: 'portal', mode: 'kernel', protocol: 'tcp', port: 443, address: '203.0.113.3', zone: zone.wan, default_pool: pool, enabled: true, scope: S });
+
+// ---- Guest access and threat prevention ----
+const portal = await mk('captive-portals', { name: 'visitors', enabled: true, zones: [zone.guest], methods: ['vouchers', 'terms'], duration: '8h',
+  title: 'Welcome to Brightwater Logistics', terms: 'Be kind to the network. Traffic is logged.' });
+await mk('voucher-batches', { name: 'reception-december', portal, count: 50, duration: '8h', devices: 2, enabled: true });
+await mk('ips-policies', { name: 'branch-uplink', enabled: true, mode: 'ips', zones: [zone.wan], home_nets: ['10.30.0.0/16'],
+  threat_categories: ['c2', 'malware', 'botnet', 'scanner'], scope: 'site:' + site['branch-north'] });
+
+// ---- Network devices, certificates and log export ----
+const snmpAuth = await mk('credentials', { name: 'snmp-auth', type: 'password', value: 'demo-placeholder-auth-0001' });
+const snmpPriv = await mk('credentials', { name: 'snmp-priv', type: 'password', value: 'demo-placeholder-priv-0001' });
+const snmp = await mk('snmp-profiles', { name: 'switches-v3', auth_credential: snmpAuth, priv_credential: snmpPriv, snmp_version: 'v3', username: 'testudo-ro', security_level: 'authPriv', auth_protocol: 'SHA-256', priv_protocol: 'AES' });
+for (const [name, ip, role_, floor] of [['core-sw01', '10.20.5.2', 'core', 'Server room'], ['access-sw-2f', '10.20.5.3', 'access', '2nd floor'],
+  ['access-sw-3f', '10.20.5.4', 'access', '3rd floor'], ['ap-2f-east', '10.20.5.10', 'access-point', '2nd floor']])
+  await mk('network-devices', { name, address: ip, match: name, profile: snmp, role: role_, site: site.hq, building: 'Harbour Street 12', floor, adapter: 'generic' });
+await mk('certificate-authorities', { name: 'brightwater-nac', source: 'testudo', authority: 'nac' });
+await mk('certificates', { name: 'portal-corp-example', source: 'internal_ca', domains: ['portal.corp.example', 'tracking.corp.example'] });
+await mk('log-exports', { name: 'siem', address: '10.20.10.60:6514', transport: 'tls', format: 'rfc5424', categories: ['firewall', 'alerts', 'audit', 'access'], enabled: true });
+
 // ---- The inventory: what DHCP and the scanner saw ----
 const obs = [];
 let m = 0;

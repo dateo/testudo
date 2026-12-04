@@ -26,11 +26,15 @@ company. `scripts/docs-demo/` makes them.
 `seed.mjs` creates **Brightwater Logistics**, an invented company:[^seed]
 three sites, ten zones, nine interfaces, eighteen hosts with host
 groups, seventeen firewall rules, NAT and two published services, four
-DHCP scopes, DNS records, twelve people in seven groups with two roles,
-a WireGuard tunnel with eight peers, six privileged-access resources and
-policies with requests in every state (active, pending, denied), NAC
-roles, policies and two scopes, and about fifty devices for the
-inventory. Addresses are private and documentation ranges, domains end
+DHCP scopes, DNS records, a resolver and a time service, twelve people
+in seven groups with two roles, a WireGuard tunnel with eight peers, six
+privileged-access resources and policies with requests in every state
+(active, pending, denied), NAC roles, policies and two scopes, gateways,
+static routes, a BGP neighbour and an OSPF area, a load-balanced portal,
+a captive portal with a voucher batch, an IPS policy for the branch, an
+SNMPv3 profile with four switches and access points, a certificate
+authority and a certificate, a log export to a SIEM, and about fifty
+devices for the inventory. Addresses are private and documentation ranges, domains end
 in `.example`, keys are placeholders. It goes through the API like any
 client and finds what an earlier run made.
 
@@ -52,11 +56,14 @@ D=$PWD/scripts/docs-demo/.run
 docker run -d --name testudo-docs-demo --hostname fw-hq-01 --dns 192.0.2.53 \
   --network docs-demo -v "$PWD":"$PWD" -w "$D" alpine:3.22 \
   ./testudo web --listen 0.0.0.0:18778 --storage $D/store --db $D/store/testudo.db \
-  --privsep=false --test-hooks --topology-fixtures --node-name fw-hq-01
+  --privsep=false --test-hooks --topology-fixtures --node-name fw-hq-01 \
+  --targets 203.0.113.1,10.20.10.1 --dns portal.corp.example,erp.corp.example
 docker logs testudo-docs-demo | grep password   # the first-run password
 ```
 
-`--test-hooks` lets the scripts record observations and flows as the
+`--targets` and `--dns` give the probes Brightwater's own targets
+instead of the built-in public ones, so the alerts and anomalies name
+`portal.corp.example`. `--test-hooks` lets the scripts record observations and flows as the
 engine would (`POST /api/test/observe`, `/api/test/live-push`); a release
 build refuses it. Without privileges the node shows *degraded* and the
 firewall page says its rules are not applied: that is the demo, and the
@@ -64,21 +71,26 @@ guides explain the note.
 
 ## Seed and photograph
 
-Both scripts run in the Playwright image on the same network:
+Both scripts run in the Playwright image inside the console's own
+network namespace, so the browser is not a device the console would
+discover and list:
 
 ```sh
-run() { docker run --rm --network docs-demo -v "$PWD":"$PWD" -w "$PWD" -e HOME=/tmp \
-  -e TESTUDO_URL=http://testudo-docs-demo:18778 -e TESTUDO_PASSWORD=<password> \
+run() { docker run --rm --network container:testudo-docs-demo -v "$PWD":"$PWD" -w "$PWD" -e HOME=/tmp \
+  -e TESTUDO_URL=http://127.0.0.1:18778 -e TESTUDO_PASSWORD=<password> \
   mcr.microsoft.com/playwright:v1.65.1-noble node "$@"; }
 run scripts/docs-demo/seed.mjs
 run scripts/docs-demo/shots.mjs            # all pictures
 run scripts/docs-demo/shots.mjs traffic    # only some
 ```
 
-`shots.mjs` opens each page from the menu, as a person would, at
-1440 × 900 in the light theme, moves the pointer away and hides the
+`shots.mjs` takes about sixty pictures, one for each page and tab the
+guides show. It loads the console afresh for each, opens the page from
+the menu, as a person would, and the tab, at 1440 × 900 in the light
+theme, moves the pointer away and hides the
 menu's *Recent* list, which changes with every page opened.[^shots] The
-traffic picture pushes Brightwater's flows just before it is taken. The
+traffic picture pushes Brightwater's flows just before it is taken (the
+engine's next tick would replace them). The
 Playwright version must match `tests/e2e/package.json`.
 
 Clean up with `docker rm -f testudo-docs-demo && docker network rm docs-demo`.
