@@ -44,6 +44,8 @@ func cmdWeb(args []string) error {
 	listen := fs.String("listen", cfg.WebListen, "HTTP bind address (host:port)")
 	dbPath := fs.String("db", cfg.SQLitePath, "SQLite database path")
 	storageDir := fs.String("storage", cfg.StorageDir, "storage directory")
+	targets := fs.String("targets", strings.Join(cfg.ICMPTargets, ","), "comma-separated ICMP targets")
+	dnsNames := fs.String("dns", strings.Join(cfg.DNSNames, ","), "comma-separated DNS names to probe (and to fetch over HTTPS)")
 	allowWrites := fs.Bool("allow-netops-write", false, "permit netlink/nftables/netplan writes (firewall, routes, NAT, WireGuard management)")
 	usePrivsep := fs.Bool("privsep", true, "run privileged netops in a separate helper process and drop the engine's capabilities (set false for legacy single-process mode)")
 	tlsCert := fs.String("tls-cert", "", "serve HTTPS with this certificate chain (PEM); requires --tls-key")
@@ -101,6 +103,8 @@ func cmdWeb(args []string) error {
 	}
 	cfg.FactoryNetwork = fn
 	cfg.ClusterAdvertiseRaft, cfg.ClusterAdvertiseAPI = *clusterAdvRaft, *clusterAdvAPI
+	cfg.ICMPTargets = splitCSV(*targets)
+	cfg.DNSNames = splitCSV(*dnsNames)
 	cfg.SQLitePath = *dbPath
 	cfg.StorageDir = *storageDir
 	cfg.SettingsPath = filepath.Join(*storageDir, "settings.json")
