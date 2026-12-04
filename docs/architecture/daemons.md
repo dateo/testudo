@@ -14,8 +14,8 @@ sources:
   - id: svcstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go"
     title: "The services stage and its dry runs"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # The managed daemons
@@ -53,6 +53,11 @@ runner.[^daemons]
 - **A dry run first.** Every daemon whose configuration file can be
   checked is checked before anything is applied: `kea-dhcp4 -t`,
   `unbound-checkconf`, `chronyd -p`, `dnsmasq --test`, `nft -c`.[^svcstage]
+- **Kea's directories.** Kea 2.6.3 and later open control sockets and
+  lease files only where their environment says. Kea and its check run
+  with `KEA_CONTROL_SOCKET_DIR` (the sockets in `/run/testudo-svc/kea`)
+  and `KEA_DHCP_DATA_DIR` (the leases in `/var/lib/testudo/services`);
+  older Kea ignores both.[^daemons][^svcstage]
 - **Feeding back.** What the daemons report goes back into the engine as
   events, evidence or bindings. See [observability](observability.md).
 

@@ -12,8 +12,8 @@ sources:
   - id: build
     resource: "https://github.com/dateo/testudo/blob/main/scripts/build-deb.sh"
     title: "Building the package"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Debian packaging
@@ -26,7 +26,7 @@ Debian and Ubuntu are the platforms; their package manager installs the daemons 
 
 ## How Testudo uses it
 
-`scripts/build-deb.sh` builds the binary and the package from `packaging/debian`; the control file's Depends, Recommends and Suggests are the daemons of this section.[^control][^build] See [operating Testudo](../../operations/operating-testudo.md).
+`scripts/build-deb.sh` builds the binary and the package from `packaging/debian`; the control file's Depends, Recommends and Suggests are the daemons of this section.[^control][^build] The package's copyright file is `NOTICE` followed by the Apache-2.0 text of `LICENSE`; `/usr/share/doc/testudo` also holds the README, `NOTICE`, `TRADEMARKS.md` and the operating guide and how-tos.[^build] See [operating Testudo](../../operations/operating-testudo.md).
 
 ## Debugging
 

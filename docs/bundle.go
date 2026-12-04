@@ -176,4 +176,5 @@ import "embed"
 //go:embed technologies/tools/*.md
 //go:embed testing/*.md
 //go:embed tutorials/*.md
+//go:embed user/*.md
 var Bundle embed.FS

@@ -19,7 +19,7 @@ sources:
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/fqdn.go"
     title: "Names that follow their address"
 timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Dynamic lists

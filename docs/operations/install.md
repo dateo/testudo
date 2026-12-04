@@ -17,8 +17,8 @@ sources:
   - id: default
     resource: "https://github.com/dateo/testudo/blob/main/packaging/default/testudo"
     title: "Extra arguments of the service"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Install Testudo

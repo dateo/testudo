@@ -5,6 +5,7 @@
 
 # How-to
 
+* [Retake the screenshots of the user guides](docs-demo.md) - How the screenshots in docs/user/images are made: a throwaway console in an isolated container, filled with the made-up company Brightwater Logistics by seed.mjs, photographed by shots.mjs.
 * [Write and keep the documentation current](documentation.md) - How the documentation bundle works for contributors: concept types and frontmatter, written and generated concepts, make docs, docs-check, the evaluation set, freshness and moving a concept.
 
 # Reference

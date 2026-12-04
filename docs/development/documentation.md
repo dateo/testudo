@@ -12,7 +12,7 @@ sources:
     resource: "https://github.com/dateo/testudo/blob/main/Makefile"
     title: "The Makefile"
 timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Write and keep the documentation current
@@ -40,6 +40,14 @@ bundle kept by `docgen`.[^docgen] The conventions are in
 
 When a person has checked a concept, they add
 `verified: [{ by: human:<id>, at: <date> }]` and set `status: stable`.
+
+## User guides
+
+`docs/user/` holds the guides to the console, one per area, with
+screenshots of a made-up company in `docs/user/images/`. A guide links
+to the feature, how-to and FAQ concepts rather than repeating them. Take
+its pictures with the demo console, never from a real network:
+[Retake the screenshots of the user guides](docs-demo.md).
 
 ## Generated concepts
 

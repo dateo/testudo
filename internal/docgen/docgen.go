@@ -57,6 +57,7 @@ var dirDescriptions = map[string]string{
 	"features":                             "Every area of the console and every wizard: what it does and how to use it",
 	"how-to":                               "The steps of one task each",
 	"tutorials":                            "Learning paths from zero to a result",
+	"user":                                 "User guides: working with the console, page by page, with screenshots",
 	"explanations":                         "The networking and security background Testudo builds on",
 	"technologies":                         "Every external technology and tool Testudo uses",
 	"technologies/daemons":                 "The daemons and host tools Testudo configures or runs",

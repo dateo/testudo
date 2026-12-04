@@ -14,8 +14,8 @@ sources:
   - id: lbrender
     resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The load-balancer renderer"
-timestamp: "2026-11-28T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-28T12:00:00Z }
+timestamp: "2026-12-04T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
 # Publish services from a home line

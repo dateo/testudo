@@ -28,6 +28,7 @@ okf_version: "0.2"
 * [technologies](technologies/) - Every external technology and tool Testudo uses
 * [testing](testing/) - 5 concepts
 * [tutorials](tutorials/) - Learning paths from zero to a result
+* [user](user/) - User guides: working with the console, page by page, with screenshots
 
 # Overview
 
