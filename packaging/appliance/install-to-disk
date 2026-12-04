@@ -12,7 +12,8 @@
 # RAID, swap, mounts: a Debian live system switches them on by itself) is
 # released first. The written disk is read back and compared, and, on a
 # UEFI machine with efibootmgr, becomes the firmware's first boot entry
-# ("Testudo"), so the box boots it even with the stick still in.
+# ("Testudo") and the next boot, so the box restarts into it even with
+# the stick still in.
 set -eu
 [ "$(id -u)" = 0 ] || exec sudo sh "$0" "$@"
 
@@ -49,7 +50,7 @@ else
 	echo "$disks" | grep -qx "$dev" || { echo "install-to-disk: $dev is not one of the internal disks above" >&2; exit 1; }
 fi
 name=$(basename "$dev")
-printf 'Everything on %s (%s) is erased. Type %s to write the image: ' "$dev" "$(lsblk -dno SIZE,MODEL "$dev" | tr -s ' ')" "$name"
+printf 'Everything on %s (%s) is erased. Type %s to write the image: ' "$dev" "$(lsblk -dno SIZE,MODEL "$dev" | tr -s ' ' | sed 's/^ //; s/ $//')" "$name"
 read -r answer
 [ "$answer" = "$name" ] || { echo "Nothing written."; exit 1; }
 
@@ -124,8 +125,13 @@ if [ -d /sys/firmware/efi ] && command -v efibootmgr >/dev/null; then
 		for b in $(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Testudo\([[:space:]].*\)\{0,1\}$/\1/p'); do
 			efibootmgr -q -b "$b" -B || true
 		done
+		# First in the boot order, and the next boot (BootNext) as well:
+		# firmware may put a removable stick back in front of it (OVMF
+		# does), and the restart after this one must not be the stick.
 		if efibootmgr -q -c -d "$dev" -p "$part" -L Testudo -l "$loader"; then
-			echo "Boot entry: Testudo on $dev, first in the firmware's boot order."
+			entry=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Testudo\([[:space:]].*\)\{0,1\}$/\1/p' | head -1)
+			[ -n "$entry" ] && efibootmgr -q -n "$entry" || true
+			echo "Boot entry: Testudo on $dev, first in the firmware's boot order and the next boot."
 		else
 			echo "install-to-disk: no boot entry made; take the stick out before the box restarts" >&2
 		fi

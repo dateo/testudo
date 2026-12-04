@@ -8,10 +8,7 @@ dir=/usr/share/testudo-installer
 img=$(ls "$dir"/testudo-fw6d_*.raw.zst 2>/dev/null | sort -V | tail -1)
 
 clear
-echo "Testudo installer"
-echo
-echo "Writes ${img##*/}"
-echo "to this box's internal disk. Everything on that disk is lost."
+echo "Testudo installer: writes Testudo to this box's internal disk."
 echo
 udevadm settle --timeout=10 2>/dev/null
 
