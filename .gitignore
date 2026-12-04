@@ -24,6 +24,8 @@ skills-lock.json
 # with sudo)
 /packaging/appliance/mkosi.tools/
 /packaging/appliance/mkosi.tools.manifest
+/packaging/installer/mkosi.tools/
+/packaging/installer/mkosi.tools.manifest
 /.coverage/
 tests/docs/archify/
 docs/diagrams/rendered/delta/

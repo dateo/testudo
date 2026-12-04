@@ -1,0 +1,59 @@
+#!/bin/bash
+# testudo-installer: the installer stick's screen (testudo-installer.service
+# on tty1). Runs install-to-disk with the image the stick carries, then
+# restarts into the installed box. Keys afterwards: Enter, s (a shell),
+# p (power off).
+set -u
+dir=/usr/share/testudo-installer
+img=$(ls "$dir"/testudo-fw6d_*.raw.zst 2>/dev/null | sort -V | tail -1)
+
+clear
+echo "Testudo installer"
+echo
+echo "Writes ${img##*/}"
+echo "to this box's internal disk. Everything on that disk is lost."
+echo
+udevadm settle --timeout=10 2>/dev/null
+
+if [ -z "$img" ]; then
+	echo "This stick carries no image (testudo-fw6d_*.raw.zst in $dir)."
+	ok=1
+else
+	sh "$dir/install-to-disk" "$img"
+	ok=$?
+fi
+
+echo
+if [ "$ok" = 0 ]; then
+	echo "Installed. Take the stick out; the box restarts into Testudo."
+	prompt="Restarting in %2d s (Enter: now, s: a shell, p: power off) "
+	wait=30
+else
+	echo "Not installed (see above)."
+	prompt="Enter: try again, s: a shell, r: restart, p: power off "
+	wait=0
+fi
+while :; do
+	if [ "$wait" -gt 0 ]; then
+		# shellcheck disable=SC2059
+		printf "\r$prompt" "$wait"
+		read -r -s -n 1 -t 1 key || { wait=$((wait - 1)); [ "$wait" -gt 0 ] && continue; key=; }
+	else
+		# shellcheck disable=SC2059
+		printf "\r$prompt"
+		read -r -s -n 1 key || key=
+	fi
+	echo
+	case $key in
+	s | S)
+		echo "A shell; exit returns here."
+		bash -l
+		;;
+	p | P) systemctl poweroff; exit 0 ;;
+	r | R) systemctl reboot; exit 0 ;;
+	"")
+		if [ "$ok" = 0 ]; then systemctl reboot; fi
+		exit 0 # the service starts the installer again
+		;;
+	esac
+done

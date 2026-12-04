@@ -15,26 +15,35 @@ The first build and the test on a box, step by step: [BOX-TEST.md](BOX-TEST.md);
 
 ## Installing on a box
 
-Until the installer exists: boot the box from a Debian live USB stick,
-bring the image along (a second stick, or over the network), and write it
-to the internal disk. The first boot of the image fills the rest of the
-disk (Disk layout).
+`scripts/build-appliance.sh` builds the **installer stick** as well:
+`dist/appliance/testudo-fw6d-installer_<version>.raw`, a disk image to
+write to a USB stick as it is (8 GB or more; everything on the stick is
+lost):
 
 ```sh
-lsblk                                            # find the internal disk
-zstd -dc testudo-fw6d_<version>.raw.zst | dd of=/dev/sdX bs=4M conv=fsync
+sudo dd if=dist/appliance/testudo-fw6d-installer_<version>.raw of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
-`install-to-disk` (this directory) does that for you: put it next to the
-image (a third partition of the live stick, ext4, labelled
-`testudo-img`), then on the box `sudo mount /dev/disk/by-label/testudo-img
-/mnt && sh /mnt/install-to-disk`. It offers only disks that are not on
-USB and writes once the disk's name is typed back.
-`scripts/appliance-vm.sh` tries all of it in QEMU: the live stick, an
-empty 512 GB NVMe disk, the first boot from it, and an old Testudo stick
-plugged in beside it.
+Boot the box from it (Secure Boot off, BOX-TEST.md step 2). The installer
+starts on the screen by itself (`packaging/installer`): it shows the
+internal disk and what is on it, writes the image once the disk's name is
+typed back, compares what it wrote, makes the disk the firmware's first
+boot entry ("Testudo") and restarts into it after 30 s. Keys then: Enter
+(restart now), s (a shell), p (power off). The first boot of the image
+fills the rest of the disk (Disk layout).
 
-A dedicated installer (pick the disk, copy, reboot) is the next step.
+What an earlier system left on the disk does not stop it: LVM volumes,
+software RAID and swap that are active are taken down before the disk is
+written (a Debian live system activates them by itself).
+
+The installer is `install-to-disk` (this directory) with the image next
+to it. It also runs from any live system: put it beside
+`testudo-fw6d_<version>.raw.zst` and run `sh install-to-disk`. It offers
+only disks that are neither on USB nor hold the running system or the
+image, and writes once the disk's name is typed back.
+`scripts/appliance-vm.sh` tries the way onto a box in QEMU: the live
+stick, an empty 512 GB NVMe disk, the first boot from it, and an old
+Testudo stick plugged in beside it.
 
 ## Disk layout
 
