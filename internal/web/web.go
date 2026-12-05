@@ -744,7 +744,9 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		"break_glass":  rec.principal.BreakGlass,
 		"mfa_enrolled": s.hasFactor(rec.login),
 		"can_approve":  rec.role.CanApprove(),
-		"tls":          s.TLS.Enabled(),
+		// The audit log names people: the console hides it from others.
+		"can_read_audit": authz.ReadsAudit(rec.principal.Permissions),
+		"tls":            s.TLS.Enabled(),
 		// The top bar's scope: which node, its role in a cluster, health.
 		"node": s.Engine.LoginIdentity(),
 	})

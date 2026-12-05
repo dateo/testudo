@@ -95,8 +95,16 @@ func TestLiveDataIsFilteredByArea(t *testing.T) {
 			t.Errorf("a nac reader misses %s", key)
 		}
 	}
-	if s.liveFilter(identity.Principal{Permissions: []string{"*:read"}}) != nil {
-		t.Error("a reader of everything is filtered")
+	// A reader of everything sees all but who did what (the audit part):
+	// that is for administrators and auditors.
+	reader := s.liveFilter(identity.Principal{Permissions: []string{"*:read"}})
+	if reader == nil || reader("audit") || !reader("flows") || !reader("firewall_log") {
+		t.Error("a reader of everything: all live data but the audit part")
+	}
+	for _, perms := range [][]string{{"*:write"}, {"*:read", "*:view.personal"}} {
+		if s.liveFilter(identity.Principal{Permissions: perms}) != nil {
+			t.Errorf("%v is filtered", perms)
+		}
 	}
 
 	snap := map[string]any{"session": "s", "flows": []string{"10.0.0.1"}, "identities": []string{"alice"}}

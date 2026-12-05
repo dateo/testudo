@@ -1227,11 +1227,19 @@ type KindRights struct {
 }
 
 // whoami is the caller with what they may do per kind.
+// ConsoleCan is what the console hides when the server would refuse it:
+// the audit log, and tests that make the node reach out.
+type ConsoleCan struct {
+	Audit    bool `json:"audit"`
+	Diagnose bool `json:"diagnose"`
+}
+
 func whoami(id Identity) any {
 	return struct {
 		Identity
 		May map[string]KindRights `json:"may"`
-	}{id, rightsFor(id.Permissions)}
+		Can ConsoleCan            `json:"can"`
+	}{id, rightsFor(id.Permissions), ConsoleCan{Audit: mayReadAudit(id), Diagnose: mayDiagnose(id)}}
 }
 
 // rightsFor is per kind what the holder of perms may do somewhere.

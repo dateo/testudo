@@ -153,6 +153,9 @@ Morning summary card on **Integrations** has **Send now** to try it.
 **DNS servers** and where each comes from, **Search domains**, **Time
 sources**, **Time zone**, and what DHCP hands out as DNS and NTP. Type a
 name and click **Resolve and read the clock** to test both.[^integ]
+The test makes the node reach out, so it needs the diagnose action
+(write on interfaces, firewall or routing). Without it the test is not
+shown.
 **Change in the node settings** opens the form; the fields are in the
 node settings' **Name resolution & time** group.
 
