@@ -2048,6 +2048,42 @@ function voucherCodesCard(batch) {
     el('p', {}, show), out);
 }
 
+// roamingCard shows a roaming group now, as this node hears from its
+// members (ADR 0039, R8): each member's access point, and the clients that
+// moved between them in the last hour.
+function roamingCard(group) {
+  const out = el('div', { role: 'status' });
+  const stop = Feedback.later(out, 3);
+  (async () => {
+    let list = null;
+    try {
+      const res = await fetch('/api/wifi/roaming', { credentials: 'same-origin' });
+      if (res.ok) list = await res.json();
+    } catch { /* shown below */ }
+    stop();
+    const g = (list || []).find(x => x.id === group.id);
+    if (!g) {
+      fill(out, el('p', { class: 'dim', text: list ? 'This node sends none of the group\'s networks, or the group is off: open it on a node of the group.' : 'The state could not be read.' }));
+      return;
+    }
+    fill(out,
+      el('table', { class: 'cfg-table' },
+        el('thead', {}, el('tr', {}, ['Node', 'Network', 'Address', 'Channel', 'Sends', 'Clients'].map(h => el('th', { text: h })))),
+        el('tbody', {}, g.members.map(m => el('tr', {},
+          el('td', { text: m.node }), el('td', { text: m.network }), el('td', {}, el('code', { text: m.bssid || '—' })),
+          el('td', { text: m.channel ? String(m.channel) : '—' }),
+          el('td', { class: m.sends ? '' : 'err', text: m.reported ? (m.sends ? 'yes' : 'no') : 'no report' }),
+          el('td', { text: String(m.clients) }))))),
+      el('p', { text: `${g.roams_last_hour} ${g.roams_last_hour === 1 ? 'client' : 'clients'} moved between the members in the last hour.` }),
+      (g.recent || []).length ? el('ul', { class: 'dim' }, g.recent.map(r =>
+        el('li', { text: `${new Date(r.at).toLocaleTimeString()}: ${r.mac} from ${r.from} to ${r.to}` }))) : null);
+  })();
+  return el('section', { class: 'cfg-card' },
+    el('h3', { text: 'Now' }),
+    el('p', { class: 'dim', text: 'What the members report, every few seconds. A client that leaves one member and joins another within 10 seconds has roamed.' }),
+    out);
+}
+
 // fenceStatusCard asks the fence device for its node's power state: the
 // check that its address and credentials work. It switches nothing.
 function fenceStatusCard(dev) {
@@ -2202,6 +2238,7 @@ async function editView(form, obj, origins, opts = {}) {
   }
   if (form.kind === 'voucher_batch' && !origins) extra.append(voucherCodesCard(obj));
   if (form.kind === 'fence_device' && !origins) extra.append(fenceStatusCard(obj));
+  if (form.kind === 'wifi_roaming_group' && !origins) extra.append(roamingCard(obj));
   if (form.kind === 'ha_pair' && obj.stonith && !origins) extra.append(fencePartnerCard(obj));
   if ((obj.overrides || []).length) {
     const pick = el('select', { onchange: async () => {

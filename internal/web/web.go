@@ -306,6 +306,7 @@ func (s *Server) buildMux() error {
 	// Privileged access: JIT grants compiled into firewall rules for the
 	// requester's WireGuard peers. See internal/pam and docs/architecture/privileged-access.md.
 	mux.HandleFunc("/api/pam", s.protect(s.handlePAM))
+	mux.HandleFunc("GET /api/wifi/roaming", s.protect(s.handleWiFiRoaming))
 	mux.HandleFunc("/api/pam/request", s.protect(s.handlePAMRequest))
 	mux.HandleFunc("/api/pam/approve", s.protect(s.handlePAMApprove))
 	mux.HandleFunc("/api/pam/deny", s.protect(s.handlePAMDeny))

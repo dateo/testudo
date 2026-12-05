@@ -229,6 +229,14 @@ Health says so on the Wi-Fi entry when they do. Revoking a device's
 certificate disconnects it on every box of the group, including the one
 it roamed to.
 
+The boxes tell each other every few seconds what their access points do.
+The group's sheet shows it under **Now**, on a box of the group: each
+member's address, channel, whether it sends and its clients, and the
+clients that moved from one box to the other in the last hour. Health
+warns on the Wi-Fi entry when another box's radio stops sending or the
+box stops answering, while this box's radio sends: its clients are
+coming over.
+
 ## Change or remove a network
 
 - **Passphrase**: open the network's credential under **System ›

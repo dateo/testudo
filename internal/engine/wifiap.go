@@ -175,6 +175,14 @@ func (e *Engine) checkWiFi() {
 		status = e.conf.wifi.Status
 	}
 	state, lastErr, known := wifiHealth(devices, status)
+	// Another member of a roaming group whose radio is down (ADR 0039, R8).
+	if known && state == health.StateOK && e.conf.store != nil {
+		st := e.conf.store.Current()
+		site, node := e.locate(st)
+		if msg := e.roamHealth(st, site, node, time.Now()); msg != "" {
+			state, lastErr = health.StateDegraded, msg
+		}
+	}
 	if !known {
 		if _, was := e.sup.Registry().Get(WiFiSubsystem); was {
 			e.MarkSubsystem(WiFiSubsystem, false, health.StateOK, "", "")

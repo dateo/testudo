@@ -181,6 +181,7 @@ var consoleContract = map[string]string{
 	"GET /api/test/portal-preview": "TestPortalPreviews",
 	"GET /api/devices/suggestions": "TestDeviceSuggestionsView",
 	"GET /api/flows/external":      "TestExternalFlowsNeedFlowView",
+	"GET /api/wifi/roaming":        "TestWiFiRoamingNeedsInterfacesView",
 	// A session that has to set up its second factor (mfa.go).
 	"/api/me/totp/confirm": "tests/e2e/specs/sign-in-mfa.spec.mjs",
 	// Open to everyone; the setup code itself only over the control socket.

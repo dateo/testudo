@@ -28,6 +28,15 @@ type Radio struct {
 	// VLANFiles are the VLAN files of its enterprise networks: the file's
 	// name in the stage's directory, and its lines (ADR 0037 W12).
 	VLANFiles map[string]string `json:"vlan_files,omitempty"`
+	// BSS are its networks in order: the network's ID and the device
+	// hostapd sends it on.
+	BSS []BSS `json:"bss,omitempty"`
+}
+
+// BSS is one network of a radio as it is sent.
+type BSS struct {
+	Network string `json:"network"`
+	Device  string `json:"device"`
 }
 
 // Result is the stage's artifact: the radios in device order.
@@ -131,10 +140,12 @@ func Render(st *confstore.State, o Options) (Result, error) {
 			continue
 		}
 		ssids := make([]string, 0, len(bss))
+		sent := make([]BSS, 0, len(bss))
 		for _, b := range bss {
 			ssids = append(ssids, b.net.SSID)
+			sent = append(sent, BSS{Network: b.net.ID, Device: b.device})
 		}
-		rad := Radio{Device: r.Device, SSIDs: ssids, Conf: conf}
+		rad := Radio{Device: r.Device, SSIDs: ssids, Conf: conf, BSS: sent}
 		if len(files) > 0 {
 			rad.VLANFiles = files
 		}

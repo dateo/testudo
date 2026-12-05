@@ -333,6 +333,7 @@ func (e *Engine) startConfig(ctx context.Context) {
 	e.infraLoop(ctx)
 	e.infraSchedule(ctx)
 	e.wlcLoop(ctx)
+	e.roamLoop(ctx)
 	go e.grantLoop(ctx)
 	go e.credentialLoop(ctx)
 	e.conf.ddns = e.newDDNSRunner()
