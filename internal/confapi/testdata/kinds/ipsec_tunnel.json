@@ -1,0 +1,1 @@
+{"object": {"name": "to-branch", "scope": "node:@cluster_node", "enabled": true, "device": "ipsec0", "interface_id": 10, "remote_address": "198.51.100.20", "credential": "@credential", "local_networks": ["10.0.0.0/24"], "remote_networks": ["10.20.0.0/24"]}}

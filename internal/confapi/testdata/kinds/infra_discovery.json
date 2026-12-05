@@ -1,0 +1,8 @@
+{
+  "setup": [
+    {"as": "authcred", "kind": "credential", "object": {"name": "snmp-auth", "scope": "global", "type": "password"}},
+    {"as": "privcred", "kind": "credential", "object": {"name": "snmp-priv", "scope": "global", "type": "password"}},
+    {"as": "snmp", "kind": "snmp_profile", "object": {"name": "snmp-v3", "scope": "global", "snmp_version": "v3", "username": "poller", "auth_credential": "@authcred", "priv_credential": "@privcred"}}
+  ],
+  "object": {"name": "lab-discovery", "scope": "global", "enabled": true, "seeds": ["192.0.2.0/24"], "profiles": ["@snmp"], "every": "15m"}
+}

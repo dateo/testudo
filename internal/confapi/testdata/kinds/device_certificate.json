@@ -1,0 +1,1 @@
+{"skip": "the API refuses to create device certificates: internal/confapi/serverowned.go serverOwnedCreate (\"a device certificate comes from setting a device up at a captive portal\"); only the system actor makes them (systemMade)"}

@@ -38,6 +38,11 @@ func (s *Server) logQuery(w http.ResponseWriter, r *http.Request) (logstore.Quer
 		fail(w, http.StatusForbidden, "forbidden", "needs "+area+":read")
 		return q, false
 	}
+	// Who signed in and who changed what: administrators and auditors.
+	if (q.Category == "audit" || q.Category == "identity") && !mayReadAudit(who(r)) {
+		fail(w, http.StatusForbidden, "forbidden", "the "+q.Category+" log is for administrators and auditors")
+		return q, false
+	}
 	if s.Logs == nil {
 		fail(w, http.StatusServiceUnavailable, "unavailable", "this node keeps no log store")
 		return q, false

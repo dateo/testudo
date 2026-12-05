@@ -1,0 +1,1 @@
+{"object": {"name": "web-forward", "scope": "global", "enabled": true, "sequence": 10, "type": "dnat", "zone": "@zone", "protocol": "tcp", "destination": "203.0.113.10", "port": "443", "translate_to": "192.0.2.10", "translate_port": "8443"}}

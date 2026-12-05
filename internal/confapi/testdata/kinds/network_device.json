@@ -1,0 +1,8 @@
+{
+  "setup": [
+    {"as": "authcred", "kind": "credential", "object": {"name": "snmp-auth", "scope": "global", "type": "password"}},
+    {"as": "privcred", "kind": "credential", "object": {"name": "snmp-priv", "scope": "global", "type": "password"}},
+    {"as": "snmp", "kind": "snmp_profile", "object": {"name": "snmp-v3", "scope": "global", "snmp_version": "v3", "username": "poller", "auth_credential": "@authcred", "priv_credential": "@privcred"}}
+  ],
+  "object": {"name": "core-sw1", "scope": "global", "match": "192.0.2.2", "address": "192.0.2.2", "site": "@site", "profile": "@snmp", "role": "core", "building": "HQ", "floor": "1"}
+}

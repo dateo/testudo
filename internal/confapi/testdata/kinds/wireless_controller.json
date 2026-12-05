@@ -1,0 +1,1 @@
+{"object": {"name": "t-unifi", "scope": "global", "enabled": true, "type": "unifi", "url": "https://unifi.example:8443", "username": "testudo", "password_credential": "@cred"}, "setup": [{"as": "cred", "kind": "credential", "object": {"name": "unifi-pw", "scope": "global", "type": "password"}}]}

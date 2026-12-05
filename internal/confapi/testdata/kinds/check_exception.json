@@ -1,0 +1,1 @@
+{"object": {"name": "lab-public", "scope": "global", "check": "snmp-public", "subject": "192.0.2.50", "reason": "lab switch"}}

@@ -1,0 +1,1 @@
+{"object": {"name": "web", "scope": "global", "enabled": true, "zone": "@zone", "port": 8080, "protocol": "http", "mode": "proxy", "default_pool": "@lb_backend_pool"}}

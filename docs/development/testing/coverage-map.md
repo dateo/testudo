@@ -40,6 +40,34 @@ it changes code or tests.
   numbers are the unit-test numbers. Packages whose only tests are
   real-kernel tests show 0 %.
 
+**Update 2026-12-05.** Four loops now take every feature through a test,
+and a new one fails until it has one:
+
+* every model kind through the configuration API
+  (`confapi.TestEveryKindThroughTheAPI`, one fixture per kind under
+  `internal/confapi/testdata/kinds/`):
+  - create, read, list, effective, references, uses, used-by, change with
+    If-Match, delete;
+  - refused to a reader;
+  - no secret field or credential value in any answer.
+  91 kinds pass. 5 are skipped with the reason: the server makes them
+  (access grants, API tokens, device certificates, wall displays), or the
+  kind is retired (radius accounting);
+* every configuration API route in the role matrix (`contract`,
+  `contract_rig_test.go` sets every hook so the check is reached): all
+  111;
+* every console route through the real mux and `protect()`
+  (`web.TestEveryConsoleRouteChecksItsPermission`): no session, wrong
+  area, no permission and cross-origin are refused. An open route is
+  listed in `publicRoutes` with why;
+* every pane, object list (and its new-object form) and wizard in the
+  browser (`tests/e2e/specs/smoke-every-page.spec.mjs`): it draws, with no
+  script error, no server error and no serious accessibility finding.
+
+`pages-missing.txt`, `console-routes-missing.txt` and
+`api-routes-missing.txt` are empty. Go
+statement coverage is 53.7 % in total.
+
 Layers (from the brief): 1 Go unit, 2 renderer golden, 3 apply, 4 API
 contract, 5 netns integration, 6 Playwright E2E, 7 live-data stability,
 8 visual regression, 9 accessibility, 10 performance budgets.

@@ -1,0 +1,2 @@
+{"setup": [{"as": "port1", "kind": "interface", "object": {"name": "port1", "scope": "node:@cluster_node", "enabled": true, "device": "eth4"}}],
+ "object": {"name": "br0", "scope": "node:@cluster_node", "enabled": true, "device": "br0", "ports": ["@port1"], "stp": true}}

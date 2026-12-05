@@ -158,8 +158,8 @@ func (s *Server) audit(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusServiceUnavailable, "unavailable", "the audit log is not available")
 		return
 	}
-	if !who(r).Can(SystemArea, "read") {
-		fail(w, http.StatusForbidden, "forbidden", "needs system:read")
+	if !mayReadAudit(who(r)) {
+		fail(w, http.StatusForbidden, "forbidden", "the audit log is for administrators and auditors (needs view.personal on the system)")
 		return
 	}
 	limit := 200

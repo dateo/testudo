@@ -31,8 +31,9 @@ func (s *Server) namingEffective(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) namingTest(w http.ResponseWriter, r *http.Request) {
-	if a := s.settingsArea(); !who(r).Can(a, "read") {
-		fail(w, http.StatusForbidden, "forbidden", "needs "+a+":read")
+	// The node resolves the name it is sent: an active probe.
+	if !mayDiagnose(who(r)) {
+		fail(w, http.StatusForbidden, "forbidden", "testing a name makes the node reach out: needs diagnose on interfaces, firewall or routing")
 		return
 	}
 	if s.NamingTest == nil {

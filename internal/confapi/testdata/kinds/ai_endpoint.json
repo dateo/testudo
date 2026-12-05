@@ -1,0 +1,1 @@
+{"object": {"name": "local-llm", "scope": "global", "enabled": true, "url": "https://llm.example/v1", "model": "test-model", "credential": "@credential", "location": "local", "model_class": "small"}}

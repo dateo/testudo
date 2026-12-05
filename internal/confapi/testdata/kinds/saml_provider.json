@@ -1,0 +1,1 @@
+{"object": {"name": "t-saml", "scope": "global", "enabled": true, "console_url": "https://console.example", "idp_metadata": "<EntityDescriptor xmlns=\"urn:oasis:names:tc:SAML:2.0:metadata\" entityID=\"https://idp.example\"></EntityDescriptor>"}}

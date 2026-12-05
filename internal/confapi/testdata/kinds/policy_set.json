@@ -1,0 +1,1 @@
+{"object": {"name": "web-baseline", "scope": "global", "rules": [{"name": "https", "action": "accept", "protocol": "tcp", "ports": ["443"]}, {"name": "drop-rest", "action": "drop", "protocol": "any"}], "tags": ["web"]}}

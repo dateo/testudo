@@ -1,0 +1,1 @@
+{"object": {"name": "siem", "scope": "global", "enabled": true, "address": "siem.example:6514", "transport": "tls", "format": "rfc5424", "categories": ["firewall", "audit"], "facility": "local4"}}

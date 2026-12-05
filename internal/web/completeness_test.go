@@ -198,6 +198,17 @@ func TestEveryConsoleRouteHasAContractEntry(t *testing.T) {
 	for r := range consoleContract {
 		covered[r] = true
 	}
+	// TestEveryConsoleRouteChecksItsPermission takes every route of the
+	// route table and every open route through the real mux.
+	for r := range routeNeeds {
+		covered[r] = true
+	}
+	for r := range publicRoutes {
+		covered[r] = true
+	}
+	for r := range portalRoutes {
+		covered[r] = true
+	}
 	gate(t, "console route", "console-routes-missing.txt", "# Console routes without a contract entry (internal/web/completeness_test.go).\n# This list may only shrink.\n",
 		consoleRoutes(t), covered)
 }

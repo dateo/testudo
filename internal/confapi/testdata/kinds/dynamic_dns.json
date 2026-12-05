@@ -1,0 +1,1 @@
+{"object": {"name": "home-ddns", "scope": "global", "enabled": true, "provider": "dyndns2", "server": "https://ddns.example/nic/update", "hostnames": ["home.example"], "credential": "@credential", "address_from": "lookup", "lookup_url": "https://ip.example/", "family": "ipv4", "refresh": "10m"}}

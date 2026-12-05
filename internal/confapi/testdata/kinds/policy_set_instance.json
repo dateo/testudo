@@ -1,0 +1,1 @@
+{"object": {"name": "t-psi", "scope": "global", "set": "@pset", "enabled": true, "sequence": 10}, "setup": [{"as": "pset", "kind": "policy_set", "object": {"name": "t-pset", "scope": "global", "rules": [{"name": "web", "action": "accept", "protocol": "tcp", "ports": ["443"]}]}}]}

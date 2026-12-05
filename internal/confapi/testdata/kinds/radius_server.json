@@ -1,0 +1,1 @@
+{"object": {"name": "radius1", "scope": "global", "enabled": true, "servers": ["192.0.2.30:1812"], "credential": "@cred"}, "setup": [{"as": "cred", "kind": "credential", "object": {"name": "radius-srv-secret", "scope": "global", "type": "password", "value": "lab-secret-value"}}]}

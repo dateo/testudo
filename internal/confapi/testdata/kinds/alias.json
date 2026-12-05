@@ -1,0 +1,1 @@
+{"object": {"name": "lab-fqdns", "scope": "global", "type": "fqdn", "entries": ["www.example", "api.example"]}}

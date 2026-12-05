@@ -1,0 +1,1 @@
+{"object": {"name": "t-scan", "scope": "node:@cluster_node", "enabled": true, "target": "192.0.2.0/24", "profile": "ping", "every": "24h"}}

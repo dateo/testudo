@@ -1,0 +1,1 @@
+{"object": {"name": "lab-net", "scope": "global", "type": "network", "target": "192.0.2.0/24", "protocol": "tcp", "ports": "443"}}

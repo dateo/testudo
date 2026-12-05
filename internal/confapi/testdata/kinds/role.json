@@ -1,0 +1,1 @@
+{"object": {"name": "t-auditor", "scope": "global", "permissions": ["firewall:read"]}}

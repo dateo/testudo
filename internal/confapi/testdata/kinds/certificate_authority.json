@@ -1,0 +1,1 @@
+{"object": {"name": "corp-ca", "scope": "global", "source": "testudo", "authority": "devices", "crl_every": "24h"}}

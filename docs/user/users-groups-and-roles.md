@@ -95,7 +95,8 @@ so membership follows the directory.
 
 At Brightwater, `it-ops` gives the `it-operator` role and may ask for
 privileged access, `approvers` approve requests, `security` gets the
-built-in `auditor` role (reads everything, changes nothing), and
+built-in `auditor` role (reads everything, the audit log included,
+changes nothing), and
 `finance`, `sales` and `warehouse` decide the network their laptops get.
 
 ## Make your own role

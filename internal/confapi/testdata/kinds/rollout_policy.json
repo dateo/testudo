@@ -1,0 +1,1 @@
+{"object": {"name": "t-rollout", "scope": "global", "canary_node": "@cluster_node", "max_failed": 1}}

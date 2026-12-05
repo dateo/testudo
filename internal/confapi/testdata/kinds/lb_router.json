@@ -1,0 +1,1 @@
+{"object": {"name": "web-app", "scope": "global", "enabled": true, "service": "@lb_service", "hosts": ["app.example"], "path_prefix": "/", "tls": "none", "pool": "@lb_backend_pool", "middlewares": ["@middleware"]}}

@@ -1,0 +1,1 @@
+{"object": {"name": "t-oidc", "scope": "global", "enabled": true, "issuer": "https://idp.example", "client_id": "testudo", "redirect_url": "https://console.example/auth/oidc/callback", "scopes": ["openid", "profile"], "signing_algs": ["RS256"]}}

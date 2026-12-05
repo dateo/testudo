@@ -1,0 +1,1 @@
+{"object": {"name": "guest-portal", "scope": "global", "enabled": true, "zones": ["@zone"], "methods": ["terms"], "title": "Guest access", "terms": "Be nice.", "duration": "4h"}}

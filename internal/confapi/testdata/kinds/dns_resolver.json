@@ -1,0 +1,1 @@
+{"object": {"name": "lan-dns", "scope": "node:@cluster_node", "enabled": true, "interfaces": ["@interface"], "mode": "forward", "upstreams": ["192.0.2.53"], "dnssec": true, "allow_from": ["10.0.0.0/24"]}}
