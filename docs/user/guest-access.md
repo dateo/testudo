@@ -139,11 +139,16 @@ still reach nothing.
    (OIDC) or `https://<host name>:<HTTPS port>/auth/saml/acs` (SAML) at
    the identity provider, and put the provider's hosts into the
    **Walled garden**, so guests reach it before signing in.
-7. For *register*: **Email domains** (empty is any), **Mail server**
+7. **Onboarding**: an Enterprise Wi-Fi network. Someone who signs in
+   with an account (*directory* or *sso*) can then set up the device for
+   that network and gets a certificate for it
+   ([Wi-Fi: set devices up at the guest portal](wifi.md#enterprise-wi-fi)).
+   Vouchers, the terms and registration never get one.
+8. For *register*: **Email domains** (empty is any), **Mail server**
    (`host:port`, STARTTLS when offered), **Mail user**, **Mail password**
    (a credential) and **Sender**. Registration needs at least the mail
    server and the sender.
-8. Save. The change applies at once and must be confirmed within 60 s
+9. Save. The change applies at once and must be confirmed within 60 s
    ([how a change is applied](getting-started.md#how-a-change-is-applied)).
 
 ## Make a batch of vouchers

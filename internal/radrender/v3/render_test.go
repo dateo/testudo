@@ -85,6 +85,19 @@ func cases() map[string]radrender.Input {
 	na.Methods = radrender.Methods{EAPTLS: true, MAB: true}
 	na.RadSecPort = 0
 	out["eaptls-noanswer"] = na
+
+	// Passwords only (EAP-TTLS, the node's Wi-Fi): no authority to trust,
+	// so no ca_file, which FreeRADIUS refuses empty.
+	tt := na
+	tt.Methods = radrender.Methods{TTLS: true}
+	tt.TLS.Authorities = nil
+	tt.Clients = nil
+	for _, c := range na.Clients {
+		if !c.RadSec {
+			tt.Clients = append(tt.Clients, c)
+		}
+	}
+	out["ttls-only"] = tt
 	return out
 }
 

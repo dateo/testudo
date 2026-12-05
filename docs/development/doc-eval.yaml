@@ -832,3 +832,7 @@ questions:
     question: "How does Testudo run a Wi-Fi access point, and why does the card only send on 2.4 GHz?"
     answer: "A wifi_radio and a wifi_network; the Wi-Fi stage runs hostapd per radio as testudo-hostapd@<device>. A card whose EEPROM holds a world regulatory domain may not start a network on 5 GHz."
     concepts: [technologies/daemons/hostapd, decisions/0037-wifi-access-point]
+  - id: q221
+    question: "How does a phone set up at the guest portal get its Wi-Fi certificate and key?"
+    answer: "In a PKCS#12 file made with go-pkcs12 (3DES, which every phone opens), under a random password: inside an Apple profile, or as a one-time download for Android. The key is kept nowhere."
+    concepts: [technologies/go/go-pkcs12]

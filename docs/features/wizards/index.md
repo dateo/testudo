@@ -1,5 +1,6 @@
 # Feature
 
+* [Wizard: Enterprise Wi-Fi](enterprise-wi-fi.md) - A network where each user signs in with their account or certificate: network access decides who gets in, and the role's VLAN puts them on a bridge of its zone.
 * [Wizard: First setup](first-setup.md) - A new appliance: what it is for (home, small office, enterprise), how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE), where its LAN is, and the best practices for its purpose.
 * [Wizard: Guest Wi-Fi](guest-wi-fi.md) - A guest network on the node's card: its own zone that reaches the internet only, devices kept apart, and the captive portal with vouchers.
 * [Wizard: Internet access for a zone](internet-access-for-a-zone.md) - Let a zone out through the uplink: the address translation and the rule, all traffic or only the web and DNS.

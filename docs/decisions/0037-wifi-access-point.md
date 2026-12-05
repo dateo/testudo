@@ -133,6 +133,106 @@ first batch of vouchers. It offers an open network, the portal being the
 door, but proposes a passphrase posted for guests so the air is
 encrypted.
 
+**W12. WPA-Enterprise through the node's own network access (M3,
+#79).** A network with security `wpa2-enterprise` or `wpa3-enterprise`
+has no passphrase: each user signs in.
+
+- **RADIUS client.** hostapd asks the node's FreeRADIUS on 127.0.0.1 as
+  the network's `radius_client` (vendor `hostapd`, address 127.0.0.1).
+  The client's shared secret is a credential; the stage reads it from the
+  secret store into hostapd's file (root only) and hides it in the plan.
+  Network access decides as for a switch: scope, mode, policies, role.
+- **Passwords.** EAP-TTLS checks a password with the console's sign-in
+  path (local users, directories, host PAM). An account that needs a
+  one-time code is refused, because 802.1X has no step to ask for it;
+  such accounts use certificates (EAP-TLS). Before this, the decision
+  API's password check was never wired, so EAP-TTLS refused every
+  password.
+- **VLANs onto bridges the model owns.** The network lists the VLANs
+  network access may hand out here, each with a bridge of this node.
+  hostapd puts a session's device (an AP_VLAN device `<bss>.<vid>`) into
+  that bridge (its `vlan_file`, `dynamic_vlan=1`). A session given no
+  VLAN stays on the network's own device or bridge; one given a VLAN not
+  listed is refused. The wizard sets each role's VLAN choice for this
+  access point, so network access hands out exactly the listed VLANs. A
+  role without a bridge in its zone on the node gets a new bridge
+  `br-v<VID>` with an address and DHCP, made by the wizard (decided
+  2026-12-05).
+- **Disconnect.** hostapd's DAS listens on the client's CoA port (3799)
+  for 127.0.0.1 with the shared secret. Testudo sends a Disconnect-Request
+  by the station's address and session only (hostapd matches every
+  attribute it gets, and knows only the outer EAP identity), from the
+  loopback on the node itself, on either node of a pair. The station
+  joins again and gets its new role.
+- **Accounting.** hostapd reports to FreeRADIUS every 60 s. The
+  identity map takes the session's user at the address the neighbour
+  table knows for its MAC, so user rules apply within a minute.
+
+**W13. A configuration profile for Apple devices (M3, #79).** iPhones,
+iPads and Macs joined by hand offer only PEAP and EAP-TTLS with MSCHAPv2
+inside, and refuse EAP-TTLS with PAP inside, which network access uses
+(W12; PEAP stays off). An Enterprise network therefore has a download,
+`GET /api/v1/wifi-networks/{id}/apple-profile`: a `.mobileconfig` with
+the network, EAP-TTLS with PAP inside, the RADIUS certificate's names as
+the only trusted server names and the top certificate of its chain as
+the anchor. It holds no secret (the device asks for the user name and
+password when it is installed), so whoever may read the network may
+download it and hands it out by mail or device management. Its payload
+identifiers are stable per network: a newer profile replaces the old
+one. It is not signed. Android joins with EAP-TTLS and PAP from its own
+settings (domain: the certificate's name). Found on the FW6D with an
+iPhone, 2026-12-05, together with two FreeRADIUS fixes for network access
+with only EAP-TTLS (no empty `ca_file`, no inner MSCHAPv2 without PEAP)
+and a FreeRADIUS directory named by its files as well as its input.
+
+**W14. Devices are set up at the guest portal (M3, #79).** A person must
+be able to join the Enterprise network without signing in to the
+console first, also with single sign-on, and an iPhone joined by hand
+cannot use EAP-TTLS with PAP (W13). So the captive portal of the guest
+network sets devices up (`onboard`: the Enterprise network):
+
+- **Who.** Only a sign-in that proves an account: a password with its
+  second factor, the host's PAM, OIDC or SAML. Not a voucher, the terms
+  or a registration. The user must exist in the model and not be
+  disabled; their roles decide nothing here, network access policy
+  decides what the device reaches once it is on.
+- **The grant.** That sign-in's page carries a set-up token: bound to
+  the device's address and the portal, ten minutes, three issues. The
+  address alone is not enough (on a guest network it can be taken over);
+  the token lives only in the page, served over HTTPS.
+- **The certificate.** EAP-TLS, signed by Testudo's network access
+  authority that the access settings trust (EAP-TLS on, a
+  `certificate_authority` of source testudo). The key (RSA 2048, what
+  every phone takes) is made on the node, handed out once and kept
+  nowhere: Apple devices get a `.mobileconfig` with it in PKCS#12 and
+  the password beside it; Android gets the PKCS#12 file once (five
+  minutes, one download) and its password on the page, and the server's
+  authority to check the RADIUS server against. PKCS#12 uses the older
+  encryption (3DES) that every phone opens. The certificate names the
+  user (CN); the EAP-TLS identity is the user.
+- **The record.** Each certificate is a `device_certificate` object
+  (user, network, portal, device, serial, expiry), written by the system
+  through the leader. The configuration API never creates one and lets
+  only its description and labels change: deleting it revokes the serial,
+  so a record made by hand could revoke any certificate of the
+  authority. Deleting it revokes the certificate; disabling or deleting
+  the user deletes their records, and until that has gone round the
+  handshake check refuses their certificates on every member. An import
+  does not bring records back.
+- **Revoking ends the session.** A revocation stops the next sign-in;
+  each member also disconnects its own sessions that signed in with the
+  certificate (CoA Disconnect), and hostapd forgets the station's cached
+  key with it, so the device cannot come back without a full EAP-TLS
+  handshake. Sessions are known from the sign-ins a member saw since it
+  started: after a restart a device that is still on is disconnected at
+  its next sign-in only. On the FW6D with an iPhone, 2026-12-05.
+- **Limits.** At most ten devices per person and network. The validity
+  is a setting of the network (`device_certificate_validity`, 90 days by
+  default, 24 hours to 825 days).
+- **The sign-in sheet.** A phone's captive-portal sheet installs no
+  profile and saves no file: the page tells the person to open the
+  portal in the browser.
+
 ## Consequences
 
 * The appliance image gains `hostapd`, `iw`, `wireless-regdb` and
@@ -146,7 +246,8 @@ encrypted.
 
 ## Not now
 
-WPA-Enterprise through Testudo's RADIUS and the VLANs NAC assigns (on
-bridges, W10), hostapd's own events (failed authentications), the access
-point's thresholds in node settings, and roaming between nodes: the rest
-of M3, then M5.
+hostapd's own events (failed authentications), the access point's
+thresholds in node settings, and roaming between nodes (M5). In a pair,
+a change of authorization for a session on the other node's access point
+is not sent: each node changes its own access point's sessions. RADIUS
+over TLS for the node's own access point is not needed (the loopback).

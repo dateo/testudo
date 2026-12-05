@@ -148,6 +148,7 @@ func (s *Server) portalSSOFinish(id, via string) http.HandlerFunc {
 		}
 		addr := clientIP(r)
 		v := s.portalBaseView(p)
+		v.Platform = platformOf(r.UserAgent())
 		if _, q := s.Engine.NACQuarantineOf(addr); q {
 			v.Error = "This device is in quarantine: it cannot go online here."
 			s.portalShow(w, p, addr, &v, http.StatusForbidden)

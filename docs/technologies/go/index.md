@@ -2,6 +2,7 @@
 
 * [Bubble Tea, Bubbles and Lip Gloss](bubbletea.md) - The terminal UI: Bubble Tea's update loop, the Bubbles components, Lip Gloss's styles and the ANSI helpers.
 * [eBPF (cilium/ebpf)](ebpf.md) - XDP early drop: a program in the network driver drops packets from listed hostile networks before the kernel spends anything on them.
+* [go-pkcs12](go-pkcs12.md) - PKCS#12 in pure Go: Testudo packs a device's key and certificate for Enterprise Wi-Fi with it.
 * [Go extended libraries (golang.org/x)](golang-x.md) - The Go team's libraries outside the standard library: system calls, network protocols and cryptography.
 * [gopacket](gopacket.md) - Packet decoding for capture and passive discovery: Ethernet, IP, TCP, UDP, ARP and DHCP layers.
 * [LDAP](ldap.md) - Directory sign-in and group lookup against Active Directory and other LDAP servers.

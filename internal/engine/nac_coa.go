@@ -24,6 +24,11 @@ var ErrNACStandby = errors.New("this node is the standby of its pair: the active
 // nacSource is the address changes leave from: the pair's shared address
 // (IPv4 first) on the active node, the system's choice outside a pair.
 func (e *Engine) nacSource(st *confstore.State, to netip.Addr) (netip.Addr, error) {
+	// The node's own access point asks from the loopback and takes changes
+	// from there, on either node of a pair (ADR 0037 W12).
+	if to.IsLoopback() {
+		return netip.Addr{}, nil
+	}
 	site, node := e.locate(st)
 	res, err := harender.Render(st, harender.Options{SiteID: site, NodeID: node})
 	if err != nil || !res.Enabled || len(res.VirtualIPs) == 0 {

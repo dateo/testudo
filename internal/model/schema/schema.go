@@ -910,6 +910,10 @@ func OpenAPI() ([]byte, error) {
 		"get": op("wg_client_config", "A peer's client configuration, with placeholders where its two secrets go",
 			map[string]any{"200": resp("Configuration", strs("config", "private_key_placeholder", "preshared_key_placeholder")), "404": rr("NotFound")})}
 	tagged := func(o map[string]any, tag string) map[string]any { o["tags"] = []string{tag}; return o }
+	paths["/api/v1/wifi-networks/{id}/apple-profile"] = map[string]any{"parameters": []any{pr("id")},
+		"get": tagged(op("wifi_apple_profile", "An Enterprise Wi-Fi network's configuration profile for Apple devices: EAP-TTLS with PAP inside and the RADIUS server's names and authority; it holds no secret",
+			map[string]any{"200": map[string]any{"description": "Configuration profile", "content": map[string]any{"application/x-apple-aspen-config": map[string]any{"schema": map[string]any{"type": "string"}}}},
+				"404": rr("NotFound"), "409": rr("The network has a passphrase"), "422": rr("Network access cannot sign accounts in here")}), "interfaces")}
 	certFields := obj(map[string]any{"source": map[string]any{"type": "string"}, "chain_pem": map[string]any{"type": "string"},
 		"key_ref": map[string]any{"type": "string"}, "not_after": map[string]any{"type": "string", "format": "date-time"},
 		"domains": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "source", "chain_pem", "key_ref", "not_after")

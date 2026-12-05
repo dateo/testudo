@@ -26,6 +26,7 @@ const WIZARDS = [
   { title: 'Threat protection', text: 'Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.', run: () => threatProtection() },
   { title: 'Wi-Fi network', text: 'A Wi-Fi network on the node\'s card: its name and passphrase, the radio, and a zone that reaches the internet and nothing else unless you pick it.', run: () => wifiNetwork() },
   { title: 'Guest Wi-Fi', text: 'A guest network on the node\'s card: its own zone that reaches the internet only, devices kept apart, and the captive portal with vouchers.', run: () => guestWiFi() },
+  { title: 'Enterprise Wi-Fi', text: 'A network where each user signs in with their account or certificate: network access decides who gets in, and the role\'s VLAN puts them on a bridge of its zone.', run: () => enterpriseWiFi() },
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
   { title: 'Set up network access', text: 'Switches and access points ask Testudo who may join: their shared secret, the methods, registration and quarantine, started in Monitor.', run: () => networkAccess() },
   { title: 'First setup', text: 'A new node: how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE) and where its LAN is.', run: () => firstSetup() },
@@ -35,11 +36,11 @@ const WIZARDS = [
 // on the pages of the kinds it makes, and from the search (Ctrl K).
 const WIZARD_AT = {
   filter_rule: ['Internet access for a zone'], nat_rule: ['Port forward', 'Internet access for a zone'],
-  interface: ['New network segment'], vlan: ['New network segment'], wifi_radio: ['Wi-Fi network', 'Guest Wi-Fi'], wifi_network: ['Wi-Fi network', 'Guest Wi-Fi'],
+  interface: ['New network segment'], vlan: ['New network segment'], wifi_radio: ['Wi-Fi network', 'Guest Wi-Fi', 'Enterprise Wi-Fi'], wifi_network: ['Wi-Fi network', 'Guest Wi-Fi', 'Enterprise Wi-Fi'],
   captive_portal: ['Guest Wi-Fi'], voucher_batch: ['Guest Wi-Fi'],
   lb_service: ['Publish a web service', 'Publish from a home line', 'Load balancing'], dynamic_dns: ['Publish from a home line'], wg_tunnel: ['Remote access VPN'], wg_peer: ['Remote access VPN'],
   ipsec_tunnel: ['Site-to-site VPN'], intel_source: ['Threat protection'], ips_policy: ['Threat protection'], xdp_filter: ['Threat protection'],
-  radius_client: ['Set up network access'], nac_scope: ['Set up network access'], nac_policy: ['Set up network access'], nac_role: ['Set up network access'],
+  radius_client: ['Set up network access', 'Enterprise Wi-Fi'], nac_scope: ['Set up network access'], nac_policy: ['Set up network access'], nac_role: ['Set up network access'],
 };
 // wizardButtons are the guided ways to make a kind, for its page's header;
 // none for a role that cannot write it.
@@ -495,6 +496,119 @@ async function guestWiFi() {
     if (s.methods.includes('vouchers')) {
       await create('voucher-batches', { name: 'guest-' + new Date().toISOString().slice(0, 10), enabled: true, portal, count: +s.codes, duration: '24h' });
     }
+  });
+}
+
+// ---- Enterprise Wi-Fi (ADR 0037, W12) ----
+// A network where each user signs in with their account or certificate:
+// the access point asks the node's own FreeRADIUS as a RADIUS client of
+// its own (vendor hostapd, the loopback, a shared secret made here),
+// network access decides who gets in and the role, and the role's VLAN
+// puts the session onto a bridge of this node in the role's zone: an
+// existing one, or a new one the wizard makes with its address and DHCP.
+async function enterpriseWiFi() {
+  const [ns, ifsRes, radiosRes, netsRes, bridgesRes, rolesRes, settingsRes, zonesRes, resRes] = await Promise.all([nodeOpts(),
+    api('GET', '/interfaces'), api('GET', '/wifi-radios'), api('GET', '/wifi-networks'), api('GET', '/bridges'), api('GET', '/nac-roles'),
+    api('GET', '/nac-settings'), api('GET', '/zones'), api('GET', '/dns-resolvers')]);
+  const ifs = ifsRes.data || [], bridges = bridgesRes.data || [], roles = rolesRes.data || [], zones = zonesRes.data || [];
+  const settings = (settingsRes.data || []).find(x => x.enabled !== false);
+  const zoneName = id => zones.find(z => z.id === id)?.name || 'zone';
+  const radioOf = s => (radiosRes.data || []).find(r => r.device === s.device && r.scope === 'node:' + s.node);
+  const netsOf = r => (netsRes.data || []).filter(n => r && n.radio === r.id);
+  const bare = s => netsOf(radioOf(s)).some(n => !n.bridge);
+  // The bridges of this node in a zone: an interface of the zone on a bridge.
+  const bridgesIn = (s, zone) => ifs.filter(i => i.zone === zone && i.scope === 'node:' + s.node)
+    .map(i => bridges.find(b => b.device === i.device && b.scope === 'node:' + s.node)).filter(Boolean);
+  const siteVID = r => (r.vlans || []).find(c => !c.client)?.vid;
+  const rows = s => roles.map(r => ({ r, br: s['br_' + r.id], vid: +s['vid_' + r.id], cidr: s['cidr_' + r.id] })).filter(x => x.br);
+  wizard('Enterprise Wi-Fi', [
+    { title: 'Radio', render: s => el('div', {}, field(s, 'node', 'On the node', { options: ns }),
+      field(s, 'device', 'Wi-Fi device', { value: 'wifi0' }, 'The Wi-Fi card\'s device, such as wifi0. The network is sent next to the card\'s other networks.'),
+      radioOf(s) ? null : field(s, 'country', 'Country', { value: guessCountry() || 'DE', placeholder: 'DE' }, 'The card has no radio yet: two letters, for the channels and the power the law allows.')),
+    check: s => !settings ? 'Set up network access first (Policy › Network access): it decides who signs in.'
+      : !s.node ? 'Add the node to the cluster first (Cluster & HA).' : !/^[A-Za-z0-9_.-]{1,10}$/.test(s.device || '') ? 'A device name of up to 10 characters, such as wifi0.'
+        : !radioOf(s) && !/^[A-Za-z]{2}$/.test(s.country || '') ? 'The country as two letters, such as DE.'
+          : netsOf(radioOf(s)).length >= 8 ? `${s.device} sends 8 networks already, as many as a card sends.` : null },
+    { title: 'Network', render: s => el('div', {},
+      field(s, 'ssid', 'Network name (SSID)', { value: 'Corp' }, 'What phones and laptops show.'),
+      field(s, 'security', 'Security', { options: [['wpa2-enterprise', 'WPA2/WPA3-Enterprise: every device'], ['wpa3-enterprise', 'WPA3-Enterprise only: newer devices']], value: 'wpa2-enterprise' }),
+      field(s, 'isolate', 'Devices on this network', { options: [['yes', 'Apart: each reaches what its role allows, not the others'],
+        ['no', 'Together: they may reach each other']], value: 'yes' })),
+    check: s => !ssidOK(s.ssid) ? 'A network name of 1 to 32 bytes, on one line.'
+      : (netsRes.data || []).some(n => n.ssid === s.ssid && n.radio === radioOf(s)?.id) ? `${s.device} sends "${s.ssid}" already.` : null },
+    { title: 'Sign-in', render: s => el('div', {},
+      el('p', { class: 'wizard-q', text: `Users sign in with ${settings?.eap_tls ? 'a certificate (EAP-TLS)' : ''}${settings?.eap_tls && settings?.ttls ? ' or ' : ''}${settings?.ttls ? 'their account (EAP-TTLS)' : ''}${!settings?.eap_tls && !settings?.ttls ? 'no method yet' : ''}, as network access is set up.` }),
+      settings?.ttls ? null : field(s, 'ttls', 'Their account and password', { options: [['yes', 'Yes: the sign-in of the console and the VPN (EAP-TTLS)'], ['no', 'No: certificates only']], value: 'yes' },
+        'Turns on EAP-TTLS for network access. An account that needs a one-time code cannot sign in this way; it uses a certificate.'),
+      field(s, 'mode', 'At first', { options: [['monitor', 'Monitor: whoever signs in gets the default role; Testudo records what Enforce would do'],
+        ['enforce', 'Enforce: the policies decide each role']], value: 'monitor' }),
+      field(s, 'def', 'Default role', { options: [['', '–'], ...roles.filter(r => !r.builtin).map(r => [r.id, `${r.name} (zone ${zoneName(r.zone)})`])] },
+        'What Monitor hands out.')),
+    check: s => !settings?.server_certificate ? 'Network access has no server certificate yet: devices check it before they send a password (Policy › Network access › Settings).'
+      : !settings.eap_tls && !settings.ttls && s.ttls !== 'yes' ? 'Turn on account sign-in, or EAP-TLS in network access.'
+        : s.mode === 'monitor' && !s.def ? 'Monitor hands out the default role: pick one.' : null },
+    { title: 'VLANs', render: s => el('div', {},
+      el('p', { class: 'wizard-q', text: 'Each role\'s VLAN puts a session onto a bridge of this node in the role\'s zone. Roles not on this network are refused here.' }),
+      ...roles.map(r => {
+        const have = bridgesIn(s, r.zone);
+        return el('div', { class: 'wizard-group' },
+          field(s, 'br_' + r.id, `${r.name} (zone ${zoneName(r.zone)})`, { options: [['', 'Not on this network'],
+            ...have.map(b => [b.id, `On the bridge ${b.device}`]), ['new', `On a new bridge in the zone ${zoneName(r.zone)}`]],
+          value: have[0]?.id || (r.id === s.def || r.builtin === 'registration' ? 'new' : '') }),
+          s['br_' + r.id] ? field(s, 'vid_' + r.id, 'VLAN ID', { inputmode: 'numeric', placeholder: '20', value: String(siteVID(r) || '') },
+            'The VLAN the role hands out on this access point.') : null,
+          s['br_' + r.id] === 'new' ? field(s, 'cidr_' + r.id, 'The firewall\'s address there', { placeholder: '10.20.0.1/24' }, 'Devices get .100 to .199 by DHCP.') : null);
+      })),
+    check: s => {
+      const rs = rows(s), seen = {};
+      for (const x of rs) {
+        if (!(x.vid >= 1 && x.vid <= 4094)) return `${x.r.name}: a VLAN ID from 1 to 4094.`;
+        if (x.br === 'new' && !/^(\d{1,3}\.){3}\d{1,3}\/(1[6-9]|2[0-8])$/.test(x.cidr || '')) return `${x.r.name}: an IPv4 address with a prefix of /16 to /28, such as 10.20.0.1/24.`;
+        const where = x.br === 'new' ? 'new:' + x.vid : x.br;
+        if (seen[x.vid] && seen[x.vid] !== where) return `VLAN ${x.vid} would be on two bridges.`;
+        seen[x.vid] = where;
+      }
+      if (s.def && !rs.some(x => x.r.id === s.def)) return 'Put the default role on this network.';
+      return bare(s) && !rs.length ? `${s.device} sends a network on its own device already: put at least one role on this network, whose bridge it then uses.` : null;
+    } },
+  ], async (s, create, update) => {
+    const scope = 'node:' + s.node, name = wifiSlug(s.ssid);
+    const sec = await create('credentials', { name: 'radius-' + name, type: 'psk', value: secret() });
+    const client = await create('radius-clients', { name: 'wifi-' + name, enabled: true, addresses: ['127.0.0.1'], secret: sec, vendor: 'hostapd', coa: true });
+    const resolver = (resRes.data || []).find(r => r.enabled !== false && (r.scope === scope || r.scope === 'global'));
+    const vlans = [], newIfs = [], made = {};
+    let ownBridge = null;
+    for (const x of rows(s)) {
+      let br = x.br;
+      if (br === 'new') {
+        if (!made[x.vid]) {
+          const dev = 'br-v' + x.vid;
+          const bid = bridges.find(b => b.device === dev && b.scope === scope)?.id || await create('bridges', { name: 'v' + x.vid, scope, enabled: true, device: dev });
+          const [ip, bits] = x.cidr.split('/');
+          const o = ip.split('.').map(Number);
+          const ifID = await create('interfaces', { name: 'v' + x.vid, scope, enabled: true, device: dev, zone: x.r.zone, addresses: [x.cidr] });
+          await create('dhcp-scopes', { name: `v${x.vid}-dhcp`, scope, enabled: true, interface: ifID, subnet: +bits <= 24 ? `${o[0]}.${o[1]}.${o[2]}.0/${bits}` : x.cidr,
+            ...(+bits <= 24 ? { pools: [`${o[0]}.${o[1]}.${o[2]}.100-${o[0]}.${o[1]}.${o[2]}.199`] } : {}), router: ip, ...(resolver ? { dns_servers: [ip] } : {}) });
+          newIfs.push(ifID);
+          made[x.vid] = bid;
+        }
+        br = made[x.vid];
+      }
+      if (!vlans.some(v => v.vid === x.vid)) vlans.push({ vid: x.vid, bridge: br });
+      // Network access hands this access point exactly this VLAN.
+      await update('nac-roles', x.r, { vlans: [...(x.r.vlans || []).filter(c => c.client !== client), { client, vid: x.vid }] });
+      // Sessions without a VLAN arrive where unknown devices go.
+      if (x.r.builtin === 'registration' || (!ownBridge && x.r.id === s.def)) ownBridge = br;
+    }
+    if (bare(s) && !ownBridge) ownBridge = vlans[0]?.bridge;
+    if (resolver && newIfs.length) await update('dns-resolvers', resolver, { interfaces: [...(resolver.interfaces || []), ...newIfs] });
+    const radio = radioOf(s)?.id || await create('wifi-radios', { name: 'radio-' + s.device, scope, enabled: true, device: s.device, band: '2.4ghz',
+      channel: 6, country: (s.country || '').toUpperCase() });
+    await create('wifi-networks', { name, scope, enabled: true, radio, ssid: s.ssid, security: s.security, isolate: s.isolate !== 'no',
+      radius_client: client, vlans, ...(ownBridge ? { bridge: ownBridge } : {}) });
+    if (!settings.ttls && s.ttls === 'yes') await update('nac-settings', settings, { ttls: true });
+    await create('nac-scopes', { name: 'wifi-' + name, applies: 'switch', mode: s.mode, client, ...(s.def ? { default_role: s.def } : {}),
+      note: `The Wi-Fi network ${s.ssid}, made by the Enterprise Wi-Fi wizard` });
   });
 }
 

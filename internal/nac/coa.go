@@ -75,13 +75,17 @@ func (c CoA) Build() (*radius.Packet, string, error) {
 		code, sent = radius.CodeCoARequest, "CoA-Request"
 	}
 	p := radius.New(code, []byte(c.Secret))
-	if c.User != "" {
+	// hostapd's DAS refuses a request any of whose session attributes does
+	// not match; the user name it knows is the outer EAP identity (often
+	// "anonymous"), so it gets the station's address and the session
+	// alone (docs/decisions/0037-wifi-access-point.md W12).
+	if c.User != "" && c.Vendor != "hostapd" {
 		rfc2865.UserName_SetString(p, c.User)
 	}
 	if c.MAC != "" {
 		rfc2865.CallingStationID_SetString(p, c.MAC)
 	}
-	if c.Port_ != "" {
+	if c.Port_ != "" && c.Vendor != "hostapd" {
 		rfc2869.NASPortID_SetString(p, c.Port_)
 	}
 	if c.SessionID != "" {

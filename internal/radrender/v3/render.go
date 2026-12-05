@@ -417,8 +417,12 @@ func eapMod(in radrender.Input) string {
 			crl = "no" // revocation then comes from the decision API and OCSP
 		}
 	}
+	// ca_file only with authorities to trust: FreeRADIUS refuses an empty
+	// one, and TTLS and PEAP check no client certificate (EAP-TLS is off
+	// without an authority, internal/nac/input.go).
+	caLine := "\n\t\tca_file = ${cadir}/ca.pem"
 	if len(in.TLS.Authorities) == 0 {
-		crl = "no"
+		crl, caLine = "no", ""
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `eap {
@@ -430,8 +434,7 @@ func eapMod(in radrender.Input) string {
 
 	tls-config tls-common {
 		private_key_file = ${certdir}/server.key
-		certificate_file = ${certdir}/server.pem
-		ca_file = ${cadir}/ca.pem
+		certificate_file = ${certdir}/server.pem%s
 		auto_chain = no
 		cipher_list = "DEFAULT"
 		cipher_server_preference = yes
@@ -454,7 +457,7 @@ func eapMod(in radrender.Input) string {
 			softfail = no
 		}
 	}
-`, def, quote(in.TLS.MinVersion), quote(maxTLS), crl, yesNo(in.TLS.OCSP))
+`, def, caLine, quote(in.TLS.MinVersion), quote(maxTLS), crl, yesNo(in.TLS.OCSP))
 	if in.Methods.EAPTLS {
 		b.WriteString(`
 	tls {
@@ -477,18 +480,26 @@ func eapMod(in radrender.Input) string {
 `)
 	}
 	if in.Methods.TTLS {
-		b.WriteString(`
+		// The inner method is PAP (the decision API checks the password);
+		// an inner EAP-MSCHAPv2 exists only with PEAP, whose MS-CHAP it
+		// needs, so without PEAP the default names a method radiusd knows
+		// by name and never runs.
+		inner := "md5"
+		if in.Methods.PEAP {
+			inner = "mschapv2"
+		}
+		fmt.Fprintf(&b, `
 	ttls {
 		tls = tls-common
-		default_eap_type = mschapv2
+		default_eap_type = %s
 		copy_request_to_tunnel = yes
 		use_tunneled_reply = no
 		require_client_cert = no
 		virtual_server = "inner-tunnel"
 	}
-`)
+`, inner)
 	}
-	if in.Methods.PEAP || in.Methods.TTLS {
+	if in.Methods.PEAP {
 		b.WriteString(`
 	mschapv2 {
 	}

@@ -3,6 +3,7 @@ package model
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -1687,6 +1688,9 @@ type CaptivePortal struct {
 	SMTPCredential  Ref[Credential]  `json:"smtp_credential,omitzero" yaml:"smtp_credential,omitempty" validate:"-" ui:"label=Mail password,widget=ref-picker,ref=credential,role=authenticates_with,group=Registration,order=120" ref:"role=authenticates_with" sensitive:"none" perm:"field=registration" audit:"diff" ai:"read" doc:"The credential with the mail account's password, for sending registration codes."`
 	SMTPPassword    string           `json:"smtp_password,omitempty" yaml:"smtp_password,omitempty" validate:"max=256" ui:"label=Mail password (moved),widget=readonly,group=Registration,order=1209,help=Kept in a credential now; see Mail password" secret:"true" doc:"Kept in a credential now; see Mail password." sensitive:"secret" perm:"field=registration" audit:"redact" ai:"none" readonly:"true" deprecated:"replaced_by=smtp_credential"`
 	SMTPFrom        string           `json:"smtp_from,omitempty" yaml:"smtp_from,omitempty" validate:"omitempty,email" ui:"label=Sender,group=Registration,order=130" sensitive:"none" perm:"field=registration" audit:"diff" ai:"read" format:"email" doc:"The sender address of registration mails."`
+	// Onboard is the Enterprise network the portal sets devices up for
+	// after an account signs in (ADR 0037 W14).
+	Onboard Ref[WiFiNetwork] `json:"onboard,omitzero" yaml:"onboard,omitempty" validate:"-" ui:"label=Set up devices for,widget=ref-picker,ref=wifi_network,role=onboards,group=Onboarding,order=140,help=An Enterprise Wi-Fi network: after signing in with an account a person gets a certificate for the device they use" ref:"role=onboards" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The Enterprise Wi-Fi network the portal sets devices up for: after signing in with an account (not a voucher) a person gets a device certificate for it and the settings."`
 }
 
 func (CaptivePortal) Kind() Kind { return KindCaptivePortal }
@@ -1737,6 +1741,9 @@ func (p *CaptivePortal) Rules() []FieldError {
 	}
 	if !p.Certificate.IsZero() && p.Hostname == "" {
 		out = append(out, FieldError{Field: "hostname", Rule: "required", Message: "a certificate of its own is for a name: set the host name it is for, which devices are then sent to"})
+	}
+	if !p.Onboard.IsZero() && !slices.Contains(p.Methods, "directory") && !slices.Contains(p.Methods, "sso") {
+		out = append(out, FieldError{Field: "onboard", Rule: "portal_onboard", Message: "devices are set up for the account that signs in: offer account sign-in (directory) or single sign-on"})
 	}
 	if p.HTTPPort() == p.HTTPSPort() {
 		out = append(out, FieldError{Field: "tls_port", Rule: "portal_ports", Message: "the HTTPS port must differ from the plain-HTTP port"})

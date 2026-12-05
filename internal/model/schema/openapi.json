@@ -2806,6 +2806,14 @@
             "type": "string",
             "x-rule": "objname"
           },
+          "onboard": {
+            "description": "The Enterprise Wi-Fi network the portal sets devices up for: after signing in with an account (not a voucher) a person gets a device certificate for it and the settings.",
+            "format": "uuid",
+            "title": "Set up devices for",
+            "type": "string",
+            "x-ref": "wifi_network",
+            "x-role": "onboards"
+          },
           "overrides": {
             "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
             "items": {
@@ -5493,6 +5501,203 @@
         "type": "object",
         "x-kind": "data_defaults",
         "x-menu": "system/settings",
+        "x-scopes": [
+          "global"
+        ]
+      },
+      "DeviceCertificate": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "device": {
+            "description": "What the device said it is when it was set up, such as iPhone or Android.",
+            "maxLength": 64,
+            "title": "Device",
+            "type": "string"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "network": {
+            "description": "The Enterprise Wi-Fi network the device was set up for.",
+            "format": "uuid",
+            "title": "Wi-Fi network",
+            "type": "string",
+            "x-ref": "wifi_network",
+            "x-role": "uses"
+          },
+          "not_after": {
+            "description": "When the certificate expires; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Expires",
+            "type": "string"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "portal": {
+            "description": "The captive portal the device was set up at.",
+            "format": "uuid",
+            "title": "Set up at",
+            "type": "string",
+            "x-ref": "captive_portal",
+            "x-role": "uses"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "serial": {
+            "description": "The certificate's serial number in hexadecimal; set by the server.",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[0-9a-fA-F]+$",
+            "readOnly": true,
+            "title": "Serial",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "user": {
+            "description": "The person the certificate names; it signs them in on the network.",
+            "format": "uuid",
+            "title": "User",
+            "type": "string",
+            "x-ref": "user",
+            "x-role": "issued_for",
+            "x-sensitive": "personal"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "network",
+          "scope",
+          "serial",
+          "user"
+        ],
+        "type": "object",
+        "x-kind": "device_certificate",
+        "x-menu": "nac/device-certificates",
         "x-scopes": [
           "global"
         ]
@@ -20900,6 +21105,13 @@
             "title": "Description",
             "type": "string"
           },
+          "device_certificate_validity": {
+            "description": "How long a device certificate the captive portal issues for this network lasts; empty is 90 days.",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "Device certificates last",
+            "type": "string",
+            "x-rule": "duration"
+          },
           "enabled": {
             "description": "A disabled network is not sent.",
             "title": "Enabled",
@@ -21024,6 +21236,14 @@
             "x-ref": "wifi_radio",
             "x-role": "built_on"
           },
+          "radius_client": {
+            "description": "For enterprise: the RADIUS client (vendor hostapd, address 127.0.0.1) the access point asks the node's FreeRADIUS as. Network access decides who gets in and into which VLAN.",
+            "format": "uuid",
+            "title": "RADIUS client",
+            "type": "string",
+            "x-ref": "radius_client",
+            "x-role": "authenticates_with"
+          },
           "scope": {
             "description": "Global or one site or one node.",
             "minLength": 1,
@@ -21033,12 +21253,14 @@
             "x-rule": "scope"
           },
           "security": {
-            "description": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3) or open (no password).",
+            "description": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3), open (no password), or wpa2-enterprise and wpa3-enterprise (each user signs in with their account or certificate through network access, ADR 0037 W12).",
             "enum": [
               "wpa2",
               "wpa2-wpa3",
               "wpa3",
-              "open"
+              "open",
+              "wpa2-enterprise",
+              "wpa3-enterprise"
             ],
             "minLength": 1,
             "title": "Security",
@@ -21070,6 +21292,37 @@
             "readOnly": true,
             "title": "Version",
             "type": "integer"
+          },
+          "vlans": {
+            "description": "For enterprise: the VLANs network access may hand out on this network, each with the bridge of this node its sessions arrive on. A session given another VLAN is refused.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "bridge": {
+                  "description": "The bridge of this node the VLAN's sessions arrive on; its zone and address are on an interface of the bridge.",
+                  "format": "uuid",
+                  "title": "Bridge",
+                  "type": "string",
+                  "x-ref": "bridge",
+                  "x-role": "built_on"
+                },
+                "vid": {
+                  "description": "The VLAN ID a role hands out (Tunnel-Private-Group-Id).",
+                  "maximum": 4094,
+                  "minimum": 1,
+                  "title": "VLAN ID",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "bridge",
+                "vid"
+              ],
+              "type": "object"
+            },
+            "maxItems": 64,
+            "title": "VLANs",
+            "type": "array"
           }
         },
         "required": [
@@ -31247,6 +31500,452 @@
         "summary": "List the objects this Default data references",
         "tags": [
           "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/device-certificates": {
+      "get": {
+        "operationId": "list_device_certificate",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceCertificate"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Device certificate objects",
+        "tags": [
+          "nac"
+        ]
+      },
+      "post": {
+        "operationId": "create_device_certificate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceCertificate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCertificate"
+                }
+              }
+            },
+            "description": "Device certificate",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Device certificate",
+        "tags": [
+          "nac"
+        ]
+      }
+    },
+    "/api/v1/device-certificates/{id}": {
+      "delete": {
+        "operationId": "delete_device_certificate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Device certificate",
+        "tags": [
+          "nac"
+        ]
+      },
+      "get": {
+        "operationId": "get_device_certificate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCertificate"
+                }
+              }
+            },
+            "description": "Device certificate",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Device certificate",
+        "tags": [
+          "nac"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_device_certificate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceCertificate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCertificate"
+                }
+              }
+            },
+            "description": "Device certificate",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Device certificate",
+        "tags": [
+          "nac"
+        ]
+      }
+    },
+    "/api/v1/device-certificates/{id}/effective": {
+      "get": {
+        "operationId": "effective_device_certificate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/DeviceCertificate"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Device certificate as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "nac"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/device-certificates/{id}/references": {
+      "get": {
+        "operationId": "references_device_certificate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Device certificate uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "nac"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/device-certificates/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_device_certificate",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Device certificate",
+        "tags": [
+          "nac"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/device-certificates/{id}/uses": {
+      "get": {
+        "operationId": "uses_device_certificate",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Device certificate references",
+        "tags": [
+          "nac"
         ]
       },
       "parameters": [
@@ -67872,6 +68571,41 @@
           "interfaces"
         ]
       }
+    },
+    "/api/v1/wifi-networks/{id}/apple-profile": {
+      "get": {
+        "operationId": "wifi_apple_profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-apple-aspen-config": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Configuration profile"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/The network has a passphrase"
+          },
+          "422": {
+            "$ref": "#/components/responses/Network access cannot sign accounts in here"
+          }
+        },
+        "summary": "An Enterprise Wi-Fi network's configuration profile for Apple devices: EAP-TTLS with PAP inside and the RADIUS server's names and authority; it holds no secret",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
     },
     "/api/v1/wifi-networks/{id}/effective": {
       "get": {

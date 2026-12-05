@@ -59,6 +59,7 @@
 * [loadbalancer.lb_service](loadbalancer.lb_service.md) - What a permission on Load balancer service (lb_service) allows: its actions, field groups and scopes.
 * [loadbalancer.middleware](loadbalancer.middleware.md) - What a permission on Middleware (middleware) allows: its actions, field groups and scopes.
 * [logging.log_export](logging.log_export.md) - What a permission on Log export (log_export) allows: its actions, field groups and scopes.
+* [nac.device_certificate](nac.device_certificate.md) - What a permission on Device certificate (device_certificate) allows: its actions, field groups and scopes.
 * [nac.nac_endpoint](nac.nac_endpoint.md) - What a permission on Endpoint (nac_endpoint) allows: its actions, field groups and scopes.
 * [nac.nac_policy](nac.nac_policy.md) - What a permission on Network access policy (nac_policy) allows: its actions, field groups and scopes.
 * [nac.nac_role](nac.nac_role.md) - What a permission on Access role (nac_role) allows: its actions, field groups and scopes.

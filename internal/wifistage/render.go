@@ -22,8 +22,12 @@ type Radio struct {
 	Device string `json:"device"`
 	// SSIDs are the networks it sends, for the plan and the health check.
 	SSIDs []string `json:"ssids"`
-	// Conf is hostapd's configuration; it holds the passphrases.
+	// Conf is hostapd's configuration; it holds the passphrases and the
+	// RADIUS shared secrets.
 	Conf string `json:"conf"`
+	// VLANFiles are the VLAN files of its enterprise networks: the file's
+	// name in the stage's directory, and its lines (ADR 0037 W12).
+	VLANFiles map[string]string `json:"vlan_files,omitempty"`
 }
 
 // Result is the stage's artifact: the radios in device order.
@@ -39,6 +43,11 @@ type Options struct {
 	// MAC is a radio's permanent address (its phy's), for the addresses
 	// of several networks; nil or "" refuses a radio with more than one.
 	MAC func(device string) string
+	// Dir is where the VLAN files are, which the configuration names.
+	Dir string
+	// Secret reads a credential's value: an enterprise network's RADIUS
+	// shared secret. Nil refuses enterprise networks.
+	Secret func(credID string) (string, error)
 }
 
 // MaxNetworks is how many networks a radio sends: the addresses of a
@@ -107,7 +116,8 @@ func Render(st *confstore.State, o Options) (Result, error) {
 			errs = append(errs, err)
 			continue
 		}
-		conf, err := hostapdConf(r, bss, o)
+		files := map[string]string{}
+		conf, err := hostapdConf(st, r, bss, o, files)
 		if err != nil {
 			errs = append(errs, err)
 			continue
@@ -116,7 +126,11 @@ func Render(st *confstore.State, o Options) (Result, error) {
 		for _, b := range bss {
 			ssids = append(ssids, b.net.SSID)
 		}
-		res.Radios = append(res.Radios, Radio{Device: r.Device, SSIDs: ssids, Conf: conf})
+		rad := Radio{Device: r.Device, SSIDs: ssids, Conf: conf}
+		if len(files) > 0 {
+			rad.VLANFiles = files
+		}
+		res.Radios = append(res.Radios, rad)
 	}
 	return res, errors.Join(errs...)
 }
@@ -205,7 +219,7 @@ func bssidOf(base net.HardwareAddr, i int) string {
 }
 
 // hostapdConf renders one radio with its networks.
-func hostapdConf(r *model.WiFiRadio, bss []bssConf, o Options) (string, error) {
+func hostapdConf(st *confstore.State, r *model.WiFiRadio, bss []bssConf, o Options, files map[string]string) (string, error) {
 	var b strings.Builder
 	line := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
 	line("# Written by Testudo for the Wi-Fi radio %q; changes here are overwritten.", r.Name)
@@ -257,6 +271,11 @@ func hostapdConf(r *model.WiFiRadio, bss []bssConf, o Options) (string, error) {
 		if err := networkConf(line, x); err != nil {
 			return "", err
 		}
+		if x.net.Enterprise() {
+			if err := enterpriseConf(st, line, x, o, files); err != nil {
+				return "", err
+			}
+		}
 	}
 	return b.String(), nil
 }
@@ -287,7 +306,7 @@ func networkConf(line func(string, ...any), x bssConf) error {
 		line("max_num_sta=%d", n.MaxClients)
 	}
 	line("auth_algs=1")
-	if n.Security == "open" {
+	if n.Security == "open" || n.Enterprise() {
 		return nil
 	}
 	if n.Passphrase == "" {

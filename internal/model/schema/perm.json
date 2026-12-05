@@ -1490,6 +1490,31 @@
       "risk": "low"
     },
     {
+      "resource": "nac.device_certificate",
+      "kind": "device_certificate",
+      "label": "Device certificate",
+      "area": "nac",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback",
+        "view.personal"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global"
+      ],
+      "risk": "low"
+    },
+    {
       "resource": "nac.nac_endpoint",
       "kind": "nac_endpoint",
       "label": "Endpoint",

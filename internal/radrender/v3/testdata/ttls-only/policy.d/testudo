@@ -1,0 +1,35 @@
+# Rendered by Testudo (radrender/v3).
+
+# Testudo-MAC: the calling station as aa:bb:cc:dd:ee:ff, whatever the
+# switch sends (AA-BB-..., aabb.ccdd.eeff, AABBCCDDEEFF).
+testudo_mac {
+	if (&Calling-Station-Id =~ /^([0-9a-f]{2})[-:.]?([0-9a-f]{2})[-:.]?([0-9a-f]{2})[-:.]?([0-9a-f]{2})[-:.]?([0-9a-f]{2})[-:.]?([0-9a-f]{2})$/i) {
+		update request {
+			&Testudo-MAC := "%{tolower:%{1}:%{2}:%{3}:%{4}:%{5}:%{6}}"
+		}
+	}
+}
+
+# Testudo-Client: the client's name as Testudo knows it (the REST body
+# carries only the request's attributes).
+testudo_client {
+	update request {
+		&Testudo-Client := "%{client:shortname}"
+	}
+}
+
+# Testudo gave no decision: the site's fail mode is no_answer.
+testudo_no_decision {
+	update control {
+		&Testudo-Decision := "no-answer"
+		&Testudo-Reason := "Testudo could not decide"
+		&Response-Packet-Type := Do-Not-Respond
+	}
+	handled
+}
+
+testudo_cert_no_decision {
+	update config {
+		&Auth-Type := Reject
+	}
+}

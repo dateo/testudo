@@ -72,7 +72,7 @@ func (f *fixture) network(radio string, n *model.WiFiNetwork) {
 		n.Name = "office"
 	}
 	n.Radio = model.Ref[model.WiFiRadio]{ID: radio}
-	if n.Security != "open" && n.Credential.ID == "" {
+	if n.Security != "open" && !n.Enterprise() && n.Credential.ID == "" {
 		n.Credential = model.Ref[model.Credential]{ID: f.cred}
 	}
 	f.create(n)

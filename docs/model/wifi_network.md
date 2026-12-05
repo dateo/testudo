@@ -4,14 +4,14 @@ title: "Wi-Fi network (wifi_network)"
 description: "WiFiNetwork is a network a Wi-Fi radio sends: its name (SSID), its security and the credential with its passphrase; the kind's fields, validation, references and permissions."
 tags: [model, configuration, wifi-network]
 status: stable
-timestamp: "2026-12-05T15:59:36Z"
+timestamp: "2026-12-05T17:13:37Z"
 resource: "testudo:model/wifi_network"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-05T15:59:36Z }
+generated: { by: process:docgen, at: 2026-12-05T17:13:37Z }
 ---
 
 # Wi-Fi network
@@ -33,6 +33,7 @@ WiFiNetwork is a network a Wi-Fi radio sends: its name (SSID), its security and 
 | --- | --- | --- | --- | --- | --- | --- |
 | `bridge` | Ref[Bridge] | - | none | general | read | The bridge the network's device joins: its zone, address and DHCP are on an interface of the bridge. A radio's first network may leave it empty and use the radio's device; every further network needs one (docs/decisions/0037-wifi-access-point.md, W10). |
 | `credential` | Ref[Credential] | - | none | security | read | The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network. |
+| `device_certificate_validity` | string | omitempty,duration | none | general | read | How long a device certificate the captive portal issues for this network lasts; empty is 90 days. |
 | `enabled` | bool | - | none | general | read | A disabled network is not sent. |
 | `hidden` | bool | - | none | general | read | The network is not announced and clients must know its name; it hides little. |
 | `isolate` | bool | - | none | general | read | Clients of the network cannot reach each other directly, only through the firewall. |
@@ -55,14 +56,20 @@ WiFiNetwork is a network a Wi-Fi radio sends: its name (SSID), its security and 
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `passphrase` | string | max=64 | secret | security | none | Filled in from the credential for this node's renderer; never stored. |
 | `radio` | Ref[WiFiRadio] | required | none | general | read | The radio that sends the network. |
-| `security` | string | required,oneof=wpa2 wpa2-wpa3 wpa3 open | none | security | read | How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3) or open (no password). |
+| `radius_client` | Ref[RADIUSClient] | - | none | security | read | For enterprise: the RADIUS client (vendor hostapd, address 127.0.0.1) the access point asks the node's FreeRADIUS as. Network access decides who gets in and into which VLAN. |
+| `security` | string | required,oneof=wpa2 wpa2-wpa3 wpa3 open wpa2-enterprise wpa3-enterprise | none | security | read | How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3), open (no password), or wpa2-enterprise and wpa3-enterprise (each user signs in with their account or certificate through network access, ADR 0037 W12). |
 | `ssid` | string | required,min=1,max=32 | none | general | read | The network's name (SSID) as clients show it; at most 32 bytes. |
+| `vlans` | []WiFiVLAN | max=64,dive | none | general | read | For enterprise: the VLANs network access may hand out on this network, each with the bridge of this node its sessions arrive on. A session given another VLAN is refused. |
+| `vlans.bridge` | Ref[Bridge] | required | none | general | read | The bridge of this node the VLAN's sessions arrive on; its zone and address are on an interface of the bridge. |
+| `vlans.vid` | int | required,min=1,max=4094 | none | general | read | The VLAN ID a role hands out (Tunnel-Private-Group-Id). |
 
 # References
 
 - `bridge` (built_on: is built on)
 - `credential` (authenticates_with: authenticates with)
 - `radio` (built_on: is built on)
+- `radius_client` (authenticates_with: authenticates with)
+- `vlans.bridge` (built_on: is built on)
 
 # Citations
 

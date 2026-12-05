@@ -92,6 +92,15 @@ held and where to sign in, without guessing from a redirect. With the
 local CA's certificate the option is left out: devices check the API's
 certificate and would distrust it.
 
+**P8. Setting a device up for the Enterprise network.** A portal may
+name an Enterprise Wi-Fi network to set devices up for (`onboard`; it
+needs the directory or single sign-on among its methods). After a sign-in
+with an account the page offers the set-up: a certificate for this
+device, as an Apple profile or a file for Android
+(docs/decisions/0037-wifi-access-point.md W14). A voucher or the terms
+never get one. A session that signed in another way is told to sign in
+again with an account.
+
 ## Not now
 
 - The captive-portal option in router advertisements (RFC 8910, option

@@ -17578,6 +17578,19 @@
           "perm_group": "registration"
         },
         {
+          "name": "onboard",
+          "label": "Set up devices for",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "wifi_network",
+          "role": "onboards",
+          "group": "Onboarding",
+          "order": 140,
+          "help": "An Enterprise Wi-Fi network: after signing in with an account a person gets a certificate for the device they use",
+          "doc": "The Enterprise Wi-Fi network the portal sets devices up for: after signing in with an account (not a voucher) a person gets a device certificate for it and the settings.",
+          "perm_group": "general"
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
@@ -26296,6 +26309,271 @@
       ]
     },
     {
+      "kind": "device_certificate",
+      "plural": "device-certificates",
+      "title": "Device certificate",
+      "menu": "nac/device-certificates",
+      "scopes": [
+        "global"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "user",
+          "label": "User",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "user",
+          "role": "issued_for",
+          "order": 10,
+          "fact": 1,
+          "doc": "The person the certificate names; it signs them in on the network.",
+          "sensitive": "personal",
+          "perm_group": "general",
+          "required": true
+        },
+        {
+          "name": "network",
+          "label": "Wi-Fi network",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "wifi_network",
+          "role": "uses",
+          "order": 20,
+          "doc": "The Enterprise Wi-Fi network the device was set up for.",
+          "perm_group": "general",
+          "required": true
+        },
+        {
+          "name": "portal",
+          "label": "Set up at",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "captive_portal",
+          "role": "uses",
+          "order": 30,
+          "doc": "The captive portal the device was set up at.",
+          "perm_group": "general"
+        },
+        {
+          "name": "device",
+          "label": "Device",
+          "type": "string",
+          "order": 40,
+          "help": "What the device said it is such as iPhone",
+          "doc": "What the device said it is when it was set up, such as iPhone or Android.",
+          "perm_group": "general"
+        },
+        {
+          "name": "serial",
+          "label": "Serial",
+          "type": "string",
+          "widget": "readonly",
+          "order": 50,
+          "doc": "The certificate's serial number in hexadecimal; set by the server.",
+          "readonly": true,
+          "perm_group": "general",
+          "required": true
+        },
+        {
+          "name": "not_after",
+          "label": "Expires",
+          "type": "datetime",
+          "widget": "readonly",
+          "order": 60,
+          "doc": "When the certificate expires; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "general"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "certificate_authority",
       "plural": "certificate-authorities",
       "title": "Certificate authority",
@@ -29122,15 +29400,17 @@
           "type": "string",
           "widget": "select",
           "order": 30,
-          "help": "wpa2-wpa3 lets older devices in and newer ones use WPA3; open has no password",
-          "doc": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3) or open (no password).",
+          "help": "wpa2-wpa3 lets older devices in and newer ones use WPA3; open has no password; enterprise signs each user in through network access",
+          "doc": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3), open (no password), or wpa2-enterprise and wpa3-enterprise (each user signs in with their account or certificate through network access, ADR 0037 W12).",
           "perm_group": "security",
           "required": true,
           "enum": [
             "wpa2",
             "wpa2-wpa3",
             "wpa3",
-            "open"
+            "open",
+            "wpa2-enterprise",
+            "wpa3-enterprise"
           ]
         },
         {
@@ -29143,6 +29423,18 @@
           "order": 40,
           "help": "A credential of type psk with 8 to 63 characters",
           "doc": "The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network.",
+          "perm_group": "security"
+        },
+        {
+          "name": "radius_client",
+          "label": "RADIUS client",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "radius_client",
+          "role": "authenticates_with",
+          "order": 45,
+          "help": "Enterprise: the RADIUS client the access point asks as. Network access decides who gets in and into which VLAN",
+          "doc": "For enterprise: the RADIUS client (vendor hostapd, address 127.0.0.1) the access point asks the node's FreeRADIUS as. Network access decides who gets in and into which VLAN.",
           "perm_group": "security"
         },
         {
@@ -29176,6 +29468,41 @@
           "perm_group": "general"
         },
         {
+          "name": "vlans",
+          "label": "VLANs",
+          "type": "object",
+          "widget": "table",
+          "order": 67,
+          "help": "Enterprise: the VLANs network access may hand out here and the bridge each arrives on",
+          "doc": "For enterprise: the VLANs network access may hand out on this network, each with the bridge of this node its sessions arrive on. A session given another VLAN is refused.",
+          "perm_group": "general",
+          "list": true,
+          "fields": [
+            {
+              "name": "vid",
+              "label": "VLAN ID",
+              "type": "integer",
+              "order": 10,
+              "doc": "The VLAN ID a role hands out (Tunnel-Private-Group-Id).",
+              "unit": "none",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "bridge",
+              "label": "Bridge",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "bridge",
+              "role": "built_on",
+              "order": 20,
+              "doc": "The bridge of this node the VLAN's sessions arrive on; its zone and address are on an interface of the bridge.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
           "name": "max_clients",
           "label": "Most clients",
           "type": "integer",
@@ -29184,6 +29511,18 @@
           "doc": "How many clients may join at once; empty takes the card's limit.",
           "unit": "none",
           "perm_group": "general"
+        },
+        {
+          "name": "device_certificate_validity",
+          "label": "Device certificates last",
+          "type": "string",
+          "order": 96,
+          "help": "For devices set up at a captive portal; empty is 2160h (90 days); from 24h to 19800h",
+          "doc": "How long a device certificate the captive portal issues for this network lasts; empty is 90 days.",
+          "perm_group": "general",
+          "rules": [
+            "duration"
+          ]
         },
         {
           "name": "passphrase",

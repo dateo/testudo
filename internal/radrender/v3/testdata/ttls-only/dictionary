@@ -1,0 +1,9 @@
+# Rendered by Testudo: its internal attributes, never sent on the wire.
+ATTRIBUTE	Testudo-MAC		3000	string
+ATTRIBUTE	Testudo-Fallback	3001	string
+ATTRIBUTE	Testudo-Fallback-Role	3002	string
+ATTRIBUTE	Testudo-Inner-User	3003	string
+ATTRIBUTE	Testudo-Decision	3004	string
+ATTRIBUTE	Testudo-Reason		3005	string
+ATTRIBUTE	Testudo-Client		3006	string
+ATTRIBUTE	Testudo-Fallback-Zone	3007	string

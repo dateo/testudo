@@ -118,10 +118,10 @@ const PANE = {
   scan_schedule: 'devices', device_merge: 'devices', snmp_profile: 'netdev', infra_discovery: 'netdev', device_class: 'netdev',
   network_device: 'netdev', check_exception: 'netdev', firmware_baseline: 'netdev', wireless_controller: 'netdev',
   // Network access (docs/design/nac): policies, scopes and settings have views of their own.
-  nac_policy: 'nac', nac_role: 'nac', nac_endpoint: 'nac', radius_client: 'nac', nac_scope: 'nac', nac_settings: 'nac', certificate_authority: 'certs',
+  nac_policy: 'nac', nac_role: 'nac', nac_endpoint: 'nac', radius_client: 'nac', nac_scope: 'nac', nac_settings: 'nac', certificate_authority: 'certs', device_certificate: 'nac',
 };
 const LABEL = {
-  nac_role: 'Roles', nac_endpoint: 'Endpoints', radius_client: 'RADIUS clients', certificate_authority: 'Authorities',
+  nac_role: 'Roles', nac_endpoint: 'Endpoints', radius_client: 'RADIUS clients', certificate_authority: 'Authorities', device_certificate: 'Device certificates',
   filter_rule: 'Rules', zone: 'Zones', policy_set: 'Policy sets', policy_set_instance: 'Set placements', alias: 'Lists', geo_region: 'Regions', host: 'Hosts', host_group: 'Host groups', service: 'Services', service_group: 'Service groups', firewall_policy: 'Default rules', nat_rule: 'NAT rules', intel_source: 'Intelligence sources', ips_policy: 'IPS policy', ips_rule_source: 'Signature sources', app_rule: 'Applications', xdp_filter: 'Early drop', credential: 'Credentials',
   interface: 'Interfaces', bond: 'Bonds', bridge: 'Bridges', vlan: 'VLANs', pppoe: 'PPPoE', dhcpv6_client: 'DHCPv6', wifi_radio: 'Wi-Fi radios', wifi_network: 'Wi-Fi networks', route: 'Static routes', gateway: 'Gateways', bgp_neighbor: 'BGP', ospf_area: 'OSPF', vrf: 'VRFs', policy_route: 'Policy routes',
   wg_tunnel: 'Tunnels', wg_peer: 'Peers', ipsec_tunnel: 'IPsec', access_resource: 'Resources', access_policy: 'Access policies', access_grant: 'Grants', access_settings: 'Access settings', captive_portal: 'Captive portals', voucher_batch: 'Vouchers',
@@ -170,6 +170,9 @@ const paneEl = name => document.querySelector(`.pane[data-pane="${name}"]`);
 // NO_TAB are kinds shown elsewhere in their section: grants on the Grants
 // view (they are made by requests and acted on there), the firewall
 // defaults as rows of the rule table and its Settings.
+// SYSTEM_MADE come only from their flows (an approved request, a device
+// set up at a captive portal): no Create; deleting revokes.
+const SYSTEM_MADE = new Set(['access_grant', 'device_certificate']);
 const NO_TAB = new Set(['access_grant', 'firewall_policy', 'nac_policy', 'nac_scope', 'nac_settings']);
 
 // Sections are the sidebar's entries (docs/webui-concept-4.md §1.1). Some
@@ -919,7 +922,8 @@ async function listView(form) {
   // Kinds whose state the live snapshot carries (SNAP_LIVE).
   const sl = SNAP_LIVE[form.kind];
   const rights = rightsOf(form);
-  const create = rights.create ? { label: `Create ${lc(form.title)}`, run: () => { location.hash = `#/${form.plural}/new`; } }
+  const create = SYSTEM_MADE.has(form.kind) ? null
+    : rights.create ? { label: `Create ${lc(form.title)}`, run: () => { location.hash = `#/${form.plural}/new`; } }
     : rights.view ? { label: `Create ${lc(form.title)}`, disabled: missing(form, 'create') } : null;
   const t = dataTable({
     id: form.kind, url: '#/' + form.plural, columns: listColumns(cols, sl || (showLiveCol ? { title: liveTitle, live, bad } : null), r.data || [], enf?.objects),
@@ -2109,6 +2113,14 @@ async function editView(form, obj, origins, opts = {}) {
     const host = el('div');
     extra.append(host);
     showClientConfig(host, obj.id, null);
+  }
+  // An Enterprise network's profile for Apple devices (ADR 0037 W13): EAP-TTLS
+  // with PAP inside, which they offer only from a profile. No secret in it.
+  if (form.kind === 'wifi_network' && /-enterprise$/.test(obj.security || '') && !origins) {
+    extra.append(el('section', { class: 'cfg-card' },
+      el('h3', { text: 'Apple devices' }),
+      el('p', { class: 'dim', text: 'iPhones, iPads and Macs join with your account only through a profile: it names this network, account sign-in and the server they may trust. It holds no password; the device asks for it when the profile is installed. Hand it out by mail or your device management.' }),
+      el('a', { class: 'btn', href: `/api/v1/wifi-networks/${obj.id}/apple-profile`, download: '', text: 'Download the profile' })));
   }
   if (form.kind === 'user' && obj.source === 'local' && !origins) {
     const host = el('section', { class: 'cfg-card' });

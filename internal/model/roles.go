@@ -67,6 +67,8 @@ var RefRoles = map[string]RefRole{
 	"admitted_by":          {"admits", "is admitted by"},
 	"authenticates_with":   {"authenticates with", "is the credential of"},
 	// Network access (docs/decisions/0026-nac.md R3).
+	"onboards":       {"sets up devices for", "has devices set up by"},
+	"issued_for":     {"was issued for", "has the device certificate"},
 	"authenticates":  {"asks for network access for", "asks through"},
 	"assigns_zone":   {"puts sessions into", "receives sessions of"},
 	"applies_to":     {"sets network access for", "has network access set by"},

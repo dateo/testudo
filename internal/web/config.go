@@ -196,7 +196,9 @@ func apiIdentity(rec *sessionRecord) confapi.Identity {
 	return confapi.Identity{Name: rec.user, Permissions: p.Permissions, Token: p.Source == identity.SourceToken,
 		// The built-in administrator and the host's break-glass group may
 		// act when the cluster cannot.
-		BreakGlass: p.BreakGlass || (p.Source == identity.SourceLocal && p.Can("*", "write"))}
+		BreakGlass: p.BreakGlass || (p.Source == identity.SourceLocal && p.Can("*", "write")),
+		// verifyForwarded makes this principal for the system actor only.
+		System: p.Source == "system" && rec.user == "system"}
 }
 
 // localOnly reports whether a write concerns this member alone and is
@@ -228,14 +230,14 @@ type forwarded struct {
 	TokenOwner string          `json:"token_owner,omitempty"`
 	TokenName  string          `json:"token_name,omitempty"`
 	// System is the member's own engine acting as the actor system (access
-	// grants; users a sign-in registers), not a person.
+	// grants; users a sign-in registers; device certificates), not a person.
 	System bool `json:"system,omitempty"`
 }
 
 // systemKinds are what the system actor writes through the leader; its
 // rights on a forward are write on these kinds' areas, whatever the
 // member claims.
-var systemKinds = []model.Kind{model.KindAccessGrant, model.KindUser}
+var systemKinds = []model.Kind{model.KindAccessGrant, model.KindUser, model.KindDeviceCertificate}
 
 func forwardedIdentity(rec *sessionRecord) forwarded {
 	fw := forwarded{Identity: apiIdentity(rec), Login: rec.login}

@@ -211,6 +211,7 @@
     "check_exception": "netdev",
     "cluster_node": "cluster",
     "credential": "certs",
+    "device_certificate": "nac",
     "device_class": "netdev",
     "device_merge": "devices",
     "dhcp_relay": "dhcp",

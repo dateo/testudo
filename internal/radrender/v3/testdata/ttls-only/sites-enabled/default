@@ -1,0 +1,105 @@
+# Rendered by Testudo: every request is decided by Testudo's decision API.
+server default {
+listen {
+	type = auth
+	ipaddr = 10.66.1.18
+	port = 1812
+}
+listen {
+	type = acct
+	ipaddr = 10.66.1.18
+	port = 1813
+}
+listen {
+	type = acct
+	ipaddr = 10.66.1.18
+	port = 1646
+}
+
+authorize {
+	# Clients that only report accounting ask for nothing.
+	if ("%{client:testudo_accounting_only}" == "yes") {
+		update control {
+			&Testudo-Reason := "accounting-only client"
+		}
+		reject
+	}
+	testudo_mac
+	testudo_client
+	if (&EAP-Message) {
+		eap {
+			ok = return
+			updated = return
+		}
+	}
+}
+
+authenticate {
+	Auth-Type eap {
+		eap
+	}
+}
+
+preacct {
+	testudo_mac
+	testudo_client
+}
+
+accounting {
+	testudo {
+		fail = 1
+		notfound = 1
+		noop = 1
+		reject = 1
+		invalid = 1
+		userlock = 1
+	}
+	if (!ok && !updated) {
+		# Testudo cannot take it now: kept and replayed (server replay).
+		testudo_buffer
+	}
+	ok
+}
+
+post-auth {
+	if (&session-state:Testudo-Inner-User) {
+		update request {
+			&Testudo-Inner-User := &session-state:Testudo-Inner-User
+		}
+	}
+	# In post-auth rlm_rest maps every 4xx to invalid (only authorize turns
+	# 401 into reject): invalid is Testudo's refusal. fail (5xx, timeout, no
+	# connection) ranks lowest, so the fallback's answer replaces it.
+	testudo {
+		reject = 2
+		userlock = 2
+		invalid = 2
+		fail = 1
+		notfound = 1
+		noop = 1
+		ok = 3
+		updated = 3
+	}
+	if (reject || userlock || invalid) {
+		update control {
+			&Testudo-Decision := "reject"
+		}
+		reject
+	}
+	elsif (ok || updated) {
+		update control {
+			&Testudo-Decision := "accept"
+		}
+	}
+	else {
+		testudo_no_decision
+	}
+	testudo_log
+
+	Post-Auth-Type REJECT {
+		testudo_log
+		eap
+		attr_filter.access_reject
+	}
+}
+}
