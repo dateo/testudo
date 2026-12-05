@@ -9,8 +9,8 @@ sources:
     resource: "https://github.com/dateo/testudo/blob/main/internal/pam/pam.go"
     title: "Privileged access"
   - id: page
-    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js"
-    title: "The Zero-trust access page"
+    resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/app.js"
+    title: "The Zero-trust access page: requests and grants"
 timestamp: "2026-12-04T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
@@ -25,19 +25,22 @@ way for that person's VPN devices only, and closes it again on its own.
 In the console it is **Policy › Zero-trust access**.[^page] The background
 is in [privileged access](../architecture/privileged-access.md).
 
-## The pieces
+## The page
 
-| Piece | What it is | Tab |
-| --- | --- | --- |
-| Resource | A target: an SSH or RDP server, an HTTPS service or a network | Resources |
-| Access policy | Who may ask for a resource (users, groups or everyone), for how long at most, and whether a request needs an approver and a second factor | Access policies |
-| Grant | One request: who, what, why, for how long, and its state (pending, active, denied, expired, revoked) | Grants |
+| Tab | What it is for |
+| --- | --- |
+| **Overview** | Active grants, waiting requests, break-glass grants in force, and what ends in the next 24 hours |
+| **Grants** | The **Request access** form and every request with its state: *pending*, *active*, *denied*, *expired*, *revoked* |
+| **Resources** | The targets: an SSH or RDP server, an HTTPS service or a network |
+| **Access policies** | Who may ask for a resource, for how long at most, and whether a request needs an approver and a second factor |
+
+![Zero-trust access overview: active grants, the request queue and grants ending soon](images/zero-trust-overview.png)
 
 The requester reaches a resource through their WireGuard peer: a person
-without a peer of their own cannot be granted anything
-([Remote access VPN](remote-access-vpn.md)).
+without a peer of their own can be granted only HTTPS resources, which
+are reached through the proxy ([Remote access VPN](remote-access-vpn.md)).[^pam]
 
-## Describe the resources
+## Describe a resource
 
 **Resources** lists what can be asked for. At Brightwater the ERP
 database, the file and backup servers are SSH resources, the jump host
@@ -46,71 +49,96 @@ network resources.
 
 ![Resources: SSH, RDP and network targets with their DNS names](images/zero-trust-resources.png)
 
-**Create access resource** asks for the type, the target (an address,
-a network or a host object) and the port. An SSH or RDP resource can be
-reached by its name (`erpdb01.corp.example`) once a grant is active.
+1. On **Resources**, click **Create access resource**.
+2. Choose the type, the target (an address, a network or a host object)
+   and the port.
+3. Click **Apply**.
+
+An SSH or RDP resource can be reached by its name
+(`erpdb01.corp.example`) once a grant is active.
 
 ## Say who may ask
 
-An **access policy** names one resource, the users and groups that may
-ask for it, the longest grant (`max_duration`, such as `4h`) and whether
-a request **needs approval** and a **second factor**. Without approval a
-request is granted at once.[^pam]
+1. On **Access policies**, create a policy for one resource.
+2. Name the users and groups that may ask for it.
+3. Set the longest grant (`max_duration`, such as `4h`).
+4. Choose whether a request **needs approval** and a **second factor**.
+   Without approval a request is granted at once.[^pam]
+5. Click **Apply**.
 
 ![Access policies: each resource with the groups that may ask for it](images/zero-trust-policies.png)
 
 ## Request access
 
-On **Grants**, **Request access** asks for:
+On **Grants**, the **Request access** card asks for:
 
 1. the **resource**,
-2. the **duration** (at most what the policy allows),
-3. a **ticket or change reference**, optional,
+2. the **duration** in minutes (at most what the policy allows),
+3. a **ticket / change ref**, optional,
 4. a **justification** of a few words, required.
 
 **Request** sends it. Without an approver in the policy the grant is
-active at once; otherwise it waits as *pending*.
+active at once; otherwise it waits as *pending*. A pending request of
+your own can be taken back with **Withdraw**.
 
 ![Grants: requests waiting for approval, active grants with their time left, and a denied one with its reason](images/zero-trust-grants.png)
 
 ## Approve or deny
 
-An approver sees pending requests in the **Overview**'s request queue
-and on the **Grants** tab, which has **Approve** and **Deny**. Nobody approves their own
-request, whatever their role.[^pam] A denial carries a reason the
-requester sees.
+1. Open the request in the **Overview**'s request queue or on **Grants**.
+2. Click **Approve**, or **Deny** with a reason the requester sees.
+
+Nobody approves their own request, whatever their role: the console
+shows no **Approve** on your own requests.[^pam]
 
 When a grant is approved, Testudo renders firewall rules for the
 requester's peers to the resource on every member of the cluster. The
 **Window** column shows how long the grant has left; at the end the rules
-go and live connections are cut.
+go and live connections are cut. With an active SSH grant the requester
+can **Sign SSH key** for exactly its window.
 
-## Revoke
+## Revoke a grant
 
-**Revoke** ends an active grant now: its rules are removed and its open
-connections are killed, not left to time out.
+1. On **Grants**, click **Revoke** on an active grant.
+2. Give a reason and confirm.
 
-## Break-glass
+Its rules are removed and its open connections are killed, not left to
+time out.
+
+## Break glass
 
 **Break glass** is the emergency path for administrators: access without
-a policy or an approver, for at most 4 hours. It raises a WARN alert and
-shows on the Overview, so it is never silent.
+a policy or an approver, for at most 4 hours.
 
-## The overview and the access-event log
+1. Fill in the **Request access** card, with a justification.
+2. Click **Break glass** and type `break glass` to confirm.
 
-**Overview** counts active grants, waiting requests and break-glass
-grants in force, and lists what ends in the next 24 hours. Every request,
-approval, denial, revoke and expiry is written to a hash-chained
-access-event log, one chain per member (**Logs › Authentication &
-access**): an edited or deleted entry breaks the chain, and the console
-says so. Each entry names the person who acted.
+It raises a WARN alert and shows on the Overview, so it is never silent.
 
-![Zero-trust access overview: active grants, the request queue and grants ending soon](images/zero-trust-overview.png)
+## The access-event log
+
+Every request, approval, denial, revoke and expiry is written to a
+hash-chained access-event log, one chain per member (**Logs ›
+Authentication & access**): an edited or deleted entry breaks the chain,
+and the console says so. Each entry names the person who acted.
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| An approved request stays *pending* with an activation error | The requester has no WireGuard peer in the model | Give the user a peer under **Network › VPN › Peers**, then approve again |
+| *No policy allows this request* | No access policy names the user or their groups for the resource | Add them to an access policy |
+| No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |
+| Connections were cut; the grant shows *expired* | Its time ran out | Request access again |
+| No **Request access** card | Your role may not request | Ask an administrator for a role that may |
+
+More: [Troubleshooting](troubleshooting.md).
 
 ## Related
 
 - [Grant just-in-time access](../how-to/grant-just-in-time-access.md): the
   same steps from the API and the CLI.
+- [Zero-trust access](../features/policy/zero-trust-access.md), the feature.
 - [Can I approve my own access request?](../faq/can-i-approve-my-own-access-request.md)
 - [Does Testudo keep the passwords of target servers?](../faq/does-testudo-keep-the-passwords-of-target-servers.md)
 - [Users, groups and roles](users-groups-and-roles.md): who is an approver.
@@ -118,7 +146,7 @@ says so. Each entry names the person who acted.
 # Citations
 
 - `pam`: [Privileged access](https://github.com/dateo/testudo/blob/main/internal/pam/pam.go)
-- `page`: [The Zero-trust access page](https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js)
+- `page`: [The Zero-trust access page: requests and grants](https://github.com/dateo/testudo/blob/main/internal/web/assets/app.js)
 
 [^pam]: Privileged access
-[^page]: The Zero-trust access page
+[^page]: The Zero-trust access page: requests and grants
