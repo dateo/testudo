@@ -7,7 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/model"
@@ -274,14 +276,16 @@ func (r *fakeRunner) DaemonControl(req netops.DaemonRequest) error {
 func (r *fakeRunner) DaemonStateOf(netops.DaemonRequest) (string, error) { return r.state, nil }
 
 func TestApplyWritesStartsRestartsStops(t *testing.T) {
-	settle = 0
+	settle, poll = 200*time.Millisecond, 10*time.Millisecond
 	f := newFixture(t)
 	r := f.radio(&model.WiFiRadio{Enabled: true, Device: "wlp7s0", Band: "2.4ghz", Channel: 6, Country: "DE"})
 	f.network(r, &model.WiFiNetwork{Enabled: true, SSID: "office", Security: "wpa2"})
 	run := &fakeRunner{state: "running"}
 	dir := t.TempDir()
+	var link atomic.Bool
+	link.Store(true)
 	s := &Stage{Runner: run, Dir: dir, RunDir: "/run/x", Wireless: func(string) error { return nil },
-		Locate: func(*confstore.State) (string, string) { return "", f.node }}
+		Sending: func(string) bool { return link.Load() }, Locate: func(*confstore.State) (string, string) { return "", f.node }}
 	ctx := context.Background()
 	raw, err := s.Render(f.state())
 	if err != nil {
@@ -321,6 +325,19 @@ func TestApplyWritesStartsRestartsStops(t *testing.T) {
 	_ = s.Apply(ctx, raw)
 	if err := s.Healthy(ctx); err == nil {
 		t.Error("stopped hostapd passed the health check")
+	}
+	// Running, but the radio never sends (hostapd waiting on a channel
+	// the card may not use): failed once the time is up.
+	run.state = "running"
+	link.Store(false)
+	if err := s.Healthy(ctx); err == nil || !strings.Contains(err.Error(), "does not send") {
+		t.Errorf("a radio that does not send: %v", err)
+	}
+	// The link comes up a little later (hostapd's country update):
+	// healthy once it does.
+	go func() { time.Sleep(50 * time.Millisecond); link.Store(true) }()
+	if err := s.Healthy(ctx); err != nil {
+		t.Errorf("a radio that comes up within the time: %v", err)
 	}
 }
 
