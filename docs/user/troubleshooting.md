@@ -179,6 +179,7 @@ The notes at the top of **Rules** say what the kernel holds:
 | *No policy allows this request* | No access policy names the user or their groups for that resource | Add them to an access policy ([Privileged access](privileged-access.md)) |
 | No **Approve** button on a request | It is your own request; nobody approves their own | Ask another approver ([Can I approve my own access request?](../faq/can-i-approve-my-own-access-request.md)) |
 | The connection was cut and the grant shows *expired* | The grant's time ran out; its rules and live connections are removed | Request access again; **Window** shows the time left of an active grant |
+| The connection was cut and the grant shows *waiting* | Another grant of yours became active: one resource at a time, privileged access never combines networks | Revoke the newer grant, and this one is back ([Can I have access to two resources at once?](../faq/can-i-have-two-access-grants-at-once.md)) |
 | No **Request access** card | Your role may not request | Ask an administrator for a role or group that may |
 
 ## VPN

@@ -68,4 +68,21 @@ func TestAccessUnder(t *testing.T) {
 			t.Errorf("%s (%s): %q, want %q", c.who.user, c.who.principal.Source, got, c.want)
 		}
 	}
+
+	// One network at a time: alice turns on another resource, and her
+	// wiki grant waits; a standing policy is not a grant and stays.
+	if _, err := s.Create(context.Background(), "test", &model.AccessResource{Meta: m(31, "git"), Type: "network", Target: "10.50.0.31", Protocol: "tcp", Ports: "22"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Create(context.Background(), "test", &model.AccessGrant{Meta: m(52, "alice-git"), Resource: model.Ref[model.AccessResource]{ID: id(31)},
+		User: model.Ref[model.User]{ID: id(21)}, Ends: ends(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	st = s.Current()
+	if got := accessUnder(st, session("alice"), wiki, now); got != "" {
+		t.Errorf("alice's wiki grant lets her in while her git grant is in force: %q", got)
+	}
+	if got := accessUnder(st, session("bob", id(20)), wiki, now); got != id(40) {
+		t.Errorf("bob's standing access: %q", got)
+	}
 }

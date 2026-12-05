@@ -1477,7 +1477,10 @@
       const res = resById[g.resource_id], mine = g.user === d.me, span = document.createElement('span');
       span.className = 'row-actions';
       if (g.state === 'pending' && d.can_approve && !mine) span.append(act('Approve', 'pam-approve', g.id, 'btn-primary'), act('Deny', 'pam-deny', g.id));
-      if (g.state === 'active' && mine) {
+      // One network at a time: a grant waiting behind a newer one of the
+      // user opens nothing until that one ends.
+      const waiting = !!(d.waiting || {})[g.id];
+      if (g.state === 'active' && mine && !waiting) {
         const url = (d.launch_urls || {})[g.id];
         if (url) { const l = document.createElement('a'); l.className = 'btn btn-sm btn-primary'; l.href = url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Open session'; span.append(l); }
         if (res && res.kind === 'ssh') span.append(act('Sign SSH key', 'pam-ssh-cert', g.id, '', 'Sign your SSH public key for this grant window'));
@@ -1494,8 +1497,13 @@
         { key: 'id', label: 'Grant', type: 'exact', mono: true, text: g => g.id.replace('grant-', '') + (g.break_glass ? ' break-glass' : '') + (g.ticket ? ' ' + g.ticket : '') },
         { key: 'user', label: 'User', type: 'exact' },
         { key: 'resource', label: 'Resource', type: 'exact', value: g => (resById[g.resource_id] || {}).name || g.resource_id },
-        { key: 'state', label: 'State', type: 'exact', sortValue: g => ({ pending: 0, active: 1 })[g.state] ?? 2,
-          cell: g => stateCell(g.state + (g.end_reason ? ': ' + g.end_reason : ''), g.state === 'active' ? 'on' : g.state === 'pending' ? 'warn' : '') },
+        // A grant waiting behind a newer one of its user (one network at a
+        // time) says so.
+        { key: 'state', label: 'State', type: 'exact', value: g => ((d.waiting || {})[g.id] ? 'waiting' : g.state),
+          sortValue: g => ({ pending: 0, active: 1, waiting: 2 })[(d.waiting || {})[g.id] ? 'waiting' : g.state] ?? 3,
+          cell: g => (d.waiting || {})[g.id]
+            ? stateCell('waiting: another grant of ' + g.user + ' is in use (one network at a time)', 'warn')
+            : stateCell(g.state + (g.end_reason ? ': ' + g.end_reason : ''), g.state === 'active' ? 'on' : g.state === 'pending' ? 'warn' : '') },
         { key: 'window', label: 'Window', value: g => fmtWindow(g) },
         { key: 'approved_by', label: 'Approved by', type: 'exact' },
         { key: 'seen', label: 'Seen', value: g => g.observed_flows ? g.observed_flows + ' flows, ' + TQ.bytes(g.observed_bytes) : '' },

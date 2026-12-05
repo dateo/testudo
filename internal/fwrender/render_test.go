@@ -285,6 +285,11 @@ func TestAccessPoliciesFollowIdentity(t *testing.T) {
 		&model.AccessResource{Meta: meta(104, "pg-by-name"), Type: "network", TargetHost: model.Ref[model.Host]{ID: id(103)}, Names: []string{"pg.corp.example"},
 			VirtualAddresses: []string{"100.70.0.2", "fd70::2"}, Protocol: "tcp", Ports: "5432"},
 		&model.AccessPolicy{Meta: meta(105, "pg-for-bob"), Resource: model.Ref[model.AccessResource]{ID: id(104)}, Users: []model.Ref[model.User]{user(72)}, MaxDuration: "8h"},
+		// An earlier grant of bob's, to git (made first): it waits while
+		// the vault grant is in force (one network at a time) and renders
+		// nothing.
+		&model.AccessGrant{Meta: meta(108, "git-bob"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, User: user(72),
+			Ends: func() *time.Time { t := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC); return &t }(), ApprovedBy: "dave"},
 		// bob's request for the vault was approved: a grant for him alone.
 		&model.AccessGrant{Meta: meta(99, "vault-bob"), Resource: model.Ref[model.AccessResource]{ID: id(92)}, User: user(72),
 			Ends: func() *time.Time { t := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC); return &t }(), ApprovedBy: "dave"},
@@ -313,6 +318,9 @@ func TestAccessPoliciesFollowIdentity(t *testing.T) {
 		if got := line(policy); got != w {
 			t.Errorf("policy %d:\n got %s\nwant %s", policy, got, w)
 		}
+	}
+	if got := line(108); got != "" {
+		t.Errorf("bob's waiting grant renders: %s", got)
 	}
 	for policy, w := range map[int]string{
 		100: `iifname "wg0" ip saddr { 10.8.0.2, 10.8.0.3 } ip daddr 100.70.0.1 meta l4proto tcp th dport { 5432 } counter dnat ip to 10.50.0.20 comment "` + id(100) + `"`,

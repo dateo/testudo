@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func fields(errs []FieldError) string {
@@ -131,5 +132,29 @@ func TestBackendTLSRules(t *testing.T) {
 	r := AccessResource{Type: "ssh", Target: "10.0.0.1", Protocol: "tcp", BackendTLS: "verify"}
 	if got := fields(r.Rules()); got != "backend_tls:unused" {
 		t.Errorf("ssh resource with backend TLS: %q", got)
+	}
+}
+
+// A user holds one grant at a time: the newest is in force, the others
+// wait; another user's grant is not touched.
+func TestGrantsInForce(t *testing.T) {
+	at := func(m int) time.Time { return time.Date(2026, 12, 5, 10, m, 0, 0, time.UTC) }
+	g := func(id, user string, made time.Time) *AccessGrant {
+		return &AccessGrant{Meta: Meta{ID: id, CreatedAt: made}, User: Ref[User]{ID: user}}
+	}
+	netA, netB := g("b-net-a", "ana", at(5)), g("a-net-b", "ana", at(1))
+	ssh := g("c-ssh", "ana", at(3))
+	tie1, tie2 := g("t1", "tom", at(2)), g("t2", "tom", at(2))
+	bob := g("x-bob", "bob", at(0))
+	got := GrantsInForce([]*AccessGrant{netB, ssh, netA, tie1, tie2, bob})
+	want := map[string]bool{"b-net-a": true, "a-net-b": false, "c-ssh": false, "t2": true, "t1": false, "x-bob": true}
+	for id, w := range want {
+		if got[id] != w {
+			t.Errorf("%s in force: %v, want %v", id, got[id], w)
+		}
+	}
+	// When the newest ends and is removed, the one before it is back.
+	if !GrantsInForce([]*AccessGrant{netB, ssh})["c-ssh"] {
+		t.Error("the grant before the newest is not back in force")
 	}
 }

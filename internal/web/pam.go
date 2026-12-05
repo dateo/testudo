@@ -95,8 +95,10 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 		"mfa":         subj.MFA,
 		"now":         time.Now().Format(time.RFC3339),
 		"launch_urls": launch,
-		"ssh_ca_key":  caPub,
-		"ssh_ca_fp":   caFP,
+		// Active grants that wait behind a newer one of their user.
+		"waiting":    pam.Waiting(ov.Grants),
+		"ssh_ca_key": caPub,
+		"ssh_ca_fp":  caFP,
 		// The host CA (ADR 0036, DA6): what clients trust for the ssh
 		// resources' names, and the known_hosts line that says so.
 		"ssh_host_ca_key": hostPub,

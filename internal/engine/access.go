@@ -393,11 +393,14 @@ func (e *Engine) grantLoop(ctx context.Context) {
 		now := time.Now()
 		current := map[string]seen{}
 		var overdue []confstore.Op
+		// A grant that waits behind a newer one of its user (one network
+		// at a time) counts as gone: its connections are cut as well.
+		inForce := model.GrantsInForce(grantsOf(st))
 		for _, obj := range st.List(model.KindAccessGrant) {
 			g := obj.(*model.AccessGrant)
 			u, _ := st.Get(model.KindUser, g.User.ID)
 			res, ok := cat.Resource(g.Resource.ID)
-			if u != nil && ok {
+			if u != nil && ok && inForce[g.ID] {
 				current[g.ID] = seen{peers: cat.PeerIPs(u.(*model.User).Username), target: res.CIDR}
 			}
 			if g.Ends != nil && now.After(g.Ends.Add(grantGrace)) {
@@ -407,7 +410,7 @@ func (e *Engine) grantLoop(ctx context.Context) {
 		for id, s := range known {
 			if _, still := current[id]; !still {
 				if n := e.killGrantFlows(s.peers, s.target); n > 0 {
-					log.Printf("access: grant %s ended; %d connection(s) cut", id, n)
+					log.Printf("access: grant %s ended or waits behind a newer one; %d connection(s) cut", id, n)
 				}
 			}
 		}
