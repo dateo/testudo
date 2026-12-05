@@ -6927,8 +6927,24 @@
           "from_addresses": {
             "description": "Hosts and groups and lists or typed addresses and networks; empty is any.",
             "items": {
-              "format": "uuid",
-              "type": "string",
+              "additionalProperties": false,
+              "description": "A reference {\"ref\":\"<uuid>\"} or a value typed in {\"literal\":\"10.20.0.0/24\"}, optionally with \"negate\":true (address terms only). A plain UUID string is read as {\"ref\":…}; answers always use the object.",
+              "properties": {
+                "literal": {
+                  "description": "A value typed in instead of an object: an address or network, or a port or port range.",
+                  "type": "string"
+                },
+                "negate": {
+                  "description": "Matches everything but this term.",
+                  "type": "boolean"
+                },
+                "ref": {
+                  "description": "The object the term names; empty for a literal.",
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "type": "object",
               "x-ref": "alias|host|host_group"
             },
             "maxItems": 64,
@@ -7182,8 +7198,24 @@
           "services": {
             "description": "Services and service groups or typed ports and ranges such as 8000-8100 with the rule's protocol.",
             "items": {
-              "format": "uuid",
-              "type": "string",
+              "additionalProperties": false,
+              "description": "A reference {\"ref\":\"<uuid>\"} or a value typed in {\"literal\":\"10.20.0.0/24\"}, optionally with \"negate\":true (address terms only). A plain UUID string is read as {\"ref\":…}; answers always use the object.",
+              "properties": {
+                "literal": {
+                  "description": "A value typed in instead of an object: an address or network, or a port or port range.",
+                  "type": "string"
+                },
+                "negate": {
+                  "description": "Matches everything but this term.",
+                  "type": "boolean"
+                },
+                "ref": {
+                  "description": "The object the term names; empty for a literal.",
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "type": "object",
               "x-ref": "service|service_group|alias"
             },
             "maxItems": 64,
@@ -7232,8 +7264,24 @@
           "to_addresses": {
             "description": "Hosts and groups and lists or typed addresses and networks; empty is any.",
             "items": {
-              "format": "uuid",
-              "type": "string",
+              "additionalProperties": false,
+              "description": "A reference {\"ref\":\"<uuid>\"} or a value typed in {\"literal\":\"10.20.0.0/24\"}, optionally with \"negate\":true (address terms only). A plain UUID string is read as {\"ref\":…}; answers always use the object.",
+              "properties": {
+                "literal": {
+                  "description": "A value typed in instead of an object: an address or network, or a port or port range.",
+                  "type": "string"
+                },
+                "negate": {
+                  "description": "Matches everything but this term.",
+                  "type": "boolean"
+                },
+                "ref": {
+                  "description": "The object the term names; empty for a literal.",
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "type": "object",
               "x-ref": "alias|host|host_group"
             },
             "maxItems": 64,
@@ -16070,6 +16118,7 @@
       },
       "RADIUSAccounting": {
         "additionalProperties": false,
+        "deprecated": true,
         "properties": {
           "clients": {
             "description": "Networks of the switches and access points that report.",
@@ -16276,6 +16325,7 @@
         "type": "object",
         "x-kind": "radius_accounting",
         "x-menu": "system/lanid",
+        "x-replaced-by": "radius_client (accounting_only)",
         "x-scopes": [
           "global",
           "site",
@@ -25849,11 +25899,22 @@
     "/api/v1/apply/confirm": {
       "post": {
         "operationId": "confirm",
+        "parameters": [
+          {
+            "description": "The index of the change meant, as Testudo-Pending returned it (\"41\" or 41); without it, whatever change is waiting",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Done"
           },
-          "409": {
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -25861,7 +25922,29 @@
                 }
               }
             },
-            "description": "Nothing is waiting for confirmation."
+            "description": "If-Match is not a change's index."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "pending": {
+                          "$ref": "#/components/schemas/Pending"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Nothing is waiting for confirmation (error nothing_pending), or another change than the one If-Match names (error conflict, with the change that is waiting in pending)."
           }
         },
         "summary": "Keep the pending change",
@@ -25873,6 +25956,17 @@
     "/api/v1/apply/rollback": {
       "post": {
         "operationId": "rollback",
+        "parameters": [
+          {
+            "description": "The index of the change meant, as Testudo-Pending returned it (\"41\" or 41); without it, whatever change is waiting",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -25892,7 +25986,7 @@
           "204": {
             "description": "Done"
           },
-          "409": {
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -25900,7 +25994,29 @@
                 }
               }
             },
-            "description": "Nothing is waiting for confirmation."
+            "description": "If-Match is not a change's index."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "pending": {
+                          "$ref": "#/components/schemas/Pending"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Nothing is waiting for confirmation (error nothing_pending), or another change than the one If-Match names (error conflict, with the change that is waiting in pending)."
           }
         },
         "summary": "Take the pending change back now",
@@ -56326,6 +56442,7 @@
         ]
       },
       "post": {
+        "deprecated": true,
         "operationId": "create_radius_accounting",
         "parameters": [
           {
@@ -56363,7 +56480,7 @@
             "$ref": "#/components/responses/Invalid"
           }
         },
-        "summary": "Create a RADIUS accounting",
+        "summary": "Create a RADIUS accounting (deprecated: every new or changed object is refused; use radius_client (accounting_only))",
         "tags": [
           "system"
         ]
@@ -56434,6 +56551,7 @@
         }
       ],
       "put": {
+        "deprecated": true,
         "operationId": "update_radius_accounting",
         "parameters": [
           {
@@ -56483,7 +56601,7 @@
             "$ref": "#/components/responses/PreconditionRequired"
           }
         },
-        "summary": "Replace a RADIUS accounting",
+        "summary": "Replace a RADIUS accounting (deprecated: every new or changed object is refused; use radius_client (accounting_only))",
         "tags": [
           "system"
         ]

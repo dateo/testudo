@@ -33,8 +33,11 @@ generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
    client, MTU and link state. See [Configure interfaces](../how-to/configure-interfaces.md).
 3. **Policy.** Turning on default-deny, like every change, applies at
    once and **rolls back after 60 seconds unless you confirm** (the banner,
-   or `POST /api/v1/apply/confirm`).[^web] If the change cut you off, wait:
-   it undoes itself. SSH, the console port, loopback, ICMP and established
+   or `POST /api/v1/apply/confirm`).[^web] An API client names the change
+   it means with `If-Match: "<index>"` (the `Testudo-Pending` header of
+   its write); when another change is waiting, the answer is 409 and
+   nothing is confirmed. The same goes for `POST /api/v1/apply/rollback`.
+   If the change cut you off, wait: it undoes itself. SSH, the console port, loopback, ICMP and established
    connections stay open under any policy, and on a cluster member the
    ports of `--cluster-raft` and `--cluster-api`. The policy's management
    zones keep SSH and the console to the zones named (an appliance: the

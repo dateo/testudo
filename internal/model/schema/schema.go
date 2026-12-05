@@ -82,6 +82,7 @@ func stripPresentation(v any) any {
 var (
 	anyRefType = reflect.TypeOf((*model.AnyRef)(nil)).Elem()
 	timeType   = reflect.TypeOf(time.Time{})
+	matchType  = reflect.TypeOf(model.Match{})
 )
 
 // UITag is the parsed form of a `ui:"..."` struct tag.
@@ -456,6 +457,21 @@ func typeSchema(t reflect.Type, self, elem []rule) (map[string]any, Field, error
 		t = t.Elem()
 	}
 	switch {
+	case t == matchType:
+		// A rule's term travels as an object (model.Match's JSON), not as
+		// the UUID string its reference interface suggests; a plain string
+		// is still read as a reference. x-ref (the kinds ref may name) is
+		// filled in from the field's tag.
+		s["type"] = "object"
+		s["description"] = `A reference {"ref":"<uuid>"} or a value typed in {"literal":"10.20.0.0/24"}, optionally with "negate":true (address terms only). A plain UUID string is read as {"ref":…}; answers always use the object.`
+		s["properties"] = map[string]any{
+			"ref":     map[string]any{"type": "string", "format": "uuid", "description": "The object the term names; empty for a literal."},
+			"literal": map[string]any{"type": "string", "description": "A value typed in instead of an object: an address or network, or a port or port range."},
+			"negate":  map[string]any{"type": "boolean", "description": "Matches everything but this term."},
+		}
+		s["additionalProperties"] = false
+		s["x-ref"] = ""
+		fld.Type = "ref"
 	case t.Implements(anyRefType):
 		target := reflect.Zero(t).Interface().(model.AnyRef).TargetKind()
 		s["type"], s["format"], s["x-ref"] = "string", "uuid", string(target)
@@ -619,6 +635,9 @@ func OpenAPI() ([]byte, error) {
 			return nil, err
 		}
 		s["x-kind"], s["x-menu"], s["x-scopes"] = string(info.Kind), info.Menu, info.Scopes
+		if rb := info.Desc.ReplacedBy; rb != "" {
+			s["deprecated"], s["x-replaced-by"] = true, rb
+		}
 		schemas[name] = s
 		tag := []string{info.Menu[:strings.Index(info.Menu, "/")]}
 		one := resp(info.Title, ref(name))
@@ -656,6 +675,15 @@ func OpenAPI() ([]byte, error) {
 				"summary": "Delete a " + info.Title, "parameters": []any{pr("ifMatch"), pr("changeset")},
 				"responses": map[string]any{"204": resp("Deleted", nil), "404": rr("NotFound"),
 					"409": rr("ConflictOrInUse"), "428": rr("PreconditionRequired")}},
+		}
+		// A replaced kind refuses every create and update (422, rule
+		// "moved"); list, read and delete clean up what is left.
+		if rb := info.Desc.ReplacedBy; rb != "" {
+			note := " (deprecated: every new or changed object is refused; use " + rb + ")"
+			for _, w := range []map[string]any{paths["/api/v1/"+info.Plural].(map[string]any)["post"].(map[string]any), paths["/api/v1/"+info.Plural+"/{id}"].(map[string]any)["put"].(map[string]any)} {
+				w["deprecated"] = true
+				w["summary"] = w["summary"].(string) + note
+			}
 		}
 		paths["/api/v1/"+info.Plural+"/{id}/effective"] = map[string]any{
 			"parameters": []any{pr("id"),
@@ -718,7 +746,14 @@ func OpenAPI() ([]byte, error) {
 		return o
 	}
 	ok := func(desc string, s map[string]any) map[string]any { return map[string]any{"200": resp(desc, s)} }
-	none := map[string]any{"204": resp("Done", nil), "409": problem("Nothing is waiting for confirmation.", nil)}
+	none := map[string]any{"204": resp("Done", nil), "400": problem("If-Match is not a change's index.", nil),
+		"409": problem("Nothing is waiting for confirmation (error nothing_pending), or another change than the one If-Match names (error conflict, with the change that is waiting in pending).",
+			map[string]any{"pending": ref("Pending")})}
+	// The change a confirm or rollback means: refused when another one is
+	// waiting (Testudo-Pending of the write that made it).
+	pendingIfMatch := map[string]any{"parameters": []any{map[string]any{"name": "If-Match", "in": "header", "required": false,
+		"description": `The index of the change meant, as Testudo-Pending returned it ("41" or 41); without it, whatever change is waiting`,
+		"schema":      map[string]any{"type": "string"}}}}
 	applied := map[string]any{"200": pending, "409": rr("Conflict"), "422": rr("Invalid"), "423": rr("Pending"), "502": rr("StageFailed")}
 	paths["/api/v1/whoami"] = map[string]any{"get": op("whoami", "The caller and their permissions", ok("Identity", obj(map[string]any{
 		"name": map[string]any{"type": "string"}, "permissions": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, "name", "permissions")))}
@@ -1181,8 +1216,8 @@ func OpenAPI() ([]byte, error) {
 		"get":  op("apply_status", "The change waiting for confirmation, if any", ok("Status", obj(map[string]any{"pending": map[string]any{"oneOf": []any{ref("Pending"), map[string]any{"type": "null"}}}, "index": map[string]any{"type": "integer"}}, "index", "pending"))),
 		"post": op("apply", "Commit and apply several change sets as one transaction", applied, map[string]any{"requestBody": sets}),
 	}
-	paths["/api/v1/apply/confirm"] = map[string]any{"post": op("confirm", "Keep the pending change", none)}
-	paths["/api/v1/apply/rollback"] = map[string]any{"post": op("rollback", "Take the pending change back now", none,
+	paths["/api/v1/apply/confirm"] = map[string]any{"post": op("confirm", "Keep the pending change", none, pendingIfMatch)}
+	paths["/api/v1/apply/rollback"] = map[string]any{"post": op("rollback", "Take the pending change back now", none, pendingIfMatch,
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"reason": map[string]any{"type": "string"}}))})}
 	paths["/api/v1/history/verify"] = map[string]any{"get": op("verifyHistory", "Checks the hash chain of the configuration log",
 		ok("The result", obj(map[string]any{"checked": map[string]any{"type": "integer"}, "broken_at": map[string]any{"type": "integer"},

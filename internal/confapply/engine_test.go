@@ -444,3 +444,23 @@ func TestOutsideInputCountsAsAChange(t *testing.T) {
 		t.Errorf("the stage runs %q, want the new outside input", got)
 	}
 }
+
+func TestConfirmAndRollbackIndex(t *testing.T) {
+	r := newRig(t, time.Hour)
+	p, err := r.eng.Apply(ctx, "alice", "first", addAlias("web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.eng.ConfirmIndex("bob", p.Index+1); !errors.Is(err, ErrOtherPending) {
+		t.Errorf("confirm of another change: %v", err)
+	}
+	if err := r.eng.RollbackIndex(ctx, "bob", "", p.Index+1); !errors.Is(err, ErrOtherPending) {
+		t.Errorf("rollback of another change: %v", err)
+	}
+	if _, pending := r.eng.Pending(); !pending || r.a.now() != "web" {
+		t.Fatal("a refused confirm or rollback touched the change")
+	}
+	if err := r.eng.ConfirmIndex("alice", p.Index); err != nil {
+		t.Fatal(err)
+	}
+}

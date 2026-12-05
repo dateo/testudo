@@ -6,6 +6,7 @@ import (
 	"github.com/dateo/testudo/internal/authz"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/dateo/testudo/internal/confapply"
@@ -225,11 +226,30 @@ func (s *Server) confirm(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusForbidden, "forbidden", msg)
 		return
 	}
-	if err := s.Engine.Confirm(who(r).Name); err != nil {
+	want, ok := pendingIfMatch(w, r)
+	if !ok {
+		return
+	}
+	if err := s.Engine.ConfirmIndex(who(r).Name, want); err != nil {
 		s.writeErr(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// pendingIfMatch reads If-Match on confirm and rollback: the index of the
+// change the caller means ("41" or 41; 0 when absent, which is any).
+func pendingIfMatch(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	h := strings.TrimSpace(r.Header.Get("If-Match"))
+	if h == "" {
+		return 0, true
+	}
+	n, err := strconv.ParseInt(strings.Trim(strings.TrimPrefix(h, "W/"), `"`), 10, 64)
+	if err != nil || n <= 0 {
+		fail(w, http.StatusBadRequest, "bad_request", `If-Match names the pending change's index, such as "41"`)
+		return 0, false
+	}
+	return n, true
 }
 
 func (s *Server) rollback(w http.ResponseWriter, r *http.Request) {
@@ -250,7 +270,11 @@ func (s *Server) rollback(w http.ResponseWriter, r *http.Request) {
 	if in.Reason == "" {
 		in.Reason = "rolled back by " + who(r).Name
 	}
-	if err := s.Engine.Rollback(r.Context(), who(r).Name, in.Reason); err != nil {
+	want, ok := pendingIfMatch(w, r)
+	if !ok {
+		return
+	}
+	if err := s.Engine.RollbackIndex(r.Context(), who(r).Name, in.Reason, want); err != nil {
 		s.writeErr(w, err)
 		return
 	}

@@ -79,6 +79,9 @@ var (
 	// ErrCanaryPending means the change has not been tried by its canary
 	// yet; it can be confirmed once the canary is healthy.
 	ErrCanaryPending = errors.New("confapply: the canary has not applied the change yet; confirm once it has")
+	// ErrOtherPending is returned by ConfirmIndex and RollbackIndex when
+	// the change waiting is not the one the caller named.
+	ErrOtherPending = errors.New("confapply: a different change is waiting for confirmation")
 )
 
 // StageError says which stage failed in which phase.
@@ -580,7 +583,12 @@ func (e *Engine) Apply(ctx context.Context, actor, note string, ops []confstore.
 }
 
 // Confirm keeps the pending change.
-func (e *Engine) Confirm(actor string) error {
+func (e *Engine) Confirm(actor string) error { return e.ConfirmIndex(actor, 0) }
+
+// ConfirmIndex keeps the pending change if it is change want (any change
+// when want is 0): a client confirms the change it made, never one
+// somebody else applied in between (ErrOtherPending).
+func (e *Engine) ConfirmIndex(actor string, want int64) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if c := e.cluster; c != nil {
@@ -588,6 +596,9 @@ func (e *Engine) Confirm(actor string) error {
 		p := view.Pending
 		if p == nil {
 			return ErrNothingPending
+		}
+		if want != 0 && p.Index != want {
+			return ErrOtherPending
 		}
 		if !c.IsLeader() {
 			return ErrNotLeader
@@ -610,6 +621,9 @@ func (e *Engine) Confirm(actor string) error {
 	if e.pending == nil {
 		return ErrNothingPending
 	}
+	if want != 0 && e.pending.Index != want {
+		return ErrOtherPending
+	}
 	if e.timer != nil {
 		e.timer.Stop()
 	}
@@ -624,6 +638,12 @@ func (e *Engine) Confirm(actor string) error {
 
 // Rollback takes the pending change back now.
 func (e *Engine) Rollback(ctx context.Context, actor, reason string) error {
+	return e.RollbackIndex(ctx, actor, reason, 0)
+}
+
+// RollbackIndex takes the pending change back if it is change want (any
+// change when want is 0); another change waiting is ErrOtherPending.
+func (e *Engine) RollbackIndex(ctx context.Context, actor, reason string, want int64) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if c := e.cluster; c != nil {
@@ -637,6 +657,9 @@ func (e *Engine) Rollback(ctx context.Context, actor, reason string) error {
 	}
 	if e.pending == nil {
 		return ErrNothingPending
+	}
+	if want != 0 && e.pending.Index != want {
+		return ErrOtherPending
 	}
 	return e.rollbackLocked(ctx, actor, reason)
 }

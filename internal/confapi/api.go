@@ -352,6 +352,12 @@ func (s *Server) writeErr(w http.ResponseWriter, err error) {
 		fail(w, http.StatusConflict, "override", "a local override is in force on this member; resolve it first")
 	case errors.Is(err, confstore.ErrStale):
 		fail(w, http.StatusConflict, "stale", "the model changed while the change was being agreed on; try again")
+	case errors.Is(err, confapply.ErrOtherPending):
+		p := problem{Error: "conflict", Message: "a different change is waiting for confirmation than the one If-Match names; nothing was done"}
+		if pend, ok := s.Engine.Pending(); ok {
+			p.Pending = &pend
+		}
+		writeJSON(w, http.StatusConflict, p)
 	case errors.Is(err, confapply.ErrNothingPending):
 		fail(w, http.StatusConflict, "nothing_pending", "no change is waiting for confirmation")
 	case errors.Is(err, confstore.ErrIfMatchNeeded):
