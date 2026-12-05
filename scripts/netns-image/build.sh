@@ -13,4 +13,4 @@ ctx=$(mktemp -d)
 trap 'rm -rf "$ctx"' EXIT
 cp "$here/Dockerfile" "$ctx/"
 cp "$deb" "$ctx/testudo-freeradius.deb"
-docker build -t "${1:-testudo-netns:12}" "$ctx"
+docker build --target runtime -t "${1:-testudo-netns:12}" "$ctx"

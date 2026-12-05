@@ -1,0 +1,97 @@
+name: image
+
+# The container image API clients run their acceptance tests against
+# (issue #38): testudo plus the daemons the stages drive and Testudo's
+# FreeRADIUS, built by scripts/container-image/build.sh.
+#
+#   ghcr.io/dateo/testudo:sha-<12-digit commit>   every run
+#   ghcr.io/dateo/testudo:<tag>                   a tag v*
+#
+# Built for each tag v*, and by hand for any commit (Actions tab, "Run
+# workflow", with the ref): the runners' minutes are limited, so there is
+# no build per push to main (ci.yml and nightly.yml are by hand too).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, branch or tag to build (default the one chosen above)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.event.inputs.ref || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # Testudo's FreeRADIUS for Debian 12, checked against its signed tag
+      # and the manifest Testudo embeds (as in ci.yml).
+      - name: FreeRADIUS (Debian 12)
+        run: |
+          sh scripts/freeradius/build.sh --check-tag --target debian-12
+          git diff --exit-code internal/radbuild/manifest-debian-12.json
+
+      - name: Tags
+        id: tags
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          sha=$(git rev-parse --short=12 HEAD)
+          tags="$image:sha-$sha"
+          version="sha-$sha"
+          if tag=$(git describe --tags --exact-match --match 'v*' 2>/dev/null); then
+            tags="$tags $image:$tag"
+            version=$tag
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          TESTUDO_VERSION: ${{ steps.tags.outputs.version }}
+          TESTUDO_BINARY_OUT: ${{ runner.temp }}/testudo-linux-amd64
+        run: sh scripts/container-image/build.sh ${{ steps.tags.outputs.tags }}
+
+      # The headless start API clients use: ready, and a token over the
+      # control socket (POST /api/v1/tokens acts as host-root).
+      - name: Smoke test
+        run: |
+          set -eu
+          image=$(echo "${{ steps.tags.outputs.tags }}" | cut -d' ' -f1)
+          docker run -d --name smoke --cap-add NET_ADMIN "$image"
+          trap 'docker logs smoke | tail -50; docker rm -f smoke >/dev/null' EXIT
+          for i in $(seq 1 60); do
+            docker exec smoke bash -c 'exec 3<>/dev/tcp/127.0.0.1/8443' 2>/dev/null && break
+            sleep 1
+          done
+          docker exec smoke testudo version
+          docker exec smoke nft --version
+          test "$(docker inspect -f '{{.State.Running}}' smoke)" = true
+
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for t in ${{ steps.tags.outputs.tags }}; do docker push "$t"; done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testudo-linux-amd64-${{ steps.tags.outputs.version }}
+          path: ${{ runner.temp }}/testudo-linux-amd64
+          if-no-files-found: error

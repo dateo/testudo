@@ -27,7 +27,7 @@ Unprivileged user namespaces are often blocked; the container is the reliable wa
 
 ## Debugging
 
-- `docker build -t testudo-netns:<n> scripts/netns-image` rebuilds the image the script asks for.
+- `sh scripts/netns-image/build.sh testudo-netns:<n>` rebuilds the image the script asks for (the Dockerfile's `runtime` stage).
 - Do not run two netns suites at the same time on one host.
 
 ## Upstream
