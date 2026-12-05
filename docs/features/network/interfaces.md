@@ -28,7 +28,7 @@ Addresses and links are configured from the model, so they survive a reboot and 
 
 1. Create or adopt an interface; give it a zone and addresses or DHCP.
 2. The Wireless tab shows Wi-Fi interfaces.
-3. To send a Wi-Fi network: a Wi-Fi radio (device, band, channel, country), a Wi-Fi network on it (name, security, a credential of type psk with the passphrase), and an interface that puts the radio's device in a zone of its own ([ADR 0037](../../decisions/0037-wifi-access-point.md)).
+3. To send a Wi-Fi network: a Wi-Fi radio (device, band, channel, country), a Wi-Fi network on it (name, security, a credential of type psk with the passphrase), and an interface that puts the radio's device in a zone of its own ([ADR 0037](../../decisions/0037-wifi-access-point.md)). The Wi-Fi network wizard makes all of them; an appliance with a card has the zone wifi from its first start, and first setup asks for the network ([Wi-Fi guide](../../user/wifi.md)).
 
 # Where
 

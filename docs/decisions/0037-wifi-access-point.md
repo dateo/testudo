@@ -78,6 +78,25 @@ carries `wireless-regdb`, or the country cannot take effect until the
 next boot. DFS channels (5 GHz, `ieee80211h`) are allowed by the model
 but not offered first; a card in the world domain cannot use them anyway.
 
+**W7. Need-to-know by default (M2, #78).** Wi-Fi reaches the internet
+and nothing else until someone opens more: the factory network's zone
+`wifi` has one rule, to `wan`; Wi-Fi to the LAN stays dropped; SSH and
+the console answer only from the policy's management zones, which do not
+include `wifi`. A new network keeps its devices apart (`isolate`), asks
+for a passphrase of at least 12 characters, and the wizards offer no open
+network (a guest network with a portal is M3). More reach is a rule for
+exactly that, or an access grant for the person who needs it (ZTNA).
+
+**W8. The factory network makes the zone, not the network.** With
+`wifi=<device>` in `--factory-network` and the device present at the
+first start (it has `phy80211`), the factory network makes the zone, the
+card's interface (`192.168.50.1/24` unless `wifi-address` says
+otherwise), DHCP, the resolver there and the rule out. It makes no radio
+and no network: there is no passphrase it could choose that is not a
+shared default. First setup's Wi-Fi step, or the Wi-Fi network wizard,
+makes them with the operator's passphrase. A box without the card gets
+no zone, so DHCP never waits on a device that is not there.
+
 ## Consequences
 
 * The appliance image gains `hostapd`, `iw`, `wireless-regdb` and

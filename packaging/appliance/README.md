@@ -128,7 +128,13 @@ option `--factory-network`; `internal/engine/factorynet.go`):
 - the LAN goes out through the uplink (one rule and the masquerade);
 - default-deny, with SSH and the console (`https://192.168.1.1:8443`)
   reachable from the LAN only (the policy's management zones; the
-  uplink never reaches them).
+  uplink never reaches them);
+- with the Wi-Fi card (`wifi0`; checked at the first start), the zone
+  `wifi` on `192.168.50.1/24` with DHCP and the resolver, out through the
+  uplink only: Wi-Fi never reaches the LAN, SSH or the console unless a
+  rule or an access grant says so. There is no radio and no network yet:
+  their name and passphrase are yours, set in first setup or with the
+  "Wi-Fi network" wizard.
 
 They are ordinary model objects, labelled `default=factory-network`, on
 the site `default` and this node, which is named after the host name

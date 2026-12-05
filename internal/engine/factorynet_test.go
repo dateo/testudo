@@ -207,3 +207,98 @@ func TestFactoryNetworkNotOnAModelInUse(t *testing.T) {
 		t.Fatal("no factory network option, yet something was made or recorded")
 	}
 }
+
+// With a Wi-Fi card the factory network has the zone wifi: its address,
+// DHCP and the resolver there, out through the uplink only. Wi-Fi to the
+// LAN stays dropped and SSH and the console do not answer from Wi-Fi
+// (need-to-know). Without the card there is no zone for it.
+func TestFactoryNetworkWiFi(t *testing.T) {
+	withWiFi := func(present bool) *config.FactoryNetwork {
+		f, err := config.ParseFactoryNetwork("wan=port1,lan=port2,lan-address=192.168.1.1/24,wifi=wifi0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.Node, f.WiFiPresent = "testudo", present
+		return f
+	}
+
+	e := credEngine(t)
+	defer e.conf.store.Close()
+	seedFactory(t, e.conf.store, withWiFi(false))
+	if st := e.conf.store.Current(); len(st.List(model.KindZone)) != 2 || len(st.List(model.KindDHCPScope)) != 1 {
+		t.Fatalf("no card: %d zones, %d scopes", len(st.List(model.KindZone)), len(st.List(model.KindDHCPScope)))
+	}
+
+	e = credEngine(t)
+	defer e.conf.store.Close()
+	seedFactory(t, e.conf.store, withWiFi(true))
+	st := e.conf.store.Current()
+	node := st.List(model.KindClusterNode)[0].(*model.ClusterNode)
+	ids := map[string]string{}
+	for _, k := range []model.Kind{model.KindZone, model.KindInterface, model.KindFilterRule, model.KindDHCPScope} {
+		for _, o := range st.List(k) {
+			ids[string(k)+"/"+o.GetMeta().Name] = o.GetMeta().ID
+		}
+	}
+	if len(st.List(model.KindZone)) != 3 || len(st.List(model.KindFilterRule)) != 2 || len(st.List(model.KindDHCPScope)) != 2 {
+		t.Fatalf("objects: %v", ids)
+	}
+	get := func(k model.Kind, name string) model.Entity {
+		o, ok := st.Get(k, ids[string(k)+"/"+name])
+		if !ok {
+			t.Fatalf("no %s %s: %v", k, name, ids)
+		}
+		return o
+	}
+	wi := get(model.KindInterface, "wifi").(*model.Interface)
+	if wi.Device != "wifi0" || len(wi.Addresses) != 1 || wi.Addresses[0] != "192.168.50.1/24" || wi.Zone.ID != ids["zone/wifi"] ||
+		wi.Scope != model.NodeScope(node.ID) {
+		t.Fatalf("wifi interface: %+v", wi)
+	}
+	d := get(model.KindDHCPScope, "wifi-dhcp").(*model.DHCPScope)
+	if d.Subnet != "192.168.50.0/24" || d.Pools[0] != "192.168.50.100-192.168.50.199" || d.Router != "192.168.50.1" ||
+		d.Interface.ID != wi.ID {
+		t.Fatalf("wifi dhcp: %+v", d)
+	}
+	r := st.List(model.KindDNSResolver)[0].(*model.DNSResolver)
+	if len(r.Interfaces) != 2 || r.Interfaces[1].ID != wi.ID {
+		t.Fatalf("resolver: %+v", r.Interfaces)
+	}
+	rule := get(model.KindFilterRule, "wifi-to-wan").(*model.FilterRule)
+	if len(rule.FromZones) != 1 || rule.FromZones[0].ID != ids["zone/wifi"] || len(rule.ToZones) != 1 || rule.ToZones[0].ID != ids["zone/wan"] {
+		t.Fatalf("wifi rule: %+v", rule)
+	}
+	for _, o := range st.List(model.KindFilterRule) {
+		for _, z := range o.(*model.FilterRule).ToZones {
+			if z.ID == ids["zone/lan"] {
+				t.Fatalf("a rule into the LAN: %s", o.GetMeta().Name)
+			}
+		}
+	}
+	rs, err := fwrender.Render(st, fwrender.Options{SiteID: node.Site.ID, NodeID: node.ID, ProtectedTCPPorts: []int{22, 8443}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(rs), `"wifi0"`) || !strings.Contains(string(rs), `comment "`+rule.ID+`"`) {
+		t.Fatalf("the ruleset lacks the Wi-Fi zone or its rule:\n%s", rs)
+	}
+	// DHCP and DNS answer on the Wi-Fi port, as on the LAN's.
+	for _, s := range []string{`iifname { "port2", "wifi0" } udp dport 67 counter accept comment "service: dhcp"`,
+		`iifname { "port2", "wifi0" } meta l4proto { tcp, udp } th dport 53 counter accept comment "service: dns"`} {
+		if !strings.Contains(string(rs), s) {
+			t.Errorf("the ruleset has no %s", s)
+		}
+	}
+	for _, l := range strings.Split(string(rs), "\n") {
+		if strings.Contains(l, "defaults:management") && !strings.Contains(l, "iifname @z_lan_") {
+			t.Errorf("management open beyond the LAN: %s", l)
+		}
+	}
+	sv, err := svcrender.Render(st, svcrender.Options{SiteID: node.Site.ID, NodeID: node.ID, Dir: t.TempDir(), RunDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(sv.Daemons, "kea-dhcp4") || !slices.Contains(sv.Daemons, "unbound") {
+		t.Fatalf("daemons: %v", sv.Daemons)
+	}
+}
