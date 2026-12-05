@@ -2,6 +2,7 @@ package authz
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/dateo/testudo/internal/model"
@@ -210,5 +211,25 @@ func TestObjectScopes(t *testing.T) {
 	}
 	if Valid("objects:read@tag:x") {
 		t.Error("an area permission of before with an object scope is valid")
+	}
+}
+
+// The audit log is for administrators and auditors: a plain read carries
+// view.personal for objects, not for who did what.
+func TestReadsAudit(t *testing.T) {
+	for perms, want := range map[string]bool{
+		"*:write":                true,
+		"*:read *:view.personal": true,
+		"*:read system:write":    true,
+		"system.*:view.personal": true,
+		"*:read":                 false,
+		"system:read":            false,
+		"*:read iam:write":       false,
+		"*:read firewall:write":  false,
+		"*:view.personal@site:00000000-0000-4000-8000-000000000001": false,
+	} {
+		if got := ReadsAudit(strings.Fields(perms)); got != want {
+			t.Errorf("%s: %v, want %v", perms, got, want)
+		}
 	}
 }

@@ -100,6 +100,10 @@ func (s *Server) liveFilter(p identity.Principal) func(key string) bool {
 	allowed := map[string]bool{}
 	for key, areas := range liveAreas {
 		ok := s.mayHere(p, "view", areas...)
+		if key == "audit" {
+			// Who did what names people: administrators and auditors.
+			ok = ok && authz.ReadsAudit(p.Permissions)
+		}
 		allowed[key] = ok
 		all = all && ok
 	}
