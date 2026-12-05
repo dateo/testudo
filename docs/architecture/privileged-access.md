@@ -69,16 +69,36 @@ lets the user's peers reach the resource.
   and raises a WARN alert.
 * Resources with grants cannot be deleted (the model refuses to delete an
   object something refers to).
+* **One resource at a time** ([ADR 0040](../decisions/0040-pam-one-resource-at-a-time.md)):
+  privileged access never combines networks, and every resource counts as
+  a network of its own. Of a person's grants the newest is in force; the
+  others **wait**. A grant that waits:
+  - renders no rules;
+  - loses its tracked connections and its brokered session;
+  - gets no launch link, no SSH certificate, no HTTPS access through the
+    proxy and no follow-lookups pairs.
+
+  `model.GrantsInForce` decides this from the grants' creation in the
+  model, the same way on every member. The manager decides it from
+  `starts_at`, which it keeps strictly increasing per person. Standing
+  access from a policy without approval or a second factor is not a grant
+  and is not affected.
 
 ## Lifecycle details
 
 * **Activate**: create the `access_grant` object (forwarded to the cluster's
   leader, with the actor `system`) → every member renders it into its packet
   filter → start the capture → state `active`, `ends_at = now + ttl`.
+* **Activate** a second grant of the same person: the earlier ones wait.
+  Every member stops rendering their rules and flushes their conntrack
+  entries; the manager also ends their brokered sessions and records
+  `suspended`.
 * **Deactivate** (expire / revoke): delete the grant object → every member's
   ruleset loses its rules, and every member flushes the conntrack entries
   from the peers to the resource → stop the capture → record how many flows
-  were killed.
+  were killed. If it was the grant in force, the person's newest remaining
+  grant is back: its rules render again, a new brokered session is made,
+  and the manager records `resumed`.
 * The manager ticks every 10 s: expires overdue requests and samples
   conntrack so `observed_flows` / `observed_bytes` show whether the access was
   used. The cluster's leader also removes any grant 30 s past its end, so a

@@ -62,9 +62,12 @@ func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResou
 	}
 	grants := st.List(model.KindAccessGrant)
 	slices.SortFunc(grants, func(a, b model.Entity) int { return strings.Compare(a.GetMeta().ID, b.GetMeta().ID) })
+	// One grant at a time (no combinations of networks): only the user's
+	// grant in force lets them in.
+	inForce := model.GrantsInForce(accessGrants(grants))
 	for _, e := range grants {
 		g := e.(*model.AccessGrant)
-		if g.Resource.ID == res.ID && g.User.ID == user.ID && g.Ends != nil && now.Before(*g.Ends) {
+		if g.Resource.ID == res.ID && g.User.ID == user.ID && g.Ends != nil && now.Before(*g.Ends) && inForce[g.ID] {
 			return g.ID
 		}
 	}
@@ -85,4 +88,13 @@ func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResou
 		}
 	}
 	return ""
+}
+
+// accessGrants are the grants of a list of the model.
+func accessGrants(list []model.Entity) []*model.AccessGrant {
+	out := make([]*model.AccessGrant, 0, len(list))
+	for _, e := range list {
+		out = append(out, e.(*model.AccessGrant))
+	}
+	return out
 }

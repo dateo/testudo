@@ -1980,11 +1980,14 @@ func (r *renderer) access() (out, pre []string) {
 	}
 	// Grants: what a request was given, for one user, until it ends. The
 	// grant is removed when it ends; until then it is a rule like any other.
+	// A user holds one at a time (no combinations of networks): only the
+	// grant in force renders, the others wait until it ends.
 	grants := effective[*model.AccessGrant](r, model.KindAccessGrant)
 	sort.SliceStable(grants, func(i, j int) bool { return grants[i].ID < grants[j].ID })
+	inForce := model.GrantsInForce(grants)
 	for _, g := range grants {
 		res := resources[g.Resource.ID]
-		if res == nil {
+		if res == nil || !inForce[g.ID] {
 			continue
 		}
 		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID)

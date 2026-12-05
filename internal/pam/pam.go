@@ -374,6 +374,13 @@ func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res s
 	}
 	sort.Strings(ips)
 	now := m.opts.Now()
+	// The user's newest grant is in force (one network at a time): a start
+	// after each of theirs, even within the store's millisecond.
+	for _, o := range m.activeOf(ctx, g.User) {
+		if o.ID != g.ID && !now.After(o.StartsAt) {
+			now = o.StartsAt.Add(time.Millisecond)
+		}
+	}
 	g.PeerIPs = ips
 	g.StartsAt = now
 	g.EndsAt = now.Add(time.Duration(g.TTL) * time.Second)
@@ -408,13 +415,107 @@ func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res s
 	}
 	m.event(ctx, g.User, "activated", g.ID, fmt.Sprintf("%s via %s until %s (peers %s)%s",
 		res.Name, m.device(), g.EndsAt.UTC().Format(time.RFC3339), strings.Join(ips, ","), brokered))
+	m.suspendOthersLocked(ctx, *g, res)
 	return nil
+}
+
+// One network at a time: privileged access never combines networks, and
+// every resource counts as one (model.GrantsInForce). A user's newest
+// active grant is in force; activating one cuts the others (their rules
+// stop rendering, their connections and brokered sessions end) until it
+// ends, and then the one before it is back.
+
+// activeOf is the user's active grants, the one in force last.
+func (m *Manager) activeOf(ctx context.Context, user string) []storage.PAMGrant {
+	all, err := m.store.ListPAMGrants(ctx, []string{StateActive}, 1000)
+	if err != nil {
+		log.Printf("pam: list active grants: %v", err)
+		return nil
+	}
+	var out []storage.PAMGrant
+	for _, g := range all {
+		if g.User == user {
+			out = append(out, g)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return startedBefore(out[i], out[j]) })
+	return out
+}
+
+func startedBefore(a, b storage.PAMGrant) bool {
+	if !a.StartsAt.Equal(b.StartsAt) {
+		return a.StartsAt.Before(b.StartsAt)
+	}
+	return a.ID < b.ID
+}
+
+// InForce reports whether g is its user's grant in force; an active grant
+// that is not waits behind a newer one.
+func (m *Manager) InForce(ctx context.Context, g storage.PAMGrant) bool {
+	act := m.activeOf(ctx, g.User)
+	return len(act) > 0 && act[len(act)-1].ID == g.ID
+}
+
+// suspendOthersLocked cuts the user's other active grants now that g is in
+// force. Caller holds mu.
+func (m *Manager) suspendOthersLocked(ctx context.Context, g storage.PAMGrant, res storage.PAMResource) {
+	for _, o := range m.activeOf(ctx, g.User) {
+		if o.ID == g.ID {
+			continue
+		}
+		killed := 0
+		name := o.ResourceID
+		if r, ok := m.cat.Resource(o.ResourceID); ok {
+			killed, name = m.killFlows(o.PeerIPs, r.CIDR), r.Name
+		}
+		if m.opts.Broker != nil && o.BrokerRef != "" {
+			if err := m.opts.Broker.Deactivate(ctx, o.BrokerRef); err != nil {
+				m.event(ctx, "system", "broker_teardown_failed", o.ID, err.Error())
+			}
+			o.BrokerRef = ""
+			if err := m.store.UpsertPAMGrant(ctx, o); err != nil {
+				log.Printf("pam: suspend %s: %v", o.ID, err)
+			}
+		}
+		m.event(ctx, "system", "suspended", o.ID, fmt.Sprintf("%s waits while %s is in use (one network at a time); %d live flow(s) killed", name, res.Name, killed))
+	}
+}
+
+// resumeLocked brings the user's grant that is in force now back after the
+// one before it ended: its brokered session is made again. Caller holds mu.
+func (m *Manager) resumeLocked(ctx context.Context, user, ended string) {
+	act := m.activeOf(ctx, user)
+	if len(act) == 0 {
+		return
+	}
+	g := act[len(act)-1]
+	res, ok := m.cat.Resource(g.ResourceID)
+	if !ok {
+		return
+	}
+	brokered := ""
+	if m.opts.Broker != nil && g.BrokerRef == "" && (res.Kind == KindSSH || res.Kind == KindRDP) {
+		if ref, err := m.opts.Broker.Activate(ctx, g, res); err != nil {
+			m.event(ctx, "system", "broker_failed", g.ID, err.Error())
+		} else {
+			g.BrokerRef = ref
+			brokered = "; brokered session " + ref
+			if err := m.store.UpsertPAMGrant(ctx, g); err != nil {
+				log.Printf("pam: resume %s: %v", g.ID, err)
+			}
+		}
+	}
+	m.event(ctx, "system", "resumed", g.ID, fmt.Sprintf("%s is back in force: %s ended%s", res.Name, ended, brokered))
 }
 
 // LaunchURL returns the brokered session's deep link for an active grant, or
 // "" when the grant is not brokered.
 func (m *Manager) LaunchURL(g storage.PAMGrant) string {
 	if m.opts.Broker == nil || g.BrokerRef == "" || g.State != StateActive {
+		return ""
+	}
+	// A grant that waits behind a newer one of its user opens nothing.
+	if !m.InForce(context.Background(), g) {
 		return ""
 	}
 	return m.opts.Broker.LaunchURL(g.BrokerRef)
@@ -424,6 +525,7 @@ func (m *Manager) LaunchURL(g storage.PAMGrant) string {
 // between the peers and the resource, stops the capture, and records the
 // end. Caller holds mu.
 func (m *Manager) deactivateLocked(ctx context.Context, g *storage.PAMGrant, state, reason, actor string) error {
+	wasInForce := g.State == StateActive && m.InForce(ctx, *g)
 	if err := m.fw.Ungrant(ctx, g.ID); err != nil {
 		return fmt.Errorf("end the grant: %w", err)
 	}
@@ -449,6 +551,9 @@ func (m *Manager) deactivateLocked(ctx context.Context, g *storage.PAMGrant, sta
 		return err
 	}
 	m.event(ctx, actor, state, g.ID, fmt.Sprintf("%s; grant removed, %d live flow(s) killed", reason, killed))
+	if wasInForce {
+		m.resumeLocked(ctx, g.User, g.ID)
+	}
 	return nil
 }
 
@@ -776,4 +881,25 @@ func firstOf(a, b string) string {
 		return a
 	}
 	return b
+}
+
+// Waiting are the active grants that wait behind a newer one of their user
+// (one network at a time), by ID.
+func Waiting(grants []storage.PAMGrant) map[string]bool {
+	newest := map[string]storage.PAMGrant{}
+	for _, g := range grants {
+		if g.State != StateActive {
+			continue
+		}
+		if cur, ok := newest[g.User]; !ok || startedBefore(cur, g) {
+			newest[g.User] = g
+		}
+	}
+	out := map[string]bool{}
+	for _, g := range grants {
+		if g.State == StateActive && newest[g.User].ID != g.ID {
+			out[g.ID] = true
+		}
+	}
+	return out
 }

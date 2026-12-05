@@ -97,6 +97,25 @@ requester's peers to the resource on every member of the cluster. The
 go and live connections are cut. With an active SSH grant the requester
 can **Sign SSH key** for exactly its window.
 
+## One resource at a time
+
+Privileged access never combines networks, and every resource counts as
+a network of its own: a network, a host, a load balancer's destination,
+or an SSH, RDP or HTTPS target. Each person has one grant in force at a
+time:
+
+- When a second grant becomes active, the first one **waits**. Its rules
+  stop, its open connections are cut, and its brokered session ends.
+  **Grants** shows it as *waiting*, with no **Open session** and no
+  **Sign SSH key**.
+- When the newer grant ends (it expires or is revoked), the one before
+  it is back in force with a new brokered session, as long as its own
+  time has not run out.
+- Standing access from a policy without approval or a second factor is
+  not a grant, so this rule does not touch it.
+
+The access-event log records each switch as `suspended` and `resumed`.
+
 ## Revoke a grant
 
 1. On **Grants**, click **Revoke** on an active grant.
@@ -117,8 +136,9 @@ It raises a WARN alert and shows on the Overview, so it is never silent.
 
 ## The access-event log
 
-Every request, approval, denial, revoke and expiry is written to a
-hash-chained access-event log, one chain per member (**Logs ›
+Every request, approval, denial, revoke and expiry, and every switch
+between grants (`suspended`, `resumed`), is written to a hash-chained
+access-event log, one chain per member (**Logs ›
 Authentication & access**): an edited or deleted entry breaks the chain,
 and the console says so. Each entry names the person who acted.
 
@@ -130,6 +150,7 @@ and the console says so. Each entry names the person who acted.
 | *No policy allows this request* | No access policy names the user or their groups for the resource | Add them to an access policy |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |
 | Connections were cut; the grant shows *expired* | Its time ran out | Request access again |
+| Connections were cut; the grant shows *waiting* | You turned on another resource: one at a time | Revoke the newer grant, and this one is back ([FAQ](../faq/can-i-have-two-access-grants-at-once.md)) |
 | No **Request access** card | Your role may not request | Ask an administrator for a role that may |
 
 More: [Troubleshooting](troubleshooting.md).

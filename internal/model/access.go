@@ -276,3 +276,33 @@ func (p *LBBackendPool) Rules() []FieldError {
 	}
 	return out
 }
+
+// GrantsInForce says which grants are in force: privileged access never
+// combines networks. Every resource counts as a network of its own (a
+// host, a load balancer's destination, an ssh, rdp or https target), so a
+// user holds one grant at a time: of their grants the newest (made last)
+// is in force, and the others wait, cut off, until it ends and is
+// removed. Standing access from a policy is not a grant and is not
+// affected. The answer maps a grant's ID to whether it is in force.
+func GrantsInForce(grants []*AccessGrant) map[string]bool {
+	newest := map[string]*AccessGrant{}
+	for _, g := range grants {
+		if cur := newest[g.User.ID]; cur == nil || madeAfter(g, cur) {
+			newest[g.User.ID] = g
+		}
+	}
+	out := make(map[string]bool, len(grants))
+	for _, g := range grants {
+		out[g.ID] = newest[g.User.ID] == g
+	}
+	return out
+}
+
+// madeAfter orders grants by when they were made; the ID breaks a tie so
+// every member decides alike.
+func madeAfter(a, b *AccessGrant) bool {
+	if !a.CreatedAt.Equal(b.CreatedAt) {
+		return a.CreatedAt.After(b.CreatedAt)
+	}
+	return a.ID > b.ID
+}

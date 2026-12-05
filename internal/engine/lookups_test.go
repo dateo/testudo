@@ -243,3 +243,36 @@ func TestLookupPairsToTheHAPartner(t *testing.T) {
 		t.Fatalf("a single node wrote %v", names)
 	}
 }
+
+// TestActiveGrantOneAtATime: a lookup follows only the user's grant in
+// force (one network at a time); the older grant gives nothing until the
+// newer one is gone.
+func TestActiveGrantOneAtATime(t *testing.T) {
+	store, _, id := lookupFixture(t)
+	ctx := context.Background()
+	now := time.Now()
+	ends := now.Add(time.Hour)
+	for _, e := range []model.Entity{
+		&model.AccessResource{Meta: model.Meta{ID: id(40), Name: "git"}, Type: "network", Target: "10.50.0.40", Protocol: "tcp", Ports: "22"},
+		&model.AccessGrant{Meta: model.Meta{ID: id(50), Name: "alice-svc"}, Resource: model.Ref[model.AccessResource]{ID: id(30)}, User: model.Ref[model.User]{ID: id(10)}, Ends: &ends},
+		&model.AccessGrant{Meta: model.Meta{ID: id(51), Name: "alice-git"}, Resource: model.Ref[model.AccessResource]{ID: id(40)}, User: model.Ref[model.User]{ID: id(10)}, Ends: &ends},
+	} {
+		if _, err := store.Create(ctx, "test", e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st := store.Current()
+	if g := activeGrant(st, id(30), id(10), now); g != nil {
+		t.Errorf("the older grant counts while the newer is in force: %s", g.Name)
+	}
+	if g := activeGrant(st, id(40), id(10), now); g == nil || g.ID != id(51) {
+		t.Errorf("the grant in force: %v", g)
+	}
+	cur, _ := st.Get(model.KindAccessGrant, id(51))
+	if err := store.Delete(ctx, "test", model.KindAccessGrant, id(51), cur.GetMeta().Version); err != nil {
+		t.Fatal(err)
+	}
+	if g := activeGrant(store.Current(), id(30), id(10), now); g == nil || g.ID != id(50) {
+		t.Errorf("the older grant is not back after the newer one is gone: %v", g)
+	}
+}

@@ -86,9 +86,10 @@ func lookupPeer(st *confstore.State, client netip.Addr) (*model.WGPeer, *model.U
 // activeGrant is the user's grant for the resource that has not ended.
 func activeGrant(st *confstore.State, res, user string, now time.Time) *model.AccessGrant {
 	var out *model.AccessGrant
+	inForce := model.GrantsInForce(grantsOf(st))
 	for _, e := range st.List(model.KindAccessGrant) {
 		g := e.(*model.AccessGrant)
-		if g.Resource.ID == res && g.User.ID == user && g.Ends != nil && now.Before(*g.Ends) && (out == nil || g.ID < out.ID) {
+		if g.Resource.ID == res && g.User.ID == user && g.Ends != nil && now.Before(*g.Ends) && inForce[g.ID] && (out == nil || g.ID < out.ID) {
 			out = g
 		}
 	}
@@ -496,4 +497,15 @@ func (e *Engine) recordLookup(ctx context.Context, actor, grantID, detail string
 	case e.pam != nil:
 		e.pam.RecordLookup(ctx, actor, grantID, detail)
 	}
+}
+
+// grantsOf are the model's access grants. A user holds one at a time
+// (model.GrantsInForce).
+func grantsOf(st *confstore.State) []*model.AccessGrant {
+	list := st.List(model.KindAccessGrant)
+	out := make([]*model.AccessGrant, 0, len(list))
+	for _, e := range list {
+		out = append(out, e.(*model.AccessGrant))
+	}
+	return out
 }

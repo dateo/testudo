@@ -28,7 +28,9 @@ Administrators should reach a server only when they need to, approved by someone
 
 1. An operator requests access to a resource; an approver approves (never their own).
 2. The grant opens firewall rules for the requester's peers on every member and ends on its own.
-3. Break-glass is for admins only, at most 4 h, and raises a warning.
+3. One resource at a time: a person's newest grant is in force, and the
+   others wait until it ends. Privileged access never combines networks.
+4. Break-glass is for admins only, at most 4 h, and raises a warning.
 
 # Where
 
@@ -41,7 +43,7 @@ Administrators should reach a server only when they need to, approved by someone
 
 # Limits and details
 
-Grants are model objects; revoking one kills its live connections. Target passwords are never stored in Testudo.
+Grants are model objects; revoking one kills its live connections. A grant that waits behind a newer one of the same person renders nothing and opens no session ([ADR 0040](../../decisions/0040-pam-one-resource-at-a-time.md)); standing access from a policy without approval is not affected. Target passwords are never stored in Testudo.
 
 # Citations
 
