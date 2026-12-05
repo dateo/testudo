@@ -1,25 +1,54 @@
-#!/bin/sh
-# install-to-disk [image]: writes the Testudo appliance image to the box's
-# internal disk, from a Debian live system (README.md, "Installing on a
-# box"). Put it next to testudo-fw6d_<version>.raw.zst on the stick and run
-# it there: it offers only disks that are not on USB (not the stick), shows
-# the one it chose and writes only after its name is typed back. Everything
-# on that disk is lost; the first boot of the image lays it out.
+#!/bin/bash
+# install-to-disk [--auto] [image]: writes the Testudo appliance image to
+# the box's internal disk (README.md, "Installing on a box"). The
+# installer stick runs it by itself, with --auto; from a Debian live
+# system, put it next to testudo-fw6d_<version>.raw.zst and run it there.
+# It offers only disks that are neither on USB nor hold the running system
+# or the image, shows the one it chose with what is on it, and writes only
+# after its name is typed back. Everything on that disk is lost; the first
+# boot of the image lays it out.
+#
+# --auto, with exactly one such disk: no question, a 10 s countdown that
+# any key stops (then the question). A disk that already holds this very
+# image version is not written again (the stick left in, a restart): only
+# the boot entry is made, and the box restarts into it.
+#
+# What an earlier system left active on the disk (LVM volumes, software
+# RAID, swap, mounts: a Debian live system switches them on by itself) is
+# released first. The written disk is read back and compared, and, on a
+# UEFI machine with efibootmgr, becomes the firmware's first boot entry
+# ("Testudo") and the next boot, so the box restarts into it even with
+# the stick still in.
 set -eu
-[ "$(id -u)" = 0 ] || exec sudo sh "$0" "$@"
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
+[ "$(id -u)" = 0 ] || exec sudo bash "$0" "$@"
+auto=0
+if [ "${1:-}" = --auto ]; then auto=1; shift; fi
 
 here=$(dirname "$(readlink -f "$0")")
 img=${1:-$(ls "$here"/testudo-fw6d_*.raw.zst 2>/dev/null | sort -V | tail -1)}
 [ -n "$img" ] && [ -f "$img" ] || { echo "install-to-disk: no testudo-fw6d_*.raw.zst next to this script; name the image" >&2; exit 1; }
 command -v zstd >/dev/null || { echo "install-to-disk: zstd is missing (apt install zstd)" >&2; exit 1; }
 
-disks=$(lsblk -dnpo NAME,TRAN,TYPE | awk '$NF == "disk" && $2 != "usb" {print $1}')
+# disk_of <path or device>: the whole disk under it, or nothing.
+disk_of() {
+	src=$1
+	[ -b "$src" ] || src=$(findmnt -nvo SOURCE -T "$src" 2>/dev/null | head -1)
+	[ -b "${src:-}" ] || return 0
+	lsblk -snpo NAME,TYPE "$src" 2>/dev/null | awk '$2 == "disk" {print $1; exit}'
+}
+# Neither the disk the running system came from nor the image's.
+keep="$(disk_of /) $(disk_of /run/live/medium) $(disk_of "$img")"
+disks=$(lsblk -dnpo NAME,TRAN,TYPE | awk '$NF == "disk" && $2 != "usb" {print $1}' | while read -r d; do
+	case " $keep " in *" $d "*) ;; *) echo "$d" ;; esac
+done)
 [ -n "$disks" ] || { echo "install-to-disk: no internal disk found (lsblk shows only USB disks); is the SSD enabled in the firmware?" >&2; lsblk -o NAME,SIZE,TRAN,MODEL >&2; exit 1; }
 
 echo "Image: $img"
 echo
-echo "Internal disks:"
-lsblk -o NAME,SIZE,TRAN,MODEL,PARTLABEL $disks
+echo "Internal disks, and what is on them now:"
+# shellcheck disable=SC2086
+lsblk -o NAME,SIZE,TYPE,TRAN,MODEL,FSTYPE,LABEL $disks
 echo
 if [ "$(echo "$disks" | wc -l)" = 1 ]; then
 	dev=$disks
@@ -29,21 +58,142 @@ else
 	echo "$disks" | grep -qx "$dev" || { echo "install-to-disk: $dev is not one of the internal disks above" >&2; exit 1; }
 fi
 name=$(basename "$dev")
-printf 'Everything on %s (%s) is erased. Type %s to write the image: ' "$dev" "$(lsblk -dno SIZE,MODEL "$dev" | tr -s ' ')" "$name"
-read -r answer
-[ "$answer" = "$name" ] || { echo "Nothing written."; exit 1; }
+what="$dev ($(lsblk -dno SIZE,MODEL "$dev" | tr -s ' ' | sed 's/^ //; s/ $//'))"
 
-# Nothing of the disk mounted, and no old partition table left behind
-# (the backup GPT at the end of the disk included).
-for p in $(lsblk -lnpo NAME "$dev" | sed 1d); do umount "$p" 2>/dev/null || true; done
+# The image's version (testudo-fw6d_<version>.raw.zst), and the version
+# the disk holds now (IMAGE_VERSION of root-a's os-release), if any.
+version=$(basename "$img" .raw.zst); version=${version#testudo-fw6d_}
+installed() {
+	local root mnt v=
+	root=$(lsblk -lnpo NAME,PARTLABEL "$dev" | awk '$2 == "root-a" {print $1; exit}')
+	[ -n "$root" ] || return 0
+	mnt=$(mktemp -d)
+	if mount -o ro "$root" "$mnt" 2>/dev/null; then
+		v=$(sed -n 's/^IMAGE_VERSION=//p' "$mnt/usr/lib/os-release" 2>/dev/null | tr -d '"')
+		umount "$mnt"
+	fi
+	rmdir "$mnt"
+	echo "$v"
+}
+
+# boot_entry: the firmware's first boot entry, this disk's ESP and the
+# boot loader on it. A failure here is no failure of the install: the
+# firmware finds the disk on its own once the stick is out.
+boot_entry() {
+	if [ -d /sys/firmware/efi ] && command -v efibootmgr >/dev/null; then
+		esp=$(lsblk -lnpo NAME,PARTTYPE "$dev" | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')
+		part=$(cat "/sys/class/block/$(basename "${esp:-none}")/partition" 2>/dev/null || true)
+		loader='\EFI\BOOT\BOOTX64.EFI'
+		mnt=$(mktemp -d)
+		if [ -n "$part" ] && mount -o ro "$esp" "$mnt" 2>/dev/null; then
+			[ -f "$mnt/EFI/systemd/systemd-bootx64.efi" ] && loader='\EFI\systemd\systemd-bootx64.efi'
+			umount "$mnt"
+		fi
+		rmdir "$mnt"
+		if [ -n "$part" ]; then
+			for b in $(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Testudo\([[:space:]].*\)\{0,1\}$/\1/p'); do
+				efibootmgr -q -b "$b" -B || true
+			done
+			# First in the boot order, and the next boot (BootNext) as well:
+			# firmware may put a removable stick back in front of it (OVMF
+			# does), and the restart after this one must not be the stick.
+			if efibootmgr -q -c -d "$dev" -p "$part" -L Testudo -l "$loader"; then
+				entry=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Testudo\([[:space:]].*\)\{0,1\}$/\1/p' | head -1)
+				[ -n "$entry" ] && efibootmgr -q -n "$entry" || true
+				echo "Boot entry: Testudo on $dev, first in the firmware's boot order and the next boot."
+			else
+				echo "install-to-disk: no boot entry made; take the stick out before the box restarts" >&2
+			fi
+		fi
+	fi
+}
+
+case $auto in
+1)
+	now=$(installed)
+	if [ -n "$now" ] && [ "$now" = "$version" ]; then
+		echo "$what already holds Testudo $version: nothing to write."
+		boot_entry
+		exit 0
+	fi
+	[ -n "$now" ] && echo "$what holds Testudo $now; it is replaced by $version."
+	if [ "$(echo "$disks" | wc -l)" = 1 ]; then
+		stop=0
+		echo "Everything on $what is erased. Any key stops."
+		for i in $(seq 10 -1 1); do
+			printf '\rWriting in %2d s ' "$i"
+			if read -r -s -n 1 -t 1 _; then stop=1; break; fi
+		done
+		echo
+		[ "$stop" = 1 ] && auto=0
+	else
+		auto=0
+	fi
+	;;
+esac
+if [ "$auto" = 0 ]; then
+	printf 'Everything on %s is erased. Type %s to write the image: ' "$what" "$name"
+	read -r answer
+	[ "$answer" = "$name" ] || { echo "Nothing written."; exit 1; }
+fi
+
+# release <block device name>: unmounts it, switches its swap off, and
+# first does the same to what is built on it (LVM volumes, crypt and other
+# device-mapper devices, software RAID), then takes those down.
+release() {
+	local n h m
+	n=$1
+	for h in $(ls "/sys/class/block/$n/holders" 2>/dev/null); do
+		release "$h"
+		case $h in
+		dm-*) dmsetup remove --retry "/dev/$h" 2>/dev/null || dmsetup remove --retry "$(cat "/sys/class/block/$h/dm/name")" ;;
+		md*) mdadm --stop "/dev/$h" ;;
+		esac
+	done
+	lsblk -lnpo MOUNTPOINTS "/dev/$n" 2>/dev/null | while read -r m; do
+		[ -n "$m" ] && umount -R "$m" 2>/dev/null || true
+	done
+	swapoff "/dev/$n" 2>/dev/null || true
+}
+echo "Releasing $dev (what an earlier system left active on it) ..."
+for p in $(lsblk -lno NAME "$dev"); do release "$p"; done
+# Whatever still holds it is named, and nothing is written.
+busy=$(for p in $(lsblk -lno NAME "$dev"); do
+	ls "/sys/class/block/$p/holders" 2>/dev/null
+	lsblk -lno MOUNTPOINTS "/dev/$p" | grep -v '^$' || true
+	grep -q "^/dev/$p " /proc/swaps && echo "swap on $p"
+done | tr '\n' ' ')
+if [ -n "$(echo "$busy" | tr -d ' ')" ]; then
+	echo "install-to-disk: $dev is still in use ($busy); nothing written" >&2
+	lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINTS "$dev" >&2
+	exit 1
+fi
+
+# No old partition table left behind (the backup GPT at the end of the
+# disk included).
 wipefs -a "$dev" >/dev/null
 zstd -dc "$img" | dd of="$dev" bs=4M conv=fsync status=progress
 sync
+
+# Read back what was written, from the disk rather than the page cache.
+echo "Checking what was written ..."
+bytes=$(zstd -lv "$img" 2>/dev/null | sed -n 's/.*Decompressed Size:.*(\([0-9]*\) B).*/\1/p' | head -1)
+[ -n "$bytes" ] || bytes=$(zstd -dc "$img" | wc -c)
+echo 3 >/proc/sys/vm/drop_caches
+if ! zstd -dc "$img" | cmp -n "$bytes" - "$dev"; then
+	echo "install-to-disk: $dev does not hold the image after writing; the disk may be failing. Run it again." >&2
+	exit 1
+fi
+echo "OK: $bytes bytes as in the image."
+
 # The kernel and udev read the new partition table, so lsblk shows its
 # labels.
 blockdev --rereadpt "$dev" 2>/dev/null || true
 udevadm settle --timeout=10 2>/dev/null || true
+
+boot_entry
+
 echo
 lsblk -o NAME,SIZE,PARTLABEL "$dev"
 echo
-echo "Done. Take the stick out and reboot (systemctl reboot); the first boot lays out $dev."
+echo "Done: the first boot lays out $dev."

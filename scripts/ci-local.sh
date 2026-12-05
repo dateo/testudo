@@ -44,6 +44,13 @@ fi
 
 if has test; then
 	step test-commit-messages sh -c 'for c in $(git rev-list origin/main..HEAD); do git log -1 --format=%B "$c" > /tmp/ci-local-msg; sh scripts/hooks/commit-msg /tmp/ci-local-msg || { echo "in commit $c"; exit 1; }; done'
+	# A tools tree that mkosi left as root (scripts/build-appliance.sh with
+	# sudo) lies in the Go module, and go build ./... cannot read it.
+	for d in packaging/*/mkosi.tools; do
+		if [ -d "$d" ] && [ "$(stat -c %u "$d")" = 0 ]; then
+			echo "== note: $d belongs to root (mkosi with sudo) and stops go build ./...: sudo rm -rf $d $d.manifest"
+		fi
+	done
 	step test-build-vet sh -c 'go build ./... && go vet ./...'
 	rm -rf .coverage
 	step test-unit sh -c 'mkdir -p .coverage/unit && go test -count=1 -cover ./... -args -test.gocoverdir="$PWD/.coverage/unit"'

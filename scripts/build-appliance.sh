@@ -3,6 +3,7 @@
 # (packaging/appliance/README.md):
 #
 #   dist/appliance/testudo-fw6d_<version>.raw.zst
+#   dist/appliance/testudo-fw6d-installer_<version>.raw   the installer stick
 #
 # Debian 13 with the Testudo package of this tree, Testudo's FreeRADIUS
 # for Debian 13 and the daemons Testudo drives. Needs docker (the two
@@ -15,6 +16,7 @@
 #                  testudo, which root has to change at the first login;
 #                  one given here is kept (a test box)
 #   ROOT_SSH_KEY   a public key file root accepts over SSH (a test box)
+#   INSTALLER      0: no installer stick (default 1: build it as well)
 #   MKOSI          how to run mkosi (default: mkosi, or sudo mkosi where
 #                  the kernel keeps capabilities from unprivileged user
 #                  namespaces, as Ubuntu's does)
@@ -92,6 +94,26 @@ $mkosi -C packaging/appliance \
 	--image-version="$imgver" \
 	--output-directory="$root/dist/appliance" \
 	"$@" --force build
+
+# The installer stick (packaging/installer): carries this image and
+# install-to-disk, and writes them to a box's internal disk.
+if [ "${INSTALLER:-1}" = 1 ]; then
+	payload="$root/dist/appliance/installer-payload"
+	if [ "$asroot" = 1 ]; then sudo rm -rf "$payload"; else rm -rf "$payload"; fi
+	mkdir -p "$payload"
+	cp "$root/dist/appliance/testudo-fw6d_$imgver.raw.zst" packaging/appliance/install-to-disk "$payload/"
+	if [ "$asroot" = 1 ]; then sudo chown -R 0:0 "$payload"; fi
+	# The tools tree the image was built in (default: mkosi's, kept in
+	# packaging/appliance), not a second one.
+	tools=default
+	[ -d packaging/appliance/mkosi.tools ] && tools="$root/packaging/appliance/mkosi.tools"
+	$mkosi -C packaging/installer \
+		--tools-tree="$tools" \
+		--image-version="$imgver" \
+		--output-directory="$root/dist/appliance" \
+		--extra-tree="$payload:/usr/share/testudo-installer" \
+		--force build
+fi
 if [ "$asroot" = 1 ]; then
 	sudo chown -R "$(id -u):$(id -g)" "$root/dist/appliance"
 fi

@@ -1,0 +1,22 @@
+# The installer on the box's screen, in place of the login prompt on tty1.
+[Unit]
+Description=Testudo installer on tty1
+After=systemd-user-sessions.service systemd-udev-trigger.service
+Conflicts=getty@tty1.service
+Before=getty.target
+
+[Service]
+ExecStart=/usr/local/sbin/testudo-installer
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=always
+RestartSec=1
+# A shell left behind (s) holds no restart for long.
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

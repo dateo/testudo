@@ -5,8 +5,8 @@ down what differs, and paste the output of `testudo-box-check` (it runs on
 the box) into the report at the end.
 
 You need: the FW6D, a monitor and keyboard (HDMI/VGA, USB), a laptop, two
-Ethernet cables, a USB stick with a Debian live system and a second one
-(or the network) for the image, and for the uplink either a router that
+Ethernet cables, a USB stick of 8 GB or more for the installer, and for
+the uplink either a router that
 hands out addresses by DHCP or a DSL/fibre line with its PPPoE login.
 
 ## 1. Build the image (on your machine)
@@ -29,6 +29,7 @@ Then, in the repository:
 ```sh
 ROOT_SSH_KEY=~/.ssh/id_ed25519.pub scripts/build-appliance.sh
 # dist/appliance/testudo-fw6d_<version>.raw.zst
+# dist/appliance/testudo-fw6d-installer_<version>.raw   (the installer stick)
 ```
 
 root's password is `testudo`; the first login as root asks for a new
@@ -44,7 +45,8 @@ from unprivileged user namespaces (Ubuntu's kernels:
 mkosi with `sudo` (it asks for your password) and hands the result back
 to you. `MKOSI='…'` chooses yourself how mkosi runs.
 
-**Expect:** the `.raw.zst` file, roughly 1 to 2 GB packed.
+**Expect:** the `.raw.zst` file, roughly 1 to 2 GB packed, and the
+installer stick's `.raw`, about 1.5 GB.
 
 ## 2. Put it on the box
 
@@ -54,17 +56,19 @@ In the firmware setup (Del at power-on): Security › Secure Boot ›
 **Secure Boot: Disabled** (on some firmware versions it is under Boot),
 then Save & Exit. Signed boot is a later change.
 
-Boot the FW6D from the Debian live stick (F11 or Esc for the boot menu,
-depending on the firmware) and write the image to the internal disk:
+Write the installer stick (`dist/appliance/testudo-fw6d-installer_<version>.raw`,
+README.md "Installing on a box") and boot the FW6D from it (F11 or Esc
+for the boot menu, depending on the firmware). Nothing to type: the
+installer starts on the screen, shows the internal disk (the mSATA or
+2.5" SSD, not the stick) with what is on it now, and writes the image
+after a 10 s countdown.
 
-```sh
-lsblk                                         # the internal disk: the mSATA or 2.5" SSD, not the stick
-zstd -dc testudo-fw6d_<version>.raw.zst | dd of=/dev/sdX bs=4M conv=fsync status=progress
-```
+**Expect:** the image written and "OK: ... bytes as in the image", a boot
+entry "Testudo", then a restart into the box after 10 s. The stick may
+stay in or come out; an old system's LVM or swap on the SSD does not stop
+it.
 
-Take the sticks out and reboot.
-
-**Expect:** systemd-boot, then a quiet boot (no kernel or service lines
+**Then:** systemd-boot, then a quiet boot (no kernel or service lines
 on the screen), then within about a minute the **setup console** over the
 whole screen (no login prompt): "Testudo <version>", the Web UI's address
 `https://192.168.1.1:8443`, a **setup code** `XXXX-XXXX-XXXX` and six
