@@ -17,6 +17,9 @@ sources:
   - id: stage
     resource: "https://github.com/dateo/testudo/blob/main/internal/wifistage/"
     title: "The Wi-Fi stage"
+  - id: roaming
+    resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0039-wifi-roaming.md"
+    title: "ADR: Wi-Fi roaming and HA across two appliances"
 timestamp: "2026-12-05T18:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-05T18:00:00Z }
 ---
@@ -192,6 +195,40 @@ rules for users and groups apply on Wi-Fi as on the VPN. When you change
 someone's role or quarantine a device, the access point drops it and it
 joins again with its new role.
 
+## One network across two boxes (roaming)
+
+With two appliances in one site, clients can move between the two radios
+and keep their address, their calls and, on Enterprise, their sign-in.[^roaming]
+
+1. Make the same network on each node: the same name, security and
+   passphrase credential (or the same Enterprise settings), and client
+   isolation the same. Each node's network uses its own radio.
+2. Bridge both into one segment: the networks' bridges carry the same
+   VLAN over a wired link between the nodes. In an HA pair, the pair keeps
+   a virtual address on that bridge, which is the clients' gateway, and
+   the DHCP scope runs on both.
+3. Under **Network › Interfaces › Wi-Fi roaming**, make a roaming group in
+   the site and add the networks, one per node.
+
+The group refuses networks that differ, two networks of one node, nodes
+of another site, networks in different zones, and in an HA pair a segment
+without a virtual address.
+
+What the group turns on:
+
+- **Fast roaming** (802.11r): a move takes milliseconds. Personal networks
+  derive the keys on each box from the passphrase; Enterprise networks
+  share a key of the group that lives in the secret store. Some old
+  devices cannot join a network that offers it: switch **Fast roaming
+  off** for them.
+- **Neighbor reports** (802.11k/v): devices learn about the other box's
+  radio. **Neighbor reports off** turns them off.
+
+Give the radios channels that do not overlap (1, 6 and 11 on 2.4 GHz);
+Health says so on the Wi-Fi entry when they do. Revoking a device's
+certificate disconnects it on every box of the group, including the one
+it roamed to.
+
 ## Change or remove a network
 
 - **Passphrase**: open the network's credential under **System ›
@@ -254,7 +291,9 @@ and [Troubleshooting](troubleshooting.md).
 - `factory`: [The factory network](https://github.com/dateo/testudo/blob/main/internal/engine/factorynet.go)
 - `wizards`: [First setup and the Wi-Fi network wizard](https://github.com/dateo/testudo/blob/main/internal/web/assets/wizards.js)
 - `stage`: [The Wi-Fi stage](https://github.com/dateo/testudo/blob/main/internal/wifistage/)
+- `roaming`: [ADR: Wi-Fi roaming and HA across two appliances](https://github.com/dateo/testudo/blob/main/docs/decisions/0039-wifi-roaming.md)
 
 [^adr]: ADR: Wi-Fi access point on the appliance
 [^factory]: The factory network
 [^wizards]: First setup and the Wi-Fi network wizard
+[^roaming]: ADR: Wi-Fi roaming and HA across two appliances

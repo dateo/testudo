@@ -735,6 +735,12 @@
 * [/api/v1/wifi-radios/{id}/uses](wifi-radios-id-uses.md) - GET List the objects this Wi-Fi radio references.
 * [/api/v1/wifi-radios/{id}](wifi-radios-id.md) - DELETE Delete a Wi-Fi radio; GET Read a Wi-Fi radio; PUT Replace a Wi-Fi radio.
 * [/api/v1/wifi-radios](wifi-radios.md) - GET List Wi-Fi radio objects; POST Create a Wi-Fi radio.
+* [/api/v1/wifi-roaming-groups/{id}/effective](wifi-roaming-groups-id-effective.md) - GET The Wi-Fi roaming group as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/wifi-roaming-groups/{id}/references](wifi-roaming-groups-id-references.md) - GET What this Wi-Fi roaming group uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/wifi-roaming-groups/{id}/used-by](wifi-roaming-groups-id-used-by.md) - GET List the objects that reference this Wi-Fi roaming group.
+* [/api/v1/wifi-roaming-groups/{id}/uses](wifi-roaming-groups-id-uses.md) - GET List the objects this Wi-Fi roaming group references.
+* [/api/v1/wifi-roaming-groups/{id}](wifi-roaming-groups-id.md) - DELETE Delete a Wi-Fi roaming group; GET Read a Wi-Fi roaming group; PUT Replace a Wi-Fi roaming group.
+* [/api/v1/wifi-roaming-groups](wifi-roaming-groups.md) - GET List Wi-Fi roaming group objects; POST Create a Wi-Fi roaming group.
 * [/api/v1/wireless-controllers/{id}/effective](wireless-controllers-id-effective.md) - GET The Wireless controller as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/wireless-controllers/{id}/references](wireless-controllers-id-references.md) - GET What this Wireless controller uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/wireless-controllers/{id}/used-by](wireless-controllers-id-used-by.md) - GET List the objects that reference this Wireless controller.

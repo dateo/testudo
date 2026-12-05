@@ -1357,6 +1357,30 @@
       "risk": "low"
     },
     {
+      "resource": "interfaces.wifi_roaming_group",
+      "kind": "wifi_roaming_group",
+      "label": "Wi-Fi roaming group",
+      "area": "interfaces",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "site"
+      ],
+      "risk": "high"
+    },
+    {
       "resource": "loadbalancer.lb_backend_pool",
       "kind": "lb_backend_pool",
       "label": "Backend pool",

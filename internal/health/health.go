@@ -118,6 +118,12 @@ func (r *Registry) set(name string, state State, lastErr, hint string) {
 	st.Updated = now
 }
 
+// Mark records a state with its error and an actionable hint, whatever
+// the state: a healthy subsystem may still have advice.
+func (r *Registry) Mark(name string, state State, lastErr, hint string) {
+	r.set(name, state, lastErr, hint)
+}
+
 // MarkOK transitions a subsystem to healthy and clears its error.
 func (r *Registry) MarkOK(name string) { r.set(name, StateOK, "", "") }
 

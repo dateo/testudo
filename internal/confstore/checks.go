@@ -241,6 +241,7 @@ func runChecks(s *State) []Problem {
 	objectChecks(s, add)
 	accessChecks(s, add)
 	signInChecks(s, add)
+	wifiChecks(s, add)
 
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]

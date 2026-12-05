@@ -13,11 +13,13 @@ import (
 const (
 	KindWiFiRadio   Kind = "wifi_radio"
 	KindWiFiNetwork Kind = "wifi_network"
+	KindWiFiRoaming Kind = "wifi_roaming_group"
 )
 
 func init() {
 	register("wifi-radios", "Wi-Fi radio", "interfaces/wifi-radios", nodeOnly, func() Entity { return &WiFiRadio{} })
 	register("wifi-networks", "Wi-Fi network", "interfaces/wifi-networks", nodeOnly, func() Entity { return &WiFiNetwork{} })
+	register("wifi-roaming-groups", "Wi-Fi roaming group", "interfaces/wifi-roaming-groups", []string{"site"}, func() Entity { return &WiFiRoamingGroup{} })
 }
 
 // WiFiRadio is a node's Wi-Fi card as an access point.
@@ -170,4 +172,45 @@ func (n *WiFiNetwork) Rules() []FieldError {
 		seen[v.VID] = true
 	}
 	return out
+}
+
+// WiFiRoamingGroup ties the networks of several nodes of a site into one
+// network clients roam across (docs/decisions/0039-wifi-roaming.md, R1).
+// The networks stay the nodes' own; the group checks they are the same
+// network and gives their access points fast roaming (802.11r) and
+// neighbor reports (802.11k/v).
+type WiFiRoamingGroup struct {
+	_                 KindDesc `kind:"name=wifi_roaming_group,label=Wi-Fi roaming group,group=interfaces,perm=interfaces.wifi_roaming_group,ai=read+propose,risk=high" doc:"WiFiRoamingGroup ties the Wi-Fi networks of several nodes of a site into one network clients roam across: the same name, security and passphrase on each node's radio, fast roaming (802.11r) between them and neighbor reports (802.11k/v)."`
+	Meta              `yaml:",inline"`
+	Enabled           bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled group leaves its networks as they are without one."`
+	Networks          []Ref[WiFiNetwork] `json:"networks" yaml:"networks" validate:"required,min=2,max=8" ui:"label=Networks,widget=ref-picker,ref=wifi_network,role=includes,order=10,help=One network of each node; they must have the same name and security and the same passphrase" ref:"role=includes" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The networks clients roam across, one of each node of the site (2 to 8). They must have the same name (SSID), security, passphrase credential, Enterprise settings, zone and client isolation."`
+	NoFastRoaming     bool               `json:"no_fast_roaming,omitempty" yaml:"no_fast_roaming,omitempty" validate:"-" ui:"label=Fast roaming off,order=20,help=Turns 802.11r off; some old clients cannot join a network that offers it" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Turns fast roaming (802.11r) off. With it on, a client moves between the access points in milliseconds without signing in again; some old clients mishandle it."`
+	NoNeighborReports bool               `json:"no_neighbor_reports,omitempty" yaml:"no_neighbor_reports,omitempty" validate:"-" ui:"label=Neighbor reports off,order=30,help=Turns 802.11k/v off: clients are no longer told the group's other access points" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Turns neighbor reports (802.11k and 802.11v) off: the access points no longer tell clients where the group's other access points are."`
+}
+
+func (WiFiRoamingGroup) Kind() Kind { return KindWiFiRoaming }
+
+// MaxRoamingMembers is how many networks a roaming group ties together.
+const MaxRoamingMembers = 8
+
+// Rules checks the members are listed once each.
+func (g *WiFiRoamingGroup) Rules() []FieldError {
+	seen := map[string]bool{}
+	for _, n := range g.Networks {
+		if seen[n.ID] {
+			return []FieldError{{Field: "networks", Rule: "unique", Message: "a network is listed twice"}}
+		}
+		seen[n.ID] = true
+	}
+	return nil
+}
+
+// MobilityDomain is the group's 802.11r mobility domain: four hex digits
+// from its UUID, the same on every member.
+func (g *WiFiRoamingGroup) MobilityDomain() string {
+	h := strings.ReplaceAll(g.ID, "-", "")
+	if len(h) < 4 {
+		return "0000"
+	}
+	return strings.ToLower(h[:4])
 }

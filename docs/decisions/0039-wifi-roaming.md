@@ -2,7 +2,7 @@
 type: Architecture Decision
 title: "ADR: Wi-Fi roaming and HA across two appliances"
 description: "How two nodes send one Wi-Fi network clients roam across: a site-scoped roaming group over the nodes' own networks, one layer-2 segment with the HA pair's virtual gateway, 802.11r with keys from the secret store, 802.11k/v neighbour reports, both radios up on failover, and revocation that reaches every member."
-status: draft
+status: stable
 tags: [wifi, hostapd, roaming, ha, appliance]
 timestamp: "2026-12-05T21:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-05T21:00:00Z }
@@ -10,10 +10,15 @@ generated: { by: docs-agent/1, at: 2026-12-05T21:00:00Z }
 
 # ADR: Wi-Fi roaming and HA across two appliances
 
-Status: **proposed 2026-12-05** for milestone M5 (issue #81). It builds
+Status: **accepted 2026-12-05** for milestone M5 (issue #81). It builds
 on [ADR 0037](0037-wifi-access-point.md) (W1–W14) and the HA pairs of
-the cluster. Nothing here is built yet. The decisions marked *to verify*
-wait on a test with two FW6D boxes.
+the cluster. Built: R1, R2 (the group's checks), R3, R4 (the hostapd
+settings), R6, R7 (revocation through each member's hostapd) and R8's
+channel advice. Not built yet: R4's `SET_NEIGHBOR` (each member telling
+its hostapd the others' BSSIDs), and R8's roam counting and the warning
+for a member's radio that is down, which need the members' station
+lists. The decisions marked *to verify* wait on a test with two FW6D
+boxes.
 
 ## Why
 
