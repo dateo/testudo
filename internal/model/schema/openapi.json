@@ -893,6 +893,19 @@
             "title": "Every authenticated user",
             "type": "boolean"
           },
+          "from_zones": {
+            "description": "Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches.",
+            "items": {
+              "description": "a zone's ID, or this-firewall for the firewall itself",
+              "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
+              "type": "string",
+              "x-ref": "zone"
+            },
+            "maxItems": 32,
+            "title": "Used from zones",
+            "type": "array",
+            "x-role": "matches_from"
+          },
           "groups": {
             "description": "Groups whose members may ask for the resource.",
             "items": {
@@ -1302,6 +1315,34 @@
             "title": "Target host",
             "type": "string",
             "x-ref": "host",
+            "x-role": "gives_access"
+          },
+          "targets": {
+            "description": "For a network resource: more destinations (hosts, host groups, aliases, typed addresses and networks such as 10.20.0.0/24), reached directly; a grant opens them all together, and the resource still counts as one network.",
+            "items": {
+              "additionalProperties": false,
+              "description": "A reference {\"ref\":\"<uuid>\"} or a value typed in {\"literal\":\"10.20.0.0/24\"}, optionally with \"negate\":true (address terms only). A plain UUID string is read as {\"ref\":…}; answers always use the object.",
+              "properties": {
+                "literal": {
+                  "description": "A value typed in instead of an object: an address or network, or a port or port range.",
+                  "type": "string"
+                },
+                "negate": {
+                  "description": "Matches everything but this term.",
+                  "type": "boolean"
+                },
+                "ref": {
+                  "description": "The object the term names; empty for a literal.",
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "type": "object",
+              "x-ref": "alias|host|host_group"
+            },
+            "maxItems": 64,
+            "title": "More targets",
+            "type": "array",
             "x-role": "gives_access"
           },
           "type": {
@@ -2515,6 +2556,11 @@
           "enabled": {
             "description": "A disabled bridge is kept but not configured.",
             "title": "Enabled",
+            "type": "boolean"
+          },
+          "filter_ports": {
+            "description": "Hands the IP traffic between the bridge's ports to the packet filter (br_netfilter, for this bridge alone): the firewall's rules then also apply to hosts on the same segment, and traffic inside the bridge's zone passes only as the zone (Allow traffic inside the zone) and the rules say. Hosts behind another switch on one port still reach each other there.",
+            "title": "Filter between ports",
             "type": "boolean"
           },
           "id": {

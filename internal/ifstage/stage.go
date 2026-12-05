@@ -324,7 +324,7 @@ func renderLinks(st *confstore.State, site, node string) ([]netops.LinkSpec, []P
 	})
 	each(model.KindBridge, func(e model.Entity) {
 		if b := e.(*model.Bridge); b.Enabled {
-			out = append(out, netops.LinkSpec{Name: b.Device, Kind: "bridge", Members: st.Devices(b.Ports, site, node), STP: b.STP, VLANFiltering: b.VLANFiltering})
+			out = append(out, netops.LinkSpec{Name: b.Device, Kind: "bridge", Members: st.Devices(b.Ports, site, node), STP: b.STP, VLANFiltering: b.VLANFiltering, FilterPorts: b.FilterPorts})
 		}
 	})
 	each(model.KindIPsecTunnel, func(e model.Entity) {

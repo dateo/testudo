@@ -1,6 +1,6 @@
 # Glossary Term
 
-* [Access grant](access-grant.md) - Time-limited access of a user to a resource, rendered into firewall rules for the user's peers and removed, with its sessions, when it ends.
+* [Access grant](access-grant.md) - Time-limited access of a user to a resource, rendered into firewall rules for the user's devices (WireGuard peers, or their devices in the policy's zones) and removed, with its sessions, when it ends.
 * [AF_PACKET](af-packet.md) - The Linux socket family that lets a program read the packets of an interface; Testudo's capture uses it without libpcap.
 * [Alert](alert.md) - A recorded anomaly or event with a severity: INFO, WARN, ERROR or CRITICAL.
 * [Allow](allow.md) - The verdict that lets a packet through.

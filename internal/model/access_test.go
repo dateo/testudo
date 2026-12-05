@@ -46,6 +46,13 @@ func TestAccessResourceRules(t *testing.T) {
 		{"listeners on ssh", AccessResource{Type: "ssh", Target: "10.0.0.8", Protocol: "tcp", Listeners: []Ref[LBService]{{ID: "l"}}}, "listeners:unused", ReachDirect},
 		{"host key", AccessResource{Type: "ssh", Target: "10.0.0.8", Protocol: "tcp", HostKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB root@db1\n"}, "", ReachDirect},
 		{"bad host key", AccessResource{Type: "ssh", Target: "10.0.0.8", Protocol: "tcp", HostKey: "-----BEGIN OPENSSH PRIVATE KEY-----"}, "host_key:format", ReachDirect},
+		{"targets", AccessResource{Type: "network", Protocol: "tcp", Ports: "5432", Targets: []Match{{Ref: "h"}, {Literal: "10.61.0.0/24"}}}, "", ReachDirect},
+		{"target and targets", AccessResource{Type: "network", Target: "10.0.0.5", Protocol: "any", Targets: []Match{{Ref: "g"}}}, "", ReachDirect},
+		{"bad targets", AccessResource{Type: "network", Protocol: "any", Targets: []Match{{Literal: "db1"}, {Ref: "h", Negate: true}}},
+			"targets[0]:cidr_or_ip,targets[1].negate:negate", ReachDirect},
+		{"targets on ssh", AccessResource{Type: "ssh", Target: "10.0.0.8", Protocol: "tcp", Targets: []Match{{Ref: "h"}}}, "targets:type", ReachDirect},
+		{"targets virtual", AccessResource{Type: "network", Reach: ReachVirtual, Protocol: "any", Targets: []Match{{Ref: "h"}}}, "reach:targets", ReachVirtual},
+		{"targets with names", AccessResource{Type: "network", Names: []string{"db.corp.example"}, Protocol: "any", Targets: []Match{{Ref: "h"}}}, "names:targets", ReachDirect},
 		{"host key on network", AccessResource{Type: "network", Target: "10.0.0.8", Protocol: "any", HostKey: "ssh-ed25519 AAAA"}, "host_key:unused", ReachDirect},
 	} {
 		if got := fields(c.r.Rules()); got != c.want {

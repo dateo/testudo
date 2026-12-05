@@ -4,14 +4,14 @@ title: "Bridge (bridge)"
 description: "Bridge switches between network devices of a node; the kind's fields, validation, references and permissions."
 tags: [model, configuration, bridge]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T22:59:22Z"
 resource: "testudo:model/bridge"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T22:59:22Z }
 ---
 
 # Bridge
@@ -33,6 +33,7 @@ Bridge switches between network devices of a node.
 | --- | --- | --- | --- | --- | --- | --- |
 | `device` | string | required,ifname | none | general | read | Name of the bridge such as br0. |
 | `enabled` | bool | - | none | general | read | A disabled bridge is kept but not configured. |
+| `filter_ports` | bool | - | none | general | read | Hands the IP traffic between the bridge's ports to the packet filter (br_netfilter, for this bridge alone): the firewall's rules then also apply to hosts on the same segment, and traffic inside the bridge's zone passes only as the zone (Allow traffic inside the zone) and the rules say. Hosts behind another switch on one port still reach each other there. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
 | `meta.created_by` | string | - | none | meta | read | The person or process that created the object; set by the server. |
 | `meta.description` | string | max=512 | none | general | read | Free text for people: what the object is for. Empty says nothing. |

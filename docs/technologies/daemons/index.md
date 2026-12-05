@@ -13,6 +13,7 @@
 * [iptables](iptables.md) - The legacy packet filter: Testudo only reads it, to show rules other software still loads through it.
 * [Kea DHCP](kea.md) - The DHCPv4 and DHCPv6 servers: scopes, reservations and HA rendered from the model, leases read back over the control socket.
 * [keepalived](keepalived.md) - VRRP for HA pairs: the virtual addresses that move to the standby when the active member fails.
+* [kmod (modprobe)](kmod.md) - The kernel's module loader: Testudo loads br_netfilter with it when a bridge's ports are filtered, and nothing else.
 * [Linux-PAM](linux-pam.md) - Host authentication: console users of type host log in with their system account through PAM.
 * [netplan](netplan.md) - Ubuntu's network configuration: Testudo reads it to show interfaces it does not manage and calls it where the host's own configuration has to apply.
 * [nftables](nftables.md) - The Linux kernel packet filter that enforces Testudo's firewall rules: the whole policy in one table, loaded in one transaction and loaded again on drift.

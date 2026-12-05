@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"sort"
 	"strconv"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"github.com/dateo/testudo/internal/confapply"
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/events"
+	"github.com/dateo/testudo/internal/lanid"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/netops"
 	"github.com/dateo/testudo/internal/pam"
@@ -41,7 +43,7 @@ func (c accessCatalog) state() *confstore.State {
 }
 
 // pamResource translates a resource of the model.
-func pamResource(r *model.AccessResource) storage.PAMResource {
+func (c accessCatalog) pamResource(st *confstore.State, r *model.AccessResource) storage.PAMResource {
 	out := storage.PAMResource{ID: r.ID, Name: r.Name, Login: r.Login, BrokerRef: r.BrokerRef}
 	switch r.Type {
 	case "ssh":
@@ -72,6 +74,13 @@ func pamResource(r *model.AccessResource) storage.PAMResource {
 			out.CIDR += "/128"
 		}
 	}
+	if len(r.Targets) > 0 && r.Type == "network" {
+		var elems map[string][]string
+		if len(r.TargetRefs()) > 0 {
+			elems = c.e.runtimeElements(st)
+		}
+		out.More = resourceTargets(st, r, elems)
+	}
 	if r.Protocol != "any" {
 		out.Proto = r.Protocol
 	}
@@ -95,7 +104,7 @@ func (c accessCatalog) Resource(id string) (storage.PAMResource, bool) {
 	if !ok {
 		return storage.PAMResource{}, false
 	}
-	return pamResource(obj.(*model.AccessResource)), true
+	return c.pamResource(st, obj.(*model.AccessResource)), true
 }
 
 func (c accessCatalog) Resources() []storage.PAMResource {
@@ -105,9 +114,70 @@ func (c accessCatalog) Resources() []storage.PAMResource {
 	}
 	var out []storage.PAMResource
 	for _, obj := range st.List(model.KindAccessResource) {
-		out = append(out, pamResource(obj.(*model.AccessResource)))
+		out = append(out, c.pamResource(st, obj.(*model.AccessResource)))
 	}
 	return out
+}
+
+// resourceTargets are a resource's more targets as addresses and networks
+// (ADR 0041): typed ones as they are, hosts, host groups and aliases by
+// their static content and what their run-time sets hold now.
+func resourceTargets(st *confstore.State, r *model.AccessResource, elems map[string][]string) []string {
+	var out []string
+	seen := map[string]bool{}
+	var walk func(id string)
+	walk = func(id string) {
+		if seen[id] {
+			return
+		}
+		seen[id] = true
+		out = append(out, elems[id]...)
+		if obj, ok := st.Get(model.KindHost, id); ok {
+			out = append(out, obj.(*model.Host).Addresses...)
+			return
+		}
+		if obj, ok := st.Get(model.KindHostGroup, id); ok {
+			for _, m := range obj.(*model.HostGroup).Members {
+				walk(m.ID)
+			}
+			return
+		}
+		if obj, ok := st.Get(model.KindAlias, id); ok {
+			a := obj.(*model.Alias)
+			if a.Type == "host" || a.Type == "network" {
+				out = append(out, a.Entries...)
+			}
+			for _, m := range a.Members {
+				walk(m.ID)
+			}
+		}
+	}
+	for _, id := range r.TargetRefs() {
+		walk(id)
+	}
+	out = append(out, r.TargetNets()...)
+	var cidrs []string
+	have := map[string]bool{}
+	for _, a := range out {
+		c := hostPrefix(a)
+		if c != "" && !have[c] {
+			have[c] = true
+			cidrs = append(cidrs, c)
+		}
+	}
+	sort.Strings(cidrs)
+	return cidrs
+}
+
+// hostPrefix is an address or network in CIDR form, or "".
+func hostPrefix(a string) string {
+	if p, err := netip.ParsePrefix(a); err == nil {
+		return p.Masked().String()
+	}
+	if ad, err := netip.ParseAddr(a); err == nil {
+		return netip.PrefixFrom(ad, ad.BitLen()).String()
+	}
+	return ""
 }
 
 // requestable lists the policies access is asked for under: those that
@@ -190,17 +260,34 @@ func (c accessCatalog) AllPolicies() []storage.PAMPolicy {
 	return out
 }
 
-// PeerIPs returns the tunnel addresses of the user's enabled peers.
-func (c accessCatalog) PeerIPs(user string) []string {
+// PeerIPs are the addresses a user's grant under a policy is used from:
+// their WireGuard peers' own addresses; for a policy used from zones (ADR
+// 0041) the addresses Testudo ties to the user now (802.1X and RADIUS
+// accounting, the captive portal, and the peers), and fromZones is set.
+func (c accessCatalog) PeerIPs(user, policyID string) (ips []string, fromZones bool) {
 	st := c.state()
 	if st == nil {
-		return nil
+		return nil, false
 	}
 	u := modelUser(st, user)
 	if u == nil {
-		return nil
+		return nil, false
 	}
-	var out []string
+	if obj, ok := st.Get(model.KindAccessPolicy, policyID); ok && policyID != "" && len(obj.(*model.AccessPolicy).FromZones) > 0 {
+		var mapped []lanid.Entry
+		if c.e.lan.m != nil {
+			mapped = c.e.lan.m.List()
+		}
+		seen := map[string]bool{}
+		for _, b := range lanid.Build(st, mapped).Bindings {
+			if a := hostPrefix(b.Address); b.UserID == u.ID && !b.Disabled && a != "" && !seen[a] {
+				seen[a] = true
+				ips = append(ips, a)
+			}
+		}
+		sort.Strings(ips)
+		return ips, true
+	}
 	for _, obj := range st.List(model.KindWGPeer) {
 		p := obj.(*model.WGPeer)
 		if !p.Enabled || p.User.ID != u.ID {
@@ -209,12 +296,12 @@ func (c accessCatalog) PeerIPs(user string) []string {
 		for _, a := range p.AllowedIPs {
 			if _, n, err := net.ParseCIDR(a); err == nil {
 				if ones, bits := n.Mask.Size(); ones == bits {
-					out = append(out, a)
+					ips = append(ips, a)
 				}
 			}
 		}
 	}
-	return out
+	return ips, false
 }
 
 func (c accessCatalog) PeerUsers() map[string]string {
@@ -357,8 +444,8 @@ func (e *Engine) grantLoop(ctx context.Context) {
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	type seen struct {
-		peers  []string
-		target string
+		peers   []string
+		targets []string
 	}
 	known := map[string]seen{}
 	var pruned time.Time
@@ -401,7 +488,8 @@ func (e *Engine) grantLoop(ctx context.Context) {
 			u, _ := st.Get(model.KindUser, g.User.ID)
 			res, ok := cat.Resource(g.Resource.ID)
 			if u != nil && ok && inForce[g.ID] {
-				current[g.ID] = seen{peers: cat.PeerIPs(u.(*model.User).Username), target: res.CIDR}
+				peers, _ := cat.PeerIPs(u.(*model.User).Username, g.Policy.ID)
+				current[g.ID] = seen{peers: peers, targets: res.Targets()}
 			}
 			if g.Ends != nil && now.After(g.Ends.Add(grantGrace)) {
 				overdue = append(overdue, confstore.Op{Type: confstore.OpDelete, Kind: model.KindAccessGrant, ID: g.ID, IfMatch: g.Version})
@@ -409,7 +497,7 @@ func (e *Engine) grantLoop(ctx context.Context) {
 		}
 		for id, s := range known {
 			if _, still := current[id]; !still {
-				if n := e.killGrantFlows(s.peers, s.target); n > 0 {
+				if n := e.killGrantFlows(s.peers, s.targets); n > 0 {
 					log.Printf("access: grant %s ended or waits behind a newer one; %d connection(s) cut", id, n)
 				}
 			}
@@ -425,12 +513,8 @@ func (e *Engine) grantLoop(ctx context.Context) {
 
 // killGrantFlows cuts the tracked connections from the peers to the
 // resource.
-func (e *Engine) killGrantFlows(peers []string, target string) int {
-	if e.netops == nil || len(peers) == 0 || target == "" {
-		return 0
-	}
-	_, dst, err := net.ParseCIDR(target)
-	if err != nil {
+func (e *Engine) killGrantFlows(peers []string, targets []string) int {
+	if e.netops == nil || len(peers) == 0 {
 		return 0
 	}
 	var srcs []string
@@ -441,15 +525,21 @@ func (e *Engine) killGrantFlows(peers []string, target string) int {
 			from[ip.String()] = true
 		}
 	}
-	res, err := e.netops.ListConntrackQuery(netops.ConntrackQuery{SrcIPs: srcs, DstCIDR: dst.String()})
-	if err != nil {
-		return 0
-	}
 	n := 0
-	for _, f := range res.Flows {
-		if from[f.OrigSrc] && dst.Contains(net.ParseIP(f.OrigDst)) {
-			if e.netops.FlushConntrack(f) == nil {
-				n++
+	for _, target := range targets {
+		_, dst, err := net.ParseCIDR(target)
+		if err != nil {
+			continue
+		}
+		res, err := e.netops.ListConntrackQuery(netops.ConntrackQuery{SrcIPs: srcs, DstCIDR: dst.String()})
+		if err != nil {
+			continue
+		}
+		for _, f := range res.Flows {
+			if from[f.OrigSrc] && dst.Contains(net.ParseIP(f.OrigDst)) {
+				if e.netops.FlushConntrack(f) == nil {
+					n++
+				}
 			}
 		}
 	}

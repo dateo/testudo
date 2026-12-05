@@ -89,7 +89,10 @@ type Catalog interface {
 	// Policies returns the policies for the resource that let subj ask.
 	Policies(subj Subject, resourceID string) []storage.PAMPolicy
 	AllPolicies() []storage.PAMPolicy
-	PeerIPs(user string) []string
+	// PeerIPs are the addresses a user's grant under a policy is used
+	// from: their WireGuard peers, or for a policy used from zones (ADR
+	// 0041) the devices tied to them now, with fromZones set.
+	PeerIPs(user, policyID string) (ips []string, fromZones bool)
 	// PeerUsers maps the public keys of bound peers to their users.
 	PeerUsers() map[string]string
 }
@@ -365,10 +368,11 @@ func (m *Manager) BreakGlass(ctx context.Context, admin Subject, resourceID stri
 // request stays pending (the approval is not lost; the approver sees the
 // error). Caller holds mu.
 func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res storage.PAMResource) error {
-	ips := m.cat.PeerIPs(g.User)
+	ips, fromZones := m.cat.PeerIPs(g.User, g.PolicyID)
 	// An https resource is reached through the proxy, from a browser that
-	// may have no tunnel (ADR 0036, DA4): the proxy checks the grant.
-	if len(ips) == 0 && res.Kind != KindHTTPS {
+	// may have no tunnel (ADR 0036, DA4): the proxy checks the grant. Access
+	// used from zones follows the user's devices as they sign in (ADR 0041).
+	if len(ips) == 0 && res.Kind != KindHTTPS && !fromZones {
 		m.event(ctx, g.User, "activation_failed", g.ID, "the user has no WireGuard peer in the model")
 		return ErrNoPeer
 	}
@@ -390,7 +394,7 @@ func (m *Manager) activateLocked(ctx context.Context, g *storage.PAMGrant, res s
 		m.event(ctx, g.User, "activation_failed", g.ID, err.Error())
 		return fmt.Errorf("grant: %w", err)
 	}
-	if bpf := captureFilter(ips, res.CIDR); m.cap != nil && bpf != "" {
+	if bpf := captureFilter(ips, res.Targets()); m.cap != nil && bpf != "" {
 		if id, err := m.cap.Start("pam-"+g.ID, firstOf(m.opts.CaptureIface, m.device()), bpf); err != nil {
 			m.event(ctx, g.User, "capture_failed", g.ID, err.Error())
 		} else {
@@ -466,7 +470,7 @@ func (m *Manager) suspendOthersLocked(ctx context.Context, g storage.PAMGrant, r
 		killed := 0
 		name := o.ResourceID
 		if r, ok := m.cat.Resource(o.ResourceID); ok {
-			killed, name = m.killFlows(o.PeerIPs, r.CIDR), r.Name
+			killed, name = m.killFlows(o.PeerIPs, r.Targets()), r.Name
 		}
 		if m.opts.Broker != nil && o.BrokerRef != "" {
 			if err := m.opts.Broker.Deactivate(ctx, o.BrokerRef); err != nil {
@@ -531,7 +535,7 @@ func (m *Manager) deactivateLocked(ctx context.Context, g *storage.PAMGrant, sta
 	}
 	killed := 0
 	if res, ok := m.cat.Resource(g.ResourceID); ok {
-		killed = m.killFlows(g.PeerIPs, res.CIDR)
+		killed = m.killFlows(g.PeerIPs, res.Targets())
 	}
 	if m.cap != nil && g.CaptureID != "" {
 		if err := m.cap.Stop(g.CaptureID); err != nil {
@@ -558,13 +562,10 @@ func (m *Manager) deactivateLocked(ctx context.Context, g *storage.PAMGrant, sta
 }
 
 // killFlows flushes every conntrack entry from one of the peer addresses to
-// the resource, so an established SSH/RDP session does not outlive the grant.
-func (m *Manager) killFlows(peerIPs []string, resourceCIDR string) int {
+// the resource's targets, so an established SSH/RDP session does not
+// outlive the grant.
+func (m *Manager) killFlows(peerIPs []string, targets []string) int {
 	if m.flows == nil {
-		return 0
-	}
-	dst, err := parsePrefix(resourceCIDR)
-	if err != nil {
 		return 0
 	}
 	peers := map[string]bool{}
@@ -575,25 +576,31 @@ func (m *Manager) killFlows(peerIPs []string, resourceCIDR string) int {
 			srcs = append(srcs, a.String())
 		}
 	}
-	res, err := m.flows.ListConntrackQuery(netops.ConntrackQuery{SrcIPs: srcs, DstCIDR: dst.String()})
-	if err != nil {
-		log.Printf("pam: list conntrack: %v", err)
-		return 0
-	}
 	n := 0
-	// Re-check locally too: a backend that ignores the filter must not make
-	// us flush someone else's flows.
-	for _, f := range res.Flows {
-		src, err := parseAddr(f.OrigSrc)
-		if err != nil || !peers[src.String()] {
+	for _, t := range targets {
+		dst, err := parsePrefix(t)
+		if err != nil {
 			continue
 		}
-		d, err := parseAddr(f.OrigDst)
-		if err != nil || !dst.Contains(d) {
+		res, err := m.flows.ListConntrackQuery(netops.ConntrackQuery{SrcIPs: srcs, DstCIDR: dst.String()})
+		if err != nil {
+			log.Printf("pam: list conntrack: %v", err)
 			continue
 		}
-		if err := m.flows.FlushConntrack(f); err == nil {
-			n++
+		// Re-check locally too: a backend that ignores the filter must not
+		// make us flush someone else's flows.
+		for _, f := range res.Flows {
+			src, err := parseAddr(f.OrigSrc)
+			if err != nil || !peers[src.String()] {
+				continue
+			}
+			d, err := parseAddr(f.OrigDst)
+			if err != nil || !dst.Contains(d) {
+				continue
+			}
+			if err := m.flows.FlushConntrack(f); err == nil {
+				n++
+			}
 		}
 	}
 	return n
@@ -641,8 +648,13 @@ func (m *Manager) Observe(ctx context.Context) {
 		if !ok {
 			continue
 		}
-		dst, err := parsePrefix(res.CIDR)
-		if err != nil {
+		var dsts []netip.Prefix
+		for _, t := range res.Targets() {
+			if p, err := parsePrefix(t); err == nil {
+				dsts = append(dsts, p)
+			}
+		}
+		if len(dsts) == 0 {
 			continue
 		}
 		peers := map[string]bool{}
@@ -653,9 +665,21 @@ func (m *Manager) Observe(ctx context.Context) {
 				srcs = append(srcs, a.String())
 			}
 		}
-		ctr, err := m.flows.ListConntrackQuery(netops.ConntrackQuery{SrcIPs: srcs, DstCIDR: dst.String()})
-		if err != nil {
-			return
+		var flows []netops.ConntrackFlow
+		for _, dst := range dsts {
+			ctr, err := m.flows.ListConntrackQuery(netops.ConntrackQuery{SrcIPs: srcs, DstCIDR: dst.String()})
+			if err != nil {
+				return
+			}
+			flows = append(flows, ctr.Flows...)
+		}
+		inTargets := func(d netip.Addr) bool {
+			for _, p := range dsts {
+				if p.Contains(d) {
+					return true
+				}
+			}
+			return false
 		}
 		if m.conns == nil {
 			m.conns = map[string]map[string]bool{}
@@ -666,13 +690,13 @@ func (m *Manager) Observe(ctx context.Context) {
 			m.conns[g.ID] = seen
 		}
 		var n, bytes uint64
-		for _, f := range ctr.Flows {
+		for _, f := range flows {
 			src, err := parseAddr(f.OrigSrc)
 			if err != nil || !peers[src.String()] {
 				continue
 			}
 			d, err := parseAddr(f.OrigDst)
-			if err != nil || !dst.Contains(d) {
+			if err != nil || !inTargets(d) {
 				continue
 			}
 			conn := fmt.Sprintf("%s|%s:%d|%s:%d", f.Proto, f.OrigSrc, f.OrigSport, f.OrigDst, f.OrigDport)
@@ -788,8 +812,8 @@ func (m *Manager) event(ctx context.Context, actor, action, grantID, detail stri
 }
 
 // captureFilter builds the BPF for a grant: traffic between any of the peer
-// addresses and the resource network.
-func captureFilter(peerIPs []string, resourceCIDR string) string {
+// addresses and the resource's targets.
+func captureFilter(peerIPs []string, targets []string) string {
 	hosts := make([]string, 0, len(peerIPs))
 	for _, ip := range peerIPs {
 		if a, err := parseAddr(ip); err == nil {
@@ -799,15 +823,25 @@ func captureFilter(peerIPs []string, resourceCIDR string) string {
 	if len(hosts) == 0 {
 		return ""
 	}
-	p, err := parsePrefix(resourceCIDR)
-	if err != nil {
-		return "" // a resource without an address yet (a target host): nothing to record
+	var to []string
+	for _, t := range targets {
+		p, err := parsePrefix(t)
+		if err != nil {
+			continue // a resource without an address yet (a target host): nothing to record
+		}
+		if p.IsSingleIP() {
+			to = append(to, "host "+p.Addr().String())
+		} else {
+			to = append(to, "net "+p.String())
+		}
 	}
-	target := "net " + p.String()
-	if p.IsSingleIP() {
-		target = "host " + p.Addr().String()
+	switch len(to) {
+	case 0:
+		return ""
+	case 1:
+		return "(" + strings.Join(hosts, " or ") + ") and " + to[0]
 	}
-	return "(" + strings.Join(hosts, " or ") + ") and " + target
+	return "(" + strings.Join(hosts, " or ") + ") and (" + strings.Join(to, " or ") + ")"
 }
 
 func parsePrefix(s string) (netip.Prefix, error) {

@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netlink/nl"
@@ -35,6 +37,14 @@ func (w *Writer) syncLinksDirect(spec LinksSpec) error {
 		}
 	}
 	for _, l := range links {
+		if l.Kind == "bridge" && l.FilterPorts {
+			if err := ensureBridgeFilter(); err != nil {
+				errs = append(errs, fmt.Errorf("bridge %s: filter between ports: %w", l.Name, err))
+			}
+			break
+		}
+	}
+	for _, l := range links {
 		want[l.Name] = true
 		link, err := ensureLink(l)
 		if err != nil {
@@ -44,6 +54,9 @@ func (w *Writer) syncLinksDirect(spec LinksSpec) error {
 		if l.Kind == "bridge" {
 			if err := setBridgeSTP(l.Name, l.STP); err != nil {
 				errs = append(errs, fmt.Errorf("bridge %s: stp: %w", l.Name, err))
+			}
+			if err := setBridgeFilter(l.Name, l.FilterPorts); err != nil && l.FilterPorts {
+				errs = append(errs, fmt.Errorf("bridge %s: filter between ports: %w", l.Name, err))
 			}
 		}
 		if l.Kind == "bond" || l.Kind == "bridge" {
@@ -248,6 +261,63 @@ func setBridgeSTP(name string, on bool) error {
 	req.AddData(info)
 	_, err = req.Execute(unix.NETLINK_ROUTE, 0)
 	return err
+}
+
+// setBridgeFilter switches whether the IPv4 and IPv6 traffic between the
+// bridge's ports passes the packet filter (IFLA_BR_NF_CALL_IPTABLES and
+// _IP6TABLES), for this bridge alone. Without br_netfilter the kernel
+// knows no such setting; switching it off then has nothing to do.
+func setBridgeFilter(name string, on bool) error {
+	if _, err := os.Stat("/proc/sys/net/bridge"); err != nil && !on {
+		return nil
+	}
+	link, err := netlink.LinkByName(name)
+	if err != nil {
+		return err
+	}
+	var v uint8
+	if on {
+		v = 1
+	}
+	req := nl.NewNetlinkRequest(unix.RTM_NEWLINK, unix.NLM_F_ACK)
+	msg := nl.NewIfInfomsg(unix.AF_UNSPEC)
+	msg.Index = int32(link.Attrs().Index)
+	req.AddData(msg)
+	info := nl.NewRtAttr(unix.IFLA_LINKINFO, nil)
+	info.AddRtAttr(nl.IFLA_INFO_KIND, nl.NonZeroTerminated("bridge"))
+	data := info.AddRtAttr(nl.IFLA_INFO_DATA, nil)
+	data.AddRtAttr(nl.IFLA_BR_NF_CALL_IPTABLES, nl.Uint8Attr(v))
+	data.AddRtAttr(nl.IFLA_BR_NF_CALL_IP6TABLES, nl.Uint8Attr(v))
+	req.AddData(info)
+	_, err = req.Execute(unix.NETLINK_ROUTE, 0)
+	return err
+}
+
+// brNetfilterGlobals are the switches that hand every bridge's traffic to
+// the packet filter; Testudo wants them off and switches bridges one by one.
+var brNetfilterGlobals = []string{"bridge-nf-call-iptables", "bridge-nf-call-ip6tables", "bridge-nf-call-arptables"}
+
+// ensureBridgeFilter loads br_netfilter when it is not loaded yet, and
+// then switches its global settings off: the module turns them on, which
+// would hand every bridge of the host to the filter, not the ones the model
+// marks. When something else loaded it before (a container runtime), its
+// settings are its own and stay as they are.
+func ensureBridgeFilter() error {
+	if _, err := os.Stat("/proc/sys/net/bridge"); err == nil {
+		return nil
+	}
+	// The one command, with fixed arguments: the kernel's own module
+	// loader knows the module's path and compression.
+	if out, err := exec.Command("modprobe", "br_netfilter").CombinedOutput(); err != nil {
+		return fmt.Errorf("modprobe br_netfilter: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	var errs []error
+	for _, k := range brNetfilterGlobals {
+		if err := os.WriteFile("/proc/sys/net/bridge/"+k, []byte("0\n"), 0o644); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // BridgeSTP reads whether the bridge runs spanning tree.

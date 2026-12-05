@@ -22,7 +22,7 @@ WireGuard is a VPN built into the Linux kernel: a few thousand lines, modern cry
 
 ## Why Testudo uses it
 
-Testudo's privileged access is built on WireGuard: a grant opens firewall rules for a user's peers. Its state (the last handshake of each peer) is the most honest health signal of a tunnel, which an interface's up state is not.
+Testudo's privileged access is built on WireGuard: a grant opens firewall rules for a user's peers (or, for a policy used from zones, their devices in those zones). Its state (the last handshake of each peer) is the most honest health signal of a tunnel, which an interface's up state is not.
 
 ## How Testudo uses it
 

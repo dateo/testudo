@@ -4,14 +4,14 @@ title: "Access policy (access_policy)"
 description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-policy]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T22:59:22Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T22:59:22Z }
 ---
 
 # Access policy
@@ -32,6 +32,7 @@ AccessPolicy says who may request access to a resource and under which condition
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
 | `everyone` | bool | - | none | general | read | Lets every signed-in user ask for the resource, besides the users and groups named. |
+| `from_zones` | []Ref[Zone] | max=32 | none | general | read | Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches. |
 | `groups` | []Ref[Group] | max=64 | none | general | read | Groups whose members may ask for the resource. |
 | `max_duration` | string | required,duration | none | general | read | For example 4h. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
@@ -57,6 +58,7 @@ AccessPolicy says who may request access to a resource and under which condition
 
 # References
 
+- `from_zones` (matches_from: matches traffic from)
 - `groups` (lets_in: lets in)
 - `resource` (gives_access: gives access to)
 - `users` (lets_in: lets in)

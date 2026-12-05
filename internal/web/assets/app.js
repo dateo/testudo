@@ -1455,7 +1455,9 @@
     if (reqCard) reqCard.hidden = !d.can_request;
     document.querySelectorAll('[data-pane="access"] [data-admin-only]').forEach(el => { el.hidden = !d.is_admin; });
 
-    const resOpts = (ov.resources || []).map(r => '<option value="' + escape(r.id) + '">' + escape(r.name) + ' (' + escape(r.cidr) + ')</option>').join('');
+    // A resource's address and its more targets (ADR 0041), the first two.
+    const targets = r => { const t = [r.cidr, ...(r.more || [])].filter(Boolean); return t.slice(0, 2).join(', ') + (t.length > 2 ? ' +' + (t.length - 2) : ''); };
+    const resOpts = (ov.resources || []).map(r => '<option value="' + escape(r.id) + '">' + escape(r.name) + ' (' + escape(targets(r)) + ')</option>').join('');
     ['pam-res'].forEach(id => {
       const sel = document.getElementById(id);
       if (!sel) return;

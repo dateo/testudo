@@ -111,11 +111,27 @@ func (r *AccessResource) EffectiveReach() string {
 		return ReachDirect
 	case r.Reach != "":
 		return r.Reach
+	case len(r.Targets) > 0:
+		return ReachDirect
 	case len(r.Names) > 0:
 		return ReachVirtual
 	default:
 		return ReachDirect
 	}
+}
+
+// TargetRefs and TargetNets are the objects and the typed addresses and
+// networks of the resource's more targets.
+func (r *AccessResource) TargetRefs() []string { refs, _ := SplitMatches(r.Targets); return refs }
+func (r *AccessResource) TargetNets() []string { _, nets := SplitMatches(r.Targets); return nets }
+
+// Rules of a policy beyond its tags: the firewall itself is no place to
+// use access from.
+func (p *AccessPolicy) Rules() []FieldError {
+	if hasFirewall(p.FromZones) {
+		return []FieldError{{Field: "from_zones", Rule: "this_firewall", Message: "access is used from devices in zones; This firewall is not one"}}
+	}
+	return nil
 }
 
 // Rules of a resource beyond its tags.
@@ -136,10 +152,28 @@ func (r *AccessResource) Rules() []FieldError {
 		if r.Reach == ReachVirtual {
 			add("reach", "follow_lookups", "a resource that follows lookups is reached directly")
 		}
-	case r.Target == "" && r.TargetHost.ID == "":
-		add("target", "required", "name the target: an address or network, or a host")
+	case r.Target == "" && r.TargetHost.ID == "" && len(r.Targets) == 0:
+		add("target", "required", "name the target: an address or network, a host, or more targets")
 	case r.Target != "" && r.TargetHost.ID != "":
 		add("target_host", "one_of", "name either a target address or a target host, not both")
+	}
+	if len(r.Targets) > 0 {
+		out = append(out, checkMatches("targets", r.Targets, false)...)
+		for i, m := range r.Targets {
+			if m.Negate {
+				add(fmt.Sprintf("targets[%d].negate", i), "negate", "a target cannot be negated; name what the resource opens")
+			}
+		}
+		switch {
+		case r.Type != "network":
+			add("targets", "type", "only a network resource has more targets; a brokered session or a web application has one")
+		case r.FollowLookups:
+			add("targets", "follow_lookups", "a resource that follows lookups has no targets")
+		case r.EffectiveReach() == ReachVirtual:
+			add("reach", "targets", "a resource with more targets is reached directly: a virtual address stands for one target")
+		case len(r.Names) > 0:
+			add("names", "targets", "a resource with more targets has no DNS names: a name answers one address")
+		}
 	}
 	seen := map[string]bool{}
 	for i, n := range r.Names {

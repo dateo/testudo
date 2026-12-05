@@ -12,6 +12,9 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/rules.js"
     title: "The page"
+  - id: adr
+    resource: "https://github.com/dateo/testudo/blob/main/docs/decisions/0041-access-from-zones-and-many-targets.md"
+    title: "ADR: access from zones, many targets, filtered bridges"
 timestamp: "2026-12-05T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
@@ -47,9 +50,20 @@ The kernel is checked every 30 s and loaded again on drift. iptables rules are s
 
 A rule's location (countries, regions, AS) can leave out network kinds: hosting, cloud, access, business, education. An allowing rule whose countries or regions are more than 5 % hosting and cloud networks shows "Includes data centres" in the rule table; one click leaves hosting and cloud out. Hovering a location pill shows its data object, and the logged packets name the sources of their countries and networks under the table.
 
+## Hosts on one segment
+
+Two hosts in the same subnet on the same switch talk to each other directly. Their traffic never reaches the firewall, so a rule between them is accepted but does not hold. Where the segment is a bridge of the firewall, mark the bridge **Filter between ports** (Network › Interfaces › Bridges).[^adr]
+
+- The IP traffic between the bridge's ports then meets the rules, from the bridge's zone to the same zone.
+- **Allow traffic inside the zone** decides what no rule matches. Without it, hosts on the bridge reach each other only where a rule says so.
+- Neighbour and router discovery always passes, so IPv6 keeps working.
+- Hosts behind another switch on one bridge port still reach each other there. Give them a VLAN of their own, or use client isolation on Wi-Fi.
+
 # Citations
 
 - `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)
 - `page`: [The page](https://github.com/dateo/testudo/blob/main/internal/web/assets/rules.js)
+- `adr`: [ADR: access from zones, many targets, filtered bridges](https://github.com/dateo/testudo/blob/main/docs/decisions/0041-access-from-zones-and-many-targets.md)
 
 [^page]: The page
+[^adr]: ADR: access from zones, many targets, filtered bridges

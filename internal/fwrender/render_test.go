@@ -912,3 +912,126 @@ func TestReflectionLeavesOutTheVirtualAddresses(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+// A network resource with more targets (ADR 0041): hosts, a host group,
+// an alias and typed networks open together, for the peers allowed; a
+// target that follows DNS names stays its run-time set.
+func TestAccessResourceTargets(t *testing.T) {
+	f := base(t)
+	user := model.Ref[model.User]{ID: id(71)}
+	tun := model.Ref[model.WGTunnel]{ID: id(24)}
+	f.add(
+		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.User{Meta: meta(71, "alice"), Username: "alice", Source: "host"},
+		&model.WGPeer{Meta: meta(80, "alice-laptop"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("A", 42) + "A=", AllowedIPs: []string{"10.8.0.2/32", "fd08::2/128"}, User: user},
+		&model.Host{Meta: meta(60, "db1"), Addresses: []string{"10.60.0.5"}},
+		&model.Host{Meta: meta(61, "db2"), Addresses: []string{"10.60.0.6", "2001:db8:60::6"}},
+		&model.HostGroup{Meta: meta(62, "dbs"), Members: []model.ObjRef{{ID: id(61)}}},
+		&model.Alias{Meta: meta(63, "backup-nets"), Type: "network", Entries: []string{"10.62.0.0/24"}},
+		&model.Host{Meta: meta(64, "dyn"), FQDNs: []string{"pg.corp.example"}},
+		&model.AccessResource{Meta: meta(90, "data-tier"), Type: "network", Protocol: "tcp", Ports: "5432",
+			Targets: []model.Match{{Ref: id(60)}, {Ref: id(62)}, {Ref: id(63)}, {Ref: id(64)}, {Literal: "10.61.0.0/24"}}},
+		&model.AccessPolicy{Meta: meta(95, "data-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Users: []model.Ref[model.User]{user}, MaxDuration: "8h"},
+	)
+	out := f.render(opts())
+	var got []string
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, `comment "`+id(95)+`"`) {
+			got = append(got, strings.TrimSpace(l))
+		}
+	}
+	c := ` meta l4proto tcp th dport { 5432 } counter accept comment "` + id(95) + `"`
+	want := []string{
+		`iifname "wg0" ip saddr { 10.8.0.2 } ip daddr @h4_dyn_000000` + c,
+		`iifname "wg0" ip saddr { 10.8.0.2 } ip daddr { 10.60.0.5, 10.60.0.6, 10.61.0.0/24, 10.62.0.0/24 }` + c,
+		`iifname "wg0" ip6 saddr { fd08::2 } ip6 daddr @h6_dyn_000000` + c,
+		`iifname "wg0" ip6 saddr { fd08::2 } ip6 daddr { 2001:db8:60::6 }` + c,
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("rules:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// Access used from zones (ADR 0041): the devices tied to the people now
+// (their identity set) arriving from the policy's zones, in place of
+// their WireGuard peers; a grant uses its policy's zones; a policy without
+// zones stays VPN only. The engine fills the sets.
+func TestAccessUsedFromZones(t *testing.T) {
+	f := base(t)
+	user := func(n int) model.Ref[model.User] { return model.Ref[model.User]{ID: id(n)} }
+	tun := model.Ref[model.WGTunnel]{ID: id(24)}
+	ends := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	f.add(
+		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.Group{Meta: meta(70, "dba")},
+		&model.User{Meta: meta(71, "alice"), Username: "alice", Source: "host"},
+		&model.User{Meta: meta(72, "bob"), Username: "bob", Source: "host"},
+		&model.WGPeer{Meta: meta(80, "alice-laptop"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("A", 42) + "A=", AllowedIPs: []string{"10.8.0.2/32"}, User: user(71)},
+		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432"},
+		&model.AccessResource{Meta: meta(91, "vault"), Type: "ssh", Target: "10.50.0.99", Protocol: "tcp", Ports: "22"},
+		&model.AccessPolicy{Meta: meta(95, "db-from-lan"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Users: []model.Ref[model.User]{user(71)},
+			Groups: []model.Ref[model.Group]{{ID: id(70)}}, MaxDuration: "8h", FromZones: []model.Ref[model.Zone]{zone(lan)}},
+		&model.AccessPolicy{Meta: meta(96, "vault-approved"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Everyone: true, MaxDuration: "1h",
+			RequiresApproval: true, FromZones: []model.Ref[model.Zone]{zone(lan), zone(vpn)}},
+		&model.AccessGrant{Meta: meta(99, "vault-bob"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, User: user(72), Policy: model.Ref[model.AccessPolicy]{ID: id(96)},
+			Ends: &ends, ApprovedBy: "dave"},
+	)
+	out := f.render(opts())
+	lines := func(n int) []string {
+		var got []string
+		for _, l := range strings.Split(out, "\n") {
+			if strings.Contains(l, `comment "`+id(n)+`"`) {
+				got = append(got, strings.TrimSpace(l))
+			}
+		}
+		return got
+	}
+	p4, p6 := idNames(identityKey([]model.ObjRef{{ID: id(71)}, {ID: id(70)}}))
+	want95 := []string{
+		`iifname @` + ident("z", &model.Meta{ID: id(lan), Name: "lan"}) + ` ip saddr @` + p4 + ` ip daddr 10.50.0.10 meta l4proto tcp th dport { 5432 } counter accept comment "` + id(95) + `"`,
+	}
+	_ = p6 // an IPv4 target: no IPv6 rule
+	if got := lines(95); strings.Join(got, "\n") != strings.Join(want95, "\n") {
+		t.Errorf("policy from lan:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want95, "\n"))
+	}
+	b4, _ := idNames(identityKey([]model.ObjRef{{ID: id(72)}}))
+	want99 := `iifname { "lan0", "lan1", "wg0" } ip saddr @` + b4 + ` ip daddr 10.50.0.99 meta l4proto tcp th dport { 22 } counter accept comment "` + id(99) + `"`
+	if got := lines(99); len(got) != 1 || got[0] != want99 {
+		t.Errorf("grant from its policy's zones:\n%s\nwant\n%s", strings.Join(got, "\n"), want99)
+	}
+	// The sets are declared, and the engine is told what fills them.
+	for _, n := range []string{p4, b4} {
+		if !strings.Contains(out, "set "+n+" {") {
+			t.Errorf("set %s is not declared", n)
+		}
+	}
+	sels := IdentitySelections(f.store.Current(), id(site), id(node))
+	if s := sels[identityKey([]model.ObjRef{{ID: id(72)}})]; len(s.Users) != 1 || s.Users[0] != id(72) {
+		t.Errorf("the grant's selection: %+v", s)
+	}
+	if s := sels[identityKey([]model.ObjRef{{ID: id(71)}, {ID: id(70)}})]; len(s.Users) != 1 || len(s.Groups) != 1 {
+		t.Errorf("the policy's selection: %+v", s)
+	}
+}
+
+// A bridge whose ports the filter sees (ADR 0041): neighbour and router
+// discovery between its hosts passes, ahead of the rules; a bridge without
+// it adds nothing.
+func TestBridgeFilterPorts(t *testing.T) {
+	f := base(t)
+	nodeScope := func(n int, name string) model.Meta { m := meta(n, name); m.Scope = model.NodeScope(id(node)); return m }
+	f.add(
+		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.Bridge{Meta: nodeScope(60, "br-lan"), Enabled: true, Device: "br-lan", FilterPorts: true},
+		&model.Bridge{Meta: nodeScope(61, "br-lab"), Enabled: true, Device: "br-lab"},
+	)
+	out := f.render(opts())
+	fwd := out[strings.Index(out, "chain forward"):]
+	want := `iifname "br-lan" oifname "br-lan" icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } counter accept comment "bridge:` + id(60) + `:neighbour-discovery"`
+	if !strings.Contains(fwd, want) {
+		t.Errorf("missing in forward: %s", want)
+	}
+	if strings.Contains(out, "br-lab") {
+		t.Errorf("a bridge without filtering renders a rule")
+	}
+}

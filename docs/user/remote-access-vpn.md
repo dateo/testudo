@@ -74,7 +74,8 @@ private keys never reach its database, logs or snapshots.[^console]
 A peer names the **user** it belongs to. That ties it to:
 
 - **firewall rules** that match the user's groups,
-- **privileged access**: a grant opens rules for that user's peers only
+- **privileged access**: a grant opens rules for that user's devices only,
+  their peers unless the policy is used from zones
   ([Privileged access](privileged-access.md)).
 
 ## Check that the tunnel works
@@ -98,7 +99,7 @@ Peers in ERROR or CRITICAL are marked in the **Peers** list.
 | Packets arrive but no handshake | Keys or endpoint wrong | Make a new peer configuration |
 | Handshake, but nothing reachable | Allowed IPs, or no rule or grant for the user | Check the peer's **Allowed IPs**, then the rules |
 | Stale after working | The client is behind NAT without keepalive | Set **Persistent keepalive (s)**, 25 is usual |
-| A grant cannot be activated | The user has no peer | Add one for the user |
+| A grant cannot be activated | The user has no peer, and the policy is used from the VPN only | Add one for the user, or set the policy's **Used from zones** |
 | The configuration is lost | It is shown only once | Delete the peer and create a new one |
 
 More: [Troubleshooting](troubleshooting.md).

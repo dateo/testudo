@@ -67,6 +67,20 @@ serves its own networks. On the demo node they show *not on this node*.
 3. Click **Apply**. The change applies with the 60 s confirmation: an
    interface that cuts you off rolls back by itself.
 
+### Filter between the hosts of a bridge
+
+Hosts on one bridge reach each other without passing the firewall. To
+make the firewall's rules hold between them too, open the bridge on
+**Bridges** and tick **Filter between ports**.
+
+- Traffic between its hosts then goes from the bridge's zone to the same
+  zone. The zone's **Allow traffic inside the zone** and the rules decide
+  what passes.
+- IPv6 neighbour discovery always passes.
+- Hosts behind another switch on one port still reach each other there.
+
+More: [Firewall rules](../features/policy/firewall-rules.md#hosts-on-one-segment).
+
 ## Hand out addresses with DHCP
 
 1. On **Scopes**, click **Create DHCP scope**.

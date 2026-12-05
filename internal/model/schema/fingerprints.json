@@ -1,8 +1,8 @@
 {
   "kinds": {
     "access_grant": "3309930997adfd40b36ed4f2df037d2bb71e7c00aa46433d4766bc286221392e",
-    "access_policy": "ad6c0d21eaa847d319813d596550e8575f8dc201f260ce8e5297b4dd78a7debd",
-    "access_resource": "f230679b7525d6930859c5169c67c452e3a6ef9a37fd1513226574fc482a849d",
+    "access_policy": "0bdd8a0e74502ade62a8a988deca77836f1f684d0ce15b99abb06e5c5656a9bf",
+    "access_resource": "2c7cd843d21b1d23b6eadd35c982c2334fe8b3a7ff573133ce33ba43ca6606e0",
     "access_settings": "e5e5ffa26d3ab827567fbbe99496245f35f72a4c8e66930352c102c11cf205a4",
     "ai_endpoint": "8d4ded09dd9034e05d0c8ed7a24d07c8feadf4ccc2caef94dfab2d7ec9c41e94",
     "alias": "416355801ef6e9e860449fb64f7200f8ea3aeed93abd3d3c31c09f42e1bafbcc",
@@ -10,7 +10,7 @@
     "app_rule": "297bc9147d4c0c8e6ccc3b53a81e85274872b42ba9a90bbf3f3316355dc5c937",
     "bgp_neighbor": "2b373d29155c0033b658482ee67e698714aefd1b9db137986a01ec8605dc7aed",
     "bond": "230e3ae8d68d20665580f949321ce13932659ad1058c04b19fea3de17e7eb801",
-    "bridge": "26f89993631c4474170f3ae1cea448df4c1077928325322f97587aa5f349c58a",
+    "bridge": "d958be1bb2bf3fe3c0e1ca6cfb6c20f73fbdc4328abf498763d4c238d2ac826b",
     "captive_portal": "8da379f663df1abb746b63ba418104bf87f7f1c58bf4af894b7d8e60c6b15fb3",
     "certificate": "f93f163afeb03ce080f424c8541949aebf0a76518d9e70fe64efc4d425bf76be",
     "certificate_authority": "7e241c34fc39a09e9fabc9dd4ce0960b42ca828589c953caca2e22281fb1f399",

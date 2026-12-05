@@ -75,9 +75,9 @@ func (c *fakeCatalog) Policies(subj Subject, resourceID string) (out []storage.P
 	}
 	return out
 }
-func (c *fakeCatalog) AllPolicies() []storage.PAMPolicy { return c.policies }
-func (c *fakeCatalog) PeerIPs(user string) []string     { return c.peers[user] }
-func (c *fakeCatalog) PeerUsers() map[string]string     { return nil }
+func (c *fakeCatalog) AllPolicies() []storage.PAMPolicy        { return c.policies }
+func (c *fakeCatalog) PeerIPs(user, _ string) ([]string, bool) { return c.peers[user], false }
+func (c *fakeCatalog) PeerUsers() map[string]string            { return nil }
 
 type fakeFlows struct {
 	flows   []netops.ConntrackFlow
@@ -476,11 +476,14 @@ func eventActions(evs []storage.AccessEvent) string {
 // TestCaptureFilterWithoutAddress: a resource without an address yet (a
 // target host) records nothing rather than everything.
 func TestCaptureFilterWithoutAddress(t *testing.T) {
-	if f := captureFilter([]string{"10.8.0.2"}, ""); f != "" {
+	if f := captureFilter([]string{"10.8.0.2"}, nil); f != "" {
 		t.Fatalf("filter %q", f)
 	}
-	if f := captureFilter([]string{"10.8.0.2"}, "100.70.0.1/32"); f != "(host 10.8.0.2) and host 100.70.0.1" {
+	if f := captureFilter([]string{"10.8.0.2"}, []string{"100.70.0.1/32"}); f != "(host 10.8.0.2) and host 100.70.0.1" {
 		t.Fatalf("filter %q", f)
+	}
+	if f := captureFilter([]string{"10.8.0.2"}, []string{"10.20.0.0/24", "192.168.5.7/32"}); f != "(host 10.8.0.2) and (net 10.20.0.0/24 or host 192.168.5.7)" {
+		t.Errorf("several targets: %q", f)
 	}
 }
 
