@@ -223,9 +223,9 @@ network sets devices up (`onboard`: the Enterprise network):
   each member also disconnects its own sessions that signed in with the
   certificate (CoA Disconnect), and hostapd forgets the station's cached
   key with it, so the device cannot come back without a full EAP-TLS
-  handshake. Sessions are known from the sign-ins a member saw since it
-  started: after a restart a device that is still on is disconnected at
-  its next sign-in only. On the FW6D with an iPhone, 2026-12-05.
+  handshake. A member keeps its sessions across a restart (ADR 0026,
+  sessions across a restart), so this holds after one too. On the FW6D
+  with an iPhone, 2026-12-05.
 - **Limits.** At most ten devices per person and network. The validity
   is a setting of the network (`device_certificate_validity`, 90 days by
   default, 24 hours to 825 days).

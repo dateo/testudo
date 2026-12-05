@@ -160,6 +160,7 @@ func (e *Engine) startNAC(ctx context.Context) {
 		return
 	}
 	e.nac.sessions = map[string]nacSession{}
+	e.loadNACSessions(time.Now())
 	e.nac.dir.Lookup = e.nacDirLookup
 	e.nac.polled = make(chan struct{}, 1)
 	e.compileNAC()
@@ -175,7 +176,7 @@ func (e *Engine) startNAC(ctx context.Context) {
 		// all of them every two minutes (R6).
 		hand := time.NewTicker(5 * time.Second)
 		defer hand.Stop()
-		var sent string
+		var sent, saved string
 		lastForce := time.Now()
 		e.makeNACAuthorities()
 		if e.refreshCRLs(ctx) {
@@ -184,6 +185,7 @@ func (e *Engine) startNAC(ctx context.Context) {
 		for {
 			select {
 			case <-ctx.Done():
+				e.saveNACSessions(&saved, true)
 				return
 			case <-hand.C:
 				force := time.Since(lastForce) > 2*time.Minute
@@ -191,6 +193,7 @@ func (e *Engine) startNAC(ctx context.Context) {
 					lastForce = time.Now()
 				}
 				e.sendNACSessions(ctx, &sent, force)
+				e.saveNACSessions(&saved, force)
 			case <-tick.C:
 				e.makeNACAuthorities()
 				e.dropDeviceCertsOfGoneUsers(ctx)

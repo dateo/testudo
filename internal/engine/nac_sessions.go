@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 	"sort"
 	"time"
 )
@@ -16,7 +18,11 @@ import (
 // over the way identity entries are (/cluster/v1/nac-sessions), so a
 // failover keeps them and the next interim update confirms them. A Stop
 // ends a session; a session neither decided nor reported for a day ends
-// too.
+// too. This node's own sessions are also kept in <storage>/nac/
+// sessions.json, so a restart knows who is on: a revoked certificate's
+// session is disconnected at once, not at its next sign-in. They hold
+// user names, MACs and certificate fields, as the console shows them; no
+// secret.
 
 // nacSessionTTL is how long a session lives without a decision or an
 // accounting report (switches re-authenticate every 8 h by default and
@@ -189,4 +195,97 @@ func nacSessionsKey(list []nacSession) string {
 		fmt.Fprintf(h, "%s|%d|%s|%s\n", s.Request.MAC, s.At.UnixNano(), s.Decision.Result, s.Decision.Role)
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// nacSessionsFile is where this node keeps its own sessions.
+func (e *Engine) nacSessionsFile() string {
+	if e.cfg.StorageDir == "" {
+		return ""
+	}
+	return filepath.Join(e.cfg.StorageDir, "nac", "sessions.json")
+}
+
+// loadNACSessions takes back the sessions this node kept before it
+// stopped, without those nobody confirmed for a day.
+func (e *Engine) loadNACSessions(now time.Time) {
+	f := e.nacSessionsFile()
+	if f == "" {
+		return
+	}
+	b, err := os.ReadFile(f)
+	if err != nil {
+		if !os.IsNotExist(err) {
+			log.Printf("network access: sessions: %v", err)
+		}
+		return
+	}
+	var list []nacSession
+	if err := json.Unmarshal(b, &list); err != nil {
+		log.Printf("network access: sessions: %s: %v", f, err)
+		return
+	}
+	e.nac.mu.Lock()
+	defer e.nac.mu.Unlock()
+	for _, s := range list {
+		if s.Request.MAC == "" || s.From != "" || now.Sub(s.Seen) > nacSessionTTL {
+			continue
+		}
+		if cur, ok := e.nac.sessions[s.Request.MAC]; !ok || s.Seen.After(cur.Seen) {
+			e.nac.sessions[s.Request.MAC] = s
+		}
+	}
+}
+
+// saveNACSessions writes this node's own sessions when they changed, or
+// always with force (Seen moves with every report).
+func (e *Engine) saveNACSessions(last *string, force bool) {
+	f := e.nacSessionsFile()
+	if f == "" {
+		return
+	}
+	e.nac.mu.Lock()
+	local := make([]nacSession, 0, len(e.nac.sessions))
+	for _, s := range e.nac.sessions {
+		local = append(local, s)
+	}
+	e.nac.mu.Unlock()
+	key := nacSessionsKey(local)
+	if !force && key == *last {
+		return
+	}
+	sort.Slice(local, func(i, j int) bool { return local[i].Request.MAC < local[j].Request.MAC })
+	b, err := json.Marshal(local)
+	if err == nil {
+		err = writeFilePrivate(f, b)
+	}
+	if err != nil {
+		log.Printf("network access: sessions: %v", err)
+		*last = ""
+		return
+	}
+	*last = key
+}
+
+// writeFilePrivate replaces f with b, readable by the owner only.
+func writeFilePrivate(f string, b []byte) error {
+	if err := os.MkdirAll(filepath.Dir(f), 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(f), ".sessions-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if err := tmp.Chmod(0o600); err != nil {
+		tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(b); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), f)
 }
