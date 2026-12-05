@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -222,4 +223,35 @@ func (s *Server) portalSSOLogin(r *http.Request, p *model.CaptivePortal, addr, v
 func (s *Server) portalSSORoutes(mux *http.ServeMux, id string) {
 	mux.HandleFunc(portalSSOCallback, s.portalSSOFinish(id, "oidc"))
 	mux.HandleFunc(samlauth.ACSPath, s.portalSSOFinish(id, "saml"))
+	mux.HandleFunc("GET /portal/api", s.portalAPI(id))
+}
+
+// portalAPI answers the captive-portal API (RFC 8908) DHCP points devices
+// at (RFC 8910): whether this device is held, where to sign in, and how
+// long its session has left.
+func (s *Server) portalAPI(id string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, _ := s.portalOf(id)
+		if p == nil || !p.Enabled {
+			http.Error(w, "this portal is closed", http.StatusServiceUnavailable)
+			return
+		}
+		addr := clientIP(r)
+		ans := map[string]any{"captive": true}
+		if u := portalBase(p); u != "" {
+			ans["user-portal-url"] = u + "/"
+		}
+		if en, ok := s.Engine.PortalSession(p.ID, addr); ok {
+			if _, q := s.Engine.NACQuarantineOf(addr); !q {
+				ans["captive"] = false
+				if left := int(time.Until(en.Expires).Seconds()); left > 0 {
+					ans["seconds-remaining"] = left
+				}
+				ans["can-extend-session"] = false
+			}
+		}
+		w.Header().Set("Content-Type", "application/captive+json")
+		w.Header().Set("Cache-Control", "private, no-store")
+		_ = json.NewEncoder(w).Encode(ans)
+	}
 }

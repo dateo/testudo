@@ -82,6 +82,12 @@ at the firewall's address in the guest zone. Without a certificate of
 its own the portal uses one from the cluster's local authority, so
 phones show a certificate warning until they trust it.[^portal]
 
+A guest network may be open, with no passphrase: the portal is then the
+only door. A phone notices the portal by itself after joining and opens
+the sign-in page. Give the portal a host name and a certificate of its
+own (such as one from ACME): devices then trust the page without a
+warning, and DHCP also tells them where to sign in (RFC 8910).[^portal]
+
 When terms of use are set, every method asks the guest to accept them.
 After signing in the page says until when the device is online and offers
 **Sign out**.[^portal] A signed-in device is a user on the network for

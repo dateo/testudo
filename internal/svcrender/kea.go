@@ -105,6 +105,14 @@ func (r *renderer) kea(scopes []*model.DHCPScope, v6 bool, res *Result) (string,
 		if domain != "" {
 			opt("domain-search", []string{domain})
 		}
+		// A captive portal's zone: devices learn where to sign in.
+		if u := r.portalAPI[s.Interface.ID]; u != "" {
+			if v6 {
+				opt("v6-captive-portal", []string{u})
+			} else {
+				opt("v4-captive-portal", []string{u})
+			}
+		}
 		if len(opts) > 0 {
 			sub["option-data"] = opts
 		}

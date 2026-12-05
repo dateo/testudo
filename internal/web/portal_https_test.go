@@ -30,6 +30,15 @@ func TestPortalPorts(t *testing.T) {
 	if portalBase(&model.CaptivePortal{}) != "" {
 		t.Error("a portal without a name has a base")
 	}
+	// The API is announced only by a name with a certificate of its own:
+	// devices check its certificate.
+	if p.APIURL() != "" {
+		t.Errorf("API with the local authority's certificate: %q", p.APIURL())
+	}
+	p.Certificate = model.Ref[model.Certificate]{ID: "c1"}
+	if got := p.APIURL(); got != "https://portal.example.com:8443/portal/api" {
+		t.Errorf("API: %q", got)
+	}
 }
 
 // TestPortalRedirectTarget: plain HTTP goes on to the page on HTTPS, at

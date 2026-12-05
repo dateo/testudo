@@ -3,6 +3,7 @@ package model
 import (
 	"bytes"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -1693,6 +1694,40 @@ func (CaptivePortal) Kind() Kind { return KindCaptivePortal }
 // Rules: single sign-on returns to a fixed address, which the identity
 // provider must know: the portal needs its host name for it. The two
 // ports differ.
+// PortalHTTPPort is where a portal catches plain web requests;
+// PortalHTTPSPort serves its page (docs/decisions/0038-portal-sign-in.md).
+const PortalHTTPPort = 8008
+
+// HTTPPort is the portal's plain-HTTP port.
+func (p *CaptivePortal) HTTPPort() int {
+	if p.Port != 0 {
+		return p.Port
+	}
+	return PortalHTTPPort
+}
+
+// HTTPSPort is the portal's HTTPS port: the plain one plus one unless set.
+func (p *CaptivePortal) HTTPSPort() int {
+	if p.TLSPort != 0 {
+		return p.TLSPort
+	}
+	return p.HTTPPort() + 1
+}
+
+// APIURL is the portal's captive-portal API (RFC 8908) by its name, which
+// DHCP announces (RFC 8910); "" unless it has a certificate of its own for
+// a host name: devices check the API's certificate.
+func (p *CaptivePortal) APIURL() string {
+	if p.Hostname == "" || p.Certificate.IsZero() {
+		return ""
+	}
+	host := p.Hostname
+	if port := p.HTTPSPort(); port != 443 {
+		host += ":" + strconv.Itoa(port)
+	}
+	return "https://" + host + "/portal/api"
+}
+
 func (p *CaptivePortal) Rules() []FieldError {
 	var out []FieldError
 	for _, m := range p.Methods {
@@ -1703,14 +1738,7 @@ func (p *CaptivePortal) Rules() []FieldError {
 	if !p.Certificate.IsZero() && p.Hostname == "" {
 		out = append(out, FieldError{Field: "hostname", Rule: "required", Message: "a certificate of its own is for a name: set the host name it is for, which devices are then sent to"})
 	}
-	http, tls := p.Port, p.TLSPort
-	if http == 0 {
-		http = 8008
-	}
-	if tls == 0 {
-		tls = http + 1
-	}
-	if http == tls {
+	if p.HTTPPort() == p.HTTPSPort() {
 		out = append(out, FieldError{Field: "tls_port", Rule: "portal_ports", Message: "the HTTPS port must differ from the plain-HTTP port"})
 	}
 	return out

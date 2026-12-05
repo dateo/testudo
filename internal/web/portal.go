@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/dateo/testudo/internal/confstore"
-	"github.com/dateo/testudo/internal/fwrender"
 	"github.com/dateo/testudo/internal/mailer"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/portal"
@@ -102,19 +101,9 @@ func (s *Server) nodePortals(st *confstore.State) map[int]*model.CaptivePortal {
 
 // portalHTTPPort is where plain HTTP is caught (the firewall sends port 80
 // of a device not signed in there); portalTLSPort serves the page.
-func portalHTTPPort(p *model.CaptivePortal) int {
-	if p.Port != 0 {
-		return p.Port
-	}
-	return fwrender.PortalPort
-}
+func portalHTTPPort(p *model.CaptivePortal) int { return p.HTTPPort() }
 
-func portalTLSPort(p *model.CaptivePortal) int {
-	if p.TLSPort != 0 {
-		return p.TLSPort
-	}
-	return portalHTTPPort(p) + 1
-}
+func portalTLSPort(p *model.CaptivePortal) int { return p.HTTPSPort() }
 
 func (s *Server) reconcilePortals() {
 	st := s.modelState()
