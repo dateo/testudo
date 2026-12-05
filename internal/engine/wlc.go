@@ -41,6 +41,10 @@ func (e *Engine) wlcLoop(ctx context.Context) {
 		defer tick.Stop()
 		for {
 			e.readControllers(ctx)
+			// The node's own access point: its clients over the day and
+			// its entry in Health.
+			e.recordLocalAP(time.Now())
+			e.checkWiFi()
 			select {
 			case <-ctx.Done():
 				return
@@ -150,9 +154,12 @@ func pinnedClient(pin string) *http.Client {
 func (e *Engine) Controllers() []wlc.Snapshot {
 	e.wlc.mu.Lock()
 	defer e.wlc.mu.Unlock()
-	out := make([]wlc.Snapshot, 0, len(e.wlc.snaps))
+	out := make([]wlc.Snapshot, 0, len(e.wlc.snaps)+1)
 	for _, s := range e.wlc.snaps {
 		out = append(out, s)
+	}
+	if local, ok := e.LocalAP(); ok {
+		out = append(out, local)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Controller < out[j].Controller })
 	return out

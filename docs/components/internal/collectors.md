@@ -4,12 +4,12 @@ title: "internal/collectors"
 description: "Package collectors gathers telemetry from the network stack and publishes it as events on the bus."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T15:42:14Z"
 resource: "testudo:go/internal/collectors"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/collectors/"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T15:42:14Z }
 ---
 
 # internal/collectors
@@ -21,7 +21,7 @@ Package collectors gathers telemetry from the network stack and publishes it as 
 | | |
 | --- | --- |
 | Package | `github.com/dateo/testudo/internal/collectors` |
-| Files | 18 |
+| Files | 19 |
 
 ## Uses
 

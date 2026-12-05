@@ -299,3 +299,21 @@ func (s *Stage) Applied() *Result {
 func (s *Stage) Kinds() []model.Kind {
 	return []model.Kind{model.KindWiFiNetwork, model.KindWiFiRadio}
 }
+
+// Status is a radio's state for the health view: hostapd's state on the
+// device ("running", "stopped", "missing", ...) and whether the radio
+// sends. err is the privileged side's.
+func (s *Stage) Status(device string) (state string, sends bool, err error) {
+	if s.Runner == nil {
+		return "", false, errors.New("Wi-Fi is not available on this node (no privileges)")
+	}
+	state, err = s.Runner.DaemonStateOf(s.request(device, netops.DaemonStatus))
+	if err != nil {
+		return "", false, err
+	}
+	up := s.Sending
+	if up == nil {
+		up = sending
+	}
+	return state, state == "running" && up(device), nil
+}

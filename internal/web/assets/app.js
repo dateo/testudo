@@ -1177,6 +1177,63 @@
     return Math.round(comps.reduce((a, b) => a + b, 0) / comps.length);
   }
 
+  // apQualityScore mirrors the Go grade's APScore: how busy the channel is
+  // (30 % or less is 100, 90 % is 0) and the clients' median signal.
+  function apQualityScore(w) {
+    const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+    const comps = [];
+    if (w.survey_ok) comps.push(clamp(100 - (w.channel_busy_pct - 30) * 100 / 60));
+    const sig = (w.stations || []).map(s => s.signal_dbm).filter(Boolean).sort((a, b) => a - b);
+    if (sig.length) comps.push(clamp((sig[Math.floor(sig.length / 2)] + 90) / 30 * 100));
+    if (!comps.length) return null;
+    return clamp(comps.reduce((a, b) => a + b, 0) / comps.length);
+  }
+
+  // wifiAPCard draws a radio that sends as an access point: the network,
+  // the channel and how busy it is, and its clients (by MAC: who they
+  // are is on the devices and users pages, for those allowed to see it).
+  function wifiAPCard(w) {
+    const q = apQualityScore(w);
+    const badge = q === null ? '' : ' <span class="wifi-q ' + qualityClass(q) + '">' + q + '/100</span>';
+    const st = w.stations || [];
+    const sigCls = v => !v ? 'muted' : (v < -85 ? 'err' : (v < -75 ? 'warn' : 'ok'));
+    const lines = [];
+    lines.push('<div class="wifi-head"><b>' + escape(w.iface) + '</b> ' + statusHTML('on', 'Access point') + badge
+      + ' <span class="muted">' + escape(w.hw_addr || '-') + '</span>'
+      + (w.hw_addr ? ' <a class="btn btn-sm" href="#/live/netdev-device?id=' + encodeURIComponent(w.hw_addr) + '">Open the access point</a>' : '')
+      + '</div>');
+    lines.push('<dl class="wifi-grid">');
+    lines.push('<dt>SSID</dt><dd>' + escape(w.ssid || '(unknown)') + '</dd>');
+    if (w.frequency_mhz > 0) {
+      const ch = w.channel_width_mhz > 0 ? (w.channel + ' (' + w.channel_width_mhz + ' MHz wide)') : String(w.channel);
+      lines.push('<dt>Channel</dt><dd>' + escape(ch) + ' · ' + w.frequency_mhz + ' MHz · ' + escape(w.band) + '</dd>');
+    }
+    if (w.survey_ok) {
+      const b = Math.round(w.channel_busy_pct);
+      lines.push('<dt>Channel busy</dt><dd class="' + (b >= 70 ? 'warn' : '') + '">' + b + '%'
+        + (w.noise_dbm ? ' · noise ' + Math.round(w.noise_dbm) + ' dBm' : '') + '</dd>');
+    }
+    if (w.tx_power_dbm > 0) lines.push('<dt>TX power</dt><dd>' + w.tx_power_dbm.toFixed(1) + ' dBm</dd>');
+    lines.push('<dt>Clients</dt><dd>' + st.length + '</dd>');
+    lines.push('</dl>');
+    if (st.length) {
+      const dur = ns => { const s = Math.floor((ns || 0) / 1e9); return s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : (s >= 60 ? Math.floor(s / 60) + 'm' : s + 's'); };
+      lines.push('<div class="table-wrap"><table class="wifi-clients"><thead><tr><th>Client</th><th>Signal</th><th>Bitrate tx / rx</th><th>Retries · failed</th><th>Traffic rx / tx</th><th>Connected</th></tr></thead><tbody>');
+      for (const c of st) {
+        lines.push('<tr><td class="mono">' + escape(c.mac) + '</td>'
+          + '<td class="' + sigCls(c.signal_dbm) + '">' + (c.signal_dbm ? Math.round(c.signal_dbm) + ' dBm' : '-') + '</td>'
+          + '<td>' + (c.tx_bitrate_mbps || 0).toFixed(1) + ' / ' + (c.rx_bitrate_mbps || 0).toFixed(1) + ' Mbit/s</td>'
+          + '<td' + ((c.tx_failed || 0) > 0 ? ' class="warn"' : '') + '>' + (c.retries || 0) + ' · ' + (c.tx_failed || 0) + '</td>'
+          + '<td>' + fmtBytes(c.rx_bytes || 0) + ' / ' + fmtBytes(c.tx_bytes || 0) + '</td>'
+          + '<td>' + escape(dur(c.connected_ns)) + '</td></tr>');
+      }
+      lines.push('</tbody></table></div>');
+    } else {
+      lines.push('<div class="muted">no client connected</div>');
+    }
+    return '<div class="wifi-card">' + lines.join('') + '</div>';
+  }
+
   function qualityClass(score) {
     if (score >= 85) return 'ok';
     if (score >= 60) return 'warn';
@@ -1202,6 +1259,7 @@
       return;
     }
     setHTML(host, rows.map(w => {
+      if (w.ap) return wifiAPCard(w);
       const assoc = w.associated;
       const headerClass = assoc ? 'wifi-card' : 'wifi-card idle';
       const q = wifiQualityScore(w);

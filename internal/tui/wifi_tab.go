@@ -52,12 +52,15 @@ func (t *wifiTab) View(w, h int) string {
 
 	associated := t.wifi[:0:0]
 	idle := t.wifi[:0:0]
+	aps := t.wifi[:0:0]
 	anyData := false
 	for _, s := range t.wifi {
 		if s.Source != "" && s.Source != "none" {
 			anyData = true
 		}
-		if s.Associated {
+		if s.AP {
+			aps = append(aps, s)
+		} else if s.Associated {
 			associated = append(associated, s)
 		} else {
 			idle = append(idle, s)
@@ -66,6 +69,11 @@ func (t *wifiTab) View(w, h int) string {
 	if !anyData {
 		b.WriteString(subtitleStyle.Render("  no wifi backend reachable - nl80211 needs CAP_NET_ADMIN; run testudo with sudo or grant `setcap cap_net_admin+ep`"))
 		b.WriteString("\n\n")
+	}
+
+	for _, s := range aps {
+		renderAPCard(&b, innerW, s)
+		b.WriteString("\n")
 	}
 
 	for _, s := range associated {
@@ -96,7 +104,7 @@ func (t *wifiTab) View(w, h int) string {
 		}
 		b.WriteString("\n")
 	}
-	if len(associated) == 0 {
+	if len(associated) == 0 && len(aps) == 0 {
 		b.WriteString(subtitleStyle.Render("  no associated radios · all wireless NICs are unassociated"))
 		b.WriteString("\n")
 	}
@@ -111,4 +119,54 @@ func (t *wifiTab) View(w, h int) string {
 	}
 
 	return boxStyle.Render(b.String())
+}
+
+// renderAPCard draws a radio that sends as an access point (hostapd): the
+// network, the channel and how busy it is, the grade, and its clients by
+// MAC.
+func renderAPCard(b *strings.Builder, innerW int, s collectors.WiFiSnapshot) {
+	b.WriteString(fmt.Sprintf("  %s · %s %s\n", titleStyle.Render(s.Iface), okStyle.Render("access point"), dimStyle.Render(s.HWAddr)))
+	widths := []int{12, innerW - 14}
+	row := func(k, v string) {
+		b.WriteString("  " + renderTableRow(innerW, widths, dimStyle.Render(k), v) + "\n")
+	}
+	ssid := s.SSID
+	if ssid == "" {
+		ssid = "(unknown)"
+	}
+	row("SSID", ssid)
+	if s.Frequency > 0 {
+		row("Channel", fmt.Sprintf("%d · %d MHz wide · %d MHz · %s", s.Channel, s.ChannelWMHz, s.Frequency, s.Band))
+	}
+	if s.SurveyOK {
+		v := fmt.Sprintf("%.0f%%", s.ChannelBusyPct)
+		if s.ChannelBusyPct >= 70 {
+			v = warnStyle.Render(v)
+		}
+		if s.Noise != 0 {
+			v += dimStyle.Render(fmt.Sprintf(" · noise %.0f dBm", s.Noise))
+		}
+		row("Busy", v)
+	}
+	if sc, ok := collectors.APScore(s); ok {
+		letter, verdict := letterAndVerdict(sc)
+		row("Quality", lipgloss.NewStyle().Bold(true).Foreground(gradeColor(sc)).Render(fmt.Sprintf("%d/100 (%s)", sc, letter))+"  "+dimStyle.Render("· "+verdict))
+	}
+	row("Clients", fmt.Sprintf("%d", len(s.Stations)))
+	for _, c := range s.Stations {
+		sig := dimStyle.Render("-")
+		if c.Signal != 0 {
+			st := okStyle
+			switch {
+			case c.Signal < -85:
+				st = errStyle
+			case c.Signal < -75:
+				st = warnStyle
+			}
+			sig = st.Render(fmt.Sprintf("%.0f dBm", c.Signal))
+		}
+		b.WriteString(fmt.Sprintf("    %s  %s  %s  %s\n", rowStyle.Render(c.MAC), sig,
+			dimStyle.Render(fmt.Sprintf("%.0f/%.0f Mbit/s", c.TXBitrateM, c.RXBitrateM)),
+			dimStyle.Render("rx "+fmtBytes(c.RxBytes)+" tx "+fmtBytes(c.TxBytes))))
+	}
 }

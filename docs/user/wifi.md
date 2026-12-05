@@ -112,6 +112,31 @@ sign-in (802.1X) and guest Wi-Fi come later.
 A change over Wi-Fi drops your own connection: make it from the LAN, or
 confirm it within a minute from the LAN, or it rolls back.
 
+## See how Wi-Fi is doing
+
+- **Network › Interfaces › Wireless** shows each radio that sends as an
+  **Access point**: the network, the channel, how busy the channel is,
+  a grade out of 100, and the connected clients by MAC address with
+  their signal, bitrate, retries and traffic. Who a client is (device,
+  user) is on the devices and users pages, for whoever may see them.
+- **Open the access point** leads to the node's radio on the access-point
+  pages, under the controller **This node**, with its clients over the
+  day.
+- **Health** has an entry **wifi** while the node has a radio. It is
+  degraded when hostapd on a radio does not run, or runs but the radio
+  does not send. The reason is in the entry. Testudo starts a stopped
+  hostapd again by itself (it checks every 30 seconds), so a short
+  degraded spell that clears is a radio that came back.
+- **Alerts**: a radio that stops sending (WARN), a channel busy 70 % or
+  more of the time (WARN), and a client whose signal falls below the
+  Wi-Fi signal threshold (INFO, WARN 15 dB below it). Each is reported
+  when it starts, not every few seconds.
+- The **Network Quality grade** counts a sending radio by how busy its
+  channel is and how well its clients hear it.
+
+A busy channel means other networks or interference share it: pick
+another of 1, 6 or 11 on the radio.
+
 ## When a device cannot join
 
 | What you see | What to do |
@@ -120,6 +145,7 @@ confirm it within a minute from the LAN, or it rolls back.
 | The phone says the password is wrong, but it is right | The phone remembers an earlier network of the same name with another passphrase. Forget the network on the phone and join again. |
 | Joined, but no address | DHCP for the zone wifi: **Network › DHCP** must have a scope on the Wi-Fi interface. |
 | Joined, internet works, the printer does not | Expected: Wi-Fi does not reach the LAN. Add a rule from wifi to the printer only. |
+| **Health** says wifi is degraded | Read the reason. "does not send": the card stopped; Testudo starts hostapd again by itself within half a minute; if it stays degraded, read hostapd's log on the box, `/var/lib/testudo/wifi/wifi0.log`. |
 | The console does not open from Wi-Fi | Expected: the console answers from the management zones. Use the LAN or the Remote access VPN. |
 
 More: [the hostapd technology page](../technologies/daemons/hostapd.md)

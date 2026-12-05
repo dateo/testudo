@@ -55,10 +55,38 @@ type WiFiSnapshot struct {
 	Wireless    bool      // true for any /sys/class/net/<iface>/wireless NIC
 	Updated     time.Time // time the snapshot was last refreshed
 
+	// AP is true for a radio in access-point mode (hostapd): it has
+	// clients, not an access point it joined. Associated stays false and
+	// the link fields (Signal, BSSID, rates, counters) stay empty; the
+	// clients are in Stations.
+	AP       bool
+	Stations []WiFiStation
+	// ChannelBusyPct is the share of the last interval the channel was
+	// busy (every sender, from the radio's survey); SurveyOK says whether
+	// the driver reported it.
+	ChannelBusyPct float64
+	SurveyOK       bool
+
 	// Source records which backend filled this snapshot. Useful in the UI
 	// to explain why a row has only "signal" + "retries" (legacy
 	// /proc/net/wireless) vs. the full nl80211 set (iw).
 	Source string
+}
+
+// WiFiStation is a client of a radio in access-point mode, as nl80211
+// reports it.
+type WiFiStation struct {
+	MAC        string        `json:"mac"`
+	Signal     float64       `json:"signal_dbm"`
+	SignalAvg  float64       `json:"signal_avg_dbm,omitempty"`
+	TXBitrateM float64       `json:"tx_bitrate_mbps,omitempty"`
+	RXBitrateM float64       `json:"rx_bitrate_mbps,omitempty"`
+	Retries    uint64        `json:"retries"`
+	TxFailed   uint64        `json:"tx_failed"`
+	RxBytes    uint64        `json:"rx_bytes"`
+	TxBytes    uint64        `json:"tx_bytes"`
+	Connected  time.Duration `json:"connected_ns"`
+	Inactive   time.Duration `json:"inactive_ns"`
 }
 
 // WiFiCollector reports per-interface wireless state on every tick. It
@@ -94,6 +122,12 @@ type WiFiCollector struct {
 	snap map[string]WiFiSnapshot
 
 	prev map[string]wifiSnap
+	// survey holds each AP radio's channel counters of the last tick, for
+	// the busy share of the next.
+	survey map[string]surveyTotals
+	// BusyPct is the channel use from which an AP radio's channel counts
+	// as busy (anomaly WARN); 0 is 70.
+	BusyPct float64
 
 	// nlClient is the nl80211 netlink socket. Opened lazily on first
 	// sample so the collector still loads on kernels without nl80211
@@ -110,6 +144,12 @@ type wifiSnap struct {
 	failed     uint64
 	beaconLoss uint64
 	associated bool
+	// Access-point mode: whether the radio sends, its channel use, and
+	// its clients below the signal threshold.
+	ap       bool
+	busy     float64
+	surveyOK bool
+	weak     map[string]float64
 }
 
 func (c *WiFiCollector) Name() string { return "wifi" }
@@ -135,7 +175,11 @@ func (c *WiFiCollector) Run(ctx context.Context, bus *events.Bus) error {
 	if c.MinSignal == 0 {
 		c.MinSignal = -75
 	}
+	if c.BusyPct == 0 {
+		c.BusyPct = 70
+	}
 	c.snap = map[string]WiFiSnapshot{}
+	c.survey = map[string]surveyTotals{}
 	c.prev = c.sampleAndStore()
 
 	ticker := time.NewTicker(c.Interval)
@@ -180,6 +224,24 @@ func (c *WiFiCollector) publishMetrics(bus *events.Bus, iface string, s WiFiSnap
 			Payload: events.WiFiMetricPayload{Iface: iface, Metric: metric, Value: v},
 		})
 	}
+	if s.AP {
+		// An access point has clients, not a link: how many, and how busy
+		// its channel is.
+		emit("clients", float64(len(s.Stations)))
+		if s.SurveyOK {
+			emit("channel-busy", s.ChannelBusyPct)
+		}
+		if s.Noise != 0 {
+			emit("noise", s.Noise)
+		}
+		if s.Frequency > 0 {
+			emit("freq", float64(s.Frequency))
+		}
+		if s.TXPower > 0 {
+			emit("txpower", s.TXPower)
+		}
+		return
+	}
 	emit("signal", s.Signal)
 	if s.Noise != 0 {
 		emit("noise", s.Noise)
@@ -202,6 +264,12 @@ func (c *WiFiCollector) publishMetrics(bus *events.Bus, iface string, s WiFiSnap
 }
 
 func (c *WiFiCollector) detectAnomalies(bus *events.Bus, iface string, prev wifiSnap, cur wifiSnap, rich WiFiSnapshot) {
+	if prev.ap || cur.ap {
+		for _, a := range apAnomalies(iface, prev, cur, c.MinSignal, c.BusyPct) {
+			bus.Publish(events.Event{Kind: events.KindAnomaly, Source: c.Name(), Payload: a})
+		}
+		return
+	}
 	if cur.associated && cur.signal != 0 && cur.signal < c.MinSignal {
 		sev := events.SevWarn
 		if cur.signal < c.MinSignal-15 {
@@ -295,7 +363,24 @@ func (c *WiFiCollector) sampleAndStore() map[string]wifiSnap {
 		// Layer 1: nl80211 - the primary source on modern kernels.
 		// Fills SSID, BSSID, freq, channel width, signal, bitrate,
 		// station counters in one round-trip.
-		if nl, ok := nlByIface[iface]; ok {
+		if nl, ok := nlByIface[iface]; ok && nl.AP {
+			s.AP, s.PhyType, s.Source = true, nl.PhyType, "nl80211"
+			s.Frequency, s.ChannelWMHz = nl.Frequency, nl.ChannelWMHz
+			s.Stations = nl.Stations
+			s.Noise = nl.Noise
+			if prev, ok := c.survey[iface]; ok && nl.SurveyOK {
+				s.ChannelBusyPct, s.SurveyOK = busyPct(prev, nl.survey)
+			}
+			if nl.SurveyOK {
+				c.survey[iface] = nl.survey
+			}
+			// The network's name and the power, from iw when it is there
+			// (nl80211's interface list carries neither here).
+			if iwAvailable {
+				parseIWInfo(iface, &s)
+				s.PhyType = "ap"
+			}
+		} else if ok {
 			s.SSID = nl.SSID
 			s.BSSID = nl.BSSID
 			s.Frequency = nl.Frequency
@@ -333,7 +418,7 @@ func (c *WiFiCollector) sampleAndStore() map[string]wifiSnap {
 
 		// Layer 2: /proc/net/wireless. Only fills gaps - if nl80211
 		// already gave us a signal we keep it.
-		if p, ok := proc[iface]; ok {
+		if p, ok := proc[iface]; ok && !s.AP {
 			if s.Signal == 0 {
 				s.Signal = p.signal
 			}
@@ -357,7 +442,7 @@ func (c *WiFiCollector) sampleAndStore() map[string]wifiSnap {
 		// Layer 3: iw - last-resort fallback. Only runs when nl80211
 		// gave us nothing meaningful, since iw itself just wraps
 		// nl80211 (anything iw can see, mdlayher/wifi can see too).
-		if iwAvailable && (s.SSID == "" && s.BSSID == "" && s.Frequency == 0) {
+		if iwAvailable && !s.AP && (s.SSID == "" && s.BSSID == "" && s.Frequency == 0) {
 			parseIWInfo(iface, &s)
 			parseIWLink(iface, &s)
 			parseIWStation(iface, &s)
@@ -381,11 +466,16 @@ func (c *WiFiCollector) sampleAndStore() map[string]wifiSnap {
 		}
 
 		rich[iface] = s
-		out[iface] = wifiSnap{
+		w := wifiSnap{
 			signal: s.Signal, retries: s.Retries,
 			failed: s.TxFailed, beaconLoss: s.BeaconLoss,
 			associated: s.Associated,
+			ap:         s.AP, busy: s.ChannelBusyPct, surveyOK: s.SurveyOK,
 		}
+		if s.AP {
+			w.weak = weakStations(s.Stations, c.MinSignal)
+		}
+		out[iface] = w
 	}
 	c.mu.Lock()
 	c.snap = rich
@@ -412,6 +502,12 @@ type nl80211Snapshot struct {
 	RxPackets    uint64
 	TxPackets    uint64
 	ConnectedSec int64
+	// Access-point mode.
+	AP       bool
+	Stations []WiFiStation
+	Noise    float64
+	survey   surveyTotals
+	SurveyOK bool
 }
 
 // sampleNL80211 walks every wireless iface via the cached nl80211
@@ -444,6 +540,18 @@ func (c *WiFiCollector) sampleNL80211(wireless []string) map[string]nl80211Snaps
 			Frequency:   ifi.Frequency,
 			ChannelWMHz: channelWidthMHz(ifi.ChannelWidth),
 			PhyType:     interfaceTypeString(ifi.Type),
+		}
+		if ifi.Type == wifi.InterfaceTypeAP {
+			// An access point: every station is a client, none is "the
+			// AP we joined".
+			snap.AP = true
+			stas, _ := c.nlClient.StationInfo(ifi)
+			snap.Stations = apStations(stas)
+			if sv, err := c.nlClient.SurveyInfo(ifi); err == nil {
+				snap.survey, snap.Noise, snap.SurveyOK = inUse(sv, ifi.Frequency)
+			}
+			out[ifi.Name] = snap
+			continue
 		}
 		// BSS returns SSID/BSSID/signal of the AP we're associated
 		// with. ErrNotSupported / no-BSS errors are fine - they just
