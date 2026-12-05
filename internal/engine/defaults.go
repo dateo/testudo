@@ -184,6 +184,7 @@ func (e *Engine) seedDefaults(ctx context.Context) {
 			}
 			f.Node = h
 		}
+		f.WiFiPresent = f.WiFi != "" && wifiDevice(f.WiFi)
 		factory = &f
 	}
 	ops, err := defaultOps(e.conf.store.Current(), e.cfg.DefaultData, release(), fresh, factory)

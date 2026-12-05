@@ -155,10 +155,11 @@ ssh <uplink address>                                        # must time out
 
 ## 8. The console's keys
 
-- **a** on port2, type `192.168.50.1/24`, Enter. **Expect:** the line
-  shows the new address; the laptop gets `192.168.50.1xx` after
+- **a** on port2, type `192.168.20.1/24`, Enter. **Expect:** the line
+  shows the new address; the laptop gets `192.168.20.1xx` after
   reconnecting the cable (or renewing its lease); the Web UI is at
-  `https://192.168.50.1:8443`. Set it back the same way if you like.
+  `https://192.168.20.1:8443`. (Not `192.168.50.0/24`: that is the
+  Wi-Fi zone's.) Set it back the same way if you like.
 - **h**: a name of your own (say `breakglass`) and a password twice.
   **Expect:** the console lists it under Break-glass; from the laptop,
   `ssh breakglass@192.168.1.1` works, and so does signing in to the Web
@@ -168,12 +169,34 @@ ssh <uplink address>                                        # must time out
   (The appliance has no user `testudo` until then: this makes one, as an
   administrator.)
 
-## 9. After a restart
+## 9. Wi-Fi (a box with the card)
+
+Skip this on a box without a Wi-Fi card. With it, `testudo-box-check`
+has a `== wifi` section and the console lists `wifi0` in the zone wifi.
+
+In first setup (step 6), leave **Set up a Wi-Fi network now** selected,
+give a network name you have never used on your phone, a passphrase of
+12 characters or more and your country; finish and confirm. Then, with
+a phone:
+
+- join the network. **Expect:** it joins and gets `192.168.50.1xx`;
+  a web page loads.
+- open `https://192.168.50.1:8443` and `https://192.168.1.1:8443`.
+  **Expect:** both time out: the console answers from the LAN only.
+- ping the laptop on port2. **Expect:** no answer: Wi-Fi does not reach
+  the LAN.
+
+As root (4.): `systemctl status testudo-hostapd@wifi0` is active, and
+`grep -c passphrase /var/lib/testudo/wifi/wifi0.hostapd.conf` counts 1
+in a file only root can read (`ls -l`).
+
+## 10. After a restart
 
 Reboot the box (`systemctl reboot`, or the power button).
 
-**Expect:** the console again, without a setup code; the uplink and the
-LAN as you left them; signing in with your user works; the change history
+**Expect:** the console again, without a setup code; the uplink, the
+LAN and the Wi-Fi network (step 9) as you left them; signing in with
+your user works; the change history
 in the Web UI shows the first administrator, the first setup and your
 changes, and **no** second factory network. Then, as root (4.):
 
@@ -183,7 +206,7 @@ testudo-box-check
 
 **Expect:** every line PASS or INFO.
 
-## 10. Factory reset (optional, last)
+## 11. Factory reset (optional, last)
 
 ```sh
 systemd-repart --factory-reset=yes && systemctl reboot
@@ -196,7 +219,7 @@ console, the factory network again, your users gone.
 
 Please send back:
 
-1. the output of `testudo-box-check` (steps 4 and 9);
+1. the output of `testudo-box-check` (steps 4 and 10);
 2. which socket blinked for which port (step 3);
 3. every step whose result differed from **Expect**, with what you saw
    (a photo of the console is fine).

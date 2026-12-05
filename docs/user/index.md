@@ -24,6 +24,7 @@
 * [Threat prevention: IPS, signatures, applications and early drop](threat-prevention.md) - Policy › Threat prevention in the console: the overview, the IPS policy with its mode, zones and fail-closed switch, signature sources, application rules, early drop on the uplinks, and what happens when the IPS stops.
 * [Traffic and flows](traffic-and-flows.md) - Reading traffic in the console: the flow capture, the paths diagram, the flow table with the device, host and user at each end, filters, top talkers, and where to go from a flow.
 * [Users, groups and roles](users-groups-and-roles.md) - Identity and access management in the console: local and directory users, groups and the roles they give, fine-grained permissions, identity providers and the required second factor.
+* [Wi-Fi: the node as an access point](wifi.md) - Sending a Wi-Fi network from the node's own card: the Wi-Fi zone of the factory network, the Wi-Fi step of first setup, the Wi-Fi network wizard, what devices on Wi-Fi may reach, and what to do when a device cannot join.
 
 # Runbook
 

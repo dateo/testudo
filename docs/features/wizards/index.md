@@ -11,3 +11,4 @@
 * [Wizard: Set up network access](set-up-network-access.md) - Switches and access points ask Testudo who may join: their shared secret, the methods, registration and quarantine, started in Monitor.
 * [Wizard: Site-to-site VPN](site-to-site-vpn.md) - An IPsec tunnel to another site: its networks, a zone for the tunnel and the rules both ways.
 * [Wizard: Threat protection](threat-protection.md) - Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.
+* [Wizard: Wi-Fi network](wi-fi-network.md) - A Wi-Fi network on the node's card: its name and passphrase, the radio, and a zone that reaches the internet and nothing else unless you pick it.

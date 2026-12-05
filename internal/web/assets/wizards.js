@@ -24,6 +24,7 @@ const WIZARDS = [
   { title: 'Site-to-site VPN', text: 'An IPsec tunnel to another site: its networks, a zone for the tunnel and the rules both ways.', run: () => siteToSite() },
   { title: 'Remote access VPN', text: 'A WireGuard tunnel for people on the road, with the zones they may reach; add their devices under Peers.', run: () => remoteAccess() },
   { title: 'Threat protection', text: 'Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.', run: () => threatProtection() },
+  { title: 'Wi-Fi network', text: 'A Wi-Fi network on the node\'s card: its name and passphrase, the radio, and a zone that reaches the internet and nothing else unless you pick it.', run: () => wifiNetwork() },
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
   { title: 'Set up network access', text: 'Switches and access points ask Testudo who may join: their shared secret, the methods, registration and quarantine, started in Monitor.', run: () => networkAccess() },
   { title: 'First setup', text: 'A new node: how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE) and where its LAN is.', run: () => firstSetup() },
@@ -33,7 +34,7 @@ const WIZARDS = [
 // on the pages of the kinds it makes, and from the search (Ctrl K).
 const WIZARD_AT = {
   filter_rule: ['Internet access for a zone'], nat_rule: ['Port forward', 'Internet access for a zone'],
-  interface: ['New network segment'], vlan: ['New network segment'],
+  interface: ['New network segment'], vlan: ['New network segment'], wifi_radio: ['Wi-Fi network'], wifi_network: ['Wi-Fi network'],
   lb_service: ['Publish a web service', 'Publish from a home line', 'Load balancing'], dynamic_dns: ['Publish from a home line'], wg_tunnel: ['Remote access VPN'], wg_peer: ['Remote access VPN'],
   ipsec_tunnel: ['Site-to-site VPN'], intel_source: ['Threat protection'], ips_policy: ['Threat protection'], xdp_filter: ['Threat protection'],
   radius_client: ['Set up network access'], nac_scope: ['Set up network access'], nac_policy: ['Set up network access'], nac_role: ['Set up network access'],
@@ -307,6 +308,105 @@ async function networkSegment() {
       await create('filter-rules', { name: `${s.name}-to-${zs.find(x => x[0] === z)?.[1] || 'zone'}`, enabled: true, sequence: 200,
         action: 'accept', from_zones: zl(zone), to_zones: zl(z), protocol: 'any' });
     }
+  });
+}
+
+// ---- Wi-Fi (docs/decisions/0037-wifi-access-point.md) ----
+// Need-to-know: a Wi-Fi network reaches the internet and nothing else
+// unless the operator picks a zone; its devices are kept apart from each
+// other unless asked; there is no open network here (a guest network
+// with a portal is its own task).
+const ssidOK = v => !!v && new TextEncoder().encode(v).length <= 32 && !/[\r\n]/.test(v);
+// The model takes 8 to 63 characters; a new network asks for 12.
+const wifiPassOK = v => /^[\x20-\x7e]{12,63}$/.test(v || '');
+const wifiSlug = v => (v || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'wifi';
+const guessCountry = () => ((navigator.language || '').split('-')[1] || '').toUpperCase();
+// wifiFields asks for the network: its name, security, passphrase, the
+// country of the radio (when there is none yet) and whether devices see
+// each other.
+function wifiFields(s, withCountry = true) {
+  return [
+    field(s, 'ssid', 'Network name (SSID)', { placeholder: 'office' }, 'What phones and laptops show.'),
+    field(s, 'security', 'Security', { options: [['wpa2-wpa3', 'WPA2 and WPA3: every device, newer ones with WPA3'],
+      ['wpa3', 'WPA3 only: newer devices'], ['wpa2', 'WPA2 only: for old devices that fail with the first']], value: 'wpa2-wpa3' }),
+    field(s, 'pass', 'Passphrase', { type: 'password' }, '12 to 63 characters. Kept in the node\'s secret store as a credential, never shown again.'),
+    withCountry ? field(s, 'country', 'Country', { value: guessCountry() || 'DE', placeholder: 'DE' }, 'Two letters: the channels and the power the law allows there.') : null,
+    field(s, 'isolate', 'Devices on this network', { options: [['yes', 'Apart: each reaches what the rules allow, not the others'],
+      ['no', 'Together: they may reach each other (printers, casting)']], value: 'yes' }),
+  ];
+}
+const wifiCheck = (s, withCountry = true) => !ssidOK(s.ssid) ? 'A network name of 1 to 32 bytes, on one line.'
+  : !wifiPassOK(s.pass) ? 'A passphrase of 12 to 63 characters: letters, digits, spaces, punctuation.'
+    : withCountry && !/^[A-Za-z]{2}$/.test(s.country || '') ? 'The country as two letters, such as DE.' : null;
+// addWiFi makes the radio (unless the device has one), the credential
+// and the network. w: { scope, device, radio } with radio the device's
+// radio if it has one.
+async function addWiFi(s, w, create) {
+  const band = s.band || '2.4ghz';
+  const radio = w.radio?.id || await create('wifi-radios', { name: 'radio-' + w.device, scope: w.scope, enabled: true, device: w.device, band,
+    channel: +(s.channel || (band === '5ghz' ? 36 : 6)), country: (s.country || '').toUpperCase() });
+  const name = wifiSlug(s.ssid);
+  const cred = await create('credentials', { name: 'wifi-' + name, type: 'psk', value: s.pass });
+  await create('wifi-networks', { name, scope: w.scope, enabled: true, radio, ssid: s.ssid, security: s.security || 'wpa2-wpa3', credential: cred,
+    isolate: s.isolate !== 'no' });
+}
+// wifiTaken says why a device's radio takes no other network (one per
+// radio for now; several come with enterprise and guest Wi-Fi), or null.
+const wifiTaken = (radio, nets) => {
+  const n = radio && (nets || []).find(x => x.radio === radio.id);
+  return n ? `${radio.device} sends "${n.ssid}" already; one network per radio for now. Change that network under Interfaces › Wi-Fi networks.` : null;
+};
+
+async function wifiNetwork() {
+  const [{ zs, wan }, ns, ifsRes, zonesRes, radiosRes, netsRes, natRes, rulesRes, resRes] = await Promise.all([zoneOpts(), nodeOpts(),
+    api('GET', '/interfaces'), api('GET', '/zones'), api('GET', '/wifi-radios'), api('GET', '/wifi-networks'), api('GET', '/nat-rules'),
+    api('GET', '/filter-rules'), api('GET', '/dns-resolvers')]);
+  const ifs = ifsRes.data || [], zones = zonesRes.data || [], rules = rulesRes.data || [];
+  const zoneName = id => zones.find(z => z.id === id)?.name || zs.find(z => z[0] === id)?.[1] || 'zone';
+  const ifaceOf = s => ifs.find(i => i.device === s.device && i.scope === 'node:' + s.node);
+  const radioOf = s => (radiosRes.data || []).find(r => r.device === s.device && r.scope === 'node:' + s.node);
+  // A rule from the zone to another exists already (the factory network's
+  // wifi-to-wan, an earlier run).
+  const allowed = (from, to) => rules.some(r => r.enabled !== false && r.action === 'accept' && (r.from_zones || []).includes(from) && (r.to_zones || []).includes(to));
+  wizard('Wi-Fi network', [
+    { title: 'Radio', render: s => el('div', {}, field(s, 'node', 'On the node', { options: ns }),
+      field(s, 'device', 'Wi-Fi device', { value: 'wifi0' }, 'The Wi-Fi card\'s device, such as wifi0.'),
+      field(s, 'band', 'Band', { options: [['2.4ghz', '2.4 GHz: further, every device'], ['5ghz', '5 GHz: faster, nearer; only if the card may send there']], value: '2.4ghz' }),
+      field(s, 'channel', 'Channel', { placeholder: 'empty: 6 on 2.4 GHz, 36 on 5 GHz', inputmode: 'numeric' }, 'A device that has a radio keeps its band and channel.')),
+    check: s => !s.node ? 'Add the node to the cluster first (Cluster & HA).' : !/^[A-Za-z0-9_.-]{1,15}$/.test(s.device || '') ? 'A device name, such as wifi0.'
+      : s.channel && !/^\d{1,3}$/.test(s.channel) ? 'A channel number, or empty.' : wifiTaken(radioOf(s), netsRes.data) },
+    { title: 'Network', render: s => el('div', {}, ...wifiFields(s, !radioOf(s)).filter(Boolean)), check: s => wifiCheck(s, !radioOf(s)) },
+    { title: 'Who may', render: s => { const i = ifaceOf(s); return el('div', {},
+      i ? el('p', { class: 'wizard-q', text: `${s.device} is in the zone ${zoneName(i.zone)} with ${(i.addresses || []).join(', ') || 'no address'}; the network joins it.` })
+        : field(s, 'cidr', 'The firewall\'s address on Wi-Fi', { value: '192.168.50.1/24' }, 'In a zone wifi of its own; devices get .100 to .199 by DHCP.'),
+      field(s, 'internet', 'The internet', { options: [['yes', 'Yes, through the uplink'], ['no', 'No']], value: 'yes' }),
+      field(s, 'out', 'And these zones', { options: zs.filter(z => z[0] !== wan && z[0] !== i?.zone), multiple: true },
+        'Nothing else: Wi-Fi reaches no other zone, nor SSH or the console, unless picked here or granted (need-to-know).')); },
+    check: s => !ifaceOf(s) && !/^(\d{1,3}\.){3}\d{1,3}\/(\d|[12]\d|3[0-2])$/.test(s.cidr || '') ? 'An IPv4 address with its prefix, such as 192.168.50.1/24.' : null },
+  ], async (s, create, update) => {
+    const scope = 'node:' + s.node;
+    let iface = ifaceOf(s), zone = iface?.zone;
+    if (!iface) {
+      zone = zones.find(z => z.name === 'wifi')?.id || await create('zones', { name: 'wifi', default_action: 'drop' });
+      const [ip, bits] = s.cidr.split('/');
+      const o = ip.split('.').map(Number);
+      const ifID = await create('interfaces', { name: 'wifi-' + s.device, scope, enabled: true, device: s.device, zone, addresses: [s.cidr] });
+      const resolver = (resRes.data || []).find(r => r.enabled !== false && (r.scope === scope || r.scope === 'global'));
+      await create('dhcp-scopes', { name: `wifi-${s.device}-dhcp`, scope, enabled: true, interface: ifID, subnet: +bits <= 24 ? `${o[0]}.${o[1]}.${o[2]}.0/${bits}` : s.cidr,
+        ...(+bits <= 24 ? { pools: [`${o[0]}.${o[1]}.${o[2]}.100-${o[0]}.${o[1]}.${o[2]}.199`] } : {}), router: ip, ...(resolver ? { dns_servers: [ip] } : {}) });
+      if (resolver) await update('dns-resolvers', resolver, { interfaces: [...(resolver.interfaces || []), ifID] });
+    }
+    if (s.internet !== 'no' && wan && !allowed(zone, wan)) {
+      await create('filter-rules', { name: `${zoneName(zone) === 'zone' ? 'wifi' : zoneName(zone)}-to-wan`, enabled: true, sequence: 210, action: 'accept',
+        from_zones: zl(zone), to_zones: zl(wan), protocol: 'any' });
+      if (!(natRes.data || []).some(n => n.enabled !== false && n.type === 'masquerade' && n.zone === wan)) {
+        await create('nat-rules', { name: 'wan-masquerade', enabled: true, type: 'masquerade', zone: wan, protocol: 'any' });
+      }
+    }
+    for (const z of s.out || []) {
+      if (!allowed(zone, z)) await create('filter-rules', { name: `wifi-to-${zoneName(z)}`, enabled: true, sequence: 220, action: 'accept', from_zones: zl(zone), to_zones: zl(z), protocol: 'any' });
+    }
+    await addWiFi(s, { scope, device: s.device, radio: radioOf(s) }, create);
   });
 }
 
@@ -738,11 +838,16 @@ async function firstSetup() {
   const [ifsRes, zonesRes, fwRes, resRes, ntpRes, ipsRes, catRes, intelRes, aliasRes, xdpRes] = await Promise.all([api('GET', '/interfaces'), api('GET', '/zones'),
     api('GET', '/firewall-policies'), api('GET', '/dns-resolvers'), api('GET', '/ntp-services'), api('GET', '/ips-policies'),
     api('GET', '/intel/catalog'), api('GET', '/intel-sources'), api('GET', '/aliases'), api('GET', '/xdp-filters')]);
+  const [radiosRes, wnetsRes] = await Promise.all([api('GET', '/wifi-radios'), api('GET', '/wifi-networks')]);
   const ifs = ifsRes.data || [], zones = zonesRes.data || [];
   const zoneName = id => zones.find(z => z.id === id)?.name || '';
   const factory = name => ifs.find(i => i.labels?.default === 'factory-network' && i.name === name);
   const wan = factory('wan') || ifs.find(i => zoneName(i.zone) === 'wan' && i.enabled !== false);
   const lan = factory('lan') || ifs.find(i => zoneName(i.zone) === 'lan' && i.enabled !== false);
+  // The Wi-Fi card's interface: the factory network's zone wifi.
+  const wifiIf = factory('wifi') || ifs.find(i => zoneName(i.zone) === 'wifi' && i.enabled !== false);
+  const wifiRadio = wifiIf && (radiosRes.data || []).find(r => r.device === wifiIf.device && r.scope === wifiIf.scope);
+  const wifiBusy = wifiTaken(wifiRadio, wnetsRes.data);
   if (!wan) return toast('First setup needs the uplink: an interface in the zone wan. Make one under Network › Interfaces.', 'err');
   const isCIDR4 = v => /^(\d{1,3}\.){3}\d{1,3}\/([89]|[12]\d|30)$/.test(v || '');
   const isIP4 = v => /^(\d{1,3}\.){3}\d{1,3}$/.test(v || '');
@@ -867,11 +972,20 @@ async function firstSetup() {
     { title: 'In front', render: s => s.mode === 'router' ? routerChecklist(s) : el('div', {},
       el('p', { class: 'wizard-q', text: s.mode === 'pppoe' ? 'The modem stays in bridge mode: this node dials the connection itself. Nothing to set on it.'
         : `Nothing to set in front of ${wan.device}: it talks to the provider directly.` })) },
+    // Wi-Fi only on a node with the card (the factory network's zone wifi).
+    ...(wifiIf ? [{ title: 'Wi-Fi', render: s => wifiBusy ? el('p', { class: 'wizard-q', text: wifiBusy }) : el('div', {},
+      el('p', { class: 'wizard-q', text: `A Wi-Fi network on ${wifiIf.device}, in the zone wifi with ${(wifiIf.addresses || []).join(', ') || 'no address'}.` }),
+      field(s, 'wifi', 'Wi-Fi', { options: [['yes', 'Set up a Wi-Fi network now'], ['no', 'Not now']], value: s.profile === 'enterprise' ? 'no' : 'yes' }),
+      ...wifiFields(s, !wifiRadio).filter(Boolean),
+      el('p', { class: 'subtle', text: 'Devices on Wi-Fi reach the internet only: not the LAN, nor SSH or the console. Open more with a rule or an access grant when someone needs it.' })),
+    check: s => !wifiBusy && s.wifi === 'yes' ? wifiCheck(s, !wifiRadio) : null }] : []),
     { title: 'Best practices', render: s => practicesStep(s) },
   ], async (s, create, update) => {
     const uplink = await setUplink(s, create, update);
     const practices = await applyPractices(s, create, update);
-    if (!uplink && !practices) {
+    const wifi = !!wifiIf && !wifiBusy && s.wifi === 'yes';
+    if (wifi) await addWiFi(s, { scope: wifiIf.scope, device: wifiIf.device, radio: wifiRadio }, create);
+    if (!uplink && !practices && !wifi) {
       return `${wan.device} is set up as asked already${s.mode === 'router' && s.ipv6 === 'pd' ? ', with an IPv6 prefix for the LAN' : ''}, and the best practices you chose are in place. The setup is done.`;
     }
   });

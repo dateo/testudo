@@ -186,3 +186,79 @@ test('first setup: run again with nothing to change, it ends cleanly', async ({ 
   await next(sheet);
   await expect(sheet).toBeHidden();
 });
+
+// With a Wi-Fi card (the factory network's zone wifi) first setup asks for
+// a Wi-Fi network: the radio, the passphrase as a credential (never in the
+// model) and the network, devices kept apart. Nothing opens Wi-Fi to the
+// LAN. What it made is removed again: the other tests have no Wi-Fi step.
+test('first setup: a Wi-Fi network on the card', async ({ page, api, consoleURL }) => {
+  const { scope, wanZ } = await factoryNetwork(api);
+  const list = async plural => { const b = (await api.send('GET', '/api/v1/' + plural)).body; return Array.isArray(b) ? b : b.items || []; };
+  const make = async (plural, body) => {
+    const r = await api.send('POST', '/api/v1/' + plural, body);
+    expect(r.status, `POST ${plural}: ${JSON.stringify(r.body)}`).toBe(201);
+    await api.send('POST', '/api/v1/apply/confirm');
+    return r.body;
+  };
+  const drop = async (plural, id) => {
+    const cur = (await api.send('GET', `/api/v1/${plural}/${id}`)).body;
+    if (!cur?.version) return;
+    expect((await api.send('DELETE', `/api/v1/${plural}/${id}`, undefined, { 'If-Match': String(cur.version) })).status).toBe(204);
+    await api.send('POST', '/api/v1/apply/confirm');
+  };
+  const labels = { default: 'factory-network' };
+  const pass = 'harbour-e2e-lantern';
+  const made = [];
+  try {
+    const wifiZ = await make('zones', { name: 'wifi', default_action: 'drop', labels });
+    made.unshift(['zones', wifiZ.id]);
+    const wifiIf = await make('interfaces', { name: 'wifi', scope, device: 'wifi0', zone: wifiZ.id, addresses: ['192.168.50.1/24'], enabled: true, labels });
+    made.unshift(['interfaces', wifiIf.id]);
+    const rule = await make('filter-rules', { name: 'wifi-to-wan', enabled: true, sequence: 210, action: 'accept', from_zones: [wifiZ.id], to_zones: [wanZ.id], protocol: 'any', labels });
+    made.unshift(['filter-rules', rule.id]);
+
+    await page.goto(consoleURL + '/?setup=1');
+    const sheet = page.locator('.wizard-sheet');
+    await purpose(page, sheet);
+    await next(sheet);
+    await page.selectOption('select[aria-label="IPv6 for the LAN"]', 'no');
+    await next(sheet);
+    await next(sheet);
+    await next(sheet);
+    // The Wi-Fi step, preselected for a home.
+    await expect(sheet).toContainText('A Wi-Fi network on wifi0, in the zone wifi with 192.168.50.1/24.');
+    await expect(page.locator('select[aria-label="Wi-Fi"]')).toHaveValue('yes');
+    await expect(page.locator('select[aria-label="Devices on this network"]')).toHaveValue('yes');
+    await page.fill('input[aria-label="Network name (SSID)"]', 'Home e2e');
+    await page.fill('input[aria-label="Passphrase"]', 'short');
+    await next(sheet);
+    await expect(sheet).toContainText('A passphrase of 12 to 63 characters');
+    await page.fill('input[aria-label="Passphrase"]', pass);
+    await page.fill('input[aria-label="Country"]', 'DE');
+    await a11y(page, 'the first-setup Wi-Fi step');
+    await next(sheet);
+    await noPractices(sheet);
+    await page.waitForSelector('.wizard-body .wizard-review');
+    await expect(sheet.locator('.wizard-review')).toContainText('home-e2e');
+    await next(sheet);
+    await expect(sheet).toContainText('First setup: applied');
+    await api.send('POST', '/api/v1/apply/confirm');
+
+    const radio = (await list('wifi-radios')).find(r => r.device === 'wifi0' && r.scope === scope);
+    const net = (await list('wifi-networks')).find(n => n.name === 'home-e2e');
+    const cred = (await list('credentials')).find(c => c.name === 'wifi-home-e2e');
+    if (net) made.unshift(['wifi-networks', net.id]);
+    if (cred) made.splice(1, 0, ['credentials', cred.id]);
+    if (radio) made.splice(1, 0, ['wifi-radios', radio.id]);
+    expect(radio).toMatchObject({ enabled: true, band: '2.4ghz', channel: 6, country: 'DE', scope });
+    expect(net).toMatchObject({ ssid: 'Home e2e', security: 'wpa2-wpa3', radio: radio.id, credential: cred.id, isolate: true, scope });
+    expect(cred.value_set).toBe(true);
+    // No rule lets Wi-Fi into the LAN.
+    const lanZ = (await list('zones')).find(z => z.name === 'lan');
+    expect((await list('filter-rules')).filter(r => (r.from_zones || []).includes(wifiZ.id) && (r.to_zones || []).includes(lanZ.id))).toHaveLength(0);
+    const model = JSON.stringify(await Promise.all(['wifi-networks', 'wifi-radios', 'credentials'].map(list)));
+    expect(model).not.toContain(pass);
+  } finally {
+    for (const [plural, id] of made) await drop(plural, id);
+  }
+});

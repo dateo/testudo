@@ -3,6 +3,8 @@ package engine
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/dateo/testudo/internal/config"
 	"github.com/dateo/testudo/internal/confstore"
@@ -30,7 +32,12 @@ var factoryNetworkKinds = []model.Kind{model.KindZone, model.KindInterface, mode
 //   - the LAN out through the uplink: one rule and the masquerade;
 //   - DHCP on the LAN (.100 to .199) and the resolver answering there;
 //   - default-deny with SSH and the console from the LAN only, unless the
-//     model has a firewall policy already.
+//     model has a firewall policy already;
+//   - with a Wi-Fi card (f.WiFiPresent), the zone wifi with the card's
+//     address, DHCP and the resolver there, and out through the uplink
+//     only: Wi-Fi to the LAN stays dropped, and neither SSH nor the
+//     console answer there (need-to-know, ADR 0037). No radio and no
+//     network: their passphrase is the operator's, set in first setup.
 //
 // DHCP and DNS open their own ports on the LAN. Each object is labelled
 // and made with the ledger, like the default data.
@@ -81,8 +88,25 @@ func factoryNetworkOps(st *confstore.State, f *config.FactoryNetwork, ledgerID, 
 	must(add(&model.DHCPScope{Meta: meta("lan-dhcp", "Addresses for the local network (factory network)"), Enabled: true,
 		Interface: model.Ref[model.Interface]{ID: lanIf}, Subnet: f.LANAddress.Masked().String(),
 		Pools: []string{from.String() + "-" + to.String()}, Router: router, DNSServers: []string{router}}))
-	must(add(&model.DNSResolver{Meta: meta("resolver", "Answers the local network (factory network)"), Enabled: true,
-		Interfaces: []model.Ref[model.Interface]{{ID: lanIf}}, Mode: "recursive", DNSSEC: true}))
+	resolverIfs := []model.Ref[model.Interface]{{ID: lanIf}}
+	if f.WiFi != "" && f.WiFiPresent {
+		scope = model.ScopeGlobal
+		wifi := must(add(&model.Zone{Meta: meta("wifi", "The Wi-Fi networks (factory network)"), DefaultAction: "drop"}))
+		must(add(&model.FilterRule{Meta: meta("wifi-to-wan", "Wi-Fi may go out, not into the LAN (factory network)"), Sequence: 210,
+			Enabled: true, Action: "accept", FromZones: []model.Ref[model.Zone]{{ID: wifi}}, ToZones: []model.Ref[model.Zone]{{ID: wan}},
+			Protocol: "any"}))
+		scope = model.NodeScope(node)
+		wifiIf := must(add(&model.Interface{Meta: meta("wifi", "The Wi-Fi card (factory network)"), Device: f.WiFi,
+			Zone: model.Ref[model.Zone]{ID: wifi}, Addresses: []string{f.WiFiAddress.String()}, Enabled: true}))
+		from, to := config.PoolOf(f.WiFiAddress)
+		router := f.WiFiAddress.Addr().String()
+		must(add(&model.DHCPScope{Meta: meta("wifi-dhcp", "Addresses for the Wi-Fi networks (factory network)"), Enabled: true,
+			Interface: model.Ref[model.Interface]{ID: wifiIf}, Subnet: f.WiFiAddress.Masked().String(),
+			Pools: []string{from.String() + "-" + to.String()}, Router: router, DNSServers: []string{router}}))
+		resolverIfs = append(resolverIfs, model.Ref[model.Interface]{ID: wifiIf})
+	}
+	must(add(&model.DNSResolver{Meta: meta("resolver", "Answers the local networks (factory network)"), Enabled: true,
+		Interfaces: resolverIfs, Mode: "recursive", DNSSEC: true}))
 	scope = model.ScopeGlobal
 	if len(st.List(model.KindFirewallPolicy)) == 0 {
 		must(add(&model.FirewallPolicy{Meta: meta("default", "Default-deny; SSH and the console from the LAN only (factory network)"),
@@ -103,4 +127,11 @@ func networkSetUp(st *confstore.State) bool {
 		}
 	}
 	return false
+}
+
+// wifiDevice says whether this host has the device and it is a Wi-Fi
+// device; a variable for the tests.
+var wifiDevice = func(dev string) bool {
+	_, err := os.Stat(filepath.Join("/sys/class/net", dev, "phy80211"))
+	return err == nil
 }
