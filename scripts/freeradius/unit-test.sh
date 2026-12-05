@@ -27,6 +27,12 @@ for i in $(seq 1 90); do
 	case "$s" in running|degraded) break ;; esac
 	sleep 2
 done
+# The container installs systemd from Ubuntu's archive first; without it
+# (no network, a mirror mid-sync) nothing below can work.
+case "$s" in running|degraded) ;; *)
+	echo "unit-test: the container's systemd did not come up (${s:-not running}): apt-get in ubuntu:24.04 failed, network?" >&2
+	exit 1 ;;
+esac
 docker cp "$tdeb" "$name:/tmp/testudo.deb"
 docker cp "$fdeb" "$name:/tmp/testudo-freeradius.deb"
 docker exec "$name" sh -c 'DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /tmp/testudo.deb /tmp/testudo-freeradius.deb >/tmp/apt.log 2>&1 || { tail -5 /tmp/apt.log; exit 1; }'

@@ -63,7 +63,8 @@ gpgv --keyring "$work/key.gpg" "$cache/$TARBALL.sig" "$cache/$TARBALL" 2>"$work/
 
 # 3. The tree against the signed tag (network; CI runs it).
 if [ "$check_tag" = 1 ]; then
-	git clone -q --depth 1 --branch "$TAG" https://github.com/FreeRADIUS/freeradius-server "$work/tag" 2>/dev/null
+	git clone -q --depth 1 --branch "$TAG" https://github.com/FreeRADIUS/freeradius-server "$work/tag" 2>"$work/clone.log" ||
+		{ cat "$work/clone.log" >&2; echo "freeradius: cannot clone tag $TAG (network?)" >&2; exit 1; }
 	[ "$(git -C "$work/tag" rev-parse HEAD)" = "$COMMIT" ] ||
 		{ echo "freeradius: tag $TAG is not commit $COMMIT" >&2; exit 1; }
 	mkdir "$work/tar" && tar -xzf "$cache/$TARBALL" -C "$work/tar"
