@@ -150,6 +150,18 @@ node's own address
 Tick **Do not check the certificate** only for a controller with a
 self-signed certificate on an isolated network.
 
+**Check the power state** on a saved fence device asks the controller
+whether its node is on: the test of the address and credentials. It
+switches nothing.
+
+**Fence the partner** on an HA pair with **Power the partner off on
+takeover** is the manual way, for a partner that hangs. The node serving
+the page powers its partner off through the partner's fence device, but
+only if the partner does not answer; the same partner is not fenced
+twice within a short hold time. You type the pair's name to confirm. It
+needs `cluster:write`, and the audit log records who asked
+(`ha.stonith_request`) next to the fencing itself (`ha.stonith`).
+
 ## Roll changes out carefully
 
 A **Rollout policy** says how a change spreads: the **Canary node** (or

@@ -213,3 +213,18 @@
 /* Dynamic DNS: an entry's state on this node (ADR 0035). */
 .ddns-state dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); margin: var(--space-2) 0; font-size: var(--font-size-table); }
 .ddns-state dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Voucher codes (voucher batch, Codes): one card per code, printable. */
+.voucher-grid { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.voucher-grid li { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
+.voucher-grid li.used { color: var(--fg-muted); }
+.voucher-grid code { font-size: var(--font-size-object-title); letter-spacing: 0.08em; }
+.voucher-grid .voucher-name, .voucher-grid .voucher-note { color: var(--fg-muted); font-size: var(--font-size-caption); }
+@media print {
+  body.print-vouchers * { visibility: hidden; }
+  body.print-vouchers .voucher-sheet, body.print-vouchers .voucher-sheet * { visibility: visible; }
+  body.print-vouchers .voucher-sheet { position: absolute; inset: 0; }
+  body.print-vouchers .voucher-sheet .no-print, body.print-vouchers .voucher-grid li.used { display: none; }
+  body.print-vouchers .voucher-grid li { break-inside: avoid; }
+}
