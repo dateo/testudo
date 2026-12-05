@@ -63,6 +63,12 @@ func (s *Server) listChangeSets(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createChangeSet(w http.ResponseWriter, r *http.Request) {
+	// A change set only gathers changes: whoever may change nothing has no
+	// use for one (need-to-know; every op is authorized again as it goes in).
+	if !canWriteAnything(who(r)) {
+		fail(w, http.StatusForbidden, "forbidden", "a change set needs the right to change some part of the configuration")
+		return
+	}
 	var in struct {
 		Name string `json:"name"`
 	}

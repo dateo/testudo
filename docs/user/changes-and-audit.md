@@ -120,7 +120,12 @@ newest first. A revert shows in the history as its own record of type
 ## Read the audit log
 
 **Audit log** shows the newest 300 entries with **Time**, **Who**,
-**What**, **Detail** and **Result**.[^page] Among them:
+**What**, **Detail** and **Result**.[^page] It names people, so only
+administrators and the `auditor` role read it. The same goes for the
+**Configuration & audit** and **Signed-in addresses** logs. `read-only`
+and the other roles that read everything do not see it. A role of your
+own reads it with `*:view.personal` or `system.*:view.personal`. Among
+the entries:
 
 - `login`: a sign-in, with its source (such as `local`), the role,
   whether a second factor was used, and the address it came **from**;

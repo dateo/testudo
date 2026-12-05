@@ -135,8 +135,13 @@ func (s *Server) testCredential(w http.ResponseWriter, r *http.Request) {
 }
 
 // credentialStatus answers GET /api/v1/credentials/status: the last test
-// of each credential.
+// of each credential. The results name objects and carry what upstream
+// systems answered: only for whoever may read credentials.
 func (s *Server) credentialStatus(w http.ResponseWriter, r *http.Request) {
+	if info, _ := model.Lookup(string(model.KindCredential)); !who(r).Can(Area(info), "read") {
+		fail(w, http.StatusForbidden, "forbidden", "needs "+Area(info)+":read")
+		return
+	}
 	credTests.Lock()
 	defer credTests.Unlock()
 	writeJSON(w, http.StatusOK, credTests.last)
