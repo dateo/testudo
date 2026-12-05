@@ -76,13 +76,39 @@ for i in 1 2 3 4 5 6; do
 done
 info "which socket is which: testudo-port-map --blink, or key b on the console"
 
+echo "== wifi"
+# The Wi-Fi card (docs/decisions/0037): optional; a box without one says so.
+w=/sys/class/net/wifi0
+if [ -e "$w/phy80211" ]; then
+	drv=$(basename "$(readlink -f "$w/device/driver")")
+	ok "wifi0 ($drv, $(udevadm info -q property -p "$w" | sed -n 's/^ID_PATH=//p'))"
+	phy=$(basename "$(readlink -f "$w/phy80211")")
+	if command -v iw >/dev/null 2>&1; then
+		iw phy "$phy" info | grep -q '^[[:space:]]*\* AP$' && ok "wifi0 can be an access point" || bad "wifi0 cannot be an access point (no AP mode)"
+		info "wifi0: $(iw phy "$phy" info | grep -m1 -A1 'valid interface combinations' | tail -1 | tr -s ' \t' ' ')"
+		info "regulatory: $(iw reg get | awk '/^global/ {g=1; next} g && /^country/ {print; exit}')"
+		iw phy "$phy" info | grep -E '\* 5180(\.0)? MHz' | grep -qE 'no IR|disabled' && info "5 GHz: the card may not start a network there (2.4 GHz only)"
+	else
+		bad "iw is not installed"
+	fi
+	[ -e /lib/firmware/regulatory.db ] && ok "the regulatory database is installed (wireless-regdb)" || bad "no /lib/firmware/regulatory.db: the country cannot take effect"
+	check "hostapd is installed" test -x /usr/sbin/hostapd
+	for u in $(systemctl list-units --plain --no-legend 'testudo-hostapd@*' 2>/dev/null | awk '{print $1}'); do
+		systemctl is-active --quiet "$u" && ok "$u active" || bad "$u not active (see /var/lib/testudo/wifi/)"
+	done
+elif ls -d /sys/class/net/*/phy80211 >/dev/null 2>&1; then
+	bad "a Wi-Fi device exists but is not named wifi0: $(ls -d /sys/class/net/*/phy80211 | cut -d/ -f5 | tr '\n' ' ')"
+else
+	info "no Wi-Fi card"
+fi
+
 echo "== services"
 for u in systemd-repart.service testudo.service testudo-console.service testudo-ports-up.service var-lib-testudo.mount frr.service; do
 	check "$u active" systemctl is-active --quiet "$u"
 done
 if systemctl is-active --quiet getty@tty1.service; then bad "getty@tty1 runs beside the console"; else ok "no login prompt on tty1 (the console is there)"; fi
 on=""
-for u in kea-dhcp4-server unbound chrony systemd-timesyncd radvd suricata strongswan-starter keepalived conntrackd snmpd; do
+for u in kea-dhcp4-server unbound chrony systemd-timesyncd radvd suricata strongswan-starter keepalived conntrackd snmpd hostapd; do
 	if systemctl is-enabled --quiet "$u" 2>/dev/null; then on="$on $u"; fi
 done
 [ -z "$on" ] && ok "the distribution's own daemon units are off" || bad "enabled although Testudo runs them itself:$on"

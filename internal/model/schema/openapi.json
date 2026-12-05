@@ -20840,6 +20840,433 @@
           "global"
         ]
       },
+      "WiFiNetwork": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "credential": {
+            "description": "The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network.",
+            "format": "uuid",
+            "title": "Passphrase",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "A disabled network is not sent.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "hidden": {
+            "description": "The network is not announced and clients must know its name; it hides little.",
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "isolate": {
+            "description": "Clients of the network cannot reach each other directly, only through the firewall.",
+            "title": "Client isolation",
+            "type": "boolean"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "max_clients": {
+            "description": "How many clients may join at once; empty takes the card's limit.",
+            "maximum": 2007,
+            "minimum": 1,
+            "title": "Most clients",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "passphrase": {
+            "description": "Filled in from the credential for this node's renderer; never stored.",
+            "format": "password",
+            "maxLength": 64,
+            "readOnly": true,
+            "title": "Passphrase (filled in)",
+            "type": "string",
+            "x-secret": true,
+            "x-sensitive": "secret"
+          },
+          "radio": {
+            "description": "The radio that sends the network.",
+            "format": "uuid",
+            "title": "Radio",
+            "type": "string",
+            "x-ref": "wifi_radio",
+            "x-role": "built_on"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "security": {
+            "description": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3) or open (no password).",
+            "enum": [
+              "wpa2",
+              "wpa2-wpa3",
+              "wpa3",
+              "open"
+            ],
+            "minLength": 1,
+            "title": "Security",
+            "type": "string"
+          },
+          "ssid": {
+            "description": "The network's name (SSID) as clients show it; at most 32 bytes.",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Network name (SSID)",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "radio",
+          "scope",
+          "security",
+          "ssid"
+        ],
+        "type": "object",
+        "x-kind": "wifi_network",
+        "x-menu": "interfaces/wifi-networks",
+        "x-scopes": [
+          "node"
+        ]
+      },
+      "WiFiRadio": {
+        "additionalProperties": false,
+        "properties": {
+          "band": {
+            "description": "2.4 GHz reaches further; 5 GHz is faster and needs a card that may send there.",
+            "enum": [
+              "2.4ghz",
+              "5ghz"
+            ],
+            "minLength": 1,
+            "title": "Band",
+            "type": "string"
+          },
+          "channel": {
+            "description": "The channel: 1, 6 or 11 on 2.4 GHz; 36 to 48 on 5 GHz need no radar detection.",
+            "maximum": 177,
+            "minimum": 1,
+            "title": "Channel",
+            "type": "integer"
+          },
+          "country": {
+            "description": "Where the box is (ISO 3166-1 such as DE): it decides the channels and the power allowed.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z]{2}$",
+            "title": "Country",
+            "type": "string",
+            "x-rule": "country"
+          },
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "device": {
+            "description": "The Wi-Fi device such as wlan0 or wlp7s0.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,14}$",
+            "title": "Device",
+            "type": "string",
+            "x-rule": "ifname"
+          },
+          "enabled": {
+            "description": "A disabled radio sends no network.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "standard": {
+            "description": "The newest 802.11 standard the radio uses (n, ac or ax); empty is n.",
+            "enum": [
+              "n",
+              "ac",
+              "ax"
+            ],
+            "title": "Standard",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          },
+          "width": {
+            "description": "The channel width in MHz; empty is 20. 80 only on 5 GHz with 802.11ac.",
+            "enum": [
+              "20",
+              "40",
+              "80"
+            ],
+            "title": "Channel width",
+            "type": "integer",
+            "x-unit": "MHz"
+          }
+        },
+        "required": [
+          "band",
+          "channel",
+          "country",
+          "device",
+          "id",
+          "name",
+          "scope"
+        ],
+        "type": "object",
+        "x-kind": "wifi_radio",
+        "x-menu": "interfaces/wifi-radios",
+        "x-scopes": [
+          "node"
+        ]
+      },
       "WirelessController": {
         "additionalProperties": false,
         "properties": {
@@ -67177,6 +67604,898 @@
           "changes"
         ]
       }
+    },
+    "/api/v1/wifi-networks": {
+      "get": {
+        "operationId": "list_wifi_network",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WiFiNetwork"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Wi-Fi network objects",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "post": {
+        "operationId": "create_wifi_network",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WiFiNetwork"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WiFiNetwork"
+                }
+              }
+            },
+            "description": "Wi-Fi network",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Wi-Fi network",
+        "tags": [
+          "interfaces"
+        ]
+      }
+    },
+    "/api/v1/wifi-networks/{id}": {
+      "delete": {
+        "operationId": "delete_wifi_network",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Wi-Fi network",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "get": {
+        "operationId": "get_wifi_network",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WiFiNetwork"
+                }
+              }
+            },
+            "description": "Wi-Fi network",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Wi-Fi network",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_wifi_network",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WiFiNetwork"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WiFiNetwork"
+                }
+              }
+            },
+            "description": "Wi-Fi network",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Wi-Fi network",
+        "tags": [
+          "interfaces"
+        ]
+      }
+    },
+    "/api/v1/wifi-networks/{id}/effective": {
+      "get": {
+        "operationId": "effective_wifi_network",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/WiFiNetwork"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Wi-Fi network as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/wifi-networks/{id}/references": {
+      "get": {
+        "operationId": "references_wifi_network",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Wi-Fi network uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/wifi-networks/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_wifi_network",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Wi-Fi network",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/wifi-networks/{id}/uses": {
+      "get": {
+        "operationId": "uses_wifi_network",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Wi-Fi network references",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/wifi-radios": {
+      "get": {
+        "operationId": "list_wifi_radio",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WiFiRadio"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Wi-Fi radio objects",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "post": {
+        "operationId": "create_wifi_radio",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WiFiRadio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WiFiRadio"
+                }
+              }
+            },
+            "description": "Wi-Fi radio",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Wi-Fi radio",
+        "tags": [
+          "interfaces"
+        ]
+      }
+    },
+    "/api/v1/wifi-radios/{id}": {
+      "delete": {
+        "operationId": "delete_wifi_radio",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Wi-Fi radio",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "get": {
+        "operationId": "get_wifi_radio",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WiFiRadio"
+                }
+              }
+            },
+            "description": "Wi-Fi radio",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Wi-Fi radio",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_wifi_radio",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WiFiRadio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WiFiRadio"
+                }
+              }
+            },
+            "description": "Wi-Fi radio",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Wi-Fi radio",
+        "tags": [
+          "interfaces"
+        ]
+      }
+    },
+    "/api/v1/wifi-radios/{id}/effective": {
+      "get": {
+        "operationId": "effective_wifi_radio",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/WiFiRadio"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Wi-Fi radio as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/wifi-radios/{id}/references": {
+      "get": {
+        "operationId": "references_wifi_radio",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Wi-Fi radio uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/wifi-radios/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_wifi_radio",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Wi-Fi radio",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/wifi-radios/{id}/uses": {
+      "get": {
+        "operationId": "uses_wifi_radio",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Wi-Fi radio references",
+        "tags": [
+          "interfaces"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
     },
     "/api/v1/wireless-controllers": {
       "get": {

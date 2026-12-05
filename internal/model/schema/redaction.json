@@ -185,6 +185,12 @@
       "path": "key_ref",
       "sensitive": "secret",
       "audit": "redact"
+    },
+    {
+      "kind": "wifi_network",
+      "path": "passphrase",
+      "sensitive": "secret",
+      "audit": "redact"
     }
   ]
 }

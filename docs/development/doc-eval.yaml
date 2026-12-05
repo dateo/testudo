@@ -828,3 +828,7 @@ questions:
     question: "How do I take a packet capture of one connection?"
     answer: "System › Diagnostics › Captures, or Capture this connection on a flow; set a duration."
     concepts: [user/diagnostics]
+  - id: q220
+    question: "How does Testudo run a Wi-Fi access point, and why does the card only send on 2.4 GHz?"
+    answer: "A wifi_radio and a wifi_network; the Wi-Fi stage runs hostapd per radio as testudo-hostapd@<device>. A card whose EEPROM holds a world regulatory domain may not start a network on 5 GHz."
+    concepts: [technologies/daemons/hostapd, decisions/0037-wifi-access-point]

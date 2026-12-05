@@ -213,6 +213,11 @@ var daemonSpecs = map[string]daemonSpec{
 	// credentials and is never passed on the command line.
 	"pppd": {paths: []string{"/usr/sbin/pppd", "/sbin/pppd"}, perIface: true, ifaceConf: ".options", unit: "testudo-pppoe@",
 		args: func(r DaemonRequest) []string { return []string{"file", r.ConfigFile} }},
+	// A Wi-Fi access point, one per radio (docs/decisions/0037). The
+	// configuration holds the passphrase and is never on the command line.
+	// hostapd reads it only at a start: a change restarts it.
+	"hostapd": {paths: []string{"/usr/sbin/hostapd", "/sbin/hostapd"}, perIface: true, ifaceConf: ".hostapd.conf", unit: "testudo-hostapd@",
+		args: func(r DaemonRequest) []string { return []string{r.ConfigFile} }},
 }
 
 // DHCPClients are the per-interface DHCP clients, in order of preference.

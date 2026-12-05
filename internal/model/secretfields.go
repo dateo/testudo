@@ -40,6 +40,9 @@ var MovedSecrets = []MovedSecret{
 	{Kind: KindFenceDevice, Field: "password", Credential: "credential", Type: "password"},
 	{Kind: KindCaptivePortal, Field: "smtp_password", Credential: "smtp_credential", Type: "password"},
 	{Kind: KindRADIUSAcct, Field: "secret", Credential: "credential", Type: "psk", Needed: true},
+	// Not moved: a Wi-Fi network had its passphrase in a credential from
+	// the start; the field is where the renderer finds the value.
+	{Kind: KindWiFiNetwork, Field: "passphrase", Credential: "credential", Type: "psk"},
 }
 
 // MovedSecretsOf lists the moved secrets of one kind.

@@ -14,7 +14,7 @@ sources:
   - id: svcstage
     resource: "https://github.com/dateo/testudo/blob/main/internal/svcstage/stage.go"
     title: "The services stage and its dry runs"
-timestamp: "2026-12-04T00:00:00Z"
+timestamp: "2026-12-05T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
 ---
 
@@ -43,6 +43,7 @@ runner.[^daemons]
 | FreeRADIUS | `radrender` | `radstage` | the decision API it calls; accounting; health in System › Health |
 | Traefik | `lbrender` | `lbstage`: the file provider | its access log: which client reached which backend |
 | dhcpcd, dhclient, pppd | `ifstage` | units `testudo-dhcpcd@`, `testudo-dhcp@`, `testudo-pppoe@` | the addresses they set |
+| hostapd | `wifistage`: one file per radio | `wifistage`: Go validation (hostapd has no check), unit `testudo-hostapd@` | its state ([ADR 0037](../decisions/0037-wifi-access-point.md)) |
 | nmap | not rendered: a scan job | run by the engine, XML output | its results become device evidence |
 | tcpdump | not rendered: a capture | the helper, as its own process group | the capture file |
 

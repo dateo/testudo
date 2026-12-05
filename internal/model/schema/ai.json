@@ -10408,6 +10408,225 @@
           "doc": "Every user of the sources in MFA sources signs in with a one-time code from an authenticator app, whatever their roles; a role can require it of its members alone. Who has none yet gets a session that can only set one up. Sessions that are open keep going; it applies from the next sign-in."
         }
       ]
+    },
+    {
+      "kind": "wifi_radio",
+      "label": "Wi-Fi radio",
+      "doc": "WiFiRadio is a node's Wi-Fi card run as an access point: its device, band, channel, width and country.",
+      "risk": "low",
+      "propose": true,
+      "fields": [
+        {
+          "path": "band",
+          "doc": "2.4 GHz reaches further; 5 GHz is faster and needs a card that may send there."
+        },
+        {
+          "path": "channel",
+          "doc": "The channel: 1, 6 or 11 on 2.4 GHz; 36 to 48 on 5 GHz need no radar detection.",
+          "unit": "none"
+        },
+        {
+          "path": "country",
+          "doc": "Where the box is (ISO 3166-1 such as DE): it decides the channels and the power allowed."
+        },
+        {
+          "path": "device",
+          "doc": "The Wi-Fi device such as wlan0 or wlp7s0."
+        },
+        {
+          "path": "enabled",
+          "doc": "A disabled radio sends no network."
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "standard",
+          "doc": "The newest 802.11 standard the radio uses (n, ac or ax); empty is n."
+        },
+        {
+          "path": "width",
+          "doc": "The channel width in MHz; empty is 20. 80 only on 5 GHz with 802.11ac.",
+          "unit": "MHz"
+        }
+      ]
+    },
+    {
+      "kind": "wifi_network",
+      "label": "Wi-Fi network",
+      "doc": "WiFiNetwork is a network a Wi-Fi radio sends: its name (SSID), its security and the credential with its passphrase. The radio's device is put in a zone by an interface, as any other network.",
+      "risk": "high",
+      "propose": true,
+      "fields": [
+        {
+          "path": "credential",
+          "doc": "The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network."
+        },
+        {
+          "path": "enabled",
+          "doc": "A disabled network is not sent."
+        },
+        {
+          "path": "hidden",
+          "doc": "The network is not announced and clients must know its name; it hides little."
+        },
+        {
+          "path": "isolate",
+          "doc": "Clients of the network cannot reach each other directly, only through the firewall."
+        },
+        {
+          "path": "max_clients",
+          "doc": "How many clients may join at once; empty takes the card's limit.",
+          "unit": "none"
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "radio",
+          "doc": "The radio that sends the network."
+        },
+        {
+          "path": "security",
+          "doc": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3) or open (no password)."
+        },
+        {
+          "path": "ssid",
+          "doc": "The network's name (SSID) as clients show it; at most 32 bytes."
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,27 @@
+# A Wi-Fi access point of Testudo (instance: the radio's device, such as
+# wifi0), started and stopped by Testudo when the model has an enabled
+# Wi-Fi radio with a network (docs/decisions/0037-wifi-access-point.md).
+# hostapd reads the configuration Testudo wrote, passphrase included, from
+# a file only root can read, and keeps sending while Testudo restarts.
+[Unit]
+Description=Wi-Fi access point %i for Testudo
+Documentation=file:///usr/share/doc/testudo/operations.md
+After=network-pre.target sys-subsystem-net-devices-%i.device
+Wants=network-pre.target
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/hostapd /var/lib/testudo/wifi/%i.hostapd.conf
+Restart=on-failure
+RestartSec=5s
+RuntimeDirectory=testudo-wifi
+RuntimeDirectoryPreserve=yes
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_PACKET AF_INET AF_INET6
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/run/testudo-wifi
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
