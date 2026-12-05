@@ -1806,7 +1806,7 @@ func (SAMLProvider) Kind() Kind { return KindSAMLProvider }
 // behind which address. Identity aliases turn that into addresses for the
 // packet filter.
 type RADIUSAccounting struct {
-	_              KindDesc `kind:"name=radius_accounting,label=RADIUS accounting,group=iam,perm=iam.radius_accounting,ai=read+propose,risk=low" doc:"RADIUSAccounting takes RADIUS accounting from switches and access points that authenticate users (802.1X) and from VPN concentrators: who is behind which address. Identity aliases turn that into addresses for the packet filter."`
+	_              KindDesc `kind:"name=radius_accounting,label=RADIUS accounting,group=iam,perm=iam.radius_accounting,ai=read+propose,risk=low,replaced_by=radius_client (accounting_only)" doc:"RADIUSAccounting takes RADIUS accounting from switches and access points that authenticate users (802.1X) and from VPN concentrators: who is behind which address. Identity aliases turn that into addresses for the packet filter."`
 	Meta           `yaml:",inline"`
 	Enabled        bool               `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled accounting target is sent nothing."`
 	Listen         string             `json:"listen,omitempty" yaml:"listen,omitempty" validate:"omitempty,hostport" ui:"label=Listen on,order=10,help=Empty is :1813" doc:"Empty is :1813." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"host-port"`

@@ -782,3 +782,37 @@ func (modelStage) Render(s *confstore.State) ([]byte, error) {
 func (modelStage) Check(context.Context, []byte) error { return nil }
 func (modelStage) Apply(context.Context, []byte) error { return nil }
 func (modelStage) Healthy(context.Context) error       { return nil }
+
+// A client confirms or rolls back the change it made, and is refused when
+// another one is waiting (#36).
+func TestConfirmAndRollbackByIndex(t *testing.T) {
+	r := newRig(t)
+	res := r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "first", "type": "geoip", "entries": []string{"DE"}})
+	if res.status != 201 {
+		t.Fatalf("create: %d %s", res.status, res.body)
+	}
+	idx := res.header.Get("Testudo-Pending")
+	other := `"999"`
+	if c := r.do("admin", "POST", "/api/v1/apply/confirm", nil, "If-Match: "+other); c.status != 409 ||
+		!strings.Contains(string(c.body), `"conflict"`) || !strings.Contains(string(c.body), `"index":`+idx) {
+		t.Errorf("confirm of another change: %d %s", c.status, c.body)
+	}
+	if c := r.do("admin", "POST", "/api/v1/apply/rollback", nil, "If-Match: "+other); c.status != 409 {
+		t.Errorf("rollback of another change: %d %s", c.status, c.body)
+	}
+	if c := r.do("admin", "POST", "/api/v1/apply/confirm", nil, "If-Match: nonsense"); c.status != 400 {
+		t.Errorf("bad If-Match: %d %s", c.status, c.body)
+	}
+	if c := r.do("admin", "POST", "/api/v1/apply/confirm", nil, `If-Match: "`+idx+`"`); c.status != 204 {
+		t.Fatalf("confirm of its own change: %d %s", c.status, c.body)
+	}
+	if c := r.do("admin", "POST", "/api/v1/apply/confirm", nil, `If-Match: "`+idx+`"`); c.status != 409 ||
+		!strings.Contains(string(c.body), "nothing_pending") {
+		t.Errorf("confirm with nothing pending: %d %s", c.status, c.body)
+	}
+	res = r.do("admin", "POST", "/api/v1/aliases", map[string]any{"name": "second", "type": "geoip", "entries": []string{"FR"}})
+	idx = res.header.Get("Testudo-Pending")
+	if c := r.do("admin", "POST", "/api/v1/apply/rollback", nil, "If-Match: "+idx); c.status != 204 {
+		t.Errorf("rollback of its own change (unquoted index): %d %s", c.status, c.body)
+	}
+}

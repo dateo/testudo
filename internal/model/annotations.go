@@ -33,6 +33,10 @@ type Descriptor struct {
 	// proposal for a high-risk kind needs a person to apply it).
 	AI, Risk string
 	Doc      string
+	// ReplacedBy marks a kind that takes no new or changed objects any
+	// more (kind tag replaced_by=...): what to use instead. Reading and
+	// deleting the objects the store still has keep working.
+	ReplacedBy string
 }
 
 // descriptorOf reads the KindDesc field of an entity's struct type.
@@ -65,6 +69,8 @@ func descriptorOf(t reflect.Type) (Descriptor, bool) {
 				d.AI = v
 			case "risk":
 				d.Risk = v
+			case "replaced_by":
+				d.ReplacedBy = v
 			}
 		}
 		return d, true

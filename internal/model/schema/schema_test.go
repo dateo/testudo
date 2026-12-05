@@ -193,3 +193,51 @@ func TestFingerprintIgnoresLabelsButSeesFields(t *testing.T) {
 		t.Errorf("a=%s b=%s c=%s", ja, jb, jc)
 	}
 }
+
+// The schema says what the API does: a rule's terms are objects (#39), a
+// replaced kind's writes are deprecated (#50), confirm and rollback take
+// If-Match (#36).
+func TestOpenAPISaysWhatTheAPIDoes(t *testing.T) {
+	data, err := OpenAPI()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Paths      map[string]map[string]any `json:"paths"`
+		Components struct {
+			Schemas map[string]struct {
+				Deprecated bool                      `json:"deprecated"`
+				ReplacedBy string                    `json:"x-replaced-by"`
+				Properties map[string]map[string]any `json:"properties"`
+			} `json:"schemas"`
+		} `json:"components"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	op := func(path, method string) map[string]any { m, _ := doc.Paths[path][method].(map[string]any); return m }
+	rule := doc.Components.Schemas["FilterRule"].Properties
+	for _, f := range []string{"from_addresses", "to_addresses", "services"} {
+		items, _ := rule[f]["items"].(map[string]any)
+		props, _ := items["properties"].(map[string]any)
+		if items["type"] != "object" || props["ref"] == nil || props["literal"] == nil || props["negate"] == nil {
+			t.Errorf("FilterRule.%s items: %v", f, items)
+		}
+	}
+	acc := doc.Components.Schemas["RADIUSAccounting"]
+	if !acc.Deprecated || acc.ReplacedBy == "" {
+		t.Errorf("RADIUSAccounting: deprecated=%v replaced_by=%q", acc.Deprecated, acc.ReplacedBy)
+	}
+	if op("/api/v1/radius-accounting", "post")["deprecated"] != true || op("/api/v1/radius-accounting/{id}", "put")["deprecated"] != true {
+		t.Error("the writes of radius_accounting are not deprecated")
+	}
+	if op("/api/v1/radius-accounting", "get")["deprecated"] != nil || op("/api/v1/radius-accounting/{id}", "delete")["deprecated"] != nil {
+		t.Error("reading and deleting radius_accounting stay")
+	}
+	for _, p := range []string{"/api/v1/apply/confirm", "/api/v1/apply/rollback"} {
+		params, _ := op(p, "post")["parameters"].([]any)
+		if len(params) != 1 || params[0].(map[string]any)["name"] != "If-Match" {
+			t.Errorf("%s parameters: %v", p, params)
+		}
+	}
+}

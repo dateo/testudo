@@ -557,8 +557,8 @@
 * [/api/v1/radius-accounting/{id}/references](radius-accounting-id-references.md) - GET What this RADIUS accounting uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/radius-accounting/{id}/used-by](radius-accounting-id-used-by.md) - GET List the objects that reference this RADIUS accounting.
 * [/api/v1/radius-accounting/{id}/uses](radius-accounting-id-uses.md) - GET List the objects this RADIUS accounting references.
-* [/api/v1/radius-accounting/{id}](radius-accounting-id.md) - DELETE Delete a RADIUS accounting; GET Read a RADIUS accounting; PUT Replace a RADIUS accounting.
-* [/api/v1/radius-accounting](radius-accounting.md) - GET List RADIUS accounting objects; POST Create a RADIUS accounting.
+* [/api/v1/radius-accounting/{id}](radius-accounting-id.md) - DELETE Delete a RADIUS accounting; GET Read a RADIUS accounting; PUT Replace a RADIUS accounting (deprecated: every new or changed object is refused; use radius_client (accounting_only)).
+* [/api/v1/radius-accounting](radius-accounting.md) - GET List RADIUS accounting objects; POST Create a RADIUS accounting (deprecated: every new or changed object is refused; use radius_client (accounting_only)).
 * [/api/v1/radius-clients/{id}/effective](radius-clients-id-effective.md) - GET The RADIUS client as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/radius-clients/{id}/references](radius-clients-id-references.md) - GET What this RADIUS client uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/radius-clients/{id}/used-by](radius-clients-id-used-by.md) - GET List the objects that reference this RADIUS client.
