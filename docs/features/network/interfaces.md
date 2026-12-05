@@ -45,6 +45,8 @@ Addresses and links are configured from the model, so they survive a reboot and 
 
 Testudo changes only what an interface object sets, and undoes only what it set itself.
 
+A bridge marked **Filter between ports** hands the IP traffic between its ports to the firewall, so rules also hold between hosts on that segment ([Firewall rules](../policy/firewall-rules.md#hosts-on-one-segment), [ADR 0041](../../decisions/0041-access-from-zones-and-many-targets.md)).
+
 # Citations
 
 - `nav`: [The console's navigation](https://github.com/dateo/testudo/blob/main/internal/web/assets/index.html)

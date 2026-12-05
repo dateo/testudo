@@ -13,7 +13,8 @@ generated: { by: docs-agent/1, at: 2026-11-21T19:07:22Z }
 Testudo's access layer turns the WireGuard concentrator into a **remote
 privileged access** system: a human requests time-boxed access to a named
 resource, a different human approves it (or a policy auto-approves), the grant
-is compiled into firewall rules for exactly that user's peers, its traffic is
+is compiled into firewall rules for exactly that user's devices (their
+WireGuard peers, or their devices in the policy's zones), its traffic is
 recorded, and when it ends - by TTL or revocation - the rules go and live
 connections are killed. Every step is appended to a hash-chained access log.
 
@@ -27,7 +28,7 @@ request ──► pending ──approve──► active ──ttl / revoke──
 | ----- | ----- | ---- |
 | catalogue | the model | `access_resource`, `access_policy` and `access_grant` objects, replicated to every member |
 | control plane | `internal/pam` | requests, approvals, grant lifecycle, separation of duties |
-| enforcement | `internal/fwrender` | an `access_grant` → `forward accept` rules from the user's peers to the resource, commented with the grant's id |
+| enforcement | `internal/fwrender` | an `access_grant` → `forward accept` rules from the user's peers (or their identity set from the policy's zones) to the resource's targets, commented with the grant's id |
 | session kill | `netops.ListConntrack` / `FlushConntrack` | connections from the peers to the resource are flushed when the grant ends |
 | recording | `capture.TCPDumpManager` | one rolling pcap per grant: `(host <peer> …) and net <resource>` |
 | identity | `internal/identity` | users, roles, MFA; a WireGuard peer belongs to the user named on it in the model |
@@ -52,7 +53,7 @@ the leader expires it and lets it go 30 days after it ended.
 **Grant** (`access_grant`, model) - what an approved request, a policy
 without approval or a break-glass becomes: user, resource, end, policy,
 justification, approver. While it exists the packet filter of every member
-lets the user's peers reach the resource.
+lets the user's devices reach the resource.
 
 ## Rules
 
@@ -62,7 +63,13 @@ lets the user's peers reach the resource.
 * **MFA-gated resources** refuse requesters who have not enrolled an
   authenticator.
 * A user with **no WireGuard peer** in the model cannot be granted anything
-  (`ErrNoPeer`); a peer belongs to the user named on it.
+  (`ErrNoPeer`) under a policy used from the VPN only; a peer belongs to the
+  user named on it. A policy with **Used from zones** (`from_zones`, ADR
+  0041) is used from the devices tied to the user in those zones (their
+  identity set) and needs no peer.
+* A network resource may have **more targets** (hosts, host groups,
+  aliases, networks): one resource, opened together, cut and counted at
+  each target (ADR 0041).
 * Activation is a model change: if it fails, the request stays pending with
   the error shown.
 * **Break-glass** (admin only) bypasses policy and approval, is capped at 4 h,

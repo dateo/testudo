@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/netip"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -274,5 +275,52 @@ func TestActiveGrantOneAtATime(t *testing.T) {
 	}
 	if g := activeGrant(store.Current(), id(30), id(10), now); g == nil || g.ID != id(50) {
 		t.Errorf("the older grant is not back after the newer one is gone: %v", g)
+	}
+}
+
+// A resource's more targets as addresses and networks (ADR 0041): what
+// grants are cut off, counted and recorded at.
+func TestResourceTargets(t *testing.T) {
+	store, _, id := lookupFixture(t)
+	ctx := context.Background()
+	res := &model.AccessResource{Meta: model.Meta{ID: id(45), Name: "data-tier"}, Type: "network", Protocol: "tcp", Ports: "5432",
+		Targets: []model.Match{{Ref: id(41)}, {Ref: id(42)}, {Ref: id(43)}, {Ref: id(44)}, {Literal: "10.61.0.9"}, {Literal: "10.61.1.0/24"}}}
+	for _, e := range []model.Entity{
+		&model.Host{Meta: model.Meta{ID: id(41), Name: "db1"}, Addresses: []string{"10.60.0.5"}},
+		&model.Host{Meta: model.Meta{ID: id(46), Name: "db2"}, Addresses: []string{"10.60.0.6", "2001:db8::6"}},
+		&model.HostGroup{Meta: model.Meta{ID: id(42), Name: "dbs"}, Members: []model.ObjRef{{ID: id(46)}, {ID: id(41)}}},
+		&model.Alias{Meta: model.Meta{ID: id(43), Name: "backup"}, Type: "network", Entries: []string{"10.62.0.0/24"}},
+		&model.Host{Meta: model.Meta{ID: id(44), Name: "dyn"}, FQDNs: []string{"pg.corp.example"}},
+		res,
+	} {
+		if _, err := store.Create(ctx, "test", e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := resourceTargets(store.Current(), res, map[string][]string{id(44): {"10.63.0.7"}})
+	want := "10.60.0.5/32,10.60.0.6/32,10.61.0.9/32,10.61.1.0/24,10.62.0.0/24,10.63.0.7/32,2001:db8::6/128"
+	if strings.Join(got, ",") != want {
+		t.Errorf("targets %v, want %s", got, want)
+	}
+}
+
+// A grant under a policy used from zones (ADR 0041) is used from the
+// devices tied to the user now, not only their peers; other grants from
+// the peers as before.
+func TestPeerIPsFromZones(t *testing.T) {
+	store, e, id := lookupFixture(t)
+	ctx := context.Background()
+	if _, err := store.Create(ctx, "test", &model.AccessPolicy{Meta: model.Meta{ID: id(32), Name: "svc-from-vpn"},
+		Resource: model.Ref[model.AccessResource]{ID: id(30)}, Users: []model.Ref[model.User]{{ID: id(10)}}, MaxDuration: "8h",
+		RequiresApproval: true, FromZones: []model.Ref[model.Zone]{{ID: id(3)}}}); err != nil {
+		t.Fatal(err)
+	}
+	cat := accessCatalog{e}
+	if ips, zones := cat.PeerIPs("alice", id(31)); zones || strings.Join(ips, ",") != "10.8.0.2/32,fd08::2/128" {
+		t.Errorf("VPN only: %v %v", ips, zones)
+	}
+	ips, zones := cat.PeerIPs("alice", id(32))
+	if !zones || !slices.Contains(ips, "10.8.0.2/32") || slices.Contains(ips, "10.8.0.3/32") {
+		t.Errorf("from zones: %v %v (alice's devices, not bob's)", ips, zones)
 	}
 }

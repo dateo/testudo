@@ -2470,6 +2470,15 @@
           "perm_group": "general"
         },
         {
+          "name": "filter_ports",
+          "label": "Filter between ports",
+          "type": "boolean",
+          "order": 50,
+          "help": "The firewall's rules also apply to hosts on this bridge talking to each other (br_netfilter for this bridge only): traffic inside its zone passes only as the zone and the rules say; hosts behind another switch on a port still reach each other there",
+          "doc": "Hands the IP traffic between the bridge's ports to the packet filter (br_netfilter, for this bridge alone): the firewall's rules then also apply to hosts on the same segment, and traffic inside the bridge's zone passes only as the zone (Allow traffic inside the zone) and the rules say. Hosts behind another switch on one port still reach each other there.",
+          "perm_group": "general"
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
@@ -10954,6 +10963,20 @@
           "perm_group": "general"
         },
         {
+          "name": "targets",
+          "label": "More targets",
+          "type": "ref",
+          "widget": "match-picker",
+          "ref": "alias|host|host_group",
+          "role": "gives_access",
+          "order": 23,
+          "literals": "address",
+          "help": "network only: hosts and host groups and aliases or typed addresses and networks such as 10.20.0.0/24; reached directly; a grant opens them all together",
+          "doc": "For a network resource: more destinations (hosts, host groups, aliases, typed addresses and networks such as 10.20.0.0/24), reached directly; a grant opens them all together, and the resource still counts as one network.",
+          "perm_group": "general",
+          "list": true
+        },
+        {
           "name": "follow_lookups",
           "label": "Follow lookups",
           "type": "boolean",
@@ -11623,6 +11646,19 @@
           "order": 70,
           "doc": "A request needs a second factor at the time of asking.",
           "perm_group": "general"
+        },
+        {
+          "name": "from_zones",
+          "label": "Used from zones",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "zone",
+          "role": "matches_from",
+          "order": 80,
+          "help": "Empty: only from their VPN (WireGuard) devices; with zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS or the captive portal or a WireGuard peer); a device with no known user never matches",
+          "doc": "Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches.",
+          "perm_group": "general",
+          "list": true
         },
         {
           "name": "scope",

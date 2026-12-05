@@ -108,9 +108,23 @@ func firstAddr(v4, v6 []string) map[bool]string {
 }
 
 // directTargets is the destination match of a resource reached at its
-// target address. A target host is always reached by a virtual address
-// (the model refuses it directly).
-func directTargets(res *model.AccessResource, v6 bool) []string {
+// target address and its more targets (ADR 0041): one alternative per
+// typed or static set and per run-time set. A target host alone is always
+// reached by a virtual address (the model refuses it directly).
+func (r *renderer) directTargets(res *model.AccessResource, v6 bool) []string {
+	out := directTarget(res, v6)
+	if len(res.Targets) > 0 && !res.FollowLookups {
+		t4, t6, _ := r.addrTerms("daddr", res.TargetRefs(), res.TargetNets())
+		if v6 {
+			out = append(out, t6...)
+		} else {
+			out = append(out, t4...)
+		}
+	}
+	return out
+}
+
+func directTarget(res *model.AccessResource, v6 bool) []string {
 	if res.FollowLookups {
 		// The pairs of a peer and an address its own lookups answered.
 		l4, l6 := lookupSets(res)

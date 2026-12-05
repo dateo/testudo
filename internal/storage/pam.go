@@ -91,10 +91,13 @@ var accessMu sync.Mutex
 
 // PAMResource is something a grant can reach.
 type PAMResource struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Kind      string    `json:"kind"`
-	CIDR      string    `json:"cidr"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+	CIDR string `json:"cidr"`
+	// More are a network resource's more targets, resolved to addresses
+	// and networks (ADR 0041); not stored, filled from the model.
+	More      []string  `json:"more,omitempty"`
 	Proto     string    `json:"proto"`
 	PortLo    uint16    `json:"port_lo"`
 	PortHi    uint16    `json:"port_hi"`
@@ -103,6 +106,15 @@ type PAMResource struct {
 	Notes     string    `json:"notes"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// Targets are the resource's address or network and its more targets.
+func (r PAMResource) Targets() []string {
+	var out []string
+	if r.CIDR != "" {
+		out = append(out, r.CIDR)
+	}
+	return append(out, r.More...)
 }
 
 // PAMPolicy says which subject may request which resource and on what terms.

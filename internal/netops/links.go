@@ -38,6 +38,10 @@ type LinkSpec struct {
 	// bridge
 	STP           bool `json:"stp,omitempty"`
 	VLANFiltering bool `json:"vlan_filtering,omitempty"`
+	// FilterPorts hands the IP traffic between the bridge's ports to the
+	// packet filter (br_netfilter, per bridge), so the firewall's rules
+	// also apply to hosts on the same segment (ADR 0041).
+	FilterPorts bool `json:"filter_ports,omitempty"`
 
 	// xfrm: the interface id that ties an IPsec tunnel to the device.
 	IfID uint32 `json:"if_id,omitempty"`

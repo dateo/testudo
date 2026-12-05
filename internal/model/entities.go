@@ -873,6 +873,11 @@ type AccessResource struct {
 	// TargetHost is a host object whose addresses are the target; they
 	// follow its DNS names as the answers change.
 	TargetHost Ref[Host] `json:"target_host,omitzero" yaml:"target_host,omitempty" validate:"-" ui:"label=Target host,widget=ref-picker,ref=host,role=gives_access,order=22,help=A host whose addresses (or DNS names) are the target; in place of a target address; reached by a virtual address" ref:"role=gives_access" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to. Users reach it by the resource's virtual address, which is translated to the host's first address (of each family)."`
+	// Targets are more of a network resource's destinations: hosts, host
+	// groups, aliases and typed addresses or networks, reached directly
+	// (ADR 0041). The resource is still one network for the one-at-a-time
+	// rule: a grant opens all of them together.
+	Targets []Match `json:"targets,omitempty" yaml:"targets,omitempty" validate:"max=64" ui:"label=More targets,widget=match-picker,ref=alias|host|host_group,literals=address,role=gives_access,order=23,help=network only: hosts and host groups and aliases or typed addresses and networks such as 10.20.0.0/24; reached directly; a grant opens them all together" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"For a network resource: more destinations (hosts, host groups, aliases, typed addresses and networks such as 10.20.0.0/24), reached directly; a grant opens them all together, and the resource still counts as one network."`
 	// Reach says whether users reach the target itself or a virtual
 	// address that is translated to it (ADR 0036, DA2).
 	Reach string `json:"reach,omitempty" yaml:"reach,omitempty" validate:"omitempty,oneof=virtual direct" ui:"label=Reach by,widget=select,order=25,help=virtual: an address of the virtual pool translated to the target; direct: the target itself; empty is virtual with names and direct without" doc:"How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
@@ -915,6 +920,10 @@ type AccessPolicy struct {
 	MaxDuration      string              `json:"max_duration" yaml:"max_duration" validate:"required,duration" ui:"label=Longest grant,order=50,help=For example 4h" doc:"For example 4h." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	RequiresApproval bool                `json:"requires_approval,omitempty" yaml:"requires_approval,omitempty" validate:"-" ui:"label=Needs approval,order=60" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A request needs an approver's yes; without it a request is granted at once."`
 	RequiresMFA      bool                `json:"requires_mfa,omitempty" yaml:"requires_mfa,omitempty" validate:"-" ui:"label=Needs a second factor,order=70" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A request needs a second factor at the time of asking."`
+	// FromZones are where the people may use the access from (ADR 0041):
+	// their devices Testudo ties to them (802.1X and RADIUS accounting,
+	// the captive portal, WireGuard peers) arriving from these zones.
+	FromZones []Ref[Zone] `json:"from_zones,omitempty" yaml:"from_zones,omitempty" validate:"max=32" ui:"label=Used from zones,widget=ref-picker,ref=zone,role=matches_from,order=80,help=Empty: only from their VPN (WireGuard) devices; with zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS or the captive portal or a WireGuard peer); a device with no known user never matches" ref:"role=matches_from" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches."`
 }
 
 func (AccessPolicy) Kind() Kind { return KindAccessPolicy }
@@ -1301,6 +1310,7 @@ type Bridge struct {
 	Ports         []Ref[Interface] `json:"ports,omitempty" yaml:"ports,omitempty" validate:"max=64" ui:"widget=ref-picker,ref=interface,role=built_on,label=Ports,order=20" ref:"role=built_on" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The interfaces joined to the bridge."`
 	STP           bool             `json:"stp,omitempty" yaml:"stp,omitempty" validate:"-" ui:"label=Spanning tree,order=30" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Runs the spanning tree protocol on the bridge to break loops."`
 	VLANFiltering bool             `json:"vlan_filtering,omitempty" yaml:"vlan_filtering,omitempty" validate:"-" ui:"label=VLAN-aware,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Makes the bridge forward by VLAN, so its ports can carry tagged VLANs."`
+	FilterPorts   bool             `json:"filter_ports,omitempty" yaml:"filter_ports,omitempty" validate:"-" ui:"label=Filter between ports,order=50,help=The firewall's rules also apply to hosts on this bridge talking to each other (br_netfilter for this bridge only): traffic inside its zone passes only as the zone and the rules say; hosts behind another switch on a port still reach each other there" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Hands the IP traffic between the bridge's ports to the packet filter (br_netfilter, for this bridge alone): the firewall's rules then also apply to hosts on the same segment, and traffic inside the bridge's zone passes only as the zone (Allow traffic inside the zone) and the rules say. Hosts behind another switch on one port still reach each other there."`
 }
 
 func (Bridge) Kind() Kind { return KindBridge }

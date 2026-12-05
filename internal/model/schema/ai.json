@@ -672,6 +672,10 @@
           "doc": "A disabled bridge is kept but not configured."
         },
         {
+          "path": "filter_ports",
+          "doc": "Hands the IP traffic between the bridge's ports to the packet filter (br_netfilter, for this bridge alone): the firewall's rules then also apply to hosts on the same segment, and traffic inside the bridge's zone passes only as the zone (Allow traffic inside the zone) and the rules say. Hosts behind another switch on one port still reach each other there."
+        },
+        {
           "path": "meta.created_at",
           "doc": "When the object was created; set by the server.",
           "format": "datetime"
@@ -4050,6 +4054,22 @@
           "doc": "A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to. Users reach it by the resource's virtual address, which is translated to the host's first address (of each family)."
         },
         {
+          "path": "targets",
+          "doc": "For a network resource: more destinations (hosts, host groups, aliases, typed addresses and networks such as 10.20.0.0/24), reached directly; a grant opens them all together, and the resource still counts as one network."
+        },
+        {
+          "path": "targets.literal",
+          "doc": "A value typed in the rule instead of an object, such as an address or a port."
+        },
+        {
+          "path": "targets.negate",
+          "doc": "Matches everything but this term."
+        },
+        {
+          "path": "targets.ref",
+          "doc": "The object the term names (a host, group, alias or service); empty for a literal."
+        },
+        {
           "path": "type",
           "doc": "How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names)."
         },
@@ -4169,6 +4189,10 @@
         {
           "path": "everyone",
           "doc": "Lets every signed-in user ask for the resource, besides the users and groups named."
+        },
+        {
+          "path": "from_zones",
+          "doc": "Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches."
         },
         {
           "path": "groups",

@@ -114,6 +114,22 @@ func IdentitySelections(st *confstore.State, siteID, nodeID string) map[string]I
 		}
 		out[identityKey(fr.FromIdentities)] = sel
 	}
+	// Access used from zones (ADR 0041): the people of standing policies
+	// and the users of grants in force.
+	for _, refs := range r.accessIdentities() {
+		var sel IdentitySelection
+		for _, ref := range refs {
+			switch {
+			case ref.ID == model.AnySignedIn:
+				sel.Anyone = true
+			case has(st, model.KindUser, ref.ID):
+				sel.Users = append(sel.Users, ref.ID)
+			case has(st, model.KindGroup, ref.ID):
+				sel.Groups = append(sel.Groups, ref.ID)
+			}
+		}
+		out[identityKey(refs)] = sel
+	}
 	return out
 }
 

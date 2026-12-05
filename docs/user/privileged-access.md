@@ -36,9 +36,11 @@ is in [privileged access](../architecture/privileged-access.md).
 
 ![Zero-trust access overview: active grants, the request queue and grants ending soon](images/zero-trust-overview.png)
 
-The requester reaches a resource through their WireGuard peer: a person
-without a peer of their own can be granted only HTTPS resources, which
-are reached through the proxy ([Remote access VPN](remote-access-vpn.md)).[^pam]
+The requester reaches a resource through their WireGuard peer, or, for a
+policy [used from zones](#where-access-is-used-from), from their devices
+in those zones. Without either, a person can be granted only HTTPS
+resources, which are reached through the proxy
+([Remote access VPN](remote-access-vpn.md)).[^pam]
 
 ## Describe a resource
 
@@ -57,6 +59,20 @@ network resources.
 An SSH or RDP resource can be reached by its name
 (`erpdb01.corp.example`) once a grant is active.
 
+### Several hosts as one resource
+
+A network resource can open more than one target. Under **More
+targets**, name hosts, host groups, aliases, or typed addresses and
+networks such as `10.20.0.0/24`. At Brightwater, `erp-data` opens both
+database hosts and the backup network on port 5432.
+
+- A grant opens all the targets together. For [one resource at a
+  time](#one-resource-at-a-time), the resource counts as one network.
+- Such a resource is reached at its targets' own addresses: it has no
+  DNS names and no virtual address.
+- Only network resources have more targets. A brokered SSH or RDP
+  session, or a web application, has one target.
+
 ## Say who may ask
 
 1. On **Access policies**, create a policy for one resource.
@@ -64,7 +80,27 @@ An SSH or RDP resource can be reached by its name
 3. Set the longest grant (`max_duration`, such as `4h`).
 4. Choose whether a request **needs approval** and a **second factor**.
    Without approval a request is granted at once.[^pam]
-5. Click **Apply**.
+5. Optional: choose **Used from zones**.
+6. Click **Apply**.
+
+### Where access is used from
+
+By default access is used from the people's VPN (WireGuard) devices
+only. **Used from zones** widens this to their devices in the zones you
+name. Testudo ties a device to a person by 802.1X or RADIUS accounting,
+by the captive portal, or by a WireGuard peer.
+
+- A device with no known user never matches.
+- One zone or several: a person in `lan` can reach a server in `dmz` or
+  in `lan` itself.
+- A grant under the policy follows it. A break-glass grant stays on the
+  VPN.
+- Names of resources are answered on the VPN only, so from a zone use
+  the targets' addresses.
+
+Between two hosts on the same segment the traffic does not pass the
+firewall unless the segment is a bridge of the firewall marked **Filter
+between ports**: see [Firewall rules](../features/policy/firewall-rules.md#hosts-on-one-segment).
 
 ![Access policies: each resource with the groups that may ask for it](images/zero-trust-policies.png)
 
@@ -92,7 +128,7 @@ Nobody approves their own request, whatever their role: the console
 shows no **Approve** on your own requests.[^pam]
 
 When a grant is approved, Testudo renders firewall rules for the
-requester's peers to the resource on every member of the cluster. The
+requester's devices to the resource on every member of the cluster. The
 **Window** column shows how long the grant has left; at the end the rules
 go and live connections are cut. With an active SSH grant the requester
 can **Sign SSH key** for exactly its window.
@@ -146,7 +182,8 @@ and the console says so. Each entry names the person who acted.
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| An approved request stays *pending* with an activation error | The requester has no WireGuard peer in the model | Give the user a peer under **Network › VPN › Peers**, then approve again |
+| An approved request stays *pending* with an activation error | The requester has no WireGuard peer in the model, and the policy is used from the VPN only | Give the user a peer under **Network › VPN › Peers**, or set the policy's **Used from zones**, then approve again |
+| A grant used from a zone opens nothing from the desk | Testudo does not know who is at that device | Check **Identity**: the device must be tied to the user by 802.1X, RADIUS accounting or the captive portal |
 | *No policy allows this request* | No access policy names the user or their groups for the resource | Add them to an access policy |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |
 | Connections were cut; the grant shows *expired* | Its time ran out | Request access again |

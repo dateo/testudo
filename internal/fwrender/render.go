@@ -284,6 +284,10 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 			r.identitySets(fr.FromIdentities)
 		}
 	}
+	// So are the people of access used from zones (ADR 0041).
+	for _, refs := range r.accessIdentities() {
+		r.identitySets(refs)
+	}
 	f.Dynamic = r.sets()
 	f.Sets = r.take()
 
@@ -353,6 +357,9 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 			c.Rules = append(append([]string(nil), portalIn...), c.Rules...)
 		case "forward":
 			c.Guards = append(c.Guards, portalFwd...)
+		}
+		if chain == "forward" {
+			c.Rules = append(r.bridgeForward(), c.Rules...)
 		}
 		if chain == "input" {
 			c.Rules = append(serviceInput(svc.Open), c.Rules...)
@@ -1885,7 +1892,11 @@ func (r *renderer) access() (out, pre []string) {
 	// device and family, matching the peers' own tunnel addresses; for a
 	// resource reached by a virtual address, the translation of that
 	// address to the target (prerouting), for those peers only.
-	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string) {
+	//
+	// Access used from zones (ADR 0041) matches instead the devices
+	// Testudo ties to the people now (their identity set, which holds
+	// their WireGuard peers too), arriving from those zones.
+	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string, from []model.Ref[model.Zone], ids []model.ObjRef) {
 		// https resources are reached through the proxy
 		// (docs/decisions/0036-access-by-name.md, DA4): nothing here.
 		if res.EffectiveReach() == model.ReachProxy {
@@ -1893,7 +1904,16 @@ func (r *renderer) access() (out, pre []string) {
 		}
 		// device -> family -> source addresses
 		src := map[string]map[bool][]string{}
+		var zoneHead string
+		var idSet [2]string
+		if len(from) > 0 {
+			zoneHead = r.sideMatch("iifname", from, nil)
+			idSet[0], idSet[1] = r.identitySets(ids)
+		}
 		for _, p := range peers {
+			if zoneHead != "" {
+				break
+			}
 			dev := devices[p.Tunnel.ID]
 			member, known := userGroups[p.User.ID]
 			if !p.Enabled || dev == "" || !known {
@@ -1940,15 +1960,24 @@ func (r *renderer) access() (out, pre []string) {
 				}
 				dst, verdict, into = []string{f.fam + " daddr " + vip}, []string{"counter", "dnat " + f.fam + " to " + to}, &pre
 			} else {
-				dst, verdict, into = directTargets(res, f.v6), []string{"counter accept"}, &out
+				dst, verdict, into = r.directTargets(res, f.v6), []string{"counter accept"}, &out
+			}
+			var heads [][]string
+			if zoneHead != "" {
+				set := idSet[0]
+				if f.v6 {
+					set = idSet[1]
+				}
+				heads = append(heads, []string{zoneHead, fmt.Sprintf("%s saddr @%s", f.fam, set)})
 			}
 			for _, dev := range sortedKeys(src, func(s string) string { return s }) {
-				addrs := uniq(src[dev][f.v6])
-				if len(addrs) == 0 {
-					continue
+				if addrs := uniq(src[dev][f.v6]); len(addrs) > 0 {
+					heads = append(heads, []string{"iifname " + quote(dev), fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(addrs, ", "))})
 				}
+			}
+			for _, h := range heads {
 				for _, d := range dst {
-					head := []string{"iifname " + quote(dev), fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(addrs, ", ")), d}
+					head := append(append([]string(nil), h...), d)
 					*into = append(*into, strings.Join(append(append(append(head, match...), verdict...), "comment "+quote(comment)), " "))
 				}
 			}
@@ -1976,7 +2005,7 @@ func (r *renderer) access() (out, pre []string) {
 				allowed = allowed || groups[g.ID]
 			}
 			return allowed
-		}, pol.ID)
+		}, pol.ID, pol.FromZones, policyIdentities(pol))
 	}
 	// Grants: what a request was given, for one user, until it ends. The
 	// grant is removed when it ends; until then it is a rule like any other.
@@ -1990,9 +2019,79 @@ func (r *renderer) access() (out, pre []string) {
 		if res == nil || !inForce[g.ID] {
 			continue
 		}
-		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID)
+		from := r.grantZones(g)
+		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID, from, []model.ObjRef{{ID: g.User.ID}})
 	}
 	return out, pre
+}
+
+// policyIdentities are the people of a policy as an identity selection:
+// its users, its groups, or anyone signed in.
+func policyIdentities(pol *model.AccessPolicy) []model.ObjRef {
+	if pol.Everyone {
+		return []model.ObjRef{{ID: model.AnySignedIn}}
+	}
+	var out []model.ObjRef
+	for _, u := range pol.Users {
+		out = append(out, model.ObjRef{ID: u.ID})
+	}
+	for _, g := range pol.Groups {
+		out = append(out, model.ObjRef{ID: g.ID})
+	}
+	return out
+}
+
+// grantZones are the zones a grant is used from: its policy's; none (the
+// user's WireGuard peers) for a break-glass grant or a policy gone.
+func (r *renderer) grantZones(g *model.AccessGrant) []model.Ref[model.Zone] {
+	if g.Policy.ID == "" {
+		return nil
+	}
+	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
+		if pol.ID == g.Policy.ID {
+			return pol.FromZones
+		}
+	}
+	return nil
+}
+
+// accessIdentities are the identity selections of access used from zones
+// (ADR 0041): each standing policy's people and each grant's user, for
+// the grants in force.
+func (r *renderer) accessIdentities() [][]model.ObjRef {
+	var out [][]model.ObjRef
+	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
+		if len(pol.FromZones) > 0 && !pol.RequiresApproval && !pol.RequiresMFA {
+			if refs := policyIdentities(pol); len(refs) > 0 {
+				out = append(out, refs)
+			}
+		}
+	}
+	grants := effective[*model.AccessGrant](r, model.KindAccessGrant)
+	inForce := model.GrantsInForce(grants)
+	for _, g := range grants {
+		if inForce[g.ID] && len(r.grantZones(g)) > 0 {
+			out = append(out, []model.ObjRef{{ID: g.User.ID}})
+		}
+	}
+	return out
+}
+
+// bridgeForward keeps IPv6 working between the hosts of a bridge whose
+// ports the filter sees (ADR 0041): their neighbour and router discovery
+// passes; everything else between them meets the zone and the rules.
+func (r *renderer) bridgeForward() []string {
+	var out []string
+	bridges := effective[*model.Bridge](r, model.KindBridge)
+	sort.Slice(bridges, func(i, j int) bool { return bridges[i].Device < bridges[j].Device })
+	for _, b := range bridges {
+		if b.Enabled && b.FilterPorts {
+			dev := quote(b.Device)
+			out = append(out, fmt.Sprintf("iifname %s oifname %s icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } counter accept comment %s",
+				dev, dev, quote("bridge:"+b.ID+":neighbour-discovery")))
+		}
+	}
+	return out
 }
 
 // dhcpv6ClientInput lets the answers of a provider's DHCPv6 server in on

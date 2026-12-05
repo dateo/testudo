@@ -4,14 +4,14 @@ title: "Access resource (access_resource)"
 description: "AccessResource is something a just-in-time grant can open: a network target, optionally reached through a brokered ssh or rdp session, or a web application behind the proxy (https); the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-resource]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T22:59:22Z"
 resource: "testudo:model/access_resource"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T22:59:22Z }
 ---
 
 # Access resource
@@ -62,6 +62,10 @@ AccessResource is something a just-in-time grant can open: a network target, opt
 | `reach` | string | omitempty,oneof=virtual direct | none | general | read | How users reach the resource: virtual (an address of the access settings' virtual pool, translated to the target on the tunnel's members) or direct (the target itself). Empty is virtual when the resource has names and direct when it has none. Not used by https resources, which are reached through the proxy. |
 | `target` | string | omitempty,cidr_or_ip | none | general | read | The address or network the resource is; or name a host (target host) instead. |
 | `target_host` | Ref[Host] | - | none | general | read | A host object whose addresses are the target, in place of a target address; a host named by DNS names follows what they resolve to. Users reach it by the resource's virtual address, which is translated to the host's first address (of each family). |
+| `targets` | []Match | max=64 | none | general | read | For a network resource: more destinations (hosts, host groups, aliases, typed addresses and networks such as 10.20.0.0/24), reached directly; a grant opens them all together, and the resource still counts as one network. |
+| `targets.literal` | string |  | none | general | read | A value typed in the rule instead of an object, such as an address or a port. |
+| `targets.negate` | bool |  | none | general | read | Matches everything but this term. |
+| `targets.ref` | string |  | none | general | read | The object the term names (a host, group, alias or service); empty for a literal. |
 | `type` | string | required,oneof=network ssh rdp https | none | general | read | How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names). |
 | `virtual_addresses` | []string | max=2,dive,ip | none | general | read | The resource's addresses from the virtual pools (one IPv4, one IPv6), assigned when it is reached by a virtual address and kept for its whole life; a new one only when the pool changes and no longer holds it. |
 

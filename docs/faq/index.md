@@ -31,6 +31,7 @@
 * [Where are the logs of the managed daemons?](where-are-the-logs-of-the-managed-daemons.md) - journalctl -u testudo for Testudo; the services under /var/lib/testudo/services, HA under /var/lib/testudo/ha.
 * [Which operating systems does Testudo run on?](which-operating-systems-does-testudo-run-on.md) - Debian and Ubuntu with systemd and nftables; the package is built and tested on Debian 12 amd64.
 * [Why did my change undo itself after a minute?](why-did-my-change-undo-itself-after-a-minute.md) - Every change rolls back after 60 seconds unless it is confirmed.
+* [Why does a rule between two hosts in one subnet not hold?](why-does-a-rule-between-two-hosts-in-one-subnet-not-hold.md) - Their traffic never reaches the firewall unless they are on a bridge of the firewall marked Filter between ports; otherwise give them separate VLANs or Wi-Fi client isolation.
 * [Why does an old flow show a host name that no longer exists?](why-does-an-old-flow-show-a-host-name-that-no-longer-exists.md) - Flows keep a snapshot of the names as of their time.
 * [Why does my forward not work from inside?](why-does-my-forward-not-work-from-inside.md) - Turn on NAT reflection on the forward: inside clients then reach it by the public address, including after the line's address changes.
 * [Why does one device show up twice in the inventory?](why-does-one-device-show-up-twice-in-the-inventory.md) - It used two MAC addresses (Wi-Fi and cable, or a randomised MAC); merge the records.
