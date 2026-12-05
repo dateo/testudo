@@ -11,6 +11,10 @@ Wants=network-pre.target
 [Service]
 Type=simple
 ExecStart=/usr/sbin/dhcpcd -B -6 -f /var/lib/testudo/interfaces/dhcpcd/%i.dhcpcd6.conf %i
+# dhcpcd in the foreground writes each line to syslog and to stderr, and
+# the journal would keep both; syslog alone has them all.
+StandardOutput=null
+StandardError=null
 Restart=on-failure
 RestartSec=5s
 CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_KILL CAP_SETUID CAP_SETGID CAP_SYS_CHROOT
