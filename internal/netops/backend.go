@@ -89,6 +89,8 @@ type Op struct {
 	Proxy   *ProxyRequest  `json:"proxy,omitempty"`
 	PAM     *PAMRequest    `json:"pam,omitempty"`
 	Daemon  *DaemonRequest `json:"daemon,omitempty"`
+	// Hostapd is a BSS's neighbor list for OpHostapdNeighbors.
+	Hostapd *HostapdNeighbors `json:"hostapd,omitempty"`
 
 	// Firewall counter reset.
 	Family string `json:"family,omitempty"`
@@ -283,6 +285,11 @@ func (w *Writer) applyDirect(op Op) error {
 		}
 		_, err := runDaemon(*op.Daemon)
 		return err
+	case OpHostapdNeighbors:
+		if op.Hostapd == nil {
+			return fmt.Errorf("hostapd neighbors missing request")
+		}
+		return syncHostapdNeighbors(*op.Hostapd)
 	case OpProxyControl:
 		if op.Proxy == nil || op.Proxy.Mode == ProxyStatus {
 			return fmt.Errorf("proxy control missing request")

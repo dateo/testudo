@@ -12,13 +12,11 @@ generated: { by: docs-agent/1, at: 2026-12-05T21:00:00Z }
 
 Status: **accepted 2026-12-05** for milestone M5 (issue #81). It builds
 on [ADR 0037](0037-wifi-access-point.md) (W1–W14) and the HA pairs of
-the cluster. Built: R1, R2 (the group's checks), R3, R4 (the hostapd
-settings), R6, R7 (revocation through each member's hostapd) and R8's
-channel advice. Not built yet: R4's `SET_NEIGHBOR` (each member telling
-its hostapd the others' BSSIDs), and R8's roam counting and the warning
-for a member's radio that is down, which need the members' station
-lists. The decisions marked *to verify* wait on a test with two FW6D
-boxes.
+the cluster. All decisions are built. The members exchange their access
+points' state every 5 seconds over the cluster's member API
+(`/cluster/v1/wifi-roaming`): each member hears only about the groups it
+is in, and keeps only what the sender says about its own networks. The
+decisions marked *to verify* wait on a test with two FW6D boxes.
 
 ## Why
 

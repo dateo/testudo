@@ -119,7 +119,8 @@ type Engine struct {
 	logs       *logstore.Store
 	scans      scanState
 	infra      infraState
-	wlc        wlcState // wireless controllers (network devices N9)
+	wlc        wlcState  // wireless controllers (network devices N9)
+	roam       roamState // Wi-Fi roaming groups' members (ADR 0039)
 	wifi       *collectors.WiFiCollector
 	neigh      *collectors.NeighConntrackCollector
 	netwatch   *collectors.NetlinkWatchCollector

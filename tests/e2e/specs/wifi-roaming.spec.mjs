@@ -3,7 +3,7 @@
 // the site ties one network of each node together. Two networks of one
 // node, or networks with different names, are refused with the reason; a
 // group over the same network on two nodes is listed in the Interfaces
-// section. The radios stay off, so this unprivileged console starts nothing.
+// section, and its sheet shows what the members report. The radios stay off, so this unprivileged console starts nothing.
 import { test, expect, a11y } from '../fixtures.mjs';
 
 test('wifi roaming: one network of each node, the same network', async ({ page, api }) => {
@@ -44,8 +44,23 @@ test('wifi roaming: one network of each node, the same network', async ({ page, 
   made.unshift(['wifi-roaming-groups', ok.body.id]);
 
   await page.evaluate(() => { location.hash = '#/wifi-roaming-groups'; });
-  await expect(page.locator('.pane.active tr', { hasText: 'e2e-roam-' + tag })).toHaveCount(1);
+  const row = page.locator('.pane.active tr', { hasText: 'e2e-roam-' + tag });
+  await expect(row).toHaveCount(1);
   await a11y(page, 'the Wi-Fi roaming groups');
+  // The group's sheet says what the members report; this console is none
+  // of them, so it says where to look.
+  await row.locator('a.dt-link, a').first().click();
+  const sheet = page.locator('aside.sheet');
+  await expect(sheet).toBeVisible();
+  const editBtn = sheet.getByRole('button', { name: 'Edit' });
+  if (await editBtn.count()) await editBtn.click();
+  const now = sheet.locator('section.cfg-card', { has: page.getByRole('heading', { name: 'Now' }) });
+  await expect(now).toContainText('sends none of the group');
+  await a11y(page, 'a roaming group with its state');
+  await page.keyboard.press('Escape');
+  // The live state is for who may see the interfaces.
+  const live = await page.evaluate(async () => (await fetch('/api/wifi/roaming', { credentials: 'same-origin' })).status);
+  expect(live).toBe(200);
 
   for (const [plural, id] of made) {
     const cur = (await api.send('GET', `/api/v1/${plural}/${id}`)).body;
