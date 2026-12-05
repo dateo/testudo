@@ -43,6 +43,8 @@ type Stage struct {
 	// Wireless says whether a device exists and is a Wi-Fi device; nil
 	// looks in /sys.
 	Wireless func(device string) error
+	// Sending says whether a radio's link is up; nil reads /sys.
+	Sending func(device string) bool
 
 	mu      sync.Mutex
 	applied *Result
@@ -215,10 +217,24 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 }
 
 // settle is how long hostapd gets to bring a radio up before the health
-// check; it exits when the driver refuses the channel or the country.
-var settle = 2 * time.Second
+// check fails it, and poll how often it looks. hostapd first waits up to
+// five seconds for the country's channels (COUNTRY_UPDATE) and only then
+// refuses a channel the card may not use, or exits.
+var (
+	settle = 15 * time.Second
+	poll   = 500 * time.Millisecond
+)
 
-// Healthy checks that hostapd stayed up on every radio.
+// sending says whether a device's link is up: hostapd brings it up when
+// the radio sends, with or without clients; down before that and after
+// hostapd gave up.
+func sending(device string) bool {
+	b, err := os.ReadFile(filepath.Join("/sys/class/net", device, "operstate"))
+	return err == nil && strings.TrimSpace(string(b)) == "up"
+}
+
+// Healthy checks that hostapd runs on every radio and the radio sends
+// (ADR 0037 W5): a change it cannot bring up rolls back at once.
 func (s *Stage) Healthy(ctx context.Context) error {
 	s.mu.Lock()
 	res := s.applied
@@ -226,23 +242,50 @@ func (s *Stage) Healthy(ctx context.Context) error {
 	if res == nil || len(res.Radios) == 0 {
 		return nil
 	}
-	select {
-	case <-time.After(settle):
-	case <-ctx.Done():
-		return ctx.Err()
+	up := s.Sending
+	if up == nil {
+		up = sending
 	}
-	var errs []error
+	deadline := time.Now().Add(settle)
+	wait := map[string]bool{}
 	for _, r := range res.Radios {
-		state, err := s.Runner.DaemonStateOf(s.request(r.Device, netops.DaemonStatus))
-		if err != nil {
-			errs = append(errs, err)
-			continue
+		wait[r.Device] = true
+	}
+	for {
+		var errs []error
+		for _, r := range res.Radios {
+			if !wait[r.Device] {
+				continue
+			}
+			state, err := s.Runner.DaemonStateOf(s.request(r.Device, netops.DaemonStatus))
+			switch {
+			case err != nil:
+				errs = append(errs, err)
+			case state != "running":
+				errs = append(errs, fmt.Errorf("hostapd on %s is not running (%s); see %s", r.Device, state, filepath.Join(s.Dir, r.Device+".log")))
+			case up(r.Device):
+				delete(wait, r.Device)
+			}
 		}
-		if state != "running" {
-			errs = append(errs, fmt.Errorf("hostapd on %s is not running (%s); see %s", r.Device, state, filepath.Join(s.Dir, r.Device+".log")))
+		if len(errs) > 0 {
+			return errors.Join(errs...)
+		}
+		if len(wait) == 0 {
+			return nil
+		}
+		if !time.Now().Before(deadline) {
+			for d := range wait {
+				errs = append(errs, fmt.Errorf("hostapd on %s runs but the radio does not send after %s (a channel or country the card may not use?); see %s",
+					d, settle, filepath.Join(s.Dir, d+".log")))
+			}
+			return errors.Join(errs...)
+		}
+		select {
+		case <-time.After(poll):
+		case <-ctx.Done():
+			return ctx.Err()
 		}
 	}
-	return errors.Join(errs...)
 }
 
 // Applied returns what was applied last, or nil.
