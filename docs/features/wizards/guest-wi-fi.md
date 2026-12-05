@@ -24,8 +24,10 @@ A guest network on the node's card: its own zone that reaches the internet only,
 1. Start it from Wi-Fi radios or Wi-Fi networks on [Interfaces](../network/interfaces.md), from the captive portals or vouchers under Guests, or from the search (Ctrl K).
 2. Radio: the node and the card's device. The guest network is sent next to the card's other networks, up to eight per card. A card without a radio asks for the country and gets a radio on 2.4 GHz, channel 6.
 3. Network: the name, and how guests join: with a passphrase posted for them (the default; the air is encrypted) or open, where the portal is the only door. Guests' devices are always apart.
-4. Sign-in: the firewall's address for guests (default `192.168.60.1/24`) when the node has no guest zone yet; vouchers, the terms of use or either; how long a sign-in lasts; and how many vouchers to print now.
+4. Sign-in: the firewall's address for guests (default `192.168.60.1/24`) when the node has no guest zone yet; vouchers, the terms of use, an account (the sign-in of the console and the VPN, with its second factor), or a voucher or an account; how long a sign-in lasts; and how many vouchers to print now.
 5. The review lists every object it creates or changes, with the impact, as one change set; create and apply, confirmed like any other.
+
+The portal's page is on HTTPS (port 8009) with a certificate from the local authority, so phones warn until they trust it. Single sign-on needs the portal's host name, set on the portal afterwards ([ADR 0038](../../decisions/0038-portal-sign-in.md)).
 
 The guest network is on a bridge of its own (`br-guest`), where its zone, address and DHCP are; hostapd joins the network's device to it ([ADR 0037](../../decisions/0037-wifi-access-point.md) W10). Guests reach the internet and nothing else: no other zone, no SSH, no console (W11).[^adr]
 

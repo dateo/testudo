@@ -9,7 +9,6 @@ import (
 	"log"
 	"net/http"
 	"sort"
-	"time"
 
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/dirauth"
@@ -80,45 +79,31 @@ func (s *Server) directories(st *confstore.State) []directory {
 // login, which then goes on to the host's PAM stack (the break-glass
 // accounts) or is refused.
 func (s *Server) directoryLogin(w http.ResponseWriter, r *http.Request, st *confstore.State, user, pass string) bool {
-	dirs := s.directories(st)
-	if len(dirs) == 0 {
+	login, dir, ok := s.proveDirectories(r.Context(), st, user, pass)
+	if !ok {
 		return false
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
-	defer cancel()
-	for _, d := range dirs {
-		groups, err := d.auth(ctx, user, pass)
-		if errors.Is(err, dirauth.ErrInvalid) {
-			continue
+	from := clientIP(r)
+	p, err := identity.Resolve(st, login)
+	if err == nil && !consoleAccess(p) {
+		err = identity.ErrNoRole
+	}
+	if err != nil {
+		msg := msgNoRole
+		if errors.Is(err, identity.ErrDisabled) {
+			msg = msgDisabled
 		}
-		if err != nil {
-			log.Printf("login: directory %s: %v", d.name, err)
-			continue
-		}
-		from := clientIP(r)
-		login := identity.Login{Source: d.source, Username: user, Groups: groups}
-		p, err := identity.Resolve(st, login)
-		if err == nil && !consoleAccess(p) {
-			err = identity.ErrNoRole
-		}
-		if err != nil {
-			msg := msgNoRole
-			if errors.Is(err, identity.ErrDisabled) {
-				msg = msgDisabled
-			}
-			s.Engine.Audit(user, "login", fmt.Sprintf(`{"source":%q,"directory":%q,"result":"denied","from":%q}`, d.source, d.name, from), err)
-			w.WriteHeader(http.StatusForbidden)
-			_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msg, Username: user}))
-			return true
-		}
-		if !s.secondFactor(w, r, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login}, "", false) {
-			return true
-		}
-		s.Engine.Audit(p.Name, "login", fmt.Sprintf(`{"source":%q,"directory":%q,"role":%q,"from":%q}`, d.source, d.name, p.LegacyRole(), from), nil)
-		http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
+		s.Engine.Audit(user, "login", fmt.Sprintf(`{"source":%q,"directory":%q,"result":"denied","from":%q}`, login.Source, dir, from), err)
+		w.WriteHeader(http.StatusForbidden)
+		_ = s.loginTmpl.Execute(w, s.loginView(loginView{Error: msg, Username: user}))
 		return true
 	}
-	return false
+	if !s.secondFactor(w, r, &sessionRecord{user: p.Name, role: p.LegacyRole(), principal: p, login: &login}, "", false) {
+		return true
+	}
+	s.Engine.Audit(p.Name, "login", fmt.Sprintf(`{"source":%q,"directory":%q,"role":%q,"from":%q}`, login.Source, dir, p.LegacyRole(), from), nil)
+	http.Redirect(w, r, s.afterLogin(w, r), http.StatusSeeOther)
+	return true
 }
 
 // tacacsTLS is how the console speaks TLS to a TACACS+ server: the

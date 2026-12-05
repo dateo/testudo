@@ -1,0 +1,16 @@
+/* The captive portal (docs/decisions/0038-portal-sign-in.md): the
+   LoginPage with the portal's ways in, one card each. On top of login.css. */
+@layer pages {
+  .portal-way, .portal-box { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); }
+  .portal-way h2, .portal-box h2 { margin: 0; font: var(--type-section-title); }
+  .portal-box pre { margin: var(--space-2) 0 0; white-space: pre-wrap; font: var(--type-table); max-height: 12rem; overflow: auto; }
+  .portal-terms summary { cursor: pointer; font: var(--type-body); font-weight: 500; }
+  .portal-check { display: flex; align-items: flex-start; gap: var(--space-2); font: var(--type-table); }
+  .portal-check input { margin-top: 3px; }
+  .portal-online { margin: 0; font: var(--type-body); }
+  .portal-facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); margin: 0; font: var(--type-table); }
+  .portal-facts dt { color: var(--fg-muted); }
+  .portal-facts dd { margin: 0; overflow-wrap: anywhere; }
+  .portal .login-sso form { gap: var(--space-2); }
+  .portal .login-sso .btn { justify-content: center; width: 100%; }
+}

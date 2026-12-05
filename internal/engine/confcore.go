@@ -569,6 +569,18 @@ func (e *Engine) IssueCertificate(names []string) (chainPEM, keyRef string, notA
 	return issued.ChainPEM, keyRef, issued.NotAfter, nil
 }
 
+// IssueEphemeral issues a server certificate from the internal authority
+// whose key stays with the caller, in memory: the captive portal's when it
+// names none (docs/decisions/0038-portal-sign-in.md), issued again at a
+// start and when its names change.
+func (e *Engine) IssueEphemeral(names []string) (chainPEM, keyPEM []byte, notAfter time.Time, err error) {
+	issued, err := pki.CA{Secrets: e.conf.secrets}.Issue(names)
+	if err != nil {
+		return nil, nil, time.Time{}, err
+	}
+	return []byte(issued.ChainPEM), issued.KeyPEM, issued.NotAfter, nil
+}
+
 // ImportCertificateKey stores the key of a certificate issued elsewhere
 // once it is known to belong to that certificate.
 func (e *Engine) ImportCertificateKey(chainPEM string, keyPEM []byte) (keyRef string, notAfter time.Time, err error) {

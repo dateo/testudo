@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/md5"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -145,14 +146,17 @@ func TestNACPortalEndToEnd(t *testing.T) {
 		var out string
 		guest.Do(func() error {
 			dl := net.Dialer{Timeout: 2 * time.Second}
-			c, err := dl.Dial("tcp", "10.5.0.1:8008")
+			raw, err := dl.Dial("tcp", "10.5.0.1:8009")
 			if err != nil {
 				out = err.Error()
 				return nil
 			}
-			defer c.Close()
+			defer raw.Close()
+			// The page is on HTTPS (ADR 0038), with the local authority's
+			// certificate, which this test does not trust.
+			c := tls.Client(raw, &tls.Config{InsecureSkipVerify: true}) //nolint:gosec // the test's own portal
 			c.SetDeadline(time.Now().Add(5 * time.Second))
-			req, _ := http.NewRequest(method, "http://10.5.0.1:8008"+path, strings.NewReader(form.Encode()))
+			req, _ := http.NewRequest(method, "https://10.5.0.1:8009"+path, strings.NewReader(form.Encode()))
 			if method == "POST" {
 				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			}

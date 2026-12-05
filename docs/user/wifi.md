@@ -111,14 +111,21 @@ Ctrl K) sends a guest network from the same card, next to your own:
   open, where the portal is the only door. Guests' devices never see each
   other.
 - **Sign-in**: the address for guests (default `192.168.60.1/24`), how
-  they get in (a voucher, the terms of use, or either), how long a
-  sign-in lasts, and how many vouchers to print now.
+  they get in (a voucher, the terms of use, their account, or a choice
+  of two), how long a sign-in lasts, and how many vouchers to print now.
+  An account signs in as on the console and the VPN, with its second
+  factor.
 
 It makes the zone **guest** on the bridge `br-guest` with DHCP and the
 resolver, one rule out to the internet, the network, the captive portal
 on the zone and a first batch of vouchers. Guests reach the internet and
 nothing else: no other zone, no SSH, no console. Print the vouchers under
 **Guests › Vouchers**.
+
+The portal's page is on HTTPS. A phone opens it by itself after joining;
+it warns about the certificate until it trusts the local authority, or
+until the portal has a certificate of its own
+([Guest access](guest-access.md)).
 
 When a card sends a second network, every network gets an address of its
 own, derived from the card's. Devices on your first network join again

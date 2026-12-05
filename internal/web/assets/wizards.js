@@ -452,7 +452,8 @@ async function guestWiFi() {
       i ? el('p', { class: 'wizard-q', text: `The zone guest is on ${i.device} with ${(i.addresses || []).join(', ')}; the network joins it.` })
         : field(s, 'cidr', 'The firewall\'s address for guests', { value: '192.168.60.1/24' }, 'In a zone guest of its own, on the bridge br-guest; guests get .100 to .199 by DHCP.'),
       field(s, 'methods', 'Guests get in with', { options: [['vouchers', 'A voucher code staff hand out'], ['terms', 'Accepting the terms of use'],
-        ['vouchers terms', 'Either: a voucher, or the terms']], value: 'vouchers' }),
+        ['vouchers terms', 'Either: a voucher, or the terms'], ['directory', 'Their account: the sign-in of the console and the VPN'],
+        ['vouchers directory', 'Either: a voucher, or their account']], value: 'vouchers' }, 'The page is on HTTPS; single sign-on needs the portal\'s host name, set on the portal afterwards.'),
       field(s, 'duration', 'A sign-in lasts', { value: '8h' }, 'Such as 8h or 24h; a voucher counts from its first use.'),
       field(s, 'codes', 'Vouchers to print now', { value: '20', inputmode: 'numeric' }, 'A first batch, each good for one device for a day; more under Guests › Vouchers.'),
       el('p', { class: 'wizard-q', text: 'Guests reach the internet only: no other zone, no SSH, no console (need-to-know).' })); },

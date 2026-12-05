@@ -37,9 +37,9 @@
 /healthz
 /login
 /metrics
-/portal/style.css
 /readyz
 /scep
+/static/
 GET /.well-known/est/cacerts
 GET /api/v1/anomalies
 GET /api/v1/anomalies/{id}

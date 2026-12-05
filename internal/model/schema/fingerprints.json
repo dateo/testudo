@@ -11,7 +11,7 @@
     "bgp_neighbor": "2b373d29155c0033b658482ee67e698714aefd1b9db137986a01ec8605dc7aed",
     "bond": "230e3ae8d68d20665580f949321ce13932659ad1058c04b19fea3de17e7eb801",
     "bridge": "26f89993631c4474170f3ae1cea448df4c1077928325322f97587aa5f349c58a",
-    "captive_portal": "6e010a00ae05193aa99c425b6f2eebd9088889070d5e3cf1c47f45efff3fce8a",
+    "captive_portal": "cc5eca80ffdf2282ffe54c7a2af8a3523bba597f37317e23fb00d99a3911929f",
     "certificate": "f93f163afeb03ce080f424c8541949aebf0a76518d9e70fe64efc4d425bf76be",
     "certificate_authority": "7e241c34fc39a09e9fabc9dd4ce0960b42ca828589c953caca2e22281fb1f399",
     "check_exception": "aad972280c48e41b239487fbb2cee19692a08c9ef216bbe897da678379c0fe2d",

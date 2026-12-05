@@ -677,7 +677,7 @@ func TestCaptivePortal(t *testing.T) {
 	}
 	text := Assemble(frags, nil)
 	for _, want := range []string{
-		"tcp dport { 53, 8008 } counter accept",
+		"tcp dport { 53, 8008, 8009 } counter accept",
 		"ip daddr { 198.51.100.0/24 } counter accept comment \"captive_portal:" + id(97) + ":garden\"",
 		"ip saddr != @pt4_guests_000000 counter reject with icmpx admin-prohibited",
 		"ip6 saddr != @pt6_guests_000000 counter reject",

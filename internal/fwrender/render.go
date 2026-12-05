@@ -1100,8 +1100,16 @@ func (r *renderer) portal(p *model.CaptivePortal) (input, forward, pre []string)
 	if port == 0 {
 		port = PortalPort
 	}
+	// The page and every sign-in are on HTTPS; plain HTTP only sends the
+	// browser there (docs/decisions/0038-portal-sign-in.md).
+	tlsPort := p.TLSPort
+	if tlsPort == 0 {
+		tlsPort = port + 1
+	}
 	for _, m := range p.Methods {
 		switch {
+		case m == "sso" && len(p.Garden) == 0:
+			r.errs = append(r.errs, fmt.Sprintf("captive portal %q: single sign-on needs the identity provider in the walled garden (an alias of its host name), or guests cannot reach it before they sign in", p.Name))
 		case m == "terms" && strings.TrimSpace(p.Terms) == "":
 			r.errs = append(r.errs, fmt.Sprintf("captive portal %q: sign-in by the terms needs the terms", p.Name))
 		case m == "register" && (p.SMTPServer == "" || p.SMTPFrom == ""):
@@ -1117,7 +1125,7 @@ func (r *renderer) portal(p *model.CaptivePortal) (input, forward, pre []string)
 			continue
 		}
 		input = append(input,
-			fmt.Sprintf("%s tcp dport { 53, %d } counter accept comment %s", zm, port, tag),
+			fmt.Sprintf("%s tcp dport { 53, %d, %d } counter accept comment %s", zm, port, tlsPort, tag),
 			fmt.Sprintf("%s udp dport { 53, 67, 547 } counter accept comment %s", zm, tag))
 		for _, g := range append(append([]string(nil), g4...), g6...) {
 			forward = append(forward, fmt.Sprintf("%s %s counter accept comment %s", zm, g, quote("captive_portal:"+p.ID+":garden")))
