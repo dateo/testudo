@@ -4,12 +4,12 @@ title: "internal/engine"
 description: "Package engine wires collectors, analyzers, storage, correlation, and the metric/flow aggregators behind a single Start/Stop lifecycle."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-05T17:13:37Z"
+timestamp: "2026-12-05T19:08:11Z"
 resource: "testudo:go/internal/engine"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/"
-generated: { by: process:docgen, at: 2026-12-05T17:13:37Z }
+generated: { by: process:docgen, at: 2026-12-05T19:08:11Z }
 ---
 
 # internal/engine
@@ -110,6 +110,7 @@ Package engine wires collectors, analyzers, storage, correlation, and the metric
 - [internal/tsdb](tsdb.md)
 - [internal/uplink](uplink.md)
 - [internal/wgstage](wgstage.md)
+- [internal/wifiprofile](wifiprofile.md)
 - [internal/wifistage](wifistage.md)
 - [internal/wireguard](wireguard.md)
 - [internal/wlc](wlc.md)
