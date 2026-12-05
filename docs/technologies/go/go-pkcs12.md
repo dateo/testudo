@@ -58,7 +58,7 @@ decoder and check it holds the device's key, certificate and chain.[^tests]
 <!-- facts -->
 | Dependency | Version | Licence | Declared in |
 | --- | --- | --- | --- |
-| `software.sslmate.com/src/go-pkcs12` | v0.7.0 | BSD-3-Clause | `go.mod` |
+| `software.sslmate.com/src/go-pkcs12` | v0.7.2 | BSD-3-Clause | `go.mod` |
 
 This table is written by `make docs` from the repository.
 <!-- /facts -->

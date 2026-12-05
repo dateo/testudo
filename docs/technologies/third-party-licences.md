@@ -94,7 +94,7 @@ or copied, so their terms do not extend to Testudo's source.
 | `kernel.org/pub/linux/libs/security/libcap/psx` | v1.2.78 | BSD-3-Clause or GPL-2.0-only |
 | `layeh.com/radius` | v0.0.0-20231213012653-1006025d24f8 | MPL-2.0 |
 | `modernc.org/sqlite` | v1.50.1 | BSD-3-Clause |
-| `software.sslmate.com/src/go-pkcs12` | v0.7.0 | BSD-3-Clause (Enterprise Wi-Fi: a device's certificate and key in PKCS#12) |
+| `software.sslmate.com/src/go-pkcs12` | v0.7.2 | BSD-3-Clause (Enterprise Wi-Fi: a device's certificate and key in PKCS#12) |
 
 The Web UI vendors d3-sankey (BSD-3-Clause), a QR code library (MIT),
 Cytoscape.js 3.30.2 (MIT) for the topology and uPlot 1.6.31 (MIT) for live

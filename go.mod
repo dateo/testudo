@@ -45,7 +45,7 @@ require (
 	kernel.org/pub/linux/libs/security/libcap/psx v1.2.78
 	layeh.com/radius v0.0.0-20231213012653-1006025d24f8
 	modernc.org/sqlite v1.50.1
-	software.sslmate.com/src/go-pkcs12 v0.7.0
+	software.sslmate.com/src/go-pkcs12 v0.7.2
 )
 
 require (
