@@ -414,6 +414,13 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 			// and it exits ("cannot update ACL on non-configured
 			// interface").
 			mode = netops.DaemonRestart
+		case isKea(d) && changed[svcrender.ConfOf[d]] &&
+			keaIfacesChanged(before[svcrender.ConfOf[d]], res.Files[svcrender.ConfOf[d]]):
+			// Kea looks for its interfaces only at a start: reloaded with
+			// one it has not seen (a bridge made in the same change), it
+			// refuses the whole configuration ("not present in the
+			// system") and keeps serving the old one.
+			mode = netops.DaemonRestart
 		case changed[svcrender.ConfOf[d]] && hups[d]:
 			mode = netops.DaemonReload
 		case changed[svcrender.ConfOf[d]]:
@@ -452,6 +459,31 @@ func listensChanged(old, cur string) bool {
 		return strings.Join(out, "\n")
 	}
 	return listens(old) != listens(cur)
+}
+
+// keaIfacesChanged says whether two Kea configurations name other
+// interfaces (interfaces-config.interfaces, in any order). A file that
+// does not parse counts as changed.
+func keaIfacesChanged(old, cur string) bool {
+	ifaces := func(conf string) (string, bool) {
+		var c map[string]struct {
+			InterfacesConfig struct {
+				Interfaces []string `json:"interfaces"`
+			} `json:"interfaces-config"`
+		}
+		if err := json.Unmarshal([]byte(conf), &c); err != nil {
+			return "", false
+		}
+		var out []string
+		for _, v := range c {
+			out = append(out, v.InterfacesConfig.Interfaces...)
+		}
+		sort.Strings(out)
+		return strings.Join(out, ","), true
+	}
+	a, okA := ifaces(old)
+	b, okB := ifaces(cur)
+	return !okA || !okB || a != b
 }
 
 // Healthy checks that every daemon stayed up.
@@ -519,3 +551,5 @@ func (s *Stage) Kinds() []model.Kind {
 		model.KindSNMPUser,
 	}
 }
+
+func isKea(d string) bool { return d == svcrender.DaemonKea4 || d == svcrender.DaemonKea6 }

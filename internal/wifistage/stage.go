@@ -45,6 +45,8 @@ type Stage struct {
 	Wireless func(device string) error
 	// Sending says whether a radio's link is up; nil reads /sys.
 	Sending func(device string) bool
+	// MAC is a radio's permanent address; nil reads its phy in /sys.
+	MAC func(device string) string
 
 	mu      sync.Mutex
 	applied *Result
@@ -53,7 +55,10 @@ type Stage struct {
 func (s *Stage) Name() string { return "wifi" }
 
 func (s *Stage) options(st *confstore.State) Options {
-	o := Options{}
+	o := Options{MAC: s.MAC}
+	if o.MAC == nil {
+		o.MAC = permanentMAC
+	}
 	if s.RunDir != "" {
 		o.CtrlDir = filepath.Join(s.RunDir, "hostapd")
 	}
@@ -316,4 +321,18 @@ func (s *Stage) Status(device string) (state string, sends bool, err error) {
 		up = sending
 	}
 	return state, state == "running" && up(device), nil
+}
+
+// permanentMAC is the address of a device's phy: the card's own, which
+// hostapd does not change when it gives the networks theirs.
+func permanentMAC(device string) string {
+	phy, err := os.ReadFile(filepath.Join("/sys/class/net", device, "phy80211", "name"))
+	if err != nil {
+		return ""
+	}
+	b, err := os.ReadFile(filepath.Join("/sys/class/ieee80211", strings.TrimSpace(string(phy)), "macaddress"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
 }

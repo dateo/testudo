@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,10 +31,13 @@ type samlFlow struct {
 }
 
 type samlState struct {
-	mu    sync.Mutex
-	sp    *samlauth.SP
-	key   string // provider and certificate versions the SP was built for
-	flows map[string]samlFlow
+	mu  sync.Mutex
+	sp  *samlauth.SP
+	key string // provider and certificate versions the SP was built for
+	// others are the service providers answered at other addresses (the
+	// captive portals'), by provider, versions and address.
+	others map[string]*samlauth.SP
+	flows  map[string]samlFlow
 	// logouts are the logout requests the console sent and still expects
 	// an answer to, with when.
 	logouts map[string]time.Time
@@ -74,14 +78,26 @@ func (s *Server) samlProvider() *model.SAMLProvider {
 
 // samlSP builds the service provider for the enabled provider object, again
 // when it or its certificate changes.
-func (s *Server) samlSP() (*samlauth.SP, error) {
+func (s *Server) samlSP() (*samlauth.SP, error) { return s.samlSPAt("") }
+
+// samlSPAt is the service provider answered at base instead of the
+// console's address: the captive portal's (ADR 0038). It keeps the
+// console's entity ID, so the provider knows it as the same application
+// with one more address for its answers.
+func (s *Server) samlSPAt(base string) (*samlauth.SP, error) {
 	p := s.samlProvider()
 	if p == nil {
 		return nil, errors.New("no SAML identity provider is configured")
 	}
 	cfg := samlauth.Config{BaseURL: p.ConsoleURL, EntityID: p.EntityID, IdPMetadata: []byte(p.IdPMetadata),
 		UsernameAttribute: p.UsernameAttribute, GroupsAttribute: p.GroupsAttribute}
-	key := fmt.Sprintf("%s/%d", p.ID, p.Version)
+	if base != "" {
+		if cfg.EntityID == "" {
+			cfg.EntityID = strings.TrimRight(p.ConsoleURL, "/") + samlauth.MetadataPath
+		}
+		cfg.BaseURL = base
+	}
+	key := fmt.Sprintf("%s/%d/%s", p.ID, p.Version, base)
 	if p.IdPMetadataURL != "" {
 		md, err := s.samlMetadata(p)
 		if err != nil {
@@ -102,8 +118,11 @@ func (s *Server) samlSP() (*samlauth.SP, error) {
 	o := &s.saml
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if o.sp != nil && o.key == key {
+	if base == "" && o.sp != nil && o.key == key {
 		return o.sp, nil
+	}
+	if base != "" && o.others[key] != nil {
+		return o.others[key], nil
 	}
 	if cert != nil {
 		if cert.ChainPEM == "" || cert.KeyRef == "" {
@@ -120,6 +139,13 @@ func (s *Server) samlSP() (*samlauth.SP, error) {
 	sp, err := samlauth.New(cfg)
 	if err != nil {
 		return nil, err
+	}
+	if base != "" {
+		if o.others == nil || len(o.others) > 16 {
+			o.others = map[string]*samlauth.SP{}
+		}
+		o.others[key] = sp
+		return sp, nil
 	}
 	o.sp, o.key = sp, key
 	return sp, nil

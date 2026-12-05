@@ -257,16 +257,18 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 		}
 	}
 	p.NeedsMFA = p.NeedsMFA || (asked && settings != nil && settings.RequireMFA)
-	if len(perms) == 0 {
-		return p, ErrNoRole
-	}
+	// The groups also without a role: the captive portal admits by group
+	// people who may do nothing in the console.
 	for g := range groups {
 		p.Groups = append(p.Groups, g)
+	}
+	sort.Strings(p.Groups)
+	if len(perms) == 0 {
+		return p, ErrNoRole
 	}
 	for perm := range perms {
 		p.Permissions = append(p.Permissions, perm)
 	}
-	sort.Strings(p.Groups)
 	sort.Strings(p.Permissions)
 	return p, nil
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -187,7 +189,7 @@ func TestRenderRefuses(t *testing.T) {
 		"not ascii":        {"pässwörter123", []*model.WiFiNetwork{{SSID: "x", Security: "wpa2"}}, "printable ASCII"},
 		"hex for wpa3":     {strings.Repeat("ab", 32), []*model.WiFiNetwork{{SSID: "x", Security: "wpa3"}}, "WPA3 needs"},
 		"two networks": {"correct horse battery", []*model.WiFiNetwork{{Meta: model.Meta{Name: "n1"}, SSID: "x", Security: "wpa2"},
-			{Meta: model.Meta{Name: "n2"}, SSID: "y", Security: "wpa2"}}, "one network per radio"},
+			{Meta: model.Meta{Name: "n2"}, SSID: "y", Security: "wpa2"}}, "only one network may use the radio's own device; give n2 a bridge"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newFixture(t)
@@ -357,5 +359,64 @@ func TestCheckRefuses(t *testing.T) {
 	empty, _ := json.Marshal(Result{})
 	if err := (&Stage{}).Check(ctx, empty); err != nil {
 		t.Errorf("nothing to run needs no privileges: %v", err)
+	}
+}
+
+// TestRenderSeveralNetworks: the home network on the radio's device and a
+// guest network on a bridge, as hostapd sends both from one card (W10).
+func TestRenderSeveralNetworks(t *testing.T) {
+	f := newFixture(t)
+	r := f.radio(&model.WiFiRadio{Enabled: true, Device: "wlp7s0", Band: "2.4ghz", Channel: 6, Country: "DE"})
+	br := f.create(&model.Bridge{Meta: model.Meta{Name: "guest"}, Enabled: true, Device: "br-guest"}).GetMeta().ID
+	f.network(r, &model.WiFiNetwork{Meta: model.Meta{Name: "a-guest"}, Enabled: true, SSID: "Guests", Security: "open", Isolate: true,
+		Bridge: model.Ref[model.Bridge]{ID: br}})
+	f.network(r, &model.WiFiNetwork{Meta: model.Meta{Name: "home"}, Enabled: true, SSID: "Home", Security: "wpa2-wpa3"})
+
+	mac := func(string) string { return "7c:b7:33:f2:34:29" }
+	res, err := Render(f.state(), Options{NodeID: f.node, CtrlDir: "/run/x", MAC: mac})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Radios) != 1 || strings.Join(res.Radios[0].SSIDs, ",") != "Home,Guests" {
+		t.Fatalf("radios: %+v", res.Radios)
+	}
+	conf := res.Radios[0].Conf
+	home, guest, ok := strings.Cut(conf, "\nbss=wlp7s0_1\n")
+	if !ok {
+		t.Fatalf("no second network:\n%s", conf)
+	}
+	for _, want := range []string{"interface=wlp7s0", "bssid=7e:b7:33:f2:34:28", "ssid2=" + hexOf("Home"), "wpa_key_mgmt=WPA-PSK SAE"} {
+		if !strings.Contains(home, want+"\n") {
+			t.Errorf("home lacks %q:\n%s", want, home)
+		}
+	}
+	for _, want := range []string{"ctrl_interface=/run/x", "bssid=7e:b7:33:f2:34:29", "bridge=br-guest", "ssid2=" + hexOf("Guests"), "ap_isolate=1"} {
+		if !strings.Contains(guest, want+"\n") {
+			t.Errorf("guest lacks %q:\n%s", want, guest)
+		}
+	}
+	if strings.Contains(guest, "wpa=") || strings.Contains(home, "bridge=") {
+		t.Errorf("settings leaked between the networks:\n%s", conf)
+	}
+
+	// Without the card's address there is no block of addresses.
+	if _, err := Render(f.state(), Options{NodeID: f.node}); err == nil || !strings.Contains(err.Error(), "cannot read the address") {
+		t.Fatalf("no address: %v", err)
+	}
+}
+
+func hexOf(s string) string { return fmt.Sprintf("%x", s) }
+
+func TestBSSIDOf(t *testing.T) {
+	base, _ := net.ParseMAC("7e:b7:33:f2:34:2f")
+	for i, want := range []string{"7e:b7:33:f2:34:28", "7e:b7:33:f2:34:29", "7e:b7:33:f2:34:2f"} {
+		n := []int{0, 1, 7}[i]
+		if got := bssidOf(base, n); got != want {
+			t.Errorf("bssidOf(%d) = %s, want %s", n, got, want)
+		}
+	}
+	multicast, _ := net.ParseMAC("01:00:00:00:00:00")
+	if got := bssidOf(multicast, 0); got != "02:00:00:00:00:00" {
+		t.Errorf("group bit kept: %s", got)
 	}
 }

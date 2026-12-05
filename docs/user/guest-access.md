@@ -20,8 +20,8 @@ sources:
   - id: overview
     resource: "https://github.com/dateo/testudo/blob/main/internal/overview/defs/guest.json"
     title: "The Guest access overview"
-timestamp: "2026-12-04T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T18:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T18:00:00Z }
 ---
 
 # Guest access: captive portals and vouchers
@@ -66,10 +66,21 @@ it sends through the firewall is rejected, and its plain web requests
 sign-in methods the portal allows:
 
 - **Voucher**: the guest types the code and clicks **Go online**.
-- **Account**: user name and password, then **Sign in**.
+- **Account**: user name and password, then **Sign in**. It is the same
+  sign-in as the console's and the VPN's: local users, directories and
+  host accounts. When the account needs a second factor, the next step
+  asks for the code from the authenticator app.
+- **Single sign-on**: **Continue with** the console's identity provider
+  (OIDC or SAML), which sends the guest back to the portal.
 - **Register**: an email address, **Send me a code**, then the code from
   the mail.
 - **Terms only**: tick *I accept the terms of use* and **Go online**.
+
+The page is always on HTTPS: a device's plain web request goes to the
+portal's **Port** (8008), which sends it on to the **HTTPS port** (8009)
+at the firewall's address in the guest zone. Without a certificate of
+its own the portal uses one from the cluster's local authority, so
+phones show a certificate warning until they trust it.[^portal]
 
 When terms of use are set, every method asks the guest to accept them.
 After signing in the page says until when the device is online and offers
@@ -89,11 +100,22 @@ still reach nothing.
    ([Firewall rules and NAT](firewall-rules-and-nat.md)).
 4. **Sign-in**: one or more of
    - *vouchers*: codes staff hand out;
-   - *directory*: accounts of the console's users and directories;
+   - *directory*: accounts, signed in as on the console (local users,
+     directories, host accounts, with their second factor);
+   - *sso*: the console's OIDC or SAML identity provider;
    - *terms*: accepting the terms of use;
    - *register*: a code sent to an email address.
 5. Optional:
-   - **Port**: where the node serves the page; empty is 8008.
+   - **Port**: where plain web requests are caught and sent on to
+     HTTPS; empty is 8008.
+   - **HTTPS port**: where the page is served; empty is the port above
+     plus one (8009).
+   - **Host name**: the portal's name, such as `wifi.example.com`.
+     Single sign-on needs it, and so does a certificate of its own. A DNS
+     record must point it at the firewall's guest address.
+   - **Certificate**: a certificate for the host name. Devices are then
+     sent to the name. Empty: the local authority issues one for the
+     firewall's addresses.
    - **Title**: the page heading; empty shows *Guest network*.
    - **Terms of use**: shown on the page and accepted by every guest.
      Sign-in by *terms* needs them.
@@ -104,8 +126,13 @@ still reach nothing.
    - **What to do in quarantine**: the text a device in network access
      quarantine sees, with the reason; such a device cannot sign in here
      ([Network access control](network-access-control.md)).
-6. For *directory*: **Directory groups** limits sign-in to members of
-   these groups; empty is every account.
+6. For *directory* and *sso*: **Directory groups** limits sign-in to
+   members of these groups; empty is every account. No console role is
+   needed to go online.
+   For *sso*, register `https://<host name>:<HTTPS port>/portal/sso/callback`
+   (OIDC) or `https://<host name>:<HTTPS port>/auth/saml/acs` (SAML) at
+   the identity provider, and put the provider's hosts into the
+   **Walled garden**, so guests reach it before signing in.
 7. For *register*: **Email domains** (empty is any), **Mail server**
    (`host:port`, STARTTLS when offered), **Mail user**, **Mail password**
    (a credential) and **Sender**. Registration needs at least the mail
@@ -149,7 +176,10 @@ the codes let devices onto the network.
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| The portal page does not appear | The guest opened an HTTPS page; only plain HTTP is sent to the portal | Ask the guest to open any `http://` address, or `http://<firewall address>:8008` (or the portal's **Port**). |
+| The portal page does not appear | The guest opened an HTTPS page; only plain HTTP is sent to the portal | Ask the guest to open any `http://` address, or `https://<firewall address>:8009` (or the portal's **HTTPS port**). |
+| The phone warns about the certificate | The page uses the local authority's certificate | Expected without a certificate of its own: give the portal a **Host name** and a **Certificate**, or have devices trust the local authority. |
+| "Single sign-on is not available here" | No provider is enabled, or the provider cannot be reached before signing in | Enable the provider in the console, and add its hosts to the **Walled garden**. |
+| "This account needs a second factor that is not set up yet" | The account's role or the sign-in settings need a second factor | Set it up in the console from another network, then sign in again. |
 | Signed in, but no internet | No filter rule lets the guest zone out | Add a rule from the guest zone to the internet ([Firewall rules and NAT](firewall-rules-and-nat.md)). |
 | "That code does not work: unknown voucher" | The code belongs to another portal, a disabled batch, or is mistyped | Check the batch's **Portal** and **Enabled**. |
 | "That code does not work: this voucher has run out" | Its duration has passed since first use | Hand out a new code. |

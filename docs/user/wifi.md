@@ -44,8 +44,9 @@ nothing else**.
 - Devices on one network are kept apart from each other (*Apart*). Choose
   *Together* only when they must find each other, such as a phone that
   casts to a TV.
-- There is no open network here. Visitors get a guest network with a
-  captive portal (see [Guest access](guest-access.md)).
+- There is no open network for staff. Visitors get a guest network with
+  the captive portal (see [Guest Wi-Fi](#guest-wi-fi) and
+  [Guest access](guest-access.md)).
 
 ## Out of the box
 
@@ -98,6 +99,37 @@ on any node with a card, also one without the zone wifi.
 
 A radio sends one network for now. Several networks per radio, enterprise
 sign-in (802.1X) and guest Wi-Fi come later.
+
+## Guest Wi-Fi
+
+The **Guest Wi-Fi** wizard (on the Wi-Fi pages, under **Guests**, or
+Ctrl K) sends a guest network from the same card, next to your own:
+
+- **Radio**: the node and the card. A card sends up to eight networks.
+- **Network**: the name (default *Guests*) and how guests join: with a
+  passphrase you post for them (the default, the air is encrypted) or
+  open, where the portal is the only door. Guests' devices never see each
+  other.
+- **Sign-in**: the address for guests (default `192.168.60.1/24`), how
+  they get in (a voucher, the terms of use, their account, or a choice
+  of two), how long a sign-in lasts, and how many vouchers to print now.
+  An account signs in as on the console and the VPN, with its second
+  factor.
+
+It makes the zone **guest** on the bridge `br-guest` with DHCP and the
+resolver, one rule out to the internet, the network, the captive portal
+on the zone and a first batch of vouchers. Guests reach the internet and
+nothing else: no other zone, no SSH, no console. Print the vouchers under
+**Guests › Vouchers**.
+
+The portal's page is on HTTPS. A phone opens it by itself after joining;
+it warns about the certificate until it trusts the local authority, or
+until the portal has a certificate of its own
+([Guest access](guest-access.md)).
+
+When a card sends a second network, every network gets an address of its
+own, derived from the card's. Devices on your first network join again
+once, by themselves.
 
 ## Change or remove a network
 

@@ -42,9 +42,9 @@ and PPPoE links, because a radio is a piece of one box.
 **W2. Wi-Fi gets a zone of its own.** The network's device (the radio's
 device in M1) is put in a zone by an ordinary interface object, with its
 address, DHCP scope, DNS and NAT as for any other network. Wi-Fi is not
-bridged with the LAN by default: a bridge would need hostapd to add the
-device after AP mode is up, and a separate zone lets the firewall decide
-what Wi-Fi clients may reach.
+bridged with the LAN by default: a separate zone lets the firewall decide
+what Wi-Fi clients may reach. A radio's further networks are on bridges
+of their own (W10).
 
 **W3. hostapd per radio, through the privileged side.** The stage
 `internal/wifistage` renders one `hostapd.conf` per enabled radio and
@@ -66,7 +66,7 @@ check a file without starting. The stage checks instead, before anything
 changes: the SSID (1–32 bytes, one line), the passphrase (8–63 printable
 characters, or 64 hex digits), the channel for the band, the width for
 the band and the channel, WPA3 with protected management frames, one
-radio per device, one network per radio; and on the node: hostapd is
+radio per device, at most eight networks per radio and one of them on the radio's own device; and on the node: hostapd is
 installed, the device exists and is a wireless device. A file hostapd
 still refuses shows when it starts, and the apply's health check rolls the
 change back.
@@ -108,6 +108,31 @@ hostapd on an applied radio does not run or the radio does not send.
 Clients are shown by MAC only; who they are stays on the pages that
 already decide who may see it (need-to-know).
 
+**W10. A radio's further networks are on bridges the model owns (M3,
+#79).** hostapd makes the device of each further network (`<radio>_1`,
+`<radio>_2` …) when it starts and removes it when it stops, after the
+interface stage has run; an interface on such a device would lose its
+address at every restart. So a network names a `bridge`: its zone,
+address and DHCP are on an interface of the bridge, which the interface
+stage makes; hostapd only joins the network's device to it (`bridge=`),
+and the interface stage leaves a bridge's Wi-Fi ports to hostapd. A
+radio's first network may keep the radio's own device (M1, M2); at most
+one network uses it. The same bridges carry the VLANs of WPA-Enterprise
+and NAC, and a wired port to another access point for roaming (M5). A
+card sends up to eight networks: when it sends more than one, network
+*i* gets the card's address made locally administered with *i* in its
+last three bits, because hostapd needs the first network's address to
+start the block the others are in. Devices on the first network join
+again once when the second is added.
+
+**W11. A guest network reaches the internet only, behind the portal.**
+The Guest Wi-Fi wizard makes the zone `guest` on `br-guest` with one rule
+out to `wan`, the network with its devices always apart, and the
+existing captive portal on the zone (vouchers, terms, or either) with a
+first batch of vouchers. It offers an open network, the portal being the
+door, but proposes a passphrase posted for guests so the air is
+encrypted.
+
 ## Consequences
 
 * The appliance image gains `hostapd`, `iw`, `wireless-regdb` and
@@ -121,8 +146,7 @@ already decide who may see it (need-to-know).
 
 ## Not now
 
-Several networks per radio (hostapd creates their devices after the
-interface stage has run), WPA-Enterprise and VLANs per network, the
-guest network, hostapd's own events (failed authentications), the
-access point's thresholds in node settings, and roaming between nodes:
-M3 and M5, and after M4.
+WPA-Enterprise through Testudo's RADIUS and the VLANs NAC assigns (on
+bridges, W10), hostapd's own events (failed authentications), the access
+point's thresholds in node settings, and roaming between nodes: the rest
+of M3, then M5.

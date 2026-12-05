@@ -4,14 +4,14 @@ title: "Wi-Fi network (wifi_network)"
 description: "WiFiNetwork is a network a Wi-Fi radio sends: its name (SSID), its security and the credential with its passphrase; the kind's fields, validation, references and permissions."
 tags: [model, configuration, wifi-network]
 status: stable
-timestamp: "2026-12-04T14:44:46Z"
+timestamp: "2026-12-05T15:59:36Z"
 resource: "testudo:model/wifi_network"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-04T14:44:46Z }
+generated: { by: process:docgen, at: 2026-12-05T15:59:36Z }
 ---
 
 # Wi-Fi network
@@ -31,6 +31,7 @@ WiFiNetwork is a network a Wi-Fi radio sends: its name (SSID), its security and 
 
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
+| `bridge` | Ref[Bridge] | - | none | general | read | The bridge the network's device joins: its zone, address and DHCP are on an interface of the bridge. A radio's first network may leave it empty and use the radio's device; every further network needs one (docs/decisions/0037-wifi-access-point.md, W10). |
 | `credential` | Ref[Credential] | - | none | security | read | The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network. |
 | `enabled` | bool | - | none | general | read | A disabled network is not sent. |
 | `hidden` | bool | - | none | general | read | The network is not announced and clients must know its name; it hides little. |
@@ -59,6 +60,7 @@ WiFiNetwork is a network a Wi-Fi radio sends: its name (SSID), its security and 
 
 # References
 
+- `bridge` (built_on: is built on)
 - `credential` (authenticates_with: authenticates with)
 - `radio` (built_on: is built on)
 

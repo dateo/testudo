@@ -1,6 +1,7 @@
 # Feature
 
 * [Wizard: First setup](first-setup.md) - A new appliance: what it is for (home, small office, enterprise), how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE), where its LAN is, and the best practices for its purpose.
+* [Wizard: Guest Wi-Fi](guest-wi-fi.md) - A guest network on the node's card: its own zone that reaches the internet only, devices kept apart, and the captive portal with vouchers.
 * [Wizard: Internet access for a zone](internet-access-for-a-zone.md) - Let a zone out through the uplink: the address translation and the rule, all traffic or only the web and DNS.
 * [Wizard: Load balancing](load-balancing.md) - Spread connections to a port over several servers, with health checks.
 * [Wizard: New network segment](new-network-segment.md) - A VLAN or an interface with its zone, addresses, DHCP and the way out.

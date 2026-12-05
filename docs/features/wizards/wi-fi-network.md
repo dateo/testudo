@@ -22,7 +22,7 @@ A Wi-Fi network on the node's card: its name and passphrase, the radio, and a zo
 # How it works
 
 1. Start it from Wi-Fi radios or Wi-Fi networks on [Interfaces](../network/interfaces.md), or from the search (Ctrl K).
-2. Radio: the node, the card's device, the band and the channel; a device with a radio keeps it. A radio that sends a network already is refused (one network per radio for now).
+2. Radio: the node, the card's device, the band and the channel; a device with a radio keeps it. A radio whose own device sends a network already is refused: a further network needs a bridge, which [Guest Wi-Fi](guest-wi-fi.md) makes.
 3. Network: the name, WPA2 and WPA3, WPA3 or WPA2, a passphrase of 12 to 63 characters, the country, and whether devices are apart (the default).
 4. Who may: the firewall's address on Wi-Fi when the card has no interface yet, the internet, and other zones; none is picked by default (need-to-know, [ADR 0037](../../decisions/0037-wifi-access-point.md) W7).[^adr]
 5. The review lists every object it creates or changes, with the impact, as one change set; create and apply, confirmed like any other.

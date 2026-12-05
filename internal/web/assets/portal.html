@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Title}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d121c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+  <link rel="stylesheet" href="/static/login.css">
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<!-- The captive portal (docs/decisions/0038-portal-sign-in.md): the
+     LoginPage of the design system for guests. No script: every step is a
+     form that works on a phone's sign-in sheet. -->
+<body class="login portal">
+  <aside class="login-brand" aria-label="Network">
+    <img class="login-logo" src="/static/brand/testudo-horizontal-by-dateo-reversed.svg" alt="Testudo by dateo" width="300" height="64">
+  </aside>
+  <main class="login-form">
+    <div class="login-inner">
+      {{with .Quarantine}}
+      <span class="login-tag">Network access</span>
+      <h1>This device is in quarantine</h1>
+      <p class="login-sub">It cannot go online until the IT team lets it out.</p>
+      {{if $.Error}}{{template "error" $.Error}}{{end}}
+      {{if $.Notice}}{{template "info" $.Notice}}{{end}}
+      <dl class="portal-facts">
+        <dt>Why</dt><dd>{{if .Reason}}{{.Reason}}{{else}}No reason was given.{{end}}</dd>
+        {{if .Since}}<dt>Since</dt><dd>{{.Since}}</dd>{{end}}
+        <dt>Device</dt><dd><code class="mono" translate="no">{{.MAC}}</code></dd>
+      </dl>
+      {{if .Remediation}}<section class="portal-box"><h2>What to do</h2><pre>{{.Remediation}}</pre></section>{{end}}
+      <form method="post" action="/portal/check" class="stack">
+        <p class="login-sub">Done what was asked? The IT team can check this device again.</p>
+        <button class="btn btn-primary login-go">Ask for a check</button>
+      </form>
+      {{else}}{{if .SignedIn}}
+      <h1>{{.Title}}</h1>
+      {{if .Notice}}{{template "info" .Notice}}{{end}}
+      {{if .Error}}{{template "error" .Error}}{{end}}
+      <p class="portal-online">You are online{{if .User}} as <span translate="no">{{.User}}</span>{{end}} until {{.Until}}.</p>
+      <form method="post" action="/portal/logout"><button class="btn login-go">Sign out</button></form>
+      {{else if .CodeToken}}
+      <span class="login-tag">Step 2 · two-factor</span>
+      <h1>Enter your code</h1>
+      <p class="login-sub">From your authenticator app{{if .Username}} for <span translate="no">{{.Username}}</span>{{end}}.</p>
+      {{if .Error}}{{template "error" .Error}}{{end}}
+      <form method="post" action="/portal/code" class="stack">
+        <input type="hidden" name="step" value="{{.CodeToken}}">
+        <div class="field">
+          <label for="code">One-time code</label>
+          <input class="input login-code" id="code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
+            autocomplete="one-time-code" spellcheck="false" placeholder="123 456…" autofocus required>
+        </div>
+        <button class="btn btn-primary login-go">Verify</button>
+      </form>
+      <div class="row login-links"><a class="lnk-muted" href="/">Back</a></div>
+      {{else if .Confirm}}
+      <span class="login-tag">Step 2 · email</span>
+      <h1>Code from your email</h1>
+      <p class="login-sub">We sent a code to <span translate="no">{{.Email}}</span>.</p>
+      {{if .Error}}{{template "error" .Error}}{{end}}
+      <form method="post" action="/portal/confirm" class="stack">
+        <div class="field">
+          <label for="mailcode">Code</label>
+          <input class="input login-code" id="mailcode" name="code" inputmode="numeric" autocomplete="one-time-code" autofocus required>
+        </div>
+        <button class="btn btn-primary login-go">Go online</button>
+      </form>
+      <div class="row login-links"><a class="lnk-muted" href="/">Back</a></div>
+      {{else}}
+      <h1>{{.Title}}</h1>
+      <p class="login-sub">Sign in to go online.</p>
+      {{if .Notice}}{{template "info" .Notice}}{{end}}
+      {{if .Error}}{{template "error" .Error}}{{end}}
+      {{if .Terms}}<details class="portal-box portal-terms"><summary>Terms of use</summary><pre>{{.Terms}}</pre></details>{{end}}
+      {{if or .OIDC .SAML}}
+      <div class="login-sso">
+        {{if .OIDC}}<form method="post" action="/portal/sso" class="stack"><input type="hidden" name="via" value="oidc">{{if $.Terms}}{{template "accept"}}{{end}}<button class="btn">Continue with {{.OIDC}}</button></form>{{end}}
+        {{if .SAML}}<form method="post" action="/portal/sso" class="stack"><input type="hidden" name="via" value="saml">{{if $.Terms}}{{template "accept"}}{{end}}<button class="btn">Continue with {{.SAML}}</button></form>{{end}}
+      </div>
+      {{if or .Directory .Vouchers .Register .Accept}}<div class="login-or">or</div>{{end}}
+      {{end}}
+      {{if .Directory}}
+      <form method="post" action="/portal/login" class="stack portal-way">
+        <h2>Account</h2>
+        <div class="field">
+          <label for="username">User name</label>
+          <input class="input" id="username" name="username" autocomplete="username" spellcheck="false" autocapitalize="none" value="{{.Username}}" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required {{if .Username}}autofocus{{end}}>
+        </div>
+        {{if .PAMCode}}
+        <div class="field">
+          <label for="pamcode">One-time code</label>
+          <input class="input login-code" id="pamcode" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" spellcheck="false" placeholder="123 456…" required>
+        </div>
+        {{end}}
+        {{if .Terms}}{{template "accept"}}{{end}}
+        <button class="btn btn-primary login-go">Sign in</button>
+      </form>
+      {{end}}
+      {{if .Vouchers}}
+      <form method="post" action="/portal/voucher" class="stack portal-way">
+        <h2>Voucher</h2>
+        <div class="field">
+          <label for="voucher">Code</label>
+          <input class="input login-code" id="voucher" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" required>
+        </div>
+        {{if .Terms}}{{template "accept"}}{{end}}
+        <button class="btn {{if not .Directory}}btn-primary {{end}}login-go">Go online</button>
+      </form>
+      {{end}}
+      {{if .Register}}
+      <form method="post" action="/portal/register" class="stack portal-way">
+        <h2>Register</h2>
+        <div class="field">
+          <label for="email">Email</label>
+          <input class="input" id="email" type="email" name="email" autocomplete="email" required>
+        </div>
+        {{if .Terms}}{{template "accept"}}{{end}}
+        <button class="btn login-go">Send me a code</button>
+      </form>
+      {{end}}
+      {{if .Accept}}
+      <form method="post" action="/portal/accept" class="stack portal-way">
+        {{template "accept"}}
+        <button class="btn login-go">Go online</button>
+      </form>
+      {{end}}
+      {{end}}{{end}}
+      <div class="login-foot"><span translate="no">Testudo by dateo</span></div>
+    </div>
+  </main>
+</body>
+</html>
+{{define "accept"}}<label class="portal-check"><input type="checkbox" name="accept" value="1" required> I accept the terms of use</label>{{end}}
+{{define "error"}}<div class="banner banner-danger" role="alert"><div>{{.}}</div></div>{{end}}
+{{define "info"}}<div class="banner banner-info" role="status"><div>{{.}}</div></div>{{end}}

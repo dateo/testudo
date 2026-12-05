@@ -17392,7 +17392,7 @@
           "type": "string",
           "widget": "multi-select",
           "order": 20,
-          "help": "vouchers: codes staff hand out; directory: accounts of the console's users and directories; terms: accepting the terms; register: a code sent to an email address",
+          "help": "vouchers: codes staff hand out; directory: accounts of the console with their second factor; sso: the console's single sign-on's users and directories; terms: accepting the terms; register: a code sent to an email address",
           "doc": "Vouchers: codes staff hand out; directory: accounts of the console's users and directories; terms: accepting the terms; register: a code sent to an email address.",
           "perm_group": "general",
           "required": true,
@@ -17400,6 +17400,7 @@
           "enum": [
             "vouchers",
             "directory",
+            "sso",
             "terms",
             "register"
           ]
@@ -17409,10 +17410,41 @@
           "label": "Port",
           "type": "integer",
           "order": 30,
-          "help": "Where the node serves the portal page; empty is 8008",
-          "doc": "Where the node serves the portal page; empty is 8008.",
+          "help": "Where plain HTTP is caught and sent on to HTTPS; empty is 8008",
+          "doc": "Where plain HTTP is caught and sent on to the portal on HTTPS; empty is 8008.",
           "unit": "none",
           "format": "port",
+          "perm_group": "general"
+        },
+        {
+          "name": "tls_port",
+          "label": "HTTPS port",
+          "type": "integer",
+          "order": 31,
+          "help": "Where the node serves the portal page; empty is the port above plus one",
+          "doc": "Where the node serves the portal page on HTTPS; empty is the plain-HTTP port plus one (8009).",
+          "unit": "none",
+          "perm_group": "general"
+        },
+        {
+          "name": "hostname",
+          "label": "Host name",
+          "type": "string",
+          "order": 32,
+          "help": "The portal's name such as portal.example.com: in its certificate and the address single sign-on returns to. A DNS record must point it at the node; empty uses the node's address in the zone",
+          "doc": "The portal's name such as portal.example.com: in its certificate and the address single sign-on returns to (needed for sso). A DNS record must point it at the node; empty uses the node's address in the guest zone.",
+          "perm_group": "general"
+        },
+        {
+          "name": "certificate",
+          "label": "Certificate",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "certificate",
+          "role": "authenticates_with",
+          "order": 33,
+          "help": "For the host name above; devices are then sent to that name. Empty: the local authority issues one for the node's addresses (devices warn until they trust the authority)",
+          "doc": "The portal's certificate for HTTPS; empty lets the local authority issue one for the host name and the node's addresses in the portal's zones (devices warn until they trust the authority).",
           "perm_group": "general"
         },
         {
@@ -29129,6 +29161,18 @@
           "order": 60,
           "help": "Clients of the network cannot reach each other directly",
           "doc": "Clients of the network cannot reach each other directly, only through the firewall.",
+          "perm_group": "general"
+        },
+        {
+          "name": "bridge",
+          "label": "Bridge",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "bridge",
+          "role": "built_on",
+          "order": 65,
+          "help": "Where the network's clients arrive. A radio's further networks each need one; its zone and address are on an interface of the bridge",
+          "doc": "The bridge the network's device joins: its zone, address and DHCP are on an interface of the bridge. A radio's first network may leave it empty and use the radio's device; every further network needs one (docs/decisions/0037-wifi-access-point.md, W10).",
           "perm_group": "general"
         },
         {

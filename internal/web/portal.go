@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"html/template"
@@ -17,7 +18,6 @@ import (
 
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/fwrender"
-	"github.com/dateo/testudo/internal/localauth"
 	"github.com/dateo/testudo/internal/mailer"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/portal"
@@ -34,14 +34,22 @@ type portalState struct {
 	servers map[int]*portalServer // by port
 	limit   portal.Limiter
 	pending portal.Pending
+	steps   portalSteps
+	sso     portalSSO
 }
 
 type portalServer struct {
 	id, version string
 	srv         *http.Server
+	cert        *portalCert // the HTTPS side's; nil on plain HTTP
 }
 
 const portalSession = 8 * time.Hour
+
+// portalCSP: the page's own files only. Forms post to the portal itself;
+// the single sign-on form's answer is a redirect to the provider, which
+// form-action must allow (any https address: the provider is the model's).
+const portalCSP = "default-src 'self'; img-src 'self' data:; form-action 'self' https:; frame-ancestors 'none'; base-uri 'none'"
 
 // startPortals follows the model's portals.
 func (s *Server) startPortals(ctx context.Context) {
@@ -87,13 +95,25 @@ func (s *Server) nodePortals(st *confstore.State) map[int]*model.CaptivePortal {
 		if !p.Enabled {
 			continue
 		}
-		port := p.Port
-		if port == 0 {
-			port = fwrender.PortalPort
-		}
-		out[port] = p
+		out[portalHTTPPort(p)] = p
 	}
 	return out
+}
+
+// portalHTTPPort is where plain HTTP is caught (the firewall sends port 80
+// of a device not signed in there); portalTLSPort serves the page.
+func portalHTTPPort(p *model.CaptivePortal) int {
+	if p.Port != 0 {
+		return p.Port
+	}
+	return fwrender.PortalPort
+}
+
+func portalTLSPort(p *model.CaptivePortal) int {
+	if p.TLSPort != 0 {
+		return p.TLSPort
+	}
+	return portalHTTPPort(p) + 1
 }
 
 func (s *Server) reconcilePortals() {
@@ -101,7 +121,17 @@ func (s *Server) reconcilePortals() {
 	if st == nil {
 		return
 	}
-	want := s.nodePortals(st)
+	// Each portal listens twice: plain HTTP, which only sends the browser
+	// on, and HTTPS, which serves the page and every sign-in (ADR 0038).
+	type want struct {
+		p   *model.CaptivePortal
+		tls bool
+	}
+	wants := map[int]want{}
+	for port, p := range s.nodePortals(st) {
+		wants[port] = want{p: p}
+		wants[portalTLSPort(p)] = want{p: p, tls: true}
+	}
 	ps := &s.portals
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
@@ -109,28 +139,85 @@ func (s *Server) reconcilePortals() {
 		ps.servers = map[int]*portalServer{}
 	}
 	for port, run := range ps.servers {
-		if p, ok := want[port]; !ok || p.ID != run.id {
+		w, ok := wants[port]
+		if !ok || w.p.ID != run.id || w.tls != (run.cert != nil) {
 			run.srv.Close()
 			delete(ps.servers, port)
+			continue
+		}
+		if run.cert != nil {
+			run.cert.update(s, st, w.p)
 		}
 	}
-	for port, p := range want {
+	for port, w := range wants {
 		if _, ok := ps.servers[port]; ok {
 			continue
 		}
+		p := w.p
 		ln, err := net.Listen("tcp", ":"+strconv.Itoa(port))
 		if err != nil {
 			log.Printf("portal %s: %v", p.Name, err)
 			continue
 		}
-		srv := &http.Server{Handler: s.portalHandler(p.ID), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second}
-		ps.servers[port] = &portalServer{id: p.ID, srv: srv}
+		run := &portalServer{id: p.ID}
+		run.srv = &http.Server{Handler: s.portalRedirect(p.ID), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second}
+		if w.tls {
+			run.cert = &portalCert{}
+			run.cert.update(s, st, p)
+			run.srv.Handler = s.portalHandler(p.ID)
+			run.srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: run.cert.get}
+			ln = tls.NewListener(ln, run.srv.TLSConfig)
+		}
+		ps.servers[port] = run
 		go func() {
-			if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			if err := run.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				log.Printf("portal %s: %v", p.Name, err)
 			}
 		}()
 	}
+}
+
+// portalRedirect is the plain-HTTP side, where the firewall sends a
+// device's web requests: every request goes on to the page on HTTPS. With
+// a certificate of its own the portal is reached by its name, which the
+// certificate is for; otherwise at the address the device reached (the
+// node's in its zone), which needs no DNS before signing in and is in the
+// local CA's certificate.
+func (s *Server) portalRedirect(id string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p, _ := s.portalOf(id)
+		if p == nil {
+			http.NotFound(w, r)
+			return
+		}
+		local := ""
+		if a, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr); ok {
+			local = a.String()
+		}
+		to := portalRedirectTarget(p, local)
+		if to == "" {
+			http.Error(w, "the portal has no address here", http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		http.Redirect(w, r, to, http.StatusFound)
+	})
+}
+
+// portalRedirectTarget is the page's HTTPS address for a device that
+// reached the node at local (host:port).
+func portalRedirectTarget(p *model.CaptivePortal, local string) string {
+	host := ""
+	if !p.Certificate.IsZero() {
+		host = p.Hostname
+	}
+	if host == "" {
+		host, _, _ = net.SplitHostPort(local)
+	}
+	if host == "" {
+		return ""
+	}
+	return "https://" + net.JoinHostPort(host, strconv.Itoa(portalTLSPort(p))) + "/"
 }
 
 // portalOf is the portal's object as it is now.
@@ -157,9 +244,16 @@ type portalView struct {
 	Title, Terms, Error, Notice, Email    string
 	Vouchers, Directory, Accept, Register bool
 	Confirm                               bool // a code was sent
-	SignedIn                              bool
-	User                                  string
-	Until                                 string
+	// The account sign-in: the name typed, the code field with the
+	// password (the host's PAM), the code step's token.
+	Username, CodeToken string
+	PAMCode             bool
+	// OIDC and SAML name the enabled identity providers when the portal
+	// offers single sign-on.
+	OIDC, SAML string
+	SignedIn   bool
+	User       string
+	Until      string
 	// Quarantine is set for a device in network access quarantine: the page
 	// says why and what to do, and offers no sign-in.
 	Quarantine *portalQuarantine
@@ -169,100 +263,48 @@ type portalQuarantine struct {
 	MAC, Reason, Since, Remediation string
 }
 
-var portalTmpl = template.Must(template.New("portal").Parse(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{.Title}}</title><link rel="stylesheet" href="/portal/style.css"></head>
-<body><main>
-<h1>{{.Title}}</h1>
-{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
-{{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
-{{with .Quarantine}}<section class="quarantine"><h2>This device is in quarantine</h2>
-<p>It cannot go online until the IT team lets it out.</p>
-<dl><dt>Why</dt><dd>{{if .Reason}}{{.Reason}}{{else}}No reason was given.{{end}}</dd>
-{{if .Since}}<dt>Since</dt><dd>{{.Since}}</dd>{{end}}
-<dt>Device</dt><dd><code>{{.MAC}}</code></dd></dl>
-{{if .Remediation}}<h2>What to do</h2><pre>{{.Remediation}}</pre>{{end}}
-</section>
-<form method="post" action="/portal/check"><p>Done what was asked? The IT team can check this device again.</p><button>Ask for a check</button></form>
-{{else}}{{if .SignedIn}}
-<p>You are online{{if .User}} as {{.User}}{{end}} until {{.Until}}.</p>
-<form method="post" action="/portal/logout"><button>Sign out</button></form>
-{{else}}
-{{if .Terms}}<section class="terms"><h2>Terms of use</h2><pre>{{.Terms}}</pre></section>{{end}}
-{{if .Vouchers}}<form method="post" action="/portal/voucher"><h2>Voucher</h2>
-<label>Code <input name="code" autocomplete="off" autocapitalize="characters" required></label>
-{{if .Terms}}<label class="check"><input type="checkbox" name="accept" value="1" required> I accept the terms of use</label>{{end}}
-<button>Go online</button></form>{{end}}
-{{if .Directory}}<form method="post" action="/portal/login"><h2>Account</h2>
-<label>User <input name="username" autocomplete="username" required></label>
-<label>Password <input type="password" name="password" autocomplete="current-password" required></label>
-{{if .Terms}}<label class="check"><input type="checkbox" name="accept" value="1" required> I accept the terms of use</label>{{end}}
-<button>Sign in</button></form>{{end}}
-{{if .Register}}{{if .Confirm}}<form method="post" action="/portal/confirm"><h2>Code from your email</h2>
-<p>We sent a code to {{.Email}}.</p>
-<label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
-<button>Go online</button></form>{{else}}<form method="post" action="/portal/register"><h2>Register</h2>
-<label>Email <input type="email" name="email" autocomplete="email" required></label>
-{{if .Terms}}<label class="check"><input type="checkbox" name="accept" value="1" required> I accept the terms of use</label>{{end}}
-<button>Send me a code</button></form>{{end}}{{end}}
-{{if .Accept}}<form method="post" action="/portal/accept">
-<label class="check"><input type="checkbox" name="accept" value="1" required> I accept the terms of use</label>
-<button>Go online</button></form>{{end}}
-{{end}}{{end}}
-</main></body></html>
-`))
+// portalTmpl is the portal's page: the design system's LoginPage for
+// guests (assets/portal.html).
+var portalTmpl = template.Must(template.ParseFS(assetsFS, "assets/portal.html"))
 
-const portalCSS = `:root{color-scheme:light dark;--fg:#1b1f24;--bg:#f6f7f9;--card:#fff;--line:#d5d9df;--accent:#0b6bcb;--err:#b42318}
-@media (prefers-color-scheme:dark){:root{--fg:#e6e8eb;--bg:#111417;--card:#1b1f24;--line:#30363d;--accent:#4c9bf0;--err:#f97066}}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-main{max-width:30rem;margin:2rem auto;padding:0 1rem}
-h1{font-size:1.5rem}h2{font-size:1.1rem;margin:0 0 .5rem}
-form,.terms{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem;margin:1rem 0}
-label{display:block;margin:.5rem 0}input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;padding:.5rem;margin-top:.25rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
-.check input{margin-right:.5rem}button{margin-top:.5rem;padding:.6rem 1.2rem;border:0;border-radius:6px;background:var(--accent);color:#fff;font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-pre{white-space:pre-wrap;font:inherit;max-height:12rem;overflow:auto}.error{color:var(--err)}
-.quarantine{background:var(--card);border:1px solid var(--err);border-radius:8px;padding:1rem;margin:1rem 0}
-dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;margin:.5rem 0}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}`
+// portalAssets are the console's files a portal serves: the page's styles,
+// fonts and logo. Nothing else of the console is reachable from a guest
+// network (need-to-know).
+var portalAssets = map[string]bool{
+	"tokens.css": true, "components.css": true, "login.css": true, "portal.css": true, "favicon.svg": true,
+	"brand/testudo-horizontal-by-dateo-reversed.svg": true,
+	"fonts/ibm-plex-sans-latin-wght-normal.woff2":    true, "fonts/ibm-plex-sans-latin-ext-wght-normal.woff2": true,
+	"fonts/ibm-plex-sans-latin-wght-italic.woff2": true, "fonts/ibm-plex-mono-latin-400-normal.woff2": true,
+	"fonts/ibm-plex-mono-latin-500-normal.woff2": true,
+}
+
+// portalStatic serves portalAssets from the console's prepared set.
+func (s *Server) portalStatic(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(r.URL.Path, "/static/")
+	if s.static == nil || !portalAssets[name] {
+		http.NotFound(w, r)
+		return
+	}
+	r2 := r.Clone(r.Context())
+	r2.URL.Path = "/" + name
+	s.static.ServeHTTP(w, r2)
+}
 
 // portalHandler serves one portal's page and sign-ins.
 func (s *Server) portalHandler(id string) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/portal/style.css", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		_, _ = w.Write([]byte(portalCSS))
-	})
+	s.portalSSORoutes(mux, id)
+	mux.HandleFunc("/static/", s.portalStatic)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; form-action 'self'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", portalCSP)
 		w.Header().Set("Cache-Control", "no-store")
 		p, st := s.portalOf(id)
 		if p == nil || !p.Enabled {
 			http.Error(w, "this portal is closed", http.StatusServiceUnavailable)
 			return
 		}
-		// A request that was sent here from elsewhere goes to the portal's
-		// own address, which the browser then shows.
-		if local, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr); ok && r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/portal") && r.Host != "" && r.Host != local.String() {
-			http.Redirect(w, r, "http://"+local.String()+"/", http.StatusFound)
-			return
-		}
 		addr := clientIP(r)
-		v := portalView{Title: p.Title, Terms: p.Terms}
-		if v.Title == "" {
-			v.Title = "Guest network"
-		}
-		for _, m := range p.Methods {
-			switch m {
-			case "vouchers":
-				v.Vouchers = true
-			case "directory":
-				v.Directory = true
-			case "terms":
-				v.Accept = true
-			case "register":
-				v.Register = true
-			}
-		}
+		v := s.portalBaseView(p)
 		q, quarantined := s.Engine.NACQuarantineOf(addr)
 		if quarantined {
 			v.Quarantine = &portalQuarantine{MAC: q.MAC, Reason: q.Reason, Remediation: p.Remediation}
@@ -270,17 +312,7 @@ func (s *Server) portalHandler(id string) http.Handler {
 				v.Quarantine.Since = q.Since.Local().Format("Mon 2 Jan 15:04")
 			}
 		}
-		show := func(status int) {
-			if en, ok := s.Engine.PortalSession(p.ID, addr); ok && !quarantined {
-				v.SignedIn, v.Until = true, en.Expires.Local().Format("Mon 15:04")
-				if !strings.HasPrefix(en.User, "voucher:") && !strings.HasPrefix(en.User, "guest:") {
-					v.User = en.User
-				}
-			}
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(status)
-			_ = portalTmpl.Execute(w, v)
-		}
+		show := func(status int) { s.portalShow(w, p, addr, &v, status) }
 		if r.Method != http.MethodPost {
 			show(http.StatusOK)
 			return
@@ -318,31 +350,89 @@ func (s *Server) portalHandler(id string) http.Handler {
 			show(http.StatusTooManyRequests)
 			return
 		}
-		if p.Terms != "" && r.URL.Path != "/portal/confirm" && r.FormValue("accept") != "1" {
+		if p.Terms != "" && r.URL.Path != "/portal/confirm" && r.URL.Path != "/portal/code" && r.FormValue("accept") != "1" {
 			v.Error = "Accept the terms of use to go online."
 			show(http.StatusBadRequest)
 			return
 		}
+		if r.URL.Path == "/portal/sso" {
+			s.portalSSOStart(w, r, p, addr, &v)
+			return
+		}
 		user, until, err := s.portalSignIn(r.Context(), p, st, r, addr, &v)
-		if err != nil {
-			v.Error = err.Error()
-			show(http.StatusForbidden)
-			return
-		}
-		if user == "" { // a step of registration
-			show(http.StatusOK)
-			return
-		}
-		if err := s.Engine.PortalSignIn(p.ID, addr, user, nil, time.Until(until)); err != nil {
-			v.Error = "The sign-in could not be recorded. Ask the staff."
-			show(http.StatusInternalServerError)
-			return
-		}
-		s.Engine.Audit(user, "portal.signin", fmt.Sprintf(`{"portal":%q,"from":%q,"method":%q}`, p.Name, addr, strings.TrimPrefix(r.URL.Path, "/portal/")), nil)
-		v.Notice = "You are online in a moment."
-		show(http.StatusOK)
+		s.portalResult(w, p, addr, user, until, err, strings.TrimPrefix(r.URL.Path, "/portal/"), &v)
 	})
 	return mux
+}
+
+// portalBaseView is the page of p before anything happened.
+func (s *Server) portalBaseView(p *model.CaptivePortal) portalView {
+	v := portalView{Title: p.Title, Terms: p.Terms}
+	if v.Title == "" {
+		v.Title = "Guest network"
+	}
+	for _, m := range p.Methods {
+		switch m {
+		case "vouchers":
+			v.Vouchers = true
+		case "directory":
+			v.Directory = true
+		case "terms":
+			v.Accept = true
+		case "register":
+			v.Register = true
+		case "sso":
+			// Single sign-on answers at the portal's name only (Rules):
+			// without one the buttons would lead nowhere.
+			if p.Hostname == "" {
+				continue
+			}
+			if o := s.oidcProvider(); o != nil {
+				v.OIDC = o.Name
+			}
+			if o := s.samlProvider(); o != nil {
+				v.SAML = o.Name
+			}
+		}
+	}
+	return v
+}
+
+// portalShow writes the page, with the device's session when it has one.
+func (s *Server) portalShow(w http.ResponseWriter, p *model.CaptivePortal, addr string, v *portalView, status int) {
+	if en, ok := s.Engine.PortalSession(p.ID, addr); ok && v.Quarantine == nil {
+		v.SignedIn, v.Until = true, en.Expires.Local().Format("Mon 15:04")
+		if !strings.HasPrefix(en.User, "voucher:") && !strings.HasPrefix(en.User, "guest:") {
+			v.User = en.User
+		}
+	}
+	w.Header().Set("Content-Security-Policy", portalCSP)
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_ = portalTmpl.Execute(w, v)
+}
+
+// portalResult ends a sign-in attempt: an error, a step that goes on
+// (an empty user), or the device online.
+func (s *Server) portalResult(w http.ResponseWriter, p *model.CaptivePortal, addr, user string, until time.Time, err error, method string, v *portalView) {
+	if err != nil {
+		v.Error = err.Error()
+		s.portalShow(w, p, addr, v, http.StatusForbidden)
+		return
+	}
+	if user == "" { // a step: registration's, or the one-time code
+		s.portalShow(w, p, addr, v, http.StatusOK)
+		return
+	}
+	if err := s.Engine.PortalSignIn(p.ID, addr, user, nil, time.Until(until)); err != nil {
+		v.Error = "The sign-in could not be recorded. Ask the staff."
+		s.portalShow(w, p, addr, v, http.StatusInternalServerError)
+		return
+	}
+	s.Engine.Audit(user, "portal.signin", fmt.Sprintf(`{"portal":%q,"from":%q,"method":%q}`, p.Name, addr, method), nil)
+	v.Notice = "You are online in a moment."
+	s.portalShow(w, p, addr, v, http.StatusOK)
 }
 
 func portalDuration(p *model.CaptivePortal) time.Duration {
@@ -384,11 +474,12 @@ func (s *Server) portalSignIn(ctx context.Context, p *model.CaptivePortal, st *c
 		if !allowed("directory") {
 			break
 		}
-		user := strings.TrimSpace(r.FormValue("username"))
-		if err := s.portalAccount(ctx, p, st, user, r.FormValue("password")); err != nil {
-			return "", now, errors.New("That account cannot sign in here.")
+		return s.portalLogin(ctx, p, st, r.FormValue("username"), r.FormValue("password"), r.FormValue("code"), addr, v)
+	case "/portal/code":
+		if !allowed("directory") {
+			break
 		}
-		return user, now.Add(portalDuration(p)), nil
+		return s.portalCode(p, st, r.FormValue("step"), r.FormValue("code"), addr, v)
 	case "/portal/register":
 		if !allowed("register") {
 			break
@@ -416,53 +507,6 @@ func (s *Server) portalSignIn(ctx context.Context, p *model.CaptivePortal, st *c
 		return strings.ToLower(email), now.Add(portalDuration(p)), nil
 	}
 	return "", now, errors.New("That way of signing in is not offered here.")
-}
-
-// portalAccount checks an account of the console's users or directories
-// and the portal's groups.
-func (s *Server) portalAccount(ctx context.Context, p *model.CaptivePortal, st *confstore.State, user, pass string) error {
-	if user == "" || pass == "" {
-		return errors.New("no account")
-	}
-	var names []string // the account's groups, by name and claim
-	if u := localauth.Find(st, user); u != nil {
-		if _, err := localauth.Authenticate(st, s.Engine.LocalSecrets(), user, pass, "", time.Now()); err != nil {
-			return err
-		}
-		for _, g := range u.Groups {
-			names = append(names, g.ID)
-		}
-	} else {
-		cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-		defer cancel()
-		ok := false
-		for _, d := range s.directories(st) {
-			groups, err := d.auth(cctx, user, pass)
-			if err == nil {
-				names, ok = groups, true
-				break
-			}
-		}
-		if !ok {
-			return errors.New("not accepted")
-		}
-	}
-	if len(p.DirectoryGroups) == 0 {
-		return nil
-	}
-	for _, ref := range p.DirectoryGroups {
-		o, ok := st.Get(model.KindGroup, ref.ID)
-		if !ok {
-			continue
-		}
-		g := o.(*model.Group)
-		for _, n := range names {
-			if n == g.ID || strings.EqualFold(n, g.Name) || g.Maps("portal", n) {
-				return nil
-			}
-		}
-	}
-	return errors.New("not in the portal's groups")
 }
 
 // sendPortalCode mails a registration code: STARTTLS when the server

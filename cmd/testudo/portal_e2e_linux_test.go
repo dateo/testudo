@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"crypto/tls"
 	"fmt"
 	"io"
 	"net"
@@ -108,14 +109,17 @@ func TestCaptivePortalEndToEnd(t *testing.T) {
 			// Dialled here, in the guest's namespace; the request goes over
 			// that connection.
 			dl := net.Dialer{Timeout: 2 * time.Second, LocalAddr: &net.TCPAddr{IP: net.ParseIP(src)}}
-			c, err := dl.Dial("tcp", "10.5.0.1:8008")
+			raw, err := dl.Dial("tcp", "10.5.0.1:8009")
 			if err != nil {
 				out = err.Error()
 				return nil
 			}
-			defer c.Close()
+			defer raw.Close()
+			// The page is on HTTPS (ADR 0038), with the local authority's
+			// certificate, which this test does not trust.
+			c := tls.Client(raw, &tls.Config{InsecureSkipVerify: true}) //nolint:gosec // the test's own portal
 			c.SetDeadline(time.Now().Add(5 * time.Second))
-			req, _ := http.NewRequest("POST", "http://10.5.0.1:8008"+path, strings.NewReader(form.Encode()))
+			req, _ := http.NewRequest("POST", "https://10.5.0.1:8009"+path, strings.NewReader(form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			req.Close = true
 			if err := req.Write(c); err != nil {
@@ -137,11 +141,11 @@ func TestCaptivePortalEndToEnd(t *testing.T) {
 	// Held at the portal: the web request is answered by the portal.
 	var got string
 	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(500 * time.Millisecond) {
-		if got = web("10.5.0.2"); strings.Contains(got, "Location: http://10.5.0.1:8008/") || strings.Contains(got, "Lobby Wi-Fi") {
+		if got = web("10.5.0.2"); strings.Contains(got, "Location: https://10.5.0.1:8009/") || strings.Contains(got, "Lobby Wi-Fi") {
 			break
 		}
 	}
-	if !strings.Contains(got, "10.5.0.1:8008") && !strings.Contains(got, "Lobby Wi-Fi") {
+	if !strings.Contains(got, "https://10.5.0.1:8009/") && !strings.Contains(got, "Lobby Wi-Fi") {
 		t.Fatalf("a guest's web request was not sent to the portal:\n%s", got)
 	}
 	if page := post("10.5.0.2", "/portal/voucher", url.Values{"code": {"ABCDE-FGHJK"}}); !strings.Contains(page, "does not work") {

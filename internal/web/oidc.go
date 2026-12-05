@@ -33,6 +33,9 @@ type oidcState struct {
 	version int64  // version of the provider object the client was built for
 	id      string // its id
 	flows   map[string]oidcauth.Flow
+	// others are the clients answered at other addresses (the captive
+	// portals'), by provider, version and address.
+	others map[string]*oidcauth.Client
 }
 
 const (
@@ -68,6 +71,13 @@ func (s *Server) oidcProvider() *model.OIDCProvider {
 // cannot be reached is an error here and never a reason to refuse the other
 // ways to log in.
 func (s *Server) oidcClient(ctx context.Context) (*oidcauth.Client, *model.OIDCProvider, error) {
+	return s.oidcClientAt(ctx, "")
+}
+
+// oidcClientAt is the client whose answers come back to redirect instead
+// of the provider's redirect URL: the captive portal's (ADR 0038). The
+// provider must allow that address for the same client.
+func (s *Server) oidcClientAt(ctx context.Context, redirect string) (*oidcauth.Client, *model.OIDCProvider, error) {
 	p := s.oidcProvider()
 	if p == nil {
 		return nil, nil, errors.New("no identity provider is configured")
@@ -75,8 +85,16 @@ func (s *Server) oidcClient(ctx context.Context) (*oidcauth.Client, *model.OIDCP
 	o := &s.oidc
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if o.client != nil && o.id == p.ID && o.version == p.Version {
+	key := fmt.Sprintf("%s/%d/%s", p.ID, p.Version, redirect)
+	if redirect == "" && o.client != nil && o.id == p.ID && o.version == p.Version {
 		return o.client, p, nil
+	}
+	if redirect != "" && o.others[key] != nil {
+		return o.others[key], p, nil
+	}
+	url := p.RedirectURL
+	if redirect != "" {
+		url = redirect
 	}
 	secret := ""
 	if p.ClientSecretRef != "" {
@@ -89,10 +107,17 @@ func (s *Server) oidcClient(ctx context.Context) (*oidcauth.Client, *model.OIDCP
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	c, err := oidcauth.New(ctx, oidcauth.Config{Issuer: p.Issuer, ClientID: p.ClientID, ClientSecret: secret,
-		RedirectURL: p.RedirectURL, Scopes: p.Scopes, UsernameClaim: p.UsernameClaim, GroupsClaim: p.GroupsClaim,
+		RedirectURL: url, Scopes: p.Scopes, UsernameClaim: p.UsernameClaim, GroupsClaim: p.GroupsClaim,
 		SigningAlgs: p.SigningAlgs, HTTPClient: s.OIDCHTTPClient})
 	if err != nil {
 		return nil, p, err
+	}
+	if redirect != "" {
+		if o.others == nil || len(o.others) > 16 {
+			o.others = map[string]*oidcauth.Client{}
+		}
+		o.others[key] = c
+		return c, p, nil
 	}
 	o.client, o.id, o.version = c, p.ID, p.Version
 	return c, p, nil

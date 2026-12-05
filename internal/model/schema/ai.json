@@ -6138,6 +6138,10 @@
       "propose": true,
       "fields": [
         {
+          "path": "certificate",
+          "doc": "The portal's certificate for HTTPS; empty lets the local authority issue one for the host name and the node's addresses in the portal's zones (devices warn until they trust the authority)."
+        },
+        {
           "path": "directory_groups",
           "doc": "Only members of these groups sign in with an account; empty is every account."
         },
@@ -6152,6 +6156,10 @@
         {
           "path": "garden",
           "doc": "Destinations guests reach before signing in."
+        },
+        {
+          "path": "hostname",
+          "doc": "The portal's name such as portal.example.com: in its certificate and the address single sign-on returns to (needed for sso). A DNS record must point it at the node; empty uses the node's address in the guest zone."
         },
         {
           "path": "meta.created_at",
@@ -6228,7 +6236,7 @@
         },
         {
           "path": "port",
-          "doc": "Where the node serves the portal page; empty is 8008.",
+          "doc": "Where plain HTTP is caught and sent on to the portal on HTTPS; empty is 8008.",
           "unit": "none",
           "format": "port"
         },
@@ -6265,6 +6273,11 @@
         {
           "path": "title",
           "doc": "The heading of the portal's page; empty shows the portal's name."
+        },
+        {
+          "path": "tls_port",
+          "doc": "Where the node serves the portal page on HTTPS; empty is the plain-HTTP port plus one (8009).",
+          "unit": "none"
         },
         {
           "path": "zones",
@@ -10524,6 +10537,10 @@
       "risk": "high",
       "propose": true,
       "fields": [
+        {
+          "path": "bridge",
+          "doc": "The bridge the network's device joins: its zone, address and DHCP are on an interface of the bridge. A radio's first network may leave it empty and use the radio's device; every further network needs one (docs/decisions/0037-wifi-access-point.md, W10)."
+        },
         {
           "path": "credential",
           "doc": "The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network."
