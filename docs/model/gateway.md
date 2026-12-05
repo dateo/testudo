@@ -4,14 +4,14 @@ title: "Gateway (gateway)"
 description: "Gateway is a next hop that can be monitored and grouped for multi-WAN; the kind's fields, validation, references and permissions."
 tags: [model, configuration, gateway]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T19:35:29Z"
 resource: "testudo:model/gateway"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T19:35:29Z }
 ---
 
 # Gateway
@@ -33,7 +33,7 @@ Gateway is a next hop that can be monitored and grouped for multi-WAN.
 | --- | --- | --- | --- | --- | --- | --- |
 | `address` | string | required,ip | none | general | read | The gateway's address on its interface. |
 | `enabled` | bool | - | none | general | read | A disabled gateway is not used for routes. |
-| `group` | string | omitempty,objname | none | general | read | Gateways of one group share or back each other up by weight; empty is a group of its own. |
+| `group` | string | omitempty,objname | none | general | read | Gateways of one group share the traffic (the lowest tier) or back each other up (higher tiers); empty is a group of its own. |
 | `interface` | Ref[Interface] | required | none | general | read | The interface the gateway is reached on. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
 | `meta.created_by` | string | - | none | meta | read | The person or process that created the object; set by the server. |
@@ -54,7 +54,7 @@ Gateway is a next hop that can be monitored and grouped for multi-WAN.
 | `monitor` | string | omitempty,ip | none | general | read | Probed to decide whether the gateway is up. |
 | `priority` | int | min=0,max=255 | none | general | read | Lower tiers are preferred; equal tiers balance. |
 | `vrf` | Ref[VRF] | - | none | general | read | The VRF the gateway routes for; empty is the main table. |
-| `weight` | int | min=0,max=255 | none | general | read | The gateway's share of traffic within its group; 0 makes it a backup. |
+| `weight` | int | min=0,max=255 | none | general | read | Not used: the gateways of one tier share the traffic equally (FRR's static routes carry no weight), and a backup is a gateway of a higher tier. Deprecated: use priority. |
 
 # References
 

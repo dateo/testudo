@@ -73,7 +73,7 @@ func TestNamingCustom(t *testing.T) {
 	if n.Time.Servers[0].Address != "nts:time.cloudflare.com" || !strings.Contains(n.Time.Servers[0].Origin, "NTS") || n.Time.Note != "" {
 		t.Fatalf("time with a service: %+v", n.Time)
 	}
-	if !strings.HasPrefix(n.Settings, "defaults") || n.DHCP.DNS != "global" {
+	if !strings.HasPrefix(n.Settings, "defaults") || n.SettingsID != ns.ID || n.DHCP.DNS != "global" {
 		t.Fatalf("settings: %q %+v", n.Settings, n.DHCP)
 	}
 	if e.Resolver() == net.DefaultResolver {

@@ -167,6 +167,7 @@ var consoleContract = map[string]string{
 	"/api/capture/start":           "TestOperationalRoutesNeedTheirArea",
 	"/api/tcpdump/start":           "TestOperationalRoutesNeedTheirArea",
 	"/api/tcpdump/remove":          "TestOperationalRoutesNeedTheirArea",
+	"GET /api/tcpdump/download":    "TestCaptureDownloadNeedsTheCaptureRight",
 	"/api/device/scan":             "TestOperationalRoutesNeedTheirArea",
 	"/api/device/nmap-scan":        "TestOperationalRoutesNeedTheirArea",
 	"/api/conntrack/flush":         "TestOperationalRoutesNeedTheirArea",

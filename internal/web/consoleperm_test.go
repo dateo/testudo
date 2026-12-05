@@ -153,3 +153,27 @@ func TestLiveDataPerResource(t *testing.T) {
 		t.Errorf("a NAT rule reader: nat %v rules %v flows %v", keep("model_nat"), keep("model_rules"), keep("flows"))
 	}
 }
+
+// A capture's packets are for those who may capture (need-to-know): a
+// download takes the same right as starting a capture, not reading.
+func TestCaptureDownloadNeedsTheCaptureRight(t *testing.T) {
+	s := &Server{sessions: map[string]*sessionRecord{}, shared: &shared{sec: secrets.Store{Dir: t.TempDir()}}}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/tcpdump/download", s.protect(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	for _, c := range []struct {
+		perms []string
+		want  int
+	}{
+		{[]string{"*:read"}, 403},
+		{[]string{"*:read", "nac:write"}, 403},
+		{[]string{"*:read", "interfaces:write@site:elsewhere"}, 403},
+		{[]string{"*:read", "interfaces:write"}, 204},
+		{[]string{"firewall:write"}, 204},
+	} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, signedIn(t, s, "GET", "/api/tcpdump/download?id=td-001", c.perms...))
+		if w.Code != c.want {
+			t.Errorf("download with %v: %d, want %d (%s)", c.perms, w.Code, c.want, strings.TrimSpace(w.Body.String()))
+		}
+	}
+}

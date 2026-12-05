@@ -29,7 +29,12 @@ type NamingSource struct {
 type EffectiveNaming struct {
 	// Settings names the node settings object that decides, if one does.
 	Settings string `json:"settings,omitempty"`
-	DNS      struct {
+	// SettingsID is that object's id, and Site and Node where this node
+	// sits: /node-settings/{id}/effective?site=&node= is what applies.
+	SettingsID string `json:"settings_id,omitempty"`
+	Site       string `json:"site,omitempty"`
+	Node       string `json:"node,omitempty"`
+	DNS        struct {
 		Mode    string         `json:"mode"`
 		Servers []NamingSource `json:"servers"`
 		// Upstreams are where the built-in resolver asks in turn.
@@ -78,6 +83,7 @@ func (e *Engine) EffectiveNaming() EffectiveNaming {
 		ns = &model.NodeSettings{}
 	} else {
 		out.Settings = fmt.Sprintf("%s (%s)", ns.Name, ns.Scope.Level())
+		out.SettingsID, out.Site, out.Node = ns.ID, site, node
 	}
 
 	// DNS.

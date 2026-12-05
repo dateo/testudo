@@ -123,7 +123,10 @@ JSON)**, **IPFIX / NetFlow**, **SNMP**, **MaxMind GeoIP**, **Sentry**,
 **Guacamole**, **Morning summary** and **Intelligence sources**, with a
 state (*off*, *not configured*, *configured*, the number of
 destinations) and **Configure**, which opens the form that holds
-it.[^integ]
+it.[^integ] **Sentry**, **Guacamole** and **Morning summary** read the
+node settings that apply to this node: the narrowest scope, with its
+overrides. Sentry is *configured* when a credential is picked in
+**Sentry DSN**.
 
 ![Integrations: the log export siem not connected with an i/o timeout; IPFIX, Sentry, Guacamole and the morning summary off; MaxMind moved to intelligence sources](images/integrations.png)
 

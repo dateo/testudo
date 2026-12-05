@@ -101,7 +101,7 @@ func run() error {
 	case "doctor":
 		return cmdDoctor(args)
 	case "version":
-		fmt.Println("testudo (phase 4)")
+		fmt.Println(engine.VersionLine())
 		return nil
 	case "help", "-h", "--help":
 		usage()

@@ -4121,8 +4121,8 @@
           "type": "string",
           "widget": "select",
           "order": 10,
-          "help": "identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: what DNS names resolve to now (kept current by their TTL)",
-          "doc": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload.",
+          "help": "geoip: the networks of the listed countries (two-letter codes) from a country source of External data; identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: what DNS names resolve to now (kept current by their TTL)",
+          "doc": "Geoip: the networks of the listed countries (two-letter codes) from a country source of the intelligence sources; identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload.",
           "perm_group": "general",
           "required": true,
           "enum": [
@@ -5492,7 +5492,7 @@
           "label": "Gateway group",
           "type": "string",
           "order": 50,
-          "doc": "Gateways of one group share or back each other up by weight; empty is a group of its own.",
+          "doc": "Gateways of one group share the traffic (the lowest tier) or back each other up (higher tiers); empty is a group of its own.",
           "perm_group": "general",
           "rules": [
             "objname"
@@ -5510,11 +5510,14 @@
         },
         {
           "name": "weight",
-          "label": "Weight",
+          "label": "Weight (not used)",
           "type": "integer",
+          "widget": "readonly",
           "order": 70,
-          "doc": "The gateway's share of traffic within its group; 0 makes it a backup.",
+          "help": "Not used: the gateways of a group's lowest tier share the traffic equally; a higher tier is the backup",
+          "doc": "Not used: the gateways of one tier share the traffic equally (FRR's static routes carry no weight), and a backup is a gateway of a higher tier.",
           "unit": "none",
+          "readonly": true,
           "perm_group": "general"
         },
         {

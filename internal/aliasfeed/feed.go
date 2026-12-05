@@ -251,7 +251,10 @@ func (f *Feed) countries(codes []string) ([]string, error) {
 		dir = f.GeoDBDir()
 	}
 	if dir == "" {
-		return nil, fmt.Errorf("no GeoIP database directory is configured")
+		// Countries come from the intelligence sources (ADR 0032): the
+		// engine resolves geoip aliases there once a country source has
+		// records, and this directory is only an older node's.
+		return nil, fmt.Errorf("no country data yet: add a country source (for example geolite2-country or an upload) under External data, or wait for its first download")
 	}
 	var db *maxminddb.Reader
 	for _, name := range []string{"GeoLite2-Country.mmdb", "GeoIP2-Country.mmdb", "GeoLite2-City.mmdb", "GeoIP2-City.mmdb"} {

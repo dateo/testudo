@@ -278,3 +278,6 @@
   .dt-foot .dt-tool { height: var(--control-h-sm); }
   .dt-empty .dt-foot { display: none; }
 }
+
+/* Several actions in one cell (Captures: Download and Remove). */
+.row-actions { display: inline-flex; gap: var(--space-2); align-items: center; }

@@ -41,8 +41,8 @@ type nacState struct {
 	// password proves a user's password inside a TTLS tunnel: the
 	// console's sign-in path, set by the web server (SetNACPassword).
 	password atomic.Pointer[func(ctx context.Context, user, password string) error]
-	crls  nacCRLs
-	plan  atomic.Pointer[nac.Plan]
+	crls     nacCRLs
+	plan     atomic.Pointer[nac.Plan]
 	// dir keeps the directory's answers about users' groups; dirKey is
 	// the directories it answered for.
 	dir    nac.DirCache
