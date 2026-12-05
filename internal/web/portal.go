@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/dateo/testudo/internal/confstore"
-	"github.com/dateo/testudo/internal/fwrender"
 	"github.com/dateo/testudo/internal/mailer"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/portal"
@@ -36,6 +35,7 @@ type portalState struct {
 	pending portal.Pending
 	steps   portalSteps
 	sso     portalSSO
+	onboard portalOnboard
 }
 
 type portalServer struct {
@@ -102,19 +102,9 @@ func (s *Server) nodePortals(st *confstore.State) map[int]*model.CaptivePortal {
 
 // portalHTTPPort is where plain HTTP is caught (the firewall sends port 80
 // of a device not signed in there); portalTLSPort serves the page.
-func portalHTTPPort(p *model.CaptivePortal) int {
-	if p.Port != 0 {
-		return p.Port
-	}
-	return fwrender.PortalPort
-}
+func portalHTTPPort(p *model.CaptivePortal) int { return p.HTTPPort() }
 
-func portalTLSPort(p *model.CaptivePortal) int {
-	if p.TLSPort != 0 {
-		return p.TLSPort
-	}
-	return portalHTTPPort(p) + 1
-}
+func portalTLSPort(p *model.CaptivePortal) int { return p.HTTPSPort() }
 
 func (s *Server) reconcilePortals() {
 	st := s.modelState()
@@ -257,6 +247,13 @@ type portalView struct {
 	// Quarantine is set for a device in network access quarantine: the page
 	// says why and what to do, and offers no sign-in.
 	Quarantine *portalQuarantine
+	// Device onboarding (ADR 0037 W14): what the device looks like, the
+	// set-up after an account signed in, the Android set-up, and the
+	// network a signed-in account could set up by signing in again.
+	Platform  string
+	Onboard   *portalOnboardView
+	Android   *portalAndroidView
+	SetupSSID string
 }
 
 type portalQuarantine struct {
@@ -294,6 +291,7 @@ func (s *Server) portalStatic(w http.ResponseWriter, r *http.Request) {
 func (s *Server) portalHandler(id string) http.Handler {
 	mux := http.NewServeMux()
 	s.portalSSORoutes(mux, id)
+	s.portalOnboardRoutes(mux, id)
 	mux.HandleFunc("/static/", s.portalStatic)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", portalCSP)
@@ -305,6 +303,7 @@ func (s *Server) portalHandler(id string) http.Handler {
 		}
 		addr := clientIP(r)
 		v := s.portalBaseView(p)
+		v.Platform = platformOf(r.UserAgent())
 		q, quarantined := s.Engine.NACQuarantineOf(addr)
 		if quarantined {
 			v.Quarantine = &portalQuarantine{MAC: q.MAC, Reason: q.Reason, Remediation: p.Remediation}
@@ -404,6 +403,13 @@ func (s *Server) portalShow(w http.ResponseWriter, p *model.CaptivePortal, addr 
 		v.SignedIn, v.Until = true, en.Expires.Local().Format("Mon 15:04")
 		if !strings.HasPrefix(en.User, "voucher:") && !strings.HasPrefix(en.User, "guest:") {
 			v.User = en.User
+			if v.Onboard == nil && v.Android == nil && !p.Onboard.IsZero() {
+				if st := s.modelState(); st != nil {
+					if ne, ok := st.Get(model.KindWiFiNetwork, p.Onboard.ID); ok {
+						v.SetupSSID = ne.(*model.WiFiNetwork).SSID
+					}
+				}
+			}
 		}
 	}
 	w.Header().Set("Content-Security-Policy", portalCSP)
@@ -432,6 +438,15 @@ func (s *Server) portalResult(w http.ResponseWriter, p *model.CaptivePortal, add
 	}
 	s.Engine.Audit(user, "portal.signin", fmt.Sprintf(`{"portal":%q,"from":%q,"method":%q}`, p.Name, addr, method), nil)
 	v.Notice = "You are online in a moment."
+	// The page of this answer is signed in, whether or not the session has
+	// reached the engine's view yet (it lands with the firewall's change).
+	v.SignedIn, v.Until = true, until.Local().Format("Mon 15:04")
+	if !strings.HasPrefix(user, "voucher:") && !strings.HasPrefix(user, "guest:") {
+		v.User = user
+	}
+	if accountMethod(method) {
+		s.portalOnboardOffer(p, addr, user, v)
+	}
 	s.portalShow(w, p, addr, v, http.StatusOK)
 }
 

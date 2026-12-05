@@ -1,0 +1,7 @@
+detail testudo_buffer {
+	filename = ${radacctdir}/buffer.detail
+	escape_filenames = no
+	permissions = 0600
+	header = "%t"
+	locking = yes
+}

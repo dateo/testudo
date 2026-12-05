@@ -20,7 +20,15 @@ var serverOwnedCreate = map[model.Kind]string{
 	model.KindAccessGrant: "an access grant comes from an approved access request; delete it to revoke it",
 	model.KindAPIToken:    "create API tokens with POST /api/v1/tokens",
 	model.KindWallDisplay: "pair wall displays with POST /api/v1/wall-displays/pair",
+	// Deleting a device certificate revokes its serial: a record made by
+	// hand could revoke any certificate of the authority.
+	model.KindDeviceCertificate: "a device certificate comes from setting a device up at a captive portal; delete it to revoke it",
 }
+
+// systemMade are the server-owned kinds a member's engine writes as the
+// actor system through the leader: the grant of an approved request, the
+// certificate of a device set up at a captive portal.
+var systemMade = map[model.Kind]bool{model.KindAccessGrant: true, model.KindDeviceCertificate: true}
 
 // checkServerOwned refuses an op that creates a server-owned object, or that
 // changes the fields of one that only the server sets.
@@ -33,6 +41,9 @@ func checkServerOwned(id Identity, st *confstore.State, op confstore.Op) error {
 		}
 	}
 	why, owned := serverOwnedCreate[op.Kind]
+	if owned && id.System && systemMade[op.Kind] {
+		return nil
+	}
 	if !owned || op.Type == confstore.OpDelete {
 		return nil
 	}
@@ -68,6 +79,10 @@ func checkServerOwned(id Identity, st *confstore.State, op confstore.Op) error {
 		if n.Hash != c.Hash || n.PairedBy != c.PairedBy {
 			return &forbidden{"a wall display's secret and pairing are set when it is paired"}
 		}
+	case *model.DeviceCertificate:
+		if !sameDeviceCert(next.(*model.DeviceCertificate), c) {
+			return &forbidden{"a device certificate is what was issued: only its description and labels change; delete it to revoke it"}
+		}
 	}
 	return nil
 }
@@ -83,7 +98,15 @@ func keepServerOwned(e, cur model.Entity) {
 	case *model.WallDisplay:
 		c := cur.(*model.WallDisplay)
 		n.Hash, n.PairedBy = c.Hash, c.PairedBy
+	case *model.DeviceCertificate:
+		c := cur.(*model.DeviceCertificate)
+		n.User, n.Network, n.Portal, n.Device, n.Serial, n.NotAfter = c.User, c.Network, c.Portal, c.Device, c.Serial, c.NotAfter
 	}
+}
+
+func sameDeviceCert(a, b *model.DeviceCertificate) bool {
+	sameTime := (a.NotAfter == nil) == (b.NotAfter == nil) && (a.NotAfter == nil || a.NotAfter.Equal(*b.NotAfter))
+	return a.User == b.User && a.Network == b.Network && a.Portal == b.Portal && a.Device == b.Device && a.Serial == b.Serial && sameTime
 }
 
 // withoutServerOwned drops the creates and updates of server-owned objects

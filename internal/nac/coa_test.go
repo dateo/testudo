@@ -16,6 +16,7 @@ import (
 
 	"layeh.com/radius"
 	"layeh.com/radius/rfc2865"
+	"layeh.com/radius/rfc2866"
 	"layeh.com/radius/rfc2869"
 )
 
@@ -104,6 +105,18 @@ func TestCoA(t *testing.T) {
 		t.Fatalf("voss: %+v", res)
 	}
 	<-got
+	// hostapd: a Disconnect-Request by the station and its session, no
+	// user name (it knows the outer EAP identity only).
+	res = CoA{To: ap.Addr(), Port: int(ap.Port()), Secret: "coa-secret", Vendor: "hostapd", Action: CoAReauthenticate,
+		MAC: "aa-bb-cc-00-00-02", User: "ana", Port_: "x", SessionID: "5F3A"}.Send(ctx)
+	if !res.Ack || res.Sent != "Disconnect-Request" {
+		t.Fatalf("hostapd: %+v", res)
+	}
+	p = <-got
+	if rfc2865.CallingStationID_GetString(p) != "aa-bb-cc-00-00-02" || rfc2866.AcctSessionID_GetString(p) != "5F3A" ||
+		p.Get(rfc2865.UserName_Type) != nil || p.Get(rfc2869.NASPortID_Type) != nil {
+		t.Errorf("hostapd packet: %v", p.Attributes)
+	}
 	// A wrong secret: the answer does not verify.
 	res = CoA{To: ap.Addr(), Port: int(ap.Port()), Secret: "wrong-secret", Vendor: "voss", Action: CoADisconnect}.Send(ctx)
 	if res.Ack || res.Error != "no answer" {

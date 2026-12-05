@@ -228,6 +228,11 @@ func (e *Engine) nacCertCheck(c nac.CertCheck) string {
 			return "certificate " + c.Cert.Serial + " is revoked"
 		}
 	}
+	if e.conf.store != nil {
+		if why := deviceCertRefused(e.conf.store.Current(), c.Cert.Serial); why != "" {
+			return why
+		}
+	}
 	if ep, ok := p.Endpoints[c.MAC]; ok && ep.CertSerial != "" && pki.NormalizeSerial(ep.CertSerial) != pki.NormalizeSerial(c.Cert.Serial) {
 		return "the endpoint is bound to another certificate"
 	}
@@ -330,6 +335,8 @@ func (e *Engine) NACRevoke(ctx context.Context, serial, reason, actor string) er
 			log.Printf("network access: %v", err)
 		}
 	}
+	// Sessions signed in with it end now, not at their next sign-in.
+	go e.dropDeviceSessions(context.WithoutCancel(ctx), serial, false)
 	return nil
 }
 

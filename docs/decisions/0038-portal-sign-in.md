@@ -80,7 +80,31 @@ sign-in sheet. The portal serves only these files of the console (an
 allow-list); nothing else of the console is reachable from a guest
 network.
 
+**P7. The sign-in page opens by itself.** A guest network may be open
+(no passphrase): the portal is then the only door. Phones find the
+portal through their own connectivity check: its plain-HTTP request is
+caught (P1) and answered with the redirect, so the phone shows its
+sign-in sheet. With a certificate of its own for its name, the portal
+also announces its captive-portal API (RFC 8908,
+`https://<host name>:<HTTPS port>/portal/api`) in DHCPv4 option 114 and
+DHCPv6 option 103 (RFC 8910). Devices then ask the API whether they are
+held and where to sign in, without guessing from a redirect. With the
+local CA's certificate the option is left out: devices check the API's
+certificate and would distrust it.
+
+**P8. Setting a device up for the Enterprise network.** A portal may
+name an Enterprise Wi-Fi network to set devices up for (`onboard`; it
+needs the directory or single sign-on among its methods). After a sign-in
+with an account the page offers the set-up: a certificate for this
+device, as an Apple profile or a file for Android
+(docs/decisions/0037-wifi-access-point.md W14). A voucher or the terms
+never get one. A session that signed in another way is told to sign in
+again with an account.
+
 ## Not now
+
+- The captive-portal option in router advertisements (RFC 8910, option
+  37).
 
 - Passkeys on the portal.
 - Enrolling a second factor on the portal.

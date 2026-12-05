@@ -38,11 +38,33 @@
         <p class="login-sub">Done what was asked? The IT team can check this device again.</p>
         <button class="btn btn-primary login-go">Ask for a check</button>
       </form>
-      {{else}}{{if .SignedIn}}
+      {{else}}{{if .Android}}{{with .Android}}
+      <span class="login-tag">Set up · Android</span>
+      <h1>{{.SSID}} on this phone</h1>
+      <ol class="portal-steps">
+        <li><a class="btn btn-primary" href="{{.File}}" download>Download the certificate</a> (once).</li>
+        <li>Settings › Security › More › Install a certificate › <b>Wi-Fi certificate</b>: pick the file and enter its password
+          <code class="mono portal-secret" translate="no">{{.Password}}</code></li>
+        <li>Join <b translate="no">{{.SSID}}</b>: EAP method <b>TLS</b>, CA certificate <b>Trust on first use</b>
+          (or <a href="/portal/onboard/server.crt" download>this server certificate</a>, installed as a Wi-Fi certificate),
+          domain <code class="mono" translate="no">{{.Domain}}</code>, user certificate: the one you installed,
+          identity <code class="mono" translate="no">{{.Identity}}</code>.</li>
+      </ol>
+      <p class="login-sub">The password is shown only now. The certificate is for this device and you; the IT team can withdraw it.</p>
+      {{end}}{{else if .SignedIn}}
       <h1>{{.Title}}</h1>
       {{if .Notice}}{{template "info" .Notice}}{{end}}
       {{if .Error}}{{template "error" .Error}}{{end}}
       <p class="portal-online">You are online{{if .User}} as <span translate="no">{{.User}}</span>{{end}} until {{.Until}}.</p>
+      {{with .Onboard}}
+      <section class="portal-box portal-onboard">
+        <h2>Set up {{.SSID}} on this device</h2>
+        <p class="login-sub">Your device gets a certificate that signs you in on <span translate="no">{{.SSID}}</span>. In a phone's sign-in window, open <code class="mono" translate="no">{{.Page}}</code> in the browser first: the window cannot install it.</p>
+        {{if .Apple}}<form method="post" action="/portal/onboard" class="stack"><input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="platform" value="apple"><button class="btn btn-primary login-go">iPhone, iPad or Mac</button></form>{{end}}
+        {{if .Android}}<form method="post" action="/portal/onboard" class="stack"><input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="platform" value="android"><button class="btn {{if not .Apple}}btn-primary {{end}}login-go">Android</button></form>{{end}}
+        <p class="login-sub">On an iPhone: Settings › Profile Downloaded › Install, then join <span translate="no">{{.SSID}}</span>.</p>
+      </section>
+      {{else}}{{if .SetupSSID}}<p class="login-sub">To set up <span translate="no">{{.SetupSSID}}</span> on this device, sign out and sign in again with your account.</p>{{end}}{{end}}
       <form method="post" action="/portal/logout"><button class="btn login-go">Sign out</button></form>
       {{else if .CodeToken}}
       <span class="login-tag">Step 2 · two-factor</span>

@@ -223,9 +223,24 @@ func (s *Stage) Render(st *confstore.State) ([]byte, error) {
 	// The zone scopes' ports follow the switches' polls: a run-time file,
 	// not part of what names the generation.
 	model.Fallback.ZonePorts = nil
+	// The files themselves name it too, rendered at a fixed directory: a
+	// Testudo that renders the same model differently gets a directory of
+	// its own instead of keeping the old files.
+	probe := model
+	probe.ConfDir = "/generation"
+	pf, err := s.renderer().Render(probe)
+	if err != nil {
+		return nil, err
+	}
 	raw, _ := json.Marshal(model)
-	sum := sha256.Sum256(append(raw, []byte(s.renderer().Version())...))
-	gen := hex.EncodeToString(sum[:8])
+	h := sha256.New()
+	h.Write(raw)
+	h.Write([]byte(s.renderer().Version()))
+	for _, p := range pf.Paths() {
+		h.Write([]byte(p))
+		h.Write(pf[p].Data)
+	}
+	gen := hex.EncodeToString(h.Sum(nil)[:8])
 	dir := filepath.Join(s.dir(), "conf-"+gen)
 	model.ConfDir, in.ConfDir = dir, dir
 	files, err := s.renderer().Render(model)

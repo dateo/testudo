@@ -47,6 +47,9 @@ type Stage struct {
 	Sending func(device string) bool
 	// MAC is a radio's permanent address; nil reads its phy in /sys.
 	MAC func(device string) string
+	// Secret reads a credential's value (an enterprise network's RADIUS
+	// shared secret).
+	Secret func(credID string) (string, error)
 
 	mu      sync.Mutex
 	applied *Result
@@ -55,7 +58,7 @@ type Stage struct {
 func (s *Stage) Name() string { return "wifi" }
 
 func (s *Stage) options(st *confstore.State) Options {
-	o := Options{MAC: s.MAC}
+	o := Options{MAC: s.MAC, Dir: s.Dir, Secret: s.Secret}
 	if o.MAC == nil {
 		o.MAC = permanentMAC
 	}
@@ -86,9 +89,13 @@ func decode(raw []byte) (Result, error) {
 	return r, err
 }
 
-var secretLine = regexp.MustCompile(`(?m)^(wpa_passphrase|wpa_psk|sae_password)=.*$`)
+var (
+	secretLine = regexp.MustCompile(`(?m)^(wpa_passphrase|wpa_psk|sae_password|auth_server_shared_secret|acct_server_shared_secret)=.*$`)
+	dasLine    = regexp.MustCompile(`(?m)^(radius_das_client=\S+) .*$`)
+)
 
-// Redact hides the passphrases where an artifact is shown (the plan).
+// Redact hides the passphrases and shared secrets where an artifact is
+// shown (the plan).
 func (s *Stage) Redact(raw []byte) []byte {
 	res, err := decode(raw)
 	if err != nil {
@@ -96,6 +103,7 @@ func (s *Stage) Redact(raw []byte) []byte {
 	}
 	for i := range res.Radios {
 		res.Radios[i].Conf = secretLine.ReplaceAllString(res.Radios[i].Conf, "${1}="+model.SecretMask)
+		res.Radios[i].Conf = dasLine.ReplaceAllString(res.Radios[i].Conf, "${1} "+model.SecretMask)
 	}
 	out, _ := json.MarshalIndent(res, "", " ")
 	return out
@@ -188,6 +196,14 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 		want[r.Device] = true
 		path := filepath.Join(s.Dir, r.Device+ConfExt)
 		mode := netops.DaemonEnsure
+		changed, err := s.syncVLANFiles(r)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("wifi %s: %w", r.Device, err))
+			continue
+		}
+		if changed {
+			mode = netops.DaemonRestart
+		}
 		if old, err := os.ReadFile(path); err != nil || string(old) != r.Conf {
 			if err := os.WriteFile(path+".tmp", []byte(r.Conf), 0o600); err != nil {
 				errs = append(errs, err)
@@ -216,6 +232,7 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 			continue
 		}
 		_ = os.Remove(filepath.Join(s.Dir, d+ConfExt))
+		_, _ = s.syncVLANFiles(Radio{Device: d})
 	}
 	s.applied = &res
 	return errors.Join(errs...)
@@ -302,7 +319,7 @@ func (s *Stage) Applied() *Result {
 
 // Kinds are the kinds of the model Render reads (ADR 0013).
 func (s *Stage) Kinds() []model.Kind {
-	return []model.Kind{model.KindWiFiNetwork, model.KindWiFiRadio}
+	return []model.Kind{model.KindWiFiNetwork, model.KindWiFiRadio, model.KindBridge, model.KindRADIUSClient, model.KindCredential}
 }
 
 // Status is a radio's state for the health view: hostapd's state on the
@@ -335,4 +352,32 @@ func permanentMAC(device string) string {
 		return ""
 	}
 	return strings.TrimSpace(string(b))
+}
+
+// syncVLANFiles writes a radio's VLAN files and removes the ones it no
+// longer has; it says whether anything changed (hostapd reads them at
+// start).
+func (s *Stage) syncVLANFiles(r Radio) (bool, error) {
+	changed := false
+	for name, body := range r.VLANFiles {
+		path := filepath.Join(s.Dir, name)
+		if old, err := os.ReadFile(path); err == nil && string(old) == body {
+			continue
+		}
+		if err := os.WriteFile(path+".tmp", []byte(body), 0o600); err != nil {
+			return changed, err
+		}
+		if err := os.Rename(path+".tmp", path); err != nil {
+			return changed, err
+		}
+		changed = true
+	}
+	old, _ := filepath.Glob(filepath.Join(s.Dir, r.Device+"*.vlan"))
+	for _, path := range old {
+		if _, ok := r.VLANFiles[filepath.Base(path)]; !ok {
+			_ = os.Remove(path)
+			changed = true
+		}
+	}
+	return changed, nil
 }

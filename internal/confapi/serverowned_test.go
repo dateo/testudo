@@ -161,3 +161,60 @@ func TestTokensAndScreensKeepWhatOnlyTheServerSets(t *testing.T) {
 		t.Errorf("wall after update: %+v", c)
 	}
 }
+
+// TestDeviceCertificatesComeOnlyFromOnboarding: deleting a device
+// certificate revokes its serial, so a record made or edited by hand could
+// revoke any certificate of the authority, or hide whose it is.
+func TestDeviceCertificatesComeOnlyFromOnboarding(t *testing.T) {
+	r := newRig(t)
+	user := r.mustCreate("admin", "users", map[string]any{"name": "ana", "username": "ana", "source": "local"})
+	na := time.Now().Add(90 * 24 * time.Hour).UTC().Truncate(time.Second)
+	dc := &model.DeviceCertificate{Meta: model.Meta{Name: "ana-0a1b2c3d"}, Device: "iPhone", Serial: "0a1b2c3d", NotAfter: &na}
+	dc.User.ID = user["id"].(string)
+	site := r.systemCreate(&model.Site{Meta: model.Meta{Name: "office"}})
+	node := r.systemCreate(&model.ClusterNode{Meta: model.Meta{Name: "fw"}, Site: model.Ref[model.Site]{ID: site.GetMeta().ID}, Hostname: "fw", Address: "10.0.0.1"})
+	radio := r.systemCreate(&model.WiFiRadio{Meta: model.Meta{Name: "radio", Scope: model.NodeScope(node.GetMeta().ID)}, Device: "wlan0", Band: "2.4ghz", Channel: 6, Country: "DE"})
+	network := r.systemCreate(&model.WiFiNetwork{Meta: model.Meta{Name: "corp", Scope: model.NodeScope(node.GetMeta().ID)}, SSID: "Corp", Security: "open",
+		Radio: model.Ref[model.WiFiRadio]{ID: radio.GetMeta().ID}})
+	dc.Network.ID = network.GetMeta().ID
+	body := asMap(dc)
+	delete(body, "id")
+	if res := r.do("admin", "POST", "/api/v1/device-certificates", body); res.status != 403 {
+		t.Errorf("create a device certificate by hand: %d %s", res.status, res.body)
+	}
+
+	// A member's engine, forwarded to the leader as the system, makes it.
+	users["system"] = Identity{Name: "system", Permissions: []string{"nac:write"}, System: true}
+	users["nacadmin"] = Identity{Name: "nacadmin", Permissions: []string{"*:read", "nac:write"}}
+	t.Cleanup(func() { delete(users, "system"); delete(users, "nacadmin") })
+	if res := r.do("nacadmin", "POST", "/api/v1/device-certificates", body); res.status != 403 {
+		t.Errorf("a network access writer created a device certificate: %d %s", res.status, res.body)
+	}
+	made := r.do("system", "POST", "/api/v1/device-certificates", body)
+	if made.status != 201 {
+		t.Fatalf("the forwarded system could not record a device certificate: %d %s", made.status, made.body)
+	}
+	r.settle()
+	got0, _ := r.store.Current().Get(model.KindDeviceCertificate, made.json(t)["id"].(string))
+	cur := got0.(*model.DeviceCertificate)
+	other := asMap(cur)
+	other["serial"] = "ffff"
+	if res := r.do("admin", "PUT", "/api/v1/device-certificates/"+cur.ID, other, "If-Match: "+etag(cur.Version)); res.status/100 == 2 {
+		if g, _ := r.store.Current().Get(model.KindDeviceCertificate, cur.ID); g.(*model.DeviceCertificate).Serial != "0a1b2c3d" {
+			t.Error("an edit changed the serial")
+		}
+		r.settle()
+	}
+	got, _ := r.store.Current().Get(model.KindDeviceCertificate, cur.ID)
+	cur = got.(*model.DeviceCertificate)
+	desc := asMap(cur)
+	desc["description"] = "Ana's work phone"
+	if res := r.do("admin", "PUT", "/api/v1/device-certificates/"+cur.ID, desc, "If-Match: "+etag(cur.Version)); res.status != 200 {
+		t.Errorf("describe a device certificate: %d %s", res.status, res.body)
+	}
+	r.settle()
+	cur2, _ := r.store.Current().Get(model.KindDeviceCertificate, cur.ID)
+	if res := r.do("admin", "DELETE", "/api/v1/device-certificates/"+cur.ID, nil, "If-Match: "+etag(cur2.GetMeta().Version)); res.status != 204 {
+		t.Errorf("delete (revoke) a device certificate: %d %s", res.status, res.body)
+	}
+}

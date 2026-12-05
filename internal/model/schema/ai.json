@@ -6235,6 +6235,10 @@
           "doc": "Vouchers: codes staff hand out; directory: accounts of the console's users and directories; terms: accepting the terms; register: a code sent to an email address."
         },
         {
+          "path": "onboard",
+          "doc": "The Enterprise Wi-Fi network the portal sets devices up for: after signing in with an account (not a voucher) a person gets a device certificate for it and the settings."
+        },
+        {
           "path": "port",
           "doc": "Where plain HTTP is caught and sent on to the portal on HTTPS; empty is 8008.",
           "unit": "none",
@@ -9515,6 +9519,110 @@
       ]
     },
     {
+      "kind": "device_certificate",
+      "label": "Device certificate",
+      "doc": "DeviceCertificate is a certificate Testudo's authority issued to one person's device when it was set up at a captive portal for an Enterprise Wi-Fi network. Deleting it revokes the certificate; so does disabling or deleting the user. The private key went to the device once and is kept nowhere.",
+      "risk": "low",
+      "propose": false,
+      "fields": [
+        {
+          "path": "device",
+          "doc": "What the device said it is when it was set up, such as iPhone or Android."
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "network",
+          "doc": "The Enterprise Wi-Fi network the device was set up for."
+        },
+        {
+          "path": "not_after",
+          "doc": "When the certificate expires; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "portal",
+          "doc": "The captive portal the device was set up at."
+        },
+        {
+          "path": "serial",
+          "doc": "The certificate's serial number in hexadecimal; set by the server."
+        },
+        {
+          "path": "user",
+          "doc": "The person the certificate names; it signs them in on the network.",
+          "personal": true
+        }
+      ]
+    },
+    {
       "kind": "certificate_authority",
       "label": "Certificate authority",
       "doc": "CertificateAuthority is an authority whose certificates are trusted: one of Testudo's own (internal/pki) or an existing PKI's (R11).",
@@ -10546,6 +10654,10 @@
           "doc": "The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network."
         },
         {
+          "path": "device_certificate_validity",
+          "doc": "How long a device certificate the captive portal issues for this network lasts; empty is 90 days."
+        },
+        {
           "path": "enabled",
           "doc": "A disabled network is not sent."
         },
@@ -10636,12 +10748,29 @@
           "doc": "The radio that sends the network."
         },
         {
+          "path": "radius_client",
+          "doc": "For enterprise: the RADIUS client (vendor hostapd, address 127.0.0.1) the access point asks the node's FreeRADIUS as. Network access decides who gets in and into which VLAN."
+        },
+        {
           "path": "security",
-          "doc": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3) or open (no password)."
+          "doc": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3), open (no password), or wpa2-enterprise and wpa3-enterprise (each user signs in with their account or certificate through network access, ADR 0037 W12)."
         },
         {
           "path": "ssid",
           "doc": "The network's name (SSID) as clients show it; at most 32 bytes."
+        },
+        {
+          "path": "vlans",
+          "doc": "For enterprise: the VLANs network access may hand out on this network, each with the bridge of this node its sessions arrive on. A session given another VLAN is refused."
+        },
+        {
+          "path": "vlans.bridge",
+          "doc": "The bridge of this node the VLAN's sessions arrive on; its zone and address are on an interface of the bridge."
+        },
+        {
+          "path": "vlans.vid",
+          "doc": "The VLAN ID a role hands out (Tunnel-Private-Group-Id).",
+          "unit": "none"
         }
       ]
     }

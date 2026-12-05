@@ -15,6 +15,8 @@ import (
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/radrender"
+	v3 "github.com/dateo/testudo/internal/radrender/v3"
 )
 
 func id(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
@@ -282,5 +284,40 @@ func TestDisabledStops(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Join(s.dir(), "active")); err == nil {
 		t.Error("active is still there")
+	}
+}
+
+// otherRendering renders like the real renderer but one file differently,
+// as a newer Testudo would for the same model.
+type otherRendering struct{ radrender.Renderer }
+
+func (o otherRendering) Render(in radrender.Input) (radrender.Files, error) {
+	f, err := o.Renderer.Render(in)
+	if err == nil {
+		c := f["clients.conf"]
+		c.Data = append(append([]byte(nil), c.Data...), "# changed\n"...)
+		f["clients.conf"] = c
+	}
+	return f, err
+}
+
+// TestGenerationFollowsTheFiles: the same model rendered differently is a
+// new generation, so an upgrade never keeps the old directory's files.
+func TestGenerationFollowsTheFiles(t *testing.T) {
+	store := testStore(t)
+	s := newStage(t, &fakeRunner{})
+	gen := func() string {
+		raw, err := s.Render(store.Current())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var a artifact
+		json.Unmarshal(raw, &a)
+		return a.Generation
+	}
+	before := gen()
+	s.Renderer = otherRendering{v3.New()}
+	if after := gen(); after == before {
+		t.Errorf("the generation %s stayed with different files", after)
 	}
 }

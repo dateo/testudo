@@ -97,8 +97,8 @@ on any node with a card, also one without the zone wifi.
    Pick none unless a device on Wi-Fi needs one.
 4. **Review**: everything it makes, applied as one change.
 
-A radio sends one network for now. Several networks per radio, enterprise
-sign-in (802.1X) and guest Wi-Fi come later.
+A card sends up to eight networks: add guest Wi-Fi or enterprise Wi-Fi
+next to it with their own wizards.
 
 ## Guest Wi-Fi
 
@@ -130,6 +130,60 @@ until the portal has a certificate of its own
 When a card sends a second network, every network gets an address of its
 own, derived from the card's. Devices on your first network join again
 once, by themselves.
+
+## Enterprise Wi-Fi
+
+The **Enterprise Wi-Fi** wizard (on the Wi-Fi pages, under Network
+access, or Ctrl K) sends a network where each person signs in with their
+own account or certificate (WPA2/WPA3-Enterprise, 802.1X). Set up network
+access first, with a server certificate.
+
+- **Radio**: the node and the card.
+- **Network**: the name and WPA2/WPA3-Enterprise or WPA3 only.
+- **Sign-in**: account sign-in (EAP-TTLS) uses the same accounts as the
+  console and the VPN. An account with a second factor can't type its code
+  here: give that person a certificate (EAP-TLS) instead. **Monitor** lets
+  everyone who signs in on with the default role and records what
+  **Enforce** would do; **Enforce** follows your network access policies.
+- **VLANs**: for each role, the bridge its devices land on: one of the
+  node's bridges in the role's zone, or a new one with an address and DHCP.
+
+**Phones and laptops.** Android: EAP method TTLS, phase 2 PAP, your user
+name and password, CA certificate "Trust on first use" (or the local
+authority's certificate) and the domain of network access's server
+certificate. iPhones, iPads and Macs need a profile: open the network
+under **Interfaces › Wi-Fi networks** and use **Download the profile**
+under *Apple devices*, then send it to the device (mail, AirDrop or your
+device management). It holds no password; the device asks for it when
+the profile is installed.
+
+**Set devices up at the guest portal.** People can also set their own
+devices up, without the console: they join the guest network, sign in on
+its portal with their account (password with second factor, or single
+sign-on) and get a certificate for that device. To offer it:
+
+1. Under **Network access › Settings**, turn **EAP-TLS** on and trust a
+   **Certificate authority** of Testudo (source *testudo*).
+2. On the guest network's captive portal, include *directory* or *sso*
+   in **Sign-in** and choose the Enterprise network under **Onboarding**.
+3. Optional: on the Enterprise network, **Device certificate validity**
+   (90 days by default).
+
+On the portal the person taps **iPhone, iPad or Mac** or **Android**.
+Apple devices get a profile to install; Android gets a certificate file
+once, with its password on the page, and the settings to enter. A phone's
+sign-in window can't install either: the page says to open the portal in
+the browser (Safari or Chrome). A person can set up ten devices per
+network.
+
+Each certificate is listed under **Network access › Device
+certificates**. Delete one to revoke it: the device can't join any more.
+Disabling or deleting a user revokes all their devices' certificates.
+
+The firewall then knows who is behind each address within a minute, so
+rules for users and groups apply on Wi-Fi as on the VPN. When you change
+someone's role or quarantine a device, the access point drops it and it
+joins again with its new role.
 
 ## Change or remove a network
 

@@ -51,6 +51,10 @@ type Identity struct {
 	// accounts in the break-glass group: the ones who may act when the
 	// cluster cannot.
 	BreakGlass bool `json:"break_glass,omitempty"`
+	// System is a member's own engine acting as the actor system through
+	// the leader (access grants, device certificates), verified by the
+	// leader; never taken from a request body.
+	System bool `json:"-"`
 }
 
 // Can reports whether the identity may read or write the area everywhere,
@@ -435,6 +439,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /api/v1/wg/preshared-key", s.wgPresharedKey)
 	m.HandleFunc("POST /api/v1/wg/client-keypair", s.wgClientKeypair)
 	m.HandleFunc("GET /api/v1/wg-peers/{id}/client-config", s.wgClientConfig)
+	m.HandleFunc("GET /api/v1/wifi-networks/{id}/apple-profile", s.wifiAppleProfile)
 	m.HandleFunc("POST /api/v1/pki/issue", s.pkiIssue)
 	m.HandleFunc("POST /api/v1/pki/import", s.pkiImport)
 	m.HandleFunc("GET /api/v1/pki/ca", s.pkiCA)
@@ -1233,6 +1238,10 @@ func rightsFor(perms []string) map[string]KindRights {
 			return authz.Decide(id.Permissions, authz.Request{Action: a, Resource: k.Desc.Perm, Groups: groups, Anywhere: true}, nil).Allow
 		}
 		r.View, r.Create, r.Delete = ask("view"), ask("create"), ask("delete")
+		// Grants and device certificates only come from their flows.
+		if systemMade[k.Kind] {
+			r.Create = false
+		}
 		for _, g := range groupsOf(k.Kind) {
 			if ask("update", g) {
 				r.Update = append(r.Update, g)

@@ -183,6 +183,11 @@ var consoleContract = map[string]string{
 	"/api/me/totp/confirm": "tests/e2e/specs/sign-in-mfa.spec.mjs",
 	// Open to everyone; the setup code itself only over the control socket.
 	"/api/setup": "TestSetupCodeEndToEnd",
+	// The captive portal's device set-up (portal_onboard.go): a grant
+	// bound to device and portal, a file handed out once.
+	"POST /portal/onboard":           "TestPortalOnboardGrant",
+	"GET /portal/onboard/file/{tok}": "TestPortalOnboardFile",
+	"GET /portal/onboard/server.crt": "TestPortalOnboardRoutesClosed",
 }
 
 func TestEveryConsoleRouteHasAContractEntry(t *testing.T) {

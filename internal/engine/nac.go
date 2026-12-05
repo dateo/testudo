@@ -38,6 +38,9 @@ import (
 
 type nacState struct {
 	stage *radstage.Stage
+	// password proves a user's password inside a TTLS tunnel: the
+	// console's sign-in path, set by the web server (SetNACPassword).
+	password atomic.Pointer[func(ctx context.Context, user, password string) error]
 	crls  nacCRLs
 	plan  atomic.Pointer[nac.Plan]
 	// dir keeps the directory's answers about users' groups; dirKey is
@@ -190,6 +193,7 @@ func (e *Engine) startNAC(ctx context.Context) {
 				e.sendNACSessions(ctx, &sent, force)
 			case <-tick.C:
 				e.makeNACAuthorities()
+				e.dropDeviceCertsOfGoneUsers(ctx)
 				e.expireNACSessions(time.Now())
 				e.reportNACHealth()
 				// CRLs that are due, a certificate ACME issued since the
@@ -205,6 +209,7 @@ func (e *Engine) startNAC(ctx context.Context) {
 			case ev := <-changes:
 				e.compileNAC()
 				e.refreshNACSwitches(ctx)
+				e.deviceCertsChanged(ctx, ev)
 				endpoints := ev.Resync
 				for _, c := range ev.Changes {
 					endpoints = endpoints || c.Kind == model.KindNACEndpoint
@@ -221,7 +226,8 @@ func (e *Engine) startNAC(ctx context.Context) {
 		}
 	}()
 	sock := e.nac.stage.DecisionSocket()
-	api := &nac.API{Plan: e.nac.plan.Load, Env: e.nacEnv(), Record: e.nacRecord, Account: e.nacAccount, Cert: e.nacCertCheck}
+	api := &nac.API{Plan: e.nac.plan.Load, Env: e.nacEnv(), Record: e.nacRecord, Account: e.nacAccount, Cert: e.nacCertCheck,
+		Password: e.nacPassword}
 	e.wg.Add(1)
 	go func() {
 		defer e.wg.Done()
@@ -760,4 +766,21 @@ func (e *Engine) nacRegister(addr, by string, until time.Time) {
 	if err := e.systemChange(ctx, "network access: "+mac+" registered at the captive portal by "+by, []confstore.Op{op}); err != nil {
 		log.Printf("network access: registering %s: %v", mac, err)
 	}
+}
+
+// SetNACPassword sets how a password inside a TTLS tunnel is proven: the
+// same sources as the console's sign-in (docs/decisions/0037-wifi-access-point.md W12).
+func (e *Engine) SetNACPassword(f func(ctx context.Context, user, password string) error) {
+	e.nac.password.Store(&f)
+}
+
+// errNoPasswordCheck: no sign-in path is set (no web server on this node).
+var errNoPasswordCheck = errors.New("network access: no password check on this node")
+
+func (e *Engine) nacPassword(ctx context.Context, user, password string) error {
+	f := e.nac.password.Load()
+	if f == nil {
+		return errNoPasswordCheck
+	}
+	return (*f)(ctx, user, password)
 }

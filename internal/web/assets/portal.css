@@ -14,3 +14,8 @@
   .portal .login-sso form { gap: var(--space-2); }
   .portal .login-sso .btn { justify-content: center; width: 100%; }
 }
+
+/* Device onboarding (ADR 0037 W14). */
+.portal-onboard { display: grid; gap: var(--space-3, 12px); }
+.portal-steps { display: grid; gap: var(--space-3, 12px); padding-left: 1.25em; }
+.portal-secret { user-select: all; }

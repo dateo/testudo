@@ -111,3 +111,35 @@ func (s *Server) proveDirectories(ctx context.Context, st *confstore.State, user
 	}
 	return identity.Login{}, "", false
 }
+
+// errNetworkFactor: the account needs a second factor, which a network
+// sign-in (802.1X) cannot ask for.
+var errNetworkFactor = errors.New("the account needs a second factor, which a network sign-in cannot ask for")
+
+// networkPassword proves a password inside a TTLS tunnel (WPA-Enterprise
+// on the node's Wi-Fi or a switch's port): the same sources as the
+// console's. An account that needs a one-time code is refused, since
+// 802.1X has no step to ask for it; such accounts use certificates
+// (EAP-TLS). So is a disabled one. What the session gets is the policy's
+// decision afterwards (docs/decisions/0037-wifi-access-point.md W12).
+func (s *Server) networkPassword(ctx context.Context, user, pass string) error {
+	st := s.modelState()
+	if st == nil {
+		return localauth.ErrInvalid
+	}
+	pr, err := s.proveAccount(ctx, st, user, pass, "", "802.1X")
+	switch {
+	case errors.Is(err, errCodeNeeded):
+		return errNetworkFactor
+	case err != nil:
+		return err
+	}
+	p, err := identity.Resolve(st, pr.Login)
+	if err != nil && !errors.Is(err, identity.ErrNoRole) {
+		return err
+	}
+	if p.NeedsMFA {
+		return errNetworkFactor
+	}
+	return nil
+}

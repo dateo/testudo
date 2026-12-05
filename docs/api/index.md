@@ -190,6 +190,12 @@
 * [/api/v1/data-defaults/{id}/uses](data-defaults-id-uses.md) - GET List the objects this Default data references.
 * [/api/v1/data-defaults/{id}](data-defaults-id.md) - DELETE Delete a Default data; GET Read a Default data; PUT Replace a Default data.
 * [/api/v1/data-defaults](data-defaults.md) - GET List Default data objects; POST Create a Default data.
+* [/api/v1/device-certificates/{id}/effective](device-certificates-id-effective.md) - GET The Device certificate as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/device-certificates/{id}/references](device-certificates-id-references.md) - GET What this Device certificate uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/device-certificates/{id}/used-by](device-certificates-id-used-by.md) - GET List the objects that reference this Device certificate.
+* [/api/v1/device-certificates/{id}/uses](device-certificates-id-uses.md) - GET List the objects this Device certificate references.
+* [/api/v1/device-certificates/{id}](device-certificates-id.md) - DELETE Delete a Device certificate; GET Read a Device certificate; PUT Replace a Device certificate.
+* [/api/v1/device-certificates](device-certificates.md) - GET List Device certificate objects; POST Create a Device certificate.
 * [/api/v1/device-classes/{id}/effective](device-classes-id-effective.md) - GET The Device class as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/device-classes/{id}/references](device-classes-id-references.md) - GET What this Device class uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/device-classes/{id}/used-by](device-classes-id-used-by.md) - GET List the objects that reference this Device class.
@@ -714,6 +720,7 @@
 * [/api/v1/wg-tunnels/{id}](wg-tunnels-id.md) - DELETE Delete a WireGuard tunnel; GET Read a WireGuard tunnel; PUT Replace a WireGuard tunnel.
 * [/api/v1/wg-tunnels](wg-tunnels.md) - GET List WireGuard tunnel objects; POST Create a WireGuard tunnel.
 * [/api/v1/whoami](whoami.md) - GET The caller and their permissions.
+* [/api/v1/wifi-networks/{id}/apple-profile](wifi-networks-id-apple-profile.md) - GET An Enterprise Wi-Fi network's configuration profile for Apple devices: EAP-TTLS with PAP inside and the RADIUS server's names and authority; it holds no secret.
 * [/api/v1/wifi-networks/{id}/effective](wifi-networks-id-effective.md) - GET The Wi-Fi network as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/wifi-networks/{id}/references](wifi-networks-id-references.md) - GET What this Wi-Fi network uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/wifi-networks/{id}/used-by](wifi-networks-id-used-by.md) - GET List the objects that reference this Wi-Fi network.

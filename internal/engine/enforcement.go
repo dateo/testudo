@@ -68,6 +68,7 @@ var consumers = map[model.Kind][]string{
 	model.KindGateway:            {"gateway monitor"},
 	model.KindPolicySet:          {"policy sets (the rules made from them)"},
 	model.KindPolicySetInstance:  {"policy sets (the rules made from them)"},
+	model.KindDeviceCertificate:  {"network access (the handshake check)", "device onboarding"},
 }
 
 // storedOnly are kinds nothing acts on yet, with the reason. Empty today;

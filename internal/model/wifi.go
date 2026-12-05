@@ -3,6 +3,7 @@ package model
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 // Wi-Fi access points (docs/decisions/0037-wifi-access-point.md): a radio of
@@ -85,18 +86,53 @@ type WiFiNetwork struct {
 	Enabled    bool            `json:"enabled" yaml:"enabled" validate:"-" ui:"label=Enabled,order=5" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A disabled network is not sent."`
 	Radio      Ref[WiFiRadio]  `json:"radio" yaml:"radio" validate:"required" ui:"widget=ref-picker,ref=wifi_radio,role=built_on,label=Radio,order=10" ref:"role=built_on" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The radio that sends the network."`
 	SSID       string          `json:"ssid" yaml:"ssid" validate:"required,min=1,max=32" ui:"label=Network name (SSID),order=20,help=What phones show; at most 32 bytes" doc:"The network's name (SSID) as clients show it; at most 32 bytes." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
-	Security   string          `json:"security" yaml:"security" validate:"required,oneof=wpa2 wpa2-wpa3 wpa3 open" ui:"label=Security,widget=select,order=30,help=wpa2-wpa3 lets older devices in and newer ones use WPA3; open has no password" doc:"How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3) or open (no password)." sensitive:"none" perm:"field=security" audit:"diff" ai:"read"`
+	Security   string          `json:"security" yaml:"security" validate:"required,oneof=wpa2 wpa2-wpa3 wpa3 open wpa2-enterprise wpa3-enterprise" ui:"label=Security,widget=select,order=30,help=wpa2-wpa3 lets older devices in and newer ones use WPA3; open has no password; enterprise signs each user in through network access" doc:"How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3), open (no password), or wpa2-enterprise and wpa3-enterprise (each user signs in with their account or certificate through network access, ADR 0037 W12)." sensitive:"none" perm:"field=security" audit:"diff" ai:"read"`
 	Credential Ref[Credential] `json:"credential,omitzero" yaml:"credential,omitempty" validate:"-" ui:"label=Passphrase,widget=ref-picker,ref=credential,role=authenticates_with,order=40,help=A credential of type psk with 8 to 63 characters" ref:"role=authenticates_with" sensitive:"none" perm:"field=security" audit:"diff" ai:"read" doc:"The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network."`
 	Passphrase string          `json:"passphrase,omitempty" yaml:"passphrase,omitempty" validate:"max=64" ui:"label=Passphrase (filled in),widget=readonly,order=409,help=Filled in from the credential for this node's renderer; never stored" secret:"true" doc:"Filled in from the credential for this node's renderer; never stored." sensitive:"secret" perm:"field=security" audit:"redact" ai:"none" readonly:"true"`
 	Hidden     bool            `json:"hidden,omitempty" yaml:"hidden,omitempty" validate:"-" ui:"label=Hidden,order=50,help=Not announced; clients must know the name. It hides little" doc:"The network is not announced and clients must know its name; it hides little." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Isolate    bool            `json:"isolate,omitempty" yaml:"isolate,omitempty" validate:"-" ui:"label=Client isolation,order=60,help=Clients of the network cannot reach each other directly" doc:"Clients of the network cannot reach each other directly, only through the firewall." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
 	Bridge     Ref[Bridge]     `json:"bridge,omitzero" yaml:"bridge,omitempty" validate:"-" ui:"label=Bridge,widget=ref-picker,ref=bridge,role=built_on,order=65,help=Where the network's clients arrive. A radio's further networks each need one; its zone and address are on an interface of the bridge" ref:"role=built_on" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The bridge the network's device joins: its zone, address and DHCP are on an interface of the bridge. A radio's first network may leave it empty and use the radio's device; every further network needs one (docs/decisions/0037-wifi-access-point.md, W10)."`
-	MaxClients int             `json:"max_clients,omitempty" yaml:"max_clients,omitempty" validate:"omitempty,min=1,max=2007" ui:"label=Most clients,order=70,help=Empty takes the card's limit" doc:"How many clients may join at once; empty takes the card's limit." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"none"`
+	// RADIUS is the RADIUS client the network asks as (enterprise): the
+	// node's own FreeRADIUS answers, with the client's shared secret.
+	RADIUS Ref[RADIUSClient] `json:"radius_client,omitzero" yaml:"radius_client,omitempty" validate:"-" ui:"label=RADIUS client,widget=ref-picker,ref=radius_client,role=authenticates_with,order=45,help=Enterprise: the RADIUS client the access point asks as. Network access decides who gets in and into which VLAN" ref:"role=authenticates_with" sensitive:"none" perm:"field=security" audit:"diff" ai:"read" doc:"For enterprise: the RADIUS client (vendor hostapd, address 127.0.0.1) the access point asks the node's FreeRADIUS as. Network access decides who gets in and into which VLAN."`
+	// VLANs put a session into the bridge of the VLAN network access
+	// hands it (enterprise).
+	VLANs []WiFiVLAN `json:"vlans,omitempty" yaml:"vlans,omitempty" validate:"max=64,dive" ui:"label=VLANs,widget=table,order=67,help=Enterprise: the VLANs network access may hand out here and the bridge each arrives on" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"For enterprise: the VLANs network access may hand out on this network, each with the bridge of this node its sessions arrive on. A session given another VLAN is refused."`
+	// CertValidity is how long a device certificate onboarding issues for
+	// this network lasts (ADR 0037 W14).
+	CertValidity string `json:"device_certificate_validity,omitempty" yaml:"device_certificate_validity,omitempty" validate:"omitempty,duration" ui:"label=Device certificates last,order=96,help=For devices set up at a captive portal; empty is 2160h (90 days); from 24h to 19800h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"How long a device certificate the captive portal issues for this network lasts; empty is 90 days."`
+	MaxClients   int    `json:"max_clients,omitempty" yaml:"max_clients,omitempty" validate:"omitempty,min=1,max=2007" ui:"label=Most clients,order=70,help=Empty takes the card's limit" doc:"How many clients may join at once; empty takes the card's limit." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"none"`
 }
 
 func (WiFiNetwork) Kind() Kind { return KindWiFiNetwork }
 
+// WiFiVLAN is a VLAN network access may hand out on a network, and the
+// bridge its sessions arrive on.
+type WiFiVLAN struct {
+	VID    int         `json:"vid" yaml:"vid" validate:"required,min=1,max=4094" ui:"label=VLAN ID,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" unit:"none" doc:"The VLAN ID a role hands out (Tunnel-Private-Group-Id)."`
+	Bridge Ref[Bridge] `json:"bridge" yaml:"bridge" validate:"required" ui:"label=Bridge,widget=ref-picker,ref=bridge,role=built_on,order=20" ref:"role=built_on" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The bridge of this node the VLAN's sessions arrive on; its zone and address are on an interface of the bridge."`
+}
+
+// Enterprise says the network signs users in through RADIUS.
+func (n *WiFiNetwork) Enterprise() bool { return strings.HasSuffix(n.Security, "-enterprise") }
+
 // Rules checks the SSID and that a protected network has a passphrase.
+// DefaultDeviceCertValidity and MaxDeviceCertValidity bound a device
+// certificate's life (825 days is what Apple devices accept).
+const (
+	DefaultDeviceCertValidity = 90 * 24 * time.Hour
+	MaxDeviceCertValidity     = 825 * 24 * time.Hour
+)
+
+// DeviceCertValidity is how long a device certificate for the network
+// lasts.
+func (n *WiFiNetwork) DeviceCertValidity() time.Duration {
+	if d, err := time.ParseDuration(n.CertValidity); err == nil && d >= 24*time.Hour && d <= MaxDeviceCertValidity {
+		return d
+	}
+	return DefaultDeviceCertValidity
+}
+
 func (n *WiFiNetwork) Rules() []FieldError {
 	var out []FieldError
 	if strings.ContainsAny(n.SSID, "\n\r\x00") {
@@ -105,8 +141,33 @@ func (n *WiFiNetwork) Rules() []FieldError {
 	switch {
 	case n.Security == "open" && n.Credential.ID != "":
 		out = append(out, FieldError{Field: "credential", Rule: "wifi_open", Message: "an open network has no passphrase"})
-	case n.Security != "open" && n.Security != "" && n.Credential.ID == "":
+	case n.Enterprise() && n.Credential.ID != "":
+		out = append(out, FieldError{Field: "credential", Rule: "wifi_enterprise", Message: "an enterprise network has no passphrase: each user signs in"})
+	case n.Enterprise() && n.RADIUS.ID == "":
+		out = append(out, FieldError{Field: "radius_client", Rule: "required", Message: "an enterprise network needs the RADIUS client it asks as"})
+	case n.Security != "open" && n.Security != "" && !n.Enterprise() && n.Credential.ID == "":
 		out = append(out, FieldError{Field: "credential", Rule: "required", Message: fmt.Sprintf("%s needs a credential with the passphrase", n.Security)})
+	}
+	if !n.Enterprise() && n.RADIUS.ID != "" {
+		out = append(out, FieldError{Field: "radius_client", Rule: "wifi_enterprise", Message: "only an enterprise network asks RADIUS"})
+	}
+	if !n.Enterprise() && len(n.VLANs) > 0 {
+		out = append(out, FieldError{Field: "vlans", Rule: "wifi_enterprise", Message: "only an enterprise network gets VLANs from network access"})
+	}
+	if n.CertValidity != "" {
+		if d, err := time.ParseDuration(n.CertValidity); err == nil && (d < 24*time.Hour || d > MaxDeviceCertValidity) {
+			out = append(out, FieldError{Field: "device_certificate_validity", Rule: "range", Message: "device certificates last from 24h to 19800h (825 days)"})
+		}
+		if !n.Enterprise() {
+			out = append(out, FieldError{Field: "device_certificate_validity", Rule: "wifi_enterprise", Message: "only devices of an enterprise network get certificates"})
+		}
+	}
+	seen := map[int]bool{}
+	for _, v := range n.VLANs {
+		if seen[v.VID] {
+			out = append(out, FieldError{Field: "vlans", Rule: "unique", Message: fmt.Sprintf("VLAN %d is listed twice", v.VID)})
+		}
+		seen[v.VID] = true
 	}
 	return out
 }

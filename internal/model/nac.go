@@ -17,6 +17,7 @@ const (
 	KindNACRole              Kind = "nac_role"
 	KindNACPolicy            Kind = "nac_policy"
 	KindNACEndpoint          Kind = "nac_endpoint"
+	KindDeviceCertificate    Kind = "device_certificate"
 	KindCertificateAuthority Kind = "certificate_authority"
 )
 
@@ -27,6 +28,7 @@ func init() {
 	register("nac-roles", "Access role", "nac/roles", globalOny, func() Entity { return &NACRole{} })
 	register("nac-policies", "Network access policy", "nac/policies", allLevels, func() Entity { return &NACPolicy{} })
 	register("nac-endpoints", "Endpoint", "nac/endpoints", globalOny, func() Entity { return &NACEndpoint{} })
+	register("device-certificates", "Device certificate", "nac/device-certificates", globalOny, func() Entity { return &DeviceCertificate{} })
 	register("certificate-authorities", "Certificate authority", "system/authorities", globalOny, func() Entity { return &CertificateAuthority{} })
 }
 
@@ -308,3 +310,21 @@ func (c *CertificateAuthority) Rules() []FieldError {
 
 // String names a scope for findings and logs.
 func (s *NACScope) String() string { return fmt.Sprintf("%s (%s, %s)", s.Name, s.Applies, s.Mode) }
+
+// DeviceCertificate is a certificate Testudo's authority issued to one
+// person's device when it was set up at a captive portal for an Enterprise
+// Wi-Fi network (docs/decisions/0037-wifi-access-point.md W14). Deleting
+// it revokes the certificate; so does disabling or deleting the user. The
+// private key went to the device once and is kept nowhere.
+type DeviceCertificate struct {
+	_        KindDesc `kind:"name=device_certificate,label=Device certificate,group=nac,perm=nac.device_certificate,ai=read,risk=low" doc:"DeviceCertificate is a certificate Testudo's authority issued to one person's device when it was set up at a captive portal for an Enterprise Wi-Fi network. Deleting it revokes the certificate; so does disabling or deleting the user. The private key went to the device once and is kept nowhere."`
+	Meta     `yaml:",inline"`
+	User     Ref[User]          `json:"user" yaml:"user" validate:"required" ui:"label=User,widget=ref-picker,ref=user,role=issued_for,order=10,fact=1" ref:"role=issued_for" sensitive:"personal" perm:"field=general" audit:"diff" ai:"read" doc:"The person the certificate names; it signs them in on the network."`
+	Network  Ref[WiFiNetwork]   `json:"network" yaml:"network" validate:"required" ui:"label=Wi-Fi network,widget=ref-picker,ref=wifi_network,role=uses,order=20" ref:"role=uses" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The Enterprise Wi-Fi network the device was set up for."`
+	Portal   Ref[CaptivePortal] `json:"portal,omitzero" yaml:"portal,omitempty" validate:"-" ui:"label=Set up at,widget=ref-picker,ref=captive_portal,role=uses,order=30" ref:"role=uses" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The captive portal the device was set up at."`
+	Device   string             `json:"device,omitempty" yaml:"device,omitempty" validate:"max=64" ui:"label=Device,order=40,help=What the device said it is such as iPhone" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the device said it is when it was set up, such as iPhone or Android."`
+	Serial   string             `json:"serial" yaml:"serial" validate:"required,max=64,hexadecimal" ui:"label=Serial,widget=readonly,order=50" readonly:"true" generated:"server" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The certificate's serial number in hexadecimal; set by the server."`
+	NotAfter *time.Time         `json:"not_after,omitempty" yaml:"not_after,omitempty" validate:"-" ui:"label=Expires,widget=readonly,order=60" readonly:"true" generated:"server" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"datetime" doc:"When the certificate expires; set by the server."`
+}
+
+func (DeviceCertificate) Kind() Kind { return KindDeviceCertificate }

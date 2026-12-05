@@ -287,6 +287,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/setup", s.handleSetup)
 	mux.HandleFunc("/access/login", s.handleAccessLogin)
 	s.Engine.SetForwardAuth(http.HandlerFunc(s.handleForwardAuth))
+	s.Engine.SetNACPassword(s.networkPassword)
 	mux.HandleFunc("/auth/oidc/login", s.handleOIDCLogin)
 	mux.HandleFunc("/auth/oidc/callback", s.handleOIDCCallback)
 	mux.HandleFunc("/auth/oidc/backchannel-logout", s.handleOIDCBackchannelLogout)

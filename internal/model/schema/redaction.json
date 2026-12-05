@@ -31,6 +31,12 @@
       "audit": "redact"
     },
     {
+      "kind": "device_certificate",
+      "path": "user",
+      "sensitive": "personal",
+      "audit": "diff"
+    },
+    {
       "kind": "fence_device",
       "path": "password",
       "sensitive": "secret",

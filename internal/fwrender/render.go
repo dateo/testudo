@@ -1088,24 +1088,18 @@ func (r *renderer) portals() []*model.CaptivePortal {
 	return out
 }
 
-// PortalPort is where a portal's page is served when it names no port.
-const PortalPort = 8008
+// PortalPort is where a portal catches plain web requests when it names
+// no port.
+const PortalPort = model.PortalHTTPPort
 
 // portal renders what holds the devices of a captive portal's zones until
 // they sign in: the input chain lets them reach DHCP, DNS and the portal;
 // in the forward chain, after established connections, they reach the
 // walled garden and nothing else; their web requests go to the portal.
 func (r *renderer) portal(p *model.CaptivePortal) (input, forward, pre []string) {
-	port := p.Port
-	if port == 0 {
-		port = PortalPort
-	}
 	// The page and every sign-in are on HTTPS; plain HTTP only sends the
 	// browser there (docs/decisions/0038-portal-sign-in.md).
-	tlsPort := p.TLSPort
-	if tlsPort == 0 {
-		tlsPort = port + 1
-	}
+	port, tlsPort := p.HTTPPort(), p.HTTPSPort()
 	for _, m := range p.Methods {
 		switch {
 		case m == "sso" && len(p.Garden) == 0:

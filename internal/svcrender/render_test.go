@@ -403,3 +403,34 @@ func TestTimeServiceWithoutAnyUpstream(t *testing.T) {
 		t.Errorf("fw1: %v", err)
 	}
 }
+
+// TestCaptivePortalOption: the scopes in a captive portal's zone tell
+// devices where to sign in (RFC 8910), when the portal has a certificate
+// of its own for its name; with the local authority's they rely on the
+// portal's redirect alone.
+func TestCaptivePortalOption(t *testing.T) {
+	zone := &model.Zone{Meta: meta(60, "guest"), DefaultAction: "drop"}
+	cert := &model.Certificate{Meta: meta(61, "portal-cert"), Source: "acme", Domains: []string{"wifi.example.com"}, Challenge: "http-01", Email: "ops@example.com"}
+	inZone := func(objs []model.Entity) {
+		for _, o := range objs {
+			if i, ok := o.(*model.Interface); ok {
+				i.Zone = model.Ref[model.Zone]{ID: zone.ID}
+			}
+		}
+	}
+	portal := &model.CaptivePortal{Meta: meta(62, "lobby"), Enabled: true, Zones: []model.Ref[model.Zone]{{ID: zone.ID}}, Methods: []string{"vouchers"},
+		Hostname: "wifi.example.com", Certificate: model.Ref[model.Certificate]{ID: cert.ID}}
+	res := render(t, lanWith(t, []model.Entity{zone, cert}, inZone, portal), fw1)
+	contains(t, "kea-dhcp4.conf", res.Files[Kea4Conf], `"data": "https://wifi.example.com:8009/portal/api", "name": "v4-captive-portal"`)
+	contains(t, "kea-dhcp6.conf", res.Files[Kea6Conf], `"data": "https://wifi.example.com:8009/portal/api", "name": "v6-captive-portal"`)
+
+	plain := &model.CaptivePortal{Meta: meta(62, "lobby"), Enabled: true, Zones: []model.Ref[model.Zone]{{ID: zone.ID}}, Methods: []string{"vouchers"}}
+	res = render(t, lanWith(t, []model.Entity{zone}, inZone, plain), fw1)
+	if strings.Contains(res.Files[Kea4Conf], "captive-portal") {
+		t.Error("the local authority's portal is announced: devices would distrust its API")
+	}
+	res = render(t, lanWith(t, []model.Entity{zone, cert}, nil, portal), fw1)
+	if strings.Contains(res.Files[Kea4Conf], "captive-portal") {
+		t.Error("a scope outside the portal's zones announces it")
+	}
+}

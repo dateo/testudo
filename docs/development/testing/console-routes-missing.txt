@@ -52,6 +52,7 @@ GET /console/wall
 GET /console/wall/pair
 GET /console/wall/state
 GET /pki/{file}
+GET /portal/api
 POST /.well-known/est/simpleenroll
 POST /api/v1/anomalies/{id}/{action}
 POST /api/v1/changes/seen

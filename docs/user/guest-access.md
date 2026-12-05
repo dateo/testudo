@@ -82,6 +82,12 @@ at the firewall's address in the guest zone. Without a certificate of
 its own the portal uses one from the cluster's local authority, so
 phones show a certificate warning until they trust it.[^portal]
 
+A guest network may be open, with no passphrase: the portal is then the
+only door. A phone notices the portal by itself after joining and opens
+the sign-in page. Give the portal a host name and a certificate of its
+own (such as one from ACME): devices then trust the page without a
+warning, and DHCP also tells them where to sign in (RFC 8910).[^portal]
+
 When terms of use are set, every method asks the guest to accept them.
 After signing in the page says until when the device is online and offers
 **Sign out**.[^portal] A signed-in device is a user on the network for
@@ -133,11 +139,16 @@ still reach nothing.
    (OIDC) or `https://<host name>:<HTTPS port>/auth/saml/acs` (SAML) at
    the identity provider, and put the provider's hosts into the
    **Walled garden**, so guests reach it before signing in.
-7. For *register*: **Email domains** (empty is any), **Mail server**
+7. **Onboarding**: an Enterprise Wi-Fi network. Someone who signs in
+   with an account (*directory* or *sso*) can then set up the device for
+   that network and gets a certificate for it
+   ([Wi-Fi: set devices up at the guest portal](wifi.md#enterprise-wi-fi)).
+   Vouchers, the terms and registration never get one.
+8. For *register*: **Email domains** (empty is any), **Mail server**
    (`host:port`, STARTTLS when offered), **Mail user**, **Mail password**
    (a credential) and **Sender**. Registration needs at least the mail
    server and the sender.
-8. Save. The change applies at once and must be confirmed within 60 s
+9. Save. The change applies at once and must be confirmed within 60 s
    ([how a change is applied](getting-started.md#how-a-change-is-applied)).
 
 ## Make a batch of vouchers

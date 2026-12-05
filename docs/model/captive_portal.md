@@ -4,14 +4,14 @@ title: "Captive portal (captive_portal)"
 description: "CaptivePortal holds the devices on the networks of its zones until their user signs in on its page: with a voucher, an account of a directory, by accepting the terms, or by registering an email address; the kind's fields, validation, references and permissions."
 tags: [model, configuration, captive-portal]
 status: stable
-timestamp: "2026-12-05T16:32:33Z"
+timestamp: "2026-12-05T17:13:37Z"
 resource: "testudo:model/captive_portal"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-05T16:32:33Z }
+generated: { by: process:docgen, at: 2026-12-05T17:13:37Z }
 ---
 
 # Captive portal
@@ -54,6 +54,7 @@ CaptivePortal holds the devices on the networks of its zones until their user si
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `methods` | []string | required,min=1,max=4,dive,oneof=vouchers directory sso terms register | none | general | read | Vouchers: codes staff hand out; directory: accounts of the console's users and directories; terms: accepting the terms; register: a code sent to an email address. |
+| `onboard` | Ref[WiFiNetwork] | - | none | general | read | The Enterprise Wi-Fi network the portal sets devices up for: after signing in with an account (not a voucher) a person gets a device certificate for it and the settings. |
 | `port` | int | omitempty,min=1,max=65535 | none | general | read | Where plain HTTP is caught and sent on to the portal on HTTPS; empty is 8008. |
 | `register_domains` | []string | max=32,dive,fqdn_or_wildcard | none | registration | read | Only addresses of these domains register; empty is any. |
 | `remediation` | string | max=4096 | none | general | read | Shown to a device in network access quarantine with the reason. Such a device cannot sign in here. |
@@ -72,6 +73,7 @@ CaptivePortal holds the devices on the networks of its zones until their user si
 - `certificate` (authenticates_with: authenticates with)
 - `directory_groups` (admits: admits members of)
 - `garden` (lets_through: lets through to)
+- `onboard` (onboards: sets up devices for)
 - `smtp_credential` (authenticates_with: authenticates with)
 - `zones` (protects: protects)
 

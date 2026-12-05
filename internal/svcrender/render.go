@@ -194,6 +194,9 @@ type renderer struct {
 	accessNames []accessName
 	// accessClients are the tunnels' networks that see them.
 	accessClients []string
+	// portalAPI is the captive-portal API (RFC 8908) DHCP announces on a
+	// device (RFC 8910), from the enabled portal that holds its zone.
+	portalAPI map[string]string
 }
 
 type pair struct {
@@ -340,9 +343,21 @@ func (r *renderer) gather() {
 			r.settings = ns
 		}
 	}
+	apis := map[string]string{} // by zone
+	for _, p := range effective[*model.CaptivePortal](r, model.KindCaptivePortal) {
+		if u := p.APIURL(); p.Enabled && u != "" {
+			for _, z := range p.Zones {
+				apis[z.ID] = u
+			}
+		}
+	}
+	r.portalAPI = map[string]string{}
 	for _, i := range effective[*model.Interface](r, model.KindInterface) {
 		if !i.Enabled {
 			continue
+		}
+		if u := apis[i.Zone.ID]; u != "" {
+			r.portalAPI[i.Device] = u
 		}
 		for _, a := range i.Addresses {
 			if ip, n, err := net.ParseCIDR(a); err == nil {

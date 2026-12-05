@@ -4,12 +4,12 @@ title: "internal/confapi"
 description: "Package confapi is the HTTP API over the configuration model: the paths described by the generated OpenAPI document plus change sets, plan, apply, history and a live event stream."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T17:13:37Z"
 resource: "testudo:go/internal/confapi"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/confapi/"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T17:13:37Z }
 ---
 
 # internal/confapi
@@ -21,7 +21,7 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 | | |
 | --- | --- |
 | Package | `github.com/dateo/testudo/internal/confapi` |
-| Files | 34 |
+| Files | 35 |
 
 ## Uses
 
@@ -57,6 +57,10 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 ## Used by
 
 - [internal/web](web.md)
+
+## External imports
+
+- `github.com/dateo/testudo/internal/wifiprofile`
 
 # Citations
 
