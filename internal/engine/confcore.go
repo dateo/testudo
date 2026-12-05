@@ -180,7 +180,7 @@ func (e *Engine) openConfig() {
 	}
 	// Wi-Fi follows the devices (its interface has its address by then)
 	// and comes before the services that serve its network.
-	c.wifi = &wifistage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "wifi"), RunDir: wifiRunDir, Secret: e.credentialValue}
+	c.wifi = &wifistage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "wifi"), RunDir: wifiRunDir, Secret: e.credentialValue, FTKey: e.wifiFTKey}
 	if e.netops != nil {
 		c.wifi.Runner = e.netops
 	}

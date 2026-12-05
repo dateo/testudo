@@ -10773,6 +10773,100 @@
           "unit": "none"
         }
       ]
+    },
+    {
+      "kind": "wifi_roaming_group",
+      "label": "Wi-Fi roaming group",
+      "doc": "WiFiRoamingGroup ties the Wi-Fi networks of several nodes of a site into one network clients roam across: the same name, security and passphrase on each node's radio, fast roaming (802.11r) between them and neighbor reports (802.11k/v).",
+      "risk": "high",
+      "propose": true,
+      "fields": [
+        {
+          "path": "enabled",
+          "doc": "A disabled group leaves its networks as they are without one."
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "networks",
+          "doc": "The networks clients roam across, one of each node of the site (2 to 8). They must have the same name (SSID), security, passphrase credential, Enterprise settings, zone and client isolation."
+        },
+        {
+          "path": "no_fast_roaming",
+          "doc": "Turns fast roaming (802.11r) off. With it on, a client moves between the access points in milliseconds without signing in again; some old clients mishandle it."
+        },
+        {
+          "path": "no_neighbor_reports",
+          "doc": "Turns neighbor reports (802.11k and 802.11v) off: the access points no longer tell clients where the group's other access points are."
+        }
+      ]
     }
   ]
 }

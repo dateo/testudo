@@ -285,6 +285,7 @@
     "wg_tunnel": "wireguard",
     "wifi_network": "ifaces",
     "wifi_radio": "ifaces",
+    "wifi_roaming_group": "ifaces",
     "wireless_controller": "netdev",
     "xdp_filter": "ips",
     "zone": "firewall"

@@ -246,12 +246,28 @@ func (e *Engine) dropDeviceSessions(ctx context.Context, serial string, wait boo
 		}
 	}
 	s := pki.NormalizeSerial(serial)
+	own := map[string]bool{}
+	var learnt []string
 	for _, ns := range e.NACSessions() {
-		if ns.From != "" || ns.Request.MAC == "" || pki.NormalizeSerial(ns.Request.Cert.Serial) != s {
+		if ns.Request.MAC == "" || pki.NormalizeSerial(ns.Request.Cert.Serial) != s {
 			continue
 		}
+		mac := nac.NormalizeMAC(ns.Request.MAC)
+		if ns.From != "" {
+			learnt = append(learnt, mac)
+			continue
+		}
+		own[mac] = true
 		if _, err := e.NACChange(ctx, ns.Request.MAC, nac.CoADisconnect, "system", "its certificate was revoked"); err != nil {
 			log.Printf("onboarding: disconnecting %s: %v", ns.Request.MAC, err)
+		}
+	}
+	// A device that signed in on another member may have roamed here with
+	// fast roaming, without a session here (ADR 0039, R7).
+	for _, mac := range learnt {
+		if !own[mac] {
+			own[mac] = true
+			e.disconnectRoamed(ctx, mac, "its certificate was revoked")
 		}
 	}
 }

@@ -29705,6 +29705,243 @@
           ]
         }
       ]
+    },
+    {
+      "kind": "wifi_roaming_group",
+      "plural": "wifi-roaming-groups",
+      "title": "Wi-Fi roaming group",
+      "menu": "interfaces/wifi-roaming-groups",
+      "scopes": [
+        "site"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5,
+          "doc": "A disabled group leaves its networks as they are without one.",
+          "perm_group": "general"
+        },
+        {
+          "name": "networks",
+          "label": "Networks",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "wifi_network",
+          "role": "includes",
+          "order": 10,
+          "help": "One network of each node; they must have the same name and security and the same passphrase",
+          "doc": "The networks clients roam across, one of each node of the site (2 to 8). They must have the same name (SSID), security, passphrase credential, Enterprise settings, zone and client isolation.",
+          "perm_group": "general",
+          "required": true,
+          "list": true
+        },
+        {
+          "name": "no_fast_roaming",
+          "label": "Fast roaming off",
+          "type": "boolean",
+          "order": 20,
+          "help": "Turns 802.11r off; some old clients cannot join a network that offers it",
+          "doc": "Turns fast roaming (802.11r) off. With it on, a client moves between the access points in milliseconds without signing in again; some old clients mishandle it.",
+          "perm_group": "general"
+        },
+        {
+          "name": "no_neighbor_reports",
+          "label": "Neighbor reports off",
+          "type": "boolean",
+          "order": 30,
+          "help": "Turns 802.11k/v off: clients are no longer told the group's other access points",
+          "doc": "Turns neighbor reports (802.11k and 802.11v) off: the access points no longer tell clients where the group's other access points are.",
+          "perm_group": "general"
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "secret_mask": "********"

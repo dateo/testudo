@@ -54,6 +54,7 @@
 * [interfaces.vlan](interfaces.vlan.md) - What a permission on VLAN (vlan) allows: its actions, field groups and scopes.
 * [interfaces.wifi_network](interfaces.wifi_network.md) - What a permission on Wi-Fi network (wifi_network) allows: its actions, field groups and scopes.
 * [interfaces.wifi_radio](interfaces.wifi_radio.md) - What a permission on Wi-Fi radio (wifi_radio) allows: its actions, field groups and scopes.
+* [interfaces.wifi_roaming_group](interfaces.wifi_roaming_group.md) - What a permission on Wi-Fi roaming group (wifi_roaming_group) allows: its actions, field groups and scopes.
 * [loadbalancer.lb_backend_pool](loadbalancer.lb_backend_pool.md) - What a permission on Backend pool (lb_backend_pool) allows: its actions, field groups and scopes.
 * [loadbalancer.lb_router](loadbalancer.lb_router.md) - What a permission on Router (lb_router) allows: its actions, field groups and scopes.
 * [loadbalancer.lb_service](loadbalancer.lb_service.md) - What a permission on Load balancer service (lb_service) allows: its actions, field groups and scopes.

@@ -183,5 +183,11 @@ func (e *Engine) checkWiFi() {
 	}
 	// The Wi-Fi stage applies a radio again when hostapd stopped (drift);
 	// the entry shows the time between, or a radio that does not come back.
-	e.MarkSubsystem(WiFiSubsystem, false, state, lastErr, "")
+	hint := ""
+	if e.conf.store != nil {
+		st := e.conf.store.Current()
+		site, node := e.locate(st)
+		hint = roamingHint(st, site, node)
+	}
+	e.MarkSubsystem(WiFiSubsystem, false, state, lastErr, hint)
 }

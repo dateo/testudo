@@ -22,6 +22,7 @@ type fixture struct {
 	t     *testing.T
 	store *confstore.Store
 	node  string
+	site  string
 	cred  string
 	value string
 }
@@ -47,7 +48,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &fixture{t: t, store: store, node: node.GetMeta().ID, cred: cred.GetMeta().ID, value: "correct horse battery"}
+	return &fixture{t: t, store: store, node: node.GetMeta().ID, site: site.GetMeta().ID, cred: cred.GetMeta().ID, value: "correct horse battery"}
 }
 
 func (f *fixture) create(e model.Entity) model.Entity {
@@ -90,7 +91,7 @@ func (f *fixture) state() *confstore.State {
 }
 
 func (f *fixture) render() (Result, error) {
-	return Render(f.state(), Options{NodeID: f.node, CtrlDir: "/run/testudo-wifi/hostapd"})
+	return Render(f.state(), Options{SiteID: f.site, NodeID: f.node, CtrlDir: "/run/testudo-wifi/hostapd"})
 }
 
 // TestRenderWPA2On24: the FW6D's card, 2.4 GHz, WPA2/WPA3 transition.

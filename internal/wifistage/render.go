@@ -48,6 +48,10 @@ type Options struct {
 	// Secret reads a credential's value: an enterprise network's RADIUS
 	// shared secret. Nil refuses enterprise networks.
 	Secret func(credID string) (string, error)
+	// FTKey is a roaming group's 256-bit key for its Enterprise members'
+	// key holders (ADR 0039, R3), as 64 hex digits, from the secret
+	// store. Nil refuses fast roaming on Enterprise networks.
+	FTKey func(groupID string) (string, error)
 }
 
 // MaxNetworks is how many networks a radio sends: the addresses of a
@@ -99,6 +103,7 @@ func Render(st *confstore.State, o Options) (Result, error) {
 		}
 		nets[n.Radio.ID] = append(nets[n.Radio.ID], n)
 	}
+	groups := roamingGroups(st, o)
 	var res Result
 	ids := make([]string, 0, len(radios))
 	for id := range radios {
@@ -115,6 +120,9 @@ func Render(st *confstore.State, o Options) (Result, error) {
 		if err != nil {
 			errs = append(errs, err)
 			continue
+		}
+		for i := range bss {
+			bss[i].roam = groups[bss[i].net.ID]
 		}
 		files := map[string]string{}
 		conf, err := hostapdConf(st, r, bss, o, files)
@@ -142,6 +150,8 @@ type bssConf struct {
 	net           *model.WiFiNetwork
 	device, bssid string
 	bridge        string
+	// roam is the roaming group the network is in; nil without one.
+	roam *model.WiFiRoamingGroup
 }
 
 // arrange orders a radio's networks and gives each its device, address and
@@ -276,6 +286,9 @@ func hostapdConf(st *confstore.State, r *model.WiFiRadio, bss []bssConf, o Optio
 				return "", err
 			}
 		}
+		if err := roamingConf(line, x, o); err != nil {
+			return "", err
+		}
 	}
 	return b.String(), nil
 }
@@ -320,14 +333,14 @@ func networkConf(line func(string, ...any), x bssConf) error {
 	line("rsn_pairwise=CCMP")
 	switch n.Security {
 	case "wpa2":
-		line("wpa_key_mgmt=WPA-PSK")
+		line("wpa_key_mgmt=%s", akm(x, "WPA-PSK", "FT-PSK"))
 		line("ieee80211w=1")
 	case "wpa2-wpa3":
-		line("wpa_key_mgmt=WPA-PSK SAE")
+		line("wpa_key_mgmt=%s", akm(x, "WPA-PSK", "FT-PSK", "SAE", "FT-SAE"))
 		line("ieee80211w=1")
 		line("sae_require_mfp=1")
 	case "wpa3":
-		line("wpa_key_mgmt=SAE")
+		line("wpa_key_mgmt=%s", akm(x, "SAE", "FT-SAE"))
 		line("ieee80211w=2")
 	}
 	if hexKey {

@@ -55,7 +55,7 @@ func enterpriseConf(st *confstore.State, line func(string, ...any), x bssConf, o
 	line("ieee8021x=1")
 	line("eapol_version=2")
 	line("own_ip_addr=%s", radiusAddr)
-	line("nas_identifier=%s", x.device)
+	line("nas_identifier=%s", nasID(x, o))
 	line("auth_server_addr=%s", radiusAddr)
 	line("auth_server_port=1812")
 	line("auth_server_shared_secret=%s", secret)
@@ -69,10 +69,10 @@ func enterpriseConf(st *confstore.State, line func(string, ...any), x bssConf, o
 	line("wpa=2")
 	line("rsn_pairwise=CCMP")
 	if n.Security == "wpa3-enterprise" {
-		line("wpa_key_mgmt=WPA-EAP-SHA256")
+		line("wpa_key_mgmt=%s", akm(x, "WPA-EAP-SHA256", "FT-EAP"))
 		line("ieee80211w=2")
 	} else {
-		line("wpa_key_mgmt=WPA-EAP WPA-EAP-SHA256")
+		line("wpa_key_mgmt=%s", akm(x, "WPA-EAP", "WPA-EAP-SHA256", "FT-EAP"))
 		line("ieee80211w=1")
 	}
 	if c.CoA {

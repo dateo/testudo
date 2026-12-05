@@ -50,6 +50,9 @@ type Stage struct {
 	// Secret reads a credential's value (an enterprise network's RADIUS
 	// shared secret).
 	Secret func(credID string) (string, error)
+	// FTKey is a roaming group's key for its Enterprise members (hex,
+	// 256 bits), from the replicated secret store.
+	FTKey func(groupID string) (string, error)
 
 	mu      sync.Mutex
 	applied *Result
@@ -58,7 +61,7 @@ type Stage struct {
 func (s *Stage) Name() string { return "wifi" }
 
 func (s *Stage) options(st *confstore.State) Options {
-	o := Options{MAC: s.MAC, Dir: s.Dir, Secret: s.Secret}
+	o := Options{MAC: s.MAC, Dir: s.Dir, Secret: s.Secret, FTKey: s.FTKey}
 	if o.MAC == nil {
 		o.MAC = permanentMAC
 	}
@@ -92,6 +95,8 @@ func decode(raw []byte) (Result, error) {
 var (
 	secretLine = regexp.MustCompile(`(?m)^(wpa_passphrase|wpa_psk|sae_password|auth_server_shared_secret|acct_server_shared_secret)=.*$`)
 	dasLine    = regexp.MustCompile(`(?m)^(radius_das_client=\S+) .*$`)
+	// khLine is a key holder of a roaming group: its last field is the key.
+	khLine = regexp.MustCompile(`(?m)^(r[01]kh=\S+ \S+) .*$`)
 )
 
 // Redact hides the passphrases and shared secrets where an artifact is
@@ -104,6 +109,7 @@ func (s *Stage) Redact(raw []byte) []byte {
 	for i := range res.Radios {
 		res.Radios[i].Conf = secretLine.ReplaceAllString(res.Radios[i].Conf, "${1}="+model.SecretMask)
 		res.Radios[i].Conf = dasLine.ReplaceAllString(res.Radios[i].Conf, "${1} "+model.SecretMask)
+		res.Radios[i].Conf = khLine.ReplaceAllString(res.Radios[i].Conf, "${1} "+model.SecretMask)
 	}
 	out, _ := json.MarshalIndent(res, "", " ")
 	return out
@@ -319,7 +325,7 @@ func (s *Stage) Applied() *Result {
 
 // Kinds are the kinds of the model Render reads (ADR 0013).
 func (s *Stage) Kinds() []model.Kind {
-	return []model.Kind{model.KindWiFiNetwork, model.KindWiFiRadio, model.KindBridge, model.KindRADIUSClient, model.KindCredential}
+	return []model.Kind{model.KindWiFiNetwork, model.KindWiFiRadio, model.KindBridge, model.KindRADIUSClient, model.KindCredential, model.KindWiFiRoaming}
 }
 
 // Status is a radio's state for the health view: hostapd's state on the

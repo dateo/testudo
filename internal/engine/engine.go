@@ -902,13 +902,9 @@ func (e *Engine) MarkSubsystem(name string, core bool, state health.State, lastE
 	reg.Register(name, core)
 	switch state {
 	case health.StateOK:
-		reg.MarkOK(name)
-	case health.StateDegraded:
-		reg.MarkDegraded(name, lastErr)
-	case health.StateFailed:
-		reg.MarkFailed(name, lastErr)
-	case health.StateUnprivileged:
-		reg.MarkUnprivileged(name, lastErr, hint)
+		reg.Mark(name, state, "", hint)
+	case health.StateDegraded, health.StateFailed, health.StateUnprivileged:
+		reg.Mark(name, state, lastErr, hint)
 	}
 	cur, _ := reg.Get(name)
 	if !known || cur.State != prev.State || cur.LastErr != prev.LastErr || cur.Hint != prev.Hint {
