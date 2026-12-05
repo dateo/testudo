@@ -1,6 +1,7 @@
 package confapi
 
 import (
+	"context"
 	"os"
 	"sort"
 	"strings"
@@ -63,6 +64,11 @@ var contract = map[string]contractCase{
 	// Dynamic DNS (ADR 0035): "Update now" is services' operational action.
 	"POST /api/v1/dynamic-dns/{id}/update": {"POST", "/api/v1/dynamic-dns/00000000-0000-4000-8000-000000000001/update", []string{"admin", "operator"}},
 	"GET /api/v1/dynamic-dns/presets":      {"GET", "/api/v1/dynamic-dns/presets", contractRoles},
+	// Vouchers let devices on (access:write); fencing powers a node off
+	// (cluster:write); a fence device's power state is a read (#70, #74).
+	"GET /api/v1/voucher-batches/{id}/codes": {"GET", "/api/v1/voucher-batches/00000000-0000-4000-8000-000000000001/codes", []string{"admin", "operator", "approver"}},
+	"POST /api/v1/ha/stonith":                {"POST", "/api/v1/ha/stonith", []string{"admin"}},
+	"GET /api/v1/fence-devices/{id}/status":  {"GET", "/api/v1/fence-devices/00000000-0000-4000-8000-000000000001/status", contractRoles},
 }
 
 func contractUsers() map[string]Identity {
@@ -157,4 +163,28 @@ func TestEveryAPIRouteHasAContractEntry(t *testing.T) {
 		}
 	}
 	t.Logf("%d of %d routes have a contract entry", len(r.api.patterns)-len(missing), len(r.api.patterns))
+}
+
+// Looking at voucher codes and asking for fencing are in the audit log
+// with the human, and the codes themselves are not (#70, #74).
+func TestVoucherCodesAndFencingAreAudited(t *testing.T) {
+	r := newRig(t)
+	var rows []string
+	r.api.AuditWrite = func(actor, op, args string, err error) { rows = append(rows, actor+" "+op+" "+args) }
+	r.api.VoucherCodes = func(id string) (any, error) { return []map[string]string{{"code": "SECRET-CODE"}}, nil }
+	r.api.Stonith = func(ctx context.Context) (string, error) { return "the partner b answers; not fenced", nil }
+	id := "00000000-0000-4000-8000-000000000001"
+	if res := r.do("admin", "GET", "/api/v1/voucher-batches/"+id+"/codes", nil); res.status != 200 || !strings.Contains(string(res.body), "SECRET-CODE") {
+		t.Fatalf("codes: %d %s", res.status, res.body)
+	}
+	if res := r.do("admin", "POST", "/api/v1/ha/stonith", nil); res.status != 200 {
+		t.Fatalf("stonith: %d %s", res.status, res.body)
+	}
+	got := strings.Join(rows, "\n")
+	if !strings.Contains(got, "admin voucher_batch.codes") || !strings.Contains(got, id) || strings.Contains(got, "SECRET-CODE") {
+		t.Errorf("voucher audit: %s", got)
+	}
+	if !strings.Contains(got, "admin ha.stonith_request") {
+		t.Errorf("stonith audit: %s", got)
+	}
 }

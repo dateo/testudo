@@ -205,6 +205,11 @@ func (s *Server) stonith(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	did, err := s.Stonith(r.Context())
+	// The engine records the fencing as system; this row names who asked.
+	if s.AuditWrite != nil {
+		args, _ := json.Marshal(map[string]string{"result": did})
+		s.AuditWrite(who(r).Name, "ha.stonith_request", string(args), err)
+	}
 	if err != nil {
 		fail(w, http.StatusBadGateway, "fence_failed", err.Error())
 		return
@@ -242,6 +247,11 @@ func (s *Server) voucherCodes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	codes, err := s.VoucherCodes(r.PathValue("id"))
+	// Who saw a batch's codes (never the codes themselves).
+	if s.AuditWrite != nil {
+		args, _ := json.Marshal(map[string]string{"batch": r.PathValue("id")})
+		s.AuditWrite(who(r).Name, "voucher_batch.codes", string(args), err)
+	}
 	if err != nil {
 		fail(w, http.StatusConflict, "unavailable", err.Error())
 		return

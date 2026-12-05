@@ -17,7 +17,6 @@ GET /api/v1/dhcp/leases
 GET /api/v1/enforcement
 GET /api/v1/events
 GET /api/v1/export
-GET /api/v1/fence-devices/{id}/status
 GET /api/v1/flows/sites
 GET /api/v1/history
 GET /api/v1/history/verify
@@ -61,7 +60,6 @@ GET /api/v1/services/catalog
 GET /api/v1/settings/effective
 GET /api/v1/topology
 GET /api/v1/users/{id}/credentials
-GET /api/v1/voucher-batches/{id}/codes
 GET /api/v1/wg-peers/{id}/client-config
 GET /api/v1/whoami
 GET /api/v1/wlc
@@ -82,7 +80,6 @@ POST /api/v1/cluster/token
 POST /api/v1/cluster/transfer
 POST /api/v1/credentials/{id}/test
 POST /api/v1/diagnose
-POST /api/v1/ha/stonith
 POST /api/v1/history/{index}/revert
 POST /api/v1/impact
 POST /api/v1/infra-devices/{id}/read

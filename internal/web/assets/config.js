@@ -2012,6 +2012,73 @@ window.openInspector = async (kind, id) => {
 // first values, opts.save(body) saves it another way (the rule table
 // inserts a rule at its place), opts.onForm(form, node) sees the form once
 // built and opts.title names it.
+// voucherCodesCard shows a batch's codes, for printing (one card per
+// code). The codes let devices onto the network: the server shows them
+// only to those who may change access, and records who looked.
+function voucherCodesCard(batch) {
+  const out = el('div', { class: 'voucher-sheet', 'aria-live': 'polite' });
+  const show = el('button', { type: 'button', class: 'btn', text: 'Show the codes', onclick: async () => {
+    const r = await Feedback.busy(show, () => api('GET', `/voucher-batches/${batch.id}/codes`));
+    if (!r) return;
+    if (!r.ok) return fill(out, el('p', { class: 'err', text: problem(r, 'The codes could not be read') }));
+    const codes = r.data || [];
+    const used = codes.filter(c => c.first_use).length;
+    const print = el('button', { type: 'button', class: 'btn btn-primary', text: 'Print', onclick: () => {
+      document.body.classList.add('print-vouchers');
+      window.addEventListener('afterprint', () => document.body.classList.remove('print-vouchers'), { once: true });
+      window.print();
+    } });
+    fill(out,
+      el('p', { class: 'dim no-print', text: `${codes.length} codes, ${used} used. Each lasts ${batch.duration} from its first use${batch.valid_until ? ` and can be used until ${batch.valid_until}` : ''}.` }),
+      el('p', { class: 'no-print' }, print),
+      el('ul', { class: 'voucher-grid' }, codes.map(c => el('li', { class: c.first_use ? 'used' : '' },
+        el('span', { class: 'voucher-name', text: batch.name }),
+        el('code', { text: c.code }),
+        el('span', { class: 'voucher-note', text: c.first_use ? 'used since ' + new Date(c.first_use).toLocaleString() : `${batch.duration} from first use` })))));
+  } });
+  return el('section', { class: 'cfg-card' },
+    el('h3', { text: 'Codes' }),
+    el('p', { class: 'dim', text: 'The codes guests type at the portal. Anyone who has one gets on the network: hand them out, do not post them. Looking at them is recorded in the audit log.' }),
+    el('p', {}, show), out);
+}
+
+// fenceStatusCard asks the fence device for its node's power state: the
+// check that its address and credentials work. It switches nothing.
+function fenceStatusCard(dev) {
+  const out = el('span', { class: 'subtle', role: 'status' });
+  const check = el('button', { type: 'button', class: 'btn', text: 'Check the power state', onclick: async () => {
+    const r = await Feedback.busy(check, () => api('GET', `/fence-devices/${dev.id}/status`));
+    if (!r) return;
+    fill(out, r.ok ? el('span', { text: `Power: ${r.data.power}` }) : el('span', { class: 'err', text: problem(r, 'The fence device did not answer') }));
+  } });
+  return el('section', { class: 'cfg-card' },
+    el('h3', { text: 'Power state' }),
+    el('p', { class: 'dim', text: 'Asks the device whether its node is on. Nothing is switched.' }),
+    el('p', {}, check, ' ', out));
+}
+
+// fencePartnerCard powers off this node's partner in the pair, through its
+// fence device, if the partner does not answer (the server checks; a
+// partner that answers is not fenced). Confirmed, and in the audit log.
+function fencePartnerCard(pair) {
+  const out = el('p', { class: 'subtle', role: 'status' });
+  const allowed = can(S.byKind.ha_pair || { menu: 'system/cluster' }, 'write');
+  const go = el('button', { type: 'button', class: 'btn btn-danger-outline', text: 'Fence the partner', disabled: !allowed,
+    title: allowed ? '' : 'Needs write permission on the cluster',
+    onclick: async () => {
+      if (!await Feedback.confirm({ title: 'Power off the partner?', danger: true, confirmLabel: 'Fence the partner', typeToConfirm: pair.name,
+        body: `The node serving this page powers its partner in ${pair.name} off through the partner's fence device, if the partner does not answer.`,
+        impact: ['A partner that answers is left running', 'Whatever runs on the partner stops at once, without shutting down', 'The same partner is not fenced twice within a short hold time'] })) return;
+      const r = await Feedback.busy(go, () => api('POST', '/ha/stonith'));
+      if (!r) return;
+      fill(out, r.ok ? el('span', { text: r.data.result }) : el('span', { class: 'err', text: problem(r, 'The partner could not be fenced') }));
+    } });
+  return el('section', { class: 'cfg-card' },
+    el('h3', { text: 'Fencing' }),
+    el('p', { class: 'dim', text: 'When the partner hangs without answering, fencing powers it off so it cannot keep the shared addresses. The pair does this itself on takeover; this is the manual way.' }),
+    el('p', {}, go), out);
+}
+
 async function editView(form, obj, origins, opts = {}) {
   if (opts.sheet && obj && !opts.edit && !origins) return viewSheet(form, obj, opts);
   S.editing = obj ? { kind: form.kind, id: obj.id } : null;
@@ -2127,6 +2194,9 @@ async function editView(form, obj, origins, opts = {}) {
     extra.append(host);
     credentialsCard(host, obj, writable);
   }
+  if (form.kind === 'voucher_batch' && !origins) extra.append(voucherCodesCard(obj));
+  if (form.kind === 'fence_device' && !origins) extra.append(fenceStatusCard(obj));
+  if (form.kind === 'ha_pair' && obj.stonith && !origins) extra.append(fencePartnerCard(obj));
   if ((obj.overrides || []).length) {
     const pick = el('select', { onchange: async () => {
       const [level, id] = pick.value.split(':');

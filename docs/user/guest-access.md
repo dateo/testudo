@@ -183,11 +183,15 @@ A code is good for its duration from the moment a guest first uses it,
 not from when the batch was made. To stop every code of a batch at once,
 clear **Enabled**: a disabled batch lets nobody in.
 
-**Printing the codes.** The **Export** button of the Vouchers tab exports
-the table rows (name, portal, count, duration), not the codes. The codes
-are read from the API: `GET /api/v1/voucher-batches/<id>/codes` lists
-each code with its first use. Reading them needs `access:write`, because
-the codes let devices onto the network.
+**Printing the codes.** Open the batch and click **Show the codes**
+under **Codes**: one card per code, with the batch's name and how long
+it lasts; a used code says since when. **Print** prints the cards of the
+unused codes, nothing else of the page. Reading the codes needs
+`access:write`, because they let devices onto the network, and every
+look is recorded in the audit log (`voucher_batch.codes`, with who and
+the batch, never the codes). The **Export** button of the Vouchers tab
+exports the table rows, not the codes; the API lists them at
+`GET /api/v1/voucher-batches/<id>/codes`.
 
 ## Troubleshooting
 
