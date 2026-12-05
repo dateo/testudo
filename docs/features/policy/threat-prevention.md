@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Threat prevention
@@ -34,8 +34,8 @@ Known attacks and hostile sources should be stopped before they reach a server, 
 
 | | |
 | --- | --- |
-| Navigation | Policy › Threat prevention (`#/live/ips`) |
-| Tabs | Overview |
+| Navigation | Policy › Threat prevention (`#/live/ov-threat`) |
+| Tabs | Overview, IPS policy, Signature sources, Applications, Early drop |
 | Kinds of the model | [ips_policy](../../model/ips_policy.md), [ips_rule_source](../../model/ips_rule_source.md), [app_rule](../../model/app_rule.md), [xdp_filter](../../model/xdp_filter.md) |
 | Permissions | [`firewall.app_rule`](../../permissions/firewall.app_rule.md), [`firewall.ips_policy`](../../permissions/firewall.ips_policy.md), [`firewall.ips_rule_source`](../../permissions/firewall.ips_rule_source.md), [`firewall.xdp_filter`](../../permissions/firewall.xdp_filter.md) |
 | Wizards | [Threat protection](../wizards/threat-protection.md) |

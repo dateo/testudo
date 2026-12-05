@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/overview-page.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Overview
@@ -34,7 +34,7 @@ An administrator should see in one glance whether anything needs them, before op
 
 | | |
 | --- | --- |
-| Navigation | Overview › Overview (`#/live/dashboard`) |
+| Navigation | **Overview**, the first entry of the sidebar (`#/live/dashboard`) |
 | Permissions | a signed-in session; what it shows follows the user's permissions |
 
 # Limits and details

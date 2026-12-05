@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/devicesheet.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Devices
@@ -35,8 +35,8 @@ An address should become a device you can name, locate and turn into a host.
 
 | | |
 | --- | --- |
-| Navigation | Inventory › Devices (`#/live/devices`) |
-| Tabs | Overview, Devices, Scans |
+| Navigation | Inventory › Devices (`#/live/devices-overview`) |
+| Tabs | Overview, Devices, Scans, Schedules, Merges |
 | Kinds of the model | [scan_schedule](../../model/scan_schedule.md), [device_merge](../../model/device_merge.md) |
 | Permissions | [`discovery.device_merge`](../../permissions/discovery.device_merge.md), [`discovery.scan_schedule`](../../permissions/discovery.scan_schedule.md) |
 

@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/rules.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Firewall rules
@@ -35,8 +35,8 @@ What may pass between zones is the core of the firewall; one table from one mode
 
 | | |
 | --- | --- |
-| Navigation | Policy › Firewall rules (`#/live/firewall`) |
-| Tabs | Overview |
+| Navigation | Policy › Firewall rules (`#/live/firewall-overview`) |
+| Tabs | Overview, Rules, Zones, Policy sets, Set placements (the default rules are rows of **Rules**) |
 | Kinds of the model | [filter_rule](../../model/filter_rule.md), [zone](../../model/zone.md), [firewall_policy](../../model/firewall_policy.md), [policy_set](../../model/policy_set.md), [policy_set_instance](../../model/policy_set_instance.md) |
 | Permissions | [`firewall.filter_rule`](../../permissions/firewall.filter_rule.md), [`firewall.firewall_policy`](../../permissions/firewall.firewall_policy.md), [`firewall.policy_set`](../../permissions/firewall.policy_set.md), [`firewall.policy_set_instance`](../../permissions/firewall.policy_set_instance.md), [`firewall.zone`](../../permissions/firewall.zone.md) |
 | Wizards | [Internet access for a zone](../wizards/internet-access-for-a-zone.md) |

@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/hostrelated.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Hosts & groups
@@ -28,14 +28,14 @@ A rule about "nas" stays right when nas moves; a host is the one place its addre
 
 1. Create a host with its addresses, DNS names and MAC; the form offers its DNS records, reverse entries, DHCP reservation, services, groups and NAC endpoint.
 2. Apply: ticked objects are reviewed and applied with the host as one change.
-3. Objects › Consistency lists where the model disagrees with itself, with fixes.
+3. **Objects › Hosts & groups › Consistency** lists where the model disagrees with itself, with fixes.
 
 # Where
 
 | | |
 | --- | --- |
-| Navigation | Objects › Hosts & groups (`#/live/objects`) |
-| Tabs | Overview, Consistency |
+| Navigation | Objects › Hosts & groups (`#/live/ov-hosts`) |
+| Tabs | Overview, Hosts, Host groups, Consistency |
 | Kinds of the model | [host](../../model/host.md), [host_group](../../model/host_group.md) |
 | Permissions | [`objects.host`](../../permissions/objects.host.md), [`objects.host_group`](../../permissions/objects.host_group.md) |
 

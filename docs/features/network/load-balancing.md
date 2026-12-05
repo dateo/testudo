@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Load balancing
@@ -41,8 +41,8 @@ Publishing a service on several servers, with certificates and health checks, wi
 
 | | |
 | --- | --- |
-| Navigation | Network › Load balancing (`#/live/lb`) |
-| Tabs | Overview |
+| Navigation | Network › Load balancing (`#/live/ov-lb`) |
+| Tabs | Overview, Load balancer services, Routers, Pools, Middlewares |
 | Kinds of the model | [lb_service](../../model/lb_service.md), [lb_router](../../model/lb_router.md), [lb_backend_pool](../../model/lb_backend_pool.md), [middleware](../../model/middleware.md) |
 | Permissions | [`loadbalancer.lb_backend_pool`](../../permissions/loadbalancer.lb_backend_pool.md), [`loadbalancer.lb_router`](../../permissions/loadbalancer.lb_router.md), [`loadbalancer.lb_service`](../../permissions/loadbalancer.lb_service.md), [`loadbalancer.middleware`](../../permissions/loadbalancer.middleware.md) |
 | Wizards | [Publish a web service](../wizards/publish-web-service.md), [Load balancing](../wizards/load-balancing.md) |

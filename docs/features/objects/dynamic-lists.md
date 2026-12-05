@@ -18,8 +18,8 @@ sources:
   - id: fqdn
     resource: "https://github.com/dateo/testudo/blob/main/internal/engine/fqdn.go"
     title: "Names that follow their address"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Dynamic lists
@@ -41,8 +41,8 @@ Lists that change (a provider's ranges, a threat feed) should change rules witho
 
 | | |
 | --- | --- |
-| Navigation | Objects › Dynamic lists (`#/live/intel`) |
-| Tabs | Overview, External data (`#/data`) |
+| Navigation | Objects › Dynamic lists (`#/live/ov-lists`) |
+| Tabs | Overview, Lists, Regions, Intelligence sources, External data (`#/data`) |
 | Kinds of the model | [alias](../../model/alias.md), [geo_region](../../model/geo_region.md), [intel_source](../../model/intel_source.md) |
 | Permissions | [`firewall.alias`](../../permissions/firewall.alias.md), [`firewall.geo_region`](../../permissions/firewall.geo_region.md), [`firewall.intel_source`](../../permissions/firewall.intel_source.md), [`firewall.extdata`](../../permissions/firewall.extdata.md) |
 

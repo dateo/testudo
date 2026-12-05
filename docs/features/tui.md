@@ -1,15 +1,15 @@
 ---
 type: Feature
 title: "The terminal UI"
-description: "testudo live: the engine in a terminal, with tabs for the dashboard, flows, devices, interfaces, routes, firewall, NAT, WireGuard, captures, talkers, probes, alerts, history and settings."
+description: "testudo live: the engine in a terminal, with tabs for the dashboard, flows, devices, interfaces, Wi-Fi, routes, firewall, NAT, WireGuard, captures (TCPDump), talkers, probes, alerts, history, settings and health."
 status: draft
 tags: [tui, terminal]
 sources:
   - id: chrome
     resource: "https://github.com/dateo/testudo/blob/main/internal/tui/chrome.go"
     title: "The TUI's chrome and commands"
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # The terminal UI
@@ -29,7 +29,8 @@ instead of the console. It is the same engine with different views.[^chrome]
 
 Dashboard, Flows, Devices, Interfaces, WiFi, Routes, Firewall, NAT,
 WireGuard, TCPDump, Talkers, Probes, Alerts, History (sessions and
-replay), Health and Settings. Each has short aliases on the command bar,
+replay), Settings and Health. The TUI keeps the name TCPDump for packet
+captures; the console calls them **System › Diagnostics › Captures**. Each has short aliases on the command bar,
 for example `:if`, `:fw`, `:wg`, `:pcap` and `:top`.
 
 # Limits and details

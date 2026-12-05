@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # DHCP
@@ -33,8 +33,8 @@ Addresses are handed out where the networks are defined, and reservations follow
 
 | | |
 | --- | --- |
-| Navigation | Network › DHCP (`#/live/dhcp`) |
-| Tabs | Overview |
+| Navigation | Network › DHCP (`#/live/ov-dhcp`) |
+| Tabs | Overview, DHCP service, Scopes, Router advertisements, Relays, Leases |
 | Kinds of the model | [dhcp_scope](../../model/dhcp_scope.md), [router_advert](../../model/router_advert.md), [dhcp_relay](../../model/dhcp_relay.md) |
 | Permissions | [`services.dhcp_relay`](../../permissions/services.dhcp_relay.md), [`services.dhcp_scope`](../../permissions/services.dhcp_scope.md), [`services.router_advert`](../../permissions/services.router_advert.md) |
 

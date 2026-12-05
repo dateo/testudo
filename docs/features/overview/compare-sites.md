@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/overview-page.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Compare sites
@@ -33,7 +33,7 @@ With several sites, a problem at one should stand out against the others.
 
 | | |
 | --- | --- |
-| Navigation | Overview › Compare sites (`#/live/sites`) |
+| Navigation | **Compare sites**, under **Overview** at the top of the sidebar, shown with two sites or more (`#/live/sites`) |
 | Permissions | a signed-in session; what it shows follows the user's permissions |
 
 # Limits and details

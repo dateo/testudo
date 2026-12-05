@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Changes
@@ -33,7 +33,8 @@ Every change is recorded with who made it, and any can be reverted.
 
 | | |
 | --- | --- |
-| Navigation | System › Changes (`#/live/changes`) |
+| Navigation | System › Changes (`#/changesets`) |
+| Tabs | Change sets, Change history, Audit log |
 | Permissions | a signed-in session; what it shows follows the user's permissions |
 
 # Citations
