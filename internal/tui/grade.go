@@ -844,6 +844,14 @@ func scoreWiFi(snaps []collectors.WiFiSnapshot) subScore {
 	var blendSum, sigSum float64
 	var nIface, nSig int
 	for _, s := range snaps {
+		if s.AP {
+			// An access point: its channel and its clients, not a link.
+			if sc, ok := collectors.APScore(s); ok {
+				blendSum += float64(sc)
+				nIface++
+			}
+			continue
+		}
 		if !s.Associated || s.Signal == 0 {
 			continue
 		}
@@ -877,7 +885,11 @@ func scoreWiFi(snaps []collectors.WiFiSnapshot) subScore {
 	if score > 100 {
 		score = 100
 	}
-	return subScore{Name: "wifi", Score: score, Value: sigSum / float64(nSig), Unit: "dBm", OK: score >= 50, HasData: true}
+	value := 0.0
+	if nSig > 0 {
+		value = sigSum / float64(nSig)
+	}
+	return subScore{Name: "wifi", Score: score, Value: value, Unit: "dBm", OK: score >= 50, HasData: true}
 }
 
 // wifiSignalScore maps RSSI (dBm) to 0..100: -60 excellent (100), -90 unusable (0).

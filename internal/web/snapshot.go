@@ -102,6 +102,12 @@ type wifiView struct {
 	Associated   bool    `json:"associated"`
 	ConnectedFor string  `json:"connected_for"`
 	Source       string  `json:"source"`
+	// The radio sends as an access point (hostapd): its clients and how
+	// busy its channel is instead of a joined network.
+	AP             bool                     `json:"ap"`
+	Stations       []collectors.WiFiStation `json:"stations,omitempty"`
+	ChannelBusyPct float64                  `json:"channel_busy_pct"`
+	SurveyOK       bool                     `json:"survey_ok"`
 }
 
 // subsystemView mirrors health.Status for the Web self-status table.
@@ -982,6 +988,8 @@ func (s *Server) buildSnapshot() snapshot {
 				RxBytes: w.RxBytes, TxBytes: w.TxBytes,
 				RxPackets: w.RxPackets, TxPackets: w.TxPackets,
 				Associated: w.Associated, Source: w.Source,
+				AP: w.AP, Stations: w.Stations,
+				ChannelBusyPct: w.ChannelBusyPct, SurveyOK: w.SurveyOK,
 			}
 			if !w.ConnectedAt.IsZero() {
 				view.ConnectedFor = time.Since(w.ConnectedAt).Truncate(time.Second).String()

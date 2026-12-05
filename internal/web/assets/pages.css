@@ -84,6 +84,10 @@ th.num, td.num { text-align: right; }
   padding: 2px 0 2px var(--space-4);
 }
 .wifi-card.idle { opacity: 0.65; }
+.wifi-clients { margin-top: var(--space-3); width: 100%; }
+.wifi-clients td.ok { color: var(--success); }
+.wifi-clients td.warn { color: var(--warning); }
+.wifi-clients td.err { color: var(--danger); }
 .wifi-head { margin-bottom: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .wifi-grid {
   display: grid;

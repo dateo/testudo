@@ -97,6 +97,17 @@ shared default. First setup's Wi-Fi step, or the Wi-Fi network wizard,
 makes them with the operator's passphrase. A box without the card gets
 no zone, so DHCP never waits on a device that is not there.
 
+**W9. An access point's health is its own (M4, #80).** The Wi-Fi
+collector tells a radio in access-point mode from a client card: its
+clients come from nl80211's station dump, and how busy its channel is
+from the survey's busy and active times between two polls. The node's
+radios appear as access points of the controller **This node**, so the
+access-point pages, the series `ap_clients` and the checks treat them
+like a controller's. The subsystem `wifi` in Health is degraded while
+hostapd on an applied radio does not run or the radio does not send.
+Clients are shown by MAC only; who they are stays on the pages that
+already decide who may see it (need-to-know).
+
 ## Consequences
 
 * The appliance image gains `hostapd`, `iw`, `wireless-regdb` and
@@ -112,5 +123,6 @@ no zone, so DHCP never waits on a device that is not there.
 
 Several networks per radio (hostapd creates their devices after the
 interface stage has run), WPA-Enterprise and VLANs per network, the
-guest network, access-point health (all stations, channel use, hostapd
-events), and roaming between nodes: M3 to M5.
+guest network, hostapd's own events (failed authentications), the
+access point's thresholds in node settings, and roaming between nodes:
+M3 and M5, and after M4.

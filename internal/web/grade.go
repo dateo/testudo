@@ -423,6 +423,9 @@ func hasWiFiDataW(snaps []collectors.WiFiSnapshot) bool {
 		if s.Associated && s.Signal != 0 {
 			return true
 		}
+		if _, ok := collectors.APScore(s); s.AP && ok {
+			return true
+		}
 	}
 	return false
 }
@@ -523,6 +526,14 @@ func scoreWiFiW(snaps []collectors.WiFiSnapshot) int {
 	var blendSum float64
 	var nIface int
 	for _, s := range snaps {
+		if s.AP {
+			// An access point: its channel and its clients, not a link.
+			if sc, ok := collectors.APScore(s); ok {
+				blendSum += float64(sc)
+				nIface++
+			}
+			continue
+		}
 		if !s.Associated || s.Signal == 0 {
 			continue
 		}
