@@ -2,6 +2,8 @@ package engine
 
 import (
 	"net/netip"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -156,4 +158,58 @@ func TestNACChangeOnce(t *testing.T) {
 	if _, ok := e.nac.changed["aa:00:00:00:00:01"]; ok {
 		t.Error("old entries are kept for ever")
 	}
+}
+
+// TestNACSessionsSurviveARestart: this node's own sessions are kept on
+// disk, readable by the owner only, and come back on start without the
+// partner's and without those nobody confirmed for a day; the file is
+// written when they change, not with every interim update.
+func TestNACSessionsSurviveARestart(t *testing.T) {
+	dir := t.TempDir()
+	e := &Engine{}
+	e.cfg.StorageDir = dir
+	e.nac.sessions = map[string]nacSession{}
+	e.nacRecord(nac.Request{MAC: "aa:00:00:00:00:01", User: "ana", Cert: nac.Cert{CN: "ana", Serial: "0fc5e7d3"}},
+		nac.Decision{Accept: true, Result: "role", Role: "Corporate", MAC: "aa:00:00:00:00:01"})
+	old := time.Now().Add(-nacSessionTTL - time.Hour)
+	e.nac.sessions["aa:00:00:00:00:02"] = nacSession{Request: nac.Request{MAC: "aa:00:00:00:00:02"}, At: old, Seen: old}
+	e.takePartnerNACSessions("fw2", []nacSession{{Request: nac.Request{MAC: "bb:00:00:00:00:01"}, Seen: time.Now()}})
+
+	var saved string
+	e.saveNACSessions(&saved, false)
+	fi, err := os.Stat(e.nacSessionsFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fi.Mode().Perm() != 0o600 {
+		t.Errorf("the file is %v, want 0600", fi.Mode().Perm())
+	}
+	b, _ := os.ReadFile(e.nacSessionsFile())
+	if strings.Contains(string(b), "bb:00:00:00:00:01") {
+		t.Error("the partner's sessions were written as this node's")
+	}
+	before := fi.ModTime()
+	time.Sleep(10 * time.Millisecond)
+	e.nacSeen("Interim-Update", "aa:00:00:00:00:01", "", "")
+	e.saveNACSessions(&saved, false)
+	if fi, _ := os.Stat(e.nacSessionsFile()); !fi.ModTime().Equal(before) {
+		t.Error("an interim update rewrote the file")
+	}
+
+	restarted := &Engine{}
+	restarted.cfg.StorageDir = dir
+	restarted.nac.sessions = map[string]nacSession{}
+	restarted.loadNACSessions(time.Now())
+	s, ok := restarted.nac.sessions["aa:00:00:00:00:01"]
+	if !ok || s.Request.Cert.Serial != "0fc5e7d3" || s.Decision.Role != "Corporate" {
+		t.Fatalf("the session did not come back: %+v", restarted.nac.sessions)
+	}
+	if len(restarted.nac.sessions) != 1 {
+		t.Errorf("sessions after the restart: %d, want 1 (no stale one, no partner's)", len(restarted.nac.sessions))
+	}
+	// No storage, no file, no failure.
+	none := &Engine{}
+	none.nac.sessions = map[string]nacSession{}
+	none.loadNACSessions(time.Now())
+	none.saveNACSessions(new(string), true)
 }

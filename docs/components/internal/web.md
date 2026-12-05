@@ -4,12 +4,12 @@ title: "internal/web"
 description: "Package web implements the optional HTTP UI."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-05T17:13:37Z"
+timestamp: "2026-12-05T19:08:11Z"
 resource: "testudo:go/internal/web"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/"
-generated: { by: process:docgen, at: 2026-12-05T17:13:37Z }
+generated: { by: process:docgen, at: 2026-12-05T19:08:11Z }
 ---
 
 # internal/web
@@ -72,6 +72,7 @@ Package web implements the optional HTTP UI.[^package]
 - [internal/topograph](topograph.md)
 - [internal/tsdb](tsdb.md)
 - [internal/units](units.md)
+- [internal/wifiprofile](wifiprofile.md)
 
 ## Used by
 
