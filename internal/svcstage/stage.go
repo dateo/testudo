@@ -368,12 +368,16 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 		return err
 	}
 	changed := map[string]bool{}
+	// before holds a changed file's earlier content.
+	before := map[string]string{}
 	for name, body := range res.Files {
 		path := filepath.Join(s.RunDir, name)
-		if old, err := os.ReadFile(path); err == nil && string(old) == body {
+		old, err := os.ReadFile(path)
+		if err == nil && string(old) == body {
 			continue
 		}
 		changed[name] = true
+		before[name] = string(old)
 		if err := writeFile(path+".tmp", []byte(body), fileMode(name)); err != nil {
 			return err
 		}
@@ -403,6 +407,13 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 		switch {
 		case d == svcrender.DaemonChrony && prev != nil && prev.ServeOnly != res.ServeOnly:
 			mode = netops.DaemonRestart
+		case d == svcrender.DaemonUnbound && changed[svcrender.ConfOf[d]] &&
+			listensChanged(before[svcrender.ConfOf[d]], res.Files[svcrender.ConfOf[d]]):
+			// unbound binds its addresses only at a start: reloaded with a
+			// new one, its access list names an address it never opened
+			// and it exits ("cannot update ACL on non-configured
+			// interface").
+			mode = netops.DaemonRestart
 		case changed[svcrender.ConfOf[d]] && hups[d]:
 			mode = netops.DaemonReload
 		case changed[svcrender.ConfOf[d]]:
@@ -424,6 +435,23 @@ func (s *Stage) Apply(_ context.Context, raw []byte) error {
 	}
 	s.applied = &res
 	return nil
+}
+
+// listensChanged says whether two unbound configurations listen on
+// different addresses or ports.
+func listensChanged(old, cur string) bool {
+	listens := func(conf string) string {
+		var out []string
+		for _, l := range strings.Split(conf, "\n") {
+			l = strings.TrimSpace(l)
+			if strings.HasPrefix(l, "interface:") || strings.HasPrefix(l, "port:") {
+				out = append(out, l)
+			}
+		}
+		sort.Strings(out)
+		return strings.Join(out, "\n")
+	}
+	return listens(old) != listens(cur)
 }
 
 // Healthy checks that every daemon stayed up.

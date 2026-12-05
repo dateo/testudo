@@ -93,3 +93,53 @@ func TestWriteFileIgnoresUmask(t *testing.T) {
 		t.Fatalf("mode %v %v", fi.Mode().Perm(), err)
 	}
 }
+
+type modes struct{ got []netops.DaemonMode }
+
+func (m *modes) DaemonControl(r netops.DaemonRequest) error {
+	if r.Name == svcrender.DaemonUnbound {
+		m.got = append(m.got, r.Mode)
+	}
+	return nil
+}
+func (m *modes) DaemonState(string, string) (string, error) { return "running", nil }
+
+// unbound binds its addresses only at a start: a configuration that
+// listens on a new address restarts it, any other change reloads it (a
+// reload with a new interface: "cannot update ACL on non-configured
+// interface", and unbound exits).
+func TestUnboundRestartsForNewAddresses(t *testing.T) {
+	dir := t.TempDir()
+	m := &modes{}
+	s := &Stage{Runner: m, Dir: dir, RunDir: dir}
+	conf := func(extra string, addrs ...string) string {
+		b := "server:\n"
+		for _, a := range addrs {
+			b += "  interface: " + a + "\n  interface-action: " + a + " allow\n"
+		}
+		return b + extra
+	}
+	apply := func(body string) {
+		t.Helper()
+		raw, _ := json.Marshal(svcrender.Result{Daemons: []string{svcrender.DaemonUnbound}, Files: map[string]string{svcrender.ConfOf[svcrender.DaemonUnbound]: body}})
+		if err := s.Apply(context.Background(), raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply(conf("", "192.168.1.1", "127.0.0.1"))
+	apply(conf("  local-data: \"nas.lan. A 192.168.1.10\"\n", "192.168.1.1", "127.0.0.1"))
+	apply(conf("  local-data: \"nas.lan. A 192.168.1.10\"\n", "192.168.1.1", "127.0.0.1"))
+	apply(conf("  local-data: \"nas.lan. A 192.168.1.10\"\n", "192.168.1.1", "192.168.50.1", "127.0.0.1"))
+	want := []netops.DaemonMode{netops.DaemonRestart, netops.DaemonReload, netops.DaemonEnsure, netops.DaemonRestart}
+	if len(m.got) != len(want) {
+		t.Fatalf("modes %v, want %v", m.got, want)
+	}
+	for i := range want {
+		if m.got[i] != want[i] {
+			t.Fatalf("modes %v, want %v", m.got, want)
+		}
+	}
+	if listensChanged("  interface: a\n  interface: b\n", "  interface: b\n  interface: a\n") {
+		t.Fatal("the order of the addresses is no change")
+	}
+}
