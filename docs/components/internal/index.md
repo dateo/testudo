@@ -124,6 +124,7 @@
 * [internal/web](web.md) - Package web implements the optional HTTP UI.
 * [internal/wgrender](wgrender.md) - Package wgrender turns the configuration model into the WireGuard devices of one node, and into the configuration a client needs to connect.
 * [internal/wgstage](wgstage.md) - Package wgstage applies the WireGuard devices that internal/wgrender produces.
+* [internal/wifistage](wifistage.md) - Package wifistage runs the node's Wi-Fi access points (docs/decisions/0037-wifi-access-point.md): it renders one hostapd configuration per enabled radio from the model's wifi_radio and wifi_network objects, checks it in Go (hostapd has no dry run of its own), and keeps hostapd running per radio through the privileged side.
 * [internal/wireguard](wireguard.md) - Package wireguard treats WireGuard as a first-class Testudo subsystem rather than a generic interface.
 * [internal/wlc](wlc.md) - Package wlc reads wireless controllers for the access point views (N9 of docs/decisions/0022-network-devices.md): the access points, their radios (channel, width, power, utilisation, clients), the wireless networks they send and the VLAN each lands in.
 * [internal/xdp](xdp.md) - Package xdp drops packets from listed networks in the driver, before the kernel builds a socket buffer: the first line against floods from networks that are known to be hostile.

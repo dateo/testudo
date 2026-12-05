@@ -43,6 +43,7 @@ import (
 	"github.com/dateo/testudo/internal/storage"
 	"github.com/dateo/testudo/internal/svcstage"
 	"github.com/dateo/testudo/internal/wgstage"
+	"github.com/dateo/testudo/internal/wifistage"
 	"github.com/dateo/testudo/internal/xdpstage"
 
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
@@ -73,6 +74,8 @@ type confCore struct {
 	// ifaces configures the node's devices: addresses, DHCP clients, MTU,
 	// link state.
 	ifaces *ifstage.Stage
+	// wifi runs the node's Wi-Fi access points (hostapd per radio).
+	wifi *wifistage.Stage
 	// ipsec runs charon and loads the IPsec tunnels into it.
 	ipsec   *ipsecstage.Stage
 	ips     *ipsstage.Stage
@@ -127,6 +130,8 @@ const (
 	// ipsecRunDir holds charon's control socket; under systemd it is the
 	// runtime directory of testudo-ipsec.service.
 	ipsecRunDir = "/run/testudo-ipsec"
+	// wifiRunDir holds hostapd's control sockets.
+	wifiRunDir = "/run/testudo-wifi"
 )
 
 // ConfigDir is where the configuration log and the pending-apply marker live.
@@ -172,6 +177,12 @@ func (e *Engine) openConfig() {
 	c.ifaces = &ifstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "interfaces"), RunDir: ifRunDir}
 	if e.netops != nil {
 		c.ifaces.Runner = e.netops
+	}
+	// Wi-Fi follows the devices (its interface has its address by then)
+	// and comes before the services that serve its network.
+	c.wifi = &wifistage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "wifi"), RunDir: wifiRunDir}
+	if e.netops != nil {
+		c.wifi.Runner = e.netops
 	}
 	c.ipsec = &ipsecstage.Stage{Locate: e.locate, Dir: filepath.Join(e.cfg.StorageDir, "ipsec"), RunDir: ipsecRunDir}
 	if e.netops != nil {
@@ -227,7 +238,7 @@ func (e *Engine) openConfig() {
 	}
 	// The stages that render secrets get them from their credentials.
 	fill := func(st *confstore.State) *confstore.State { return st.WithSecrets(e.credentialBytes) }
-	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, withSecrets(c.ifaces, fill), c.wg, c.xdp, c.ips, stage,
+	c.apply, c.err = confapply.New(c.store, confapply.Options{Dir: dir, Notify: e.configNotice}, withSecrets(c.ifaces, fill), withSecrets(c.wifi, fill), c.wg, c.xdp, c.ips, stage,
 		withSecrets(c.ipsec, fill), withSecrets(c.routing, fill), withSecrets(c.ha, fill), withSecrets(c.services, fill), e.nac.stage, c.proxy)
 	if c.err != nil {
 		log.Printf("config: apply engine unavailable: %v", c.err)

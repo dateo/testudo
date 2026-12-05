@@ -4,12 +4,12 @@ title: "internal/model"
 description: "Package model is the single source of truth for everything the appliance can be configured to do."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T14:38:10Z"
 resource: "testudo:go/internal/model"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T14:38:10Z }
 ---
 
 # internal/model
@@ -21,7 +21,7 @@ Package model is the single source of truth for everything the appliance can be 
 | | |
 | --- | --- |
 | Package | `github.com/dateo/testudo/internal/model` |
-| Files | 25 |
+| Files | 26 |
 
 ## Used by
 
@@ -72,6 +72,7 @@ Package model is the single source of truth for everything the appliance can be 
 - [internal/web](web.md)
 - [internal/wgrender](wgrender.md)
 - [internal/wgstage](wgstage.md)
+- [internal/wifistage](wifistage.md)
 - [internal/xdpstage](xdpstage.md)
 
 ## Technologies

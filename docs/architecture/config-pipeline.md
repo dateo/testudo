@@ -14,7 +14,7 @@ sources:
   - id: adr17
     resource: "../decisions/0017-commit-confirm-by-impact.md"
     title: "ADR 0017: confirmation by what a commit changes"
-timestamp: "2026-11-27T12:00:00Z"
+timestamp: "2026-12-05T00:00:00Z"
 generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
 ---
 
@@ -63,6 +63,7 @@ The stages run in this order, each over the same state:[^confcore]
 | Stage | Renders | Applies through |
 | --- | --- | --- |
 | interfaces (`ifstage`) | addresses, VLANs, bonds, bridges, PPPoE, DHCPv6 clients | netlink, the helper |
+| wifi (`wifistage`) | Wi-Fi access points: hostapd per radio ([ADR 0037](../decisions/0037-wifi-access-point.md)) | the helper, `testudo-hostapd@` |
 | wireguard (`wgstage`) | tunnels and peers | wgctrl (generic netlink) |
 | xdp (`xdpstage`) | early-drop sets | eBPF maps |
 | ips (`ipsstage`) | Suricata's rules and policies | Suricata reload |

@@ -4,12 +4,12 @@ title: "internal/confstore"
 description: "Package confstore is the versioned store behind the configuration model."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T14:38:10Z"
 resource: "testudo:go/internal/confstore"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/confstore/"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T14:38:10Z }
 ---
 
 # internal/confstore
@@ -66,6 +66,7 @@ Package confstore is the versioned store behind the configuration model.[^packag
 - [internal/web](web.md)
 - [internal/wgrender](wgrender.md)
 - [internal/wgstage](wgstage.md)
+- [internal/wifistage](wifistage.md)
 - [internal/xdpstage](xdpstage.md)
 
 ## Technologies

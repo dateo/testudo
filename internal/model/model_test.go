@@ -49,7 +49,7 @@ func pointsByName(f reflect.StructField) bool {
 // is not an object.
 var byName = map[string]bool{
 	"Interface.Device": true, "WGTunnel.Device": true, "IPsecTunnel.Device": true, "Bond.Device": true, "Bridge.Device": true,
-	"VLAN.Device": true, "PPPoE.Device": true,
+	"VLAN.Device": true, "PPPoE.Device": true, "WiFiRadio.Device": true,
 	// Address ranges and upstream NTP pools, not objects.
 	"Fabric.Pool": true, "DHCPScope.Pools": true, "NTPService.Pools": true,
 	// A time zone of the IANA database, not a firewall zone.

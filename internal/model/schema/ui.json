@@ -28734,6 +28734,591 @@
           ]
         }
       ]
+    },
+    {
+      "kind": "wifi_radio",
+      "plural": "wifi-radios",
+      "title": "Wi-Fi radio",
+      "menu": "interfaces/wifi-radios",
+      "scopes": [
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5,
+          "doc": "A disabled radio sends no network.",
+          "perm_group": "general"
+        },
+        {
+          "name": "device",
+          "label": "Device",
+          "type": "string",
+          "order": 10,
+          "help": "The Wi-Fi device such as wlan0 or wlp7s0",
+          "doc": "The Wi-Fi device such as wlan0 or wlp7s0.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "ifname"
+          ]
+        },
+        {
+          "name": "band",
+          "label": "Band",
+          "type": "string",
+          "widget": "select",
+          "order": 20,
+          "help": "2.4 GHz reaches further; 5 GHz is faster and needs a card that may send there",
+          "doc": "2.4 GHz reaches further; 5 GHz is faster and needs a card that may send there.",
+          "perm_group": "general",
+          "required": true,
+          "enum": [
+            "2.4ghz",
+            "5ghz"
+          ]
+        },
+        {
+          "name": "channel",
+          "label": "Channel",
+          "type": "integer",
+          "order": 30,
+          "help": "1 or 6 or 11 on 2.4 GHz; 36 to 48 on 5 GHz need no radar detection",
+          "doc": "The channel: 1, 6 or 11 on 2.4 GHz; 36 to 48 on 5 GHz need no radar detection.",
+          "unit": "none",
+          "perm_group": "general",
+          "required": true
+        },
+        {
+          "name": "width",
+          "label": "Channel width",
+          "type": "integer",
+          "widget": "select",
+          "order": 40,
+          "help": "MHz; empty is 20. 80 only on 5 GHz with 802.11ac",
+          "doc": "The channel width in MHz; empty is 20. 80 only on 5 GHz with 802.11ac.",
+          "unit": "MHz",
+          "perm_group": "general",
+          "enum": [
+            "20",
+            "40",
+            "80"
+          ]
+        },
+        {
+          "name": "standard",
+          "label": "Standard",
+          "type": "string",
+          "widget": "select",
+          "order": 50,
+          "help": "The newest 802.11 standard the radio uses; empty is n",
+          "doc": "The newest 802.11 standard the radio uses (n, ac or ax); empty is n.",
+          "perm_group": "general",
+          "enum": [
+            "n",
+            "ac",
+            "ax"
+          ]
+        },
+        {
+          "name": "country",
+          "label": "Country",
+          "type": "string",
+          "order": 60,
+          "help": "Where the box is such as DE: it decides the channels and the power allowed",
+          "doc": "Where the box is (ISO 3166-1 such as DE): it decides the channels and the power allowed.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "country"
+          ]
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "wifi_network",
+      "plural": "wifi-networks",
+      "title": "Wi-Fi network",
+      "menu": "interfaces/wifi-networks",
+      "scopes": [
+        "node"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "string",
+          "order": 1,
+          "help": "Unique per type; letters digits dot dash underscore",
+          "doc": "Unique per type; letters digits dot dash underscore.",
+          "perm_group": "general",
+          "required": true,
+          "rules": [
+            "objname"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string",
+          "widget": "textarea",
+          "order": 2,
+          "doc": "Free text for people: what the object is for. Empty says nothing.",
+          "perm_group": "general"
+        },
+        {
+          "name": "enabled",
+          "label": "Enabled",
+          "type": "boolean",
+          "order": 5,
+          "doc": "A disabled network is not sent.",
+          "perm_group": "general"
+        },
+        {
+          "name": "radio",
+          "label": "Radio",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "wifi_radio",
+          "role": "built_on",
+          "order": 10,
+          "doc": "The radio that sends the network.",
+          "perm_group": "general",
+          "required": true
+        },
+        {
+          "name": "ssid",
+          "label": "Network name (SSID)",
+          "type": "string",
+          "order": 20,
+          "help": "What phones show; at most 32 bytes",
+          "doc": "The network's name (SSID) as clients show it; at most 32 bytes.",
+          "perm_group": "general",
+          "required": true
+        },
+        {
+          "name": "security",
+          "label": "Security",
+          "type": "string",
+          "widget": "select",
+          "order": 30,
+          "help": "wpa2-wpa3 lets older devices in and newer ones use WPA3; open has no password",
+          "doc": "How clients join: wpa2, wpa3, wpa2-wpa3 (older devices with WPA2 and newer ones with WPA3) or open (no password).",
+          "perm_group": "security",
+          "required": true,
+          "enum": [
+            "wpa2",
+            "wpa2-wpa3",
+            "wpa3",
+            "open"
+          ]
+        },
+        {
+          "name": "credential",
+          "label": "Passphrase",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "order": 40,
+          "help": "A credential of type psk with 8 to 63 characters",
+          "doc": "The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network.",
+          "perm_group": "security"
+        },
+        {
+          "name": "hidden",
+          "label": "Hidden",
+          "type": "boolean",
+          "order": 50,
+          "help": "Not announced; clients must know the name. It hides little",
+          "doc": "The network is not announced and clients must know its name; it hides little.",
+          "perm_group": "general"
+        },
+        {
+          "name": "isolate",
+          "label": "Client isolation",
+          "type": "boolean",
+          "order": 60,
+          "help": "Clients of the network cannot reach each other directly",
+          "doc": "Clients of the network cannot reach each other directly, only through the firewall.",
+          "perm_group": "general"
+        },
+        {
+          "name": "max_clients",
+          "label": "Most clients",
+          "type": "integer",
+          "order": 70,
+          "help": "Empty takes the card's limit",
+          "doc": "How many clients may join at once; empty takes the card's limit.",
+          "unit": "none",
+          "perm_group": "general"
+        },
+        {
+          "name": "passphrase",
+          "label": "Passphrase (filled in)",
+          "type": "string",
+          "widget": "readonly",
+          "order": 409,
+          "help": "Filled in from the credential for this node's renderer; never stored",
+          "doc": "Filled in from the credential for this node's renderer; never stored.",
+          "sensitive": "secret",
+          "readonly": true,
+          "perm_group": "security",
+          "secret": true
+        },
+        {
+          "name": "scope",
+          "label": "Scope",
+          "type": "string",
+          "widget": "scope-picker",
+          "group": "Scope",
+          "order": 800,
+          "help": "global or one site or one node",
+          "doc": "Global or one site or one node.",
+          "perm_group": "scope",
+          "required": true,
+          "rules": [
+            "scope"
+          ]
+        },
+        {
+          "name": "overrides",
+          "label": "Overrides",
+          "type": "object",
+          "widget": "override-list",
+          "group": "Scope",
+          "order": 801,
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+          "perm_group": "scope",
+          "list": true,
+          "fields": [
+            {
+              "name": "scope",
+              "label": "Applies to",
+              "type": "string",
+              "widget": "scope-picker",
+              "order": 1,
+              "doc": "The site or node where the values apply.",
+              "perm_group": "general",
+              "required": true,
+              "rules": [
+                "scope"
+              ]
+            },
+            {
+              "name": "values",
+              "label": "Values",
+              "type": "map",
+              "widget": "override-editor",
+              "order": 2,
+              "doc": "The fields replaced there and their values, by JSON name.",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "label": "ID",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 900,
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid",
+          "readonly": true,
+          "perm_group": "meta",
+          "required": true
+        },
+        {
+          "name": "version",
+          "label": "Version",
+          "type": "integer",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 901,
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_at",
+          "label": "Created",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 902,
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "created_by",
+          "label": "Created by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 903,
+          "doc": "The person or process that created the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_at",
+          "label": "Updated",
+          "type": "datetime",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 904,
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "updated_by",
+          "label": "Updated by",
+          "type": "string",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 905,
+          "doc": "The person or process that last changed the object; set by the server.",
+          "readonly": true,
+          "perm_group": "meta"
+        },
+        {
+          "name": "labels",
+          "label": "Labels",
+          "type": "map",
+          "widget": "key-value",
+          "group": "Meta",
+          "order": 906,
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+          "perm_group": "meta"
+        },
+        {
+          "name": "made_with",
+          "label": "Made with",
+          "type": "object",
+          "widget": "readonly",
+          "group": "Meta",
+          "order": 907,
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+          "readonly": true,
+          "perm_group": "meta",
+          "fields": [
+            {
+              "name": "kind",
+              "label": "Kind",
+              "type": "string",
+              "order": 1,
+              "doc": "The kind of the object named, such as nat_rule.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "id",
+              "label": "ID",
+              "type": "string",
+              "order": 2,
+              "doc": "The identifier of the object named.",
+              "format": "uuid",
+              "perm_group": "general",
+              "required": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "secret_mask": "********"

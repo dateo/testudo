@@ -28,6 +28,8 @@ disable strongswan.service
 disable keepalived.service
 disable conntrackd.service
 disable snmpd.service
+# Testudo runs hostapd per radio itself (testudo-hostapd@).
+disable hostapd.service
 # Testudo configures the ports itself (internal/ifstage); systemd-networkd
 # has nothing to do, and its wait-online would hold Testudo (after
 # network-online.target) for two minutes at every boot. Debian's

@@ -1,0 +1,11 @@
+# The FW6D's Wi-Fi card in the mPCIe slot (docs/decisions/0037): named
+# wifi0 by its PCI path, so a Wi-Fi radio of the model can name it before
+# the box is known. The first box's AR9462 sits at 07:00.0.
+[Match]
+Path=pci-0000:07:00.0
+Type=wlan
+
+[Link]
+Name=wifi0
+AlternativeNamesPolicy=database onboard slot path
+MACAddressPolicy=persistent

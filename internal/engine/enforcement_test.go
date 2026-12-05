@@ -16,6 +16,7 @@ import (
 	"github.com/dateo/testudo/internal/radstage"
 	"github.com/dateo/testudo/internal/svcstage"
 	"github.com/dateo/testudo/internal/wgstage"
+	"github.com/dateo/testudo/internal/wifistage"
 	"github.com/dateo/testudo/internal/xdpstage"
 )
 
@@ -23,7 +24,7 @@ import (
 func allStages() map[string]confapply.StageStatus {
 	out := map[string]confapply.StageStatus{}
 	for name, kr := range map[string]confapply.KindReader{
-		"interfaces": &ifstage.Stage{}, "wireguard": &wgstage.Stage{}, "xdp": &xdpstage.Stage{}, "ips": &ipsstage.Stage{},
+		"interfaces": &ifstage.Stage{}, "wifi": &wifistage.Stage{}, "wireguard": &wgstage.Stage{}, "xdp": &xdpstage.Stage{}, "ips": &ipsstage.Stage{},
 		"filter": &fwstage.Stage{}, "nac": &radstage.Stage{}, "ipsec": &ipsecstage.Stage{}, "routing": &frrstage.Stage{}, "ha": &hastage.Stage{},
 		"services": &svcstage.Stage{}, "proxy": &lbstage.Stage{},
 	} {
