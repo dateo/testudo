@@ -4,11 +4,14 @@ title: "Alerts"
 description: "The alert engine listens for KindAnomaly events on the bus and maintains a deduplicated, severity-ranked list for the UI and replay."
 status: stable
 tags: [features, logs-monitoring, feature]
-timestamp: "2026-05-26T07:46:26Z"
-generated: { by: docs-agent/1, at: 2026-05-26T07:46:26Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Alerts
+
+In the console the alerts are **Logs & monitoring › Logs › Alerts**
+(`#/live/alerts`).
 
 The alert engine listens for `KindAnomaly` events on the bus and
 maintains a deduplicated, severity-ranked list for the UI and replay.
@@ -24,13 +27,21 @@ maintains a deduplicated, severity-ranked list for the UI and replay.
 
 ## Default thresholds
 
-| Metric          | Default | Configurable in                |
-| --------------- | ------- | ------------------------------ |
-| Packet loss     | 2%      | Settings => Anomaly thresholds |
-| DNS latency     | 120ms   | Settings => Anomaly thresholds |
-| RTT             | 150ms   | Settings => Anomaly thresholds |
-| Jitter          | 20ms    | Settings => Anomaly thresholds |
-| Retransmissions | 5%      | Settings => Anomaly thresholds |
+| Metric          | Default | Field of the node settings (group **Thresholds**) |
+| --------------- | ------- | ------------------------------------------------- |
+| Packet loss     | 2%      | **Packet loss threshold (%)**                     |
+| DNS latency     | 120ms   | **DNS latency threshold (ms)**                    |
+| RTT             | 150ms   | **Round-trip threshold (ms)**                     |
+| Jitter          | 20ms    | **Jitter threshold (ms)**                         |
+| Retransmissions | 5%      | **Retransmissions threshold (%)**                 |
+
+Thresholds are `node_settings` objects of the configuration model, edited
+in **System › Settings › Node settings**. One object can hold them
+globally, for a site or for one node; the narrowest scope applies, and a
+field left empty takes the built-in default. A change applies on every
+node it covers and waits for the 60-second confirmation like any other
+model change. Step by step:
+[Logs, alerts and anomalies](../../user/logs-alerts-and-anomalies.md#change-a-threshold).
 
 Thresholds are evaluated per metric on the analyzer tick. Crossing a
 threshold raises an event with the appropriate severity; the incidents

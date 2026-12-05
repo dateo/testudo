@@ -13,7 +13,7 @@ sources:
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
 timestamp: "2026-12-05T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Interfaces
@@ -34,8 +34,8 @@ Addresses and links are configured from the model, so they survive a reboot and 
 
 | | |
 | --- | --- |
-| Navigation | Network › Interfaces (`#/live/ifaces`) |
-| Tabs | Overview, Wireless |
+| Navigation | Network › Interfaces (`#/live/ifaces-overview`) |
+| Tabs | Overview, Interfaces, Bonds, Bridges, VLANs, PPPoE, DHCPv6, Wi-Fi radios, Wi-Fi networks, Wireless |
 | Kinds of the model | [interface](../../model/interface.md), [bond](../../model/bond.md), [bridge](../../model/bridge.md), [vlan](../../model/vlan.md), [pppoe](../../model/pppoe.md), [dhcpv6_client](../../model/dhcpv6_client.md), [wifi_radio](../../model/wifi_radio.md), [wifi_network](../../model/wifi_network.md) |
 | Permissions | [`interfaces.bond`](../../permissions/interfaces.bond.md), [`interfaces.bridge`](../../permissions/interfaces.bridge.md), [`interfaces.dhcpv6_client`](../../permissions/interfaces.dhcpv6_client.md), [`interfaces.interface`](../../permissions/interfaces.interface.md), [`interfaces.pppoe`](../../permissions/interfaces.pppoe.md), [`interfaces.vlan`](../../permissions/interfaces.vlan.md), [`interfaces.wifi_network`](../../permissions/interfaces.wifi_network.md), [`interfaces.wifi_radio`](../../permissions/interfaces.wifi_radio.md) |
 | Wizards | [New network segment](../wizards/new-network-segment.md) |

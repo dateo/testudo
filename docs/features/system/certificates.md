@@ -15,8 +15,8 @@ sources:
   - id: lbrender
     resource: "https://github.com/dateo/testudo/blob/main/internal/lbrender/render.go"
     title: "The ACME resolvers"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Certificates & credentials
@@ -52,8 +52,8 @@ hand, still works.
 
 | | |
 | --- | --- |
-| Navigation | System › Certificates & credentials (`#/live/certs`) |
-| Tabs | Overview |
+| Navigation | System › Certificates & credentials (`#/live/ov-certs`) |
+| Tabs | Overview, Certificates, Credentials, Authorities |
 | Kinds of the model | [certificate](../../model/certificate.md), [credential](../../model/credential.md), [certificate_authority](../../model/certificate_authority.md) |
 | Permissions | [`objects.credential`](../../permissions/objects.credential.md), [`pki.certificate`](../../permissions/pki.certificate.md), [`pki.certificate_authority`](../../permissions/pki.certificate_authority.md) |
 

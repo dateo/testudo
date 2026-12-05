@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Zero-trust access
@@ -34,10 +34,10 @@ Administrators should reach a server only when they need to, approved by someone
 
 | | |
 | --- | --- |
-| Navigation | Policy › Zero-trust access (`#/live/access`) |
-| Tabs | Overview, Grants |
-| Kinds of the model | [access_resource](../../model/access_resource.md), [access_policy](../../model/access_policy.md), [access_grant](../../model/access_grant.md) |
-| Permissions | [`access.access_grant`](../../permissions/access.access_grant.md), [`access.access_policy`](../../permissions/access.access_policy.md), [`access.access_resource`](../../permissions/access.access_resource.md) |
+| Navigation | Policy › Zero-trust access (`#/live/ov-access`) |
+| Tabs | Overview, Grants, Resources, Access policies, Access settings |
+| Kinds of the model | [access_resource](../../model/access_resource.md), [access_policy](../../model/access_policy.md), [access_grant](../../model/access_grant.md), [access_settings](../../model/access_settings.md) |
+| Permissions | [`access.access_grant`](../../permissions/access.access_grant.md), [`access.access_policy`](../../permissions/access.access_policy.md), [`access.access_resource`](../../permissions/access.access_resource.md), [`access.access_settings`](../../permissions/access.access_settings.md) |
 
 # Limits and details
 

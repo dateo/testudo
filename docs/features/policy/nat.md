@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # NAT & port forwarding
@@ -34,8 +34,8 @@ Servers inside are published and zones reach the internet through the uplink's a
 
 | | |
 | --- | --- |
-| Navigation | Policy › NAT & port forwarding (`#/live/nat`) |
-| Tabs | Overview |
+| Navigation | Policy › NAT & port forwarding (`#/live/ov-nat`) |
+| Tabs | Overview, NAT rules |
 | Kinds of the model | [nat_rule](../../model/nat_rule.md) |
 | Permissions | [`firewall.nat_rule`](../../permissions/firewall.nat_rule.md) |
 | Wizards | [Port forward](../wizards/port-forward.md) |

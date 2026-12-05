@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/app.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Replay
@@ -26,8 +26,9 @@ What the network was doing at 03:14 should be answerable afterwards.
 
 # How to use it
 
-1. Open Replay and pick a session.
-2. Scroll the timeline; incidents and alerts are marked.
+1. Open **Logs & monitoring › Replay** and pick a session.
+2. The **Anomaly timeline** lists its alerts in time order; filter it by severity.
+3. **Snapshots** lists what was recorded; **Inspect** shows one as recorded.
 
 # Where
 
@@ -38,7 +39,7 @@ What the network was doing at 03:14 should be answerable afterwards.
 
 # Limits and details
 
-See also the replay engine.
+The address keeps the open session (`#/live/history?open=<id>`). How it works: [the replay engine](replay.md); step by step: [Sessions and replay](../../user/sessions-and-replay.md#the-replay-page).
 
 # Citations
 

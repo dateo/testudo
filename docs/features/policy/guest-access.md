@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Guest access
@@ -33,8 +33,8 @@ Visitors get the internet without the inside network, after accepting terms or w
 
 | | |
 | --- | --- |
-| Navigation | Policy › Guest access (`#/live/guests`) |
-| Tabs | Overview |
+| Navigation | Policy › Guest access (`#/live/ov-guest`) |
+| Tabs | Overview, Captive portals, Vouchers |
 | Kinds of the model | [captive_portal](../../model/captive_portal.md), [voucher_batch](../../model/voucher_batch.md) |
 | Permissions | [`access.captive_portal`](../../permissions/access.captive_portal.md), [`access.voucher_batch`](../../permissions/access.voucher_batch.md) |
 

@@ -4,8 +4,8 @@ title: "The rule table and the wizards"
 description: "How the console shows and edits filter rules (by direction and zone pair, hits, flags, drag to reorder, drafted where they land) and how its wizards make several objects as one change."
 status: stable
 tags: [features, feature]
-timestamp: "2026-11-27T00:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # The rule table and the wizards
@@ -91,17 +91,25 @@ lists every object to be made with its references and the difference; the
 result is one change, committed and confirmed as one.
 
 The wizards: port forward; publish a web service (certificate, pool,
-HTTPS service, router by host name, the rule for clients); load
-balancing; internet access for a zone; site-to-site VPN (IPsec, its zone,
-rules both ways, a key made in the browser); remote access VPN
-(WireGuard, key made on the node); threat protection (IPS, threat lists,
-early drop on the uplinks); a new network segment. The server's plan
-checks every object before the summary.
+HTTPS service, router by host name, the rule for clients); publish from a
+home line; load balancing; internet access for a zone; site-to-site VPN
+(IPsec, its zone, rules both ways, a key made in the browser); remote
+access VPN (WireGuard, key made on the node); threat protection (IPS,
+threat lists, early drop on the uplinks); a new network segment; Wi-Fi
+network, Guest Wi-Fi and Enterprise Wi-Fi; set up network access; first
+setup. The server's plan checks every object before the summary. Each
+has its page under [Wizards](wizards/index.md).
 
 A wizard starts where its task starts: a button in the header of the
-pages of the kinds it makes (Port forward… on NAT and Firewall rules, New
-network segment… on Interfaces and VLANs, Publish a web service… and Load
-balancing… on Load balancing, the VPN wizards on their tunnels, Threat
-protection… on Dynamic lists and Threat prevention), and from the search
-(Ctrl K) as a "Guided" result. A role that cannot write the kind does
-not see it.
+tabs of the kinds it makes, and from the search (Ctrl K) as a "Guided"
+result. **Port forward…** is on NAT rules; **Internet access for a
+zone…** on Rules and NAT rules; **New network segment…** on Interfaces
+and VLANs; the Wi-Fi wizards on Wi-Fi radios and Wi-Fi networks, Guest
+Wi-Fi also on Captive portals and Vouchers; **Publish a web service…**,
+**Publish from a home line…** and **Load balancing…** on Load balancer
+services, Publish from a home line also on Dynamic DNS; **Remote access
+VPN…** on Tunnels and Peers; **Site-to-site VPN…** on IPsec; **Threat
+protection…** on Intelligence sources, IPS policy and Early drop; **Set
+up network access…** on the RADIUS clients, Roles, Policies and scopes of
+Network access, Enterprise Wi-Fi also on RADIUS clients. A role that
+cannot write the kind does not see the button.

@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/nac.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Network access
@@ -36,9 +36,9 @@ A port or SSID should give each device the network it is allowed, decided centra
 | | |
 | --- | --- |
 | Navigation | Policy › Network access (`#/live/nac-overview`) |
-| Tabs | Overview, Policies, Sessions, Settings |
-| Kinds of the model | [nac_policy](../../model/nac_policy.md), [nac_role](../../model/nac_role.md), [nac_endpoint](../../model/nac_endpoint.md), [radius_client](../../model/radius_client.md), [nac_scope](../../model/nac_scope.md), [nac_settings](../../model/nac_settings.md) |
-| Permissions | [`nac.nac_endpoint`](../../permissions/nac.nac_endpoint.md), [`nac.nac_policy`](../../permissions/nac.nac_policy.md), [`nac.nac_role`](../../permissions/nac.nac_role.md), [`nac.nac_scope`](../../permissions/nac.nac_scope.md), [`nac.nac_settings`](../../permissions/nac.nac_settings.md), [`nac.radius_client`](../../permissions/nac.radius_client.md) |
+| Tabs | Overview, Policies, Roles, Endpoints, RADIUS clients, Device certificates, Sessions, Settings |
+| Kinds of the model | [nac_policy](../../model/nac_policy.md), [nac_role](../../model/nac_role.md), [nac_endpoint](../../model/nac_endpoint.md), [radius_client](../../model/radius_client.md), [nac_scope](../../model/nac_scope.md), [nac_settings](../../model/nac_settings.md), [device_certificate](../../model/device_certificate.md) |
+| Permissions | [`nac.nac_endpoint`](../../permissions/nac.nac_endpoint.md), [`nac.nac_policy`](../../permissions/nac.nac_policy.md), [`nac.nac_role`](../../permissions/nac.nac_role.md), [`nac.nac_scope`](../../permissions/nac.nac_scope.md), [`nac.nac_settings`](../../permissions/nac.nac_settings.md), [`nac.device_certificate`](../../permissions/nac.device_certificate.md), [`nac.radius_client`](../../permissions/nac.radius_client.md) |
 | Wizards | [Set up network access](../wizards/set-up-network-access.md) |
 
 # Limits and details

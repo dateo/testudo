@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/netdev-pages.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Network devices
@@ -34,7 +34,7 @@ Where the network devices and the firewall disagree (a VLAN missing on a trunk, 
 | | |
 | --- | --- |
 | Navigation | Inventory › Network devices (`#/live/netdev-overview`) |
-| Tabs | Overview, All devices, Physical topology |
+| Tabs | Overview, All devices, Physical topology, SNMP profiles, Discovery, Device classes, Adopted, Intended findings, Firmware, Controllers |
 | Kinds of the model | [snmp_profile](../../model/snmp_profile.md), [infra_discovery](../../model/infra_discovery.md), [device_class](../../model/device_class.md), [network_device](../../model/network_device.md), [check_exception](../../model/check_exception.md), [firmware_baseline](../../model/firmware_baseline.md), [wireless_controller](../../model/wireless_controller.md) |
 | Permissions | [`discovery.check_exception`](../../permissions/discovery.check_exception.md), [`discovery.device_class`](../../permissions/discovery.device_class.md), [`discovery.firmware_baseline`](../../permissions/discovery.firmware_baseline.md), [`discovery.infra_discovery`](../../permissions/discovery.infra_discovery.md), [`discovery.network_device`](../../permissions/discovery.network_device.md), [`discovery.snmp_profile`](../../permissions/discovery.snmp_profile.md), [`discovery.wireless_controller`](../../permissions/discovery.wireless_controller.md) |
 

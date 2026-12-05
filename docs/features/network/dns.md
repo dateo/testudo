@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # DNS
@@ -33,8 +33,8 @@ Clients resolve through the firewall, names of hosts are published, and blocked 
 
 | | |
 | --- | --- |
-| Navigation | Network › DNS (`#/live/dns`) |
-| Tabs | Overview |
+| Navigation | Network › DNS (`#/live/ov-dns`) |
+| Tabs | Overview, DNS service, Resolver, Records, Dynamic DNS |
 | Kinds of the model | [dns_resolver](../../model/dns_resolver.md), [dns_record](../../model/dns_record.md) |
 | Permissions | [`services.dns_record`](../../permissions/services.dns_record.md), [`services.dns_resolver`](../../permissions/services.dns_resolver.md) |
 

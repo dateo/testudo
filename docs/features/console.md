@@ -4,8 +4,8 @@ title: "The web console"
 description: "The web console: a client of the model and the live views that runs offline, its principles, look, object pattern, tables, activity centre and Overview."
 status: stable
 tags: [features, feature]
-timestamp: "2026-11-26T18:27:49Z"
-generated: { by: docs-agent/1, at: 2026-11-26T18:27:49Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # The web console
@@ -156,9 +156,10 @@ one request, `GET /api/v1/overviews/<area>`.
   attention it shows its quiet rows: what was resolved, what is coming up
   (certificates and temporary rules that end within 7 days), what is
   different.
-- **Compare sites** (shown with two sites or more), and an Overview tab
-  first in each of the 22 areas.
-- **Anomalies** (Logs & monitoring): a deviation from the weekday-hour
+- **Compare sites** (shown with two sites or more), and an **Overview**
+  tab in each of the 24 areas that have one (System › Settings calls its
+  own **Integrations status**).
+- **Anomalies** (Logs & monitoring › Logs › Anomalies): a deviation from the weekday-hour
   band of the last four weeks, grouped, with its likely cause (a change
   in the 15 minutes before), Roll back when that change is the latest,
   and Acknowledge, Expected, Not caused by this, Useful or Noise, each
@@ -170,8 +171,8 @@ one request, `GET /api/v1/overviews/<area>`.
 time, dark and read-only, in the guide's wall type (18 px at the least),
 turning through the overviews chosen for the screen, with the time it
 was last updated and a warning when that is more than two minutes ago.
-A screen shows a pairing code; an administrator enters it under Users &
-authentication, Wall displays, Pair a display (name, site, overviews,
+A screen shows a pairing code; an administrator enters it under **System ›
+Users & authentication › Wall displays**, **Pair a display** (name, site, overviews,
 seconds per overview). The screen then holds a cookie that reads only
 its overviews (`GET /api/v1/overviews/<area>`) and nothing else; deleting
 or disabling the display signs it out. A session that may change things
@@ -180,15 +181,15 @@ reads may open the wall with their own session.
 
 ### Morning summary
 
-Node settings, Morning summary: at "Send at" (local time, the node
+**System › Settings › Node settings**, group **Morning summary**: at "Send at" (local time, the node
 settings' time zone) the cluster's leader sends what the Overview says
 for the last 24 hours: its green line when all is quiet, else what needs
 attention, then the four figures and the first entries of its lists. By
 mail (server, user, a credential for the password, sender, recipients)
 and by webhook (a JSON POST whose `text` Slack and Mattermost show; a
 credential presents a token as its type says). A summary missed by more
-than 30 minutes is not sent late. Integrations shows its state and Send
-now; `GET /api/v1/summary` shows it as it would go out.
+than 30 minutes is not sent late. **System › Settings › Integrations**
+shows its state and **Send now**; `GET /api/v1/summary` shows it as it would go out.
 
 ## More about the console
 

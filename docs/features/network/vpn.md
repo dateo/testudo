@@ -15,8 +15,8 @@ sources:
   - id: sync
     resource: "https://github.com/dateo/testudo/blob/main/internal/netops/wg_sync_linux.go"
     title: "The WireGuard sync"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # VPN
@@ -36,8 +36,8 @@ People on the road and other sites reach the network through tunnels whose healt
 
 | | |
 | --- | --- |
-| Navigation | Network › VPN (`#/live/wireguard`) |
-| Tabs | Overview |
+| Navigation | Network › VPN (`#/live/vpn-overview`) |
+| Tabs | Overview, Tunnels, Peers, IPsec, Fabric |
 | Kinds of the model | [wg_tunnel](../../model/wg_tunnel.md), [wg_peer](../../model/wg_peer.md), [ipsec_tunnel](../../model/ipsec_tunnel.md), [fabric](../../model/fabric.md) |
 | Permissions | [`cluster.fabric`](../../permissions/cluster.fabric.md), [`vpn.ipsec_tunnel`](../../permissions/vpn.ipsec_tunnel.md), [`vpn.wg_peer`](../../permissions/vpn.wg_peer.md), [`vpn.wg_tunnel`](../../permissions/vpn.wg_tunnel.md) |
 | Wizards | [Site-to-site VPN](../wizards/site-to-site-vpn.md), [Remote access VPN](../wizards/remote-access-vpn.md) |

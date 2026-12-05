@@ -14,8 +14,8 @@ sources:
   - id: secrets
     resource: "https://github.com/dateo/testudo/blob/main/internal/localauth/localauth.go"
     title: "Where the secrets are kept"
-timestamp: "2026-12-02T17:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-02T17:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Required second factor
@@ -58,8 +58,9 @@ someone gets in when everything else fails.
 
 A secret is kept only once a code has confirmed it, so an abandoned set-up
 leaves nothing behind. Who needs a second factor cannot turn theirs off;
-an administrator can take it away (Users › the user › second factor), and
-the user sets up a new one at the next sign-in.
+an administrator can take it away (**System › Users & authentication ›
+Users**, the user, **Credentials** › **Remove second factor**), and the
+user sets up a new one at the next sign-in.
 
 Sessions that are open when the requirement is switched on keep going; it
 applies from the next sign-in. That way switching it on (a change confirmed

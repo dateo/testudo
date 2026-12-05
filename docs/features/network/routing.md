@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/config.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-12-04T00:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Routing
@@ -34,8 +34,8 @@ Routes and dynamic routing are configured where the rest of the network is.
 
 | | |
 | --- | --- |
-| Navigation | Network › Routing (`#/live/routes`) |
-| Tabs | Overview, Routing table, Neighbours |
+| Navigation | Network › Routing (`#/live/routing-overview`) |
+| Tabs | Overview, Static routes, Gateways, Policy routes, BGP, OSPF, VRFs, Path policies, Routing table, Neighbours |
 | Kinds of the model | [route](../../model/route.md), [gateway](../../model/gateway.md), [policy_route](../../model/policy_route.md), [bgp_neighbor](../../model/bgp_neighbor.md), [ospf_area](../../model/ospf_area.md), [vrf](../../model/vrf.md), [path_policy](../../model/path_policy.md) |
 | Permissions | [`routing.bgp_neighbor`](../../permissions/routing.bgp_neighbor.md), [`routing.gateway`](../../permissions/routing.gateway.md), [`routing.ospf_area`](../../permissions/routing.ospf_area.md), [`routing.path_policy`](../../permissions/routing.path_policy.md), [`routing.policy_route`](../../permissions/routing.policy_route.md), [`routing.route`](../../permissions/routing.route.md), [`routing.vrf`](../../permissions/routing.vrf.md) |
 

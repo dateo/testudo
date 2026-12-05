@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/logs.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Logs
@@ -34,7 +34,7 @@ What happened is searched in one place, and what is unusual is pointed out.
 
 | | |
 | --- | --- |
-| Navigation | Logs & monitoring › Logs (`#/live/logs`) |
+| Navigation | Logs & monitoring › Logs (`#/live/ov-logs`) |
 | Tabs | Overview, Logs, Alerts, Anomalies |
 | Permissions | view on logging |
 

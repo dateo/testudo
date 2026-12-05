@@ -12,8 +12,8 @@ sources:
   - id: page
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/assets/identity-pages.js"
     title: "The page"
-timestamp: "2026-11-27T12:00:00Z"
-generated: { by: docs-agent/1, at: 2026-11-27T12:00:00Z }
+timestamp: "2026-12-05T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-05T00:00:00Z }
 ---
 
 # Users & authentication
@@ -34,10 +34,10 @@ Who may do what is one model of users and fine-grained permissions, from any ide
 
 | | |
 | --- | --- |
-| Navigation | System › Users & authentication (`#/live/identity`) |
-| Tabs | Overview, Signed-in addresses |
-| Kinds of the model | [user](../../model/user.md), [group](../../model/group.md), [role](../../model/role.md), [api_token](../../model/api_token.md), [wall_display](../../model/wall_display.md), [oidc_provider](../../model/oidc_provider.md), [ldap_directory](../../model/ldap_directory.md), [radius_server](../../model/radius_server.md), [tacacs_server](../../model/tacacs_server.md), [saml_provider](../../model/saml_provider.md), [radius_accounting](../../model/radius_accounting.md) |
-| Permissions | [`iam.api_token`](../../permissions/iam.api_token.md), [`iam.group`](../../permissions/iam.group.md), [`iam.ldap_directory`](../../permissions/iam.ldap_directory.md), [`iam.oidc_provider`](../../permissions/iam.oidc_provider.md), [`iam.radius_accounting`](../../permissions/iam.radius_accounting.md), [`iam.radius_server`](../../permissions/iam.radius_server.md), [`iam.role`](../../permissions/iam.role.md), [`iam.saml_provider`](../../permissions/iam.saml_provider.md), [`iam.tacacs_server`](../../permissions/iam.tacacs_server.md), [`iam.user`](../../permissions/iam.user.md), [`settings.wall_display`](../../permissions/settings.wall_display.md) |
+| Navigation | System › Users & authentication (`#/live/ov-users`) |
+| Tabs | Overview, Users, User groups, Roles, Sign-in settings, API tokens, Wall displays, Identity provider, LDAP / AD, RADIUS, TACACS+, SAML, RADIUS accounting, Signed-in addresses |
+| Kinds of the model | [user](../../model/user.md), [group](../../model/group.md), [role](../../model/role.md), [sign_in_settings](../../model/sign_in_settings.md), [api_token](../../model/api_token.md), [wall_display](../../model/wall_display.md), [oidc_provider](../../model/oidc_provider.md), [ldap_directory](../../model/ldap_directory.md), [radius_server](../../model/radius_server.md), [tacacs_server](../../model/tacacs_server.md), [saml_provider](../../model/saml_provider.md), [radius_accounting](../../model/radius_accounting.md) |
+| Permissions | [`iam.api_token`](../../permissions/iam.api_token.md), [`iam.group`](../../permissions/iam.group.md), [`iam.ldap_directory`](../../permissions/iam.ldap_directory.md), [`iam.oidc_provider`](../../permissions/iam.oidc_provider.md), [`iam.radius_accounting`](../../permissions/iam.radius_accounting.md), [`iam.radius_server`](../../permissions/iam.radius_server.md), [`iam.role`](../../permissions/iam.role.md), [`iam.saml_provider`](../../permissions/iam.saml_provider.md), [`iam.sign_in_settings`](../../permissions/iam.sign_in_settings.md), [`iam.tacacs_server`](../../permissions/iam.tacacs_server.md), [`iam.user`](../../permissions/iam.user.md), [`settings.wall_display`](../../permissions/settings.wall_display.md) |
 
 # Limits and details
 
