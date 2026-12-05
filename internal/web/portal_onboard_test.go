@@ -140,3 +140,26 @@ func TestPortalOnboardRoutesClosed(t *testing.T) {
 		}
 	}
 }
+
+// TestPortalPreviews: the guides' portal pictures render, and the set-up
+// page offers both devices.
+func TestPortalPreviews(t *testing.T) {
+	s := &Server{}
+	for name := range portalPreviews {
+		w := httptest.NewRecorder()
+		s.handleTestPortalPreview(w, httptest.NewRequest(http.MethodGet, "/api/test/portal-preview?page="+name, nil))
+		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Brightwater") {
+			t.Errorf("%s: %d", name, w.Code)
+		}
+	}
+	w := httptest.NewRecorder()
+	s.handleTestPortalPreview(w, httptest.NewRequest(http.MethodGet, "/api/test/portal-preview?page=set-up", nil))
+	if !strings.Contains(w.Body.String(), `value="apple"`) || !strings.Contains(w.Body.String(), `value="android"`) {
+		t.Error("the set-up preview lacks a device")
+	}
+	w = httptest.NewRecorder()
+	s.handleTestPortalPreview(w, httptest.NewRequest(http.MethodGet, "/api/test/portal-preview?page=nope", nil))
+	if w.Code != http.StatusNotFound {
+		t.Errorf("an unknown page: %d", w.Code)
+	}
+}

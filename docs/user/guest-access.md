@@ -76,6 +76,8 @@ sign-in methods the portal allows:
   the mail.
 - **Terms only**: tick *I accept the terms of use* and **Go online**.
 
+![The portal page on a phone: Brightwater guest Wi-Fi with the terms of use, Continue with Brightwater ID, an account sign-in and a voucher](images/portal-sign-in.png)
+
 The page is always on HTTPS: a device's plain web request goes to the
 portal's **Port** (8008), which sends it on to the **HTTPS port** (8009)
 at the firewall's address in the guest zone. Without a certificate of
@@ -90,7 +92,11 @@ warning, and DHCP also tells them where to sign in (RFC 8910).[^portal]
 
 When terms of use are set, every method asks the guest to accept them.
 After signing in the page says until when the device is online and offers
-**Sign out**.[^portal] A signed-in device is a user on the network for
+**Sign out**.[^portal] When the portal sets devices up for an Enterprise
+Wi-Fi network (**Set up devices for**) and the guest signed in with an account,
+the page also offers a certificate for this device
+([Wi-Fi: set devices up at the guest portal](wifi.md#enterprise-wi-fi)).
+A signed-in device is a user on the network for
 its session; from then on the filter rules of its zone decide what it may
 reach. Give the guest zone a rule to the internet, or guests sign in and
 still reach nothing.
@@ -139,10 +145,10 @@ still reach nothing.
    (OIDC) or `https://<host name>:<HTTPS port>/auth/saml/acs` (SAML) at
    the identity provider, and put the provider's hosts into the
    **Walled garden**, so guests reach it before signing in.
-7. **Onboarding**: an Enterprise Wi-Fi network. Someone who signs in
-   with an account (*directory* or *sso*) can then set up the device for
-   that network and gets a certificate for it
-   ([Wi-Fi: set devices up at the guest portal](wifi.md#enterprise-wi-fi)).
+7. **Set up devices for** (group *Onboarding*): an Enterprise Wi-Fi
+   network. Someone who signs in with an account (*directory* or *sso*)
+   can then set up the device for that network and gets a certificate
+   for it ([Wi-Fi: set devices up at the guest portal](wifi.md#enterprise-wi-fi)).
    Vouchers, the terms and registration never get one.
 8. For *register*: **Email domains** (empty is any), **Mail server**
    (`host:port`, STARTTLS when offered), **Mail user**, **Mail password**

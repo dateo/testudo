@@ -110,6 +110,8 @@ const shots = [
   ['network-access-roles', L('nac-overview'), 'Roles'],
   ['network-access-endpoints', L('nac-overview'), 'Endpoints'],
   ['network-access-clients', L('nac-overview'), 'RADIUS clients'],
+  ['network-access-settings', L('nac-overview'), 'Settings'],
+  ['wifi-enterprise-wizard', L('ifaces'), 'Wi-Fi networks', enterpriseWizard],
   ['zero-trust-overview', L('access'), 'Overview'],
   ['zero-trust-grants', L('access'), 'Grants'],
   ['zero-trust-resources', L('access'), 'Resources'],
@@ -167,12 +169,43 @@ const shots = [
   ['integrations', L('settings'), 'Integrations'],
 ];
 
+// enterpriseWizard opens the Enterprise Wi-Fi wizard and goes to its
+// VLAN step: each role onto a bridge of its zone.
+async function enterpriseWizard() {
+  await page.click('#cfg-main header button:has-text("Enterprise Wi-Fi")');
+  const next = () => page.locator('.wizard-sheet .sheet-foot .btn-primary').click();
+  await page.selectOption('select[aria-label="On the node"]', { label: 'fw-wh-01' }).catch(() => {});
+  await page.fill('input[aria-label="Wi-Fi device"]', 'wlp7s0');
+  await page.fill('input[aria-label="Country"]', 'DE');
+  await next();
+  await page.fill('input[aria-label="Network name (SSID)"]', 'Brightwater');
+  await next();
+  const role = page.locator('select[aria-label="Default role"]');
+  const staff = await role.locator('option', { hasText: 'staff' }).first().getAttribute('value');
+  if (staff) await role.selectOption(staff);
+  await next();
+  await page.waitForSelector('.wizard-group');
+  await page.mouse.move(1430, 890);
+}
+
 for (const [name, href, tab, prep] of shots) {
   if (only.size && !only.has(name)) continue;
   try { await go(href, tab); } catch (e) { console.error(name, 'not taken:', e.message.split('\n')[0]); continue; }
   await tidy();
   if (prep) await prep();
   await page.screenshot({ path: `${out}/${name}.png` });
+  console.log(name);
+}
+// The captive portal's pages as a phone shows them, from the console's
+// preview with made-up data (--test-hooks): the portal answers only on a
+// guest network.
+for (const [name, preview] of [['portal-sign-in', 'sign-in'], ['portal-set-up', 'set-up'], ['portal-android', 'android']]) {
+  if (only.size && !only.has(name)) continue;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}/api/test/portal-preview?page=${preview}`);
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
   console.log(name);
 }
 await browser.close();

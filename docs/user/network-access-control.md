@@ -37,17 +37,28 @@ VLAN, an unknown device to the guest network. In the console it is
 | **Roles** | What a device gets: a zone, its VLAN, timeouts |
 | **Endpoints** | The devices Testudo has decided something about: owner, registration, quarantine, certificate |
 | **RADIUS clients** | The switches and access points that ask, with their shared secret |
+| **Device certificates** | The certificates of devices people set up at the guest portal for Enterprise Wi-Fi; delete one to revoke it ([Wi-Fi](wifi.md#enterprise-wi-fi)) |
 | **Sessions** | Who is connected where now, on this node |
 | **Settings** | The scopes and their mode, the methods, and the FreeRADIUS engine |
 
 ![Network access overview: sessions, rejects, quarantine, and the scopes with their mode](images/network-access.png)
 
 **Endpoints** and **RADIUS clients** start empty, each with a create
-button; **Set up network access…** on RADIUS clients starts the wizard.
+button; **Set up network access…** on RADIUS clients starts the wizard,
+**Enterprise Wi-Fi…** the one for the firewall's own access point
+([Wi-Fi](wifi.md#enterprise-wi-fi)).
 
 ![Endpoints: no endpoints yet, with Create endpoint](images/network-access-endpoints.png)
 
-![RADIUS clients: no clients yet, with Create RADIUS client and the Set up network access wizard](images/network-access-clients.png)
+![RADIUS clients: no clients yet, with Create RADIUS client and the wizards Set up network access and Enterprise Wi-Fi](images/network-access-clients.png)
+
+**Settings** shows where network access applies, the methods switches
+and access points may use, and the FreeRADIUS engine. **Edit settings**
+turns methods on and off and names the **certificate authorities**
+whose client certificates count (EAP-TLS). In the demo the engine is
+not installed, so the card says so in red.
+
+![Network access settings: the scopes office-switches (Enforce) and warehouse-switches (Monitor), the methods EAP-TLS, MAB and EAP-TTLS on, PEAP off, unprotected methods not offered, and the FreeRADIUS engine](images/network-access-settings.png)
 
 ## Set up network access with the wizard
 

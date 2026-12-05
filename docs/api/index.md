@@ -174,6 +174,7 @@
 * [/api/tcpdump/stop](console-tcpdump-stop.md) - A route of the console (outside /api/v1): any method: needs tcpdump.start on firewall or interfaces.
 * [/api/test/live-push](console-test-live-push.md) - A route of the console (outside /api/v1): POST: needs a permission for everything (an administrator).
 * [/api/test/observe](console-test-observe.md) - A route of the console (outside /api/v1): POST: needs a permission for everything (an administrator).
+* [/api/test/portal-preview](console-test-portal-preview.md) - A route of the console (outside /api/v1): GET: needs a permission for everything (an administrator).
 * [/api/v1/wall-displays/pair](console-wall-displays-pair.md) - A route of the console (outside /api/v1): POST: needs create on system.
 * [/api/v1/credentials/{id}/effective](credentials-id-effective.md) - GET The Credential as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/credentials/{id}/references](credentials-id-references.md) - GET What this Credential uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.

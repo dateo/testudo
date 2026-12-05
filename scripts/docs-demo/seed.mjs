@@ -287,6 +287,16 @@ for (const [name, ip, role_, floor] of [['core-sw01', '10.20.5.2', 'core', 'Serv
   await mk('network-devices', { name, address: ip, match: name, profile: snmp, role: role_, site: site.hq, building: 'Harbour Street 12', floor, adapter: 'generic' });
 await mk('certificate-authorities', { name: 'brightwater-nac', source: 'testudo', authority: 'nac' });
 await mk('certificates', { name: 'portal-corp-example', source: 'internal_ca', domains: ['portal.corp.example', 'tracking.corp.example'] });
+
+// ---- Network access for Wi-Fi and wired 802.1X (docs/user/wifi.md) ----
+// A warehouse firewall, for the Wi-Fi wizards' node picker (a node of the
+// head office would need FRR for its BGP and OSPF); the RADIUS server
+// certificate; EAP-TLS with the company's own authority and EAP-TTLS for
+// accounts. No Enterprise network is applied: the demo has no FreeRADIUS.
+await mk('cluster-nodes', { name: 'fw-wh-01', hostname: 'fw-wh-01', address: '10.40.0.1', site: site['warehouse-south'] });
+const radiusCert = await mk('certificates', { name: 'radius-corp-example', source: 'internal_ca', domains: ['radius.corp.example'] });
+await mk('nac-settings', { name: 'network-access', enabled: true, eap_tls: true, ttls: true, mab: true, server_certificate: radiusCert,
+  trusted_cas: [id('certificate-authorities', 'brightwater-nac')] });
 await mk('log-exports', { name: 'siem', address: '10.20.10.60:6514', transport: 'tls', format: 'rfc5424', categories: ['firewall', 'alerts', 'audit', 'access'], enabled: true });
 
 // ---- The inventory: what DHCP and the scanner saw ----

@@ -33,7 +33,8 @@ privileged-access resources and policies with requests in every state
 static routes, a BGP neighbour and an OSPF area, a load-balanced portal,
 a captive portal with a voucher batch, an IPS policy for the branch, an
 SNMPv3 profile with four switches and access points, a certificate
-authority and a certificate, a log export to a SIEM, and about fifty
+authority and certificates, network access settings with EAP-TLS and
+EAP-TTLS, a warehouse firewall for the Wi-Fi wizards, a log export to a SIEM, and about fifty
 devices for the inventory. Addresses are private and documentation ranges, domains end
 in `.example`, keys are placeholders. It goes through the API like any
 client and finds what an earlier run made.
@@ -64,8 +65,9 @@ docker logs testudo-docs-demo | grep password   # the first-run password
 `--targets` and `--dns` give the probes Brightwater's own targets
 instead of the built-in public ones, so the alerts and anomalies name
 `portal.corp.example`. `--test-hooks` lets the scripts record observations and flows as the
-engine would (`POST /api/test/observe`, `/api/test/live-push`); a release
-build refuses it. Without privileges the node shows *degraded* and the
+engine would (`POST /api/test/observe`, `/api/test/live-push`) and show
+the portal's pages (`/api/test/portal-preview`); a release build refuses
+it. Without privileges the node shows *degraded* and the
 firewall page says its rules are not applied: that is the demo, and the
 guides explain the note.
 
@@ -84,13 +86,19 @@ run scripts/docs-demo/shots.mjs            # all pictures
 run scripts/docs-demo/shots.mjs traffic    # only some
 ```
 
-`shots.mjs` takes about sixty pictures, one for each page and tab the
+`shots.mjs` takes about seventy pictures, one for each page and tab the
 guides show. It loads the console afresh for each, opens the page from
 the menu, as a person would, and the tab, at 1440 × 900 in the light
 theme, moves the pointer away and hides the
 menu's *Recent* list, which changes with every page opened.[^shots] The
 traffic picture pushes Brightwater's flows just before it is taken (the
 engine's next tick would replace them). The
+captive portal's pages (sign-in, the set-up of a device, the Android
+set-up) come from `GET /api/test/portal-preview?page=…`, the portal's
+page with made-up data at a phone's size: the portal itself answers only
+on a guest network, which the demo has none of. The demo has no
+FreeRADIUS either, so no Enterprise Wi-Fi network is applied; the wizard
+is photographed at its VLAN step. The
 Playwright version must match `tests/e2e/package.json`.
 
 Clean up with `docker rm -f testudo-docs-demo && docker network rm docs-demo`.
