@@ -48,7 +48,7 @@ fi
 image=${TESTUDO_NETNS_IMAGE:-$(git config --get testudo.netnsImage 2>/dev/null || echo testudo-netns:12)}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
 	echo "netns-tests: image $image not found; build it with:" >&2
-	echo "  docker build -t testudo-netns:12 scripts/netns-image" >&2
+	echo "  sh scripts/netns-image/build.sh" >&2
 	exit 1
 fi
 for p in $pkgs; do

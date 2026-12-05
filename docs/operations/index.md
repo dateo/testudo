@@ -6,6 +6,7 @@
 
 * [Back up and restore](backup-and-restore.md) - Encrypted backups of a node, restoring onto a fresh install, and recovering a whole cluster from one member's archive.
 * [Build a cluster of sites](build-a-cluster.md) - Model the sites and nodes, start the cluster on the first node, join the others with tokens and plan the voters.
+* [Run Testudo in a container for API tests](container-image.md) - The published image ghcr.io/dateo/testudo for the acceptance tests of API clients (Terraform provider, Ansible collection): tags, the headless start, a token over the control socket.
 * [First steps after installing](first-steps.md) - Who logs in, zones and interfaces, the policy and default-deny, then rules and services: the order to set up a new node.
 * [Set up an HA pair](ha-pair.md) - Configure two firewalls of a site as active and standby: virtual addresses with VRRP, sessions with conntrackd, and how a failover behaves.
 * [Install Testudo](install.md) - Install the package on Debian or Ubuntu, add the daemons you need, and log in for the first time.
