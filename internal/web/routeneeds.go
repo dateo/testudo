@@ -70,10 +70,11 @@ var routeNeeds = map[string]routeNeed{
 	"/api/connect":           session,
 
 	// Live data is filtered per area (liveFilter).
-	"/api/snapshot":            session,
-	"/api/live":                session,
-	"POST /api/test/live-push": admin,
-	"POST /api/test/observe":   admin,
+	"/api/snapshot":                session,
+	"/api/live":                    session,
+	"POST /api/test/live-push":     admin,
+	"POST /api/test/observe":       admin,
+	"GET /api/test/portal-preview": admin,
 
 	"/api/settings":       admin,
 	"/api/baseline/reset": {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},

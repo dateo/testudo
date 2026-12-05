@@ -148,6 +148,8 @@ access first, with a server certificate.
 - **VLANs**: for each role, the bridge its devices land on: one of the
   node's bridges in the role's zone, or a new one with an address and DHCP.
 
+![The Enterprise Wi-Fi wizard, step VLANs: the role staff (zone lan) on a new bridge with VLAN 20 and the firewall's address 10.20.0.1/24, the other roles not on this network](images/wifi-enterprise-wizard.png)
+
 **Phones and laptops.** Android: EAP method TTLS, phase 2 PAP, your user
 name and password, CA certificate "Trust on first use" (or the local
 authority's certificate) and the domain of network access's server
@@ -162,12 +164,13 @@ devices up, without the console: they join the guest network, sign in on
 its portal with their account (password with second factor, or single
 sign-on) and get a certificate for that device. To offer it:
 
-1. Under **Network access › Settings**, turn **EAP-TLS** on and trust a
-   **Certificate authority** of Testudo (source *testudo*).
+1. Under **Network access › Settings**, click **Edit settings**, turn
+   **EAP-TLS** on and pick a certificate authority of Testudo (source
+   *testudo*) under **Trusted for client certificates**.
 2. On the guest network's captive portal, include *directory* or *sso*
-   in **Sign-in** and choose the Enterprise network under **Onboarding**.
-3. Optional: on the Enterprise network, **Device certificate validity**
-   (90 days by default).
+   in **Sign-in** and choose the Enterprise network in **Set up devices for** (group *Onboarding*).
+3. Optional: on the Enterprise network, **Device certificates last**
+   (90 days by default, 24 hours to 825 days).
 
 On the portal the person taps **iPhone, iPad or Mac** or **Android**.
 Apple devices get a profile to install; Android gets a certificate file
@@ -175,6 +178,10 @@ once, with its password on the page, and the settings to enter. A phone's
 sign-in window can't install either: the page says to open the portal in
 the browser (Safari or Chrome). A person can set up ten devices per
 network.
+
+![The portal on a phone after signing in as alice.berg: Set up Brightwater on this device, with the buttons iPhone, iPad or Mac and Android](images/portal-set-up.png)
+
+![The Android set-up: download the certificate once, install it as a Wi-Fi certificate with the password shown, then join with EAP method TLS, the domain radius.corp.example and the identity alice.berg](images/portal-android.png)
 
 Each certificate is listed under **Network access › Device
 certificates**. Delete one to revoke it: the device can't join any more.
@@ -233,6 +240,10 @@ another of 1, 6 or 11 on the radio.
 | Joined, internet works, the printer does not | Expected: Wi-Fi does not reach the LAN. Add a rule from wifi to the printer only. |
 | **Health** says wifi is degraded | Read the reason. "does not send": the card stopped; Testudo starts hostapd again by itself within half a minute; if it stays degraded, read hostapd's log on the box, `/var/lib/testudo/wifi/wifi0.log`. |
 | The console does not open from Wi-Fi | Expected: the console answers from the management zones. Use the LAN or the Remote access VPN. |
+| An iPhone does not join an Enterprise network by hand: the sign-in fails at once | iPhones joined by hand refuse EAP-TTLS with PAP inside. Install the network's profile (**Download the profile**), or set the device up at the guest portal. |
+| The portal offers no set-up after signing in | The set-up is offered only after a sign-in with an account (not a voucher or the terms), when the portal names a network under **Set up devices for**, EAP-TLS is on and a Testudo authority is trusted. A device already signed in another way: sign out and sign in again with the account. |
+| The profile does not install from the phone's sign-in window | Expected: that window installs nothing. Open the address the page shows in Safari or Chrome and set the device up there. |
+| A device set up at the portal stopped joining | Its certificate was revoked (its device certificate was deleted, or its user disabled or deleted) or has expired: **Network access › Device certificates**. Set the device up again at the portal. |
 
 More: [the hostapd technology page](../technologies/daemons/hostapd.md)
 and [Troubleshooting](troubleshooting.md).

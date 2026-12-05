@@ -177,6 +177,7 @@ var consoleContract = map[string]string{
 	"/api/pam/ssh/host-cert":       "TestOperationalRoutesNeedTheirArea",
 	"GET /api/devices/{id}":        "TestDeviceDetailNeedsDiscoveryAndHidesPersonalData",
 	"POST /api/test/observe":       "tests/e2e/specs/devices.spec.mjs",
+	"GET /api/test/portal-preview": "TestPortalPreviews",
 	"GET /api/devices/suggestions": "TestDeviceSuggestionsView",
 	"GET /api/flows/external":      "TestExternalFlowsNeedFlowView",
 	// A session that has to set up its second factor (mfa.go).

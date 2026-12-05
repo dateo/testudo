@@ -319,6 +319,7 @@ func (s *Server) buildMux() error {
 	if s.TestHooks {
 		mux.HandleFunc("POST /api/test/live-push", s.protect(s.handleTestLivePush))
 		mux.HandleFunc("POST /api/test/observe", s.protect(s.handleTestObserve))
+		mux.HandleFunc("GET /api/test/portal-preview", s.protect(s.handleTestPortalPreview))
 	}
 	mux.HandleFunc("/api/settings", s.protect(s.handleSettings))
 	mux.HandleFunc("/api/baseline/reset", s.protect(s.handleBaselineReset))
