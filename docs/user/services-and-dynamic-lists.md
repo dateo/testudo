@@ -133,15 +133,15 @@ The page has five tabs:
 | intel | selectors such as `country:DE`, `asn:3320`, `service:aws&region:eu-central-1`, `category:c2&confidence:80` or `source:<source>` | the intelligence sources |
 | identity | user names and `group:<group>` | the addresses those users are behind now (RADIUS accounting, WireGuard peers, captive portal) |
 | DNS names (follow their address) | DNS names | what the names resolve to now, asked again by their TTL |
-| geoip | country codes | a MaxMind database directory of the node settings |
+| geoip | country codes | a country source of External data (for example geolite2-country) |
 
 **Nested aliases** adds the content of other lists. The **Content**
 column shows how many entries a list holds now and when it was last
 filled, or the error that kept it empty; a list with an error is marked
 red. In the screenshot both lists are empty: the demo node resolves no
-names, and *blocked-countries* uses the type *geoip*, whose database
-directory has moved to the intelligence sources. For countries, use an
-*intel* list (`country:KP`) or a rule's locations instead.
+names, and the demo has no country source for *blocked-countries* (type
+*geoip*) to read. A *geoip* list fills from a country source of External
+data; an *intel* list (`country:KP`) or a rule's locations do the same.
 
 ### Regions
 
@@ -241,7 +241,7 @@ themselves, so a fetch problem is the leader's to fix.
 | A keyed source fails with an authorisation error | The key is missing, wrong or expired | Update the credential under **System › Certificates & credentials**. |
 | *A version … is held back* | The new download is empty or much smaller or bigger | Check the provider; **Accept held-back version** if it is right. |
 | A rule with a country location matches nothing | No country database among the sources | Add *dbip-country-lite* or another country source. |
-| A *geoip* list stays empty | Its database directory has moved to the intelligence sources | Use an *intel* list with `country:` selectors. |
+| A *geoip* list stays empty ("no country data yet") | No country source has records | Add a country source under External data (for example geolite2-country, or an upload), and wait for its first download. |
 | A DNS-names list shows an error for one name | The name does not resolve | A name keeps its last addresses for 24 hours, then they are dropped and an alert warns. Fix the name or the DNS. |
 | A service group *matches nothing* | It has no members | Add services or built-in services. |
 | A port shows in **Seen in traffic, not defined** | No service names it | **Add service**, or ignore it. |

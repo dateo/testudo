@@ -84,7 +84,7 @@ func TestGeoIPWithoutDatabaseSaysSo(t *testing.T) {
 	f := New("")
 	a := &model.Alias{Meta: model.Meta{ID: "g1", Name: "geo"}, Type: "geoip", Entries: []string{"de"}}
 	f.Refresh(context.Background(), []*model.Alias{a}, time.Now())
-	if st := f.StatusOf()["g1"]; !strings.Contains(st.Error, "no GeoIP database") {
+	if st := f.StatusOf()["g1"]; !strings.Contains(st.Error, "add a country source") {
 		t.Errorf("status: %+v", st)
 	}
 	f.GeoDBDir = func() string { return t.TempDir() }

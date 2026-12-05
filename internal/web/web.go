@@ -362,6 +362,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("/api/tcpdump/start", s.protect(s.handleTCPDumpStart))
 	mux.HandleFunc("/api/tcpdump/stop", s.protect(s.handleTCPDumpStop))
 	mux.HandleFunc("/api/tcpdump/remove", s.protect(s.handleTCPDumpRemove))
+	mux.HandleFunc("GET /api/tcpdump/download", s.protect(s.handleTCPDumpDownload))
 
 	// Device connect launchpad
 	mux.HandleFunc("/api/device/scan", s.protect(s.handleDeviceScan))

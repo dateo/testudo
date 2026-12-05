@@ -4,7 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mime"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -219,6 +223,40 @@ func (s *Server) handleTCPDumpRemove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeOK(w)
+}
+
+// handleTCPDumpDownload hands out a finished capture's file. Packets are
+// what the operator could capture themselves: the same right as starting
+// a capture, and every download is in the audit log.
+func (s *Server) handleTCPDumpDownload(w http.ResponseWriter, r *http.Request) {
+	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	id := r.URL.Query().Get("id")
+	job, ok := s.Engine.TCPDump().Finished(id)
+	if !ok || job.OutputPath == "" {
+		http.Error(w, "no finished capture "+strconv.Quote(id), http.StatusNotFound)
+		return
+	}
+	f, err := os.Open(job.OutputPath)
+	if err != nil {
+		http.Error(w, "the capture's file is gone", http.StatusNotFound)
+		return
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		http.Error(w, "the capture's file is gone", http.StatusNotFound)
+		return
+	}
+	user := ""
+	if rec != nil {
+		user = rec.user
+	}
+	args, _ := json.Marshal(map[string]any{"id": job.ID, "iface": job.Iface, "filter": job.Filter, "bytes": st.Size()})
+	s.Engine.Audit(user, "tcpdump.download", string(args), nil)
+	w.Header().Set("Content-Type", "application/vnd.tcpdump.pcap")
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filepath.Base(job.OutputPath)}))
+	w.Header().Set("Cache-Control", "no-store")
+	http.ServeContent(w, r, "", st.ModTime(), f)
 }
 
 // ---- Common write-guard helper --------------------------------------

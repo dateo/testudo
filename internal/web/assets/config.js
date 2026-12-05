@@ -402,9 +402,14 @@ async function route(ev) {
 // integrationsView shows every integration as a card: whether it runs, when
 // it last sent, its last error, where its data goes, and where to change it.
 async function integrationsView() {
-  const [snapRes, settings, snmp] = await Promise.all([fetch('/api/snapshot', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}),
-    api('GET', '/node-settings'), api('GET', '/snmp-agents')]);
-  const ns = (settings.data || [])[0] || {};
+  const [snapRes, applied, snmp] = await Promise.all([fetch('/api/snapshot', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}),
+    api('GET', '/settings/effective'), api('GET', '/snmp-agents')]);
+  // The node settings that apply to this node: the narrowest scope, with
+  // its overrides for the node's site and the node itself.
+  const at = applied.ok ? applied.data : {};
+  const eff = at.settings_id ? await api('GET', `/node-settings/${at.settings_id}/effective?site=${encodeURIComponent(at.site || '')}&node=${encodeURIComponent(at.node || '')}`) : null;
+  const ns = eff?.ok ? eff.data.object || {} : {};
+  const refSet = r => !!(typeof r === 'string' ? r : r?.id);
   const when = t => t && !String(t).startsWith('0001') ? new Date(t).toLocaleString() : 'never';
   const state = (ok, text) => el('span', { class: 'int-state ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'off'),
     text }); // the LED before the word comes from the stylesheet
@@ -427,7 +432,8 @@ async function integrationsView() {
     agents.map(a => [a.name, a.enabled ? 'enabled' : 'disabled']), '#/snmp-agents', 'Interface counters and state → the monitoring station (SNMPv3)'));
   cards.push(card('MaxMind GeoIP', state(null, 'moved'),
     [['Now', 'mmdb intelligence sources']], '#/data', 'Country and AS databases are external data sources: see External data'));
-  cards.push(card('Sentry', ns.sentry_dsn ? state(true, 'configured') : state(null, 'off'), [['DSN', ns.sentry_dsn ? 'set (secret)' : '–']],
+  const sentry = refSet(ns.sentry_credential) || !!ns.sentry_dsn;
+  cards.push(card('Sentry', sentry ? state(true, 'configured') : state(null, 'off'), [['DSN', sentry ? 'in a credential (secret)' : '–']],
     '#/node-settings', 'Crashes and panics of this program → Sentry'));
   cards.push(card('Guacamole', ns.guacamole_url ? state(true, 'configured') : state(null, 'off'),
     [['Address', ns.guacamole_url || '–'], ['API user', ns.guacamole_api_user || '–']], '#/node-settings', 'Brokered SSH and RDP sessions of access grants'));

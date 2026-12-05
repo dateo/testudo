@@ -708,9 +708,10 @@
   const portOf = x => (String(x || '').match(/\]:(\d+)$|^[\d.]+:(\d+)$/) || []).slice(1).find(Boolean) || '';
   async function captureConn(c) {
     const f = [`host ${c.src}`, `host ${c.dst}`, c.sport ? `port ${c.sport}` : '', c.dport ? `port ${c.dport}` : ''].filter(Boolean).join(' and ');
-    await post('/api/tcpdump/start', { iface: c.iface || '', name: 'conn-' + Date.now().toString(36), max_size_mb: 50, duration_sec: 300,
+    // Sessions know no interface: then every interface ("any").
+    await post('/api/tcpdump/start', { iface: c.iface || 'any', name: 'conn-' + Date.now().toString(36), max_size_mb: 50, duration_sec: 300,
       proto: ['tcp', 'udp', 'icmp'].includes(c.proto) ? c.proto : '', raw_filter: f });
-    showToast(`Capturing ${c.src} ⇄ ${c.dst} for five minutes; the file is under TCPDump.`);
+    showToast(`Capturing ${c.src} ⇄ ${c.dst} for five minutes; the file is under System › Diagnostics › Captures.`);
   }
   // addToAlias saves an address as a host, or adds it to a host group (as
   // a host of its own, reused when one has that address already).
@@ -1819,13 +1820,27 @@
       columns: [
         { key: 'id', label: 'Capture', type: 'exact', mono: true },
         { key: 'state', label: 'State', type: 'exact', sortValue: j => j.state === 'running' ? 0 : j.state === 'failed' ? 1 : 2,
-          cell: j => stateCell(j.state, j.state === 'running' ? 'on' : j.state === 'failed' ? 'off' : '') },
+          cell: j => stateCell(j.full ? 'full (max size)' : j.state, j.state === 'running' ? 'on' : j.state === 'failed' ? 'off' : '') },
         { key: 'iface', label: 'Interface', type: 'exact', aliases: ['if'] },
         { key: 'bytes', label: 'Size', type: 'bytes' },
         { key: 'filter', label: 'Filter', mono: true, value: j => j.filter || 'any', truncate: 60 },
         { key: 'output_path', label: 'File', mono: true, truncate: 40, copy: true },
         { key: 'do', label: '', value: () => '', filter: false,
-          cell: j => j.state === 'running' ? b('Stop', 'td-stop', j.id) : b('Remove', 'td-remove', j.id, true) },
+          cell: j => {
+            if (j.state === 'running') return b('Stop', 'td-stop', j.id);
+            const box = document.createElement('span');
+            box.className = 'row-actions';
+            if (j.bytes > 0) {
+              const a = document.createElement('a');
+              a.className = 'btn btn-sm';
+              a.href = '/api/tcpdump/download?id=' + encodeURIComponent(j.id);
+              a.setAttribute('download', '');
+              a.textContent = 'Download';
+              box.append(a);
+            }
+            box.append(b('Remove', 'td-remove', j.id, true));
+            return box;
+          } },
       ],
     })?.set(rows || []);
   }

@@ -4,14 +4,14 @@ title: "Alias (alias)"
 description: "Alias is a named set of hosts, networks or ports, or a set filled at run time: from a URL, the intelligence sources (countries, autonomous systems, services, threats), the addresses of users and groups, or what DNS names resolve to; the kind's fields, validation, references and permissions."
 tags: [model, configuration, alias]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-05T19:35:29Z"
 resource: "testudo:model/alias"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-05T19:35:29Z }
 ---
 
 # Alias
@@ -50,7 +50,7 @@ Alias is a named set of hosts, networks or ports, or a set filled at run time: f
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `refresh` | string | omitempty,duration | none | general | read | For example 1h. |
-| `type` | string | required,oneof=host network port url_table geoip identity intel fqdn | none | general | read | Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload. |
+| `type` | string | required,oneof=host network port url_table geoip identity intel fqdn | none | general | read | Geoip: the networks of the listed countries (two-letter codes) from a country source of the intelligence sources; identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload. |
 | `url` | string | required_if=Type url_table,omitempty,url | none | general | read | The address the content of a URL table alias is fetched from. |
 
 # References

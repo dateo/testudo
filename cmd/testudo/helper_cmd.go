@@ -273,6 +273,11 @@ func (r *captureReg) handleStart(body []byte) ([]byte, int, error) {
 	if len(req.Args) == 0 {
 		return nil, -1, errors.New("capture start: empty args")
 	}
+	// tcpdump runs as root here: only the command lines the engine's
+	// capture manager builds (no -z, -r, other files).
+	if err := capture.CheckTCPDumpArgs(req.Args); err != nil {
+		return nil, -1, fmt.Errorf("capture start: %w", err)
+	}
 	stderr := &boundedBuf{limit: 4096}
 	cmd := exec.Command("tcpdump", req.Args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

@@ -1668,7 +1668,7 @@
             "x-rule": "scope"
           },
           "type": {
-            "description": "Identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload.",
+            "description": "Geoip: the networks of the listed countries (two-letter codes) from a country source of the intelligence sources; identity: the addresses users are behind now (from RADIUS accounting and WireGuard peers); intel: networks the intelligence sources know (countries and autonomous systems and services and threats); fqdn: the addresses DNS names resolve to now, asked again by their TTL (between 1 minute and 1 hour) and loaded without a reload.",
             "enum": [
               "host",
               "network",
@@ -7840,7 +7840,7 @@
             "type": "boolean"
           },
           "group": {
-            "description": "Gateways of one group share or back each other up by weight; empty is a group of its own.",
+            "description": "Gateways of one group share the traffic (the lowest tier) or back each other up (higher tiers); empty is a group of its own.",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
             "title": "Gateway group",
             "type": "string",
@@ -7988,10 +7988,11 @@
             "x-role": "in_vrf"
           },
           "weight": {
-            "description": "The gateway's share of traffic within its group; 0 makes it a backup.",
+            "description": "Not used: the gateways of one tier share the traffic equally (FRR's static routes carry no weight), and a backup is a gateway of a higher tier.",
             "maximum": 255,
             "minimum": 0,
-            "title": "Weight",
+            "readOnly": true,
+            "title": "Weight (not used)",
             "type": "integer"
           }
         },

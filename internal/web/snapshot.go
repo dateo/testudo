@@ -647,6 +647,8 @@ type tcpdumpView struct {
 	EndedAt    string `json:"ended_at"`
 	Bytes      int64  `json:"bytes"`
 	ExitErr    string `json:"exit_err"`
+	// Full: stopped because the file reached max size.
+	Full bool `json:"full,omitempty"`
 }
 
 type ipfixView struct {
@@ -1106,7 +1108,7 @@ func (s *Server) buildSnapshot() snapshot {
 				OutputPath: j.OutputPath, Name: j.Name, State: j.State,
 				StartedAt: j.StartedAt.Format(time.RFC3339),
 				EndedAt:   ifEndedAt(j),
-				Bytes:     j.Bytes, ExitErr: j.ExitErr,
+				Bytes:     j.Bytes, ExitErr: j.ExitErr, Full: j.Full,
 			})
 		}
 	}

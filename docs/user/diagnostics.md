@@ -140,25 +140,29 @@ Packets are written only when someone starts a capture
 
 The capture appears under **Captures** with its **State**, **Interface**,
 **Size**, **Filter** and **File**. **Stop** ends a running capture;
+**Download** saves a finished one's file to your computer;
 **Remove** deletes a finished one and its file, after you confirm.
 
 For a single connection, **Capture this connection** in the ⋮ menu of a
-row in Logs & monitoring › Traffic records that pair for five minutes,
-up to 50 MiB per file.
+row in Logs & monitoring › Traffic, Logs or Sessions records that pair
+for five minutes, up to 50 MiB. Sessions do not know the interface, so
+that capture listens on all of them (`any`).
 
 ### Where the file is, and its limits
 
 - The file is written on the node, by default under
   `/var/lib/testudo/captures/<session>/`, named
   `tcpdump-<id>-<name>-<time>.pcap`.[^tcpdump] The **File** column shows
-  the full path, with a copy button. The console has no download button:
-  copy the file off the node (for example with `scp`) and open it in
-  Wireshark.
-- **max size MiB** is the size of one file. When a file reaches it,
-  tcpdump starts a further file; the capture does not stop. Always set a
-  **duration** or a narrow filter, and watch the disk on System › Health.
-- Starting, stopping and removing captures needs permission on the
-  firewall or interfaces. The node needs `tcpdump` installed.
+  the full path, with a copy button. **Download** hands out the file of a
+  finished capture (`.pcap`, for Wireshark); every download is recorded
+  in the audit log with who took it.
+- **max size MiB** bounds the capture: when the file reaches it, the
+  capture stops and its **State** reads *full (max size)*. 0 means no
+  limit; then set a **duration** or a narrow filter, and watch the disk
+  on System › Health.
+- Starting, stopping, downloading and removing captures needs permission
+  on the firewall or interfaces: the packets are what you could capture
+  yourself. The node needs `tcpdump` installed.
 
 ## Troubleshooting
 

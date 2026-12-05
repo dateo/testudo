@@ -65,6 +65,8 @@ type TCPDumpJob struct {
 	StartedAt  time.Time
 	EndedAt    time.Time
 	Bytes      int64
+	// Full says the capture stopped because its file reached max size.
+	Full bool
 }
 
 // CaptureStatus is the helper's view of one out-of-process tcpdump child.
@@ -92,6 +94,7 @@ type runningJob struct {
 	cmd    *exec.Cmd  // nil for helper-spawned jobs
 	pid    int        // helper-spawned process pid (0 in-process)
 	stderr *capWriter // captures tcpdump's diagnostics for failure reporting
+	full   bool       // stopped by boundSize: the file reached max size
 }
 
 // capWriter is an io.Writer that retains at most `limit` bytes. tcpdump prints
@@ -192,6 +195,9 @@ func (m *TCPDumpManager) Start(iface, name, filter string, maxSizeMB int, durati
 		args = append(args, "-Z", "root")
 	}
 	if maxSizeMB > 0 {
+		// -C ends the file at max size and opens the next one (name1):
+		// boundSize stops the capture when it appears, so max size bounds
+		// the capture instead of rotating it.
 		args = append(args, "-C", strconv.Itoa(maxSizeMB))
 	}
 	if f := strings.TrimSpace(filter); f != "" {
@@ -230,6 +236,9 @@ func (m *TCPDumpManager) Start(iface, name, filter string, maxSizeMB int, durati
 			}()
 		}
 		go m.pollHelper(id, job)
+		if maxSizeMB > 0 {
+			go m.boundSize(id, job, sizePoll)
+		}
 		return job.pub, nil
 	}
 
@@ -261,6 +270,9 @@ func (m *TCPDumpManager) Start(iface, name, filter string, maxSizeMB int, durati
 	m.jobs[id] = job
 	m.mu.Unlock()
 	go m.wait(id, job)
+	if maxSizeMB > 0 {
+		go m.boundSize(id, job, sizePoll)
+	}
 	return job.pub, nil
 }
 
@@ -292,6 +304,7 @@ func (m *TCPDumpManager) finishHelper(id string, job *runningJob, state, exitErr
 	job.pub.EndedAt = time.Now()
 	job.pub.State = state
 	job.pub.ExitErr = exitErr
+	job.pub.Full = job.full
 	if st, err := os.Stat(job.pub.OutputPath); err == nil {
 		job.pub.Bytes = st.Size()
 	}
@@ -326,11 +339,46 @@ func (m *TCPDumpManager) wait(id string, job *runningJob) {
 			}
 		}
 	}
+	job.pub.Full = job.full
 	if st, statErr := os.Stat(job.pub.OutputPath); statErr == nil {
 		job.pub.Bytes = st.Size()
 	}
 	m.history = append(m.history, job.pub)
 	delete(m.jobs, id)
+}
+
+// sizePoll is how often boundSize looks for the second file.
+const sizePoll = 200 * time.Millisecond
+
+// boundSize stops a capture with a max size once tcpdump has filled the
+// first file and opened the next (-C names it <file>1), and removes that
+// one: the capture keeps the first max size of traffic.
+func (m *TCPDumpManager) boundSize(id string, job *runningJob, every time.Duration) {
+	next := job.pub.OutputPath + "1"
+	defer func() {
+		// The process may write a little more before it ends.
+		for i := 0; i < 50 && m.running(id); i++ {
+			time.Sleep(100 * time.Millisecond)
+		}
+		_ = os.Remove(next)
+	}()
+	for m.running(id) {
+		time.Sleep(every)
+		if _, err := os.Stat(next); err == nil {
+			m.mu.Lock()
+			job.full = true
+			m.mu.Unlock()
+			job.cancel()
+			return
+		}
+	}
+}
+
+func (m *TCPDumpManager) running(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, ok := m.jobs[id]
+	return ok
 }
 
 func ctxCancelled(err error) bool {
@@ -371,6 +419,19 @@ func (m *TCPDumpManager) List() []TCPDumpJob {
 		out = append(out, snap)
 	}
 	return out
+}
+
+// Finished returns a stopped or failed job by id: only those have a
+// complete file to hand out.
+func (m *TCPDumpManager) Finished(id string) (TCPDumpJob, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, h := range m.history {
+		if h.ID == id {
+			return h, true
+		}
+	}
+	return TCPDumpJob{}, false
 }
 
 // Remove deletes a stopped job's pcap file and removes the history entry.

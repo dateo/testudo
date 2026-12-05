@@ -169,6 +169,7 @@
 * [/api/snapshot](console-snapshot.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/v1/summary/send](console-summary-send.md) - A route of the console (outside /api/v1): POST: needs diagnose on interfaces or firewall or routing.
 * [/api/v1/summary](console-summary.md) - A route of the console (outside /api/v1): GET: needs a signed-in session.
+* [/api/tcpdump/download](console-tcpdump-download.md) - A route of the console (outside /api/v1): GET: needs tcpdump.start on firewall or interfaces.
 * [/api/tcpdump/remove](console-tcpdump-remove.md) - A route of the console (outside /api/v1): any method: needs tcpdump.start on firewall or interfaces.
 * [/api/tcpdump/start](console-tcpdump-start.md) - A route of the console (outside /api/v1): any method: needs tcpdump.start on firewall or interfaces.
 * [/api/tcpdump/stop](console-tcpdump-stop.md) - A route of the console (outside /api/v1): any method: needs tcpdump.start on firewall or interfaces.

@@ -104,6 +104,7 @@ var routeNeeds = map[string]routeNeed{
 	"/api/tcpdump/start":           {action: "tcpdump.start", areas: []string{"firewall", "interfaces"}},
 	"/api/tcpdump/stop":            {action: "tcpdump.start", areas: []string{"firewall", "interfaces"}},
 	"/api/tcpdump/remove":          {action: "tcpdump.start", areas: []string{"firewall", "interfaces"}},
+	"GET /api/tcpdump/download":    {action: "tcpdump.start", areas: []string{"firewall", "interfaces"}},
 	"/api/device/scan":             {action: "scan.start", areas: []string{"discovery"}},
 	"/api/device/nmap-scan":        {action: "scan.start", areas: []string{"discovery"}},
 	"GET /api/devices/{id}":        {action: "view", areas: []string{"discovery"}},
