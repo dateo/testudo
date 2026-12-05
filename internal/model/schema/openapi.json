@@ -20843,6 +20843,14 @@
       "WiFiNetwork": {
         "additionalProperties": false,
         "properties": {
+          "bridge": {
+            "description": "The bridge the network's device joins: its zone, address and DHCP are on an interface of the bridge. A radio's first network may leave it empty and use the radio's device; every further network needs one (docs/decisions/0037-wifi-access-point.md, W10).",
+            "format": "uuid",
+            "title": "Bridge",
+            "type": "string",
+            "x-ref": "bridge",
+            "x-role": "built_on"
+          },
           "created_at": {
             "description": "When the object was created; set by the server.",
             "format": "date-time",

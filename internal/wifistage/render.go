@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"sort"
 	"strings"
 
@@ -35,7 +36,14 @@ type Options struct {
 	SiteID, NodeID string
 	// CtrlDir is hostapd's control socket directory.
 	CtrlDir string
+	// MAC is a radio's permanent address (its phy's), for the addresses
+	// of several networks; nil or "" refuses a radio with more than one.
+	MAC func(device string) string
 }
+
+// MaxNetworks is how many networks a radio sends: the addresses of a
+// radio's networks are a block of eight (W10).
+const MaxNetworks = 8
 
 // Render builds the node's access points. It is pure: the same state
 // gives the same bytes.
@@ -91,35 +99,113 @@ func Render(st *confstore.State, o Options) (Result, error) {
 	for _, id := range ids {
 		r := radios[id]
 		list := nets[id]
-		switch {
-		case len(list) == 0:
+		if len(list) == 0 {
 			continue // a radio without a network sends nothing
-		case len(list) > 1:
-			// hostapd makes the devices of further networks itself, after
-			// the interface stage has run (ADR 0037, Not now).
-			names := []string{}
-			for _, n := range list {
-				names = append(names, n.Name)
-			}
-			sort.Strings(names)
-			errs = append(errs, fmt.Errorf("wifi radio %q: one network per radio for now, not %s", r.Name, strings.Join(names, ", ")))
-			continue
 		}
-		conf, err := hostapdConf(r, list[0], o)
+		bss, err := arrange(st, r, list, o)
 		if err != nil {
 			errs = append(errs, err)
 			continue
 		}
-		res.Radios = append(res.Radios, Radio{Device: r.Device, SSIDs: []string{list[0].SSID}, Conf: conf})
+		conf, err := hostapdConf(r, bss, o)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		ssids := make([]string, 0, len(bss))
+		for _, b := range bss {
+			ssids = append(ssids, b.net.SSID)
+		}
+		res.Radios = append(res.Radios, Radio{Device: r.Device, SSIDs: ssids, Conf: conf})
 	}
 	return res, errors.Join(errs...)
 }
 
-// hostapdConf renders one radio with its network.
-func hostapdConf(r *model.WiFiRadio, n *model.WiFiNetwork, o Options) (string, error) {
-	if err := checkSSID(n.SSID); err != nil {
-		return "", fmt.Errorf("wifi network %q: %w", n.Name, err)
+// bssConf is one network of a radio as hostapd sends it: its device
+// (the radio's for the first, <radio>_<n> for the others, which hostapd
+// makes), its address when the radio sends several, and its bridge.
+type bssConf struct {
+	net           *model.WiFiNetwork
+	device, bssid string
+	bridge        string
+}
+
+// arrange orders a radio's networks and gives each its device, address and
+// bridge (ADR 0037, W10). The network without a bridge goes first, on the
+// radio's own device, where an interface puts it in a zone; every further
+// network names a bridge, which hostapd joins its device to.
+func arrange(st *confstore.State, r *model.WiFiRadio, list []*model.WiFiNetwork, o Options) ([]bssConf, error) {
+	if len(list) > MaxNetworks {
+		return nil, fmt.Errorf("wifi radio %q: at most %d networks, not %d", r.Name, MaxNetworks, len(list))
 	}
+	sort.Slice(list, func(i, j int) bool {
+		bi, bj := list[i].Bridge.ID == "", list[j].Bridge.ID == ""
+		if bi != bj {
+			return bi
+		}
+		return list[i].Name < list[j].Name
+	})
+	var bare []string
+	for _, n := range list {
+		if n.Bridge.ID == "" {
+			bare = append(bare, n.Name)
+		}
+	}
+	if len(bare) > 1 {
+		return nil, fmt.Errorf("wifi radio %q: only one network may use the radio's own device; give %s a bridge", r.Name, strings.Join(bare[1:], ", "))
+	}
+	var base net.HardwareAddr
+	if len(list) > 1 {
+		if o.MAC != nil {
+			base, _ = net.ParseMAC(o.MAC(r.Device))
+		}
+		if len(base) != 6 {
+			return nil, fmt.Errorf("wifi radio %q: cannot read the address of %s, which several networks need", r.Name, r.Device)
+		}
+	}
+	out := make([]bssConf, 0, len(list))
+	for i, n := range list {
+		b := bssConf{net: n, device: r.Device}
+		if i > 0 {
+			b.device = fmt.Sprintf("%s_%d", r.Device, i)
+			if len(b.device) > 15 {
+				return nil, fmt.Errorf("wifi radio %q: the device name %s is too long for a further network; rename the radio's device", r.Name, b.device)
+			}
+		}
+		if base != nil {
+			b.bssid = bssidOf(base, i)
+		}
+		if n.Bridge.ID != "" {
+			e, ok := st.Get(model.KindBridge, n.Bridge.ID)
+			if !ok {
+				return nil, fmt.Errorf("wifi network %q: its bridge is gone", n.Name)
+			}
+			br := e.(*model.Bridge)
+			if !model.AppliesTo(br, o.SiteID, o.NodeID) || !br.Enabled {
+				return nil, fmt.Errorf("wifi network %q: its bridge %q is off or on another node", n.Name, br.Name)
+			}
+			b.bridge = br.Device
+		}
+		out = append(out, b)
+	}
+	return out, nil
+}
+
+// bssidOf is the address of a radio's network i when it sends several:
+// the card's address made locally administered, its last three bits the
+// network's number. hostapd wants the first network's address to start
+// the block the others are in, which a card's own address (often odd)
+// does not.
+func bssidOf(base net.HardwareAddr, i int) string {
+	a := make(net.HardwareAddr, 6)
+	copy(a, base)
+	a[0] = (a[0] | 0x02) &^ 0x01
+	a[5] = a[5]&^0x07 | byte(i)
+	return a.String()
+}
+
+// hostapdConf renders one radio with its networks.
+func hostapdConf(r *model.WiFiRadio, bss []bssConf, o Options) (string, error) {
 	var b strings.Builder
 	line := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
 	line("# Written by Testudo for the Wi-Fi radio %q; changes here are overwritten.", r.Name)
@@ -160,6 +246,34 @@ func hostapdConf(r *model.WiFiRadio, n *model.WiFiNetwork, o Options) (string, e
 			line("he_oper_centr_freq_seg0_idx=%d", center80(r.Channel))
 		}
 	}
+	for i, x := range bss {
+		if i > 0 {
+			line("")
+			line("bss=%s", x.device)
+			if o.CtrlDir != "" {
+				line("ctrl_interface=%s", o.CtrlDir)
+			}
+		}
+		if err := networkConf(line, x); err != nil {
+			return "", err
+		}
+	}
+	return b.String(), nil
+}
+
+// networkConf renders one network's part: hostapd reads the lines after a
+// bss= line as that network's.
+func networkConf(line func(string, ...any), x bssConf) error {
+	n := x.net
+	if err := checkSSID(n.SSID); err != nil {
+		return fmt.Errorf("wifi network %q: %w", n.Name, err)
+	}
+	if x.bssid != "" {
+		line("bssid=%s", x.bssid)
+	}
+	if x.bridge != "" {
+		line("bridge=%s", x.bridge)
+	}
 	// The name as hex: no quoting rules, any bytes.
 	line("ssid2=%s", hex.EncodeToString([]byte(n.SSID)))
 	line("utf8_ssid=1")
@@ -174,14 +288,14 @@ func hostapdConf(r *model.WiFiRadio, n *model.WiFiNetwork, o Options) (string, e
 	}
 	line("auth_algs=1")
 	if n.Security == "open" {
-		return b.String(), nil
+		return nil
 	}
 	if n.Passphrase == "" {
-		return "", fmt.Errorf("wifi network %q: its credential has no passphrase", n.Name)
+		return fmt.Errorf("wifi network %q: its credential has no passphrase", n.Name)
 	}
 	hexKey, err := checkPassphrase(n.Passphrase, n.Security)
 	if err != nil {
-		return "", fmt.Errorf("wifi network %q: %w", n.Name, err)
+		return fmt.Errorf("wifi network %q: %w", n.Name, err)
 	}
 	line("wpa=2")
 	line("rsn_pairwise=CCMP")
@@ -203,7 +317,7 @@ func hostapdConf(r *model.WiFiRadio, n *model.WiFiNetwork, o Options) (string, e
 		// SAE uses wpa_passphrase too when sae_password is not set.
 		line("wpa_passphrase=%s", n.Passphrase)
 	}
-	return b.String(), nil
+	return nil
 }
 
 // checkSSID: 1 to 32 bytes on one line.

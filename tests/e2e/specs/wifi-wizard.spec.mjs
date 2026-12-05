@@ -3,8 +3,8 @@
 // card with no zone yet: it makes the zone wifi, the card's interface with
 // DHCP, the way out to the internet and nothing else (need-to-know), the
 // radio, the passphrase as a credential (never in the model) and the
-// network with its devices kept apart. A second network on the same radio
-// is refused with the reason. Everything it made is removed again.
+// network with its devices kept apart. A second network on the radio's own
+// device is refused with the reason. Everything it made is removed again.
 import { test, expect, a11y } from '../fixtures.mjs';
 
 test('wifi wizard: a network that reaches the internet only', async ({ page, api }) => {
@@ -73,14 +73,14 @@ test('wifi wizard: a network that reaches the internet only', async ({ page, api
     const model = JSON.stringify(await Promise.all(['wifi-networks', 'wifi-radios', 'credentials', 'interfaces'].map(list)));
     expect(model).not.toContain(pass);
 
-    // The radio sends one network: a second one is refused, with the reason.
+    // The radio's own device is taken: a second network there is refused.
     await next(sheet);
     await expect(sheet).toBeHidden();
     await page.click('#cfg-main header button:has-text("Wi-Fi network…")');
     await page.selectOption('select[aria-label="On the node"]', node.id);
     await page.fill('input[aria-label="Wi-Fi device"]', device);
     await next(sheet);
-    await expect(sheet).toContainText('one network per radio for now');
+    await expect(sheet).toContainText('A further network needs a bridge of its own');
   } finally {
     // Everything the wizard made, the network first; the zone and the
     // masquerade only if they were new.

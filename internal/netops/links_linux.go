@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
+	"path/filepath"
 
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netlink/nl"
@@ -288,6 +290,15 @@ func BridgeSTP(name string) (bool, error) {
 
 var native = nl.NativeEndian()
 
+// wirelessPort says whether a bridge's port is a Wi-Fi device: hostapd
+// joins a network's device to the bridge the network names (ADR 0037,
+// W10), after this stage ran, and makes it again at every start. Such a
+// port is hostapd's, not a stray one to release.
+func wirelessPort(name string) bool {
+	_, err := os.Stat(filepath.Join("/sys/class/net", name, "phy80211"))
+	return err == nil
+}
+
 // syncMembers enslaves the members of a bond or the ports of a bridge and
 // releases the ones that left.
 func syncMembers(l LinkSpec, master netlink.Link) []error {
@@ -319,7 +330,7 @@ func syncMembers(l LinkSpec, master netlink.Link) []error {
 	}
 	all, _ := netlink.LinkList()
 	for _, dev := range all {
-		if dev.Attrs().MasterIndex == idx && !members[dev.Attrs().Name] {
+		if dev.Attrs().MasterIndex == idx && !members[dev.Attrs().Name] && !(l.Kind == "bridge" && wirelessPort(dev.Attrs().Name)) {
 			if err := netlink.LinkSetNoMaster(dev); err != nil {
 				errs = append(errs, fmt.Errorf("%s %s: release %s: %w", l.Kind, l.Name, dev.Attrs().Name, err))
 			}

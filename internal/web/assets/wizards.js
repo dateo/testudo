@@ -25,6 +25,7 @@ const WIZARDS = [
   { title: 'Remote access VPN', text: 'A WireGuard tunnel for people on the road, with the zones they may reach; add their devices under Peers.', run: () => remoteAccess() },
   { title: 'Threat protection', text: 'Inspection of the zones by the IPS, threat lists from well-known sources, and early drop of listed sources on the uplinks.', run: () => threatProtection() },
   { title: 'Wi-Fi network', text: 'A Wi-Fi network on the node\'s card: its name and passphrase, the radio, and a zone that reaches the internet and nothing else unless you pick it.', run: () => wifiNetwork() },
+  { title: 'Guest Wi-Fi', text: 'A guest network on the node\'s card: its own zone that reaches the internet only, devices kept apart, and the captive portal with vouchers.', run: () => guestWiFi() },
   { title: 'New network segment', text: 'A VLAN or an interface with its zone, addresses, DHCP and the way out.', run: () => networkSegment() },
   { title: 'Set up network access', text: 'Switches and access points ask Testudo who may join: their shared secret, the methods, registration and quarantine, started in Monitor.', run: () => networkAccess() },
   { title: 'First setup', text: 'A new node: how its uplink reaches the internet (behind a home router, DHCP, a fixed address or PPPoE) and where its LAN is.', run: () => firstSetup() },
@@ -34,7 +35,8 @@ const WIZARDS = [
 // on the pages of the kinds it makes, and from the search (Ctrl K).
 const WIZARD_AT = {
   filter_rule: ['Internet access for a zone'], nat_rule: ['Port forward', 'Internet access for a zone'],
-  interface: ['New network segment'], vlan: ['New network segment'], wifi_radio: ['Wi-Fi network'], wifi_network: ['Wi-Fi network'],
+  interface: ['New network segment'], vlan: ['New network segment'], wifi_radio: ['Wi-Fi network', 'Guest Wi-Fi'], wifi_network: ['Wi-Fi network', 'Guest Wi-Fi'],
+  captive_portal: ['Guest Wi-Fi'], voucher_batch: ['Guest Wi-Fi'],
   lb_service: ['Publish a web service', 'Publish from a home line', 'Load balancing'], dynamic_dns: ['Publish from a home line'], wg_tunnel: ['Remote access VPN'], wg_peer: ['Remote access VPN'],
   ipsec_tunnel: ['Site-to-site VPN'], intel_source: ['Threat protection'], ips_policy: ['Threat protection'], xdp_filter: ['Threat protection'],
   radius_client: ['Set up network access'], nac_scope: ['Set up network access'], nac_policy: ['Set up network access'], nac_role: ['Set up network access'],
@@ -350,11 +352,13 @@ async function addWiFi(s, w, create) {
   await create('wifi-networks', { name, scope: w.scope, enabled: true, radio, ssid: s.ssid, security: s.security || 'wpa2-wpa3', credential: cred,
     isolate: s.isolate !== 'no' });
 }
-// wifiTaken says why a device's radio takes no other network (one per
-// radio for now; several come with enterprise and guest Wi-Fi), or null.
+// wifiTaken says why this wizard makes no further network on a device's
+// radio, or null: the radio's own device is taken by its first network,
+// and a further one needs a bridge (W10), which the Guest Wi-Fi wizard
+// makes.
 const wifiTaken = (radio, nets) => {
-  const n = radio && (nets || []).find(x => x.radio === radio.id);
-  return n ? `${radio.device} sends "${n.ssid}" already; one network per radio for now. Change that network under Interfaces › Wi-Fi networks.` : null;
+  const n = radio && (nets || []).find(x => x.radio === radio.id && !x.bridge);
+  return n ? `${radio.device} sends "${n.ssid}" on its own device already. A further network needs a bridge of its own: use Guest Wi-Fi, or add a bridge under Interfaces and a network that names it.` : null;
 };
 
 async function wifiNetwork() {
@@ -407,6 +411,89 @@ async function wifiNetwork() {
       if (!allowed(zone, z)) await create('filter-rules', { name: `wifi-to-${zoneName(z)}`, enabled: true, sequence: 220, action: 'accept', from_zones: zl(zone), to_zones: zl(z), protocol: 'any' });
     }
     await addWiFi(s, { scope, device: s.device, radio: radioOf(s) }, create);
+  });
+}
+
+// ---- Guest Wi-Fi (ADR 0037, W10 and W11) ----
+// A guest network is a further network of the radio, on a bridge of its
+// own in the zone guest: it reaches the internet and nothing else, its
+// devices never see each other, and nobody gets through before the
+// captive portal lets them (a voucher, or the terms). The radio's first
+// network keeps its device.
+async function guestWiFi() {
+  const [{ wan }, ns, ifsRes, radiosRes, netsRes, natRes, rulesRes, resRes, bridgesRes, portalsRes, zonesRes] = await Promise.all([
+    zoneOpts(), nodeOpts(), api('GET', '/interfaces'), api('GET', '/wifi-radios'), api('GET', '/wifi-networks'), api('GET', '/nat-rules'),
+    api('GET', '/filter-rules'), api('GET', '/dns-resolvers'), api('GET', '/bridges'), api('GET', '/captive-portals'), api('GET', '/zones')]);
+  const zones = zonesRes.data || [];
+  const radioOf = s => (radiosRes.data || []).find(r => r.device === s.device && r.scope === 'node:' + s.node);
+  const netsOf = r => (netsRes.data || []).filter(n => r && n.radio === r.id);
+  const guestZone = zones.find(z => z.name === 'guest');
+  // The guest zone has an interface on this node already (an earlier run,
+  // another radio): the network joins its bridge.
+  const guestIf = s => guestZone && (ifsRes.data || []).find(i => i.zone === guestZone.id && i.scope === 'node:' + s.node);
+  const allowed = (from, to) => (rulesRes.data || []).some(r => r.enabled !== false && r.action === 'accept' && (r.from_zones || []).includes(from) && (r.to_zones || []).includes(to));
+  wizard('Guest Wi-Fi', [
+    { title: 'Radio', render: s => el('div', {}, field(s, 'node', 'On the node', { options: ns }),
+      field(s, 'device', 'Wi-Fi device', { value: 'wifi0' }, 'The Wi-Fi card\'s device, such as wifi0. The guest network is sent next to the card\'s other networks.'),
+      radioOf(s) ? null : field(s, 'country', 'Country', { value: guessCountry() || 'DE', placeholder: 'DE' }, 'The card has no radio yet: two letters, for the channels and the power the law allows.')),
+    check: s => !s.node ? 'Add the node to the cluster first (Cluster & HA).' : !/^[A-Za-z0-9_.-]{1,13}$/.test(s.device || '') ? 'A device name of up to 13 characters, such as wifi0.'
+      : !radioOf(s) && !/^[A-Za-z]{2}$/.test(s.country || '') ? 'The country as two letters, such as DE.'
+        : netsOf(radioOf(s)).length >= 8 ? `${s.device} sends 8 networks already, as many as a card sends.` : null },
+    { title: 'Network', render: s => el('div', {},
+      field(s, 'ssid', 'Network name (SSID)', { value: 'Guests' }, 'What guests\' phones show.'),
+      field(s, 'security', 'Joining', { options: [['wpa2-wpa3', 'With a passphrase you post for guests: the air is encrypted'],
+        ['open', 'Open: no passphrase; the portal is the only door and the air is not encrypted']], value: 'wpa2-wpa3' }),
+      s.security === 'open' ? null : field(s, 'pass', 'Passphrase', { type: 'password' }, '12 to 63 characters, for the sign at the reception. Kept as a credential.'),
+      el('p', { class: 'wizard-q', text: 'Guests\' devices are always apart: each reaches the internet, not the others.' })),
+    check: s => !ssidOK(s.ssid) ? 'A network name of 1 to 32 bytes, on one line.'
+      : (netsRes.data || []).some(n => n.ssid === s.ssid && n.radio === radioOf(s)?.id) ? `${s.device} sends "${s.ssid}" already.`
+        : s.security !== 'open' && !wifiPassOK(s.pass) ? 'A passphrase of 12 to 63 characters: letters, digits, spaces, punctuation.' : null },
+    { title: 'Sign-in', render: s => { const i = guestIf(s); return el('div', {},
+      i ? el('p', { class: 'wizard-q', text: `The zone guest is on ${i.device} with ${(i.addresses || []).join(', ')}; the network joins it.` })
+        : field(s, 'cidr', 'The firewall\'s address for guests', { value: '192.168.60.1/24' }, 'In a zone guest of its own, on the bridge br-guest; guests get .100 to .199 by DHCP.'),
+      field(s, 'methods', 'Guests get in with', { options: [['vouchers', 'A voucher code staff hand out'], ['terms', 'Accepting the terms of use'],
+        ['vouchers terms', 'Either: a voucher, or the terms']], value: 'vouchers' }),
+      field(s, 'duration', 'A sign-in lasts', { value: '8h' }, 'Such as 8h or 24h; a voucher counts from its first use.'),
+      field(s, 'codes', 'Vouchers to print now', { value: '20', inputmode: 'numeric' }, 'A first batch, each good for one device for a day; more under Guests › Vouchers.'),
+      el('p', { class: 'wizard-q', text: 'Guests reach the internet only: no other zone, no SSH, no console (need-to-know).' })); },
+    check: s => !guestIf(s) && !/^(\d{1,3}\.){3}\d{1,3}\/(1[6-9]|2[0-8])$/.test(s.cidr || '') ? 'An IPv4 address with a prefix of /16 to /28, such as 192.168.60.1/24.'
+      : !/^\d+[mh]$/.test(s.duration || '') ? 'A duration such as 8h.'
+        : (s.methods || '').includes('vouchers') && !/^([1-9]\d{0,2}|1000)$/.test(s.codes || '') ? '1 to 1000 vouchers.' : null },
+  ], async (s, create, update) => {
+    const scope = 'node:' + s.node;
+    const zone = guestZone?.id || await create('zones', { name: 'guest', default_action: 'drop' });
+    let iface = guestIf(s), bridge;
+    if (iface) {
+      bridge = (bridgesRes.data || []).find(b => b.device === iface.device && b.scope === scope)?.id;
+    } else {
+      bridge = (bridgesRes.data || []).find(b => b.device === 'br-guest' && b.scope === scope)?.id
+        || await create('bridges', { name: 'guest', scope, enabled: true, device: 'br-guest' });
+      const [ip, bits] = s.cidr.split('/');
+      const o = ip.split('.').map(Number);
+      const ifID = await create('interfaces', { name: 'guest', scope, enabled: true, device: 'br-guest', zone, addresses: [s.cidr] });
+      const resolver = (resRes.data || []).find(r => r.enabled !== false && (r.scope === scope || r.scope === 'global'));
+      await create('dhcp-scopes', { name: 'guest-dhcp', scope, enabled: true, interface: ifID, subnet: +bits <= 24 ? `${o[0]}.${o[1]}.${o[2]}.0/${bits}` : s.cidr,
+        ...(+bits <= 24 ? { pools: [`${o[0]}.${o[1]}.${o[2]}.100-${o[0]}.${o[1]}.${o[2]}.199`] } : {}), router: ip, ...(resolver ? { dns_servers: [ip] } : {}) });
+      if (resolver) await update('dns-resolvers', resolver, { interfaces: [...(resolver.interfaces || []), ifID] });
+    }
+    if (!bridge) throw new Error(`The zone guest is on ${iface.device}, which is not a bridge: a guest network needs one (Interfaces › Bridges).`);
+    if (wan && !allowed(zone, wan)) {
+      await create('filter-rules', { name: 'guest-to-wan', enabled: true, sequence: 230, action: 'accept', from_zones: zl(zone), to_zones: zl(wan), protocol: 'any' });
+      if (!(natRes.data || []).some(n => n.enabled !== false && n.type === 'masquerade' && n.zone === wan)) {
+        await create('nat-rules', { name: 'wan-masquerade', enabled: true, type: 'masquerade', zone: wan, protocol: 'any' });
+      }
+    }
+    const radio = radioOf(s)?.id || await create('wifi-radios', { name: 'radio-' + s.device, scope, enabled: true, device: s.device, band: '2.4ghz',
+      channel: 6, country: (s.country || '').toUpperCase() });
+    const name = wifiSlug(s.ssid);
+    const cred = s.security === 'open' ? null : await create('credentials', { name: 'wifi-' + name, type: 'psk', value: s.pass });
+    await create('wifi-networks', { name, scope, enabled: true, radio, ssid: s.ssid, security: s.security, isolate: true, bridge,
+      ...(cred ? { credential: cred } : {}) });
+    const portal = (portalsRes.data || []).find(p => (p.zones || []).includes(zone))?.id
+      || await create('captive-portals', { name: 'guest', enabled: true, zones: [zone], methods: s.methods.split(' '), duration: s.duration, title: s.ssid });
+    if (s.methods.includes('vouchers')) {
+      await create('voucher-batches', { name: 'guest-' + new Date().toISOString().slice(0, 10), enabled: true, portal, count: +s.codes, duration: '24h' });
+    }
   });
 }
 

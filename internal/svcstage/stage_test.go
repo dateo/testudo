@@ -3,6 +3,7 @@ package svcstage
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,10 +95,13 @@ func TestWriteFileIgnoresUmask(t *testing.T) {
 	}
 }
 
-type modes struct{ got []netops.DaemonMode }
+type modes struct {
+	got  []netops.DaemonMode
+	name string // the daemon recorded; empty is unbound
+}
 
 func (m *modes) DaemonControl(r netops.DaemonRequest) error {
-	if r.Name == svcrender.DaemonUnbound {
+	if name := m.name; r.Name == name || name == "" && r.Name == svcrender.DaemonUnbound {
 		m.got = append(m.got, r.Mode)
 	}
 	return nil
@@ -141,5 +145,37 @@ func TestUnboundRestartsForNewAddresses(t *testing.T) {
 	}
 	if listensChanged("  interface: a\n  interface: b\n", "  interface: b\n  interface: a\n") {
 		t.Fatal("the order of the addresses is no change")
+	}
+}
+
+// Kea looks for its interfaces only at a start: a scope on a bridge made
+// in the same change restarts it; a change of the scopes alone reloads it
+// (the box test of the guest network: the reload refused br-guest as "not
+// present in the system" and Kea served the old configuration).
+func TestKeaRestartsForNewInterfaces(t *testing.T) {
+	dir := t.TempDir()
+	m := &modes{name: svcrender.DaemonKea4}
+	s := &Stage{Runner: m, Dir: dir, RunDir: dir}
+	conf := func(lease int, ifaces ...string) string {
+		b, _ := json.Marshal(map[string]any{"Dhcp4": map[string]any{"valid-lifetime": lease,
+			"interfaces-config": map[string]any{"interfaces": ifaces}}})
+		return string(b)
+	}
+	apply := func(body string) {
+		t.Helper()
+		raw, _ := json.Marshal(svcrender.Result{Daemons: []string{svcrender.DaemonKea4}, Files: map[string]string{svcrender.ConfOf[svcrender.DaemonKea4]: body}})
+		if err := s.Apply(context.Background(), raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply(conf(3600, "port2", "wlp7s0"))
+	apply(conf(7200, "wlp7s0", "port2"))
+	apply(conf(7200, "port2", "wlp7s0", "br-guest"))
+	want := []netops.DaemonMode{netops.DaemonRestart, netops.DaemonReload, netops.DaemonRestart}
+	if fmt.Sprint(m.got) != fmt.Sprint(want) {
+		t.Fatalf("modes %v, want %v", m.got, want)
+	}
+	if !keaIfacesChanged("not json", conf(1, "a")) {
+		t.Fatal("an unreadable file is no change")
 	}
 }

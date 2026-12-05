@@ -10525,6 +10525,10 @@
       "propose": true,
       "fields": [
         {
+          "path": "bridge",
+          "doc": "The bridge the network's device joins: its zone, address and DHCP are on an interface of the bridge. A radio's first network may leave it empty and use the radio's device; every further network needs one (docs/decisions/0037-wifi-access-point.md, W10)."
+        },
+        {
           "path": "credential",
           "doc": "The credential (type psk) with the passphrase, 8 to 63 characters; not for an open network."
         },

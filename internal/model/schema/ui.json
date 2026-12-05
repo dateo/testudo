@@ -29132,6 +29132,18 @@
           "perm_group": "general"
         },
         {
+          "name": "bridge",
+          "label": "Bridge",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "bridge",
+          "role": "built_on",
+          "order": 65,
+          "help": "Where the network's clients arrive. A radio's further networks each need one; its zone and address are on an interface of the bridge",
+          "doc": "The bridge the network's device joins: its zone, address and DHCP are on an interface of the bridge. A radio's first network may leave it empty and use the radio's device; every further network needs one (docs/decisions/0037-wifi-access-point.md, W10).",
+          "perm_group": "general"
+        },
+        {
           "name": "max_clients",
           "label": "Most clients",
           "type": "integer",
