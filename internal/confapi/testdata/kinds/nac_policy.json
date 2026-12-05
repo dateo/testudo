@@ -1,0 +1,1 @@
+{"object": {"name": "staff-by-default", "scope": "global", "enabled": true, "sequence": 100, "result": "role", "role": "@nac_role"}}

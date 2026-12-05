@@ -69,6 +69,219 @@ var contract = map[string]contractCase{
 	"GET /api/v1/voucher-batches/{id}/codes": {"GET", "/api/v1/voucher-batches/00000000-0000-4000-8000-000000000001/codes", []string{"admin", "operator", "approver"}},
 	"POST /api/v1/ha/stonith":                {"POST", "/api/v1/ha/stonith", []string{"admin"}},
 	"GET /api/v1/fence-devices/{id}/status":  {"GET", "/api/v1/fence-devices/00000000-0000-4000-8000-000000000001/status", contractRoles},
+
+	// The caller's own: preferences, who they are, the schemas every
+	// console needs to draw itself.
+	"GET /api/v1/preferences":          {"GET", "/api/v1/preferences", contractRoles},
+	"GET /api/v1/preferences/{key}":    {"GET", "/api/v1/preferences/theme", contractRoles},
+	"PUT /api/v1/preferences/{key}":    {"PUT", "/api/v1/preferences/theme", contractRoles},
+	"DELETE /api/v1/preferences/{key}": {"DELETE", "/api/v1/preferences/theme", contractRoles},
+	"GET /api/v1/whoami":               {"GET", "/api/v1/whoami", contractRoles},
+	"GET /api/v1/schema/openapi.json":  {"GET", "/api/v1/schema/openapi.json", contractRoles},
+	"GET /api/v1/schema/ui.json":       {"GET", "/api/v1/schema/ui.json", contractRoles},
+	// A token carries only permissions its maker holds (authz.Within), so
+	// every role may make one for itself.
+	"POST /api/v1/tokens": {"POST", "/api/v1/tokens", contractRoles},
+
+	// Change sets, plan, apply and history. Reading the list, a set and
+	// the history is filtered by what the caller may read; plan, apply,
+	// impact and revert are decided on every op they carry (a firewall
+	// alias here: firewall writers). Discarding someone else's set takes
+	// system:write; settling someone else's pending change confirm.any or
+	// rollback.any on what it touched.
+	"GET /api/v1/changesets":         {"GET", "/api/v1/changesets", contractRoles},
+	"GET /api/v1/changesets/{id}":    {"GET", "/api/v1/changesets/x", contractRoles},
+	"DELETE /api/v1/changesets/{id}": {"DELETE", "/api/v1/changesets/x", []string{"admin"}},
+	// Making a set takes the right to change something (a reader has no
+	// use for one).
+	"POST /api/v1/changesets": {"POST", "/api/v1/changesets", []string{"admin", "operator", "approver"}},
+	// The last test of each credential names objects and what upstream
+	// systems answered: readers of credentials.
+	"GET /api/v1/credentials/status":      {"GET", "/api/v1/credentials/status", contractRoles},
+	"POST /api/v1/plan":                   {"POST", "/api/v1/plan", []string{"admin", "operator"}},
+	"POST /api/v1/impact":                 {"POST", "/api/v1/impact", []string{"admin", "operator"}},
+	"POST /api/v1/apply":                  {"POST", "/api/v1/apply", []string{"admin", "operator"}},
+	"GET /api/v1/apply":                   {"GET", "/api/v1/apply", contractRoles},
+	"POST /api/v1/apply/confirm":          {"POST", "/api/v1/apply/confirm", []string{"admin", "operator"}},
+	"POST /api/v1/apply/rollback":         {"POST", "/api/v1/apply/rollback", []string{"admin", "operator"}},
+	"GET /api/v1/history":                 {"GET", "/api/v1/history", contractRoles},
+	"GET /api/v1/history/verify":          {"GET", "/api/v1/history/verify", contractRoles},
+	"POST /api/v1/history/{index}/revert": {"POST", "/api/v1/history/1/revert", []string{"admin", "operator"}},
+	// The backup carries every secret: system:write only.
+	"GET /api/v1/export": {"GET", "/api/v1/export", []string{"admin"}},
+	// The stream names only changes to what the caller may read.
+	"GET /api/v1/events": {"GET", "/api/v1/events", contractRoles},
+	// Objects as they are read: what one uses, what refers to it, its
+	// values in effect at a site or node.
+	"GET /api/v1/{plural}/{id}/effective":  {"GET", "/api/v1/hosts/x/effective", contractRoles},
+	"GET /api/v1/{plural}/{id}/references": {"GET", "/api/v1/hosts/x/references", contractRoles},
+	"GET /api/v1/{plural}/{id}/uses":       {"GET", "/api/v1/hosts/x/uses", contractRoles},
+	"GET /api/v1/search":                   {"GET", "/api/v1/search?q=web&sources=hosts", contractRoles},
+
+	// Cluster: reading is cluster:read; everything that changes the
+	// membership or hands out a join token is cluster:write (admin). A
+	// local override needs a break-glass account on top, which no role
+	// gives: every role is refused.
+	"GET /api/v1/cluster":                        {"GET", "/api/v1/cluster", contractRoles},
+	"GET /api/v1/flows/sites":                    {"GET", "/api/v1/flows/sites", contractRoles},
+	"POST /api/v1/cluster/init":                  {"POST", "/api/v1/cluster/init", []string{"admin"}},
+	"POST /api/v1/cluster/join":                  {"POST", "/api/v1/cluster/join", []string{"admin"}},
+	"POST /api/v1/cluster/token":                 {"POST", "/api/v1/cluster/token", []string{"admin"}},
+	"POST /api/v1/cluster/transfer":              {"POST", "/api/v1/cluster/transfer", []string{"admin"}},
+	"POST /api/v1/cluster/snapshot":              {"POST", "/api/v1/cluster/snapshot", []string{"admin"}},
+	"POST /api/v1/cluster/members/{id}/{action}": {"POST", "/api/v1/cluster/members/x/drain", []string{"admin"}},
+	"DELETE /api/v1/cluster/members/{id}":        {"DELETE", "/api/v1/cluster/members/x", []string{"admin"}},
+	"POST /api/v1/cluster/override":              {"POST", "/api/v1/cluster/override", nil},
+	"DELETE /api/v1/cluster/override":            {"DELETE", "/api/v1/cluster/override", []string{"admin"}},
+
+	// Identity (iam): whether a user has a password and a second factor
+	// is a read; setting a password or a second factor is iam:write. The
+	// identity provider's client secret is system:write.
+	"GET /api/v1/users/{id}/credentials": {"GET", "/api/v1/users/x/credentials", contractRoles},
+	"POST /api/v1/users/{id}/password":   {"POST", "/api/v1/users/x/password", []string{"admin"}},
+	"POST /api/v1/users/{id}/totp":       {"POST", "/api/v1/users/x/totp", []string{"admin"}},
+	"DELETE /api/v1/users/{id}/totp":     {"DELETE", "/api/v1/users/x/totp", []string{"admin"}},
+	"POST /api/v1/oidc/client-secret":    {"POST", "/api/v1/oidc/client-secret", []string{"admin"}},
+	// Who is signed in at which address: a read of the users.
+	"GET /api/v1/identity-bindings": {"GET", "/api/v1/identity-bindings", contractRoles},
+
+	// Credentials are objects: setting a value is an update of the
+	// credential, and trying one reaches out with the secret; both take
+	// objects:write, which the operator does not have.
+	"PUT /api/v1/credentials/{id}/value": {"PUT", "/api/v1/credentials/x/value", []string{"admin"}},
+	"POST /api/v1/credentials/{id}/test": {"POST", "/api/v1/credentials/00000000-0000-4000-8000-000000000001/test", []string{"admin"}},
+
+	// WireGuard: new key material is vpn:write; a peer's client config
+	// has placeholders where its secrets go, so readers may have it.
+	"POST /api/v1/wg/tunnel-key":              {"POST", "/api/v1/wg/tunnel-key", []string{"admin", "operator"}},
+	"POST /api/v1/wg/preshared-key":           {"POST", "/api/v1/wg/preshared-key", []string{"admin", "operator"}},
+	"POST /api/v1/wg/client-keypair":          {"POST", "/api/v1/wg/client-keypair", []string{"admin", "operator"}},
+	"GET /api/v1/wg-peers/{id}/client-config": {"GET", "/api/v1/wg-peers/00000000-0000-4000-8000-000000000001/client-config", contractRoles},
+
+	// Certificates: issuing and importing a key is pki:write (admin); the
+	// authority's certificate is public.
+	"POST /api/v1/pki/issue":  {"POST", "/api/v1/pki/issue", []string{"admin"}},
+	"POST /api/v1/pki/import": {"POST", "/api/v1/pki/import", []string{"admin"}},
+	"GET /api/v1/pki/ca":      {"GET", "/api/v1/pki/ca", contractRoles},
+
+	// Firewall and node reads: the rule base, the policy lookup, the zone
+	// matrix, following a connection (it reads, it sends nothing), the
+	// impact of a rule being edited, what is enforced, the load
+	// balancer's hints, the topology, the leases, the settings in effect.
+	"GET /api/v1/rulebase":           {"GET", "/api/v1/rulebase", contractRoles},
+	"GET /api/v1/policy-lookup":      {"GET", "/api/v1/policy-lookup", contractRoles},
+	"GET /api/v1/zone-matrix":        {"GET", "/api/v1/zone-matrix", contractRoles},
+	"GET /api/v1/services/catalog":   {"GET", "/api/v1/services/catalog", contractRoles},
+	"POST /api/v1/diagnose":          {"POST", "/api/v1/diagnose", contractRoles},
+	"POST /api/v1/rule-impact":       {"POST", "/api/v1/rule-impact", contractRoles},
+	"GET /api/v1/enforcement":        {"GET", "/api/v1/enforcement?kind=filter-rules", contractRoles},
+	"GET /api/v1/runtime":            {"GET", "/api/v1/runtime", contractRoles},
+	"GET /api/v1/lb/firewall-hints":  {"GET", "/api/v1/lb/firewall-hints", contractRoles},
+	"GET /api/v1/topology":           {"GET", "/api/v1/topology", contractRoles},
+	"GET /api/v1/settings/effective": {"GET", "/api/v1/settings/effective", contractRoles},
+	"GET /api/v1/dhcp/leases":        {"GET", "/api/v1/dhcp/leases", contractRoles},
+	// Policy sets: syncing and detaching stage firewall rules in a change
+	// set of the caller, firewall:write.
+	"POST /api/v1/policy-sets/{id}/sync":            {"POST", "/api/v1/policy-sets/00000000-0000-4000-8000-000000000001/sync", []string{"admin", "operator"}},
+	"POST /api/v1/policy-set-instances/{id}/sync":   {"POST", "/api/v1/policy-set-instances/00000000-0000-4000-8000-000000000001/sync", []string{"admin", "operator"}},
+	"POST /api/v1/policy-set-instances/{id}/detach": {"POST", "/api/v1/policy-set-instances/00000000-0000-4000-8000-000000000001/detach", []string{"admin", "operator"}},
+	// Intelligence: readers look up and export what the sources hold;
+	// feeding a source a file or making the node fetch one for a preview
+	// is firewall:write.
+	"GET /api/v1/intel/catalog":              {"GET", "/api/v1/intel/catalog", contractRoles},
+	"GET /api/v1/intel/lookup":               {"GET", "/api/v1/intel/lookup?q=192.0.2.1", contractRoles},
+	"GET /api/v1/intel-sources/{id}/export":  {"GET", "/api/v1/intel-sources/00000000-0000-4000-8000-000000000001/export", contractRoles},
+	"POST /api/v1/intel-sources/{id}/upload": {"POST", "/api/v1/intel-sources/00000000-0000-4000-8000-000000000001/upload", []string{"admin", "operator"}},
+	"POST /api/v1/intel/preview":             {"POST", "/api/v1/intel/preview", []string{"admin", "operator"}},
+
+	// The audit log names people: administrators and auditors (the
+	// auditor role is not one of these four), not every reader.
+	"GET /api/v1/audit": {"GET", "/api/v1/audit", []string{"admin"}},
+	// Testing a name makes the node resolve it: the diagnose action.
+	"POST /api/v1/settings/effective/test": {"POST", "/api/v1/settings/effective/test", []string{"admin", "operator"}},
+
+	// Logs: traffic records are the firewall's to read.
+	"GET /api/v1/logs":           {"GET", "/api/v1/logs?category=traffic", contractRoles},
+	"GET /api/v1/logs/histogram": {"GET", "/api/v1/logs/histogram?category=traffic", contractRoles},
+	"GET /api/v1/logs/top":       {"GET", "/api/v1/logs/top?category=traffic&field=src", contractRoles},
+	"GET /api/v1/logs/stats":     {"GET", "/api/v1/logs/stats", contractRoles},
+
+	// Discovery: readers see the scans, the infrastructure map and what
+	// it found; starting and stopping scans, polling the infrastructure
+	// and reading a device now is discovery:write. A job is seen by
+	// readers of its area and stopped by its writers (a discovery job of
+	// someone else here).
+	"GET /api/v1/scan-profiles":                {"GET", "/api/v1/scan-profiles", contractRoles},
+	"GET /api/v1/scans":                        {"GET", "/api/v1/scans", contractRoles},
+	"GET /api/v1/scans/{id}":                   {"GET", "/api/v1/scans/x", contractRoles},
+	"POST /api/v1/scans":                       {"POST", "/api/v1/scans", []string{"admin", "operator"}},
+	"DELETE /api/v1/scans/{id}":                {"DELETE", "/api/v1/scans/x", []string{"admin", "operator"}},
+	"GET /api/v1/infra":                        {"GET", "/api/v1/infra", contractRoles},
+	"GET /api/v1/infra-changes":                {"GET", "/api/v1/infra-changes", contractRoles},
+	"GET /api/v1/infra-devices/{id}":           {"GET", "/api/v1/infra-devices/x", contractRoles},
+	"GET /api/v1/infra-devices/{id}/config":    {"GET", "/api/v1/infra-devices/x/config", contractRoles},
+	"GET /api/v1/infra-devices/{id}/diff":      {"GET", "/api/v1/infra-devices/x/diff", contractRoles},
+	"GET /api/v1/infra-devices/{id}/macs":      {"GET", "/api/v1/infra-devices/x/macs", contractRoles},
+	"GET /api/v1/infra-devices/{id}/snapshots": {"GET", "/api/v1/infra-devices/x/snapshots", contractRoles},
+	"GET /api/v1/infra-devices/{id}/traffic":   {"GET", "/api/v1/infra-devices/x/traffic", contractRoles},
+	"GET /api/v1/infra-findings":               {"GET", "/api/v1/infra-findings", contractRoles},
+	"GET /api/v1/infra-locate":                 {"GET", "/api/v1/infra-locate?q=192.0.2.1", contractRoles},
+	"GET /api/v1/wlc":                          {"GET", "/api/v1/wlc", contractRoles},
+	"POST /api/v1/infra-devices/{id}/read":     {"POST", "/api/v1/infra-devices/x/read", []string{"admin", "operator"}},
+	"POST /api/v1/infra-poll":                  {"POST", "/api/v1/infra-poll", []string{"admin", "operator"}},
+	"GET /api/v1/jobs":                         {"GET", "/api/v1/jobs", contractRoles},
+	"GET /api/v1/jobs/{id}":                    {"GET", "/api/v1/jobs/x", contractRoles},
+	"DELETE /api/v1/jobs/{id}":                 {"DELETE", "/api/v1/jobs/x", []string{"admin", "operator"}},
+
+	// Network access: readers see sessions, the impact of a change and
+	// the engine; issuing and revoking certificates, enrolment codes and
+	// acting on a session is nac:write, which only the administrator of
+	// these roles has.
+	"GET /api/v1/nac/sessions":                       {"GET", "/api/v1/nac/sessions", contractRoles},
+	"GET /api/v1/nac/impact":                         {"GET", "/api/v1/nac/impact", contractRoles},
+	"GET /api/v1/nac/engine":                         {"GET", "/api/v1/nac/engine", contractRoles},
+	"POST /api/v1/nac/certificates":                  {"POST", "/api/v1/nac/certificates", []string{"admin"}},
+	"POST /api/v1/nac/certificates/{serial}/revoke":  {"POST", "/api/v1/nac/certificates/01/revoke", []string{"admin"}},
+	"POST /api/v1/nac/enrolment-codes":               {"POST", "/api/v1/nac/enrolment-codes", []string{"admin"}},
+	"POST /api/v1/nac/sessions/{mac}/disconnect":     {"POST", "/api/v1/nac/sessions/aa:bb:cc:dd:ee:ff/disconnect", []string{"admin"}},
+	"POST /api/v1/nac/sessions/{mac}/reauthenticate": {"POST", "/api/v1/nac/sessions/aa:bb:cc:dd:ee:ff/reauthenticate", []string{"admin"}},
+}
+
+// contractPrep is what a contract entry needs beyond method and path.
+type contractPrep struct {
+	body string // the request's body; "{}" when empty
+	// setup runs on the route's own rig before every role's request and
+	// answers the path and body to send ("" keeps the entry's).
+	setup func(t *testing.T, r *rig) (path, body string)
+}
+
+var contractPreps = map[string]contractPrep{
+	"POST /api/v1/tokens":                  {setup: tokenBody},
+	"POST /api/v1/changesets":              {body: `{"name": "contract"}`},
+	"POST /api/v1/settings/effective/test": {body: `{"name": "example.org"}`},
+	"GET /api/v1/changesets/{id}":          {setup: changeSetPath},
+	"DELETE /api/v1/changesets/{id}":       {setup: changeSetPath},
+	"POST /api/v1/plan":                    {setup: changeSetBody},
+	"POST /api/v1/impact":                  {setup: changeSetBody},
+	"POST /api/v1/apply":                   {setup: changeSetBody},
+	"POST /api/v1/apply/confirm":           {setup: pendingAliasChange},
+	"POST /api/v1/apply/rollback":          {setup: pendingAliasChange},
+	"POST /api/v1/history/{index}/revert":  {setup: aliasRecord},
+	"GET /api/v1/{plural}/{id}/effective":  {setup: hostPath("/effective")},
+	"GET /api/v1/{plural}/{id}/references": {setup: hostPath("/references")},
+	"GET /api/v1/{plural}/{id}/uses":       {setup: hostPath("/uses")},
+	"GET /api/v1/jobs/{id}":                {setup: discoveryJob},
+	"DELETE /api/v1/jobs/{id}":             {setup: discoveryJob},
+	"PUT /api/v1/credentials/{id}/value":   {setup: contractCredential, body: `{"value": "s3cret"}`},
+	"POST /api/v1/cluster/join":            {body: `{"token": "join-token"}`},
+	"POST /api/v1/cluster/override":        {body: `{"reason": "cut off", "ops": [{"type": "delete", "kind": "alias", "id": "x"}]}`},
+	"POST /api/v1/users/{id}/password":     {body: `{"password": "a long password"}`},
+	"POST /api/v1/oidc/client-secret":      {body: `{"secret": "s3cret"}`},
+	"POST /api/v1/pki/issue":               {body: `{"domains": ["example.org"]}`},
+	"POST /api/v1/pki/import":              {body: `{"chain_pem": "x", "key_pem": "y"}`},
+	"POST /api/v1/scans":                   {body: `{"target": "192.0.2.0/24", "profile": "quick"}`},
+	"POST /api/v1/nac/enrolment-codes":     {body: `{"endpoint": "x"}`},
+	"POST /api/v1/diagnose":                {body: `{"src": "192.0.2.1", "dst": "192.0.2.2"}`},
 }
 
 func contractUsers() map[string]Identity {
@@ -84,7 +297,6 @@ func contractUsers() map[string]Identity {
 }
 
 func TestContractRoleMatrix(t *testing.T) {
-	r := newRig(t)
 	for name, id := range contractUsers() {
 		users[name] = id
 	}
@@ -99,13 +311,29 @@ func TestContractRoleMatrix(t *testing.T) {
 	}
 	sort.Strings(routes)
 	for _, route := range routes {
-		c := contract[route]
+		c, prep := contract[route], contractPreps[route]
+		// Every route gets its own rig, with the hooks set so that the
+		// permission check is reached (contract_rig_test.go).
+		r := newContractRig(t)
 		for _, role := range contractRoles {
 			may := false
 			for _, a := range c.allowed {
 				may = may || a == role
 			}
-			res := r.do("role:"+role, c.method, c.path, "{}", "If-Match: \"1\"")
+			path, body := c.path, "{}"
+			if prep.body != "" {
+				body = prep.body
+			}
+			if prep.setup != nil {
+				p, b := prep.setup(t, r)
+				if p != "" {
+					path = p
+				}
+				if b != "" {
+					body = b
+				}
+			}
+			res := r.doTimed("role:"+role, c.method, path, body, "If-Match: \"1\"")
 			if may && res.status == 403 {
 				t.Errorf("%s as %s: 403, but the role may (%s)", route, role, res.body)
 			}

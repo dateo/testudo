@@ -1,0 +1,1 @@
+{"object": {"name": "lan0", "scope": "node:@cluster_node", "enabled": true, "device": "eth1", "zone": "@zone", "addresses": ["10.0.0.1/24"]}}

@@ -1,0 +1,10 @@
+{
+  "setup": [
+    {"as": "fwa", "kind": "cluster_node", "object": {"name": "fwa", "scope": "global", "site": "@site", "hostname": "fwa", "address": "192.0.2.11", "sync_address": "10.9.9.1"}},
+    {"as": "fwb", "kind": "cluster_node", "object": {"name": "fwb", "scope": "global", "site": "@site", "hostname": "fwb", "address": "192.0.2.12", "sync_address": "10.9.9.2"}},
+    {"as": "sync0", "kind": "interface", "object": {"name": "sync0", "scope": "site:@site", "enabled": true, "device": "eth3", "zone": "@zone", "addresses": ["10.9.9.0/30"]}},
+    {"as": "lan", "kind": "interface", "object": {"name": "lan1", "scope": "site:@site", "enabled": true, "device": "eth1", "zone": "@zone"}}
+  ],
+  "object": {"name": "edge", "scope": "site:@site", "enabled": true, "nodes": ["@fwa", "@fwb"], "sync_interface": "@sync0",
+    "instances": [{"interface": "@lan", "vrid": 51, "virtual_ips": ["10.0.0.1/24"]}]}
+}

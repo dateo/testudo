@@ -1,0 +1,1 @@
+{"object": {"name": "radio1", "scope": "node:@cluster_node", "enabled": true, "device": "wlan0", "band": "5ghz", "channel": 36, "country": "DE"}}

@@ -1,0 +1,1 @@
+{"object": {"name": "lab-printers", "scope": "global", "match": "HP LaserJet*", "class": "printer", "display_name": "Printer"}}

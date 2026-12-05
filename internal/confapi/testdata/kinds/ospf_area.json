@@ -1,0 +1,1 @@
+{"object": {"name": "backbone", "scope": "node:@cluster_node", "enabled": true, "area": "0.0.0.0", "interfaces": ["@interface"]}}

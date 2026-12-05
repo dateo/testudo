@@ -1,0 +1,1 @@
+{"skip": "radius_accounting is retired: RADIUSAccounting.Rules() (internal/model/entities.go:1825) refuses every new or changed object with rule \"moved\" (FreeRADIUS takes accounting; use a radius_client with accounting_only); only old objects remain, migrated by the store."}

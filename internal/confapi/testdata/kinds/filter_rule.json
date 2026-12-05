@@ -1,0 +1,1 @@
+{"object": {"name": "lan-to-nas", "scope": "global", "sequence": 100, "enabled": true, "action": "accept", "from_zones": ["@zone"], "to_addresses": ["@host"], "protocol": "tcp", "states": ["new"], "log": true}}

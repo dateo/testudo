@@ -1,0 +1,3 @@
+{"setup": [{"as": "nic1", "kind": "interface", "object": {"name": "nic1", "scope": "node:@cluster_node", "enabled": true, "device": "eth2"}},
+           {"as": "nic2", "kind": "interface", "object": {"name": "nic2", "scope": "node:@cluster_node", "enabled": true, "device": "eth3"}}],
+ "object": {"name": "bond0", "scope": "node:@cluster_node", "enabled": true, "device": "bond0", "members": ["@nic1", "@nic2"], "mode": "active-backup"}}

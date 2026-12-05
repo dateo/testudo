@@ -1,0 +1,1 @@
+{"object": {"name": "rate-limit", "scope": "global", "type": "rate_limit", "settings": {"average": "100", "burst": "50"}}}

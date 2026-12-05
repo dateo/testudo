@@ -1,0 +1,1 @@
+{"object": {"name": "isp1", "scope": "node:@cluster_node", "enabled": true, "local_as": 64512, "remote_as": 64513, "address": "203.0.113.1", "announce": ["198.51.100.0/24"]}}

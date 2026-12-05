@@ -1,0 +1,1 @@
+{"object": {"name": "lab-ops", "scope": "global", "resource": "@access_resource", "everyone": true, "max_duration": "1h", "requires_approval": true}}

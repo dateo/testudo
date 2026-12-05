@@ -1,0 +1,1 @@
+{"object": {"name": "lab-blocklist", "scope": "global", "enabled": true, "importer": "lines", "transport": "https", "url": "https://intel.example/blocklist.txt", "category": "malware", "value_type": "net"}}

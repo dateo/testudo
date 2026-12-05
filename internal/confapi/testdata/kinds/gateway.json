@@ -1,0 +1,1 @@
+{"object": {"name": "wan-gw", "scope": "node:@cluster_node", "enabled": true, "interface": "@interface", "address": "10.0.0.254", "monitor": "198.51.100.1"}}

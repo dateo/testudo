@@ -1,0 +1,1 @@
+{"object": {"name": "time", "scope": "global", "enabled": true, "servers": ["ntp1.example"], "allow_from": ["198.51.100.0/24"]}}

@@ -1,0 +1,1 @@
+{"object": {"name": "wan-v6", "scope": "node:@cluster_node", "enabled": true, "interface": "@interface", "address": true, "prefix_length": 56}}

@@ -1,0 +1,1 @@
+{"object": {"name": "block-bt", "scope": "global", "enabled": true, "action": "drop", "applications": ["bittorrent-dht"], "source_nets": ["192.0.2.0/24"]}}

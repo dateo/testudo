@@ -1,0 +1,1 @@
+{"object": {"name": "ra1", "scope": "node:@cluster_node", "enabled": true, "interface": "@lan", "mode": "slaac", "prefixes": ["2001:db8:1::/64"]}, "setup": [{"as": "lan", "kind": "interface", "object": {"name": "lan1", "scope": "node:@cluster_node", "enabled": true, "device": "eth2", "zone": "@zone", "addresses": ["192.0.2.1/24", "2001:db8:1::1/64"]}}]}

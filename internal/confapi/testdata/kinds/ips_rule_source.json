@@ -1,0 +1,1 @@
+{"object": {"name": "lab-rules", "scope": "global", "enabled": true, "url": "https://rules.example/suricata.rules", "refresh": "24h"}}

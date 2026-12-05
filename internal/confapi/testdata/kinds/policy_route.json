@@ -1,0 +1,1 @@
+{"object": {"name": "via-wan-gw", "scope": "node:@cluster_node", "enabled": true, "mark": 200, "gateway": "@gateway"}}

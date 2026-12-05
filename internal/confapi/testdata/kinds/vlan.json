@@ -1,0 +1,1 @@
+{"object": {"name": "vlan10", "scope": "node:@cluster_node", "enabled": true, "device": "eth2.10", "parent": "@lan", "vid": 10}, "setup": [{"as": "lan", "kind": "interface", "object": {"name": "lan1", "scope": "node:@cluster_node", "enabled": true, "device": "eth2", "zone": "@zone", "addresses": ["192.0.2.1/24"]}}]}

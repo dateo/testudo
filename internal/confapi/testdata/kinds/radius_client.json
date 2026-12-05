@@ -1,0 +1,1 @@
+{"object": {"name": "sw1", "scope": "global", "enabled": true, "addresses": ["192.0.2.20"], "secret": "@cred", "vendor": "generic"}, "setup": [{"as": "cred", "kind": "credential", "object": {"name": "radius-secret", "scope": "global", "type": "password", "value": "lab-secret-value"}}]}

@@ -1,0 +1,1 @@
+{"object": {"name": "t-tacacs", "scope": "global", "enabled": true, "servers": ["192.0.2.40:49"], "credential": "@cred"}, "setup": [{"as": "cred", "kind": "credential", "object": {"name": "tacacs-secret", "scope": "global", "type": "password", "value": "lab-secret-value"}}]}

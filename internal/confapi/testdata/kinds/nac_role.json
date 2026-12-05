@@ -1,0 +1,1 @@
+{"object": {"name": "staff", "scope": "global", "zone": "@zone", "session_timeout": "8h", "idle_timeout": "30m"}}

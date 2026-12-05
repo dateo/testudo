@@ -1,0 +1,1 @@
+{"object": {"name": "t-vouchers", "scope": "global", "enabled": true, "portal": "@portal", "count": 5, "duration": "8h"}, "setup": [{"as": "portal", "kind": "captive_portal", "object": {"name": "t-portal", "scope": "global", "enabled": true, "zones": ["@zone"], "methods": ["vouchers"]}}]}

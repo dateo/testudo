@@ -1,0 +1,1 @@
+{"object": {"name": "hq-monitor", "scope": "global", "applies": "site", "mode": "monitor", "site": "@site", "default_role": "@nac_role"}}

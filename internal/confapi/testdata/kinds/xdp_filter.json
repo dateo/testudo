@@ -1,0 +1,1 @@
+{"object": {"name": "t-xdp", "scope": "node:@cluster_node", "enabled": true, "interfaces": ["@lan"], "mode": "generic", "aliases": [], "tcp_ports": ["22"]}, "setup": [{"as": "lan", "kind": "interface", "object": {"name": "lan1", "scope": "node:@cluster_node", "enabled": true, "device": "eth2", "zone": "@zone", "addresses": ["192.0.2.1/24"]}}]}

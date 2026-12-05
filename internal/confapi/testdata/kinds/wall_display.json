@@ -1,0 +1,1 @@
+{"skip": "wall displays are server-owned: confapi refuses a create through the generic route (internal/confapi/serverowned.go:22, serverOwnedCreate) because the hash is the secret a paired screen holds; they are made only by POST /api/v1/wall-displays/pair (internal/web/walls.go)."}

@@ -1,0 +1,1 @@
+{"object": {"name": "relay-lan", "scope": "node:@cluster_node", "enabled": true, "interfaces": ["@interface"], "servers": ["192.0.2.53"]}}

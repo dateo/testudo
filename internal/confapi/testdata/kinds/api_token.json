@@ -1,0 +1,1 @@
+{"skip": "the generic API refuses to create API tokens: internal/confapi/serverowned.go serverOwnedCreate (\"create API tokens with POST /api/v1/tokens\"); hash and owner are set by the server"}

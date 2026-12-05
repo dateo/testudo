@@ -1,0 +1,1 @@
+{"object": {"name": "backbone", "scope": "global", "enabled": true, "topology": "full_mesh", "pool": "10.255.0.0/16", "port_base": 52000, "asn": 64600, "colors": ["blue"], "zone": "@zone"}}
