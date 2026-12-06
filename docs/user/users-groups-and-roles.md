@@ -141,6 +141,15 @@ Unpairing or deleting the phone removes its peer in the same change;
 disabling the phone takes the peer out of the tunnel until it is enabled
 again.
 
+### The overview on the phone
+
+The app shows the overviews its user may open in the console, and no
+others: a user who may read only the firewall sees no VPN or access
+overview, on the phone or in the console's list. The alerts, the open count
+and the worst severity are those of the areas the user may view, as in the
+console's alert list. While the app is open it follows changes as they
+happen; a widget shows the grant in force and the open alerts.
+
 An administrator sees every phone under **Phones** and can disable or
 delete one, for example when a phone is lost. Nobody can change a
 phone's user or key: pair it again instead.

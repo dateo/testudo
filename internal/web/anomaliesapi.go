@@ -19,16 +19,18 @@ import (
 // anomaly's area and is written to the audit log.
 
 func (s *Server) handleAnomalies(w http.ResponseWriter, r *http.Request) {
-	d := s.Engine.Anomalies()
+	d := s.anomalyDetector()
 	if d == nil {
 		writeJSONResp(w, []anomaly.Anomaly{})
 		return
 	}
-	list := d.List(r.URL.Query().Get("state"))
-	if list == nil {
-		list = []anomaly.Anomaly{}
+	// Only the anomalies of areas the caller may view.
+	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	if rec == nil {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
 	}
-	writeJSONResp(w, list)
+	writeJSONResp(w, s.visibleAnomalies(rec.principal, r.URL.Query().Get("state")))
 }
 
 // anomalyChart is the inspector's chart: the series around the anomaly
@@ -42,13 +44,14 @@ type anomalyChart struct {
 }
 
 func (s *Server) handleAnomaly(w http.ResponseWriter, r *http.Request) {
-	d := s.Engine.Anomalies()
+	d := s.anomalyDetector()
 	if d == nil {
 		http.Error(w, "this node keeps no anomalies", http.StatusNotFound)
 		return
 	}
 	a, ok := d.Get(r.PathValue("id"))
-	if !ok {
+	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	if !ok || rec == nil || !s.mayViewAnomaly(rec.principal, a) {
 		http.Error(w, "no such anomaly", http.StatusNotFound)
 		return
 	}
@@ -77,7 +80,7 @@ func (s *Server) handleAnomaly(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAnomalyDecide(w http.ResponseWriter, r *http.Request) {
-	d := s.Engine.Anomalies()
+	d := s.anomalyDetector()
 	if d == nil {
 		http.Error(w, "this node keeps no anomalies", http.StatusNotFound)
 		return

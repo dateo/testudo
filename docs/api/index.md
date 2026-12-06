@@ -36,6 +36,8 @@
 * [/api/v1/aliases/{id}/uses](aliases-id-uses.md) - GET List the objects this Alias references.
 * [/api/v1/aliases/{id}](aliases-id.md) - DELETE Delete a Alias; GET Read a Alias; PUT Replace a Alias.
 * [/api/v1/aliases](aliases.md) - GET List Alias objects; POST Create a Alias.
+* [/api/v1/anomalies/{id}](anomalies-id.md) - GET One alert or anomaly with its chart, if the caller may view its area.
+* [/api/v1/anomalies](anomalies.md) - GET Open and recent alerts and anomalies of the areas the caller may view, newest first.
 * [/api/v1/api-tokens/{id}/effective](api-tokens-id-effective.md) - GET The API token as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/api-tokens/{id}/references](api-tokens-id-references.md) - GET What this API token uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/api-tokens/{id}/used-by](api-tokens-id-used-by.md) - GET List the objects that reference this API token.
@@ -122,8 +124,6 @@
 * [/api/v1/cluster](cluster.md) - GET The cluster as this member sees it.
 * [/api/v1/consistency](consistency.md) - GET Where the model disagrees with itself or with the network (records to nothing, copies of hosts, leases elsewhere, hosts unseen, shared addresses, NAC MACs, interfaces by name), as findings with fixes.
 * [/api/v1/anomalies/{id}/{action}](console-anomalies-id-action.md) - A route of the console (outside /api/v1): POST: needs diagnose on interfaces or firewall or routing.
-* [/api/v1/anomalies/{id}](console-anomalies-id.md) - A route of the console (outside /api/v1): GET: needs a signed-in session.
-* [/api/v1/anomalies](console-anomalies.md) - A route of the console (outside /api/v1): GET: needs a signed-in session.
 * [/api/baseline/reset](console-baseline-reset.md) - A route of the console (outside /api/v1): any method: needs diagnose on interfaces or firewall or routing.
 * [/api/capture/clear](console-capture-clear.md) - A route of the console (outside /api/v1): any method: needs capture.start on firewall or interfaces.
 * [/api/capture/start](console-capture-start.md) - A route of the console (outside /api/v1): any method: needs capture.start on firewall or interfaces.
@@ -149,8 +149,6 @@
 * [/api/me/totp/enroll](console-me-totp-enroll.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/me](console-me.md) - A route of the console (outside /api/v1): any method: needs a signed-in session.
 * [/api/v1/metrics](console-metrics.md) - A route of the console (outside /api/v1): GET: needs a signed-in session.
-* [/api/v1/overviews/{area}](console-overviews-area.md) - A route of the console (outside /api/v1): GET: needs view on the area the overview shows.
-* [/api/v1/overviews](console-overviews.md) - A route of the console (outside /api/v1): GET: needs a signed-in session.
 * [/api/pam/approve](console-pam-approve.md) - A route of the console (outside /api/v1): any method: needs an approver's or an administrator's role.
 * [/api/pam/breakglass](console-pam-breakglass.md) - A route of the console (outside /api/v1): any method: needs a permission for everything (an administrator).
 * [/api/pam/deny](console-pam-deny.md) - A route of the console (outside /api/v1): any method: needs an approver's or an administrator's role.
@@ -445,6 +443,8 @@
 * [/api/v1/me/devices/pair](me-devices-pair.md) - POST A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain).
 * [/api/v1/me/devices](me-devices.md) - GET The caller's paired phones.
 * [/api/v1/me/notices](me-notices.md) - GET What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view.
+* [/api/v1/me/status](me-status.md) - GET The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grant in force and the waiting ones, and requests for an approver.
+* [/api/v1/me/stream](me-stream.md) - GET Server-sent events while the app is open: "status" (a my_status object) first and whenever it changes, "alert" (an alerts item) for each new alert the caller may see, and "end" when the session or device token ends; the app reconnects with a new token.
 * [/api/v1/me](me.md) - GET The caller: name, source, permissions, whether they may request and approve access, their paired phones, the device of the token and their own grants.
 * [/api/v1/middlewares/{id}/effective](middlewares-id-effective.md) - GET The Middleware as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/middlewares/{id}/references](middlewares-id-references.md) - GET What this Middleware uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
@@ -535,6 +535,8 @@
 * [/api/v1/ospf-areas/{id}/uses](ospf-areas-id-uses.md) - GET List the objects this OSPF area references.
 * [/api/v1/ospf-areas/{id}](ospf-areas-id.md) - DELETE Delete a OSPF area; GET Read a OSPF area; PUT Replace a OSPF area.
 * [/api/v1/ospf-areas](ospf-areas.md) - GET List OSPF area objects; POST Create a OSPF area.
+* [/api/v1/overviews/{area}](overviews-area.md) - GET One area's overview: its attention line, figures and panels, for the caller's view of the area.
+* [/api/v1/overviews](overviews.md) - GET The overviews the caller may open (the same check as each overview's own route).
 * [/api/v1/path-policies/{id}/effective](path-policies-id-effective.md) - GET The Path policy as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/path-policies/{id}/references](path-policies-id-references.md) - GET What this Path policy uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/path-policies/{id}/used-by](path-policies-id-used-by.md) - GET List the objects that reference this Path policy.

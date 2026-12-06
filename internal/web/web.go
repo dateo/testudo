@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/dateo/testudo/internal/anomaly"
 	"github.com/dateo/testudo/internal/authz"
 	"github.com/dateo/testudo/internal/invsnap"
 	"github.com/dateo/testudo/internal/overview"
@@ -70,6 +71,8 @@ type Server struct {
 	// testPAM stands in for the engine's access manager in tests, which
 	// cannot start the real one (it needs netops).
 	testPAM *pam.Manager
+	// testAnomalies stands in for the engine's anomaly detector in tests.
+	testAnomalies *anomaly.Detector
 	// push sends notices to registered phones (pushsend.go).
 	push pushState
 	// alerts are the recent WARN+ alerts for notices (alertnotices.go).
@@ -368,6 +371,8 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("PUT /api/v1/me/devices/current/vpn", s.protect(s.handleMyVPNPut))
 	mux.HandleFunc("DELETE /api/v1/me/devices/current/vpn", s.protect(s.handleMyVPNDelete))
 	mux.HandleFunc("GET /api/v1/me/notices", s.protect(s.handleMyNotices))
+	mux.HandleFunc("GET /api/v1/me/status", s.protect(s.handleMyStatus))
+	mux.HandleFunc("GET /api/v1/me/stream", s.protect(s.handleMyStream))
 	mux.HandleFunc("GET /api/v1/summary", s.protect(s.handleSummary))
 	mux.HandleFunc("POST /api/v1/summary/send", s.protect(s.handleSummary))
 	mux.HandleFunc("GET /api/v1/anomalies", s.protect(s.handleAnomalies))

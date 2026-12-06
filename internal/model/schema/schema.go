@@ -1015,6 +1015,51 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/me/notices"] = map[string]any{"get": app(op("my_notices", "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
 		map[string]any{"200": resp("Notices", map[string]any{"type": "array", "items": notice}), "400": problem("since is not a notice id.", nil)},
 		map[string]any{"parameters": []any{map[string]any{"name": "since", "in": "query", "schema": str, "description": "Only notices newer than this notice id"}}}))}
+	// The overview (M4): the same need-to-know as the console.
+	dt := map[string]any{"type": "string", "format": "date-time"}
+	free := map[string]any{"type": "object", "additionalProperties": true}
+	link := obj(map[string]any{"label": str, "href": str})
+	item := obj(map[string]any{"severity": map[string]any{"type": "string", "description": "ok, info, warn or bad"}, "text": str, "context": str,
+		"href": str, "icon": str, "since": str, "action": link}, "severity", "text")
+	kpi := obj(map[string]any{"id": str, "label": str, "value": str, "unit": str, "foot": str,
+		"tone": map[string]any{"type": "string", "description": "up (good), down (bad) or empty"}}, "id", "value")
+	ovDef := obj(map[string]any{"area": str, "title": str, "group": str, "question": str, "href": str}, "area", "title")
+	panel := map[string]any{"type": "object", "additionalProperties": true, "description": "A panel with its answer: id, kind (timeseries, bars, table, list, status, …), title, unit, state (ok, empty, collecting, error), note and its kind's data",
+		"properties": map[string]any{"id": str, "kind": str, "title": str, "unit": str, "state": str, "note": str}}
+	paths["/api/v1/overviews"] = map[string]any{"get": app(op("overview_list", "The overviews the caller may open (the same check as each overview's own route)",
+		map[string]any{"200": resp("Overviews", map[string]any{"type": "array", "items": ovDef})}))}
+	paths["/api/v1/overviews/{area}"] = map[string]any{"get": app(op("overview", "One area's overview: its attention line, figures and panels, for the caller's view of the area",
+		map[string]any{"200": resp("Overview", obj(map[string]any{"def": ovDef, "scope": str, "range": str, "generated": dt, "quiet": map[string]any{"type": "boolean"},
+			"attention": map[string]any{"type": "array", "items": item}, "kpis": map[string]any{"type": "array", "items": kpi},
+			"rows": map[string]any{"type": "array", "items": map[string]any{"type": "array", "items": panel}}}, "def", "attention", "kpis", "rows")),
+			"403": problem("The caller may not view the area.", nil), "404": problem("No such overview.", nil)},
+		map[string]any{"parameters": []any{
+			map[string]any{"name": "area", "in": "path", "required": true, "schema": str},
+			map[string]any{"name": "range", "in": "query", "schema": str, "description": "1h, 24h (default), 7d or 30d"},
+			map[string]any{"name": "scope", "in": "query", "schema": str, "description": "A site's ID; empty is this node's view"}}}))}
+	anomalyObj := obj(map[string]any{"id": str, "kind": map[string]any{"type": "string", "description": "deviation or alerts"}, "area": str, "href": str, "title": str,
+		"state":    map[string]any{"type": "string", "description": "open, seen, expected or closed"},
+		"severity": map[string]any{"type": "string", "description": "warn, error or critical"},
+		"start":    dt, "last": dt, "end": dt, "count": map[string]any{"type": "integer"}, "value": map[string]any{"type": "number"},
+		"usual": map[string]any{"type": "number"}, "unit": str}, "id", "title", "state", "severity", "start", "last")
+	paths["/api/v1/anomalies"] = map[string]any{"get": app(op("alerts", "Open and recent alerts and anomalies of the areas the caller may view, newest first",
+		map[string]any{"200": resp("Alerts", map[string]any{"type": "array", "items": anomalyObj})},
+		map[string]any{"parameters": []any{map[string]any{"name": "state", "in": "query", "schema": str, "description": "open, seen, expected, closed or all; empty is all but closed"}}}))}
+	paths["/api/v1/anomalies/{id}"] = map[string]any{"get": app(op("alert", "One alert or anomaly with its chart, if the caller may view its area",
+		map[string]any{"200": resp("Alert", obj(map[string]any{"anomaly": anomalyObj, "threshold": free, "chart": free}, "anomaly")),
+			"404": problem("No such alert, or not one the caller may see.", nil)},
+		map[string]any{"parameters": []any{map[string]any{"name": "id", "in": "path", "required": true, "schema": str}}}))}
+	status := obj(map[string]any{
+		"alerts": obj(map[string]any{"open": map[string]any{"type": "integer"}, "seen": map[string]any{"type": "integer"},
+			"worst": map[string]any{"type": "string", "description": "warn, error or critical; absent without an open or seen alert"}}, "open", "seen"),
+		"grant_in_force":    obj(map[string]any{"id": str, "resource": str, "ends_at": dt}, "id", "resource"),
+		"waiting_grants":    map[string]any{"type": "integer", "description": "The caller's active grants waiting behind the one in force (ADR 0040)"},
+		"approvals_waiting": map[string]any{"type": "integer", "description": "Requests waiting for the caller's decision; only for approvers"}},
+		"alerts", "waiting_grants")
+	paths["/api/v1/me/status"] = map[string]any{"get": app(op("my_status", "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grant in force and the waiting ones, and requests for an approver",
+		map[string]any{"200": resp("Status", status)}))}
+	paths["/api/v1/me/stream"] = map[string]any{"get": app(op("my_stream", "Server-sent events while the app is open: \"status\" (a my_status object) first and whenever it changes, \"alert\" (an alerts item) for each new alert the caller may see, and \"end\" when the session or device token ends; the app reconnects with a new token",
+		map[string]any{"200": map[string]any{"description": "An event stream", "content": map[string]any{"text/event-stream": map[string]any{"schema": str}}}}))}
 	paths["/api/v1/me/devices/pair"] = map[string]any{"post": app(op("pair_code", "A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain)",
 		map[string]any{"201": resp("Pairing code", obj(map[string]any{"code": str, "server": str, "pins": strArr, "uri": str,
 			"expires_at": map[string]any{"type": "string", "format": "date-time"}}, "code", "server", "pins", "uri", "expires_at")),
