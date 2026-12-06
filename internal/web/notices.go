@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"sort"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/storage"
 )
@@ -19,7 +21,9 @@ import (
 //
 //   - request: a pending request of someone else, for an approver;
 //   - granted, denied, waiting, resumed, ended: the caller's own grants;
-//   - ending: the caller's grant in force ends within ten minutes.
+//   - ending: the caller's grant in force ends within ten minutes;
+//   - alert: WARN and worse alerts of the node, for those who may view
+//     their area (alertnotices.go).
 
 const (
 	noticeEndingSoon = 10 * time.Minute
@@ -57,9 +61,14 @@ func shortDuration(d time.Duration) string {
 	}
 }
 
-// buildNotices are the caller's notices newer than since (a notice ID, or
-// empty), newest first.
+// buildNotices are the caller's access notices newer than since (a notice
+// ID, or empty), newest first.
 func buildNotices(a pam.Activity, subj pam.Subject, since string, now time.Time) []notice {
+	return finishNotices(accessNotices(a, subj, now), since)
+}
+
+// accessNotices are the news of the access manager for the subject.
+func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 	grants := make(map[string]storage.PAMGrant, len(a.Grants))
 	for _, g := range a.Grants {
 		grants[g.ID] = g
@@ -123,6 +132,15 @@ func buildNotices(a pam.Activity, subj pam.Subject, since string, now time.Time)
 			add(g.EndsAt.Add(-noticeEndingSoon), "ending-"+g.ID, "ending", "Ending soon", fmt.Sprintf("%s ends in %s", name(g), shortDuration(left)), g.ID)
 		}
 	}
+	return out
+}
+
+// finishNotices orders notices newest first, keeps those newer than since
+// and at most noticeMax.
+func finishNotices(out []notice, since string) []notice {
+	if out == nil {
+		out = []notice{}
+	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].ID > out[j].ID })
 	if since != "" {
 		n := 0
@@ -147,14 +165,17 @@ func (s *Server) handleMyNotices(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	m, ok := s.pamManager(w)
-	if !ok {
-		return
+	writeJSONResp(w, s.noticesFor(r.Context(), s.subjectFrom(r), principalOf(r), since, time.Now()))
+}
+
+// noticesFor are all notices of a caller: access news while the access
+// manager runs, and the alerts they may see.
+func (s *Server) noticesFor(ctx context.Context, subj pam.Subject, p identity.Principal, since string, now time.Time) []notice {
+	var out []notice
+	if m := s.accessManager(); m != nil {
+		if a, err := m.Activity(ctx, 200); err == nil {
+			out = accessNotices(a, subj, now)
+		}
 	}
-	a, err := m.Activity(r.Context(), 200)
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-	writeJSONResp(w, buildNotices(a, s.subjectFrom(r), since, time.Now()))
+	return finishNotices(append(out, s.alertNotices(p, now)...), since)
 }

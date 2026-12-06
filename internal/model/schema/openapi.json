@@ -49247,7 +49247,7 @@
                         "type": "string"
                       },
                       "kind": {
-                        "description": "request, granted, denied, waiting, resumed, ending or ended; more may come",
+                        "description": "request, granted, denied, waiting, resumed, ending, ended or alert; more may come",
                         "type": "string"
                       },
                       "title": {
@@ -49278,19 +49278,9 @@
               }
             },
             "description": "since is not a notice id."
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Privileged access is not running on this node."
           }
         },
-        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants. A push says only that something is new; the app fetches this",
+        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
         "tags": [
           "mobile"
         ],

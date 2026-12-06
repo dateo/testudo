@@ -72,6 +72,8 @@ type Server struct {
 	testPAM *pam.Manager
 	// push sends notices to registered phones (pushsend.go).
 	push pushState
+	// alerts are the recent WARN+ alerts for notices (alertnotices.go).
+	alerts alertLog
 
 	mu sync.RWMutex
 	// sessions caches the sessions this member has seen; shared holds them
@@ -446,7 +448,14 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	go s.recordSeries(ctx)
 	go s.inventoryLoop(ctx)
 	go s.summaryLoop(ctx)
-	go s.pushLoop(ctx)
+	kick := make(chan struct{}, 1)
+	go s.alertLoop(ctx, func() {
+		select {
+		case kick <- struct{}{}:
+		default:
+		}
+	})
+	go s.pushLoop(ctx, kick)
 	s.startPortals(ctx)
 	if s.ControlSocket != "" {
 		go s.serveControl(ctx, s.ControlSocket)

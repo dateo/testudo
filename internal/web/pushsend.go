@@ -44,8 +44,9 @@ type pushState struct {
 	lastErr   string
 }
 
-// pushLoop runs rounds until ctx ends.
-func (s *Server) pushLoop(ctx context.Context) {
+// pushLoop runs rounds until ctx ends: after access events, after alerts
+// the alert log kept (kick), and every pushTick.
+func (s *Server) pushLoop(ctx context.Context, kick <-chan struct{}) {
 	sub := s.Engine.Bus().SubscribeKinds(events.KindAnomaly)
 	defer sub.Close()
 	t := time.NewTicker(pushTick)
@@ -61,6 +62,7 @@ func (s *Server) pushLoop(ctx context.Context) {
 			if ev.Source != "pam" {
 				continue
 			}
+		case <-kick:
 		case <-t.C:
 		}
 		s.pushRound(ctx, time.Now())
@@ -111,23 +113,23 @@ func (s *Server) pushConfigured() pushSender {
 
 // deviceSubject is who a phone acts as now, as its tokens would: false for
 // a disabled device or a user who may no longer sign in.
-func (s *Server) deviceSubject(dev *model.MobileDevice) (pam.Subject, bool) {
+func (s *Server) deviceSubject(dev *model.MobileDevice) (pam.Subject, identity.Principal, bool) {
 	if dev.Disabled {
-		return pam.Subject{}, false
+		return pam.Subject{}, identity.Principal{}, false
 	}
 	var ld mobileLoginDoc
 	if !s.shared.get(mobileLoginEntry+dev.ID, &ld) {
-		return pam.Subject{}, false
+		return pam.Subject{}, identity.Principal{}, false
 	}
 	st := s.modelState()
 	if u := identity.UserFor(st, ld.Login); u == nil || u.ID != dev.User.ID {
-		return pam.Subject{}, false
+		return pam.Subject{}, identity.Principal{}, false
 	}
 	p, err := identity.Resolve(st, ld.Login)
 	if err != nil || !consoleAccess(p) {
-		return pam.Subject{}, false
+		return pam.Subject{}, identity.Principal{}, false
 	}
-	return pam.Subject{Name: p.Name, Role: p.LegacyRole(), Device: dev.ID}, true
+	return pam.Subject{Name: p.Name, Role: p.LegacyRole(), Device: dev.ID}, p, true
 }
 
 // pushRound tells every registered phone with something new.
@@ -136,16 +138,19 @@ func (s *Server) pushRound(ctx context.Context, now time.Time) {
 		return
 	}
 	snd := s.pushConfigured()
-	m := s.accessManager()
 	sec := s.Engine.LocalSecrets()
 	st := s.modelState()
-	if snd == nil || m == nil || sec == nil || st == nil {
+	if snd == nil || sec == nil || st == nil {
 		return
 	}
-	a, err := m.Activity(ctx, 200)
-	if err != nil {
-		log.Printf("push: reading the access log: %v", err)
-		return
+	var a *pam.Activity
+	if m := s.accessManager(); m != nil {
+		act, err := m.Activity(ctx, 200)
+		if err != nil {
+			log.Printf("push: reading the access log: %v", err)
+			return
+		}
+		a = &act
 	}
 	p := &s.push
 	for _, obj := range st.List(model.KindMobileDevice) {
@@ -158,14 +163,18 @@ func (s *Server) pushRound(ctx context.Context, now time.Time) {
 		if json.Unmarshal(raw, &reg) != nil {
 			continue
 		}
-		subj, ok := s.deviceSubject(dev)
+		subj, principal, ok := s.deviceSubject(dev)
 		if !ok {
 			continue
 		}
 		p.mu.Lock()
 		told, known := p.told[dev.ID]
 		p.mu.Unlock()
-		news := buildNotices(a, subj, told, now)
+		var news []notice
+		if a != nil {
+			news = accessNotices(*a, subj, now)
+		}
+		news = finishNotices(append(news, s.alertNotices(principal, now)...), told)
 		if len(news) == 0 {
 			if !known {
 				p.setTold(dev.ID, "")

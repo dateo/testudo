@@ -101,8 +101,10 @@ the console you decide on the **Access** tab, as before.
 ### Push notices to phones
 
 Without push, the app shows what is new when it opens. With push, a phone
-hears within seconds about a request to decide, or about its own grants
-(granted, denied, waiting, back, ending in ten minutes, ended). The node
+hears within seconds about a request to decide, about its own grants
+(granted, denied, waiting, back, ending in ten minutes, ended), and about
+warnings and worse alerts of the node in an area its user may view (as the
+console's alert list). The node
 sends to Apple directly, with your own APNs key, as marathon does:
 
 1. In the Apple Developer account that signs the app, create a key with
