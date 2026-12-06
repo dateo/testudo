@@ -218,3 +218,35 @@ func TestDeviceCertificatesComeOnlyFromOnboarding(t *testing.T) {
 		t.Errorf("delete (revoke) a device certificate: %d %s", res.status, res.body)
 	}
 }
+
+// TestMobileDeviceKeepsItsKey: a phone is paired by its user (ADR 0042),
+// never created by hand, and an edit keeps its user and key: another key
+// would hand the user's phone sign-in to whoever holds it.
+func TestMobileDeviceKeepsItsKey(t *testing.T) {
+	r := newRig(t)
+	ana := r.mustCreate("admin", "users", map[string]any{"name": "ana", "username": "ana", "source": "local"})
+	bob := r.mustCreate("admin", "users", map[string]any{"name": "bob", "username": "bob", "source": "local"})
+	const key = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcwr8Ws2fOrOvFpO/erCR+uPmvGwvr1IaPVUIHgwg05n4P1REgBr/hI1ISz2EEL5955amCII8xFXOZKzqvuO1Vw=="
+	if _, err := model.ParseDeviceKey(key); err != nil {
+		t.Fatal(err)
+	}
+	body := map[string]any{"name": "ana-phone", "user": ana["id"], "platform": "ios", "public_key": key}
+	if res := r.do("admin", "POST", "/api/v1/mobile-devices", body); res.status != 403 {
+		t.Errorf("create a phone by hand: %d %s", res.status, res.body)
+	}
+	dev := &model.MobileDevice{Meta: model.Meta{Name: "ana-phone"}, Platform: "ios", PublicKey: key}
+	dev.User.ID = ana["id"].(string)
+	made := r.systemCreate(dev).(*model.MobileDevice)
+	m := asMap(made)
+	m["user"] = bob["id"]
+	m["public_key"] = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaaaa"
+	m["disabled"] = true
+	if res := r.do("admin", "PUT", "/api/v1/mobile-devices/"+made.ID, m, "If-Match: "+etag(made.Version)); res.status != 200 {
+		t.Fatalf("disable: %d %s", res.status, res.body)
+	}
+	r.settle()
+	cur, _ := r.store.Current().Get(model.KindMobileDevice, made.ID)
+	if c := cur.(*model.MobileDevice); c.User.ID != ana["id"] || c.PublicKey != key || !c.Disabled {
+		t.Errorf("phone after update: %+v", c)
+	}
+}

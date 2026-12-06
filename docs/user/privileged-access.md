@@ -119,6 +119,11 @@ your own can be taken back with **Withdraw**.
 
 ![Grants: requests waiting for approval, active grants with their time left, and a denied one with its reason](images/zero-trust-grants.png)
 
+The Testudo app on a paired phone asks the same way and lists your
+grants, *waiting* ones too
+([pair a phone](users-groups-and-roles.md#pair-a-phone-with-the-testudo-app)).
+It offers only the resources a policy lets you request.
+
 ## Approve or deny
 
 1. Open the request in the **Overview**'s request queue or on **Grants**.

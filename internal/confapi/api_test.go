@@ -577,8 +577,13 @@ func TestOpenAPIDescribesEveryRoute(t *testing.T) {
 	}
 	described := map[string]bool{}
 	for path, ops := range doc.Paths {
-		for method := range ops {
-			if method != "parameters" {
+		for method, raw := range ops {
+			var op struct {
+				ServedBy string `json:"x-served-by"`
+			}
+			_ = json.Unmarshal(raw, &op)
+			// The console's own routes are checked in internal/web.
+			if method != "parameters" && op.ServedBy == "" {
 				described[method+" "+path] = true
 			}
 		}

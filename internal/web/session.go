@@ -110,6 +110,14 @@ func (s *Server) tokenSession(r *http.Request) *sessionRecord {
 	if len(h) < 8 || !strings.EqualFold(h[:7], "bearer ") {
 		return nil
 	}
+	if tok := strings.TrimSpace(h[7:]); strings.HasPrefix(tok, mobileTokenPrefix) {
+		// A phone reaches the routes made for it, nothing else of the
+		// console (need-to-know): no configuration API, no passwords.
+		if !deviceRoutes[r.Pattern] {
+			return nil
+		}
+		return s.deviceSession(strings.TrimPrefix(tok, mobileTokenPrefix))
+	}
 	t, ok := confapi.FindToken(s.modelState(), strings.TrimSpace(h[7:]), time.Now())
 	if !ok {
 		return nil

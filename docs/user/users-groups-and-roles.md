@@ -37,6 +37,7 @@ Background: [identity and permissions](../architecture/identity-and-permissions.
 | **Roles** | Built-in and own roles with their permissions |
 | **Sign-in settings** | Who needs a second factor, and for which sources Testudo asks for the code |
 | **API tokens**, **Wall displays** | Tokens for scripts; read-only screens for a NOC |
+| **Phones** | Phones paired with the Testudo app, and whose they are |
 | **Identity provider**, **LDAP / AD**, **RADIUS**, **TACACS+**, **SAML**, **RADIUS accounting** | Outside sources of users and groups |
 | **Signed-in addresses** | Which user is behind which address now |
 
@@ -78,6 +79,21 @@ A **Disabled** user can no longer sign in or ask for privileged access.
 
 From the host, as root: `testudo user passwd <name>` and
 `testudo user totp disable <name>`.
+
+## Pair a phone with the Testudo app
+
+The Testudo app requests and ends your privileged access from a phone
+([ADR 0042](../decisions/0042-ios-app.md)). It acts as you, with your
+permissions and no more.
+
+1. Open **Settings → My account** and choose **Pair a phone**. The
+   console needs HTTPS: the app trusts only this console's certificate.
+2. In the app, scan the QR code. The code is good once, for five minutes.
+3. The phone appears under **My phones**. **Unpair** signs it out at once.
+
+An administrator sees every phone under **Phones** and can disable or
+delete one, for example when a phone is lost. Nobody can change a
+phone's user or key: pair it again instead.
 
 ## Give a role through a group
 
@@ -150,6 +166,8 @@ which permission decides.[^page]
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
 | A user lost their second factor | New phone | **Remove second factor** or **Replace second factor** under **Credentials** |
+| A lost phone still has the Testudo app | It was paired | Its owner unpairs it under **My phones**, or an administrator deletes it under **Phones** |
+| **Pair a phone** says the console does not serve HTTPS | Plain HTTP | Turn on HTTPS for the console (`--tls-auto` or a certificate) |
 | Only a QR code after signing in | A role or the sign-in settings require a factor the user has not set up | Scan it and enter the first code |
 | *No password yet: this user cannot log in* | A local user without a password | **Set password** |
 | Single sign-on fails for everyone | The identity provider is down | Sign in as a local user ([Identity provider down](../operations/runbooks/identity-provider-down.md)) |

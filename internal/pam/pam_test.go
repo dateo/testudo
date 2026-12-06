@@ -602,3 +602,33 @@ func TestWaiting(t *testing.T) {
 		t.Fatalf("waiting = %v, want only a", got)
 	}
 }
+
+// TestRequestable: a subject sees the resources a policy lets them ask
+// for, and no others; the most generous policy decides the duration, the
+// approval and the second factor (what Request picks).
+func TestRequestable(t *testing.T) {
+	h := newHarness(t)
+	lan := h.resource(t, "lan", "192.168.1.0/24", KindL3)
+	db := h.resource(t, "db", "10.0.0.5", KindSSH)
+	h.resource(t, "vault", "10.0.0.9", KindSSH) // nobody's
+	h.policy(t, "role:operator", lan.ID, time.Hour, true, true)
+	h.policy(t, "user:alice", lan.ID, 2*time.Hour, false, true)
+	h.policy(t, "user:alice", db.ID, 30*time.Minute, true, false)
+
+	got := h.m.Requestable(alice)
+	if len(got) != 2 || got[0].Resource.Name != "db" || got[1].Resource.Name != "lan" {
+		t.Fatalf("alice: %+v", got)
+	}
+	if l := got[1]; l.MaxTTL != 7200 || l.RequiresApproval || !l.RequiresMFA {
+		t.Fatalf("lan for alice: %+v", l)
+	}
+	if d := got[0]; d.MaxTTL != 1800 || !d.RequiresApproval || d.RequiresMFA {
+		t.Fatalf("db for alice: %+v", d)
+	}
+	if b := h.m.Requestable(bob); len(b) != 1 || b[0].Resource.Name != "lan" || !b[0].RequiresApproval {
+		t.Fatalf("bob: %+v", b)
+	}
+	if v := h.m.Requestable(vera); len(v) != 0 {
+		t.Fatalf("vera: %+v", v)
+	}
+}

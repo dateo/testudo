@@ -771,6 +771,14 @@
             <div id="totp-qr"></div>
             <code id="totp-uri" class="mono settings-uri"></code>
           </div>
+          <h4>My phones</h4>
+          <p class="muted">The Testudo app on a phone acts as you: it requests and ends your privileged access. Pair it here with a QR code; unpair a lost phone and it is signed out at once.</p>
+          <ul id="me-phones" class="stack" aria-live="polite"></ul>
+          <div class="row"><button type="button" data-action="me-phone-pair" class="btn">Pair a phone</button></div>
+          <div id="phone-pair" class="stack" hidden>
+            <div id="phone-pair-qr"></div>
+            <p>Code <code id="phone-pair-code" class="mono"></code> · <span id="phone-pair-left" role="timer"></span></p>
+          </div>
         </div>
       </div>
     </section>

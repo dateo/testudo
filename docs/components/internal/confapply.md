@@ -4,12 +4,12 @@ title: "internal/confapply"
 description: "Package confapply turns a change to the configuration model into a change of the running system, and takes it back unless the operator confirms."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-06T10:19:25Z"
 resource: "testudo:go/internal/confapply"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/confapply/"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-06T10:19:25Z }
 ---
 
 # internal/confapply
@@ -33,6 +33,7 @@ Package confapply turns a change to the configuration model into a change of the
 - [internal/cluster](cluster.md)
 - [internal/confapi](confapi.md)
 - [internal/engine](engine.md)
+- [internal/web](web.md)
 
 # Citations
 

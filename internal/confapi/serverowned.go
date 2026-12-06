@@ -20,6 +20,8 @@ var serverOwnedCreate = map[model.Kind]string{
 	model.KindAccessGrant: "an access grant comes from an approved access request; delete it to revoke it",
 	model.KindAPIToken:    "create API tokens with POST /api/v1/tokens",
 	model.KindWallDisplay: "pair wall displays with POST /api/v1/wall-displays/pair",
+	// A device's key renews tokens that act as its user (ADR 0042).
+	model.KindMobileDevice: "pair phones from the Testudo app (POST /api/v1/me/devices/pair, then the app claims the code)",
 	// Deleting a device certificate revokes its serial: a record made by
 	// hand could revoke any certificate of the authority.
 	model.KindDeviceCertificate: "a device certificate comes from setting a device up at a captive portal; delete it to revoke it",
@@ -79,6 +81,13 @@ func checkServerOwned(id Identity, st *confstore.State, op confstore.Op) error {
 		if n.Hash != c.Hash || n.PairedBy != c.PairedBy {
 			return &forbidden{"a wall display's secret and pairing are set when it is paired"}
 		}
+	case *model.MobileDevice:
+		// A new key or another user would hand the phone's sign-in to
+		// whoever holds the new key: pair again instead.
+		n := next.(*model.MobileDevice)
+		if n.User != c.User || n.PublicKey != c.PublicKey || n.Platform != c.Platform {
+			return &forbidden{"a phone's user, key and platform are set when it is paired: only its name, description and whether it is disabled change"}
+		}
 	case *model.DeviceCertificate:
 		if !sameDeviceCert(next.(*model.DeviceCertificate), c) {
 			return &forbidden{"a device certificate is what was issued: only its description and labels change; delete it to revoke it"}
@@ -98,6 +107,9 @@ func keepServerOwned(e, cur model.Entity) {
 	case *model.WallDisplay:
 		c := cur.(*model.WallDisplay)
 		n.Hash, n.PairedBy = c.Hash, c.PairedBy
+	case *model.MobileDevice:
+		c := cur.(*model.MobileDevice)
+		n.User, n.PublicKey, n.Platform = c.User, c.PublicKey, c.Platform
 	case *model.DeviceCertificate:
 		c := cur.(*model.DeviceCertificate)
 		n.User, n.Network, n.Portal, n.Device, n.Serial, n.NotAfter = c.User, c.Network, c.Portal, c.Device, c.Serial, c.NotAfter

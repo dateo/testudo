@@ -58,13 +58,14 @@ type Server struct {
 	// Issuer is the label authenticator apps show for TOTP enrollments.
 	Issuer string
 
-	loginTmpl *template.Template
-	mux       *http.ServeMux
-	static    *staticSet
-	index     *staticAsset // index.html with versioned asset URLs
-	gallery   *staticAsset // gallery.html (the component gallery)
-	wallPage  *staticAsset // wall.html (wall mode, ADR O6)
-	wallPairs wallPairs    // codes screens show until they are paired
+	loginTmpl    *template.Template
+	mux          *http.ServeMux
+	static       *staticSet
+	index        *staticAsset  // index.html with versioned asset URLs
+	gallery      *staticAsset  // gallery.html (the component gallery)
+	wallPage     *staticAsset  // wall.html (wall mode, ADR O6)
+	wallPairs    wallPairs     // codes screens show until they are paired
+	mobileReplay mobileReplays // device signatures taken (ADR 0042)
 
 	mu sync.RWMutex
 	// sessions caches the sessions this member has seen; shared holds them
@@ -128,6 +129,9 @@ type sessionRecord struct {
 	// code confirms it, on this member only.
 	enroll      bool
 	pendingTOTP string
+	// device is the paired phone a device token's session belongs to
+	// (ADR 0042); "" for a console session.
+	device string
 }
 
 const (
@@ -333,6 +337,18 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("GET /console/wall/state", s.handleWallState)
 	mux.HandleFunc("GET /console/wall/pair", s.handleWallPair)
 	mux.HandleFunc("POST /api/v1/wall-displays/pair", s.protect(s.handleWallPairAPI))
+	// The Testudo app (ADR 0042): pairing, device tokens, the caller and
+	// their privileged access.
+	mux.HandleFunc("POST /api/v1/me/devices/pair", s.protect(s.handleMobilePairStart))
+	mux.HandleFunc("GET /api/v1/me/devices", s.protect(s.handleMyDevices))
+	mux.HandleFunc("DELETE /api/v1/me/devices/{id}", s.protect(s.handleMyDeviceDelete))
+	mux.HandleFunc("GET /api/v1/me", s.protect(s.handleMeV1))
+	mux.HandleFunc("POST /api/v1/mobile/pair", s.handleMobilePair)
+	mux.HandleFunc("POST /api/v1/mobile/token", s.handleMobileToken)
+	mux.HandleFunc("GET /api/v1/me/access/requestable", s.protect(s.handleAccessRequestable))
+	mux.HandleFunc("GET /api/v1/me/access/grants", s.protect(s.handleAccessMyGrants))
+	mux.HandleFunc("POST /api/v1/me/access/requests", s.protect(s.handleAccessRequestV1))
+	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/revoke", s.protect(s.handleAccessRevokeV1))
 	mux.HandleFunc("GET /api/v1/summary", s.protect(s.handleSummary))
 	mux.HandleFunc("POST /api/v1/summary/send", s.protect(s.handleSummary))
 	mux.HandleFunc("GET /api/v1/anomalies", s.protect(s.handleAnomalies))
@@ -530,7 +546,8 @@ func (s *Server) session(r *http.Request) *sessionRecord {
 		return nil
 	}
 	rec := s.loadSession(c.Value)
-	if rec == nil || time.Now().After(rec.expiresAt) {
+	// A device token's session is good as a bearer token only.
+	if rec == nil || time.Now().After(rec.expiresAt) || rec.device != "" {
 		return nil
 	}
 	if !s.current(c.Value, rec) || !s.oidcFresh(r.Context(), c.Value, rec) {

@@ -172,27 +172,12 @@ type Login struct {
 	Groups []string
 }
 
-// Resolve decides what a proven login may do.
-//
-// The user object, if there is one, is found by subject for OIDC and by
-// user name otherwise, and only among users of the same kind of source. Its
-// roles and groups count, and so does every group whose claim value is one
-// of the names the source reported. A login nothing gives a role to is
-// refused: being known to the provider is not enough.
-//
-// With st == nil only the break-glass group can give access.
-func Resolve(st *confstore.State, in Login) (Principal, error) {
-	p := Principal{Name: in.Username, Source: in.Source, Subject: in.Subject}
-	if in.Source == SourcePAM {
-		for _, g := range in.Groups {
-			if g == BreakGlassGroup {
-				p.Permissions, p.BreakGlass = BuiltinRoles[RoleAdmin], true
-				return p, nil
-			}
-		}
-	}
+// UserFor is the user object a login is, or nil: found by subject for
+// single sign-on once it is pinned, by name otherwise, and only among
+// users of the same kind of source.
+func UserFor(st *confstore.State, in Login) *model.User {
 	if st == nil {
-		return p, ErrNoRole
+		return nil
 	}
 	want := UserSource(in.Source)
 	var user *model.User
@@ -216,6 +201,32 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 			}
 		}
 	}
+	return user
+}
+
+// Resolve decides what a proven login may do.
+//
+// The user object, if there is one, is found by subject for OIDC and by
+// user name otherwise, and only among users of the same kind of source. Its
+// roles and groups count, and so does every group whose claim value is one
+// of the names the source reported. A login nothing gives a role to is
+// refused: being known to the provider is not enough.
+//
+// With st == nil only the break-glass group can give access.
+func Resolve(st *confstore.State, in Login) (Principal, error) {
+	p := Principal{Name: in.Username, Source: in.Source, Subject: in.Subject}
+	if in.Source == SourcePAM {
+		for _, g := range in.Groups {
+			if g == BreakGlassGroup {
+				p.Permissions, p.BreakGlass = BuiltinRoles[RoleAdmin], true
+				return p, nil
+			}
+		}
+	}
+	if st == nil {
+		return p, ErrNoRole
+	}
+	user := UserFor(st, in)
 	if user != nil && user.Disabled {
 		return p, ErrDisabled
 	}
@@ -246,7 +257,7 @@ func Resolve(st *confstore.State, in Login) (Principal, error) {
 	}
 	perms := map[string]bool{}
 	settings := SignInSettings(st)
-	asked := settings.AsksAt(want)
+	asked := settings.AsksAt(UserSource(in.Source))
 	for id := range roles {
 		if e, ok := st.Get(model.KindRole, id); ok {
 			role := e.(*model.Role)

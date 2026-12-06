@@ -433,12 +433,28 @@
 * [/api/v1/logs/stats](logs-stats.md) - GET What each category of the log store holds on this node: days, bytes, records written, dropped and waiting.
 * [/api/v1/logs/top](logs-top.md) - GET The most frequent values of ?field= (src, dst, dport, sport, rule, action, proto, source, severity, in, out) among the records, ?n= of them (10).
 * [/api/v1/logs](logs.md) - GET Log records of one category, newest first: ?limit= (200) and ?cursor= from the answer's next for the page after.
+* [/api/v1/me/access/grants/{id}/revoke](me-access-grants-id-revoke.md) - POST End a grant now: the caller's own, or any as an approver; its flows are cut.
+* [/api/v1/me/access/grants](me-access-grants.md) - GET The caller's own grants, newest first.
+* [/api/v1/me/access/requestable](me-access-requestable.md) - GET The resources an access policy lets the caller request, with the longest duration and whether approval and a second factor are needed.
+* [/api/v1/me/access/requests](me-access-requests.md) - POST Request access to a resource; without approval the grant is active at once, otherwise it waits for an approver.
+* [/api/v1/me/devices/{id}](me-devices-id.md) - DELETE Unpair one of the caller's phones: the device object goes and its tokens end.
+* [/api/v1/me/devices/pair](me-devices-pair.md) - POST A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain).
+* [/api/v1/me/devices](me-devices.md) - GET The caller's paired phones.
+* [/api/v1/me](me.md) - GET The caller: name, source, permissions, whether they may request and approve access, their paired phones, the device of the token and their own grants.
 * [/api/v1/middlewares/{id}/effective](middlewares-id-effective.md) - GET The Middleware as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/middlewares/{id}/references](middlewares-id-references.md) - GET What this Middleware uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/middlewares/{id}/used-by](middlewares-id-used-by.md) - GET List the objects that reference this Middleware.
 * [/api/v1/middlewares/{id}/uses](middlewares-id-uses.md) - GET List the objects this Middleware references.
 * [/api/v1/middlewares/{id}](middlewares-id.md) - DELETE Delete a Middleware; GET Read a Middleware; PUT Replace a Middleware.
 * [/api/v1/middlewares](middlewares.md) - GET List Middleware objects; POST Create a Middleware.
+* [/api/v1/mobile-devices/{id}/effective](mobile-devices-id-effective.md) - GET The Mobile device as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/mobile-devices/{id}/references](mobile-devices-id-references.md) - GET What this Mobile device uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/mobile-devices/{id}/used-by](mobile-devices-id-used-by.md) - GET List the objects that reference this Mobile device.
+* [/api/v1/mobile-devices/{id}/uses](mobile-devices-id-uses.md) - GET List the objects this Mobile device references.
+* [/api/v1/mobile-devices/{id}](mobile-devices-id.md) - DELETE Delete a Mobile device; GET Read a Mobile device; PUT Replace a Mobile device.
+* [/api/v1/mobile-devices](mobile-devices.md) - GET List Mobile device objects; POST Create a Mobile device.
+* [/api/v1/mobile/pair](mobile-pair.md) - POST A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited.
+* [/api/v1/mobile/token](mobile-token.md) - POST A device token for fifteen minutes: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over "testudo-mobile-token\n<device_id>\n<time>", time in Unix seconds within two minutes of the server's clock; each signature is taken once.
 * [/api/v1/nac/certificates/{serial}/revoke](nac-certificates-serial-revoke.md) - POST Revokes a certificate of Testudo's network access authority: refused at once during the handshake, and in the authority's CRL.
 * [/api/v1/nac/certificates](nac-certificates.md) - POST Signs a client certificate request (PEM; the key stays on the device) with Testudo's network access authority for a year: the name is the request's CN unless cn is given; with endpoint the endpoint is bound to the certificate.
 * [/api/v1/nac-endpoints/{id}/effective](nac-endpoints-id-effective.md) - GET The Endpoint as one site or node sees it, with the origin of every overridden field.

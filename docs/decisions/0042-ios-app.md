@@ -39,24 +39,49 @@ receive a push, or keep a key in the Secure Enclave. A native app can.
 
    Android follows later, with the same server side.
 2. **A paired device is a model object.** A new kind, `mobile_device`,
-   records the user, a name, the public half of the device key, the last
-   time it was seen and whether it is revoked.
-   - Pairing works like the wall display's. The console shows a QR code
-     with the server's address, a one-time code and the fingerprint of the
-     node's CA. The app pins that CA and trusts no other.
+   records the user, a name, the platform, the public half of the device
+   key and whether it is disabled.
+   - Pairing starts in the console, signed in: *Settings → My account →
+     Pair a phone* shows a QR code with the server's address, a one-time
+     code (five minutes, good once, on every member) and the SHA-256 pins
+     of the console's certificate chain. The app trusts a chain with one
+     of those pins and no other. Without HTTPS there is no code.
+   - The app claims the code with the public half of its key
+     (`POST /api/v1/mobile/pair`). The phone is paired for the person who
+     made the code, and acts as them.
    - The device key is made in the Secure Enclave and never leaves it.
-   - Revoking the device ends its sessions, its VPN peer and its pushes.
-3. **Short-lived tokens, renewed by the device key.** After sign-in (OIDC
-   with PKCE in the system browser, or a local password with TOTP), the
-   device gets a short-lived token. To renew it, the device signs a
-   challenge with its key. A copied token is worth minutes, not a phone.
-   The token carries the user's permissions, never more.
-4. **Privileged access moves into `/api/v1`.** Requests, grants
-   (including *waiting*), approve, deny, revoke and break-glass get
-   versioned endpoints described in the OpenAPI schema, plus
-   `GET /api/v1/me` (who I am, my permissions, my grants). The app's client
-   is generated from that schema (`swift-openapi-generator`). The
-   `/api/pam/*` routes stay for the console until it moves over.
+   - Nobody creates or edits a phone by hand: its user, key and platform
+     stay as paired. An administrator may disable or delete one; the user
+     unpairs their own.
+   - Disabling or deleting a phone ends its tokens at once (later: its VPN
+     peer and its pushes too).
+3. **Short-lived tokens, renewed by the device key.** The person proved
+   who they are at the console's sign-in, with its second factor; the
+   phone proves it is the paired phone with its key from then on.
+   - The app signs `testudo-mobile-token\n<device id>\n<unix time>`
+     (ECDSA P-256, SHA-256) and gets a device token for fifteen minutes
+     (`POST /api/v1/mobile/token`). The time must be within two minutes;
+     each signature is taken once.
+   - The token is `Authorization: Bearer tmd_…`. It reaches the app's
+     routes only (`/api/v1/me…`), never the
+     configuration API or the console, and never as a cookie.
+   - It carries the user's permissions, never more, worked out again when
+     the model changes; a disabled user's phone gets no token.
+   - A copied token is worth minutes, not a phone.
+   - Signing in to the app itself (OIDC with PKCE, or a password with
+     TOTP) comes with managed devices (milestone 5), where nobody scans a
+     QR code.
+4. **Privileged access moves into `/api/v1`.** The resources the caller
+   may request, their grants (including *waiting*), requesting and
+   revoking come first (`/api/v1/me/access/requestable`, `…/grants`,
+   `…/requests`, `…/grants/{id}/revoke`), plus `GET /api/v1/me` (who I am,
+   my permissions, my phones, my grants). Approve, deny and break-glass
+   follow with signed approvals (milestone 2).
+   - They are described in the OpenAPI schema, tagged `mobile` and marked
+     `x-served-by: console`; a test holds the two against each other.
+   - The app's client is generated from that schema
+     (`swift-openapi-generator`).
+   - The `/api/pam/*` routes stay for the console until it moves over.
 5. **Signed approvals.** An approval from the app is confirmed with Face
    ID and signed by the device key over the request's ID and the decision.
    The access log records both the approver and the device. The existing
@@ -85,7 +110,7 @@ receive a push, or keep a key in the Secure Enclave. A native app can.
 ## Milestones
 
 1. **Foundation:** `mobile_device`, pairing, device tokens, `/api/v1/me`
-   and privileged access in v1 on the server; the app signs in, locks with
+   and privileged access in v1 on the server; the app pairs, locks with
    Face ID, and requests, lists and revokes grants.
 2. **Approvals and push:** the relay, the node's push sender
    (`internal/push`), the notification service extension, signed
