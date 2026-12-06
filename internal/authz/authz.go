@@ -363,3 +363,22 @@ func isObjectScope(s model.Scope) bool {
 	k, _, _ := strings.Cut(string(s), ":")
 	return s == "owner" || k == "tag" || k == "group" || k == "section"
 }
+
+// ReadsAudit reports whether perms read the audit and identity logs: who
+// signed in from where, who changed what. They name people, so an
+// administrator or an auditor reads them, not every reader. A plain read
+// (*:read, system:read) carries view.personal for the objects it shows;
+// here that does not count: the right must be given as such
+// (*:view.personal, system.*:view.personal, as the auditor role does) or
+// come with write on the system.
+func ReadsAudit(perms []string) bool {
+	for _, p := range perms {
+		if pp, ok := perm.Parse(p); ok && pp.Verb == "read" {
+			continue
+		}
+		if Decide([]string{p}, Request{Action: "view.personal", Resource: "system.audit"}, nil).Allow {
+			return true
+		}
+	}
+	return false
+}

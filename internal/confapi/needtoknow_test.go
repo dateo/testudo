@@ -65,3 +65,15 @@ func TestAuditIsForAdminsAndAuditors(t *testing.T) {
 		}
 	}
 }
+
+// whoami says what the console hides: the audit log and the tests that
+// make the node reach out.
+func TestWhoamiSaysWhatTheConsoleHides(t *testing.T) {
+	r := newRig(t)
+	for u, want := range map[string][2]bool{"admin": {true, true}, "viewer": {false, false}, "bob": {false, true}} {
+		can, _ := r.do(u, "GET", "/api/v1/whoami", nil).json(t)["can"].(map[string]any)
+		if can["audit"] != want[0] || can["diagnose"] != want[1] {
+			t.Errorf("%s: can %v, want audit %v diagnose %v", u, can, want[0], want[1])
+		}
+	}
+}

@@ -123,7 +123,8 @@ newest first. A revert shows in the history as its own record of type
 **What**, **Detail** and **Result**.[^page] It names people, so only
 administrators and the `auditor` role read it. The same goes for the
 **Configuration & audit** and **Signed-in addresses** logs. `read-only`
-and the other roles that read everything do not see it. A role of your
+and the other roles that read everything do not see it: the console
+shows them neither the tab nor those log categories. A role of your
 own reads it with `*:view.personal` or `system.*:view.personal`. Among
 the entries:
 

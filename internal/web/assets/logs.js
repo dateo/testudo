@@ -7,7 +7,8 @@
   if (!pane) return;
   const bar = pane.querySelector('.logs-cats');
   const show = cat => {
-    if (!bar.querySelector(`[data-cat="${cat}"]`)) cat = bar.querySelector('[data-cat]').dataset.cat;
+    // A hidden tab (the audit log for whoever may not read it) is not shown.
+    if (!bar.querySelector(`[data-cat="${cat}"]:not([hidden])`)) cat = bar.querySelector('[data-cat]').dataset.cat;
     for (const b of bar.querySelectorAll('[data-cat]')) {
       b.classList.toggle('active', b.dataset.cat === cat);
       b.setAttribute('aria-selected', b.dataset.cat === cat ? 'true' : 'false');
@@ -38,7 +39,10 @@
     const range = Charts.range('logs');
     const cat = document.createElement('select');
     cat.setAttribute('aria-label', 'Category');
+    // Who signed in and who changed what only for whoever may read it.
+    const noAudit = document.documentElement.hasAttribute('data-no-audit');
     for (const [v, t] of [['traffic', 'Traffic'], ['threat', 'Threats'], ['alert', 'Alerts'], ['system', 'System'], ['audit', 'Configuration & audit'], ['netdev', 'Network devices'], ['identity', 'Signed-in addresses'], ['nac', 'Network access']]) {
+      if (noAudit && (v === 'audit' || v === 'identity')) continue;
       const o = document.createElement('option');
       o.value = v;
       o.textContent = t;

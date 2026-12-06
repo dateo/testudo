@@ -230,6 +230,8 @@ function buildBars() {
     if (f && can(f, 'read')) (byPane[pane] ||= []).push(f);
   }
   byPane.changes = [{ plural: 'changesets', label: 'Change sets' }, { plural: 'history', label: 'Change history' }, { plural: 'audit', label: 'Audit log' }];
+  // The audit log names people: only for whoever may read it (whoami's can).
+  if (!S.who?.can?.audit) byPane.changes = byPane.changes.filter(t => t.plural !== 'audit');
   (byPane.svccat ||= []).push({ plural: 'service-catalog', label: 'Built-in services' });
   (byPane.settings ||= []).push({ plural: 'integrations-overview', label: 'Integrations' });
   (byPane.dhcp ||= []).unshift({ plural: 'dhcp-overview', label: 'DHCP service' });
@@ -2500,8 +2502,8 @@ async function namingView() {
       row('DHCP hands out as DNS', DHCP_DNS[n.dhcp_defaults.dns] + (n.dhcp_defaults.dns_servers?.length ? ': ' + n.dhcp_defaults.dns_servers.join(', ') : '')),
       row('DHCP hands out as NTP', n.dhcp_defaults.ntp === 'global' ? 'the time sources this firewall uses' : 'the interface\'s address (this firewall)'),
       row('DHCP domain and lease', `${n.dhcp_defaults.domain || 'none'} · ${n.dhcp_defaults.lease}`))),
-    el('h3', { text: 'Test' }),
-    el('div', { class: 'naming-form' }, name, test), out);
+    // The test makes the node resolve and reach out: the diagnose action.
+    S.who?.can?.diagnose ? [el('h3', { text: 'Test' }), el('div', { class: 'naming-form' }, name, test), out] : null);
 }
 
 // hostDiscovery is a host's "Seen on the network" (docs/webui-concept-4.md

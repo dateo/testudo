@@ -1583,6 +1583,10 @@
     try {
       me = await api('/api/me');
     } catch (_) { me = null; }
+    // The audit log names people: its tab only for whoever may read it.
+    const audit = !!me?.can_read_audit;
+    document.documentElement.toggleAttribute('data-no-audit', !audit);
+    if (!audit) document.querySelectorAll('.logs-cats [data-cat="audit"], [data-logcat="audit"]').forEach(e => { e.hidden = true; });
     const badge = document.getElementById('me-badge');
     if (badge) {
       badge.textContent = me ? (me.user + ' (' + me.role + ')') : '';
