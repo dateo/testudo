@@ -10,11 +10,13 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -439,6 +441,7 @@ func (s *Server) handleMyDeviceDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.shared.del(mobileLoginEntry + id)
+	s.forgetPush(id)
 	s.dropSessions(func(x *sessionRecord) bool { return x.device == id })
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -455,6 +458,10 @@ func (s *Server) handleMeV1(w http.ResponseWriter, r *http.Request) {
 		"name": rec.user, "source": rec.principal.Source, "permissions": rec.principal.Permissions,
 		"can_request": rec.role.AtLeast(auth.RoleOperator), "can_approve": rec.role.CanApprove(),
 		"device": rec.device, "devices": s.myDevices(rec), "expires_at": rec.expiresAt.UTC().Format(time.RFC3339),
+		"push_available": s.pushAvailable(),
+	}
+	if rec.device != "" {
+		out["push_registered"] = s.pushRegistered(rec.device)
 	}
 	if u := s.myUser(rec); u != nil {
 		out["user_id"] = u.ID
@@ -645,4 +652,88 @@ func (s *Server) handleAccessDecide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeGrant(w, g)
+}
+
+// Push registration (ADR 0042, M2). A phone gives the node its APNs token;
+// the token is kept in the node's secret store (replicated to the other
+// members), never in the model, the logs or SQLite. The node's push sender
+// gives dateo's relay only the token and "something new".
+
+const mobilePushEntry = "mobile-push-" // + device ID
+
+// mobilePushDoc is what the secret store keeps for a phone.
+type mobilePushDoc struct {
+	Token       string    `json:"apns_token"`
+	Environment string    `json:"environment"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// pushAvailable says whether this node lets phones register for push.
+func (s *Server) pushAvailable() bool {
+	return s.Engine != nil && s.Engine.LocalSecrets() != nil && s.Engine.Settings().Snapshot().MobilePushEnabled
+}
+
+func (s *Server) pushRegistered(device string) bool {
+	sec := s.Engine.LocalSecrets()
+	return sec != nil && sec.Has(mobilePushEntry+device)
+}
+
+// forgetPush drops a phone's push registration, if it had one.
+func (s *Server) forgetPush(device string) {
+	if sec := s.Engine.LocalSecrets(); sec != nil && sec.Has(mobilePushEntry+device) {
+		if err := sec.Delete(mobilePushEntry + device); err != nil {
+			log.Printf("mobile: dropping the push registration of %s: %v", device, err)
+		}
+	}
+}
+
+// validAPNsToken: APNs device tokens are hex, 32 bytes today; Apple says
+// not to rely on the length, so up to 100 bytes are taken.
+func validAPNsToken(t string) bool {
+	if len(t) < 16 || len(t) > 200 || len(t)%2 != 0 {
+		return false
+	}
+	_, err := hex.DecodeString(t)
+	return err == nil
+}
+
+// handleMyPushPut registers the calling phone for push notices.
+func (s *Server) handleMyPushPut(w http.ResponseWriter, r *http.Request) {
+	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	var in struct {
+		Token       string `json:"apns_token"`
+		Environment string `json:"environment"`
+	}
+	// readJSON takes POST only; this is a PUT.
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	in.Token = strings.ToLower(strings.TrimSpace(in.Token))
+	if !validAPNsToken(in.Token) {
+		http.Error(w, "apns_token must be the device token in hex", http.StatusBadRequest)
+		return
+	}
+	if in.Environment != "sandbox" && in.Environment != "production" {
+		http.Error(w, "environment must be sandbox or production", http.StatusBadRequest)
+		return
+	}
+	if !s.pushAvailable() {
+		http.Error(w, "push is off on this node; the app shows what is new when it opens", http.StatusConflict)
+		return
+	}
+	b, _ := json.Marshal(mobilePushDoc{Token: in.Token, Environment: in.Environment, UpdatedAt: time.Now().UTC()})
+	if err := s.Engine.LocalSecrets().Put(mobilePushEntry+rec.device, b); err != nil {
+		writeErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleMyPushDelete ends the calling phone's push registration; it works
+// with push off too, so a phone can always clean up.
+func (s *Server) handleMyPushDelete(w http.ResponseWriter, r *http.Request) {
+	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	s.forgetPush(rec.device)
+	w.WriteHeader(http.StatusNoContent)
 }

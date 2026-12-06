@@ -355,6 +355,8 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/revoke", s.protect(s.handleAccessRevokeV1))
 	mux.HandleFunc("GET /api/v1/me/access/approvals", s.protect(s.handleAccessApprovals))
 	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/decision", s.protect(s.handleAccessDecide))
+	mux.HandleFunc("PUT /api/v1/me/devices/current/push", s.protect(s.handleMyPushPut))
+	mux.HandleFunc("DELETE /api/v1/me/devices/current/push", s.protect(s.handleMyPushDelete))
 	mux.HandleFunc("GET /api/v1/summary", s.protect(s.handleSummary))
 	mux.HandleFunc("POST /api/v1/summary/send", s.protect(s.handleSummary))
 	mux.HandleFunc("GET /api/v1/anomalies", s.protect(s.handleAnomalies))

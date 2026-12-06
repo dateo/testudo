@@ -976,10 +976,20 @@ func OpenAPI() ([]byte, error) {
 		ok("The caller", obj(map[string]any{"name": str, "user_id": str, "source": str, "permissions": strArr,
 			"can_request": map[string]any{"type": "boolean"}, "can_approve": map[string]any{"type": "boolean"}, "device": str,
 			"devices": map[string]any{"type": "array", "items": device}, "grants": map[string]any{"type": "array", "items": grant},
-			"expires_at": map[string]any{"type": "string", "format": "date-time"}}, "name", "permissions", "devices"))))}
+			"expires_at":      map[string]any{"type": "string", "format": "date-time"},
+			"push_available":  map[string]any{"type": "boolean", "description": "Whether this node lets phones register for push notices"},
+			"push_registered": map[string]any{"type": "boolean", "description": "Whether the token's phone is registered for push"}}, "name", "permissions", "devices"))))}
 	paths["/api/v1/me/devices"] = map[string]any{"get": app(op("my_devices", "The caller's paired phones", ok("Devices", map[string]any{"type": "array", "items": device})))}
 	paths["/api/v1/me/devices/{id}"] = map[string]any{"parameters": []any{pr("id")},
 		"delete": app(op("unpair_device", "Unpair one of the caller's phones: the device object goes and its tokens end", map[string]any{"204": resp("Unpaired", nil), "404": rr("NotFound")}))}
+	paths["/api/v1/me/devices/current/push"] = map[string]any{
+		"put": app(op("register_push", "Register the calling phone for push notices with its APNs device token (hex); the token is kept in the node's secret store, never in the model, logs or SQLite. A notice says only that something is new",
+			map[string]any{"204": resp("Registered", nil), "400": problem("Not a hex token, or environment is not sandbox or production.", nil),
+				"403": problem("Not a device token.", nil), "409": problem("Push is off on this node; the app polls instead.", nil)},
+			map[string]any{"requestBody": jsonBody(obj(map[string]any{"apns_token": str,
+				"environment": map[string]any{"type": "string", "enum": []any{"sandbox", "production"}}}, "apns_token", "environment"))})),
+		"delete": app(op("unregister_push", "End the calling phone's push registration; works with push off too",
+			map[string]any{"204": resp("Not registered", nil), "403": problem("Not a device token.", nil)}))}
 	paths["/api/v1/me/devices/pair"] = map[string]any{"post": app(op("pair_code", "A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain)",
 		map[string]any{"201": resp("Pairing code", obj(map[string]any{"code": str, "server": str, "pins": strArr, "uri": str,
 			"expires_at": map[string]any{"type": "string", "format": "date-time"}}, "code", "server", "pins", "uri", "expires_at")),

@@ -57,6 +57,9 @@ type Thresholds struct {
 	IPFIXIntervalSec int    // export cadence in seconds; default 30
 	IPFIXDomainID    uint32 // observation domain id; 0 = derive from hostname
 	IPFIXProtocol    string // "ipfix" (default) or "netflow9"
+	// MobilePushEnabled lets paired phones register for push notices
+	// (ADR 0042); off, the app shows what is new when it opens.
+	MobilePushEnabled bool
 	// FlowCollectorPort receives IPFIX and NetFlow v9 from switches and
 	// routers on this UDP port; 0 is off.
 	FlowCollectorPort int

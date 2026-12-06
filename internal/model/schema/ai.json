@@ -7698,6 +7698,10 @@
           "unit": "none"
         },
         {
+          "path": "mobile_push_enabled",
+          "doc": "Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042)."
+        },
+        {
           "path": "ntp_mode",
           "doc": "System: the time service's servers when it runs here and otherwise the operating system's."
         },
