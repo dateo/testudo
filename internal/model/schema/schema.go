@@ -1009,6 +1009,17 @@ func OpenAPI() ([]byte, error) {
 		"post": app(op("access_revoke", "End a grant now: the caller's own, or any as an approver; its flows are cut",
 			map[string]any{"200": resp("The grant", grant), "403": problem("Not the caller's grant.", nil), "404": rr("NotFound")},
 			map[string]any{"requestBody": jsonBody(obj(map[string]any{"reason": str}))}))}
+	approval := obj(map[string]any{"id": str, "user": str, "resource_id": str, "resource_name": str, "justification": str, "ticket": str,
+		"ttl_sec": map[string]any{"type": "integer"}, "requested_at": map[string]any{"type": "string", "format": "date-time"}}, "id", "user", "resource_id")
+	paths["/api/v1/me/access/approvals"] = map[string]any{"get": app(op("access_approvals", "The pending requests the caller may decide, oldest first; never the caller's own, and none for a role that cannot approve",
+		map[string]any{"200": resp("Pending requests", map[string]any{"type": "array", "items": approval}), "503": problem("Privileged access is not running on this node.", nil)}))}
+	paths["/api/v1/me/access/grants/{id}/decision"] = map[string]any{"parameters": []any{pr("id")},
+		"post": app(op("access_decide", `Approve or deny a pending grant from a paired phone: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over "testudo-mobile-decision\n<device_id>\n<grant_id>\n<decision>\n<time>", time in Unix seconds within two minutes of the server's clock; each signature is taken once. The access log names the device`,
+			map[string]any{"200": resp("The grant", grant), "400": problem("Decision is not approve or deny.", nil),
+				"403": problem("Not a device token, not an approver, the caller's own request, the clock is off, or a bad or used signature.", nil),
+				"404": rr("NotFound"), "409": problem("The request is no longer pending.", nil), "503": problem("Privileged access is not running on this node.", nil)},
+			map[string]any{"requestBody": jsonBody(obj(map[string]any{"decision": map[string]any{"type": "string", "enum": []any{"approve", "deny"}},
+				"reason": str, "time": map[string]any{"type": "integer", "format": "int64"}, "signature": str}, "decision", "time", "signature"))}))}
 	paths["/api/v1/lb/firewall-hints"] = map[string]any{"get": tagged(op("lb_firewall_hints", "Per load-balancer service: whether a filter rule lets clients in, and the rule that would; nothing is created",
 		ok("Hints", map[string]any{"type": "array", "items": obj(map[string]any{"service": map[string]any{"type": "string"}, "name": map[string]any{"type": "string"},
 			"covered": map[string]any{"type": "boolean"}, "rule": map[string]any{"type": "object"}}, "service", "name", "covered")})), "loadbalancer")}

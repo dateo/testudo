@@ -178,6 +178,13 @@ func TestEveryConsoleRouteChecksItsPermission(t *testing.T) {
 			nothing, _ := serve(s, withSession(t, s, method, path, "nothing:read"))
 			wrong, _ := serve(s, withSession(t, s, method, path, otherArea(need)))
 			all, panicked := serve(s, withSession(t, s, method, path, "*:write"))
+			if need.device {
+				// Only a paired phone: TestMobileApprovals.
+				if all != 403 {
+					t.Errorf("a console session on a phone's route: %d, want 403", all)
+				}
+				return
+			}
 			if !panicked && (all == 401 || all == 403) {
 				t.Errorf("a user holding everything: %d", all)
 			}

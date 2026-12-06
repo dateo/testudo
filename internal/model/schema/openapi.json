@@ -48444,6 +48444,73 @@
         "x-served-by": "console"
       }
     },
+    "/api/v1/me/access/approvals": {
+      "get": {
+        "operationId": "access_approvals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "justification": {
+                        "type": "string"
+                      },
+                      "requested_at": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "resource_id": {
+                        "type": "string"
+                      },
+                      "resource_name": {
+                        "type": "string"
+                      },
+                      "ticket": {
+                        "type": "string"
+                      },
+                      "ttl_sec": {
+                        "type": "integer"
+                      },
+                      "user": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "resource_id",
+                      "user"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Pending requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Privileged access is not running on this node."
+          }
+        },
+        "summary": "The pending requests the caller may decide, oldest first; never the caller's own, and none for a role that cannot approve",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
     "/api/v1/me/access/grants": {
       "get": {
         "operationId": "access_my_grants",
@@ -48502,6 +48569,138 @@
           }
         },
         "summary": "The caller's own grants, newest first",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
+    "/api/v1/me/access/grants/{id}/decision": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "post": {
+        "operationId": "access_decide",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "approve",
+                      "deny"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "signature": {
+                    "type": "string"
+                  },
+                  "time": {
+                    "format": "int64",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "signature",
+                  "time"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+                  "properties": {
+                    "ends_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "launch_url": {
+                      "type": "string"
+                    },
+                    "requested_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "resource_id": {
+                      "type": "string"
+                    },
+                    "resource_name": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The grant"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Decision is not approve or deny."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a device token, not an approver, the caller's own request, the clock is off, or a bad or used signature."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The request is no longer pending."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Privileged access is not running on this node."
+          }
+        },
+        "summary": "Approve or deny a pending grant from a paired phone: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over \"testudo-mobile-decision\\n<device_id>\\n<grant_id>\\n<decision>\\n<time>\", time in Unix seconds within two minutes of the server's clock; each signature is taken once. The access log names the device",
         "tags": [
           "mobile"
         ],

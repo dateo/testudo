@@ -28,8 +28,16 @@ func (s *Server) subjectFrom(r *http.Request) pam.Subject {
 	return pam.Subject{Name: rec.user, Role: rec.role, MFA: s.hasFactor(rec.login)}
 }
 
+// accessManager is the engine's access manager, nil while it is off.
+func (s *Server) accessManager() *pam.Manager {
+	if s.testPAM != nil {
+		return s.testPAM
+	}
+	return s.Engine.PAM()
+}
+
 func (s *Server) pamManager(w http.ResponseWriter) (*pam.Manager, bool) {
-	m := s.Engine.PAM()
+	m := s.accessManager()
 	if m == nil {
 		http.Error(w, "privileged access unavailable: needs storage, netops and the firewall policy", http.StatusServiceUnavailable)
 		return nil, false

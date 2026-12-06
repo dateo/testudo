@@ -91,6 +91,13 @@ permissions and no more.
 2. In the app, scan the QR code. The code is good once, for five minutes.
 3. The phone appears under **My phones**. **Unpair** signs it out at once.
 
+If you are an approver or an administrator, the app also lists the
+requests waiting for a decision (never your own) and lets you approve or
+deny them. Each decision needs Face ID on the phone and is signed by the
+phone's own key, so a copied token cannot decide anything. The access log
+names the phone that decided. Only a paired phone can decide this way; in
+the console you decide on the **Access** tab, as before.
+
 An administrator sees every phone under **Phones** and can disable or
 delete one, for example when a phone is lost. Nobody can change a
 phone's user or key: pair it again instead.
