@@ -1088,11 +1088,18 @@ func (s *Server) remove(w http.ResponseWriter, r *http.Request, info model.KindI
 // right away, which opens the confirmation window.
 func (s *Server) write(w http.ResponseWriter, r *http.Request, op confstore.Op, okStatus int) {
 	id := who(r)
-	if err := s.authorize(id, s.Store.Current(), []confstore.Op{op}); s.deny(w, err) {
+	ops := append(dependents(s.Store.Current(), op), op)
+	if err := s.authorize(id, s.Store.Current(), ops); s.deny(w, err) {
 		return
 	}
 	if csID := r.URL.Query().Get("changeset"); csID != "" {
-		cs, err := s.addToChangeSet(r.Context(), id, csID, op)
+		var cs confstore.ChangeSet
+		var err error
+		for _, o := range ops {
+			if cs, err = s.addToChangeSet(r.Context(), id, csID, o); err != nil {
+				break
+			}
+		}
 		if s.deny(w, err) {
 			return
 		}
@@ -1100,7 +1107,7 @@ func (s *Server) write(w http.ResponseWriter, r *http.Request, op confstore.Op, 
 		writeJSON(w, http.StatusAccepted, map[string]any{"changeset": cs.ID, "changeset_version": cs.Version, "ops": len(cs.Ops)})
 		return
 	}
-	pend, err := s.Engine.Apply(r.Context(), id.Name, "", []confstore.Op{op})
+	pend, err := s.Engine.Apply(r.Context(), id.Name, "", ops)
 	if err != nil {
 		s.writeErr(w, err)
 		return
@@ -1265,4 +1272,19 @@ func rightsFor(perms []string) map[string]KindRights {
 		may[string(k.Kind)] = r
 	}
 	return may
+}
+
+// dependents are the objects that go with op: a phone's own WireGuard peer
+// goes with the phone (ADR 0042).
+func dependents(st *confstore.State, op confstore.Op) []confstore.Op {
+	if op.Type != confstore.OpDelete || op.Kind != model.KindMobileDevice {
+		return nil
+	}
+	var out []confstore.Op
+	for _, e := range st.List(model.KindWGPeer) {
+		if p := e.(*model.WGPeer); p.Device.ID == op.ID {
+			out = append(out, confstore.Op{Type: confstore.OpDelete, Kind: model.KindWGPeer, ID: p.ID, IfMatch: p.Version})
+		}
+	}
+	return out
 }

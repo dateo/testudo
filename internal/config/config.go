@@ -60,6 +60,9 @@ type Thresholds struct {
 	// MobilePushEnabled lets paired phones register for push notices
 	// (ADR 0042); off, the app shows what is new when it opens.
 	MobilePushEnabled bool
+	// MobileVPNEnabled lets paired phones register their own WireGuard
+	// peer (ADR 0042, M3).
+	MobileVPNEnabled bool
 	// FlowCollectorPort receives IPFIX and NetFlow v9 from switches and
 	// routers on this UDP port; 0 is off.
 	FlowCollectorPort int

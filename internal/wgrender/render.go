@@ -92,6 +92,9 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		if !p.Enabled || !ok {
 			continue
 		}
+		if p.Device.ID != "" && !deviceActive(st, p.Device.ID) {
+			continue // a phone's own peer lasts only while the phone may act
+		}
 		dev := &res.Devices[i]
 		if p.ExpiresAt != nil {
 			if !p.ExpiresAt.After(opt.Now) {
@@ -166,61 +169,92 @@ const (
 	PresharedKeyPlaceholder = "<the preshared key shown when it was created>"
 )
 
-// ClientConfig renders the configuration a peer's device needs. It contains
-// placeholders instead of secrets; the caller fills them in from what it
-// holds in memory.
-func ClientConfig(st *confstore.State, peerID string) (string, error) {
+// Client is what a peer's own device needs to connect, without its
+// private key: the app of a phone builds its tunnel from it (ADR 0042).
+type Client struct {
+	Name      string   `json:"name"`
+	Addresses []string `json:"addresses"`
+	DNS       []string `json:"dns,omitempty"`
+	MTU       int      `json:"mtu,omitempty"`
+	// Server is the tunnel's side.
+	ServerName      string   `json:"server_name"`
+	ServerPublicKey string   `json:"server_public_key"`
+	Endpoint        string   `json:"endpoint"`
+	AllowedIPs      []string `json:"allowed_ips"`
+	Keepalive       int      `json:"keepalive,omitempty"`
+	Preshared       bool     `json:"preshared,omitempty"`
+}
+
+// ClientFor is the client side of the peer peerID.
+func ClientFor(st *confstore.State, peerID string) (Client, error) {
 	e, ok := st.Get(model.KindWGPeer, peerID)
 	if !ok {
-		return "", confstore.ErrNotFound
+		return Client{}, confstore.ErrNotFound
 	}
 	p := e.(*model.WGPeer)
 	te, ok := st.Get(model.KindWGTunnel, p.Tunnel.ID)
 	if !ok {
-		return "", fmt.Errorf("wgrender: the peer's tunnel does not exist")
+		return Client{}, fmt.Errorf("wgrender: the peer's tunnel does not exist")
 	}
 	t := te.(*model.WGTunnel)
 	if t.Endpoint == "" {
-		return "", fmt.Errorf("tunnel %q has no public endpoint; set one so clients know where to connect", t.Name)
+		return Client{}, fmt.Errorf("tunnel %q has no public endpoint; set one so clients know where to connect", t.Name)
 	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "[Interface]\n# %s\nPrivateKey = %s\n", p.Name, PrivateKeyPlaceholder)
+	c := Client{Name: p.Name, DNS: t.DNS, MTU: t.MTU, ServerName: t.Name, ServerPublicKey: t.PublicKey,
+		Endpoint: t.Endpoint, Keepalive: p.Keepalive, Preshared: p.PresharedRef != ""}
 	// The client's own addresses are the host routes it is allowed to use.
-	var own []string
 	for _, a := range p.AllowedIPs {
 		if ip, n, err := net.ParseCIDR(a); err == nil {
 			if ones, bits := n.Mask.Size(); ones == bits {
-				own = append(own, ip.String()+fmt.Sprintf("/%d", bits))
+				c.Addresses = append(c.Addresses, ip.String()+fmt.Sprintf("/%d", bits))
 			}
 		}
 	}
-	if len(own) == 0 {
-		return "", fmt.Errorf("peer %q has no single address among its allowed IPs to use as its own", p.Name)
+	if len(c.Addresses) == 0 {
+		return Client{}, fmt.Errorf("peer %q has no single address among its allowed IPs to use as its own", p.Name)
 	}
-	fmt.Fprintf(&b, "Address = %s\n", strings.Join(own, ", "))
-	if len(t.DNS) > 0 {
-		fmt.Fprintf(&b, "DNS = %s\n", strings.Join(t.DNS, ", "))
-	}
-	if t.MTU > 0 {
-		fmt.Fprintf(&b, "MTU = %d\n", t.MTU)
-	}
-	fmt.Fprintf(&b, "\n[Peer]\n# %s\nPublicKey = %s\n", t.Name, t.PublicKey)
-	if p.PresharedRef != "" {
-		fmt.Fprintf(&b, "PresharedKey = %s\n", PresharedKeyPlaceholder)
-	}
-	routes := []string{"0.0.0.0/0", "::/0"}
+	c.AllowedIPs = []string{"0.0.0.0/0", "::/0"}
 	if !p.FullTunnel {
-		routes = nil
+		c.AllowedIPs = nil
 		for _, a := range t.Addresses {
 			if _, n, err := net.ParseCIDR(a); err == nil {
-				routes = append(routes, n.String())
+				c.AllowedIPs = append(c.AllowedIPs, n.String())
 			}
 		}
-		routes = append(routes, t.ClientRoutes...)
+		c.AllowedIPs = append(c.AllowedIPs, t.ClientRoutes...)
 	}
-	fmt.Fprintf(&b, "AllowedIPs = %s\nEndpoint = %s\n", strings.Join(routes, ", "), t.Endpoint)
-	if p.Keepalive > 0 {
-		fmt.Fprintf(&b, "PersistentKeepalive = %d\n", p.Keepalive)
+	return c, nil
+}
+
+// ClientConfig is the wg-quick file of the peer peerID, with placeholders
+// for its keys.
+func ClientConfig(st *confstore.State, peerID string) (string, error) {
+	c, err := ClientFor(st, peerID)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "[Interface]\n# %s\nPrivateKey = %s\n", c.Name, PrivateKeyPlaceholder)
+	fmt.Fprintf(&b, "Address = %s\n", strings.Join(c.Addresses, ", "))
+	if len(c.DNS) > 0 {
+		fmt.Fprintf(&b, "DNS = %s\n", strings.Join(c.DNS, ", "))
+	}
+	if c.MTU > 0 {
+		fmt.Fprintf(&b, "MTU = %d\n", c.MTU)
+	}
+	fmt.Fprintf(&b, "\n[Peer]\n# %s\nPublicKey = %s\n", c.ServerName, c.ServerPublicKey)
+	if c.Preshared {
+		fmt.Fprintf(&b, "PresharedKey = %s\n", PresharedKeyPlaceholder)
+	}
+	fmt.Fprintf(&b, "AllowedIPs = %s\nEndpoint = %s\n", strings.Join(c.AllowedIPs, ", "), c.Endpoint)
+	if c.Keepalive > 0 {
+		fmt.Fprintf(&b, "PersistentKeepalive = %d\n", c.Keepalive)
 	}
 	return b.String(), nil
+}
+
+// deviceActive: the paired phone exists and is not disabled.
+func deviceActive(st *confstore.State, id string) bool {
+	e, ok := st.Get(model.KindMobileDevice, id)
+	return ok && !e.(*model.MobileDevice).Disabled
 }

@@ -843,6 +843,10 @@ func (e *Engine) ConfigRuntime() map[string]any {
 
 // e.locate finds this machine in the model by host name. Until a node is
 // defined, only objects with global scope apply here.
+// Here is the site and cluster node of this machine in the model st;
+// empty while it is not one of the model's nodes.
+func (e *Engine) Here(st *confstore.State) (siteID, nodeID string) { return e.locate(st) }
+
 func (e *Engine) locate(st *confstore.State) (siteID, nodeID string) {
 	host := strings.ToLower(e.cfg.NodeName)
 	if host == "" {

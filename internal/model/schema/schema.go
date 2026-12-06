@@ -978,7 +978,9 @@ func OpenAPI() ([]byte, error) {
 			"devices": map[string]any{"type": "array", "items": device}, "grants": map[string]any{"type": "array", "items": grant},
 			"expires_at":      map[string]any{"type": "string", "format": "date-time"},
 			"push_available":  map[string]any{"type": "boolean", "description": "Whether this node lets phones register for push notices"},
-			"push_registered": map[string]any{"type": "boolean", "description": "Whether the token's phone is registered for push"}}, "name", "permissions", "devices"))))}
+			"push_registered": map[string]any{"type": "boolean", "description": "Whether the token's phone is registered for push"},
+			"vpn_available":   map[string]any{"type": "boolean", "description": "Whether this node lets phones register their own VPN peer"},
+			"vpn_registered":  map[string]any{"type": "boolean", "description": "Whether the token's phone has its own VPN peer"}}, "name", "permissions", "devices"))))}
 	paths["/api/v1/me/devices"] = map[string]any{"get": app(op("my_devices", "The caller's paired phones", ok("Devices", map[string]any{"type": "array", "items": device})))}
 	paths["/api/v1/me/devices/{id}"] = map[string]any{"parameters": []any{pr("id")},
 		"delete": app(op("unpair_device", "Unpair one of the caller's phones: the device object goes and its tokens end", map[string]any{"204": resp("Unpaired", nil), "404": rr("NotFound")}))}
@@ -990,6 +992,23 @@ func OpenAPI() ([]byte, error) {
 				"environment": map[string]any{"type": "string", "enum": []any{"sandbox", "production"}}}, "apns_token", "environment"))})),
 		"delete": app(op("unregister_push", "End the calling phone's push registration; works with push off too",
 			map[string]any{"204": resp("Not registered", nil), "403": problem("Not a device token.", nil)}))}
+	integer := map[string]any{"type": "integer"}
+	vpnConf := obj(map[string]any{"peer_id": str, "enabled": map[string]any{"type": "boolean"}, "public_key": map[string]any{"type": "string", "description": "The phone's own public key, as it registered it"},
+		"name": str, "addresses": map[string]any{"type": "array", "items": str, "description": "The phone's own addresses (host routes) on the tunnel"},
+		"dns": strArr, "mtu": integer, "server_name": str, "server_public_key": str, "endpoint": map[string]any{"type": "string", "description": "host:port of the tunnel"},
+		"allowed_ips": map[string]any{"type": "array", "items": str, "description": "What the phone routes into the tunnel"},
+		"keepalive":   integer, "preshared": map[string]any{"type": "boolean", "description": "The peer uses a preshared key (not served here)"}},
+		"peer_id", "public_key", "addresses", "server_public_key", "endpoint", "allowed_ips")
+	paths["/api/v1/me/devices/current/vpn"] = map[string]any{
+		"get": app(op("my_vpn", "The calling phone's tunnel configuration: its own WireGuard peer, without any private key",
+			map[string]any{"200": resp("Tunnel configuration", vpnConf), "403": problem("Not a device token.", nil), "404": problem("The phone has no VPN peer.", nil),
+				"409": problem("The tunnel has no public endpoint.", nil)})),
+		"put": app(op("register_vpn", "Register the calling phone's WireGuard public key: creates the phone's own peer (the phone's user's, removed when the phone is unpaired) on the tunnel for phones with a free address, or changes the key of the one it has. The private key stays on the phone; a body with private_key is refused. What the peer reaches is up to access grants and the filter rules",
+			map[string]any{"200": resp("Updated or unchanged", vpnConf), "201": resp("Created", vpnConf), "400": problem("Not a WireGuard public key, or a private key was sent.", nil),
+				"403": problem("Not a device token.", nil), "409": problem("VPN for phones is off, no tunnel for phones, no free address, or the key belongs to another peer.", nil)},
+			map[string]any{"requestBody": jsonBody(obj(map[string]any{"public_key": map[string]any{"type": "string", "description": "WireGuard public key, base64 of 32 bytes"}}, "public_key"))})),
+		"delete": app(op("unregister_vpn", "Remove the calling phone's own VPN peer; works with VPN for phones off too",
+			map[string]any{"204": resp("No peer", nil), "403": problem("Not a device token.", nil)}))}
 	notice := obj(map[string]any{"id": map[string]any{"type": "string", "description": "Orders notices; pass the newest one seen as since"},
 		"kind":  map[string]any{"type": "string", "description": "request, granted, denied, waiting, resumed, ending, ended or alert; more may come"},
 		"title": str, "body": str, "grant_id": str, "at": map[string]any{"type": "string", "format": "date-time"}}, "id", "kind", "title", "body", "at")

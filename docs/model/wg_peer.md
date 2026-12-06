@@ -4,14 +4,14 @@ title: "WireGuard peer (wg_peer)"
 description: "WGPeer is one peer of a tunnel, optionally bound to an identity; the kind's fields, validation, references and permissions."
 tags: [model, configuration, wg-peer]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-06T19:08:55Z"
 resource: "testudo:model/wg_peer"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-06T19:08:55Z }
 ---
 
 # WireGuard peer
@@ -55,6 +55,7 @@ WGPeer is one peer of a tunnel, optionally bound to an identity.
 | `meta.updated_at` | time.Time | - | none | meta | read | When the object last changed; set by the server. |
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
+| `mobile_device` | Ref[MobileDevice] | - | none | identity | read | The Testudo app's own peer on this phone (ADR 0042); unpairing the phone removes it. |
 | `preshared_ref` | string | omitempty,objname | secret | general | none | The entry of the node's secret store holding the peer's preshared key; the key itself never enters the model. |
 | `public_key` | string | required,wgkey | none | general | read | The peer's WireGuard public key. |
 | `tunnel` | Ref[WGTunnel] | required | none | general | read | The tunnel the peer belongs to. |
@@ -63,6 +64,7 @@ WGPeer is one peer of a tunnel, optionally bound to an identity.
 # References
 
 - `groups` (member_of: is a member of)
+- `mobile_device` (belongs_to: belongs to)
 - `tunnel` (belongs_to: belongs to)
 - `user` (belongs_to: belongs to)
 

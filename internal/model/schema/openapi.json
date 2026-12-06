@@ -14614,6 +14614,19 @@
             "title": "Push notices to phones",
             "type": "boolean"
           },
+          "mobile_vpn_enabled": {
+            "description": "Paired Testudo apps may register their own WireGuard peer; what it reaches is still up to access grants and the filter rules (ADR 0042).",
+            "title": "VPN for phones",
+            "type": "boolean"
+          },
+          "mobile_vpn_tunnel": {
+            "description": "The tunnel phones get their peer on; empty takes the only road-warrior tunnel.",
+            "format": "uuid",
+            "title": "Tunnel for phones",
+            "type": "string",
+            "x-ref": "wg_tunnel",
+            "x-role": "uses"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore.",
             "minLength": 1,
@@ -20773,6 +20786,14 @@
             ],
             "title": "Made with",
             "type": "object"
+          },
+          "mobile_device": {
+            "description": "The Testudo app's own peer on this phone (ADR 0042); unpairing the phone removes it.",
+            "format": "uuid",
+            "title": "Phone",
+            "type": "string",
+            "x-ref": "mobile_device",
+            "x-role": "belongs_to"
           },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore.",
@@ -48462,6 +48483,14 @@
                     },
                     "user_id": {
                       "type": "string"
+                    },
+                    "vpn_available": {
+                      "description": "Whether this node lets phones register their own VPN peer",
+                      "type": "boolean"
+                    },
+                    "vpn_registered": {
+                      "description": "Whether the token's phone has its own VPN peer",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -49123,6 +49152,348 @@
           }
         },
         "summary": "Register the calling phone for push notices with its APNs device token (hex); the token is kept in the node's secret store, never in the model, logs or SQLite. A notice says only that something is new",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
+    "/api/v1/me/devices/current/vpn": {
+      "delete": {
+        "operationId": "unregister_vpn",
+        "responses": {
+          "204": {
+            "description": "No peer"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a device token."
+          }
+        },
+        "summary": "Remove the calling phone's own VPN peer; works with VPN for phones off too",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      },
+      "get": {
+        "operationId": "my_vpn",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "addresses": {
+                      "description": "The phone's own addresses (host routes) on the tunnel",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "allowed_ips": {
+                      "description": "What the phone routes into the tunnel",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "dns": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "endpoint": {
+                      "description": "host:port of the tunnel",
+                      "type": "string"
+                    },
+                    "keepalive": {
+                      "type": "integer"
+                    },
+                    "mtu": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "peer_id": {
+                      "type": "string"
+                    },
+                    "preshared": {
+                      "description": "The peer uses a preshared key (not served here)",
+                      "type": "boolean"
+                    },
+                    "public_key": {
+                      "description": "The phone's own public key, as it registered it",
+                      "type": "string"
+                    },
+                    "server_name": {
+                      "type": "string"
+                    },
+                    "server_public_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "addresses",
+                    "allowed_ips",
+                    "endpoint",
+                    "peer_id",
+                    "public_key",
+                    "server_public_key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Tunnel configuration"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a device token."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The phone has no VPN peer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The tunnel has no public endpoint."
+          }
+        },
+        "summary": "The calling phone's tunnel configuration: its own WireGuard peer, without any private key",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      },
+      "put": {
+        "operationId": "register_vpn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "public_key": {
+                    "description": "WireGuard public key, base64 of 32 bytes",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "public_key"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "addresses": {
+                      "description": "The phone's own addresses (host routes) on the tunnel",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "allowed_ips": {
+                      "description": "What the phone routes into the tunnel",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "dns": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "endpoint": {
+                      "description": "host:port of the tunnel",
+                      "type": "string"
+                    },
+                    "keepalive": {
+                      "type": "integer"
+                    },
+                    "mtu": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "peer_id": {
+                      "type": "string"
+                    },
+                    "preshared": {
+                      "description": "The peer uses a preshared key (not served here)",
+                      "type": "boolean"
+                    },
+                    "public_key": {
+                      "description": "The phone's own public key, as it registered it",
+                      "type": "string"
+                    },
+                    "server_name": {
+                      "type": "string"
+                    },
+                    "server_public_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "addresses",
+                    "allowed_ips",
+                    "endpoint",
+                    "peer_id",
+                    "public_key",
+                    "server_public_key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Updated or unchanged"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "addresses": {
+                      "description": "The phone's own addresses (host routes) on the tunnel",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "allowed_ips": {
+                      "description": "What the phone routes into the tunnel",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "dns": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "endpoint": {
+                      "description": "host:port of the tunnel",
+                      "type": "string"
+                    },
+                    "keepalive": {
+                      "type": "integer"
+                    },
+                    "mtu": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "peer_id": {
+                      "type": "string"
+                    },
+                    "preshared": {
+                      "description": "The peer uses a preshared key (not served here)",
+                      "type": "boolean"
+                    },
+                    "public_key": {
+                      "description": "The phone's own public key, as it registered it",
+                      "type": "string"
+                    },
+                    "server_name": {
+                      "type": "string"
+                    },
+                    "server_public_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "addresses",
+                    "allowed_ips",
+                    "endpoint",
+                    "peer_id",
+                    "public_key",
+                    "server_public_key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a WireGuard public key, or a private key was sent."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a device token."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "VPN for phones is off, no tunnel for phones, no free address, or the key belongs to another peer."
+          }
+        },
+        "summary": "Register the calling phone's WireGuard public key: creates the phone's own peer (the phone's user's, removed when the phone is unpaired) on the tunnel for phones with a free address, or changes the key of the one it has. The private key stays on the phone; a body with private_key is refused. What the peer reaches is up to access grants and the filter rules",
         "tags": [
           "mobile"
         ],

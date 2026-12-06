@@ -122,6 +122,25 @@ what happened or for whom. The app fetches the details from the node with
 its own token. The phone's push token is kept in the node's secret store,
 and goes when the phone is unpaired or Apple no longer takes it.
 
+### VPN on the phone
+
+The app can bring up its own WireGuard tunnel to the node. The phone makes
+its key pair itself and keeps the private key in its Keychain; the node
+only ever learns the public key.
+
+1. In the node settings (**Integrations**), turn on **VPN for phones**. If
+   the node has more than one road-warrior tunnel, pick the **Tunnel for
+   phones**; otherwise the only one is taken. The tunnel needs a public
+   endpoint.
+2. In the app, turn on the VPN. The phone gets its own peer on that tunnel,
+   with the next free address, owned by you and tied to the phone.
+
+Anyone who may use the app may do this. What the tunnel reaches is still up
+to access grants and the filter rules, as for any other peer of the user.
+Unpairing or deleting the phone removes its peer in the same change;
+disabling the phone takes the peer out of the tunnel until it is enabled
+again.
+
 An administrator sees every phone under **Phones** and can disable or
 delete one, for example when a phone is lost. Nobody can change a
 phone's user or key: pair it again instead.

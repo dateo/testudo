@@ -4,14 +4,14 @@ title: "Node settings (node_settings)"
 description: "NodeSettings are a node's monitoring thresholds and integrations; the kind's fields, validation, references and permissions."
 tags: [model, configuration, node-settings]
 status: stable
-timestamp: "2026-12-06T18:26:07Z"
+timestamp: "2026-12-06T19:08:55Z"
 resource: "testudo:model/node_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-06T18:26:07Z }
+generated: { by: process:docgen, at: 2026-12-06T19:08:55Z }
 ---
 
 # Node settings
@@ -98,6 +98,8 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 | `meta.updated_by` | string | - | none | meta | read | The person or process that last changed the object; set by the server. |
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `mobile_push_enabled` | bool | - | none | integrations | read | Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042). |
+| `mobile_vpn_enabled` | bool | - | none | integrations | read | Paired Testudo apps may register their own WireGuard peer; what it reaches is still up to access grants and the filter rules (ADR 0042). |
+| `mobile_vpn_tunnel` | Ref[WGTunnel] | - | none | integrations | read | The tunnel phones get their peer on; empty takes the only road-warrior tunnel. |
 | `ntp_mode` | string | omitempty,oneof=system custom | none | name_resolution_time | read | System: the time service's servers when it runs here and otherwise the operating system's. |
 | `ntp_servers` | []string | required_if=NTPMode custom,max=8,dive,ntpserver | none | name_resolution_time | read | Host or address; nts: in front for NTS such as nts:time.cloudflare.com. |
 | `packet_loss_pct` | float64, percent | min=0,max=100 | none | thresholds | read | Packet loss above this raises an alert. |
@@ -123,6 +125,7 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 - `assistant_endpoint` (uses: uses)
 - `guacamole_credential` (authenticates_with: authenticates with)
 - `maxmind_credential` (authenticates_with: authenticates with)
+- `mobile_vpn_tunnel` (uses: uses)
 - `scan_snmp_community` (authenticates_with: authenticates with)
 - `sentry_credential` (authenticates_with: authenticates with)
 - `summary_mail_credential` (authenticates_with: authenticates with)
