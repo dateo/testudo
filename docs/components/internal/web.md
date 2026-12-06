@@ -4,12 +4,12 @@ title: "internal/web"
 description: "Package web implements the optional HTTP UI."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-06T18:26:07Z"
+timestamp: "2026-12-06T18:36:44Z"
 resource: "testudo:go/internal/web"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/web/"
-generated: { by: process:docgen, at: 2026-12-06T18:26:07Z }
+generated: { by: process:docgen, at: 2026-12-06T18:36:44Z }
 ---
 
 # internal/web
@@ -21,7 +21,7 @@ Package web implements the optional HTTP UI.[^package]
 | | |
 | --- | --- |
 | Package | `github.com/dateo/testudo/internal/web` |
-| Files | 57 |
+| Files | 58 |
 
 ## Uses
 
@@ -65,6 +65,7 @@ Package web implements the optional HTTP UI.[^package]
 - [internal/portal](portal.md)
 - [internal/probes](probes.md)
 - [internal/promtext](promtext.md)
+- [internal/push](push.md)
 - [internal/quality](quality.md)
 - [internal/replay](replay.md)
 - [internal/samlauth](samlauth.md)

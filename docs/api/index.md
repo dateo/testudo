@@ -443,7 +443,7 @@
 * [/api/v1/me/devices/{id}](me-devices-id.md) - DELETE Unpair one of the caller's phones: the device object goes and its tokens end.
 * [/api/v1/me/devices/pair](me-devices-pair.md) - POST A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain).
 * [/api/v1/me/devices](me-devices.md) - GET The caller's paired phones.
-* [/api/v1/me/notices](me-notices.md) - GET What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants.
+* [/api/v1/me/notices](me-notices.md) - GET What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view.
 * [/api/v1/me](me.md) - GET The caller: name, source, permissions, whether they may request and approve access, their paired phones, the device of the token and their own grants.
 * [/api/v1/middlewares/{id}/effective](middlewares-id-effective.md) - GET The Middleware as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/middlewares/{id}/references](middlewares-id-references.md) - GET What this Middleware uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.

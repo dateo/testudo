@@ -991,11 +991,10 @@ func OpenAPI() ([]byte, error) {
 		"delete": app(op("unregister_push", "End the calling phone's push registration; works with push off too",
 			map[string]any{"204": resp("Not registered", nil), "403": problem("Not a device token.", nil)}))}
 	notice := obj(map[string]any{"id": map[string]any{"type": "string", "description": "Orders notices; pass the newest one seen as since"},
-		"kind":  map[string]any{"type": "string", "description": "request, granted, denied, waiting, resumed, ending or ended; more may come"},
+		"kind":  map[string]any{"type": "string", "description": "request, granted, denied, waiting, resumed, ending, ended or alert; more may come"},
 		"title": str, "body": str, "grant_id": str, "at": map[string]any{"type": "string", "format": "date-time"}}, "id", "kind", "title", "body", "at")
-	paths["/api/v1/me/notices"] = map[string]any{"get": app(op("my_notices", "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants. A push says only that something is new; the app fetches this",
-		map[string]any{"200": resp("Notices", map[string]any{"type": "array", "items": notice}), "400": problem("since is not a notice id.", nil),
-			"503": problem("Privileged access is not running on this node.", nil)},
+	paths["/api/v1/me/notices"] = map[string]any{"get": app(op("my_notices", "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
+		map[string]any{"200": resp("Notices", map[string]any{"type": "array", "items": notice}), "400": problem("since is not a notice id.", nil)},
 		map[string]any{"parameters": []any{map[string]any{"name": "since", "in": "query", "schema": str, "description": "Only notices newer than this notice id"}}}))}
 	paths["/api/v1/me/devices/pair"] = map[string]any{"post": app(op("pair_code", "A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain)",
 		map[string]any{"201": resp("Pairing code", obj(map[string]any{"code": str, "server": str, "pins": strArr, "uri": str,
