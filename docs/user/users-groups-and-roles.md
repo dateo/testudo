@@ -98,6 +98,28 @@ phone's own key, so a copied token cannot decide anything. The access log
 names the phone that decided. Only a paired phone can decide this way; in
 the console you decide on the **Access** tab, as before.
 
+### Push notices to phones
+
+Without push, the app shows what is new when it opens. With push, a phone
+hears within seconds about a request to decide, or about its own grants
+(granted, denied, waiting, back, ending in ten minutes, ended). The node
+sends to Apple directly, with your own APNs key, as marathon does:
+
+1. In the Apple Developer account that signs the app, create a key with
+   **Apple Push Notifications service (APNs)** and download the `.p8` file.
+   Note its key ID and your team ID.
+2. Under **Credentials**, add a credential with the content of the `.p8`
+   file.
+3. In the node settings (**Integrations**), turn on **Push notices to
+   phones**, and set **APNs key ID**, **APNs team ID**, **APNs key (.p8)**
+   and, if you sign the app with your own bundle ID, **App bundle ID**.
+4. In the app, turn on **Account › Notify me**.
+
+A push says only "Something new in Testudo": Apple learns nothing about
+what happened or for whom. The app fetches the details from the node with
+its own token. The phone's push token is kept in the node's secret store,
+and goes when the phone is unpaired or Apple no longer takes it.
+
 An administrator sees every phone under **Phones** and can disable or
 delete one, for example when a phone is lost. Nobody can change a
 phone's user or key: pair it again instead.

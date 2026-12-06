@@ -70,6 +70,8 @@ type Server struct {
 	// testPAM stands in for the engine's access manager in tests, which
 	// cannot start the real one (it needs netops).
 	testPAM *pam.Manager
+	// push sends notices to registered phones (pushsend.go).
+	push pushState
 
 	mu sync.RWMutex
 	// sessions caches the sessions this member has seen; shared holds them
@@ -357,6 +359,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/decision", s.protect(s.handleAccessDecide))
 	mux.HandleFunc("PUT /api/v1/me/devices/current/push", s.protect(s.handleMyPushPut))
 	mux.HandleFunc("DELETE /api/v1/me/devices/current/push", s.protect(s.handleMyPushDelete))
+	mux.HandleFunc("GET /api/v1/me/notices", s.protect(s.handleMyNotices))
 	mux.HandleFunc("GET /api/v1/summary", s.protect(s.handleSummary))
 	mux.HandleFunc("POST /api/v1/summary/send", s.protect(s.handleSummary))
 	mux.HandleFunc("GET /api/v1/anomalies", s.protect(s.handleAnomalies))
@@ -443,6 +446,7 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	go s.recordSeries(ctx)
 	go s.inventoryLoop(ctx)
 	go s.summaryLoop(ctx)
+	go s.pushLoop(ctx)
 	s.startPortals(ctx)
 	if s.ControlSocket != "" {
 		go s.serveControl(ctx, s.ControlSocket)

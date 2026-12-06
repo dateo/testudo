@@ -852,6 +852,32 @@ func (m *Manager) Overview(ctx context.Context) (Overview, error) {
 	return o, nil
 }
 
+// Activity is what notices are made of: the latest grants and access
+// events and the resources' names. Unlike Overview it does not check the
+// chain, so a phone may ask for it often.
+type Activity struct {
+	Grants    []storage.PAMGrant
+	Events    []storage.AccessEvent
+	Resources map[string]string // id -> name
+}
+
+// Activity returns the latest grants and events, up to limit of each.
+func (m *Manager) Activity(ctx context.Context, limit int) (Activity, error) {
+	var a Activity
+	var err error
+	if a.Grants, err = m.store.ListPAMGrants(ctx, nil, limit); err != nil {
+		return a, err
+	}
+	if a.Events, err = m.store.ListAccessEvents(ctx, limit); err != nil {
+		return a, err
+	}
+	a.Resources = map[string]string{}
+	for _, r := range m.cat.Resources() {
+		a.Resources[r.ID] = r.Name
+	}
+	return a, nil
+}
+
 // ---- helpers ---------------------------------------------------------
 
 // RecordLookup writes a person's first lookup of a resource's name under a
