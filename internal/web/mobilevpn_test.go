@@ -272,3 +272,42 @@ func renderedPeers(t *testing.T, s *Server, tun *model.WGTunnel) string {
 	b, _ := json.Marshal(res)
 	return string(b)
 }
+
+// TestMobileVPNRefusesUnusableTunnels: no peer is made on a tunnel without
+// an endpoint, and the tunnel for phones must be an enabled road-warrior
+// tunnel.
+func TestMobileVPNRefusesUnusableTunnels(t *testing.T) {
+	s, _ := mobileServer(t)
+	_ = s.Engine.Settings().Update(func(th *config.Thresholds) { th.MobileVPNEnabled = true })
+	tun := vpnTunnel(t, s, "wg0", "10.8.0.1/24")
+	ph, tok := pairedPhone(t, s, "alice-phone")
+	_, pub := wgKeys(t)
+	put := func() int {
+		return do(t, s, bearerJSON("PUT", "/api/v1/me/devices/current/vpn", tok, map[string]any{"public_key": pub}), nil)
+	}
+	ctx := context.Background()
+	st := s.Engine.ConfigStore()
+
+	noEndpoint := *tun
+	noEndpoint.Endpoint = ""
+	e, err := st.Update(ctx, "test", &noEndpoint, tun.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := put(); c != 409 || devicePeer(s.modelState(), ph.id) != nil {
+		t.Fatalf("a tunnel without an endpoint: %d, peer %v", c, devicePeer(s.modelState(), ph.id))
+	}
+
+	off := *e.(*model.WGTunnel)
+	off.Endpoint, off.Enabled = "vpn.example.net:51820", false
+	if _, err := st.Update(ctx, "test", &off, e.GetMeta().Version); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Create(ctx, "test", &model.NodeSettings{Meta: model.Meta{Name: "settings"},
+		MobileVPNEnabled: true, MobileVPNTunnel: model.Ref[model.WGTunnel]{ID: tun.ID}}); err != nil {
+		t.Fatal(err)
+	}
+	if c := put(); c != 409 || devicePeer(s.modelState(), ph.id) != nil {
+		t.Fatalf("a disabled tunnel for phones: %d", c)
+	}
+}
