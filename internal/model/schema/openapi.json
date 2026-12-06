@@ -25358,6 +25358,215 @@
         }
       ]
     },
+    "/api/v1/anomalies": {
+      "get": {
+        "operationId": "alerts",
+        "parameters": [
+          {
+            "description": "open, seen, expected, closed or all; empty is all but closed",
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "area": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "integer"
+                      },
+                      "end": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "deviation or alerts",
+                        "type": "string"
+                      },
+                      "last": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "severity": {
+                        "description": "warn, error or critical",
+                        "type": "string"
+                      },
+                      "start": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "state": {
+                        "description": "open, seen, expected or closed",
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "unit": {
+                        "type": "string"
+                      },
+                      "usual": {
+                        "type": "number"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "last",
+                      "severity",
+                      "start",
+                      "state",
+                      "title"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Alerts"
+          }
+        },
+        "summary": "Open and recent alerts and anomalies of the areas the caller may view, newest first",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
+    "/api/v1/anomalies/{id}": {
+      "get": {
+        "operationId": "alert",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "anomaly": {
+                      "properties": {
+                        "area": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "end": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "href": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "description": "deviation or alerts",
+                          "type": "string"
+                        },
+                        "last": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "severity": {
+                          "description": "warn, error or critical",
+                          "type": "string"
+                        },
+                        "start": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "state": {
+                          "description": "open, seen, expected or closed",
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "unit": {
+                          "type": "string"
+                        },
+                        "usual": {
+                          "type": "number"
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "last",
+                        "severity",
+                        "start",
+                        "state",
+                        "title"
+                      ],
+                      "type": "object"
+                    },
+                    "chart": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "threshold": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "anomaly"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Alert"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No such alert, or not one the caller may see."
+          }
+        },
+        "summary": "One alert or anomaly with its chart, if the caller may view its area",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
     "/api/v1/api-tokens": {
       "get": {
         "operationId": "list_api_token",
@@ -49658,6 +49867,102 @@
         "x-served-by": "console"
       }
     },
+    "/api/v1/me/status": {
+      "get": {
+        "operationId": "my_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "alerts": {
+                      "properties": {
+                        "open": {
+                          "type": "integer"
+                        },
+                        "seen": {
+                          "type": "integer"
+                        },
+                        "worst": {
+                          "description": "warn, error or critical; absent without an open or seen alert",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "open",
+                        "seen"
+                      ],
+                      "type": "object"
+                    },
+                    "approvals_waiting": {
+                      "description": "Requests waiting for the caller's decision; only for approvers",
+                      "type": "integer"
+                    },
+                    "grant_in_force": {
+                      "properties": {
+                        "ends_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "resource": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "resource"
+                      ],
+                      "type": "object"
+                    },
+                    "waiting_grants": {
+                      "description": "The caller's active grants waiting behind the one in force (ADR 0040)",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "alerts",
+                    "waiting_grants"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Status"
+          }
+        },
+        "summary": "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grant in force and the waiting ones, and requests for an approver",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
+    "/api/v1/me/stream": {
+      "get": {
+        "operationId": "my_stream",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "An event stream"
+          }
+        },
+        "summary": "Server-sent events while the app is open: \"status\" (a my_status object) first and whenever it changes, \"alert\" (an alerts item) for each new alert the caller may see, and \"end\" when the session or device token ends; the app reconnects with a new token",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
     "/api/v1/middlewares": {
       "get": {
         "operationId": "list_middleware",
@@ -55913,6 +56218,270 @@
           "$ref": "#/components/parameters/id"
         }
       ]
+    },
+    "/api/v1/overviews": {
+      "get": {
+        "operationId": "overview_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "area": {
+                        "type": "string"
+                      },
+                      "group": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "question": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "area",
+                      "title"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Overviews"
+          }
+        },
+        "summary": "The overviews the caller may open (the same check as each overview's own route)",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
+    "/api/v1/overviews/{area}": {
+      "get": {
+        "operationId": "overview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "area",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1h, 24h (default), 7d or 30d",
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "A site's ID; empty is this node's view",
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "attention": {
+                      "items": {
+                        "properties": {
+                          "action": {
+                            "properties": {
+                              "href": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": null,
+                            "type": "object"
+                          },
+                          "context": {
+                            "type": "string"
+                          },
+                          "href": {
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "description": "ok, info, warn or bad",
+                            "type": "string"
+                          },
+                          "since": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "severity",
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "def": {
+                      "properties": {
+                        "area": {
+                          "type": "string"
+                        },
+                        "group": {
+                          "type": "string"
+                        },
+                        "href": {
+                          "type": "string"
+                        },
+                        "question": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "area",
+                        "title"
+                      ],
+                      "type": "object"
+                    },
+                    "generated": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "kpis": {
+                      "items": {
+                        "properties": {
+                          "foot": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "tone": {
+                            "description": "up (good), down (bad) or empty",
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "value"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "quiet": {
+                      "type": "boolean"
+                    },
+                    "range": {
+                      "type": "string"
+                    },
+                    "rows": {
+                      "items": {
+                        "items": {
+                          "additionalProperties": true,
+                          "description": "A panel with its answer: id, kind (timeseries, bars, table, list, status, …), title, unit, state (ok, empty, collecting, error), note and its kind's data",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "note": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    },
+                    "scope": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "attention",
+                    "def",
+                    "kpis",
+                    "rows"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Overview"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The caller may not view the area."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No such overview."
+          }
+        },
+        "summary": "One area's overview: its attention line, figures and panels, for the caller's view of the area",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
     },
     "/api/v1/path-policies": {
       "get": {

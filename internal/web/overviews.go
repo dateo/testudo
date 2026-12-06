@@ -44,7 +44,23 @@ func (s *Server) handleOverviewList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, s.ovErr.Error(), http.StatusInternalServerError)
 		return
 	}
-	writeJSONResp(w, overview.Sorted(defs))
+	// Only the overviews the caller may open (the same check as the
+	// overview's own route); a wall display lists all its token's.
+	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	out := []overview.Def{}
+	for _, d := range overview.Sorted(defs) {
+		if rec == nil || s.mayOpenOverview(rec, d.Area) {
+			out = append(out, d)
+		}
+	}
+	writeJSONResp(w, out)
+}
+
+// mayOpenOverview: the overview of area is open to the session (areas
+// not listed in overviewAreas are everyone's).
+func (s *Server) mayOpenOverview(rec *sessionRecord, area string) bool {
+	areas, listed := overviewAreas[area]
+	return !listed || s.mayHere(rec.principal, "view", areas...)
 }
 
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {

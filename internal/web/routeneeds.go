@@ -113,7 +113,10 @@ var routeNeeds = map[string]routeNeed{
 	"PUT /api/v1/me/devices/current/vpn":    {session: true, device: true},
 	"DELETE /api/v1/me/devices/current/vpn": {session: true, device: true},
 	// The caller's notices, filtered for them by the handler.
-	"GET /api/v1/me/notices":               session,
+	"GET /api/v1/me/notices": session,
+	// The caller's status and its stream, filtered for them by the handler.
+	"GET /api/v1/me/status":                session,
+	"GET /api/v1/me/stream":                session,
 	"POST /api/v1/summary/send":            {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
 	"GET /api/v1/anomalies":                session,
 	"GET /api/v1/anomalies/{id}":           session,
@@ -182,11 +185,10 @@ func (s *Server) decideRoute(r *http.Request, rec *sessionRecord) (bool, string)
 		}
 		return false, "deciding on access requests needs an approver's or an administrator's role"
 	case need.overview:
-		areas, listed := overviewAreas[r.PathValue("area")]
-		if !listed || s.mayHere(rec.principal, "view", areas...) {
+		if s.mayOpenOverview(rec, r.PathValue("area")) {
 			return true, ""
 		}
-		return false, fmt.Sprintf("needs view on %s", strings.Join(areas, " or "))
+		return false, fmt.Sprintf("needs view on %s", strings.Join(overviewAreas[r.PathValue("area")], " or "))
 	}
 	if len(need.areas) == 1 && need.areas[0] == "*" {
 		if authz.Decide(rec.principal.Permissions, authz.Request{Action: need.action, Resource: "*", Groups: []string{"general"}}, nil).Allow {
@@ -290,4 +292,11 @@ var deviceRoutes = map[string]bool{
 	"PUT /api/v1/me/devices/current/vpn":          true,
 	"DELETE /api/v1/me/devices/current/vpn":       true,
 	"GET /api/v1/me/notices":                      true,
+	// The overview (M4): the same need-to-know as the console's.
+	"GET /api/v1/me/status":        true,
+	"GET /api/v1/me/stream":        true,
+	"GET /api/v1/overviews":        true,
+	"GET /api/v1/overviews/{area}": true,
+	"GET /api/v1/anomalies":        true,
+	"GET /api/v1/anomalies/{id}":   true,
 }
