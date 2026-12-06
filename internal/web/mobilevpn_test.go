@@ -25,11 +25,19 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
+	"io"
+	"io/fs"
+	"log"
+	"log/slog"
 	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -309,5 +317,85 @@ func TestMobileVPNRefusesUnusableTunnels(t *testing.T) {
 	}
 	if c := put(); c != 409 || devicePeer(s.modelState(), ph.id) != nil {
 		t.Fatalf("a disabled tunnel for phones: %d", c)
+	}
+}
+
+// TestMobileVPNPrivateKeyNowhere is the check of #107's "done when": the
+// node never keeps the phone's private key. A phone that sends it by
+// mistake is refused; neither that request nor a whole register, change
+// and unpair round leaves it in the logs, the model's store or SQLite.
+func TestMobileVPNPrivateKeyNowhere(t *testing.T) {
+	var logs bytes.Buffer
+	log.SetOutput(io.MultiWriter(&logs, os.Stderr))
+	prevSlog := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(io.MultiWriter(&logs, os.Stderr), &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { log.SetOutput(os.Stderr); slog.SetDefault(prevSlog) })
+
+	s, _ := mobileServer(t)
+	_ = s.Engine.Settings().Update(func(th *config.Thresholds) { th.MobileVPNEnabled = true })
+	vpnTunnel(t, s, "wg0", "10.8.0.1/24")
+	ph, tok := pairedPhone(t, s, "alice-phone")
+	path := "/api/v1/me/devices/current/vpn"
+	priv, pub := wgKeys(t)
+	priv2, pub2 := wgKeys(t)
+
+	if c := do(t, s, bearerJSON("PUT", path, tok, map[string]any{"public_key": pub, "private_key": priv}), nil); c != 400 {
+		t.Fatalf("a body with the private key: %d", c)
+	}
+	if c := do(t, s, bearerJSON("PUT", path, tok, map[string]any{"public_key": pub}), nil); c != 201 {
+		t.Fatalf("register: %d", c)
+	}
+	if c := do(t, s, bearer("GET", path, tok), nil); c != 200 {
+		t.Fatalf("config: %d", c)
+	}
+	if c := do(t, s, bearerJSON("PUT", path, tok, map[string]any{"public_key": pub2}), nil); c != 200 {
+		t.Fatalf("new key: %d", c)
+	}
+	if c := do(t, s, bearer("DELETE", "/api/v1/me/devices/"+ph.id, tok), nil); c != 204 {
+		t.Fatalf("unpair: %d", c)
+	}
+
+	needles := map[string][]byte{}
+	for name, k := range map[string]string{"first": priv, "second": priv2} {
+		raw, _ := base64.StdEncoding.DecodeString(k)
+		needles[name+" private key (base64)"] = []byte(k)
+		needles[name+" private key (raw)"] = raw
+		needles[name+" private key (hex)"] = []byte(hex.EncodeToString(raw))
+	}
+	check := func(where string, b []byte) {
+		for what, n := range needles {
+			if bytes.Contains(b, n) {
+				t.Errorf("the %s is in %s", what, where)
+			}
+		}
+	}
+	check("the logs", logs.Bytes())
+	for _, k := range model.Kinds() {
+		for _, o := range s.modelState().List(k.Kind) {
+			b, _ := json.Marshal(o)
+			check("the model", b)
+		}
+	}
+	// SQLite (with its journal), the model's store, the secret store and
+	// whatever else the node keeps in its storage directory.
+	dir := s.Engine.Config().StorageDir
+	files := 0
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		files++
+		check(p, b)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if files == 0 {
+		t.Fatalf("nothing in %s to check", dir)
 	}
 }
