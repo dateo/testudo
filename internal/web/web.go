@@ -74,6 +74,9 @@ type Server struct {
 	push pushState
 	// alerts are the recent WARN+ alerts for notices (alertnotices.go).
 	alerts alertLog
+	// vpnMu keeps two phones registering at once from taking the same
+	// address (ADR 0042, M3).
+	vpnMu sync.Mutex
 
 	mu sync.RWMutex
 	// sessions caches the sessions this member has seen; shared holds them

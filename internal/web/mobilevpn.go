@@ -65,7 +65,11 @@ func (s *Server) mobileVPNTunnel(st *confstore.State) (*model.WGTunnel, error) {
 		if !ok {
 			return nil, fmt.Errorf("the tunnel for phones in the node settings does not exist")
 		}
-		return e.(*model.WGTunnel), nil
+		t := e.(*model.WGTunnel)
+		if !t.Enabled || t.Mode != "road_warrior" {
+			return nil, fmt.Errorf("the tunnel for phones, %q, must be an enabled road-warrior tunnel", t.Name)
+		}
+		return t, nil
 	}
 	// The road-warrior tunnels of this node; all of them while the node
 	// is not one of the model's nodes yet.
@@ -257,9 +261,18 @@ func (s *Server) handleMyVPNPut(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this phone is not paired", http.StatusForbidden)
 		return
 	}
+	// One registration at a time: the address is taken from the state.
+	s.vpnMu.Lock()
+	defer s.vpnMu.Unlock()
+	st = s.modelState()
 	t, err := s.mobileVPNTunnel(st)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	// Without an endpoint the phone could not use the peer: make none.
+	if t.Endpoint == "" {
+		http.Error(w, fmt.Sprintf("tunnel %q has no public endpoint; set one so phones know where to connect", t.Name), http.StatusConflict)
 		return
 	}
 	for _, e := range st.List(model.KindWGPeer) {
