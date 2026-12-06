@@ -108,6 +108,10 @@ var routeNeeds = map[string]routeNeed{
 	// Push registration is the calling phone's own.
 	"PUT /api/v1/me/devices/current/push":    {session: true, device: true},
 	"DELETE /api/v1/me/devices/current/push": {session: true, device: true},
+	// The calling phone's own VPN peer: the phone holds the private key.
+	"GET /api/v1/me/devices/current/vpn":    {session: true, device: true},
+	"PUT /api/v1/me/devices/current/vpn":    {session: true, device: true},
+	"DELETE /api/v1/me/devices/current/vpn": {session: true, device: true},
 	// The caller's notices, filtered for them by the handler.
 	"GET /api/v1/me/notices":               session,
 	"POST /api/v1/summary/send":            {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
@@ -162,7 +166,10 @@ func (s *Server) decideRoute(r *http.Request, rec *sessionRecord) (bool, string)
 	}
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead
 	if need.device && rec.device == "" {
-		return false, "only from a paired phone, with a signature of its key; decide in the console's Access tab"
+		if need.approve {
+			return false, "only from a paired phone, with a signature of its key; decide in the console's Access tab"
+		}
+		return false, "only from a paired phone, for itself"
 	}
 	switch {
 	case need.session:
@@ -279,5 +286,8 @@ var deviceRoutes = map[string]bool{
 	"POST /api/v1/me/access/grants/{id}/decision": true,
 	"PUT /api/v1/me/devices/current/push":         true,
 	"DELETE /api/v1/me/devices/current/push":      true,
+	"GET /api/v1/me/devices/current/vpn":          true,
+	"PUT /api/v1/me/devices/current/vpn":          true,
+	"DELETE /api/v1/me/devices/current/vpn":       true,
 	"GET /api/v1/me/notices":                      true,
 }

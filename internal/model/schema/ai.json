@@ -2612,6 +2612,10 @@
           "unit": "none"
         },
         {
+          "path": "mobile_device",
+          "doc": "The Testudo app's own peer on this phone (ADR 0042); unpairing the phone removes it."
+        },
+        {
           "path": "public_key",
           "doc": "The peer's WireGuard public key.",
           "format": "wireguard-key"
@@ -7716,6 +7720,14 @@
         {
           "path": "mobile_push_enabled",
           "doc": "Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042)."
+        },
+        {
+          "path": "mobile_vpn_enabled",
+          "doc": "Paired Testudo apps may register their own WireGuard peer; what it reaches is still up to access grants and the filter rules (ADR 0042)."
+        },
+        {
+          "path": "mobile_vpn_tunnel",
+          "doc": "The tunnel phones get their peer on; empty takes the only road-warrior tunnel."
         },
         {
           "path": "ntp_mode",

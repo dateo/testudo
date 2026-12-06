@@ -431,7 +431,9 @@ func (s *Server) handleMyDeviceDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the configuration model is not running", http.StatusServiceUnavailable)
 		return
 	}
-	p, err := apply.Apply(r.Context(), rec.user, "Unpair "+obj.GetMeta().Name, []confstore.Op{{Type: confstore.OpDelete, Kind: model.KindMobileDevice, ID: id, IfMatch: obj.GetMeta().Version}})
+	// The phone's own VPN peer goes with it, in the same change.
+	ops := append(devicePeerOps(st, id), confstore.Op{Type: confstore.OpDelete, Kind: model.KindMobileDevice, ID: id, IfMatch: obj.GetMeta().Version})
+	p, err := apply.Apply(r.Context(), rec.user, "Unpair "+obj.GetMeta().Name, ops)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 		return
@@ -458,10 +460,13 @@ func (s *Server) handleMeV1(w http.ResponseWriter, r *http.Request) {
 		"name": rec.user, "source": rec.principal.Source, "permissions": rec.principal.Permissions,
 		"can_request": rec.role.AtLeast(auth.RoleOperator), "can_approve": rec.role.CanApprove(),
 		"device": rec.device, "devices": s.myDevices(rec), "expires_at": rec.expiresAt.UTC().Format(time.RFC3339),
-		"push_available": s.pushAvailable(),
+		"push_available": s.pushAvailable(), "vpn_available": s.mobileVPNAvailable(),
 	}
 	if rec.device != "" {
 		out["push_registered"] = s.pushRegistered(rec.device)
+		if st := s.modelState(); st != nil {
+			out["vpn_registered"] = devicePeer(st, rec.device) != nil
+		}
 	}
 	if u := s.myUser(rec); u != nil {
 		out["user_id"] = u.ID
