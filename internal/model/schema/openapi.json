@@ -14583,6 +14583,11 @@
             "type": "integer",
             "x-unit": "h"
           },
+          "mobile_push_enabled": {
+            "description": "Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042).",
+            "title": "Push notices to phones",
+            "type": "boolean"
+          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore.",
             "minLength": 1,
@@ -48418,6 +48423,14 @@
                       },
                       "type": "array"
                     },
+                    "push_available": {
+                      "description": "Whether this node lets phones register for push notices",
+                      "type": "boolean"
+                    },
+                    "push_registered": {
+                      "description": "Whether the token's phone is registered for push",
+                      "type": "boolean"
+                    },
                     "source": {
                       "type": "string"
                     },
@@ -48991,6 +49004,99 @@
           }
         },
         "summary": "The caller's paired phones",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
+    "/api/v1/me/devices/current/push": {
+      "delete": {
+        "operationId": "unregister_push",
+        "responses": {
+          "204": {
+            "description": "Not registered"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a device token."
+          }
+        },
+        "summary": "End the calling phone's push registration; works with push off too",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      },
+      "put": {
+        "operationId": "register_push",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "apns_token": {
+                    "type": "string"
+                  },
+                  "environment": {
+                    "enum": [
+                      "sandbox",
+                      "production"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "apns_token",
+                  "environment"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Registered"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a hex token, or environment is not sandbox or production."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a device token."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Push is off on this node; the app polls instead."
+          }
+        },
+        "summary": "Register the calling phone for push notices with its APNs device token (hex); the token is kept in the node's secret store, never in the model, logs or SQLite. A notice says only that something is new",
         "tags": [
           "mobile"
         ],

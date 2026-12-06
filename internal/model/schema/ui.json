@@ -21022,6 +21022,16 @@
           "perm_group": "integrations"
         },
         {
+          "name": "mobile_push_enabled",
+          "label": "Push notices to phones",
+          "type": "boolean",
+          "group": "Integrations",
+          "order": 290,
+          "help": "Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042)",
+          "doc": "Paired Testudo apps may register for push; a notice says only that something is new and goes through dateo's relay (ADR 0042).",
+          "perm_group": "integrations"
+        },
+        {
           "name": "maxmind_enabled",
           "label": "MaxMind databases (moved)",
           "type": "boolean",

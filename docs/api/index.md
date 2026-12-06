@@ -439,6 +439,7 @@
 * [/api/v1/me/access/grants](me-access-grants.md) - GET The caller's own grants, newest first.
 * [/api/v1/me/access/requestable](me-access-requestable.md) - GET The resources an access policy lets the caller request, with the longest duration and whether approval and a second factor are needed.
 * [/api/v1/me/access/requests](me-access-requests.md) - POST Request access to a resource; without approval the grant is active at once, otherwise it waits for an approver.
+* [/api/v1/me/devices/current/push](me-devices-current-push.md) - DELETE End the calling phone's push registration; works with push off too; PUT Register the calling phone for push notices with its APNs device token (hex); the token is kept in the node's secret store, never in the model, logs or SQLite.
 * [/api/v1/me/devices/{id}](me-devices-id.md) - DELETE Unpair one of the caller's phones: the device object goes and its tokens end.
 * [/api/v1/me/devices/pair](me-devices-pair.md) - POST A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain).
 * [/api/v1/me/devices](me-devices.md) - GET The caller's paired phones.

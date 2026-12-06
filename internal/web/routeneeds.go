@@ -105,12 +105,15 @@ var routeNeeds = map[string]routeNeed{
 	// a decision also needs the device key's signature.
 	"GET /api/v1/me/access/approvals":             session,
 	"POST /api/v1/me/access/grants/{id}/decision": {approve: true, device: true},
-	"POST /api/v1/summary/send":                   {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
-	"GET /api/v1/anomalies":                       session,
-	"GET /api/v1/anomalies/{id}":                  session,
-	"POST /api/v1/anomalies/{id}/{action}":        {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
-	"GET /api/v1/changes/since":                   session,
-	"POST /api/v1/changes/seen":                   session,
+	// Push registration is the calling phone's own.
+	"PUT /api/v1/me/devices/current/push":    {session: true, device: true},
+	"DELETE /api/v1/me/devices/current/push": {session: true, device: true},
+	"POST /api/v1/summary/send":              {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"GET /api/v1/anomalies":                  session,
+	"GET /api/v1/anomalies/{id}":             session,
+	"POST /api/v1/anomalies/{id}/{action}":   {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"GET /api/v1/changes/since":              session,
+	"POST /api/v1/changes/seen":              session,
 
 	// Recorded access sessions.
 	"/api/sessions":         {action: "view", areas: []string{"access"}},
@@ -242,6 +245,8 @@ func (n routeNeed) words() string {
 	switch {
 	case n.device && n.approve:
 		return "a paired phone of an approver or an administrator, with a signature of its key"
+	case n.device:
+		return "a paired phone (its own registration)"
 	case n.session:
 		return "a signed-in session"
 	case n.approve:
@@ -270,4 +275,6 @@ var deviceRoutes = map[string]bool{
 	"POST /api/v1/me/access/grants/{id}/revoke":   true,
 	"GET /api/v1/me/access/approvals":             true,
 	"POST /api/v1/me/access/grants/{id}/decision": true,
+	"PUT /api/v1/me/devices/current/push":         true,
+	"DELETE /api/v1/me/devices/current/push":      true,
 }
