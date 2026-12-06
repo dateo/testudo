@@ -47,10 +47,12 @@ var publicRoutes = map[string]struct {
 	"GET /.well-known/est/cacerts":  {"the CA chain clients enrol against (public)", []int{200, 404, 503}},
 	"POST /.well-known/est/simpleenroll": {"EST enrolment, authenticated by the enrolment itself",
 		[]int{400, 401, 403, 404, 415, 503}},
-	"GET /pki/{file}":         {"published CA certificates and CRLs (public by nature)", []int{200, 404}},
-	"GET /console/wall":       {"a wall display's page; data needs a paired display", []int{200, 303}},
-	"GET /console/wall/state": {"a wall display's pairing state, keyed by its own code", []int{200, 400, 401, 404}},
-	"GET /console/wall/pair":  {"a wall display asks to be paired", []int{200, 400, 401, 404}},
+	"GET /pki/{file}":           {"published CA certificates and CRLs (public by nature)", []int{200, 404}},
+	"GET /console/wall":         {"a wall display's page; data needs a paired display", []int{200, 303}},
+	"GET /console/wall/state":   {"a wall display's pairing state, keyed by its own code", []int{200, 400, 401, 404}},
+	"GET /console/wall/pair":    {"a wall display asks to be paired", []int{200, 400, 401, 404}},
+	"POST /api/v1/mobile/pair":  {"a phone claims a pairing code a signed-in user made", []int{400, 404, 429}},
+	"POST /api/v1/mobile/token": {"a paired phone's token, for a signature of its key", []int{400, 401, 429}},
 }
 
 // portalRoutes are registered on a captive portal's own server, not the

@@ -1253,7 +1253,8 @@ func rightsFor(perms []string) map[string]KindRights {
 		}
 		r.View, r.Create, r.Delete = ask("view"), ask("create"), ask("delete")
 		// Grants and device certificates only come from their flows.
-		if systemMade[k.Kind] {
+		// Phones are paired by their own user (My account), not created.
+		if systemMade[k.Kind] || k.Kind == model.KindMobileDevice {
 			r.Create = false
 		}
 		for _, g := range groupsOf(k.Kind) {

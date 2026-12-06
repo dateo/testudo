@@ -1,0 +1,1 @@
+{"skip": "mobile devices are server-owned: confapi refuses a create through the generic route (internal/confapi/serverowned.go, serverOwnedCreate) because the device key renews tokens that act as its user; they are made only by pairing (internal/web/mobile.go)."}

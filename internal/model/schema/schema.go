@@ -960,6 +960,55 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"requestBody": jsonBody(strs("chain_pem", "key_pem"))}), "certificates")}
 	paths["/api/v1/pki/ca"] = map[string]any{"get": tagged(op("pki_ca", "The internal authority's certificate in PEM, for clients to trust",
 		map[string]any{"200": map[string]any{"description": "PEM certificate", "content": map[string]any{"application/x-pem-file": map[string]any{"schema": map[string]any{"type": "string"}}}}}), "certificates")}
+	// The Testudo app (ADR 0042): pairing, device tokens, the caller and
+	// their privileged access. A device token is sent as
+	// "Authorization: Bearer tmd_…" and reaches these routes only.
+	strArr := map[string]any{"type": "array", "items": str}
+	// Served by the console (internal/web), not by the configuration API:
+	// x-served-by says so, and each side's test checks its own.
+	app := func(o map[string]any) map[string]any { o["x-served-by"] = "console"; return tagged(o, "mobile") }
+	device := obj(map[string]any{"id": str, "name": str, "platform": str, "disabled": map[string]any{"type": "boolean"},
+		"current": map[string]any{"type": "boolean", "description": "The device the token belongs to"}}, "id", "name", "platform")
+	grant := map[string]any{"type": "object", "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (one network at a time: another grant is in force) and launch_url for an active brokered session",
+		"properties": map[string]any{"id": str, "resource_id": str, "resource_name": str, "state": str, "waiting": map[string]any{"type": "boolean"},
+			"requested_at": map[string]any{"type": "string", "format": "date-time"}, "ends_at": map[string]any{"type": "string", "format": "date-time"}, "launch_url": str}}
+	paths["/api/v1/me"] = map[string]any{"get": app(op("me", "The caller: name, source, permissions, whether they may request and approve access, their paired phones, the device of the token and their own grants",
+		ok("The caller", obj(map[string]any{"name": str, "user_id": str, "source": str, "permissions": strArr,
+			"can_request": map[string]any{"type": "boolean"}, "can_approve": map[string]any{"type": "boolean"}, "device": str,
+			"devices": map[string]any{"type": "array", "items": device}, "grants": map[string]any{"type": "array", "items": grant},
+			"expires_at": map[string]any{"type": "string", "format": "date-time"}}, "name", "permissions", "devices"))))}
+	paths["/api/v1/me/devices"] = map[string]any{"get": app(op("my_devices", "The caller's paired phones", ok("Devices", map[string]any{"type": "array", "items": device})))}
+	paths["/api/v1/me/devices/{id}"] = map[string]any{"parameters": []any{pr("id")},
+		"delete": app(op("unpair_device", "Unpair one of the caller's phones: the device object goes and its tokens end", map[string]any{"204": resp("Unpaired", nil), "404": rr("NotFound")}))}
+	paths["/api/v1/me/devices/pair"] = map[string]any{"post": app(op("pair_code", "A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain)",
+		map[string]any{"201": resp("Pairing code", obj(map[string]any{"code": str, "server": str, "pins": strArr, "uri": str,
+			"expires_at": map[string]any{"type": "string", "format": "date-time"}}, "code", "server", "pins", "uri", "expires_at")),
+			"409": problem("No user object for the caller, not a person's session, or the console does not serve HTTPS.", nil)}))}
+	paths["/api/v1/mobile/pair"] = map[string]any{"post": app(op("mobile_pair", "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited",
+		map[string]any{"201": resp("Paired", strs("device_id", "user")), "400": problem("Not a P-256 public key.", nil),
+			"404": problem("No such code, or it was used or ran out.", nil), "429": problem("Too many attempts from this address.", nil)},
+		map[string]any{"security": []any{}, "requestBody": jsonBody(obj(map[string]any{"code": str, "name": str,
+			"platform": map[string]any{"type": "string", "enum": []any{"ios", "android"}}, "public_key": str}, "code", "platform", "public_key"))}))}
+	paths["/api/v1/mobile/token"] = map[string]any{"post": app(op("mobile_token", `A device token for fifteen minutes: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over "testudo-mobile-token\n<device_id>\n<time>", time in Unix seconds within two minutes of the server's clock; each signature is taken once`,
+		map[string]any{"200": resp("Token", obj(map[string]any{"token": str, "user": str, "permissions": strArr,
+			"expires_at": map[string]any{"type": "string", "format": "date-time"}}, "token", "expires_at")),
+			"401": problem("Unknown or disabled device, bad or used signature, clock off, or the user may no longer sign in.", nil),
+			"429": problem("Too many attempts from this address.", nil)},
+		map[string]any{"security": []any{}, "requestBody": jsonBody(obj(map[string]any{"device_id": str, "time": map[string]any{"type": "integer", "format": "int64"}, "signature": str}, "device_id", "time", "signature"))}))}
+	requestable := obj(map[string]any{"resource": map[string]any{"type": "object", "description": "The resource: id, name, kind, address, protocol, ports"},
+		"max_ttl_sec": map[string]any{"type": "integer"}, "requires_approval": map[string]any{"type": "boolean"}, "requires_mfa": map[string]any{"type": "boolean"}},
+		"resource", "max_ttl_sec", "requires_approval", "requires_mfa")
+	paths["/api/v1/me/access/requestable"] = map[string]any{"get": app(op("access_requestable", "The resources an access policy lets the caller request, with the longest duration and whether approval and a second factor are needed",
+		map[string]any{"200": resp("Resources", map[string]any{"type": "array", "items": requestable}), "503": problem("Privileged access is not running on this node.", nil)}))}
+	paths["/api/v1/me/access/grants"] = map[string]any{"get": app(op("access_my_grants", "The caller's own grants, newest first",
+		map[string]any{"200": resp("Grants", map[string]any{"type": "array", "items": grant}), "503": problem("Privileged access is not running on this node.", nil)}))}
+	paths["/api/v1/me/access/requests"] = map[string]any{"post": app(op("access_request", "Request access to a resource; without approval the grant is active at once, otherwise it waits for an approver",
+		map[string]any{"200": resp("The grant", grant), "400": rr("Invalid"), "403": problem("No policy allows it, or a second factor is needed.", nil), "503": problem("Privileged access is not running on this node.", nil)},
+		map[string]any{"requestBody": jsonBody(obj(map[string]any{"resource_id": str, "ttl_sec": map[string]any{"type": "integer"}, "justification": str, "ticket": str}, "resource_id", "ttl_sec", "justification"))}))}
+	paths["/api/v1/me/access/grants/{id}/revoke"] = map[string]any{"parameters": []any{pr("id")},
+		"post": app(op("access_revoke", "End a grant now: the caller's own, or any as an approver; its flows are cut",
+			map[string]any{"200": resp("The grant", grant), "403": problem("Not the caller's grant.", nil), "404": rr("NotFound")},
+			map[string]any{"requestBody": jsonBody(obj(map[string]any{"reason": str}))}))}
 	paths["/api/v1/lb/firewall-hints"] = map[string]any{"get": tagged(op("lb_firewall_hints", "Per load-balancer service: whether a filter rule lets clients in, and the rule that would; nothing is created",
 		ok("Hints", map[string]any{"type": "array", "items": obj(map[string]any{"service": map[string]any{"type": "string"}, "name": map[string]any{"type": "string"},
 			"covered": map[string]any{"type": "boolean"}, "rule": map[string]any{"type": "object"}}, "service", "name", "covered")})), "loadbalancer")}

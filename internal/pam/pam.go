@@ -183,6 +183,37 @@ func New(store Store, cat Catalog, fw Enforcer, flows Flows, cap Capturer, opts 
 	return &Manager{store: store, cat: cat, fw: fw, flows: flows, cap: cap, opts: opts}
 }
 
+// Requestable is a resource a subject may ask for, with the longest grant
+// and whether a request needs an approver and a second factor.
+type Requestable struct {
+	Resource         storage.PAMResource `json:"resource"`
+	MaxTTL           int64               `json:"max_ttl_sec"`
+	RequiresApproval bool                `json:"requires_approval"`
+	RequiresMFA      bool                `json:"requires_mfa"`
+}
+
+// Requestable lists what the subject may ask for (ADR 0042: the app's
+// request screen): every resource a policy lets them ask, with the terms of
+// the least ceremony a request of the longest grant meets.
+func (m *Manager) Requestable(subj Subject) []Requestable {
+	var out []Requestable
+	for _, res := range m.cat.Resources() {
+		pols := m.cat.Policies(subj, res.ID)
+		if len(pols) == 0 {
+			continue
+		}
+		r := Requestable{Resource: res, RequiresApproval: true, RequiresMFA: true}
+		for _, p := range pols {
+			r.MaxTTL = max(r.MaxTTL, p.MaxTTL)
+			r.RequiresApproval = r.RequiresApproval && p.RequiresApproval
+			r.RequiresMFA = r.RequiresMFA && p.RequiresMFA
+		}
+		out = append(out, r)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Resource.Name < out[j].Resource.Name })
+	return out
+}
+
 // ---- grant lifecycle -------------------------------------------------
 
 // Request asks for access. It picks the most generous policy that matches

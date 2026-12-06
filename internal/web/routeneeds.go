@@ -82,16 +82,27 @@ var routeNeeds = map[string]routeNeed{
 	"/api/series":         session,
 	"GET /api/v1/metrics": session,
 
-	"GET /api/v1/overviews":                session,
-	"GET /api/v1/overviews/{area}":         {overview: true},
-	"POST /api/v1/wall-displays/pair":      {action: "create", areas: []string{"system"}},
-	"GET /api/v1/summary":                  session,
-	"POST /api/v1/summary/send":            {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
-	"GET /api/v1/anomalies":                session,
-	"GET /api/v1/anomalies/{id}":           session,
-	"POST /api/v1/anomalies/{id}/{action}": {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
-	"GET /api/v1/changes/since":            session,
-	"POST /api/v1/changes/seen":            session,
+	"GET /api/v1/overviews":           session,
+	"GET /api/v1/overviews/{area}":    {overview: true},
+	"POST /api/v1/wall-displays/pair": {action: "create", areas: []string{"system"}},
+	"GET /api/v1/summary":             session,
+	// The Testudo app (ADR 0042). Pairing and the caller's phones are the
+	// caller's own; a request is checked against the access policies, a
+	// revoke by the access manager (own grants, or an approver's).
+	"POST /api/v1/me/devices/pair":              session,
+	"GET /api/v1/me/devices":                    session,
+	"DELETE /api/v1/me/devices/{id}":            session,
+	"GET /api/v1/me":                            session,
+	"GET /api/v1/me/access/requestable":         session,
+	"GET /api/v1/me/access/grants":              session,
+	"POST /api/v1/me/access/requests":           session,
+	"POST /api/v1/me/access/grants/{id}/revoke": session,
+	"POST /api/v1/summary/send":                 {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"GET /api/v1/anomalies":                     session,
+	"GET /api/v1/anomalies/{id}":                session,
+	"POST /api/v1/anomalies/{id}/{action}":      {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"GET /api/v1/changes/since":                 session,
+	"POST /api/v1/changes/seen":                 session,
 
 	// Recorded access sessions.
 	"/api/sessions":         {action: "view", areas: []string{"access"}},
@@ -232,4 +243,16 @@ func (n routeNeed) words() string {
 		w = "a session to read; " + w + " to change"
 	}
 	return w
+}
+
+// deviceRoutes are the routes a paired phone's token reaches (ADR 0042);
+// every other route treats it as no session at all.
+var deviceRoutes = map[string]bool{
+	"GET /api/v1/me/devices":                    true,
+	"DELETE /api/v1/me/devices/{id}":            true,
+	"GET /api/v1/me":                            true,
+	"GET /api/v1/me/access/requestable":         true,
+	"GET /api/v1/me/access/grants":              true,
+	"POST /api/v1/me/access/requests":           true,
+	"POST /api/v1/me/access/grants/{id}/revoke": true,
 }

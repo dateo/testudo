@@ -38,6 +38,7 @@
 * [iam.api_token](iam.api_token.md) - What a permission on API token (api_token) allows: its actions, field groups and scopes.
 * [iam.group](iam.group.md) - What a permission on Group (group) allows: its actions, field groups and scopes.
 * [iam.ldap_directory](iam.ldap_directory.md) - What a permission on LDAP directory (ldap_directory) allows: its actions, field groups and scopes.
+* [iam.mobile_device](iam.mobile_device.md) - What a permission on Mobile device (mobile_device) allows: its actions, field groups and scopes.
 * [iam.oidc_provider](iam.oidc_provider.md) - What a permission on OIDC provider (oidc_provider) allows: its actions, field groups and scopes.
 * [iam.radius_accounting](iam.radius_accounting.md) - What a permission on RADIUS accounting (radius_accounting) allows: its actions, field groups and scopes.
 * [iam.radius_server](iam.radius_server.md) - What a permission on RADIUS server (radius_server) allows: its actions, field groups and scopes.

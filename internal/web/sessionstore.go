@@ -137,6 +137,8 @@ type sessionDoc struct {
 	SAML    *samlDoc        `json:"saml,omitempty"`
 	// Enroll: the session may only set up its second factor.
 	Enroll bool `json:"enroll,omitempty"`
+	// Device: the paired phone of a device token (ADR 0042).
+	Device string `json:"device,omitempty"`
 }
 
 type samlDoc struct {
@@ -151,7 +153,7 @@ type oidcDoc struct {
 }
 
 func docOf(rec *sessionRecord) sessionDoc {
-	d := sessionDoc{User: rec.user, Expires: rec.expiresAt, Login: rec.login, Enroll: rec.enroll}
+	d := sessionDoc{User: rec.user, Expires: rec.expiresAt, Login: rec.login, Enroll: rec.enroll, Device: rec.device}
 	if o := rec.oidc; o != nil {
 		d.OIDC = &oidcDoc{Tokens: o.tokens, Subject: o.subject, SessionID: o.sessionID}
 	}
@@ -199,7 +201,7 @@ func (s *Server) loadSession(sid string) *sessionRecord {
 	if err != nil || !consoleAccess(p) {
 		return nil
 	}
-	rec = &sessionRecord{user: d.User, role: p.LegacyRole(), principal: p, login: d.Login, expiresAt: d.Expires, enroll: d.Enroll}
+	rec = &sessionRecord{user: d.User, role: p.LegacyRole(), principal: p, login: d.Login, expiresAt: d.Expires, enroll: d.Enroll, device: d.Device}
 	if st != nil {
 		rec.index = st.Index()
 	}
@@ -248,7 +250,7 @@ func (s *Server) gcShared(leads bool) {
 	if !leads {
 		return
 	}
-	for _, prefix := range []string{sessionEntry, ticketEntry, grantEntry} {
+	for _, prefix := range []string{sessionEntry, ticketEntry, grantEntry, mobilePairEntry} {
 		for _, name := range s.shared.names(prefix) {
 			var d struct {
 				Expires time.Time `json:"expires"`

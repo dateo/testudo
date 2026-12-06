@@ -243,6 +243,7 @@
     "ldap_directory": "identity",
     "log_export": "settings",
     "middleware": "lb",
+    "mobile_device": "identity",
     "nac_endpoint": "nac",
     "nac_policy": "nac",
     "nac_role": "nac",

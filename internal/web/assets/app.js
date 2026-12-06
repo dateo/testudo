@@ -238,6 +238,20 @@
         loadMe();
         break;
       }
+      case 'me-phone-pair': {
+        const r = await post('/api/v1/me/devices/pair', {});
+        showPhonePair(r);
+        break;
+      }
+      case 'me-phone-unpair': {
+        const ok = await Feedback.ask({ title: `Unpair ${btn.dataset.name}?`, confirmLabel: 'Unpair', danger: true,
+          body: 'The phone is signed out at once; pair it again to use it.' });
+        if (!ok) return;
+        await api('/api/v1/me/devices/' + encodeURIComponent(btn.dataset.id), 'DELETE');
+        showToast(btn.dataset.name + ' unpaired');
+        loadPhones();
+        break;
+      }
       case 'me-totp-disable': {
         const a = await Feedback.ask({ title: 'Turn off the second factor?', confirmLabel: 'Turn off', danger: true,
           body: 'You sign in with the password alone afterwards.', fields: [{ name: 'pw', label: 'Your password', type: 'password', current: true }] });
@@ -1602,6 +1616,7 @@
       scope.title = `${n.Node}: ${n.Role}, ${n.Healthy ? 'healthy' : 'degraded'}, Testudo ${n.Version}`;
       scope.hidden = false;
     }
+    loadPhones();
     const sum = document.getElementById('me-summary');
     if (sum && me) sum.textContent = me.user + ' (' + me.role + ')' + (me.mfa_enrolled ? ', MFA enrolled' : ', no MFA');
     document.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = !(me && me.role === 'admin'); });
@@ -1619,6 +1634,44 @@
     box.hidden = false;
     box.scrollIntoView({ block: 'nearest' });
   }
+  // My phones (ADR 0042): the caller's paired phones and a pairing code,
+  // shown as a QR code for five minutes.
+  async function loadPhones() {
+    const list = document.getElementById('me-phones');
+    if (!list) return;
+    let phones = [];
+    try { phones = await api('/api/v1/me/devices') || []; } catch (_) { /* none to show */ }
+    list.replaceChildren(...(phones.length ? phones.map(p => {
+      const li = document.createElement('li');
+      li.className = 'row';
+      li.append(Object.assign(document.createElement('span'), { textContent: `${p.name} (${p.platform})${p.disabled ? ' · disabled' : ''}` }));
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-danger-outline', textContent: 'Unpair' });
+      Object.assign(b.dataset, { action: 'me-phone-unpair', id: p.id, name: p.name });
+      li.append(b);
+      return li;
+    }) : [Object.assign(document.createElement('li'), { className: 'muted', textContent: 'No phone is paired.' })]));
+  }
+  let phoneTimer = null;
+  function showPhonePair(r) {
+    const box = document.getElementById('phone-pair');
+    if (!box || !r) return;
+    document.getElementById('phone-pair-code').textContent = r.code;
+    renderQR(document.getElementById('phone-pair-qr'), r.uri, 240);
+    document.querySelector('#phone-pair-qr svg')?.setAttribute('aria-label', 'QR code to scan with the Testudo app');
+    const left = document.getElementById('phone-pair-left');
+    const until = new Date(r.expires_at).getTime();
+    clearInterval(phoneTimer);
+    const tick = () => {
+      const s = Math.max(0, Math.round((until - Date.now()) / 1000));
+      left.textContent = s ? `good for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'expired: pair again for a new code';
+      if (!s) { clearInterval(phoneTimer); box.querySelector('#phone-pair-qr').replaceChildren(); loadPhones(); }
+    };
+    tick();
+    phoneTimer = setInterval(tick, 1000);
+    box.hidden = false;
+    box.scrollIntoView({ block: 'nearest' });
+  }
+
   function hideTOTP() {
     const box = document.getElementById('totp-result');
     if (box) box.hidden = true;
