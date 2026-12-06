@@ -251,6 +251,61 @@ func TestApprovalFlowAndSeparationOfDuties(t *testing.T) {
 	}
 }
 
+// TestPendingAndDecisionsFromAPhone: an approver sees the requests they
+// may decide, never their own; a decision made on a phone names the device
+// in the access log (ADR 0042).
+func TestPendingAndDecisionsFromAPhone(t *testing.T) {
+	h := newHarness(t)
+	db := h.resource(t, "db", "10.1.0.5", KindL3)
+	h.policy(t, "user:alice", db.ID, time.Hour, true, false)
+	h.policy(t, "user:carol", db.ID, time.Hour, true, false)
+	first, err := h.m.Request(h.ctx, alice, db.ID, time.Hour, "first", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, _ := h.m.Request(h.ctx, alice, db.ID, time.Hour, "second", "")
+	own, err := h.m.Request(h.ctx, Subject{Name: "carol", Role: auth.RoleApprover}, db.ID, time.Hour, "mine", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := h.m.Pending(h.ctx, bob); len(got) != 0 {
+		t.Fatalf("an operator sees requests to decide: %+v", got)
+	}
+	got, err := h.m.Pending(h.ctx, carol)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].ID != first.ID || got[1].ID != second.ID {
+		t.Fatalf("pending for carol = %+v, want %s then %s, without %s", got, first.ID, second.ID, own.ID)
+	}
+
+	phone := carol
+	phone.Device = "dev_1"
+	if _, err := h.m.Approve(h.ctx, phone, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.m.Deny(h.ctx, phone, second.ID, "not now"); err != nil {
+		t.Fatal(err)
+	}
+	o, _ := h.m.Overview(h.ctx)
+	var approved, denied string
+	for _, e := range o.Events {
+		switch {
+		case e.Action == "approved" && e.GrantID == first.ID:
+			approved = e.Detail
+		case e.Action == "denied" && e.GrantID == second.ID:
+			denied = e.Detail
+		}
+	}
+	if approved != "alice for db (device dev_1)" || denied != "not now (device dev_1)" {
+		t.Fatalf("access log: approved %q, denied %q", approved, denied)
+	}
+	if got, _ := h.m.Pending(h.ctx, carol); len(got) != 0 {
+		t.Fatalf("decided requests still pending: %+v", got)
+	}
+}
+
 func TestRevokeKillsFlowsAndStopsCapture(t *testing.T) {
 	h := newHarness(t)
 	db := h.resource(t, "db", "10.1.0.5", KindL3)

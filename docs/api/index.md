@@ -433,6 +433,8 @@
 * [/api/v1/logs/stats](logs-stats.md) - GET What each category of the log store holds on this node: days, bytes, records written, dropped and waiting.
 * [/api/v1/logs/top](logs-top.md) - GET The most frequent values of ?field= (src, dst, dport, sport, rule, action, proto, source, severity, in, out) among the records, ?n= of them (10).
 * [/api/v1/logs](logs.md) - GET Log records of one category, newest first: ?limit= (200) and ?cursor= from the answer's next for the page after.
+* [/api/v1/me/access/approvals](me-access-approvals.md) - GET The pending requests the caller may decide, oldest first; never the caller's own, and none for a role that cannot approve.
+* [/api/v1/me/access/grants/{id}/decision](me-access-grants-id-decision.md) - POST Approve or deny a pending grant from a paired phone: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over "testudo-mobile-decision\n<device_id>\n<grant_id>\n<decision>\n<time>", time in Unix seconds within two minutes of the server's clock; each signature is taken once.
 * [/api/v1/me/access/grants/{id}/revoke](me-access-grants-id-revoke.md) - POST End a grant now: the caller's own, or any as an approver; its flows are cut.
 * [/api/v1/me/access/grants](me-access-grants.md) - GET The caller's own grants, newest first.
 * [/api/v1/me/access/requestable](me-access-requestable.md) - GET The resources an access policy lets the caller request, with the longest duration and whether approval and a second factor are needed.

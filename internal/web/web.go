@@ -35,6 +35,7 @@ import (
 	"github.com/dateo/testudo/internal/localauth"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/netops"
+	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/samlauth"
 )
 
@@ -66,6 +67,9 @@ type Server struct {
 	wallPage     *staticAsset  // wall.html (wall mode, ADR O6)
 	wallPairs    wallPairs     // codes screens show until they are paired
 	mobileReplay mobileReplays // device signatures taken (ADR 0042)
+	// testPAM stands in for the engine's access manager in tests, which
+	// cannot start the real one (it needs netops).
+	testPAM *pam.Manager
 
 	mu sync.RWMutex
 	// sessions caches the sessions this member has seen; shared holds them
@@ -349,6 +353,8 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("GET /api/v1/me/access/grants", s.protect(s.handleAccessMyGrants))
 	mux.HandleFunc("POST /api/v1/me/access/requests", s.protect(s.handleAccessRequestV1))
 	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/revoke", s.protect(s.handleAccessRevokeV1))
+	mux.HandleFunc("GET /api/v1/me/access/approvals", s.protect(s.handleAccessApprovals))
+	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/decision", s.protect(s.handleAccessDecide))
 	mux.HandleFunc("GET /api/v1/summary", s.protect(s.handleSummary))
 	mux.HandleFunc("POST /api/v1/summary/send", s.protect(s.handleSummary))
 	mux.HandleFunc("GET /api/v1/anomalies", s.protect(s.handleAnomalies))

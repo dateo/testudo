@@ -31,6 +31,10 @@ type routeNeed struct {
 	// approve: deciding on access requests, kept apart from managing the
 	// network (separation of duties): admins and approvers only.
 	approve bool
+	// device: only a paired phone's token (ADR 0042); a console session or
+	// an API token is refused, whatever it may do. The handler checks the
+	// device key's signature of the call.
+	device bool
 	// overview: the area named in the path decides (overviewAreas).
 	overview bool
 	// readOnly: a GET is enough with the session; other methods need the
@@ -97,12 +101,16 @@ var routeNeeds = map[string]routeNeed{
 	"GET /api/v1/me/access/grants":              session,
 	"POST /api/v1/me/access/requests":           session,
 	"POST /api/v1/me/access/grants/{id}/revoke": session,
-	"POST /api/v1/summary/send":                 {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
-	"GET /api/v1/anomalies":                     session,
-	"GET /api/v1/anomalies/{id}":                session,
-	"POST /api/v1/anomalies/{id}/{action}":      {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
-	"GET /api/v1/changes/since":                 session,
-	"POST /api/v1/changes/seen":                 session,
+	// Pending requests and decisions: the access manager checks the role;
+	// a decision also needs the device key's signature.
+	"GET /api/v1/me/access/approvals":             session,
+	"POST /api/v1/me/access/grants/{id}/decision": {approve: true, device: true},
+	"POST /api/v1/summary/send":                   {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"GET /api/v1/anomalies":                       session,
+	"GET /api/v1/anomalies/{id}":                  session,
+	"POST /api/v1/anomalies/{id}/{action}":        {action: "diagnose", areas: []string{"interfaces", "firewall", "routing"}},
+	"GET /api/v1/changes/since":                   session,
+	"POST /api/v1/changes/seen":                   session,
 
 	// Recorded access sessions.
 	"/api/sessions":         {action: "view", areas: []string{"access"}},
@@ -148,6 +156,9 @@ func (s *Server) decideRoute(r *http.Request, rec *sessionRecord) (bool, string)
 		return false, "this route has no permission declared"
 	}
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead
+	if need.device && rec.device == "" {
+		return false, "only from a paired phone, with a signature of its key; decide in the console's Access tab"
+	}
 	switch {
 	case need.session:
 		return true, ""
@@ -229,6 +240,8 @@ func Routes() []RouteDoc {
 // words says what a route needs.
 func (n routeNeed) words() string {
 	switch {
+	case n.device && n.approve:
+		return "a paired phone of an approver or an administrator, with a signature of its key"
 	case n.session:
 		return "a signed-in session"
 	case n.approve:
@@ -248,11 +261,13 @@ func (n routeNeed) words() string {
 // deviceRoutes are the routes a paired phone's token reaches (ADR 0042);
 // every other route treats it as no session at all.
 var deviceRoutes = map[string]bool{
-	"GET /api/v1/me/devices":                    true,
-	"DELETE /api/v1/me/devices/{id}":            true,
-	"GET /api/v1/me":                            true,
-	"GET /api/v1/me/access/requestable":         true,
-	"GET /api/v1/me/access/grants":              true,
-	"POST /api/v1/me/access/requests":           true,
-	"POST /api/v1/me/access/grants/{id}/revoke": true,
+	"GET /api/v1/me/devices":                      true,
+	"DELETE /api/v1/me/devices/{id}":              true,
+	"GET /api/v1/me":                              true,
+	"GET /api/v1/me/access/requestable":           true,
+	"GET /api/v1/me/access/grants":                true,
+	"POST /api/v1/me/access/requests":             true,
+	"POST /api/v1/me/access/grants/{id}/revoke":   true,
+	"GET /api/v1/me/access/approvals":             true,
+	"POST /api/v1/me/access/grants/{id}/decision": true,
 }

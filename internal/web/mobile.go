@@ -54,6 +54,7 @@ const (
 	mobileTokenTTL    = 15 * time.Minute
 	mobileClockSkew   = 2 * time.Minute
 	mobileSignContext = "testudo-mobile-token"
+	mobileDecideCtx   = "testudo-mobile-decision"
 )
 
 // mobilePairDoc is a waiting pairing code, by the hash of the code.
@@ -104,6 +105,13 @@ func pairKey(code string) string {
 // MobileTokenMessage is what a device signs for a token.
 func MobileTokenMessage(deviceID string, unix int64) []byte {
 	return []byte(mobileSignContext + "\n" + deviceID + "\n" + strconv.FormatInt(unix, 10))
+}
+
+// MobileDecisionMessage is what a device signs to approve or deny a
+// pending grant: the grant and the decision are part of it, so a signature
+// decides that one request that one way, once.
+func MobileDecisionMessage(deviceID, grantID, decision string, unix int64) []byte {
+	return []byte(mobileDecideCtx + "\n" + deviceID + "\n" + grantID + "\n" + decision + "\n" + strconv.FormatInt(unix, 10))
 }
 
 // tlsPins are the SHA-256 of the SubjectPublicKeyInfo of each certificate
@@ -451,7 +459,7 @@ func (s *Server) handleMeV1(w http.ResponseWriter, r *http.Request) {
 	if u := s.myUser(rec); u != nil {
 		out["user_id"] = u.ID
 	}
-	if m := s.Engine.PAM(); m != nil {
+	if m := s.accessManager(); m != nil {
 		out["grants"] = s.myGrants(r, m)
 	}
 	writeJSONResp(w, out)
@@ -530,6 +538,108 @@ func (s *Server) handleAccessRevokeV1(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g, err := m.Revoke(r.Context(), s.subjectFrom(r), r.PathValue("id"), b.Reason)
+	if err != nil {
+		writePAMErr(w, err)
+		return
+	}
+	writeGrant(w, g)
+}
+
+// approvalView is a pending request as an approver's phone shows it.
+type approvalView struct {
+	ID            string    `json:"id"`
+	User          string    `json:"user"`
+	ResourceID    string    `json:"resource_id"`
+	Resource      string    `json:"resource_name"`
+	Justification string    `json:"justification"`
+	Ticket        string    `json:"ticket,omitempty"`
+	TTL           int64     `json:"ttl_sec"`
+	RequestedAt   time.Time `json:"requested_at"`
+}
+
+// handleAccessApprovals lists the pending requests the caller may decide,
+// oldest first, never their own; empty for a caller who cannot approve.
+func (s *Server) handleAccessApprovals(w http.ResponseWriter, r *http.Request) {
+	m, ok := s.pamManager(w)
+	if !ok {
+		return
+	}
+	pending, err := m.Pending(r.Context(), s.subjectFrom(r))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	names := map[string]string{}
+	if ov, err := m.Overview(r.Context()); err == nil {
+		for _, res := range ov.Resources {
+			names[res.ID] = res.Name
+		}
+	}
+	out := []approvalView{}
+	for _, g := range pending {
+		out = append(out, approvalView{ID: g.ID, User: g.User, ResourceID: g.ResourceID, Resource: names[g.ResourceID],
+			Justification: g.Justification, Ticket: g.Ticket, TTL: g.TTL, RequestedAt: g.RequestedAt})
+	}
+	writeJSONResp(w, out)
+}
+
+// handleAccessDecide approves or denies a pending grant from a paired
+// phone. A token alone is not enough: the device key signs the grant and
+// the decision (after Face ID on the phone), so a copied token cannot
+// approve anything. The access log names the device.
+func (s *Server) handleAccessDecide(w http.ResponseWriter, r *http.Request) {
+	rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord)
+	if rec == nil || rec.device == "" {
+		http.Error(w, "decisions here come from a paired phone; approve in the console's Access tab", http.StatusForbidden)
+		return
+	}
+	var in struct {
+		Decision  string `json:"decision"`
+		Reason    string `json:"reason"`
+		Time      int64  `json:"time"`
+		Signature string `json:"signature"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	if in.Decision != "approve" && in.Decision != "deny" {
+		http.Error(w, "decision must be approve or deny", http.StatusBadRequest)
+		return
+	}
+	m, ok := s.pamManager(w)
+	if !ok {
+		return
+	}
+	dev, ok := s.mobileDevice(rec.device)
+	if !ok {
+		http.Error(w, "no such device, or it is disabled", http.StatusUnauthorized)
+		return
+	}
+	now := time.Now()
+	if d := now.Sub(time.Unix(in.Time, 0)); d > mobileClockSkew || d < -mobileClockSkew {
+		http.Error(w, "the phone's clock is off by more than two minutes", http.StatusForbidden)
+		return
+	}
+	id := r.PathValue("id")
+	pub, err := model.ParseDeviceKey(dev.PublicKey)
+	sig, err2 := base64.StdEncoding.DecodeString(in.Signature)
+	sum := sha256.Sum256(MobileDecisionMessage(dev.ID, id, in.Decision, in.Time))
+	if err != nil || err2 != nil || !ecdsa.VerifyASN1(pub, sum[:], sig) {
+		http.Error(w, "bad signature", http.StatusForbidden)
+		return
+	}
+	if !s.mobileReplay.first(dev.ID+"|"+in.Signature, now) {
+		http.Error(w, "this signature was used already", http.StatusForbidden)
+		return
+	}
+	subj := s.subjectFrom(r)
+	subj.Device = dev.ID
+	var g storage.PAMGrant
+	if in.Decision == "approve" {
+		g, err = m.Approve(r.Context(), subj, id)
+	} else {
+		g, err = m.Deny(r.Context(), subj, id, in.Reason)
+	}
 	if err != nil {
 		writePAMErr(w, err)
 		return

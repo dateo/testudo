@@ -62,6 +62,17 @@ type Subject struct {
 	Name string
 	Role auth.Role
 	MFA  bool
+	// Device is the paired phone the subject acts through, when the call
+	// came with its signature (ADR 0042); the access log names it.
+	Device string
+}
+
+// viaDevice is the access log's note of the phone a decision came from.
+func (s Subject) viaDevice() string {
+	if s.Device == "" {
+		return ""
+	}
+	return " (device " + s.Device + ")"
 }
 
 // Store keeps requests and the access-event log.
@@ -302,7 +313,7 @@ func (m *Manager) Approve(ctx context.Context, approver Subject, grantID string)
 		return g, fmt.Errorf("resource: %w", ErrNotFound)
 	}
 	g.ApprovedBy, g.DecidedAt = approver.Name, m.opts.Now()
-	m.event(ctx, approver.Name, "approved", g.ID, fmt.Sprintf("%s for %s", g.User, res.Name))
+	m.event(ctx, approver.Name, "approved", g.ID, fmt.Sprintf("%s for %s", g.User, res.Name)+approver.viaDevice())
 	if err := m.activateLocked(ctx, &g, res); err != nil {
 		return g, err
 	}
@@ -328,8 +339,28 @@ func (m *Manager) Deny(ctx context.Context, approver Subject, grantID, reason st
 	if err := m.store.UpsertPAMGrant(ctx, g); err != nil {
 		return g, err
 	}
-	m.event(ctx, approver.Name, "denied", g.ID, reason)
+	m.event(ctx, approver.Name, "denied", g.ID, strings.TrimSpace(reason+approver.viaDevice()))
 	return g, nil
+}
+
+// Pending are the requests the subject may decide, oldest first: none for
+// a role that cannot approve, and never the subject's own.
+func (m *Manager) Pending(ctx context.Context, subj Subject) ([]storage.PAMGrant, error) {
+	if !subj.Role.CanApprove() {
+		return nil, nil
+	}
+	grants, err := m.store.ListPAMGrants(ctx, []string{StatePending}, 200)
+	if err != nil {
+		return nil, err
+	}
+	var out []storage.PAMGrant
+	for _, g := range grants {
+		if g.State == StatePending && g.User != subj.Name {
+			out = append(out, g)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].RequestedAt.Before(out[j].RequestedAt) })
+	return out, nil
 }
 
 // Revoke ends an active grant (or withdraws a pending one). The requester,
