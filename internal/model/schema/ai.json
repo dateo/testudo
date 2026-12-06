@@ -7437,6 +7437,22 @@
       "propose": true,
       "fields": [
         {
+          "path": "apns_credential",
+          "doc": "The credential holding the APNs key file (.p8) pushes are signed with; the node sends to Apple directly."
+        },
+        {
+          "path": "apns_key_id",
+          "doc": "The ten characters Apple shows with the key (also in AuthKey_<KEY ID>.p8)."
+        },
+        {
+          "path": "apns_team_id",
+          "doc": "The team ID of the Apple Developer account that signs the app."
+        },
+        {
+          "path": "apns_topic",
+          "doc": "Empty is com.dateo.testudo; set it when you sign the app with your own bundle ID."
+        },
+        {
           "path": "assistant_audit_text",
           "doc": "Whether the audit log keeps the words of questions and answers (redacted); off keeps what was checked and proposed."
         },

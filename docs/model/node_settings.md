@@ -4,14 +4,14 @@ title: "Node settings (node_settings)"
 description: "NodeSettings are a node's monitoring thresholds and integrations; the kind's fields, validation, references and permissions."
 tags: [model, configuration, node-settings]
 status: stable
-timestamp: "2026-12-06T18:12:14Z"
+timestamp: "2026-12-06T18:26:07Z"
 resource: "testudo:model/node_settings"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-06T18:12:14Z }
+generated: { by: process:docgen, at: 2026-12-06T18:26:07Z }
 ---
 
 # Node settings
@@ -31,6 +31,10 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 
 | Field | Type | Validation | Sensitivity | Field group | AI | Meaning |
 | --- | --- | --- | --- | --- | --- | --- |
+| `apns_credential` | Ref[Credential] | - | none | integrations | read | The credential holding the APNs key file (.p8) pushes are signed with; the node sends to Apple directly. |
+| `apns_key_id` | string | omitempty,max=32 | none | integrations | read | The ten characters Apple shows with the key (also in AuthKey_<KEY ID>.p8). |
+| `apns_team_id` | string | omitempty,max=32 | none | integrations | read | The team ID of the Apple Developer account that signs the app. |
+| `apns_topic` | string | omitempty,max=128 | none | integrations | read | Empty is com.dateo.testudo; set it when you sign the app with your own bundle ID. |
 | `assistant_audit_text` | bool | - | none | assistant | read | Whether the audit log keeps the words of questions and answers (redacted); off keeps what was checked and proposed. |
 | `assistant_cloud_budget` | float64 | min=0,max=1000000 | none | assistant | read | What cloud models may cost in a month, in the endpoints' price currency; empty or 0: no cloud model is asked. |
 | `assistant_enabled` | bool | - | none | assistant | read | The assistant (docs/decisions/0034-ai-assistant.md, AI1): off until an endpoint is named; switched off here for a whole site at once. |
@@ -115,6 +119,7 @@ NodeSettings are a node's monitoring thresholds and integrations. The object wit
 
 # References
 
+- `apns_credential` (authenticates_with: authenticates with)
 - `assistant_endpoint` (uses: uses)
 - `guacamole_credential` (authenticates_with: authenticates with)
 - `maxmind_credential` (authenticates_with: authenticates with)

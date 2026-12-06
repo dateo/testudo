@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/dateo/testudo/internal/confstore"
 	sentryx "github.com/dateo/testudo/internal/integrations/sentry"
 	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/push"
 )
 
 // A node's thresholds and integrations are model objects (node_settings):
@@ -220,4 +222,22 @@ func (e *Engine) NodeSettings() *model.NodeSettings {
 	st := e.SecretState()
 	site, node := e.locate(st)
 	return nodeSettings(st, site, node)
+}
+
+// PushConfig is the APNs configuration of the node settings, with the key
+// read from its credential; ok is false while push is off or not set up,
+// and err says what is missing.
+func (e *Engine) PushConfig() (cfg push.Config, ok bool, err error) {
+	if !e.settings.Snapshot().MobilePushEnabled {
+		return cfg, false, nil
+	}
+	ns := e.NodeSettings()
+	if ns == nil || ns.APNsCredential.ID == "" || ns.APNsKeyID == "" || ns.APNsTeamID == "" {
+		return cfg, false, fmt.Errorf("push is on, but the APNs key ID, team ID or key is not set in the node settings")
+	}
+	key, err := e.credentialBytes(ns.APNsCredential.ID)
+	if err != nil {
+		return cfg, false, fmt.Errorf("the APNs key credential: %w", err)
+	}
+	return push.Config{KeyID: ns.APNsKeyID, TeamID: ns.APNsTeamID, Topic: ns.APNsTopic, Key: key}, true, nil
 }

@@ -21032,6 +21032,48 @@
           "perm_group": "integrations"
         },
         {
+          "name": "apns_key_id",
+          "label": "APNs key ID",
+          "type": "string",
+          "group": "Integrations",
+          "order": 291,
+          "help": "The ten characters Apple shows with the key (also in AuthKey_<KEY ID>.p8)",
+          "doc": "The ten characters Apple shows with the key (also in AuthKey_<KEY ID>.p8).",
+          "perm_group": "integrations"
+        },
+        {
+          "name": "apns_team_id",
+          "label": "APNs team ID",
+          "type": "string",
+          "group": "Integrations",
+          "order": 292,
+          "help": "The team ID of the Apple Developer account that signs the app",
+          "doc": "The team ID of the Apple Developer account that signs the app.",
+          "perm_group": "integrations"
+        },
+        {
+          "name": "apns_topic",
+          "label": "App bundle ID",
+          "type": "string",
+          "group": "Integrations",
+          "order": 293,
+          "help": "Empty is com.dateo.testudo; set it when you sign the app with your own bundle ID",
+          "doc": "Empty is com.dateo.testudo; set it when you sign the app with your own bundle ID.",
+          "perm_group": "integrations"
+        },
+        {
+          "name": "apns_credential",
+          "label": "APNs key (.p8)",
+          "type": "ref",
+          "widget": "ref-picker",
+          "ref": "credential",
+          "role": "authenticates_with",
+          "group": "Integrations",
+          "order": 294,
+          "doc": "The credential holding the APNs key file (.p8) pushes are signed with; the node sends to Apple directly.",
+          "perm_group": "integrations"
+        },
+        {
           "name": "maxmind_enabled",
           "label": "MaxMind databases (moved)",
           "type": "boolean",

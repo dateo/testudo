@@ -70,6 +70,8 @@ type Server struct {
 	// testPAM stands in for the engine's access manager in tests, which
 	// cannot start the real one (it needs netops).
 	testPAM *pam.Manager
+	// push sends notices to registered phones (pushsend.go).
+	push pushState
 
 	mu sync.RWMutex
 	// sessions caches the sessions this member has seen; shared holds them
@@ -444,6 +446,7 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	go s.recordSeries(ctx)
 	go s.inventoryLoop(ctx)
 	go s.summaryLoop(ctx)
+	go s.pushLoop(ctx)
 	s.startPortals(ctx)
 	if s.ControlSocket != "" {
 		go s.serveControl(ctx, s.ControlSocket)
