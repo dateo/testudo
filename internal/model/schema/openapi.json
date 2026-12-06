@@ -49186,6 +49186,91 @@
         }
       ]
     },
+    "/api/v1/me/notices": {
+      "get": {
+        "operationId": "my_notices",
+        "parameters": [
+          {
+            "description": "Only notices newer than this notice id",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "properties": {
+                      "at": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      },
+                      "grant_id": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "Orders notices; pass the newest one seen as since",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "request, granted, denied, waiting, resumed, ending or ended; more may come",
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "body",
+                      "id",
+                      "kind",
+                      "title"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Notices"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "since is not a notice id."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Privileged access is not running on this node."
+          }
+        },
+        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants. A push says only that something is new; the app fetches this",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
     "/api/v1/middlewares": {
       "get": {
         "operationId": "list_middleware",
