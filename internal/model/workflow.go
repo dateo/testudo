@@ -44,7 +44,7 @@ type AccessStep struct {
 	Zones []Ref[Zone] `json:"zones,omitempty" yaml:"zones,omitempty" validate:"max=32" ui:"label=Used from zones,widget=ref-picker,ref=zone,role=matches_from,order=50" ref:"role=matches_from" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"from: the zones the access may be used from, by the devices Testudo ties to the person; without a from step, only their WireGuard peers (ADR 0041)."`
 	// device (ADR 0043, decision 2): what the Testudo app on the device
 	// reports, signed with its device key.
-	OS            string `json:"os,omitempty" yaml:"os,omitempty" validate:"omitempty,oneof=ios android macos windows linux" ui:"label=Operating system,widget=select,order=52" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the operating system the device must run."`
+	OS            string `json:"os,omitempty" yaml:"os,omitempty" validate:"omitempty,oneof=ios android macos windows linux" ui:"label=Operating system,widget=select,order=52,help=Empty lets any system through" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the operating system the device must run; empty lets any system through."`
 	MinOSVersion  string `json:"min_os_version,omitempty" yaml:"min_os_version,omitempty" validate:"max=32" ui:"label=Version or later,order=53,help=For example 17.4" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the oldest operating system version allowed, such as 17.4."`
 	ScreenLock    bool   `json:"screen_lock,omitempty" yaml:"screen_lock,omitempty" validate:"-" ui:"label=Screen lock,order=54" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device must have a passcode or screen lock."`
 	DiskEncrypted bool   `json:"disk_encrypted,omitempty" yaml:"disk_encrypted,omitempty" validate:"-" ui:"label=Encrypted storage,order=55" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device's storage must be encrypted."`
@@ -290,8 +290,10 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 				add(i, "zones", "this_firewall", "access is used from devices in zones; This firewall is not one")
 			}
 		case StepDevice:
-			if s.OS == "" {
-				add(i, "os", "required", "name the operating system the device must run")
+			// No OS: any system will do. A version is a version of one
+			// system, so it needs one.
+			if s.MinOSVersion != "" && s.OS == "" {
+				add(i, "min_os_version", "needs_os", "a version is of one operating system: pick it, or leave the version empty")
 			}
 			if s.MinOSVersion != "" && !validVersion(s.MinOSVersion) {
 				add(i, "min_os_version", "version", "a dotted version of numbers, such as 17.4")

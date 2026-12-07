@@ -31,6 +31,10 @@ func TestDeviceStep(t *testing.T) {
 			t.Errorf("%s: %v %q, want %v %q", name, ok, why, c.ok, c.want)
 		}
 	}
+	anyOS := AccessStep{Type: StepDevice, ScreenLock: true}
+	if ok, why := anyOS.Meets(DevicePosture{OS: "android", OSVersion: "14", ScreenLock: true, ReportedAt: good.ReportedAt}, now); !ok {
+		t.Errorf("any system: %s", why)
+	}
 	p := steps(who, step, grant)
 	if ev := p.Evaluate(AccessFacts{Source: "local"}); !ev.Standing() || !ev.PerDevice || ev.Steps[1].Outcome != OutcomePerDevice {
 		t.Errorf("rendering: %s standing=%v", outcomes(ev), ev.Standing())
@@ -59,7 +63,8 @@ func TestCompareVersions(t *testing.T) {
 	}
 }
 
-// TestDeviceStepRules: a device step names an OS, takes a dotted version,
+// TestDeviceStepRules: a device step needs an OS only for a version,
+// takes a dotted version,
 // has no guard and is not combined with a from step.
 func TestDeviceStepRules(t *testing.T) {
 	zone := AccessStep{Type: StepFrom, Zones: []Ref[Zone]{{ID: "00000000-0000-4000-8000-000000000003"}}}
@@ -67,11 +72,11 @@ func TestDeviceStepRules(t *testing.T) {
 		p    *AccessPolicy
 		rule string
 	}{
-		"no os":        {steps(who, AccessStep{Type: StepDevice}, grant), "required"},
-		"bad version":  {steps(who, AccessStep{Type: StepDevice, OS: "ios", MinOSVersion: "17.x"}, grant), "version"},
-		"guarded":      {steps(who, AccessStep{Type: StepDevice, OS: "ios", When: &StepGuard{SignedInThrough: []string{"local"}}}, grant), "no_guard"},
-		"with zones":   {steps(who, zone, AccessStep{Type: StepDevice, OS: "ios"}, grant), "vpn_only"},
-		"os elsewhere": {steps(who, AccessStep{Type: StepApproval, OS: "ios"}, grant), "unused"},
+		"version, no os": {steps(who, AccessStep{Type: StepDevice, MinOSVersion: "17.4"}, grant), "needs_os"},
+		"bad version":    {steps(who, AccessStep{Type: StepDevice, OS: "ios", MinOSVersion: "17.x"}, grant), "version"},
+		"guarded":        {steps(who, AccessStep{Type: StepDevice, OS: "ios", When: &StepGuard{SignedInThrough: []string{"local"}}}, grant), "no_guard"},
+		"with zones":     {steps(who, zone, AccessStep{Type: StepDevice, OS: "ios"}, grant), "vpn_only"},
+		"os elsewhere":   {steps(who, AccessStep{Type: StepApproval, OS: "ios"}, grant), "unused"},
 	} {
 		var ve *ValidationError
 		if err := Validate(c.p); !errors.As(err, &ve) || !hasRule(ve, c.rule) {
@@ -80,5 +85,8 @@ func TestDeviceStepRules(t *testing.T) {
 	}
 	if err := Validate(steps(who, AccessStep{Type: StepDevice, OS: "ios", MinOSVersion: "17.4", ScreenLock: true}, grant)); err != nil {
 		t.Errorf("valid device step refused: %v", err)
+	}
+	if err := Validate(steps(who, AccessStep{Type: StepDevice, ScreenLock: true}, grant)); err != nil {
+		t.Errorf("a device step for any system refused: %v", err)
 	}
 }

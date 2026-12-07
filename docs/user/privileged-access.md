@@ -102,8 +102,8 @@ and a request for others.
 ### Device posture
 
 A **device** step lets only a paired phone in a given state through:
-the system (`ios` or `android`), the oldest version allowed, such as
-`17.4`, and whether it needs a screen lock, encrypted storage or
+the system (`ios` or `android`; leave it empty when any system will
+do), the oldest version of that system allowed, such as `17.4`, and whether it needs a screen lock, encrypted storage or
 management. The Testudo app reports this state, signed with its device
 key; a report older than the step's **longest report age** (1 hour if you
 leave it empty) does not count.

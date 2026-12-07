@@ -11749,7 +11749,8 @@
               "type": "string",
               "widget": "select",
               "order": 52,
-              "doc": "device: the operating system the device must run.",
+              "help": "Empty lets any system through",
+              "doc": "device: the operating system the device must run; empty lets any system through.",
               "perm_group": "general",
               "enum": [
                 "ios",
