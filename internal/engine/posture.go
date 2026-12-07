@@ -153,8 +153,13 @@ func (e *Engine) watchPosture(ctx context.Context, st *confstore.State, cat acce
 			}
 		}
 	}
-	for _, ev := range ch.events {
-		e.recordPosture(ctx, ev.grant, ev.paused, ev.why)
+	// Every member judges the same reports and cuts its own connections;
+	// only the leader writes the access log, so a pause is one event (and
+	// one push to the phone), not one per member.
+	if e.LeadsCluster() {
+		for _, ev := range ch.events {
+			e.recordPosture(ctx, ev.grant, ev.paused, ev.why)
+		}
 	}
 }
 

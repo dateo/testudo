@@ -50154,7 +50154,7 @@
                         "type": "string"
                       },
                       "kind": {
-                        "description": "request, granted, denied, waiting, resumed, ending, ended or alert; more may come",
+                        "description": "request, granted, denied, waiting, paused, resumed, ending, ended or alert; more may come",
                         "type": "string"
                       },
                       "title": {
@@ -50187,7 +50187,7 @@
             "description": "since is not a notice id."
           }
         },
-        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
+        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, paused (a device step no longer met), resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
         "tags": [
           "mobile"
         ],

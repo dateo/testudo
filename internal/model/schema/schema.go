@@ -1022,9 +1022,9 @@ func OpenAPI() ([]byte, error) {
 		"delete": app(op("unregister_vpn", "Remove the calling phone's own VPN peer; works with VPN for phones off too",
 			map[string]any{"204": resp("No peer", nil), "403": problem("Not a device token.", nil)}))}
 	notice := obj(map[string]any{"id": map[string]any{"type": "string", "description": "Orders notices; pass the newest one seen as since"},
-		"kind":  map[string]any{"type": "string", "description": "request, granted, denied, waiting, resumed, ending, ended or alert; more may come"},
+		"kind":  map[string]any{"type": "string", "description": "request, granted, denied, waiting, paused, resumed, ending, ended or alert; more may come"},
 		"title": str, "body": str, "grant_id": str, "at": map[string]any{"type": "string", "format": "date-time"}}, "id", "kind", "title", "body", "at")
-	paths["/api/v1/me/notices"] = map[string]any{"get": app(op("my_notices", "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
+	paths["/api/v1/me/notices"] = map[string]any{"get": app(op("my_notices", "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, paused (a device step no longer met), resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
 		map[string]any{"200": resp("Notices", map[string]any{"type": "array", "items": notice}), "400": problem("since is not a notice id.", nil)},
 		map[string]any{"parameters": []any{map[string]any{"name": "since", "in": "query", "schema": str, "description": "Only notices newer than this notice id"}}}))}
 	// The overview (M4): the same need-to-know as the console.

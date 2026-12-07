@@ -69,6 +69,29 @@ func TestBuildNotices(t *testing.T) {
 	}
 }
 
+// TestPostureNotices (ADR 0043): a grant paused because the phone fell
+// below the policy's device step is news for its user, with the reason;
+// when it resumes, that is news too; nobody else hears of it.
+func TestPostureNotices(t *testing.T) {
+	now := time.Unix(1796551200, 0)
+	a := pam.Activity{
+		Resources: map[string]string{"db1": "prod-db"},
+		Grants:    []storage.PAMGrant{{ID: "g1", User: "alice", ResourceID: "db1", State: pam.StateActive, EndsAt: now.Add(time.Hour)}},
+		Events: []storage.AccessEvent{
+			{ID: 3, TS: now.Add(-time.Minute), Actor: "system", Action: "resumed", GrantID: "g1"},
+			{ID: 2, TS: now.Add(-5 * time.Minute), Actor: "system", Action: "paused", GrantID: "g1", Detail: "ios 16.7 is older than 17.4"},
+		},
+	}
+	ns := buildNotices(a, pam.Subject{Name: "alice", Role: auth.RoleOperator}, "", now)
+	if len(ns) != 2 || ns[0].Kind != "resumed" || ns[1].Kind != "paused" || ns[1].Title != "Access paused" ||
+		ns[1].Body != "prod-db is paused: ios 16.7 is older than 17.4. It is back once your phone meets the policy again." {
+		t.Fatalf("alice: %+v", ns)
+	}
+	if ns := buildNotices(a, pam.Subject{Name: "bob", Role: auth.RoleApprover}, "", now); len(ns) != 0 {
+		t.Fatalf("bob hears of alice's pause: %+v", ns)
+	}
+}
+
 // TestNoticesRoute: a phone reads its notices; since is checked.
 func TestNoticesRoute(t *testing.T) {
 	s, _ := mobileServer(t)
