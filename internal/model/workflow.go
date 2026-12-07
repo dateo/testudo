@@ -35,6 +35,7 @@ type AccessStep struct {
 	Type     string     `json:"type" yaml:"type" validate:"required,oneof=who signed_in_through from device time second_factor approval grant" ui:"label=Step,widget=select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), time (weekdays and hours), second_factor, approval, or grant (its longest duration)."`
 	Disabled bool       `json:"disabled,omitempty" yaml:"disabled,omitempty" validate:"-" ui:"label=Switched off,order=15" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A switched-off step is kept but not checked, for a test; who and grant cannot be switched off."`
 	When     *StepGuard `json:"when,omitempty" yaml:"when,omitempty" validate:"-" ui:"label=Only when,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The step is checked only when its guard holds and is skipped otherwise; who and grant have no guard."`
+	Else     *ElseStep  `json:"else,omitempty" yaml:"else,omitempty" validate:"omitempty" ui:"label=Otherwise,order=21" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the step checks instead for the people its guard leaves out: signed_in_through, second_factor or approval. Without it they skip the step."`
 	// who
 	Users    []Ref[User]  `json:"users,omitempty" yaml:"users,omitempty" validate:"max=256" ui:"label=Users,widget=ref-picker,ref=user,role=lets_in,order=30" ref:"role=lets_in" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"who: users who may ask for the resource."`
 	Groups   []Ref[Group] `json:"groups,omitempty" yaml:"groups,omitempty" validate:"max=64" ui:"label=Groups,widget=ref-picker,ref=group,role=lets_in,order=31" ref:"role=lets_in" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"who: groups whose members may ask for the resource."`
@@ -80,6 +81,18 @@ func (g *StepGuard) Holds(source string) bool {
 	}
 	return len(g.SignedInThrough) == 0 || slices.Contains(g.SignedInThrough, source)
 }
+
+// ElseStep is the other branch of a guarded step (ADR 0043): the check the
+// people its guard leaves out get instead of skipping the step, such as an
+// approval for those who do not sign in through the directory. Only the
+// checks a guard may lead to can be one.
+type ElseStep struct {
+	Type    string   `json:"type" yaml:"type" validate:"required,oneof=signed_in_through second_factor approval" ui:"label=Otherwise,widget=select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The check instead: signed_in_through (an identity source), second_factor or approval."`
+	Sources []string `json:"sources,omitempty" yaml:"sources,omitempty" validate:"max=7,dive,oneof=local host oidc ldap radius tacacs saml" ui:"label=Identity sources,widget=list,list=text,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"signed_in_through: the identity sources a person must sign in through."`
+}
+
+// ElseTypes are the step types an otherwise branch may be.
+var ElseTypes = []string{StepSignedInThrough, StepSecondFactor, StepApproval}
 
 // step is the policy's enabled step of a type, or nil.
 func (p *AccessPolicy) step(typ string) *AccessStep {
@@ -138,6 +151,9 @@ type StepResult struct {
 	Type    string `json:"type"`
 	Outcome string `json:"outcome"`
 	Reason  string `json:"reason,omitempty"`
+	// Branch is "else" when the step's guard left the person out and its
+	// otherwise branch ran; Type is then that branch's check.
+	Branch string `json:"branch,omitempty"`
 }
 
 // AccessFacts are what a workflow is evaluated with.
@@ -200,36 +216,16 @@ func (p *AccessPolicy) Evaluate(f AccessFacts) Evaluation {
 			continue
 		case s.Disabled:
 			r.Outcome = OutcomeOff
+		case !s.When.Holds(f.Source) && s.Else != nil:
+			// The other branch: its check, for the people the guard
+			// leaves out.
+			other := AccessStep{Type: s.Else.Type, Sources: s.Else.Sources}
+			r.Type, r.Branch = other.Type, "else"
+			r.Outcome, r.Reason = other.judge(f, &ev)
 		case !s.When.Holds(f.Source):
 			r.Outcome, r.Reason = OutcomeSkip, fmt.Sprintf("signed in through %s", sourceLabel(f.Source))
 		default:
-			switch s.Type {
-			case StepSignedInThrough:
-				if !slices.Contains(s.Sources, f.Source) {
-					r.Outcome, r.Reason = OutcomeFail, fmt.Sprintf("signs in through %s, not %v", sourceLabel(f.Source), s.Sources)
-				}
-			case StepSecondFactor:
-				switch {
-				case f.MFA == nil:
-					r.Outcome, ev.NeedsMFA = OutcomePending, true
-				case !*f.MFA:
-					r.Outcome, r.Reason, ev.NeedsMFA = OutcomeFail, "no second factor", true
-				}
-			case StepApproval:
-				if !f.Approved {
-					r.Outcome, ev.NeedsApproval = OutcomePending, true
-				}
-			case StepDevice:
-				ev.PerDevice = true
-				r.Outcome, r.Reason = s.judgeDevices(f)
-			case StepTime:
-				ev.OnSchedule = true
-				if f.Now.IsZero() {
-					r.Outcome, r.Reason = OutcomeOnSchedule, s.Window()
-				} else if open, why := s.Open(f.Now, f.Calendars); !open {
-					r.Outcome, r.Reason = OutcomeFail, why
-				}
-			}
+			r.Outcome, r.Reason = s.judge(f, &ev)
 		}
 		if r.Outcome == OutcomeFail {
 			ev.Failed = i
@@ -237,6 +233,43 @@ func (p *AccessPolicy) Evaluate(f AccessFacts) Evaluation {
 		ev.Steps = append(ev.Steps, r)
 	}
 	return ev
+}
+
+// judge is what one applying step does for a person, and why; it notes in
+// ev what is left to ask for and how the access is held.
+func (s *AccessStep) judge(f AccessFacts, ev *Evaluation) (string, string) {
+	switch s.Type {
+	case StepSignedInThrough:
+		if !slices.Contains(s.Sources, f.Source) {
+			return OutcomeFail, fmt.Sprintf("signs in through %s, not %v", sourceLabel(f.Source), s.Sources)
+		}
+	case StepSecondFactor:
+		switch {
+		case f.MFA == nil:
+			ev.NeedsMFA = true
+			return OutcomePending, ""
+		case !*f.MFA:
+			ev.NeedsMFA = true
+			return OutcomeFail, "no second factor"
+		}
+	case StepApproval:
+		if !f.Approved {
+			ev.NeedsApproval = true
+			return OutcomePending, ""
+		}
+	case StepDevice:
+		ev.PerDevice = true
+		return s.judgeDevices(f)
+	case StepTime:
+		ev.OnSchedule = true
+		if f.Now.IsZero() {
+			return OutcomeOnSchedule, s.Window()
+		}
+		if open, why := s.Open(f.Now, f.Calendars); !open {
+			return OutcomeFail, why
+		}
+	}
+	return OutcomePass, ""
 }
 
 // judgeDevices is a device step's outcome: per device when no reports are
@@ -283,11 +316,32 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 		out = append(out, FieldError{Field: "steps", Rule: "grant_last", Message: "a workflow ends with a grant step"})
 	}
 	seen := map[string]bool{}
+	for _, s := range p.Steps {
+		seen[s.Type] = true
+	}
+	counted := map[string]bool{}
 	for i, s := range p.Steps {
-		if seen[s.Type] {
+		if counted[s.Type] {
 			add(i, "type", "once", fmt.Sprintf("a workflow has one %s step", s.Type))
 		}
-		seen[s.Type] = true
+		counted[s.Type] = true
+		if e := s.Else; e != nil {
+			switch {
+			case s.When == nil:
+				add(i, "else", "needs_guard", "an otherwise branch is for the people a guard leaves out: set Only when first")
+			case e.Type == s.Type:
+				add(i, "else.type", "else_same", "the otherwise branch checks the same as the step: remove the guard instead")
+			case seen[e.Type] || counted["else:"+e.Type]:
+				add(i, "else.type", "once", fmt.Sprintf("a workflow has one %s check: the otherwise branch would ask for it twice", e.Type))
+			}
+			counted["else:"+e.Type] = true
+			if e.Type == StepSignedInThrough && len(e.Sources) == 0 {
+				add(i, "else.sources", "required", "name at least one identity source")
+			}
+			if e.Type != StepSignedInThrough && len(e.Sources) > 0 {
+				add(i, "else.sources", "unused", fmt.Sprintf("a %s check has no sources", e.Type))
+			}
+		}
 		if s.Type == StepWho || s.Type == StepGrant {
 			if s.Disabled {
 				add(i, "disabled", "always_on", fmt.Sprintf("the %s step cannot be switched off", s.Type))
@@ -402,6 +456,9 @@ func (e Evaluation) Path() string {
 			out += ", "
 		}
 		out += s.Type
+		if s.Branch == "else" {
+			out += " (otherwise)"
+		}
 		switch s.Outcome {
 		case OutcomePass:
 		case OutcomeSkip:

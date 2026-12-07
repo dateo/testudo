@@ -105,3 +105,60 @@ func hasRule(ve *ValidationError, rule string) bool {
 	}
 	return false
 }
+
+// TestWorkflowElse: a guarded step with an otherwise branch gives the
+// people its guard leaves out that branch's check instead of a skip: a
+// second factor for local sign-ins, an approval for everyone else.
+func TestWorkflowElse(t *testing.T) {
+	p := steps(who,
+		AccessStep{Type: StepSecondFactor, When: &StepGuard{SignedInThrough: []string{"local"}}, Else: &ElseStep{Type: StepApproval}},
+		grant)
+	if err := Validate(p); err != nil {
+		t.Fatalf("valid workflow refused: %v", err)
+	}
+	for _, c := range []struct {
+		facts    AccessFacts
+		want     string
+		branch   string
+		standing bool
+	}{
+		{AccessFacts{Source: "local", MFA: &yes}, "who=pass second_factor=pass grant=pass", "", true},
+		{AccessFacts{Source: "oidc"}, "who=pass approval=pending grant=pass", "else", false},
+		{AccessFacts{Source: "oidc", Approved: true}, "who=pass approval=pass grant=pass", "else", true},
+	} {
+		ev := p.Evaluate(c.facts)
+		if got := outcomes(ev); got != c.want || ev.Steps[1].Branch != c.branch || ev.Standing() != c.standing {
+			t.Errorf("%s: %s branch=%q standing=%v, want %s branch=%q standing=%v",
+				c.facts.Source, got, ev.Steps[1].Branch, ev.Standing(), c.want, c.branch, c.standing)
+		}
+	}
+	if ev := p.Evaluate(AccessFacts{Source: "oidc"}); !ev.NeedsApproval || ev.NeedsMFA {
+		t.Errorf("the other branch asks for an approval, not a second factor: %+v", ev)
+	}
+	if got := p.Evaluate(AccessFacts{Source: "oidc"}).Path(); got != "who, approval (otherwise) pending, grant" {
+		t.Errorf("path for the log: %s", got)
+	}
+	// signed_in_through as the other branch fails those it does not name.
+	q := steps(who, AccessStep{Type: StepApproval, When: &StepGuard{SignedInThrough: []string{"local"}}, Else: &ElseStep{Type: StepSignedInThrough, Sources: []string{"oidc"}}}, grant)
+	if got := outcomes(q.Evaluate(AccessFacts{Source: "ldap"})); got != "who=pass signed_in_through=fail" {
+		t.Errorf("ldap through the other branch: %s", got)
+	}
+
+	guard := &StepGuard{SignedInThrough: []string{"local"}}
+	for name, c := range map[string]struct {
+		p    *AccessPolicy
+		rule string
+	}{
+		"no guard":      {steps(who, AccessStep{Type: StepSecondFactor, Else: &ElseStep{Type: StepApproval}}, grant), "needs_guard"},
+		"same check":    {steps(who, AccessStep{Type: StepApproval, When: guard, Else: &ElseStep{Type: StepApproval}}, grant), "else_same"},
+		"twice":         {steps(who, AccessStep{Type: StepSecondFactor, When: guard, Else: &ElseStep{Type: StepApproval}}, AccessStep{Type: StepApproval}, grant), "once"},
+		"no sources":    {steps(who, AccessStep{Type: StepApproval, When: guard, Else: &ElseStep{Type: StepSignedInThrough}}, grant), "required"},
+		"stray sources": {steps(who, AccessStep{Type: StepSecondFactor, When: guard, Else: &ElseStep{Type: StepApproval, Sources: []string{"oidc"}}}, grant), "unused"},
+		"not a branch":  {steps(who, AccessStep{Type: StepSecondFactor, When: guard, Else: &ElseStep{Type: StepDevice}}, grant), "oneof"},
+	} {
+		var ve *ValidationError
+		if err := Validate(c.p); !errors.As(err, &ve) || !hasRule(ve, c.rule) {
+			t.Errorf("%s: %v, want rule %s", name, err, c.rule)
+		}
+	}
+}

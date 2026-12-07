@@ -3,7 +3,9 @@
 // to the resource. Every step is a node; steps are added from a palette and
 // moved along the flow, which stays one line because the order is the
 // model. A step with a guard gets a bypass edge, labelled with who skips
-// it, so the canvas shows every path a request can take. Clicking a node
+// it, so the canvas shows every path a request can take; a guarded step
+// with an otherwise branch puts that branch's check on the bypass, as a
+// node of its own beside the step. Clicking a node
 // opens its settings beside the canvas. Try it runs the workflow for one
 // person against the live model and lights their path.
 //
@@ -33,6 +35,8 @@ export const STEPS = {
   grant: { title: 'Grant', icon: 'clock', fields: ['max_duration'], fixed: true },
 };
 const ORDER = Object.keys(STEPS);
+// The checks an otherwise branch may be (model.ElseTypes).
+export const ELSE_TYPES = ['signed_in_through', 'second_factor', 'approval'];
 
 function h(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -91,11 +95,19 @@ export function sentence(step, refs = {}) {
   }
 }
 
-// guardText says who a guarded step applies to and who skips it.
+// guardText says who a guarded step applies to and what the others get:
+// a skip, or the check of its otherwise branch (other).
 export function guardText(step, sources) {
   const on = step.when?.signed_in_through || [];
   if (!on.length) return null;
-  return { applies: 'only when signed in through ' + on.join(', '), skips: on.length < sources.length ? 'not ' + on.join(', ') + ': skip' : null };
+  const rest = on.length < sources.length;
+  const other = rest && step.else?.type ? step.else : null;
+  return {
+    applies: 'if signed in through ' + on.join(', '),
+    skips: rest && !other ? 'otherwise: skip' : null,
+    other,
+    otherwise: other ? 'otherwise: ' + (STEPS[other.type]?.title || other.type).toLowerCase() : null,
+  };
 }
 
 // clean drops a step's empty settings, so the stored workflow stays small.
@@ -104,6 +116,7 @@ function clean(step) {
   for (const [k, v] of Object.entries(step)) {
     if (v === undefined || v === false || v === '' || (Array.isArray(v) && !v.length)) continue;
     if (k === 'when' && !(v.signed_in_through || []).length) continue;
+    if (k === 'else' && !v?.type) continue;
     out[k] = v;
   }
   return out;
@@ -152,10 +165,13 @@ export function WorkflowEditor(o) {
     const def = STEPS[s.type] || { title: s.type, icon: 'git-branch', fields: [] };
     const g = guardText(s, sources);
     const res = lit?.[i];
+    // When the other branch ran, the step itself was gone round.
+    const other = res?.branch === 'else';
+    const mine = other ? { outcome: 'skip' } : res;
     const card = h('div', {
-      class: ['wf-node', i === selected && 'sel', s.disabled && 'off', res && 'lit-' + res.outcome, i === marked && 'bad'].filter(Boolean).join(' '),
+      class: ['wf-node', i === selected && 'sel', s.disabled && 'off', mine && 'lit-' + mine.outcome, i === marked && 'bad'].filter(Boolean).join(' '),
       role: 'listitem', tabindex: '0', 'data-index': i, draggable: !ro && movable(i) ? 'true' : null,
-      'aria-label': `${i + 1}. ${def.title}: ${sentence(s, refs)}${g ? '; ' + g.applies : ''}${s.disabled ? '; switched off' : ''}${res ? '; ' + res.outcome.replaceAll('_', ' ') : ''}`,
+      'aria-label': `${i + 1}. ${def.title}: ${sentence(s, refs)}${g ? '; ' + g.applies : ''}${g?.otherwise ? '; ' + g.otherwise : ''}${s.disabled ? '; switched off' : ''}${mine ? '; ' + mine.outcome.replaceAll('_', ' ') : ''}`,
       onclick: () => select(i),
       onkeydown: e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(i); }
@@ -173,20 +189,36 @@ export function WorkflowEditor(o) {
       h('span', { class: 'wf-says', text: sentence(s, refs) }),
       g ? h('span', { class: 'wf-chip', text: g.applies }) : null,
       s.disabled ? h('span', { class: 'wf-chip muted', text: 'switched off' }) : null,
-      res?.reason ? h('span', { class: 'wf-why', text: res.reason }) : null),
+      !other && res?.reason ? h('span', { class: 'wf-why', text: res.reason }) : null),
     !ro && movable(i) ? h('span', { class: 'wf-move' },
       h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-icon', title: 'Move up (Alt+↑)', 'aria-label': `Move ${def.title} up`, disabled: i <= 1,
         onclick: e => { e.stopPropagation(); move(i, i - 1); } }, icon('arrow-up')),
       h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-icon', title: 'Move down (Alt+↓)', 'aria-label': `Move ${def.title} down`, disabled: i >= steps.length - 2,
         onclick: e => { e.stopPropagation(); move(i, i + 1); } }, icon('arrow-down'))) : null);
-    return card;
+    if (!g?.other || s.disabled) return card;
+    // The otherwise branch: its own node beside the step, on the bypass.
+    const od = STEPS[g.other.type] || { title: g.other.type, icon: 'git-branch' };
+    const branch = h('div', {
+      class: ['wf-node', 'wf-else', other && 'lit-' + res.outcome].filter(Boolean).join(' '), 'data-else': i,
+      title: 'Otherwise: for the people the guard leaves out', onclick: () => select(i),
+    },
+    h('span', { class: 'wf-ico' }, icon(od.icon)),
+    h('span', { class: 'wf-body' },
+      h('span', { class: 'wf-title', text: od.title }),
+      h('span', { class: 'wf-says', text: sentence(g.other, refs) }),
+      other && res.reason ? h('span', { class: 'wf-why', text: res.reason }) : null));
+    return h('div', { class: 'wf-row', role: 'none' }, card, branch);
   }
 
-  function render() {
+  function renderFlow() {
     flow.replaceChildren(
       h('div', { class: 'wf-end', text: 'Person asks' }),
       ...steps.map(stepNode),
       h('div', { class: 'wf-end', text: 'Access to the resource' }));
+  }
+
+  function render() {
+    renderFlow();
     renderPalette();
     renderPanel();
     requestAnimationFrame(drawEdges);
@@ -200,7 +232,8 @@ export function WorkflowEditor(o) {
     edges.setAttribute('width', box.width);
     edges.setAttribute('height', box.height);
     edges.replaceChildren();
-    const kids = [...flow.children];
+    // A step with an otherwise branch is a row: the step, then the branch.
+    const kids = [...flow.children].map(n => n.classList.contains('wf-row') ? n.firstElementChild : n);
     const at = n => { const r = n.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, top: r.top - box.top, bottom: r.bottom - box.top, right: r.right - box.left }; };
     const path = (d, cls) => { const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); edges.append(p); return p; };
     for (let k = 0; k + 1 < kids.length; k++) {
@@ -214,10 +247,26 @@ export function WorkflowEditor(o) {
     }
     steps.forEach((s, i) => {
       const g = guardText(s, sources);
-      if (!g?.skips || s.disabled) return;
+      if (!(g?.skips || g?.other) || s.disabled) return;
       const before = at(kids[i]), self = at(kids[i + 1]), after = at(kids[i + 2]);
-      const x = self.right + 28;
       const y1 = before.bottom - 6, y2 = after.top + 6;
+      const branch = flow.children[i + 1].querySelector('.wf-else');
+      if (g.other && branch) {
+        // Round the step through its otherwise branch.
+        const b = at(branch);
+        const on = lit?.[i]?.branch === 'else';
+        const goesOn = on && ['pass', 'pending', 'per_device', 'on_schedule'].includes(lit[i].outcome);
+        path(`M${before.right - 12},${y1} C${b.x},${y1} ${b.x},${y1} ${b.x},${b.top}`, 'wf-bypass' + (on ? ' lit' : ''));
+        path(`M${b.x},${b.bottom} C${b.x},${y2} ${b.x},${y2} ${after.right - 12},${y2}`, 'wf-bypass' + (goesOn ? ' lit' : ''));
+        const t = document.createElementNS(SVG, 'text');
+        t.setAttribute('x', b.x + 6);
+        t.setAttribute('y', (y1 + b.top) / 2);
+        t.setAttribute('class', 'wf-bypass-label' + (on ? ' lit' : ''));
+        t.textContent = 'otherwise';
+        edges.append(t);
+        return;
+      }
+      const x = self.right + 28;
       const on = lit?.[i]?.outcome === 'skip';
       path(`M${before.right - 12},${y1} C${x},${y1} ${x},${y1} ${x},${(y1 + y2) / 2} C${x},${y2} ${x},${y2} ${after.right - 12},${y2}`, 'wf-bypass' + (on ? ' lit' : ''));
       const t = document.createElementNS(SVG, 'text');
@@ -231,7 +280,7 @@ export function WorkflowEditor(o) {
 
   function renderPalette() {
     if (ro) return;
-    const have = new Set(steps.map(s => s.type));
+    const have = new Set(steps.flatMap(s => [s.type, s.else?.type].filter(Boolean)));
     palette.replaceChildren(h('span', { class: 'wf-palette-lbl', text: 'Add a step' }),
       ...ORDER.filter(t => !STEPS[t].fixed).map(t => h('button', {
         type: 'button', class: 'btn btn-sm', disabled: have.has(t), title: have.has(t) ? 'A workflow has one step of each kind' : null,
@@ -271,17 +320,27 @@ export function WorkflowEditor(o) {
     const ws = def.fields.map(name => [name, o.field(name, s[name])]);
     const guard = def.fixed || def.unguarded ? [] : sources.map(src => [src, h('input', { type: 'checkbox', checked: (s.when?.signed_in_through || []).includes(src), disabled: ro })]);
     const off = def.fixed ? null : h('input', { type: 'checkbox', checked: !!s.disabled, disabled: ro });
+    // Otherwise: what the people the guard leaves out get instead of a skip.
+    const elseKind = guard.length ? h('select', { 'aria-label': 'Otherwise', disabled: ro },
+      h('option', { value: '', text: 'skip the step' }),
+      ...ELSE_TYPES.filter(t => t !== s.type).map(t => h('option', { value: t, text: STEPS[t].title.toLowerCase(), selected: s.else?.type === t }))) : null;
+    const elseSources = guard.length ? sources.map(src => [src, h('input', { type: 'checkbox', checked: (s.else?.sources || []).includes(src), disabled: ro })]) : [];
+    const elseSourcesBox = guard.length ? h('span', { class: 'checks', hidden: s.else?.type !== 'signed_in_through' },
+      elseSources.map(([src, b]) => h('label', { class: 'inline' }, b, ' ' + src))) : null;
+    elseKind?.addEventListener('change', () => { elseSourcesBox.hidden = elseKind.value !== 'signed_in_through'; });
     panelGet = prev => {
       const next = { ...prev };
       for (const [name, w] of ws) next[name] = w.get();
       if (!def.fixed) {
         const on = guard.filter(([, b]) => b.checked).map(([src]) => src);
         next.when = on.length && !def.unguarded ? { signed_in_through: on } : undefined;
+        const kind = next.when ? elseKind?.value : '';
+        next.else = kind ? { type: kind, ...(kind === 'signed_in_through' ? { sources: elseSources.filter(([, b]) => b.checked).map(([src]) => src) } : {}) } : undefined;
         next.disabled = off.checked || undefined;
       }
       return next;
     };
-    const update = () => { commit(); changed(); flow.children[selected + 1]?.replaceWith(stepNode(steps[selected], selected)); requestAnimationFrame(drawEdges); };
+    const update = () => { commit(); changed(); render(); };
     // replaceChildren would print a null as text: drop the parts left out.
     panel.replaceChildren(...[
       h('h3', { class: 'wf-panel-title' }, icon(def.icon), ' ' + def.title),
@@ -289,7 +348,10 @@ export function WorkflowEditor(o) {
       def.fixed ? h('p', { class: 'subtle', text: s.type === 'who' ? 'The flow starts here: whom the policy names.' : 'The flow ends here: the longest a grant lasts.' }) : null,
       guard.length ? h('fieldset', { class: 'wf-guard' }, h('legend', { text: 'Only when signed in through' }),
         h('span', { class: 'checks' }, guard.map(([src, b]) => h('label', { class: 'inline' }, b, ' ' + src))),
-        h('small', { text: 'Leave all off to check everyone. People of the other sources skip the step.' })) : null,
+        h('small', { text: 'Leave all off to check everyone.' })) : null,
+      guard.length ? h('fieldset', { class: 'wf-otherwise' }, h('legend', { text: 'Otherwise' }),
+        elseKind, elseSourcesBox,
+        h('small', { text: 'What the people of the other sources get: they skip the step, or another check is asked of them. Needs a guard.' })) : null,
       def.note ? h('p', { class: 'subtle', text: def.note }) : null,
       off ? h('label', { class: 'inline' }, off, ' Switched off (kept, not checked)') : null,
       !ro && !def.fixed ? h('button', { type: 'button', class: 'btn btn-sm btn-danger-outline', onclick: () => { steps.splice(selected, 1); selected = -1; changed(); render(); } }, icon('trash-2'), ' Remove step') : null].filter(Boolean));
@@ -332,7 +394,7 @@ export function WorkflowEditor(o) {
         const verdict = !r.named ? 'not named by the policy' : r.standing ? 'standing access: nothing to ask for'
           : r.evaluation.failed >= 0 ? 'refused' : 'may ask: ' + list([r.evaluation.needs_mfa && 'a second factor', r.evaluation.needs_approval && 'an approval'].filter(Boolean), 'nothing');
         out.textContent = `${r.user} (signs in through ${r.source || 'no known source'}): ${verdict}.`;
-        flow.querySelectorAll('.wf-node').forEach(n => n.replaceWith(stepNode(steps[n.dataset.index], Number(n.dataset.index))));
+        renderFlow();
         requestAnimationFrame(drawEdges);
       } catch (e) {
         out.textContent = 'Try it failed: ' + (e?.message || e);

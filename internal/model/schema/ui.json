@@ -11680,6 +11680,52 @@
               ]
             },
             {
+              "name": "else",
+              "label": "Otherwise",
+              "type": "object",
+              "order": 21,
+              "doc": "What the step checks instead for the people its guard leaves out: signed_in_through, second_factor or approval. Without it they skip the step.",
+              "perm_group": "general",
+              "fields": [
+                {
+                  "name": "type",
+                  "label": "Otherwise",
+                  "type": "string",
+                  "widget": "select",
+                  "order": 10,
+                  "doc": "The check instead: signed_in_through (an identity source), second_factor or approval.",
+                  "perm_group": "general",
+                  "required": true,
+                  "enum": [
+                    "signed_in_through",
+                    "second_factor",
+                    "approval"
+                  ]
+                },
+                {
+                  "name": "sources",
+                  "label": "Identity sources",
+                  "type": "string",
+                  "widget": "list",
+                  "order": 20,
+                  "doc": "signed_in_through: the identity sources a person must sign in through.",
+                  "perm_group": "general",
+                  "list": true,
+                  "list_type": "text",
+                  "max": 7,
+                  "enum": [
+                    "local",
+                    "host",
+                    "oidc",
+                    "ldap",
+                    "radius",
+                    "tacacs",
+                    "saml"
+                  ]
+                }
+              ]
+            },
+            {
               "name": "users",
               "label": "Users",
               "type": "ref",

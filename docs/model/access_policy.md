@@ -4,14 +4,14 @@ title: "Access policy (access_policy)"
 description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-policy]
 status: stable
-timestamp: "2026-12-07T14:36:25Z"
+timestamp: "2026-12-07T17:28:04Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-07T14:36:25Z }
+generated: { by: process:docgen, at: 2026-12-07T17:28:04Z }
 ---
 
 # Access policy
@@ -54,6 +54,9 @@ AccessPolicy says who may request access to a resource and under which condition
 | `steps.days` | []string | max=7,dive,oneof=mon tue wed thu fri sat sun | none | general | read | time: the weekdays the access may start on (mon to sun); empty is every day. |
 | `steps.disabled` | bool | - | none | general | read | A switched-off step is kept but not checked, for a test; who and grant cannot be switched off. |
 | `steps.disk_encrypted` | bool | - | none | general | read | device: the device's storage must be encrypted. |
+| `steps.else` | *ElseStep | omitempty | none | general | read | What the step checks instead for the people its guard leaves out: signed_in_through, second_factor or approval. Without it they skip the step. |
+| `steps.else.sources` | []string | max=7,dive,oneof=local host oidc ldap radius tacacs saml | none | general | read | signed_in_through: the identity sources a person must sign in through. |
+| `steps.else.type` | string | required,oneof=signed_in_through second_factor approval | none | general | read | The check instead: signed_in_through (an identity source), second_factor or approval. |
 | `steps.end_time` | string | max=5 | none | general | read | time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day. |
 | `steps.everyone` | bool | - | none | general | read | who: every signed-in user, besides the users and groups named. |
 | `steps.groups` | []Ref[Group] | max=64 | none | general | read | who: groups whose members may ask for the resource. |

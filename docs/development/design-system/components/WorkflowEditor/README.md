@@ -22,10 +22,15 @@ The form uses it for the field with `widget=workflow`. Its code is
   moved, guarded or switched off.
 - **Every node reads as a sentence.** It shows its title, what it checks
   (*"through oidc, local, ldap"*, *"at most 4h"*) and chips for its guard
-  (*"only when signed in through local, ldap"*) and for *switched off*.
+  (*"if signed in through local, ldap"*) and for *switched off*.
 - **A bypass for a guard.** A guarded step gets a dashed edge around it,
-  labelled with who skips it (*"not local, ldap: skip"*). The canvas shows
-  every path a request can take, while the stored workflow stays a list.
+  labelled *"otherwise: skip"*. The canvas shows every path a request can
+  take, while the stored workflow stays a list.
+- **An otherwise branch.** A guarded step whose people outside the guard
+  get another check (`else`: signed in through, second factor or
+  approval) shows that check as a node of its own beside the step, on a
+  bypass labelled *otherwise*. **Try it** lights it for a person the guard
+  leaves out. The panel sets it under **Otherwise**.
 - **Add, move, remove.** The palette under the canvas adds a step where the
   usual order puts it, with one step of each kind. To move a step, drag it,
   use its arrow buttons, or press Alt+↑ / Alt+↓ on a focused node. **Remove

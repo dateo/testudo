@@ -83,8 +83,9 @@ not evidence, so they must never let anybody in.
      - grant: { max_duration: 4h }
    ```
 
-   The order stays linear. A guard can only skip its own step; it cannot
-   jump, loop or pick between two paths. A guard joins its conditions
+   The order stays linear. A guard can only skip its own step, or give
+   the people it leaves out one other check in its place (its otherwise
+   branch, delivery item 6); it cannot jump or loop. A guard joins its conditions
    with AND, and a list in one condition means any of its values. This
    covers "OIDC without a second factor, local sign-in with one". It still
    lets every request be read top to bottom.
@@ -238,6 +239,31 @@ not evidence, so they must never let anybody in.
    - A closed day keeps shut the window that opened on it, so an
      overnight window from a holiday stays shut after midnight, and one
      opening the evening before a holiday runs to its end.
+6. **Otherwise branches** (2026-12-07): a guarded step may carry `else`,
+   the check the people its guard leaves out get instead of skipping the
+   step, such as a second factor for local sign-ins and an approval for
+   everyone else:
+
+   ```json
+   {"type": "second_factor", "when": {"signed_in_through": ["local"]},
+    "else": {"type": "approval"}}
+   ```
+
+   - The branch is one of `signed_in_through` (with `sources`),
+     `second_factor` or `approval`: the checks a guard may lead to. It
+     has no guard or branch of its own.
+   - It needs a guard, differs from its step, and counts as that step
+     type's one check in the workflow (rules `needs_guard`, `else_same`,
+     `once`).
+   - `Evaluate` runs it, so a request, standing access and **Try it**
+     decide the same; its result carries `branch: "else"` and the
+     branch's type, and the access log reads *"approval (otherwise)"*.
+   - The editor draws the branch as a node of its own beside the step,
+     on the bypass labelled *otherwise*; a guard without a branch reads
+     *"if signed in through local"* on the step and *"otherwise: skip"*
+     on the bypass. The panel sets it under **Otherwise**.
+   - Tests: `TestWorkflowElse` (model) and the e2e spec *access workflow:
+     an otherwise branch*.
    - A calendar that cannot be found closes the step (*"its holiday
      calendar is missing"*): it fails closed, like a missing zone.
      The reason of a closed day reads *"closed: Christmas Day (DE-BY)"*.
@@ -265,7 +291,8 @@ not evidence, so they must never let anybody in.
   (proxy) and `TestPostureNotices` (notices). Holiday calendars add
   `TestEasterSunday`, `TestPublicHolidays`, `TestHolidayCalendarStep`
   and `TestHolidayCalendarRules` (model).
-- Branches and OR between whole paths were considered and refused: a
-  guard on a step covers the cases asked for, and a second path is a
-  second policy.
+- OR between whole paths was considered and refused: a guard on a step
+  covers the cases asked for, and a second path is a second policy. One
+  step's otherwise branch (delivery item 6) is the exception: a check
+  in place of a skip, on the same line.
 - MDM as a posture source is deferred to its own decision.

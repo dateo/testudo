@@ -1034,6 +1034,46 @@
                   "title": "Encrypted storage",
                   "type": "boolean"
                 },
+                "else": {
+                  "additionalProperties": false,
+                  "description": "What the step checks instead for the people its guard leaves out: signed_in_through, second_factor or approval. Without it they skip the step.",
+                  "properties": {
+                    "sources": {
+                      "description": "signed_in_through: the identity sources a person must sign in through.",
+                      "items": {
+                        "enum": [
+                          "local",
+                          "host",
+                          "oidc",
+                          "ldap",
+                          "radius",
+                          "tacacs",
+                          "saml"
+                        ],
+                        "type": "string"
+                      },
+                      "maxItems": 7,
+                      "title": "Identity sources",
+                      "type": "array"
+                    },
+                    "type": {
+                      "description": "The check instead: signed_in_through (an identity source), second_factor or approval.",
+                      "enum": [
+                        "signed_in_through",
+                        "second_factor",
+                        "approval"
+                      ],
+                      "minLength": 1,
+                      "title": "Otherwise",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "title": "Otherwise",
+                  "type": "object"
+                },
                 "end_time": {
                   "description": "time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day.",
                   "maxLength": 5,

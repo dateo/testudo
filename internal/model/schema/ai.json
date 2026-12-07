@@ -4292,6 +4292,18 @@
           "doc": "device: the device's storage must be encrypted."
         },
         {
+          "path": "steps.else",
+          "doc": "What the step checks instead for the people its guard leaves out: signed_in_through, second_factor or approval. Without it they skip the step."
+        },
+        {
+          "path": "steps.else.sources",
+          "doc": "signed_in_through: the identity sources a person must sign in through."
+        },
+        {
+          "path": "steps.else.type",
+          "doc": "The check instead: signed_in_through (an identity source), second_factor or approval."
+        },
+        {
           "path": "steps.end_time",
           "doc": "time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day."
         },
