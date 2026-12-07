@@ -7,7 +7,7 @@
 
 * [Retake the screenshots of the user guides](docs-demo.md) - How the screenshots in docs/user/images are made: a throwaway console in an isolated container, filled with the made-up company Brightwater Logistics by seed.mjs, photographed by shots.mjs.
 * [Write and keep the documentation current](documentation.md) - How the documentation bundle works for contributors: concept types and frontmatter, written and generated concepts, make docs, docs-check, the evaluation set, freshness and moving a concept.
-* [Release the iOS app to TestFlight](release-the-ios-app-to-testflight.md) - Put a build of the Testudo iOS app with its VPN tunnel on TestFlight from a Mac: the one-time setup in App Store Connect, scripts/testflight.sh for each release, installing and pairing the TestFlight build, and what to do when signing or processing fails.
+* [Release the iOS app to TestFlight](release-the-ios-app-to-testflight.md) - Set up an Apple Developer account for the Testudo iOS app with the VPN tunnel and put builds on TestFlight from a Mac: roles, bundle IDs and capabilities, the distribution certificate, the App Store Connect API key, the APNs key for the console, scripts/testflight.sh for each release, pairing the TestFlight build, and what to do when signing or processing fails.
 
 # Reference
 
