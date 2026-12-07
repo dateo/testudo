@@ -37,7 +37,8 @@ The form uses it for the field with `widget=workflow`. Its code is
   the panel moves under the canvas. **Device** and **Time** steps take no
   guard: their panel says why instead. Their sentences read like *"a
   phone with ios 17.4 or newer, screen lock; reported in the last 1h"*
-  and *"mon, tue, wed, thu, fri, 08:00–18:00 (Europe/Berlin)"*.
+  and *"mon, tue, wed, thu, fri, 08:00–18:00 (Europe/Berlin), closed on
+  the days of office-de-by"* when the time step names a holiday calendar.
 - **Try it.** Choose a person and run the workflow, saved or not, against the
   live model (`POST /api/v1/access-policies/try`). Nodes are outlined pass
   (green), pending (amber) or fail (red); skipped and switched-off nodes

@@ -4272,6 +4272,10 @@
           "doc": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise."
         },
         {
+          "path": "steps.calendar",
+          "doc": "time: a holiday calendar whose closed days keep the window shut and whose extra openings open it."
+        },
+        {
           "path": "steps.days",
           "doc": "time: the weekdays the access may start on (mon to sun); empty is every day."
         },
@@ -4350,6 +4354,96 @@
         {
           "path": "steps.zones",
           "doc": "from: the zones the access may be used from, by the devices Testudo ties to the person; without a from step, only their WireGuard peers (ADR 0041)."
+        }
+      ]
+    },
+    {
+      "kind": "holiday_calendar",
+      "label": "Holiday calendar",
+      "doc": "HolidayCalendar is the days time steps of access policies stay closed on (public holidays of regions and dates of your own) and extra openings outside their weekly window.",
+      "risk": "high",
+      "propose": false,
+      "fields": [
+        {
+          "path": "closed",
+          "doc": "Days of your own that close the time steps: a date (2026-12-24) or a range of dates (2026-12-23..2027-01-02)."
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "open",
+          "doc": "Openings outside the weekly window, which win over closed days: a date with hours (2026-12-12 06:00-14:00) or a date alone for the whole day."
+        },
+        {
+          "path": "regions",
+          "doc": "The regions whose public holidays close the time steps: DE (the nationwide holidays), a German state such as DE-BY (its own as well), AT or CH (the days every canton keeps)."
         }
       ]
     },

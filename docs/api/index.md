@@ -325,6 +325,12 @@
 * [/api/v1/history/{index}/revert](history-index-revert.md) - POST Undo one record through the normal apply path.
 * [/api/v1/history/verify](history-verify.md) - GET Checks the hash chain of the configuration log.
 * [/api/v1/history](history.md) - GET Committed records, newest first, with before and after per object.
+* [/api/v1/holiday-calendars/{id}/effective](holiday-calendars-id-effective.md) - GET The Holiday calendar as one site or node sees it, with the origin of every overridden field.
+* [/api/v1/holiday-calendars/{id}/references](holiday-calendars-id-references.md) - GET What this Holiday calendar uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
+* [/api/v1/holiday-calendars/{id}/used-by](holiday-calendars-id-used-by.md) - GET List the objects that reference this Holiday calendar.
+* [/api/v1/holiday-calendars/{id}/uses](holiday-calendars-id-uses.md) - GET List the objects this Holiday calendar references.
+* [/api/v1/holiday-calendars/{id}](holiday-calendars-id.md) - DELETE Delete a Holiday calendar; GET Read a Holiday calendar; PUT Replace a Holiday calendar.
+* [/api/v1/holiday-calendars](holiday-calendars.md) - GET List Holiday calendar objects; POST Create a Holiday calendar.
 * [/api/v1/host-groups/{id}/effective](host-groups-id-effective.md) - GET The Host group as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/host-groups/{id}/references](host-groups-id-references.md) - GET What this Host group uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.
 * [/api/v1/host-groups/{id}/used-by](host-groups-id-used-by.md) - GET List the objects that reference this Host group.

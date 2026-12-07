@@ -85,7 +85,7 @@ func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResou
 		// The proxy has no packet filter rule behind it: it judges the
 		// time step itself, and a device step it cannot judge at all (a
 		// browser session reports no posture), so it lets nobody in.
-		if p.Resource.ID != res.ID || p.DeviceStep() != nil || !p.StandingAt(user.Source, now) {
+		if p.Resource.ID != res.ID || p.DeviceStep() != nil || !p.StandingAt(user.Source, now, model.CalendarsOf(st)) {
 			continue
 		}
 		if p.Names(user.ID, func(g string) bool { return slices.Contains(rec.principal.Groups, g) }) {
@@ -105,7 +105,7 @@ func proxyGateOpen(st *confstore.State, policyID string, now time.Time) bool {
 		return true
 	}
 	p := obj.(*model.AccessPolicy)
-	open, _ := p.OpenAt(now)
+	open, _ := p.OpenAt(now, model.CalendarsOf(st))
 	return p.DeviceStep() == nil && open
 }
 

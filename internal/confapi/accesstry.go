@@ -56,7 +56,7 @@ func (s *Server) accessTry(w http.ResponseWriter, r *http.Request) {
 	}
 	p := &model.AccessPolicy{Steps: req.Steps}
 	// Judged now: a time step outside its window fails.
-	facts := model.AccessFacts{Source: u.Source, MFA: req.MFA, Now: time.Now()}
+	facts := model.AccessFacts{Source: u.Source, MFA: req.MFA, Now: time.Now(), Calendars: model.CalendarsOf(s.Store.Current())}
 	if p.DeviceStep() != nil && s.LocalSecrets != nil {
 		// The person's phones as they reported last (ADR 0043).
 		facts.Devices = posture.OfUser(s.LocalSecrets, s.Store.Current(), u.ID)

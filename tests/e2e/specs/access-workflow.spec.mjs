@@ -58,6 +58,14 @@ test('access workflow: flow, guard bypass, Try it, edit and save', async ({ page
   expect(await titles()).toEqual(['Who', 'Second factor', 'Approval', 'Grant']);
   await expect(flow.locator('.wf-node').first().locator('.wf-move')).toHaveCount(0);
 
+  // A time step takes no guard; its panel holds the holiday calendar.
+  await page.locator('.wf-palette button', { hasText: 'Time' }).click();
+  await expect(page.locator('.wf-panel')).toContainText('Holiday calendar');
+  await expect(page.locator('.wf-panel .wf-guard')).toHaveCount(0);
+  await expect(page.locator('.wf-panel')).not.toContainText('null');
+  await page.locator('.wf-panel button', { hasText: 'Remove step' }).click();
+  expect(await titles()).toEqual(['Who', 'Second factor', 'Approval', 'Grant']);
+
   // A guard on the approval: only for local sign-ins; saved with Apply.
   await flow.locator('.wf-node', { hasText: 'Approval' }).click();
   await page.locator('.wf-guard label', { hasText: 'local' }).locator('input').check();

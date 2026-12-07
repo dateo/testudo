@@ -142,6 +142,26 @@ for example `mon` to `fri`, from `08:00` until `18:00`, in
   notice. When the window opens again, they resume. A request outside
   the window fails.
 
+#### Holidays and company closures
+
+Pick a **Holiday calendar** on the time step to keep the window shut on
+public holidays and on your own closed days. Make the calendar under
+the *Holiday calendars* tab of *Zero-trust access*; several policies can share it.
+
+- **Regions** add the public holidays of `DE` (nationwide), a German
+  state (`DE-BY`, `DE-NW`, …: nationwide days plus the state's own),
+  `AT` or `CH`. Holidays of only part of a state, such as Assumption
+  Day in parts of Bavaria, are not included: add them as closed days.
+- **Closed** adds days such as `2026-12-24`, or ranges such as
+  `2026-12-28..2027-01-01`.
+- **Open** adds extra openings, such as a Saturday shift:
+  `2026-12-12` for the whole day, or `2026-12-12 06:00-14:00`. An
+  opening wins over the weekly window, holidays and closed days.
+- An overnight window belongs to the day it opens: one that opens on a
+  holiday stays shut after midnight too.
+- If the calendar is deleted, the step stays shut until you pick
+  another one or remove it.
+
 ### Exclusive resources
 
 A resource is exclusive unless you tick **May be combined**. While a
@@ -261,6 +281,7 @@ and the console says so. Each entry names the person who acted.
 | *No policy allows this request*, but a policy names the user | Its device step fails: none of their phones reported a state that meets it lately | Open the policy, pick the person under **Try it**: the device step says why. Update the phone or open the Testudo app so that it reports again |
 | A grant is logged as *paused* | The phone fell below the policy's device step, or the time step's window closed | Read the reason in the access log; the grant resumes once the phone meets the step again or the window opens |
 | *No policy allows this request* in the evening | The policy's time step is outside its window | Ask again in the window, or ask an administrator to widen it |
+| *No policy allows this request* on a working day | The time step's holiday calendar closes the day (the access log says *closed: …*), or the calendar is missing | Ask an administrator for an extra opening in the calendar, or to fix the step's calendar |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |
 | Connections were cut; the grant shows *expired* | Its time ran out | Request access again |
 | Connections were cut; the grant shows *waiting* | You turned on another resource: one at a time | Revoke the newer grant, and this one is back ([FAQ](../faq/can-i-have-two-access-grants-at-once.md)) |

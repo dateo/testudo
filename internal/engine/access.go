@@ -259,7 +259,7 @@ func (c accessCatalog) Policies(subj pam.Subject, resourceID string) []storage.P
 		// them a step, a signed-in-through step may stop them, and so may
 		// a device step none of their phones meets now or a time step
 		// outside its window (ADR 0043).
-		facts := model.AccessFacts{Source: source, Now: time.Now()}
+		facts := model.AccessFacts{Source: source, Now: time.Now(), Calendars: model.CalendarsOf(st)}
 		if p.DeviceStep() != nil {
 			facts.Devices = posture.OfUser(c.e.conf.secrets, st, userID)
 		}

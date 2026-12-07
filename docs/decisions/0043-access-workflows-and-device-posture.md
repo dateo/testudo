@@ -221,6 +221,26 @@ not evidence, so they must never let anybody in.
      leader logs the pause, so there is one per grant.
    - A request, **Try it**, the proxy and the name lookups judge the
      window at the moment they run.
+5. **Holiday calendars**: a time step may name a `holiday_calendar`,
+   a shared object (the *Holiday calendars* tab of *Zero-trust access*) with `regions`, `closed` and
+   `open` dates.
+   - `regions` are public-holiday regions computed in code: `DE` (the
+     nationwide days), the German states `DE-BW` … `DE-TH` (nationwide
+     days plus their own), `AT` and `CH` (only the days every canton
+     keeps). Holidays of part of a state (Assumption Day in some
+     Bavarian towns, Augsburg's Peace Festival) are not computed: add
+     them to `closed`.
+   - `closed` adds days (`2026-12-24`) or ranges
+     (`2026-12-28..2027-01-01`); `open` adds openings on a day
+     (`2026-12-12`, or with hours `2026-12-12 06:00-14:00`) that win
+     over everything else, also on a day the weekly window does not
+     cover.
+   - A closed day keeps shut the window that opened on it, so an
+     overnight window from a holiday stays shut after midnight, and one
+     opening the evening before a holiday runs to its end.
+   - A calendar that cannot be found closes the step (*"its holiday
+     calendar is missing"*): it fails closed, like a missing zone.
+     The reason of a closed day reads *"closed: Christmas Day (DE-BY)"*.
 
 ## Consequences
 
@@ -242,7 +262,9 @@ not evidence, so they must never let anybody in.
   (engine) and `TestAccessTryDevice` (API). Time windows add
   `TestTimeStep`, `TestTimeStepRules` (model), `TestAccessTimeStep`
   (rendering), `TestJudgeGatesWindow` (engine), `TestAccessUnderGates`
-  (proxy) and `TestPostureNotices` (notices).
+  (proxy) and `TestPostureNotices` (notices). Holiday calendars add
+  `TestEasterSunday`, `TestPublicHolidays`, `TestHolidayCalendarStep`
+  and `TestHolidayCalendarRules` (model).
 - Branches and OR between whole paths were considered and refused: a
   guard on a step covers the cases asked for, and a second path is a
   second policy.

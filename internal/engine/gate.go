@@ -24,7 +24,7 @@ type lister interface {
 // step, the addresses of the enabled WireGuard peers whose phone is
 // paired, enabled and reported a posture that meets the step at now;
 // without one, anyone (the rules still list their sources).
-func (e *Engine) gateElements(st lister, now time.Time, out map[string][]string) {
+func (e *Engine) gateElements(st gateState, now time.Time, out map[string][]string) {
 	var pols []*model.AccessPolicy
 	for _, en := range st.List(model.KindAccessPolicy) {
 		if p := en.(*model.AccessPolicy); p.DeviceStep() != nil || p.TimeStep() != nil {
@@ -47,7 +47,7 @@ func (e *Engine) gateElements(st lister, now time.Time, out map[string][]string)
 	for _, pol := range pols {
 		addrs := []string{}
 		step := pol.DeviceStep()
-		switch open, _ := pol.OpenAt(now); {
+		switch open, _ := pol.OpenAt(now, model.CalendarsOf(st)); {
 		case !open:
 		case step == nil:
 			addrs = append(addrs, fwrender.GateAnyone...)
@@ -141,7 +141,7 @@ func (e *Engine) judgeGates(st gateState, w *gateWatch, now time.Time) gateChang
 		if step == nil && pol.TimeStep() == nil {
 			continue
 		}
-		ok, why := pol.OpenAt(now)
+		ok, why := pol.OpenAt(now, model.CalendarsOf(st))
 		if ok && step != nil {
 			ok, why = false, "no paired device has reported its posture"
 			for _, rep := range posture.OfUser(e.conf.secrets, st, g.User.ID) {

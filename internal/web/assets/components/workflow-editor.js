@@ -26,8 +26,8 @@ export const STEPS = {
   from: { title: 'From', icon: 'map-pin', fields: ['zones'] },
   device: { title: 'Device', icon: 'smartphone', fields: ['os', 'min_os_version', 'screen_lock', 'disk_encrypted', 'managed', 'max_report_age'], unguarded: true,
     note: 'Checked for everyone on the VPN: only the Testudo app on a paired phone reports its state, and the packet filter checks it while access lasts.' },
-  time: { title: 'Time', icon: 'calendar-clock', fields: ['days', 'start_time', 'end_time', 'time_zone'], unguarded: true,
-    note: 'Checked for everyone the policy names: the packet filter opens the access when the window opens and closes it, cutting its connections, when the window closes.' },
+  time: { title: 'Time', icon: 'calendar-clock', fields: ['days', 'start_time', 'end_time', 'time_zone', 'calendar'], unguarded: true,
+    note: 'Checked for everyone the policy names: the packet filter opens the access when the window opens and closes it, cutting its connections, when the window closes. A holiday calendar keeps it shut on public holidays and its own closed days, and opens it on its extra openings.' },
   second_factor: { title: 'Second factor', icon: 'key-round', fields: [] },
   approval: { title: 'Approval', icon: 'shield-check', fields: [] },
   grant: { title: 'Grant', icon: 'clock', fields: ['max_duration'], fixed: true },
@@ -79,7 +79,8 @@ export function sentence(step, refs = {}) {
       if (!step.time_zone) return 'no time zone yet: pick one';
       const days = (step.days || []).length ? step.days.join(', ') : 'every day';
       const hours = step.start_time || step.end_time ? `${step.start_time || '00:00'}–${step.end_time || '24:00'}` : 'all day';
-      return `${days}, ${hours} (${step.time_zone})`;
+      const except = step.calendar ? `, closed on the days of ${named('holiday_calendar', [step.calendar])[0]}` : '';
+      return `${days}, ${hours} (${step.time_zone})${except}`;
     }
     case 'second_factor': return 'a second factor when asking';
     case 'approval': return 'an approver says yes, never the requester';
@@ -279,7 +280,8 @@ export function WorkflowEditor(o) {
       return next;
     };
     const update = () => { commit(); changed(); flow.children[selected + 1]?.replaceWith(stepNode(steps[selected], selected)); requestAnimationFrame(drawEdges); };
-    panel.replaceChildren(
+    // replaceChildren would print a null as text: drop the parts left out.
+    panel.replaceChildren(...[
       h('h3', { class: 'wf-panel-title' }, icon(def.icon), ' ' + def.title),
       ...ws.map(([, w]) => w.node),
       def.fixed ? h('p', { class: 'subtle', text: s.type === 'who' ? 'The flow starts here: whom the policy names.' : 'The flow ends here: the longest a grant lasts.' }) : null,
@@ -288,15 +290,16 @@ export function WorkflowEditor(o) {
         h('small', { text: 'Leave all off to check everyone. People of the other sources skip the step.' })) : null,
       def.note ? h('p', { class: 'subtle', text: def.note }) : null,
       off ? h('label', { class: 'inline' }, off, ' Switched off (kept, not checked)') : null,
-      !ro && !def.fixed ? h('button', { type: 'button', class: 'btn btn-sm btn-danger-outline', onclick: () => { steps.splice(selected, 1); selected = -1; changed(); render(); } }, icon('trash-2'), ' Remove step') : null);
+      !ro && !def.fixed ? h('button', { type: 'button', class: 'btn btn-sm btn-danger-outline', onclick: () => { steps.splice(selected, 1); selected = -1; changed(); render(); } }, icon('trash-2'), ' Remove step') : null].filter(Boolean));
     onPanel = update;
   }
 
   // Names of the referenced objects, for the sentences.
   async function lookUp() {
     if (!o.names) return;
-    const want = { user: new Set(), group: new Set(), zone: new Set() };
+    const want = { user: new Set(), group: new Set(), zone: new Set(), holiday_calendar: new Set() };
     for (const s of steps) {
+      if (s.calendar) want.holiday_calendar.add(s.calendar);
       (s.users || []).forEach(id => want.user.add(id));
       (s.groups || []).forEach(id => want.group.add(id));
       (s.zones || []).forEach(id => want.zone.add(id));
