@@ -890,6 +890,17 @@ func (m *Manager) RecordLookup(ctx context.Context, actor, grantID, detail strin
 	m.event(ctx, actor, "resolved", grantID, detail)
 }
 
+// RecordPosture writes to the access log that a grant's device step stopped
+// or started passing again (ADR 0043): while paused the packet filter lets
+// none of its user's devices through.
+func (m *Manager) RecordPosture(ctx context.Context, grantID string, paused bool, detail string) {
+	action := "resumed"
+	if paused {
+		action = "paused"
+	}
+	m.event(ctx, "system", action, grantID, detail)
+}
+
 func (m *Manager) event(ctx context.Context, actor, action, grantID, detail string) {
 	ev, err := m.store.AppendAccessEvent(ctx, storage.AccessEvent{
 		TS: m.opts.Now(), Actor: actor, Action: action, GrantID: grantID, Detail: detail,

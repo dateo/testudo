@@ -1,6 +1,11 @@
 package fwrender
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
 	"strings"
 	"testing"
 	"time"
@@ -131,4 +136,64 @@ func TestExclusiveResource(t *testing.T) {
 			t.Errorf("combinable: the zones' selection is not everyone: %v", sels)
 		}
 	}
+}
+
+// TestAccessDeviceStep (ADR 0043): a policy with a device step opens only
+// for the peers of paired phones, and only while the phone is in the
+// policy's posture set; the laptop of the same person gets nothing; a
+// grant under that policy needs the same set.
+func TestAccessDeviceStep(t *testing.T) {
+	f := base(t)
+	tun := model.Ref[model.WGTunnel]{ID: id(24)}
+	ends := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	device := model.AccessStep{Type: model.StepDevice, OS: "ios", MinOSVersion: "17.4", ScreenLock: true}
+	f.add(
+		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.User{Meta: meta(71, "alice"), Username: "alice", Source: "oidc"},
+		&model.MobileDevice{Meta: meta(75, "alice-phone"), User: model.Ref[model.User]{ID: id(71)}, Platform: "ios", PublicKey: p256Key(t)},
+		&model.WGPeer{Meta: meta(80, "alice-laptop"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("A", 42) + "A=",
+			AllowedIPs: []string{"10.8.0.2/32"}, User: model.Ref[model.User]{ID: id(71)}},
+		&model.WGPeer{Meta: meta(81, "alice-phone"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("B", 42) + "B=",
+			AllowedIPs: []string{"10.8.0.4/32"}, User: model.Ref[model.User]{ID: id(71)}, Device: model.Ref[model.MobileDevice]{ID: id(75)}},
+		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432", Combinable: true},
+		&model.AccessResource{Meta: meta(91, "vault"), Type: "network", Target: "10.50.0.12", Protocol: "tcp", Ports: "8200", Combinable: true},
+		&model.AccessPolicy{Meta: meta(95, "db-from-phone"), Resource: model.Ref[model.AccessResource]{ID: id(90)},
+			Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, device, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessPolicy{Meta: meta(96, "vault-on-request"), Resource: model.Ref[model.AccessResource]{ID: id(91)},
+			Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, device, {Type: model.StepApproval}, {Type: model.StepGrant, MaxDuration: "1h"}}},
+		&model.AccessGrant{Meta: meta(99, "vault-alice"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, User: model.Ref[model.User]{ID: id(71)},
+			Policy: model.Ref[model.AccessPolicy]{ID: id(96)}, Ends: &ends, ApprovedBy: "dave"},
+	)
+	o := opts()
+	o.Elements = map[string][]string{PostureKey(id(95)): {"10.8.0.4/32"}, PostureKey(id(96)): {}}
+	out := f.render(o)
+	db4, _ := postureNames(PostureKey(id(95)))
+	vault4, _ := postureNames(PostureKey(id(96)))
+	for _, want := range []string{
+		`iifname "wg0" ip saddr { 10.8.0.4 } ip saddr @` + db4 + ` ip daddr 10.50.0.10 meta l4proto tcp th dport { 5432 } counter accept comment "` + id(95) + `"`,
+		`iifname "wg0" ip saddr { 10.8.0.4 } ip saddr @` + vault4 + ` ip daddr 10.50.0.12 meta l4proto tcp th dport { 8200 } counter accept comment "` + id(99) + `"`,
+		"add element inet testudo " + db4 + " { 10.8.0.4/32 }",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "10.8.0.2") {
+		t.Errorf("the laptop, which sends no posture, got access:\n%s", out)
+	}
+	if strings.Contains(out, "add element inet testudo "+vault4) {
+		t.Errorf("the empty posture set got elements:\n%s", out)
+	}
+}
+
+func p256Key(t *testing.T) string {
+	k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKIXPublicKey(&k.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(der)
 }

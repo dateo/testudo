@@ -998,6 +998,11 @@
                   "title": "Switched off",
                   "type": "boolean"
                 },
+                "disk_encrypted": {
+                  "description": "device: the device's storage must be encrypted.",
+                  "title": "Encrypted storage",
+                  "type": "boolean"
+                },
                 "everyone": {
                   "description": "who: every signed-in user, besides the users and groups named.",
                   "title": "Every authenticated user",
@@ -1015,12 +1020,47 @@
                   "type": "array",
                   "x-role": "lets_in"
                 },
+                "managed": {
+                  "description": "device: the device must be under management (MDM), as the app sees it.",
+                  "title": "Managed",
+                  "type": "boolean"
+                },
                 "max_duration": {
                   "description": "grant: the longest a grant lasts, for example 4h.",
                   "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
                   "title": "Longest grant",
                   "type": "string",
                   "x-rule": "duration"
+                },
+                "max_report_age": {
+                  "description": "device: how old the posture report may be; empty is 1h.",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                  "title": "Report at most",
+                  "type": "string",
+                  "x-rule": "duration"
+                },
+                "min_os_version": {
+                  "description": "device: the oldest operating system version allowed, such as 17.4.",
+                  "maxLength": 32,
+                  "title": "Version or later",
+                  "type": "string"
+                },
+                "os": {
+                  "description": "device: the operating system the device must run.",
+                  "enum": [
+                    "ios",
+                    "android",
+                    "macos",
+                    "windows",
+                    "linux"
+                  ],
+                  "title": "Operating system",
+                  "type": "string"
+                },
+                "screen_lock": {
+                  "description": "device: the device must have a passcode or screen lock.",
+                  "title": "Screen lock",
+                  "type": "boolean"
                 },
                 "sources": {
                   "description": "signed_in_through: the identity sources a person must sign in through, such as oidc or ldap.",
@@ -1041,11 +1081,12 @@
                   "type": "array"
                 },
                 "type": {
-                  "description": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), second_factor, approval, or grant (its longest duration).",
+                  "description": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration).",
                   "enum": [
                     "who",
                     "signed_in_through",
                     "from",
+                    "device",
                     "second_factor",
                     "approval",
                     "grant"
@@ -49418,6 +49459,139 @@
           }
         },
         "summary": "The caller's paired phones",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
+    "/api/v1/me/devices/current/posture": {
+      "post": {
+        "operationId": "report_posture",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "report": {
+                    "properties": {
+                      "app_version": {
+                        "type": "string"
+                      },
+                      "disk_encrypted": {
+                        "type": "boolean"
+                      },
+                      "managed": {
+                        "type": "boolean"
+                      },
+                      "os": {
+                        "enum": [
+                          "ios",
+                          "android",
+                          "macos",
+                          "windows",
+                          "linux"
+                        ],
+                        "type": "string"
+                      },
+                      "os_version": {
+                        "type": "string"
+                      },
+                      "screen_lock": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "os",
+                      "os_version"
+                    ],
+                    "type": "object"
+                  },
+                  "signature": {
+                    "description": "Base64 of the ASN.1 ECDSA P-256 signature",
+                    "type": "string"
+                  },
+                  "time": {
+                    "description": "Unix seconds, within two minutes of the node's clock",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "report",
+                  "signature",
+                  "time"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "app_version": {
+                      "type": "string"
+                    },
+                    "device": {
+                      "type": "string"
+                    },
+                    "disk_encrypted": {
+                      "type": "boolean"
+                    },
+                    "managed": {
+                      "type": "boolean"
+                    },
+                    "os": {
+                      "type": "string"
+                    },
+                    "os_version": {
+                      "type": "string"
+                    },
+                    "reported_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "screen_lock": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "device",
+                    "os",
+                    "os_version",
+                    "reported_at"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The report as kept"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a report."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a device token, a bad or reused signature, or a clock off by more than two minutes."
+          }
+        },
+        "summary": "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time and the SHA-256 (hex) of the report's exact bytes, one per line. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them",
         "tags": [
           "mobile"
         ],

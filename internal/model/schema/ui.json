@@ -11626,13 +11626,14 @@
               "type": "string",
               "widget": "select",
               "order": 10,
-              "doc": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), second_factor, approval, or grant (its longest duration).",
+              "doc": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration).",
               "perm_group": "general",
               "required": true,
               "enum": [
                 "who",
                 "signed_in_through",
                 "from",
+                "device",
                 "second_factor",
                 "approval",
                 "grant"
@@ -11741,6 +11742,67 @@
               "doc": "from: the zones the access may be used from, by the devices Testudo ties to the person; without a from step, only their WireGuard peers (ADR 0041).",
               "perm_group": "general",
               "list": true
+            },
+            {
+              "name": "os",
+              "label": "Operating system",
+              "type": "string",
+              "widget": "select",
+              "order": 52,
+              "doc": "device: the operating system the device must run.",
+              "perm_group": "general",
+              "enum": [
+                "ios",
+                "android",
+                "macos",
+                "windows",
+                "linux"
+              ]
+            },
+            {
+              "name": "min_os_version",
+              "label": "Version or later",
+              "type": "string",
+              "order": 53,
+              "help": "For example 17.4",
+              "doc": "device: the oldest operating system version allowed, such as 17.4.",
+              "perm_group": "general"
+            },
+            {
+              "name": "screen_lock",
+              "label": "Screen lock",
+              "type": "boolean",
+              "order": 54,
+              "doc": "device: the device must have a passcode or screen lock.",
+              "perm_group": "general"
+            },
+            {
+              "name": "disk_encrypted",
+              "label": "Encrypted storage",
+              "type": "boolean",
+              "order": 55,
+              "doc": "device: the device's storage must be encrypted.",
+              "perm_group": "general"
+            },
+            {
+              "name": "managed",
+              "label": "Managed",
+              "type": "boolean",
+              "order": 56,
+              "doc": "device: the device must be under management (MDM), as the app sees it.",
+              "perm_group": "general"
+            },
+            {
+              "name": "max_report_age",
+              "label": "Report at most",
+              "type": "string",
+              "order": 57,
+              "help": "How old the posture report may be; empty is 1h",
+              "doc": "device: how old the posture report may be; empty is 1h.",
+              "perm_group": "general",
+              "rules": [
+                "duration"
+              ]
             },
             {
               "name": "max_duration",

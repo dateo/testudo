@@ -2,7 +2,13 @@ package engine
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
 	"fmt"
+	"github.com/dateo/testudo/internal/posture"
 	"net/netip"
 	"path/filepath"
 	"slices"
@@ -408,5 +414,42 @@ func TestExclusiveEndsStanding(t *testing.T) {
 	}
 	if !standingAccess(store.Current(), id(40), alice, &model.WGPeer{}) {
 		t.Error("a combinable grant took standing access away")
+	}
+}
+
+// TestPoliciesDeviceStep (ADR 0043): a policy whose device step none of
+// the person's phones meets is not offered to ask for; once a phone
+// reports a posture that meets it, it is, with its approval.
+func TestPoliciesDeviceStep(t *testing.T) {
+	store, e, id := lookupFixture(t)
+	e.conf.secrets = secrets.Store{Dir: filepath.Join(t.TempDir(), "secrets")}
+	ctx := context.Background()
+	if _, err := store.Create(ctx, "test", &model.AccessPolicy{Meta: model.Meta{ID: id(34), Name: "svc-from-phone"}, Resource: model.Ref[model.AccessResource]{ID: id(30)}, Steps: []model.AccessStep{
+		{Type: model.StepWho, Everyone: true}, {Type: model.StepDevice, OS: "ios", MinOSVersion: "17.4"}, {Type: model.StepApproval}, {Type: model.StepGrant, MaxDuration: "1h"}}}); err != nil {
+		t.Fatal(err)
+	}
+	k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	der, _ := x509.MarshalPKIXPublicKey(&k.PublicKey)
+	dev, err := store.Create(ctx, "test", &model.MobileDevice{Meta: model.Meta{Name: "bob-phone"}, User: model.Ref[model.User]{ID: modelUser(store.Current(), "bob").ID},
+		Platform: "ios", PublicKey: base64.StdEncoding.EncodeToString(der)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	offered := func() bool {
+		for _, p := range (accessCatalog{e}).Policies(pam.Subject{Name: "bob"}, id(30)) {
+			if p.ID == id(34) {
+				return p.RequiresApproval
+			}
+		}
+		return false
+	}
+	if offered() {
+		t.Error("offered without a posture report")
+	}
+	if err := posture.Write(e.conf.secrets, model.DevicePosture{Device: dev.GetMeta().ID, OS: "ios", OSVersion: "17.5", ReportedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if !offered() {
+		t.Error("not offered with a phone that meets the step")
 	}
 }

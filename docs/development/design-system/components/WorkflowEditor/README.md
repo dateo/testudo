@@ -34,11 +34,15 @@ The form uses it for the field with `widget=workflow`. Its code is
   opens its fields in the panel on the right, using the form's own widgets
   (the ObjectPicker for users, groups and zones). The panel also holds the
   guard (**Only when signed in through**) and **Switched off**. Below 900 px
-  the panel moves under the canvas.
+  the panel moves under the canvas. A **Device** step takes no guard: its
+  panel says why instead, and its sentence reads like *"a phone with ios
+  17.4 or newer, screen lock; reported in the last 1h"*.
 - **Try it.** Choose a person and run the workflow, saved or not, against the
   live model (`POST /api/v1/access-policies/try`). Nodes are outlined pass
   (green), pending (amber) or fail (red); skipped and switched-off nodes
-  fade. The edges and the bypass on the person's path light up, and a line
+  fade. A device step that Try it cannot judge (no posture store on the
+  node) is outlined green and dashed: the packet filter checks it per
+  phone. The edges and the bypass on the person's path light up, and a line
   under the canvas says the verdict. Nothing is granted.
 - **Errors on their node.** A server error for `steps[n]…` outlines node *n*
   in red and shows the message under the field.
