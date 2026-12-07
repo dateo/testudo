@@ -994,14 +994,14 @@ func OpenAPI() ([]byte, error) {
 			map[string]any{"204": resp("Not registered", nil), "403": problem("Not a device token.", nil)}))}
 	// Device posture (docs/decisions/0043-access-workflows-and-device-posture.md, decision 2).
 	paths["/api/v1/me/devices/current/posture"] = map[string]any{
-		"post": app(op("report_posture", "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time and the SHA-256 (hex) of the report's exact bytes, one per line. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them",
+		"post": app(op("report_posture", "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them",
 			map[string]any{"200": resp("The report as kept", obj(map[string]any{"device": str, "os": str, "os_version": str, "screen_lock": map[string]any{"type": "boolean"},
 				"disk_encrypted": map[string]any{"type": "boolean"}, "managed": map[string]any{"type": "boolean"}, "app_version": str,
 				"reported_at": map[string]any{"type": "string", "format": "date-time"}}, "device", "os", "os_version", "reported_at")),
 				"400": problem("Not a report.", nil), "403": problem("Not a device token, a bad or reused signature, or a clock off by more than two minutes.", nil)},
 			map[string]any{"requestBody": jsonBody(obj(map[string]any{
 				"report": obj(map[string]any{"os": map[string]any{"type": "string", "enum": []any{"ios", "android", "macos", "windows", "linux"}}, "os_version": str,
-					"screen_lock": map[string]any{"type": "boolean"}, "disk_encrypted": map[string]any{"type": "boolean"}, "managed": map[string]any{"type": "boolean"}, "app_version": str}, "os", "os_version"),
+					"screen_lock": map[string]any{"type": "boolean"}, "disk_encrypted": map[string]any{"type": "boolean"}, "managed": map[string]any{"type": "boolean"}, "app_version": str}, "os", "os_version", "screen_lock", "disk_encrypted", "managed"),
 				"time": map[string]any{"type": "integer", "description": "Unix seconds, within two minutes of the node's clock"},
 				"signature": map[string]any{"type": "string", "description": "Base64 of the ASN.1 ECDSA P-256 signature"}}, "report", "time", "signature"))}))}
 	integer := map[string]any{"type": "integer"}

@@ -25,8 +25,8 @@ import (
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/model"
-	"github.com/dateo/testudo/internal/posture"
 	"github.com/dateo/testudo/internal/pam"
+	"github.com/dateo/testudo/internal/posture"
 	"github.com/dateo/testudo/internal/storage"
 )
 

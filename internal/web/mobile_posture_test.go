@@ -5,48 +5,53 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"testing"
 	"time"
 
+	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/posture"
 )
 
 // postureBody is a report signed by the phone's key at a time.
-func (p *phone) postureBody(t *testing.T, report string, at time.Time) map[string]any {
+func (p *phone) postureBody(t *testing.T, report model.DevicePosture, at time.Time) map[string]any {
 	t.Helper()
-	sum := sha256.Sum256(posture.Message(p.id, []byte(report), at.Unix()))
+	sum := sha256.Sum256(posture.Message(p.id, at.Unix(), report))
 	sig, err := ecdsa.SignASN1(rand.Reader, p.key, sum[:])
 	if err != nil {
 		t.Fatal(err)
 	}
-	return map[string]any{"report": json.RawMessage(report), "time": at.Unix(), "signature": base64.StdEncoding.EncodeToString(sig)}
+	return map[string]any{"report": map[string]any{"os": report.OS, "os_version": report.OSVersion, "screen_lock": report.ScreenLock,
+		"disk_encrypted": report.DiskEncrypted, "managed": report.Managed, "app_version": report.AppVersion},
+		"time": at.Unix(), "signature": base64.StdEncoding.EncodeToString(sig)}
 }
 
 // TestMobilePosture (ADR 0043, decision 2): a paired phone reports its
 // posture signed with its key; the node keeps it, stamped with its own
-// clock, in the secret store; a console session, a report signed over
-// other bytes, a reused signature and a clock off by minutes are refused;
+// clock, in the secret store; a console session, a report other than
+// the signed one, a reused signature and a clock off by minutes are refused;
 // unpairing drops the report.
 func TestMobilePosture(t *testing.T) {
 	s, _ := mobileServer(t)
 	ph, tok := pairedPhone(t, s, "alice-phone")
 	path := "/api/v1/me/devices/current/posture"
-	report := `{"os":"ios","os_version":"17.5.1","screen_lock":true,"disk_encrypted":true,"managed":false,"app_version":"1.4"}`
+	report := model.DevicePosture{OS: "ios", OSVersion: "17.5.1", ScreenLock: true, DiskEncrypted: true, AppVersion: "1.4"}
 
 	if c := do(t, s, aliceSession(t, s, "POST", path, ph.postureBody(t, report, time.Now())), nil); c != 403 {
 		t.Errorf("a console session reporting: %d", c)
 	}
 	forged := ph.postureBody(t, report, time.Now())
-	forged["report"] = json.RawMessage(`{"os":"ios","os_version":"18.2","screen_lock":true}`)
+	forged["report"].(map[string]any)["os_version"] = "18.2"
 	if c := do(t, s, bearerJSON("POST", path, tok, forged), nil); c != 403 {
-		t.Errorf("a report other than the signed bytes: %d", c)
+		t.Errorf("a report other than the signed one: %d", c)
 	}
 	if c := do(t, s, bearerJSON("POST", path, tok, ph.postureBody(t, report, time.Now().Add(-5*time.Minute))), nil); c != 403 {
 		t.Errorf("a clock five minutes off: %d", c)
 	}
-	if c := do(t, s, bearerJSON("POST", path, tok, ph.postureBody(t, `{"os":"beos","os_version":"5"}`, time.Now())), nil); c != 400 {
+	if c := do(t, s, bearerJSON("POST", path, tok, ph.postureBody(t, model.DevicePosture{OS: "beos", OSVersion: "5"}, time.Now())), nil); c != 400 {
 		t.Errorf("an unknown OS: %d", c)
+	}
+	if c := do(t, s, bearerJSON("POST", path, tok, ph.postureBody(t, model.DevicePosture{OS: "ios", OSVersion: "17\ntrue"}, time.Now())), nil); c != 400 {
+		t.Errorf("a version of two lines: %d", c)
 	}
 	body := ph.postureBody(t, report, time.Now())
 	if c := do(t, s, bearerJSON("POST", path, tok, body), nil); c != 200 {
