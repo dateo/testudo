@@ -476,6 +476,7 @@ func (e *Engine) grantLoop(ctx context.Context) {
 	var configBroken int64
 	var configChecked time.Time
 	var gates gateWatch
+	var mdmAsked time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -498,6 +499,12 @@ func (e *Engine) grantLoop(ctx context.Context) {
 				broken = e.reportBrokenChains(ctx, broken)
 			}
 			pruned = time.Now()
+		}
+		// The leader asks the MDMs again about every phone that reports a
+		// serial number (ADR 0044).
+		if time.Since(mdmAsked) > mdmRefresh && e.LeadsCluster() {
+			mdmAsked = time.Now()
+			go e.refreshMDM(ctx)
 		}
 		st := e.conf.store.Current()
 		cat := accessCatalog{e}

@@ -24,8 +24,8 @@ export const STEPS = {
   who: { title: 'Who', icon: 'users', fields: ['users', 'groups', 'everyone'], fixed: true },
   signed_in_through: { title: 'Signed in through', icon: 'log-in', fields: ['sources'] },
   from: { title: 'From', icon: 'map-pin', fields: ['zones'] },
-  device: { title: 'Device', icon: 'smartphone', fields: ['os', 'min_os_version', 'screen_lock', 'disk_encrypted', 'managed', 'max_report_age'], unguarded: true,
-    note: 'Checked for everyone on the VPN: only the Testudo app on a paired phone reports its state, and the packet filter checks it while access lasts.' },
+  device: { title: 'Device', icon: 'smartphone', fields: ['require_mdm', 'os', 'min_os_version', 'screen_lock', 'disk_encrypted', 'managed', 'compliant', 'not_jailbroken', 'max_report_age'], unguarded: true,
+    note: 'Checked for everyone on the VPN: the Testudo app on a paired phone reports its state, or an MDM connection does for the phone, and the packet filter checks it while access lasts. Compliant and Not jailbroken need the MDM.' },
   time: { title: 'Time', icon: 'calendar-clock', fields: ['days', 'start_time', 'end_time', 'time_zone', 'calendar'], unguarded: true,
     note: 'Checked for everyone the policy names: the packet filter opens the access when the window opens and closes it, cutting its connections, when the window closes. A holiday calendar keeps it shut on public holidays and its own closed days, and opens it on its extra openings.' },
   second_factor: { title: 'Second factor', icon: 'key-round', fields: [] },
@@ -73,7 +73,9 @@ export function sentence(step, refs = {}) {
       if (step.screen_lock) parts.push('screen lock');
       if (step.disk_encrypted) parts.push('encrypted');
       if (step.managed) parts.push('managed');
-      return `a phone with ${list(parts)}; reported in the last ${step.max_report_age || '1h'}`;
+      if (step.compliant) parts.push('compliant');
+      if (step.not_jailbroken) parts.push('not jailbroken');
+      return `a phone with ${list(parts)}; ${step.require_mdm ? 'as an MDM reports it' : 'reported'} in the last ${step.max_report_age || '1h'}`;
     }
     case 'time': {
       if (!step.time_zone) return 'no time zone yet: pick one';

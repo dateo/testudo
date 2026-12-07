@@ -38,6 +38,7 @@ const (
 	KindFirewallPolicy  Kind = "firewall_policy"
 	KindAccessResource  Kind = "access_resource"
 	KindHolidayCalendar Kind = "holiday_calendar"
+	KindMDMConnection   Kind = "mdm_connection"
 	KindAccessPolicy    Kind = "access_policy"
 	KindPolicyRoute     Kind = "policy_route"
 	KindOIDCProvider    Kind = "oidc_provider"
@@ -113,6 +114,7 @@ func init() {
 	register("policy-routes", "Policy route", "routing/policy", allLevels, func() Entity { return &PolicyRoute{} })
 	register("access-policies", "Access policy", "access/policies", allLevels, func() Entity { return &AccessPolicy{} })
 	register("holiday-calendars", "Holiday calendar", "access/calendars", allLevels, func() Entity { return &HolidayCalendar{} })
+	register("mdm-connections", "MDM connection", "access/mdm", allLevels, func() Entity { return &MDMConnection{} })
 	register("oidc-providers", "OIDC provider", "system/oidc", globalOny, func() Entity { return &OIDCProvider{} })
 	register("ldap-directories", "LDAP directory", "system/ldap", globalOny, func() Entity { return &LDAPDirectory{} })
 	register("radius-servers", "RADIUS server", "system/radius", globalOny, func() Entity { return &RADIUSServer{} })

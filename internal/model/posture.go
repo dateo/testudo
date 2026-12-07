@@ -28,6 +28,18 @@ type DevicePosture struct {
 	DiskEncrypted bool   `json:"disk_encrypted"`
 	Managed       bool   `json:"managed"`
 	AppVersion    string `json:"app_version,omitempty"`
+	// FromMDM: an MDM connection built this posture from its record of
+	// the device (ADR 0044), not the phone. Compliant and Jailbroken
+	// come only from an MDM.
+	FromMDM    bool `json:"from_mdm,omitempty"`
+	Compliant  bool `json:"compliant,omitempty"`
+	Jailbroken bool `json:"jailbroken,omitempty"`
+	// MDMSerial is the serial number the MDM pushed to the app, which the
+	// app reports so Testudo can find the device in the MDM.
+	MDMSerial string `json:"mdm_serial,omitempty"`
+	// MDMProblem is why no MDM vouches for the device, when it reports a
+	// serial number but no MDM posture holds.
+	MDMProblem string `json:"mdm_problem,omitempty"`
 	// ReportedAt is when the node took the report (its own clock).
 	ReportedAt time.Time `json:"reported_at"`
 }
@@ -42,6 +54,12 @@ func (s *AccessStep) Meets(p DevicePosture, now time.Time) (bool, string) {
 	switch {
 	case p.ReportedAt.IsZero() || now.Sub(p.ReportedAt) > age:
 		return false, fmt.Sprintf("no posture report in the last %s", age)
+	case s.RequireMDM && !p.FromMDM && p.MDMSerial == "":
+		return false, "the Testudo app reports no serial number from an MDM"
+	case s.RequireMDM && !p.FromMDM && p.MDMProblem != "":
+		return false, p.MDMProblem
+	case s.RequireMDM && !p.FromMDM:
+		return false, "no MDM reports this device"
 	case s.OS != "" && p.OS != s.OS:
 		return false, fmt.Sprintf("runs %s, not %s", p.OS, s.OS)
 	case s.MinOSVersion != "" && CompareVersions(p.OSVersion, s.MinOSVersion) < 0:
@@ -52,6 +70,10 @@ func (s *AccessStep) Meets(p DevicePosture, now time.Time) (bool, string) {
 		return false, "storage not encrypted"
 	case s.Managed && !p.Managed:
 		return false, "not managed"
+	case s.Compliant && !p.Compliant:
+		return false, "not compliant in the MDM"
+	case s.NotJailbroken && p.Jailbroken:
+		return false, "jailbroken"
 	}
 	return true, ""
 }

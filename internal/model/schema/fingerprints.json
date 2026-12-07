@@ -1,7 +1,7 @@
 {
   "kinds": {
     "access_grant": "3309930997adfd40b36ed4f2df037d2bb71e7c00aa46433d4766bc286221392e",
-    "access_policy": "2d54cc1f00c10decf1f74f10e3b1b1b56c70a336ce838b1193894441a15a6242",
+    "access_policy": "d084844e6fb8b0a4f3d01bf1a832c2db4803a6c415cba8157044b37a8e29d473",
     "access_resource": "0c961a91398cb49a557acf5dc61549419a9ca6cb91d038977345185a7bd0ca83",
     "access_settings": "e5e5ffa26d3ab827567fbbe99496245f35f72a4c8e66930352c102c11cf205a4",
     "ai_endpoint": "8d4ded09dd9034e05d0c8ed7a24d07c8feadf4ccc2caef94dfab2d7ec9c41e94",
@@ -50,6 +50,7 @@
     "lb_service": "b04ce275b3efdda7bf0628a61eb2a2cc908fe4d02c32de9959140d23336497b5",
     "ldap_directory": "d666f1936290f42a02ff8521be0259aa7889c655d6e282a57864220a366d178f",
     "log_export": "3af5dbf3c7ff4e1d9185e5035625b1f9a709b17fa64c5e9644bc191fe7f32247",
+    "mdm_connection": "75786340637d288b7fbfd0fe4b6aef3c65677ad623f97f1ae37e3a109a510e05",
     "middleware": "70f87486b519c5bf4b06f0c247ef823541fa80fb88a59c76773f08185305202b",
     "mobile_device": "da221287541a8135bc93df4fd9de5e0ff87eb6b4e0494ccc42b7e5ad22355f73",
     "nac_endpoint": "5c08086826f1387e14fd99ebb6cedef701660245858a047c07ca5debc057114e",

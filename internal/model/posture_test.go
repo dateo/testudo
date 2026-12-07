@@ -72,11 +72,14 @@ func TestDeviceStepRules(t *testing.T) {
 		p    *AccessPolicy
 		rule string
 	}{
-		"version, no os": {steps(who, AccessStep{Type: StepDevice, MinOSVersion: "17.4"}, grant), "needs_os"},
-		"bad version":    {steps(who, AccessStep{Type: StepDevice, OS: "ios", MinOSVersion: "17.x"}, grant), "version"},
-		"guarded":        {steps(who, AccessStep{Type: StepDevice, OS: "ios", When: &StepGuard{SignedInThrough: []string{"local"}}}, grant), "no_guard"},
-		"with zones":     {steps(who, zone, AccessStep{Type: StepDevice, OS: "ios"}, grant), "vpn_only"},
-		"os elsewhere":   {steps(who, AccessStep{Type: StepApproval, OS: "ios"}, grant), "unused"},
+		"version, no os":   {steps(who, AccessStep{Type: StepDevice, MinOSVersion: "17.4"}, grant), "needs_os"},
+		"bad version":      {steps(who, AccessStep{Type: StepDevice, OS: "ios", MinOSVersion: "17.x"}, grant), "version"},
+		"guarded":          {steps(who, AccessStep{Type: StepDevice, OS: "ios", When: &StepGuard{SignedInThrough: []string{"local"}}}, grant), "no_guard"},
+		"with zones":       {steps(who, zone, AccessStep{Type: StepDevice, OS: "ios"}, grant), "vpn_only"},
+		"os elsewhere":     {steps(who, AccessStep{Type: StepApproval, OS: "ios"}, grant), "unused"},
+		"compliant, phone": {steps(who, AccessStep{Type: StepDevice, Compliant: true}, grant), "needs_mdm"},
+		"jailbreak, phone": {steps(who, AccessStep{Type: StepDevice, NotJailbroken: true}, grant), "needs_mdm"},
+		"mdm elsewhere":    {steps(who, AccessStep{Type: StepApproval, RequireMDM: true}, grant), "unused"},
 	} {
 		var ve *ValidationError
 		if err := Validate(c.p); !errors.As(err, &ve) || !hasRule(ve, c.rule) {
@@ -88,5 +91,42 @@ func TestDeviceStepRules(t *testing.T) {
 	}
 	if err := Validate(steps(who, AccessStep{Type: StepDevice, ScreenLock: true}, grant)); err != nil {
 		t.Errorf("a device step for any system refused: %v", err)
+	}
+	if err := Validate(steps(who, AccessStep{Type: StepDevice, RequireMDM: true, Compliant: true, NotJailbroken: true}, grant)); err != nil {
+		t.Errorf("an MDM device step refused: %v", err)
+	}
+}
+
+// TestDeviceStepMDM (ADR 0044): a step that requires an MDM takes only a
+// posture an MDM built, and only an MDM vouches for compliance and for
+// not being jailbroken.
+func TestDeviceStepMDM(t *testing.T) {
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	step := AccessStep{Type: StepDevice, RequireMDM: true, Compliant: true, NotJailbroken: true}
+	mdm := DevicePosture{Device: "d1", OS: "ios", OSVersion: "18.1", Managed: true, FromMDM: true, Compliant: true, ReportedAt: now.Add(-5 * time.Minute)}
+	for name, c := range map[string]struct {
+		edit func(*DevicePosture)
+		want string
+	}{
+		"meets":      {func(*DevicePosture) {}, ""},
+		"phone only": {func(p *DevicePosture) { p.FromMDM = false }, "the Testudo app reports no serial number from an MDM"},
+		"not matched": {func(p *DevicePosture) {
+			p.FromMDM, p.MDMSerial, p.MDMProblem = false, "F2LX", "no MDM knows serial F2LX"
+		}, "no MDM knows serial F2LX"},
+		"not compliant": {func(p *DevicePosture) { p.Compliant = false }, "not compliant in the MDM"},
+		"jailbroken":    {func(p *DevicePosture) { p.Jailbroken = true }, "jailbroken"},
+		"stale MDM":     {func(p *DevicePosture) { p.ReportedAt = now.Add(-2 * time.Hour) }, "no posture report in the last 1h0m0s"},
+	} {
+		p := mdm
+		c.edit(&p)
+		if ok, why := step.Meets(p, now); ok != (c.want == "") || why != c.want {
+			t.Errorf("%s: %v %q, want %q", name, ok, why, c.want)
+		}
+	}
+	// Without the requirement, a phone's own report still passes a step
+	// that checks what a phone can report.
+	plain := AccessStep{Type: StepDevice, Managed: true}
+	if ok, why := plain.Meets(DevicePosture{OS: "ios", Managed: true, ReportedAt: now}, now); !ok {
+		t.Errorf("a phone's report under a plain step: %s", why)
 	}
 }

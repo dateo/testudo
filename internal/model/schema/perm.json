@@ -158,6 +158,32 @@
       "risk": "high"
     },
     {
+      "resource": "access.mdm_connection",
+      "kind": "mdm_connection",
+      "label": "MDM connection",
+      "area": "access",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
       "resource": "access.voucher_batch",
       "kind": "voucher_batch",
       "label": "Guest vouchers",

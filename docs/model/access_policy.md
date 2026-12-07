@@ -4,14 +4,14 @@ title: "Access policy (access_policy)"
 description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-policy]
 status: stable
-timestamp: "2026-12-07T14:14:45Z"
+timestamp: "2026-12-07T14:36:25Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-07T14:14:45Z }
+generated: { by: process:docgen, at: 2026-12-07T14:36:25Z }
 ---
 
 # Access policy
@@ -50,6 +50,7 @@ AccessPolicy says who may request access to a resource and under which condition
 | `resource` | Ref[AccessResource] | required | none | general | read | The resource this policy lets people ask for. |
 | `steps` | []AccessStep | required,min=2,max=16,dive | none | general | read | The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise. |
 | `steps.calendar` | Ref[HolidayCalendar] | - | none | general | read | time: a holiday calendar whose closed days keep the window shut and whose extra openings open it. |
+| `steps.compliant` | bool | - | none | general | read | device: the MDM says the device meets its compliance policies (ADR 0044); needs require_mdm. |
 | `steps.days` | []string | max=7,dive,oneof=mon tue wed thu fri sat sun | none | general | read | time: the weekdays the access may start on (mon to sun); empty is every day. |
 | `steps.disabled` | bool | - | none | general | read | A switched-off step is kept but not checked, for a test; who and grant cannot be switched off. |
 | `steps.disk_encrypted` | bool | - | none | general | read | device: the device's storage must be encrypted. |
@@ -60,7 +61,9 @@ AccessPolicy says who may request access to a resource and under which condition
 | `steps.max_duration` | string | omitempty,duration | none | general | read | grant: the longest a grant lasts, for example 4h. |
 | `steps.max_report_age` | string | omitempty,duration | none | general | read | device: how old the posture report may be; empty is 1h. |
 | `steps.min_os_version` | string | max=32 | none | general | read | device: the oldest operating system version allowed, such as 17.4. |
+| `steps.not_jailbroken` | bool | - | none | general | read | device: the MDM has not found the device jailbroken or rooted (ADR 0044); needs require_mdm. |
 | `steps.os` | string | omitempty,oneof=ios android macos windows linux | none | general | read | device: the operating system the device must run; empty lets any system through. |
+| `steps.require_mdm` | bool | - | none | general | read | device: only the posture an MDM connection reports counts, not the phone's own report (ADR 0044). |
 | `steps.screen_lock` | bool | - | none | general | read | device: the device must have a passcode or screen lock. |
 | `steps.sources` | []string | max=7,dive,oneof=local host oidc ldap radius tacacs saml | none | general | read | signed_in_through: the identity sources a person must sign in through, such as oidc or ldap. |
 | `steps.start_time` | string | max=5 | none | general | read | time: when the window opens on those days, HH:MM; empty is 00:00. |

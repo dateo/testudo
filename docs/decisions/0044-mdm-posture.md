@@ -10,7 +10,7 @@ generated: { by: docs-agent/1, at: 2026-12-07T00:00:00Z }
 
 # ADR: device posture from an MDM (Intune, Jamf Pro)
 
-Status: **proposed 2026-12-07**. This decision follows
+Status: **accepted 2026-12-07** with the recommended answers to Q1–Q3. This decision follows
 [ADR 0043](0043-access-workflows-and-device-posture.md), decision 2, which
 deferred MDM as a posture source to a decision of its own. It also builds on
 [ADR 0042](0042-ios-app.md) (the iOS app).
@@ -88,13 +88,14 @@ device and checks it against its own compliance policies.
    | `jailbroken` (new) | `jailBroken = jailbroken` | `jailbreakStatus` |
 
    The device step gets three new fields:
-   - `source`: `client` (the phone's own report, as today), `mdm` (only
-     a matched MDM record passes), or empty for either;
+   - `require_mdm`: only a posture an MDM connection built passes; the
+     phone's own report does not count. Without it, either passes;
    - `compliant`: the MDM says that the device meets its policies;
    - `not_jailbroken`.
 
-   `compliant` and `not_jailbroken` need `source = mdm`: the phone cannot
-   vouch for them. A report from the MDM shows its age as the time of the
+   `compliant` and `not_jailbroken` need `require_mdm`: the phone cannot
+   vouch for them, and the posture endpoint ignores them when a phone
+   sends them. A report from the MDM shows its age as the time of the
    MDM's last contact with the device (Intune `lastSyncDateTime`, Jamf
    `lastInventoryUpdateDate`), not as the time Testudo asked. A device
    that has not contacted the MDM within `max_report_age` fails the step.
@@ -124,10 +125,36 @@ device and checks it against its own compliance policies.
    recorded test servers), and the connection test in the console.
 2. `mdm_serial` in the signed report, the match by serial and by
    person, the conflict rule, and the posture the MDM builds.
-3. The step's `source`, `compliant` and `not_jailbroken`, the editor,
+3. The step's `require_mdm`, `compliant` and `not_jailbroken`, the editor,
    **Try it**, and the leader's 15-minute lookup.
 4. The iOS app reads `testudo.mdm_serial` from its managed configuration
    (testudo-ios), and the user guide explains how to set up both MDMs.
+
+## As delivered
+
+- The client secret is a **password credential** that the connection
+  names (`credential`), not a `client_secret_ref`. **Test** on the
+  credential logs in to the MDM and asks about a serial number that no
+  device has.
+- The MDM's answer is kept next to the phone's report in the replicated
+  store (`mobile-mdm-<device>`). `posture.Read` hands the MDM's view to
+  every check: the gate sets, the grant loop, requests and **Try it**.
+  A step that requires an MDM fails with the reason of the last lookup,
+  such as *"no MDM knows serial …"* or *"… gives serial … to bob, not to
+  alice"*.
+- A phone's report starts a lookup only while a connection is enabled.
+- Not built yet: a status view on the connection's page (last lookup,
+  error, number of matched devices). For now, the reasons show in the
+  access log, in **Try it** and in the step's failure.
+- The Jamf Pro client reads the fields that the Jamf Pro API reference
+  names, in their sections (`general`, `userAndLocation`, `security`,
+  `groups`). It has been tested against a recorded test server, not yet
+  against a real Jamf Pro.
+- Tests: `TestDeviceStepMDM`, `TestDeviceStepRules` (model);
+  `TestIntune`, `TestJamf`, `TestJailbroken` (clients);
+  `TestJudgeMDM`, `TestCheckMDMEvery` (engine);
+  `TestMobilePostureSerial` and `TestMobilePosture` (endpoint: a phone
+  cannot claim `from_mdm` or `compliant`); `testMDMSerial` (iOS app).
 
 ## Consequences
 
@@ -142,10 +169,10 @@ device and checks it against its own compliance policies.
   the App Store by hand, it gets no managed configuration and no
   serial number.
 
-## Questions
+## Questions (answered 2026-12-07)
 
-- Q1. Start with Intune and Jamf Pro? (Recommended: yes.)
+- Q1. Start with Intune and Jamf Pro? **Yes.**
 - Q2. Match through managed app configuration, and require the MDM
-  record's user to be the Testudo user? (Recommended: yes.)
+  record's user to be the Testudo user? **Yes.**
 - Q3. Add `compliant` (the MDM's own compliance verdict) and
-  `not_jailbroken` to the device step? (Recommended: yes.)
+  `not_jailbroken` to the device step? **Yes.**
