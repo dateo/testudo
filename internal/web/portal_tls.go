@@ -83,8 +83,11 @@ func (c *portalCert) update(s *Server, st *confstore.State, p *model.CaptivePort
 	log.Printf("portal %s: issuing its certificate: %v", p.Name, err)
 }
 
-// portalNames are what the portal's own certificate names: its host name
-// and the node's addresses on the interfaces of its zones.
+// portalNames are what the portal's own certificate names: its host name,
+// the node's addresses on the interfaces of its zones and the virtual
+// addresses its HA pair keeps there. A guest reaches the portal of a pair
+// on the virtual address (it is the zone's gateway), and the portal sends
+// the browser on to HTTPS on the address it was asked on.
 func portalNames(s *Server, st *confstore.State, p *model.CaptivePortal) []string {
 	site, node := s.Engine.NodeLocation(st)
 	var here []*model.Interface
@@ -93,23 +96,45 @@ func portalNames(s *Server, st *confstore.State, p *model.CaptivePortal) []strin
 			here = append(here, o.(*model.Interface))
 		}
 	}
-	return portalNamesOf(p, here)
+	var pairs []*model.HAPair
+	for _, o := range st.List(model.KindHAPair) {
+		pair := o.(*model.HAPair)
+		if pair.Enabled && model.AppliesTo(pair, site, node) && slices.ContainsFunc(pair.Nodes, func(n model.Ref[model.ClusterNode]) bool { return n.ID == node }) {
+			pairs = append(pairs, pair)
+		}
+	}
+	return portalNamesOf(p, here, pairs)
 }
 
-// portalNamesOf picks the names from the node's interfaces.
-func portalNamesOf(p *model.CaptivePortal, ifaces []*model.Interface) []string {
+// portalNamesOf picks the names from the node's interfaces and the
+// virtual addresses of its HA pairs on them.
+func portalNamesOf(p *model.CaptivePortal, ifaces []*model.Interface, pairs []*model.HAPair) []string {
 	zones := map[string]bool{}
 	for _, z := range p.Zones {
 		zones[z.ID] = true
 	}
 	var ips []string
+	add := func(cidr string) {
+		if ip, _, err := net.ParseCIDR(cidr); err == nil && !slices.Contains(ips, ip.String()) {
+			ips = append(ips, ip.String())
+		}
+	}
+	inZone := map[string]bool{}
 	for _, i := range ifaces {
 		if !i.Enabled || !zones[i.Zone.ID] {
 			continue
 		}
+		inZone[i.ID] = true
 		for _, a := range i.Addresses {
-			if ip, _, err := net.ParseCIDR(a); err == nil && !slices.Contains(ips, ip.String()) {
-				ips = append(ips, ip.String())
+			add(a)
+		}
+	}
+	for _, pair := range pairs {
+		for _, in := range pair.Instances {
+			if inZone[in.Interface.ID] {
+				for _, a := range in.VirtualIPs {
+					add(a)
+				}
 			}
 		}
 	}
