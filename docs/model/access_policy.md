@@ -4,14 +4,14 @@ title: "Access policy (access_policy)"
 description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-policy]
 status: stable
-timestamp: "2026-12-07T14:00:01Z"
+timestamp: "2026-12-07T14:14:45Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-07T14:00:01Z }
+generated: { by: process:docgen, at: 2026-12-07T14:14:45Z }
 ---
 
 # Access policy
@@ -49,6 +49,7 @@ AccessPolicy says who may request access to a resource and under which condition
 | `meta.version` | int64 | min=0 | none | meta | read | Counts the object's changes; a write must name the version it read (If-Match). |
 | `resource` | Ref[AccessResource] | required | none | general | read | The resource this policy lets people ask for. |
 | `steps` | []AccessStep | required,min=2,max=16,dive | none | general | read | The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise. |
+| `steps.calendar` | Ref[HolidayCalendar] | - | none | general | read | time: a holiday calendar whose closed days keep the window shut and whose extra openings open it. |
 | `steps.days` | []string | max=7,dive,oneof=mon tue wed thu fri sat sun | none | general | read | time: the weekdays the access may start on (mon to sun); empty is every day. |
 | `steps.disabled` | bool | - | none | general | read | A switched-off step is kept but not checked, for a test; who and grant cannot be switched off. |
 | `steps.disk_encrypted` | bool | - | none | general | read | device: the device's storage must be encrypted. |
@@ -73,6 +74,7 @@ AccessPolicy says who may request access to a resource and under which condition
 # References
 
 - `resource` (gives_access: gives access to)
+- `steps.calendar` (closes_on: closes on the days of)
 - `steps.groups` (lets_in: lets in)
 - `steps.users` (lets_in: lets in)
 - `steps.zones` (matches_from: matches traffic from)

@@ -1,7 +1,7 @@
 {
   "kinds": {
     "access_grant": "3309930997adfd40b36ed4f2df037d2bb71e7c00aa46433d4766bc286221392e",
-    "access_policy": "b87b3516e7b5b6d3714e9a14b4b20c40f29bfee8be7726447db34bac819c49dc",
+    "access_policy": "2d54cc1f00c10decf1f74f10e3b1b1b56c70a336ce838b1193894441a15a6242",
     "access_resource": "0c961a91398cb49a557acf5dc61549419a9ca6cb91d038977345185a7bd0ca83",
     "access_settings": "e5e5ffa26d3ab827567fbbe99496245f35f72a4c8e66930352c102c11cf205a4",
     "ai_endpoint": "8d4ded09dd9034e05d0c8ed7a24d07c8feadf4ccc2caef94dfab2d7ec9c41e94",
@@ -36,6 +36,7 @@
     "geo_region": "dc403f9d76d753c66f879442b018e7244019c4a45d7fb2ce0ed7ebc2b7cd1a6e",
     "group": "9777c3ee7822b7ca77a0ed1e8eb1ebfac43ab9e093a3456002e1baf0ec46e0fa",
     "ha_pair": "68d44de09dde14aa00b98a9524b8e388b4c700d819abf36c111950bf771ac838",
+    "holiday_calendar": "04d7918e5656dd004f9a8577dd200304f0cec326076d10e3b2dd8d0955707b48",
     "host": "93f010dccea9073913b223a91021fd9e2462b389c805d8a8edb7f5b99a8213e8",
     "host_group": "02b4b57a9071328b8df69f93e02bf788492604fd8740672b7dedce341629364c",
     "infra_discovery": "67f210f8d47ca7ce9453c8a1c0f6d41c489ef69635a9badd7a4f9dd033504a97",

@@ -658,6 +658,7 @@ func (s *Stage) Kinds() []model.Kind {
 		model.KindFirewallPolicy,
 		model.KindGeoRegion,
 		model.KindGroup,
+		model.KindHolidayCalendar,
 		model.KindHost,
 		model.KindHostGroup,
 		model.KindInterface,

@@ -37,11 +37,11 @@ func TestTimeStep(t *testing.T) {
 		"thursday night":           {night, at("2026-12-10", "23:30"), false},
 		"whole day":                {AccessStep{Type: StepTime, Days: []string{"sun"}, TimeZone: "UTC"}, time.Date(2026, 12, 13, 23, 59, 0, 0, time.UTC), true},
 	} {
-		if open, why := c.s.Open(c.at); open != c.open {
+		if open, why := c.s.Open(c.at, nil); open != c.open {
 			t.Errorf("%s: open=%v (%s), want %v", name, open, why, c.open)
 		}
 	}
-	if _, why := office.Open(at("2026-12-12", "10:00")); why != "outside its hours: mon, tue, wed, thu, fri 08:00-18:00 Europe/Berlin" {
+	if _, why := office.Open(at("2026-12-12", "10:00"), nil); why != "outside its hours: mon, tue, wed, thu, fri 08:00-18:00 Europe/Berlin" {
 		t.Errorf("reason: %s", why)
 	}
 
@@ -49,7 +49,7 @@ func TestTimeStep(t *testing.T) {
 	if ev := p.Evaluate(AccessFacts{Source: "local"}); !ev.Standing() || !ev.OnSchedule || ev.Steps[1].Outcome != OutcomeOnSchedule {
 		t.Errorf("rendering: %s", outcomes(ev))
 	}
-	if !p.StandingAt("local", at("2026-12-07", "09:00")) || p.StandingAt("local", at("2026-12-12", "09:00")) {
+	if !p.StandingAt("local", at("2026-12-07", "09:00"), nil) || p.StandingAt("local", at("2026-12-12", "09:00"), nil) {
 		t.Error("StandingAt does not follow the window")
 	}
 	if ev := p.Evaluate(AccessFacts{Source: "local", Now: at("2026-12-12", "09:00")}); ev.Admitted() || ev.Path() != "who, time fail (outside its hours: mon, tue, wed, thu, fri 08:00-18:00 Europe/Berlin)" {

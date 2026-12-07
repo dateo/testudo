@@ -132,6 +132,32 @@
       "risk": "medium"
     },
     {
+      "resource": "access.holiday_calendar",
+      "kind": "holiday_calendar",
+      "label": "Holiday calendar",
+      "area": "access",
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "apply",
+        "confirm",
+        "rollback"
+      ],
+      "field_groups": [
+        "general",
+        "meta",
+        "scope"
+      ],
+      "scopes": [
+        "global",
+        "site",
+        "node"
+      ],
+      "risk": "high"
+    },
+    {
       "resource": "access.voucher_batch",
       "kind": "voucher_batch",
       "label": "Guest vouchers",

@@ -53,10 +53,11 @@ type AccessStep struct {
 	MaxReportAge  string `json:"max_report_age,omitempty" yaml:"max_report_age,omitempty" validate:"omitempty,duration" ui:"label=Report at most,order=57,help=How old the posture report may be; empty is 1h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: how old the posture report may be; empty is 1h."`
 	// time (ADR 0043, phase 4): when the access may be used, in a time
 	// zone of its own so every member decides the same.
-	Days      []string `json:"days,omitempty" yaml:"days,omitempty" validate:"max=7,dive,oneof=mon tue wed thu fri sat sun" ui:"label=Days,widget=list,list=text,order=58,help=mon to sun; empty is every day" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: the weekdays the access may start on (mon to sun); empty is every day."`
-	StartTime string   `json:"start_time,omitempty" yaml:"start_time,omitempty" validate:"max=5" ui:"label=From,order=59,help=HH:MM such as 08:00; empty is midnight" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: when the window opens on those days, HH:MM; empty is 00:00."`
-	EndTime   string   `json:"end_time,omitempty" yaml:"end_time,omitempty" validate:"max=5" ui:"label=Until,order=60,help=HH:MM such as 18:00; earlier than From runs past midnight" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day."`
-	TimeZone  string   `json:"time_zone,omitempty" yaml:"time_zone,omitempty" validate:"omitempty,tzname" ui:"label=Time zone,order=61,help=Such as Europe/Berlin" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: the IANA time zone the days and hours are in, such as Europe/Berlin."`
+	Days      []string             `json:"days,omitempty" yaml:"days,omitempty" validate:"max=7,dive,oneof=mon tue wed thu fri sat sun" ui:"label=Days,widget=list,list=text,order=58,help=mon to sun; empty is every day" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: the weekdays the access may start on (mon to sun); empty is every day."`
+	StartTime string               `json:"start_time,omitempty" yaml:"start_time,omitempty" validate:"max=5" ui:"label=From,order=59,help=HH:MM such as 08:00; empty is midnight" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: when the window opens on those days, HH:MM; empty is 00:00."`
+	EndTime   string               `json:"end_time,omitempty" yaml:"end_time,omitempty" validate:"max=5" ui:"label=Until,order=60,help=HH:MM such as 18:00; earlier than From runs past midnight" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day."`
+	Calendar  Ref[HolidayCalendar] `json:"calendar,omitzero" yaml:"calendar,omitempty" validate:"-" ui:"label=Holiday calendar,widget=ref-picker,ref=holiday_calendar,role=closes_on,order=62" ref:"role=closes_on" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: a holiday calendar whose closed days keep the window shut and whose extra openings open it."`
+	TimeZone  string               `json:"time_zone,omitempty" yaml:"time_zone,omitempty" validate:"omitempty,tzname" ui:"label=Time zone,order=61,help=Such as Europe/Berlin" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: the IANA time zone the days and hours are in, such as Europe/Berlin."`
 	// grant
 	MaxDuration string `json:"max_duration,omitempty" yaml:"max_duration,omitempty" validate:"omitempty,duration" ui:"label=Longest grant,order=60,help=For example 4h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"grant: the longest a grant lasts, for example 4h."`
 }
@@ -154,6 +155,8 @@ type AccessFacts struct {
 	// Now is when the workflow is judged; zero when it is judged for all
 	// time (rendering), so a time step is left to the packet filter.
 	Now time.Time
+	// Calendars finds the holiday calendar a time step names.
+	Calendars CalendarFunc
 }
 
 // Evaluation is a workflow's verdict for a person, after the who step
@@ -220,7 +223,7 @@ func (p *AccessPolicy) Evaluate(f AccessFacts) Evaluation {
 				ev.OnSchedule = true
 				if f.Now.IsZero() {
 					r.Outcome, r.Reason = OutcomeOnSchedule, s.Window()
-				} else if open, why := s.Open(f.Now); !open {
+				} else if open, why := s.Open(f.Now, f.Calendars); !open {
 					r.Outcome, r.Reason = OutcomeFail, why
 				}
 			}
@@ -299,7 +302,7 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 		unused(s.Type != StepSignedInThrough && len(s.Sources) > 0, "sources")
 		unused(s.Type != StepFrom && len(s.Zones) > 0, "zones")
 		unused(s.Type != StepGrant && s.MaxDuration != "", "max_duration")
-		unused(s.Type != StepTime && (len(s.Days) > 0 || s.StartTime != "" || s.EndTime != "" || s.TimeZone != ""), "days")
+		unused(s.Type != StepTime && (len(s.Days) > 0 || s.StartTime != "" || s.EndTime != "" || s.TimeZone != "" || s.Calendar.ID != ""), "days")
 		unused(s.Type != StepDevice && (s.OS != "" || s.MinOSVersion != "" || s.ScreenLock || s.DiskEncrypted || s.Managed || s.MaxReportAge != ""), "os")
 		switch s.Type {
 		case StepSignedInThrough:

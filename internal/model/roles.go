@@ -48,6 +48,7 @@ var RefRoles = map[string]RefRole{
 	"decided_by":           {"is decided by", "decides"},
 	"gives_access":         {"gives access to", "is reached through"},
 	"lets_in":              {"lets in", "may request through"},
+	"closes_on":            {"closes on the days of", "closes the time steps of"},
 	"granted_to":           {"is granted to", "holds"},
 	"granted_under":        {"was granted under", "granted"},
 	"protects":             {"protects", "is protected by"},
