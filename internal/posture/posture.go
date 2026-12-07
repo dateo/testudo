@@ -7,10 +7,9 @@
 package posture
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"strconv"
+	"strings"
 
 	"github.com/dateo/testudo/internal/model"
 )
@@ -25,11 +24,14 @@ const (
 func Entry(device string) string { return entryPrefix + device }
 
 // Message is what a device signs for a report (ECDSA P-256, SHA-256,
-// ASN.1): the context, its id, the time in unix seconds and the SHA-256
-// of the report's exact bytes in hex, one per line.
-func Message(device string, report []byte, unix int64) []byte {
-	sum := sha256.Sum256(report)
-	return []byte(SignContext + "\n" + device + "\n" + strconv.FormatInt(unix, 10) + "\n" + hex.EncodeToString(sum[:]))
+// ASN.1), one value per line: the context, the device id, the time in
+// unix seconds, then os, os_version, screen_lock, disk_encrypted, managed
+// (true or false) and app_version. The values themselves are signed, not
+// the JSON they came in, so any encoder may send them.
+func Message(device string, unix int64, p model.DevicePosture) []byte {
+	b := strconv.FormatBool
+	return []byte(strings.Join([]string{SignContext, device, strconv.FormatInt(unix, 10),
+		p.OS, p.OSVersion, b(p.ScreenLock), b(p.DiskEncrypted), b(p.Managed), p.AppVersion}, "\n"))
 }
 
 // Store is where reports are kept: the node's secret store.
@@ -64,8 +66,13 @@ func Write(s Store, p model.DevicePosture) error {
 // Forget drops a device's report (it was unpaired).
 func Forget(s Store, device string) { _ = s.Delete(Entry(device)) }
 
+// Lister is the part of a configuration state OfUser reads.
+type Lister interface {
+	List(model.Kind) []model.Entity
+}
+
 // OfUser are the reports of a user's paired, enabled devices.
-func OfUser(s Store, st interface{ List(model.Kind) []model.Entity }, userID string) []model.DevicePosture {
+func OfUser(s Store, st Lister, userID string) []model.DevicePosture {
 	out := []model.DevicePosture{}
 	for _, e := range st.List(model.KindMobileDevice) {
 		d := e.(*model.MobileDevice)

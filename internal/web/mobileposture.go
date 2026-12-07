@@ -4,9 +4,9 @@ import (
 	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/dateo/testudo/internal/model"
@@ -42,15 +42,15 @@ func (s *Server) handleMyPosturePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Report    json.RawMessage `json:"report"`
-		Time      int64           `json:"time"`
-		Signature string          `json:"signature"`
+		Report    postureReport `json:"report"`
+		Time      int64         `json:"time"`
+		Signature string        `json:"signature"`
 	}
 	if !readJSON(w, r, &in) {
 		return
 	}
-	var rep postureReport
-	if err := json.Unmarshal(in.Report, &rep); err != nil || !slices.Contains(postureOSes, rep.OS) || len(rep.OSVersion) > 32 || len(rep.AppVersion) > 32 {
+	rep := in.Report
+	if !slices.Contains(postureOSes, rep.OS) || !postureText(rep.OSVersion) || !postureText(rep.AppVersion) {
 		http.Error(w, "report: os (ios, android, macos, windows or linux), os_version, screen_lock, disk_encrypted, managed", http.StatusBadRequest)
 		return
 	}
@@ -66,7 +66,9 @@ func (s *Server) handleMyPosturePost(w http.ResponseWriter, r *http.Request) {
 	}
 	pub, err := model.ParseDeviceKey(dev.PublicKey)
 	sig, err2 := base64.StdEncoding.DecodeString(in.Signature)
-	sum := sha256.Sum256(posture.Message(dev.ID, in.Report, in.Time))
+	p := model.DevicePosture{Device: dev.ID, OS: rep.OS, OSVersion: rep.OSVersion, ScreenLock: rep.ScreenLock,
+		DiskEncrypted: rep.DiskEncrypted, Managed: rep.Managed, AppVersion: rep.AppVersion}
+	sum := sha256.Sum256(posture.Message(dev.ID, in.Time, p))
 	if err != nil || err2 != nil || !ecdsa.VerifyASN1(pub, sum[:], sig) {
 		http.Error(w, "bad signature", http.StatusForbidden)
 		return
@@ -75,11 +77,16 @@ func (s *Server) handleMyPosturePost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this signature was used already", http.StatusForbidden)
 		return
 	}
-	p := model.DevicePosture{Device: dev.ID, OS: rep.OS, OSVersion: rep.OSVersion, ScreenLock: rep.ScreenLock,
-		DiskEncrypted: rep.DiskEncrypted, Managed: rep.Managed, AppVersion: rep.AppVersion, ReportedAt: now.UTC()}
+	p.ReportedAt = now.UTC()
 	if err := posture.Write(s.Engine.LocalSecrets(), p); err != nil {
 		writeErr(w, err)
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, p)
+}
+
+// postureText is a version as a report may carry it: short, printable,
+// one line (each value is a line of the signed message).
+func postureText(v string) bool {
+	return len(v) <= 32 && !strings.ContainsFunc(v, func(r rune) bool { return r < 0x20 || r == 0x7f })
 }

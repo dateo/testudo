@@ -113,8 +113,9 @@ not evidence, so they must never let anybody in.
    are what the app reports about its own phone; the device key vouches
    that the report comes from the paired phone and was not replayed, not
    that the phone tells the truth. The app sends the report to
-   `POST /api/v1/me/devices/current/posture`, signed over a hash of the
-   report and the time (2 minutes of clock skew, each signature once).
+   `POST /api/v1/me/devices/current/posture`, signed over the report's
+   values and the time, one per line, so that the JSON encoder does not
+   matter (2 minutes of clock skew, each signature once).
    The node keeps the latest report per device in the replicated store
    and forgets it when the phone is unpaired.
 

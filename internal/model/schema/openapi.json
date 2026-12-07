@@ -49502,8 +49502,11 @@
                       }
                     },
                     "required": [
+                      "disk_encrypted",
+                      "managed",
                       "os",
-                      "os_version"
+                      "os_version",
+                      "screen_lock"
                     ],
                     "type": "object"
                   },
@@ -49591,7 +49594,7 @@
             "description": "Not a device token, a bad or reused signature, or a clock off by more than two minutes."
           }
         },
-        "summary": "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time and the SHA-256 (hex) of the report's exact bytes, one per line. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them",
+        "summary": "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them",
         "tags": [
           "mobile"
         ],
