@@ -94,6 +94,10 @@ database hosts and the backup network on port 5432.
    people who sign in through certain sources. For example, a second
    factor only when signed in through `local` or `ldap`: people who sign
    in through OIDC bring their provider's second factor and skip it.
+   Under **Otherwise**, the people the guard leaves out can get another
+   check instead of skipping the step: for example an approval for
+   everyone who does not sign in through `local`. The editor draws it
+   beside the step.
 4. Click **Apply**.
 
 A workflow with no second factor or approval left on a person's path is
