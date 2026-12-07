@@ -4,12 +4,12 @@ title: "internal/model"
 description: "Package model is the single source of truth for everything the appliance can be configured to do."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-07T14:36:25Z"
+timestamp: "2026-12-07T17:16:40Z"
 resource: "testudo:go/internal/model"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/"
-generated: { by: process:docgen, at: 2026-12-07T14:36:25Z }
+generated: { by: process:docgen, at: 2026-12-07T17:16:40Z }
 ---
 
 # internal/model
@@ -58,6 +58,7 @@ Package model is the single source of truth for everything the appliance can be 
 - [internal/lbrender](lbrender.md)
 - [internal/lbstage](lbstage.md)
 - [internal/localauth](localauth.md)
+- [internal/mdm](mdm.md)
 - [internal/mesh](mesh.md)
 - [internal/model/gen/annotate](model/gen/annotate.md)
 - [internal/model/schema](model/schema.md)

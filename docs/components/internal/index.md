@@ -75,6 +75,7 @@
 * [internal/logexport](logexport.md) - Package logexport sends Testudo's records to a log collector or SIEM: syslog (RFC 5424) or CEF over UDP, TCP or TLS, or JSON lines.
 * [internal/logstore](logstore.md) - Package logstore keeps the node's log records (ADR 0011): one SQLite file per category and day under its directory, so retention is a file delete, each index stays small and log writes stay away from the main database.
 * [internal/mailer](mailer.md) - Package mailer opens a session with a mail server for the few mails the console sends itself, such as a guest portal's registration codes.
+* [internal/mdm](mdm.md) - Package mdm reads device records from an MDM (docs/decisions/0044-mdm-posture.md): Microsoft Intune through Microsoft Graph, and Jamf Pro.
 * [internal/mesh](mesh.md) - Package mesh derives the network between the sites from the model: which tunnels a node has, their addresses, ports and keys, and the BGP sessions that run over them.
 * [internal/metrics](metrics.md) - Package metrics maintains rolling per-target counters consumed by the TUI and persisted by the storage engine.
 * [internal/model](model.md) - Package model is the single source of truth for everything the appliance can be configured to do.

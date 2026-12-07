@@ -94,12 +94,12 @@ func TestPortalNames(t *testing.T) {
 		{Enabled: true, Zone: model.Ref[model.Zone]{ID: lan}, Addresses: []string{"192.168.1.1/24"}},
 		{Enabled: false, Zone: model.Ref[model.Zone]{ID: guest}, Addresses: []string{"192.168.61.1/24"}},
 	}
-	got := portalNamesOf(p, ifaces)
+	got := portalNamesOf(p, ifaces, nil)
 	want := []string{"portal.example.com", "192.168.60.1", "fd60::1"}
 	if !slices.Equal(got, want) {
 		t.Errorf("names %v, want %v (the LAN's and a disabled interface's addresses stay out)", got, want)
 	}
-	if got := portalNamesOf(&model.CaptivePortal{}, nil); !slices.Equal(got, []string{"testudo-portal"}) {
+	if got := portalNamesOf(&model.CaptivePortal{}, nil, nil); !slices.Equal(got, []string{"testudo-portal"}) {
 		t.Errorf("nothing to name: %v", got)
 	}
 }
@@ -236,5 +236,25 @@ func TestPortalCodeStep(t *testing.T) {
 	ps.end(tok)
 	if _, ok := ps.take(tok, "10.0.0.2", "p1", now); ok {
 		t.Error("an ended step was taken")
+	}
+}
+
+// A guest of an HA pair reaches the portal on the zone's virtual address
+// (the scan lab's tdo1 and tdo2: 10.66.82.1), and the portal sends the
+// browser on to HTTPS on that address: the certificate must name it.
+func TestPortalNamesHAPair(t *testing.T) {
+	guest := "z-guest"
+	p := &model.CaptivePortal{Zones: []model.Ref[model.Zone]{{ID: guest}}}
+	gi := &model.Interface{Enabled: true, Zone: model.Ref[model.Zone]{ID: guest}, Addresses: []string{"10.66.82.2/24"}}
+	gi.ID = "if-guest"
+	li := &model.Interface{Enabled: true, Zone: model.Ref[model.Zone]{ID: "z-lan"}, Addresses: []string{"10.66.80.2/24"}}
+	li.ID = "if-lan"
+	pair := &model.HAPair{Instances: []model.VRRPInstance{
+		{Interface: model.Ref[model.Interface]{ID: "if-guest"}, VRID: 82, VirtualIPs: []string{"10.66.82.1/24"}},
+		{Interface: model.Ref[model.Interface]{ID: "if-lan"}, VRID: 80, VirtualIPs: []string{"10.66.80.1/24"}},
+	}}
+	got := portalNamesOf(p, []*model.Interface{gi, li}, []*model.HAPair{pair})
+	if want := []string{"10.66.82.1", "10.66.82.2"}; !slices.Equal(got, want) {
+		t.Errorf("names %v, want %v (the guest zone's virtual address, not the LAN's)", got, want)
 	}
 }
