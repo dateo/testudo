@@ -49,7 +49,10 @@ Within a site, two members can form an HA pair:
 
 - keepalived moves the virtual addresses with VRRP;
 - conntrackd keeps the connection table in step, so connections survive
-  a failover.
+  a failover. Connections that end on a node itself (to its own
+  addresses, loopback or the sync link) stay out of the sync and out of
+  the flush of the kernel's table a minute after the node steps back,
+  so its SSH, console and BGP sessions keep running.
 
 Between sites, the members build a WireGuard mesh, the fabric, and route
 over it with BGP.

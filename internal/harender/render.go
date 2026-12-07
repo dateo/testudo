@@ -28,6 +28,10 @@ type Options struct {
 	// virtual addresses (testudo ha fence --storage DIR); the pair's
 	// witnesses and cluster check are added to it. Empty is DefaultFence.
 	Fence []string
+	// LocalAddresses are the addresses this node has on its interfaces when
+	// it renders, virtual ones included (they are left out here). conntrackd
+	// ignores them: see the Filter below.
+	LocalAddresses []string
 }
 
 // DefaultFence is the packaged fence command.
@@ -209,10 +213,15 @@ func Render(st *confstore.State, opt Options) (Result, error) {
 		fam, me.SyncAddress, fam, peer.SyncAddress, SyncPort, res.SyncInterface)
 	fmt.Fprintf(&c, "General {\n  HashSize 32768\n  HashLimit 131072\n  LockFile %s\n  UNIX {\n    Path %s\n  }\n  Syslog off\n  NetlinkEventsReliable On\n",
 		filepath.Join(opt.RunDir, "conntrackd.lock"), filepath.Join(opt.RunDir, "conntrackd.ctl"))
-	// The sync link's own traffic and loopback stay out of the sync; they
-	// belong to one node and never move to the partner.
-	c.WriteString("  Filter From Kernelspace {\n    Address Ignore {\n      IPv4_address 127.0.0.1\n      IPv6_address ::1\n")
-	for _, a := range []string{me.SyncAddress, peer.SyncAddress} {
+	// Loopback, the sync link and the node's own addresses stay out of the
+	// sync: their connections end on this node and never move to the
+	// partner. The filter also spares them when conntrackd empties the
+	// kernel's table a minute after the node steps back (become-standby.sh,
+	// -t): the node's own sessions (SSH, the console, BGP) would lose their
+	// entries, and with nf_conntrack_tcp_loose off (the SYN proxy) their
+	// next packet is invalid and dropped.
+	c.WriteString("  Filter From Kernelspace {\n    Address Ignore {\n")
+	for _, a := range ignoredAddresses(pair, me.SyncAddress, peer.SyncAddress, opt.LocalAddresses) {
 		if net.ParseIP(a).To4() != nil {
 			fmt.Fprintf(&c, "      IPv4_address %s\n", a)
 		} else {
@@ -240,4 +249,44 @@ func shellQuote(s string) string {
 		return s
 	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// ignoredAddresses lists the addresses conntrackd leaves alone: loopback,
+// both sync addresses and the node's own, without the pair's virtual
+// addresses (connections to those move with them), each once, loopback and
+// the sync link first and the rest sorted.
+func ignoredAddresses(pair *model.HAPair, mine, peers string, local []string) []string {
+	virtual := map[string]bool{}
+	for _, in := range pair.Instances {
+		for _, v := range in.VirtualIPs {
+			if ip, _, err := net.ParseCIDR(v); err == nil {
+				virtual[ip.String()] = true
+			} else if ip := net.ParseIP(v); ip != nil {
+				virtual[ip.String()] = true
+			}
+		}
+	}
+	out := []string{"127.0.0.1", "::1"}
+	seen := map[string]bool{"127.0.0.1": true, "::1": true}
+	add := func(a string) {
+		ip := net.ParseIP(a)
+		if ip == nil || virtual[ip.String()] || seen[ip.String()] {
+			return
+		}
+		seen[ip.String()] = true
+		out = append(out, ip.String())
+	}
+	add(mine)
+	add(peers)
+	own := make([]string, 0, len(local))
+	for _, a := range local {
+		if ip := net.ParseIP(a); ip != nil && !ip.IsLoopback() && !seen[ip.String()] && !virtual[ip.String()] {
+			own = append(own, ip.String())
+		}
+	}
+	sort.Strings(own)
+	for _, a := range own {
+		add(a)
+	}
+	return out
 }

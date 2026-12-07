@@ -181,3 +181,32 @@ func TestStonith(t *testing.T) {
 		t.Error("a pair without STONITH fences")
 	}
 }
+
+// The node's own addresses stay out of conntrackd's sync and out of the
+// flush a minute after the node steps back (-t): its own sessions (SSH,
+// the console, BGP) keep their entries. Virtual addresses are synced.
+func TestConntrackdIgnoresOwnAddresses(t *testing.T) {
+	st := state(t, pair())
+	opt := Options{SiteID: id(1), NodeID: id(2), Dir: "/var/lib/testudo/ha", RunDir: "/run/testudo-ha",
+		LocalAddresses: []string{"10.0.0.1", "192.0.2.1", "fe80::1", "127.0.0.1", "10.9.9.1", "2001:db8::1", "198.51.100.7", "10.0.0.1"}}
+	res, err := Render(st, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ca := res.Files[ConntrackdConf]
+	start := strings.Index(ca, "Address Ignore {")
+	if start < 0 {
+		t.Fatalf("no Address Ignore:\n%s", ca)
+	}
+	block := ca[start : start+strings.Index(ca[start:], "}")]
+	var got []string
+	for _, l := range strings.Split(block, "\n")[1:] {
+		if f := strings.Fields(l); len(f) == 2 {
+			got = append(got, f[1])
+		}
+	}
+	want := "127.0.0.1 ::1 10.9.9.1 10.9.9.2 10.0.0.1 198.51.100.7 fe80::1"
+	if strings.Join(got, " ") != want {
+		t.Errorf("ignored %v, want %s:\n%s", got, want, ca)
+	}
+}

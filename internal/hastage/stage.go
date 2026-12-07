@@ -36,6 +36,9 @@ type Stage struct {
 	Dir, RunDir string
 	// Fence is this node's fence command; empty is the packaged one.
 	Fence []string
+	// Addresses lists the node's interface addresses as they are now;
+	// nil is LocalAddresses. conntrackd ignores them (harender).
+	Addresses func() []string
 
 	mu      sync.Mutex
 	applied map[string]string
@@ -48,7 +51,29 @@ func (s *Stage) options(st *confstore.State) harender.Options {
 	if s.Locate != nil {
 		o.SiteID, o.NodeID = s.Locate(st)
 	}
+	addrs := s.Addresses
+	if addrs == nil {
+		addrs = LocalAddresses
+	}
+	o.LocalAddresses = addrs()
 	return o
+}
+
+// LocalAddresses lists the addresses on this host's interfaces. The HA
+// stage follows the interfaces stage, so the model's addresses are there;
+// one that comes later (DHCP, PPP) is picked up at the next apply.
+func LocalAddresses() []string {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return nil
+	}
+	out := make([]string, 0, len(addrs))
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok {
+			out = append(out, n.IP.String())
+		}
+	}
+	return out
 }
 
 // Render builds the node's HA setup.
