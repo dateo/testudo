@@ -140,6 +140,9 @@ type renderer struct {
 	services      map[string]*model.Service
 	serviceGroups map[string]*model.ServiceGroup
 	zoneIfs       map[string][]string // zone id -> device names
+	// exclusive maps users with a grant in force to an exclusive resource
+	// to it (ADR 0043); filled on first use.
+	exclusive map[string]string
 	// vips are an enabled HA pair's virtual addresses (CIDR): a
 	// reflection leaves out those not on the forward's own interfaces.
 	vips []string
@@ -1860,19 +1863,23 @@ func (r *renderer) balance() []string {
 // peer's groups, or everyone. The source is the peer's own tunnel address,
 // so the permission follows the identity, not a network.
 //
-// Policies that need an approval or a second factor grant nothing by
-// themselves; access under them is given for a limited time by the access
-// manager when a request is approved.
+// A policy gives standing access to the people for whom its workflow
+// leaves nothing to ask for (ADR 0043): no applying second factor or
+// approval step, and no failed step. A guard on a step can make that
+// depend on how a person signs in. Access for the others is given for a
+// limited time by the access manager when a request is approved.
 func (r *renderer) access() (out, pre []string) {
 	resources := map[string]*model.AccessResource{}
 	for _, res := range effective[*model.AccessResource](r, model.KindAccessResource) {
 		resources[res.ID] = res
 	}
 	userGroups := map[string]map[string]bool{}
+	userSource := map[string]string{}
 	for _, u := range effective[*model.User](r, model.KindUser) {
 		if u.Disabled {
 			continue
 		}
+		userSource[u.ID] = u.Source
 		userGroups[u.ID] = map[string]bool{}
 		for _, g := range u.Groups {
 			userGroups[u.ID][g.ID] = true
@@ -1985,19 +1992,24 @@ func (r *renderer) access() (out, pre []string) {
 	}
 	for _, pol := range policies {
 		res := resources[pol.Resource.ID]
-		if res == nil || pol.RequiresApproval || pol.RequiresMFA {
+		ids, sources := r.standingPeople(pol)
+		if res == nil || len(ids) == 0 {
 			continue
 		}
+		users, grps, everyone := pol.Who()
 		named := map[string]bool{}
-		for _, u := range pol.Users {
+		for _, u := range users {
 			named[u.ID] = true
 		}
 		groups := map[string]bool{}
-		for _, g := range pol.Groups {
+		for _, g := range grps {
 			groups[g.ID] = true
 		}
 		emit(res, func(p *model.WGPeer, member map[string]bool) bool {
-			allowed := pol.Everyone || named[p.User.ID]
+			if !sources[userSource[p.User.ID]] || r.exclusiveHolders()[p.User.ID] != "" {
+				return false
+			}
+			allowed := everyone || named[p.User.ID]
 			for g := range member {
 				allowed = allowed || groups[g]
 			}
@@ -2005,7 +2017,7 @@ func (r *renderer) access() (out, pre []string) {
 				allowed = allowed || groups[g.ID]
 			}
 			return allowed
-		}, pol.ID, pol.FromZones, policyIdentities(pol))
+		}, pol.ID, pol.FromZones(), ids)
 	}
 	// Grants: what a request was given, for one user, until it ends. The
 	// grant is removed when it ends; until then it is a rule like any other.
@@ -2028,17 +2040,74 @@ func (r *renderer) access() (out, pre []string) {
 // policyIdentities are the people of a policy as an identity selection:
 // its users, its groups, or anyone signed in.
 func policyIdentities(pol *model.AccessPolicy) []model.ObjRef {
-	if pol.Everyone {
+	users, groups, everyone := pol.Who()
+	if everyone {
 		return []model.ObjRef{{ID: model.AnySignedIn}}
 	}
 	var out []model.ObjRef
-	for _, u := range pol.Users {
+	for _, u := range users {
 		out = append(out, model.ObjRef{ID: u.ID})
 	}
-	for _, g := range pol.Groups {
+	for _, g := range groups {
 		out = append(out, model.ObjRef{ID: g.ID})
 	}
 	return out
+}
+
+// exclusiveHolders are the users whose grant in force opens an exclusive
+// resource (ADR 0043): they have no standing access while it lasts.
+func (r *renderer) exclusiveHolders() map[string]string {
+	if r.exclusive == nil {
+		resources := map[string]*model.AccessResource{}
+		for _, res := range effective[*model.AccessResource](r, model.KindAccessResource) {
+			resources[res.ID] = res
+		}
+		r.exclusive = model.ExclusiveHolders(effective[*model.AccessGrant](r, model.KindAccessGrant),
+			func(id string) *model.AccessResource { return resources[id] })
+	}
+	return r.exclusive
+}
+
+// standingPeople are the people a policy gives standing access to, as an
+// identity selection, and the identity sources it gives it for (ADR 0043).
+// When every source gets it and nobody holds an exclusive grant, the
+// selection is the policy's people as they are named; otherwise it is the
+// users of the model the policy names who sign in through one of those
+// sources and hold no exclusive grant. No sources, no people.
+func (r *renderer) standingPeople(pol *model.AccessPolicy) ([]model.ObjRef, map[string]bool) {
+	sources := map[string]bool{}
+	for _, src := range model.IdentitySources {
+		if pol.Evaluate(model.AccessFacts{Source: src}).Standing() {
+			sources[src] = true
+		}
+	}
+	exclusive := r.exclusiveHolders()
+	switch {
+	case len(sources) == 0:
+		return nil, sources
+	case len(sources) == len(model.IdentitySources) && len(exclusive) == 0:
+		return policyIdentities(pol), sources
+	}
+	users, groups, everyone := pol.Who()
+	named := map[string]bool{}
+	for _, u := range users {
+		named[u.ID] = true
+	}
+	for _, g := range groups {
+		named[g.ID] = true
+	}
+	var out []model.ObjRef
+	for _, u := range effective[*model.User](r, model.KindUser) {
+		ok := everyone || named[u.ID]
+		for _, g := range u.Groups {
+			ok = ok || named[g.ID]
+		}
+		if ok && !u.Disabled && sources[u.Source] && exclusive[u.ID] == "" {
+			out = append(out, model.ObjRef{ID: u.ID})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, sources
 }
 
 // grantZones are the zones a grant is used from: its policy's; none (the
@@ -2049,7 +2118,7 @@ func (r *renderer) grantZones(g *model.AccessGrant) []model.Ref[model.Zone] {
 	}
 	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
 		if pol.ID == g.Policy.ID {
-			return pol.FromZones
+			return pol.FromZones()
 		}
 	}
 	return nil
@@ -2061,8 +2130,8 @@ func (r *renderer) grantZones(g *model.AccessGrant) []model.Ref[model.Zone] {
 func (r *renderer) accessIdentities() [][]model.ObjRef {
 	var out [][]model.ObjRef
 	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
-		if len(pol.FromZones) > 0 && !pol.RequiresApproval && !pol.RequiresMFA {
-			if refs := policyIdentities(pol); len(refs) > 0 {
+		if len(pol.FromZones()) > 0 {
+			if refs, _ := r.standingPeople(pol); len(refs) > 0 {
 				out = append(out, refs)
 			}
 		}

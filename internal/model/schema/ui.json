@@ -11139,6 +11139,15 @@
           "perm_group": "general"
         },
         {
+          "name": "combinable",
+          "label": "May be combined",
+          "type": "boolean",
+          "order": 70,
+          "help": "Off (exclusive): while a grant to it is in force the person's devices reach nothing else through Testudo (no other grant and no standing access); DNS and DHCP and the portal stay. On: standing access stays beside it",
+          "doc": "Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040).",
+          "perm_group": "general"
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",
@@ -11600,78 +11609,152 @@
           "required": true
         },
         {
-          "name": "users",
-          "label": "Users",
-          "type": "ref",
-          "widget": "ref-picker",
-          "ref": "user",
-          "role": "lets_in",
+          "name": "steps",
+          "label": "Workflow",
+          "type": "object",
+          "widget": "workflow",
           "order": 20,
-          "doc": "Users who may ask for the resource.",
-          "perm_group": "general",
-          "list": true
-        },
-        {
-          "name": "groups",
-          "label": "Groups",
-          "type": "ref",
-          "widget": "ref-picker",
-          "ref": "group",
-          "role": "lets_in",
-          "order": 30,
-          "doc": "Groups whose members may ask for the resource.",
-          "perm_group": "general",
-          "list": true
-        },
-        {
-          "name": "everyone",
-          "label": "Every authenticated user",
-          "type": "boolean",
-          "order": 40,
-          "doc": "Lets every signed-in user ask for the resource, besides the users and groups named.",
-          "perm_group": "general"
-        },
-        {
-          "name": "max_duration",
-          "label": "Longest grant",
-          "type": "string",
-          "order": 50,
-          "help": "For example 4h",
-          "doc": "For example 4h.",
+          "help": "Checks from who to the grant; every one must pass. A step with a guard applies only when the guard holds",
+          "doc": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise.",
           "perm_group": "general",
           "required": true,
-          "rules": [
-            "duration"
+          "list": true,
+          "fields": [
+            {
+              "name": "type",
+              "label": "Step",
+              "type": "string",
+              "widget": "select",
+              "order": 10,
+              "doc": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), second_factor, approval, or grant (its longest duration).",
+              "perm_group": "general",
+              "required": true,
+              "enum": [
+                "who",
+                "signed_in_through",
+                "from",
+                "second_factor",
+                "approval",
+                "grant"
+              ]
+            },
+            {
+              "name": "disabled",
+              "label": "Switched off",
+              "type": "boolean",
+              "order": 15,
+              "doc": "A switched-off step is kept but not checked, for a test; who and grant cannot be switched off.",
+              "perm_group": "general"
+            },
+            {
+              "name": "when",
+              "label": "Only when",
+              "type": "object",
+              "order": 20,
+              "doc": "The step is checked only when its guard holds and is skipped otherwise; who and grant have no guard.",
+              "perm_group": "general",
+              "fields": [
+                {
+                  "name": "signed_in_through",
+                  "label": "Signed in through",
+                  "type": "string",
+                  "widget": "list",
+                  "order": 10,
+                  "doc": "The step applies only to people who sign in through one of these identity sources.",
+                  "perm_group": "general",
+                  "list": true,
+                  "list_type": "text",
+                  "max": 7,
+                  "enum": [
+                    "local",
+                    "host",
+                    "oidc",
+                    "ldap",
+                    "radius",
+                    "tacacs",
+                    "saml"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "users",
+              "label": "Users",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "user",
+              "role": "lets_in",
+              "order": 30,
+              "doc": "who: users who may ask for the resource.",
+              "perm_group": "general",
+              "list": true
+            },
+            {
+              "name": "groups",
+              "label": "Groups",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "group",
+              "role": "lets_in",
+              "order": 31,
+              "doc": "who: groups whose members may ask for the resource.",
+              "perm_group": "general",
+              "list": true
+            },
+            {
+              "name": "everyone",
+              "label": "Every authenticated user",
+              "type": "boolean",
+              "order": 32,
+              "doc": "who: every signed-in user, besides the users and groups named.",
+              "perm_group": "general"
+            },
+            {
+              "name": "sources",
+              "label": "Identity sources",
+              "type": "string",
+              "widget": "list",
+              "order": 40,
+              "doc": "signed_in_through: the identity sources a person must sign in through, such as oidc or ldap.",
+              "perm_group": "general",
+              "list": true,
+              "list_type": "text",
+              "max": 7,
+              "enum": [
+                "local",
+                "host",
+                "oidc",
+                "ldap",
+                "radius",
+                "tacacs",
+                "saml"
+              ]
+            },
+            {
+              "name": "zones",
+              "label": "Used from zones",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "zone",
+              "role": "matches_from",
+              "order": 50,
+              "doc": "from: the zones the access may be used from, by the devices Testudo ties to the person; without a from step, only their WireGuard peers (ADR 0041).",
+              "perm_group": "general",
+              "list": true
+            },
+            {
+              "name": "max_duration",
+              "label": "Longest grant",
+              "type": "string",
+              "order": 60,
+              "help": "For example 4h",
+              "doc": "grant: the longest a grant lasts, for example 4h.",
+              "perm_group": "general",
+              "rules": [
+                "duration"
+              ]
+            }
           ]
-        },
-        {
-          "name": "requires_approval",
-          "label": "Needs approval",
-          "type": "boolean",
-          "order": 60,
-          "doc": "A request needs an approver's yes; without it a request is granted at once.",
-          "perm_group": "general"
-        },
-        {
-          "name": "requires_mfa",
-          "label": "Needs a second factor",
-          "type": "boolean",
-          "order": 70,
-          "doc": "A request needs a second factor at the time of asking.",
-          "perm_group": "general"
-        },
-        {
-          "name": "from_zones",
-          "label": "Used from zones",
-          "type": "ref",
-          "widget": "ref-picker",
-          "ref": "zone",
-          "role": "matches_from",
-          "order": 80,
-          "help": "Empty: only from their VPN (WireGuard) devices; with zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS or the captive portal or a WireGuard peer); a device with no known user never matches",
-          "doc": "Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches.",
-          "perm_group": "general",
-          "list": true
         },
         {
           "name": "scope",

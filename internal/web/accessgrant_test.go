@@ -37,8 +37,8 @@ func TestAccessUnder(t *testing.T) {
 		&model.User{Meta: m(23, "carol"), Username: "carol", Source: "local"},
 		&model.AccessResource{Meta: m(30, "wiki"), Type: "https", Target: "10.50.0.30", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "8080",
 			Listeners: []model.Ref[model.LBService]{{ID: id(11)}}, Certificate: model.Ref[model.Certificate]{ID: id(12)}},
-		&model.AccessPolicy{Meta: m(40, "writers"), Resource: res, Groups: []model.Ref[model.Group]{{ID: id(20)}}, MaxDuration: "8h"},
-		&model.AccessPolicy{Meta: m(41, "carol-approved"), Resource: res, Users: []model.Ref[model.User]{{ID: id(23)}}, MaxDuration: "1h", RequiresApproval: true},
+		&model.AccessPolicy{Meta: m(40, "writers"), Resource: res, Steps: []model.AccessStep{{Type: model.StepWho, Groups: []model.Ref[model.Group]{{ID: id(20)}}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessPolicy{Meta: m(41, "carol-approved"), Resource: res, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{{ID: id(23)}}}, {Type: model.StepApproval}, {Type: model.StepGrant, MaxDuration: "1h"}}},
 		&model.AccessGrant{Meta: m(50, "alice-now"), Resource: res, User: model.Ref[model.User]{ID: id(21)}, Ends: ends(time.Hour)},
 		&model.AccessGrant{Meta: m(51, "carol-over"), Resource: res, User: model.Ref[model.User]{ID: id(23)}, Ends: ends(-time.Minute)},
 	} {

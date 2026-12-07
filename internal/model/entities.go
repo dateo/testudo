@@ -905,6 +905,13 @@ type AccessResource struct {
 	Ports       string           `json:"ports,omitempty" yaml:"ports,omitempty" validate:"omitempty,portrange" ui:"label=Ports,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"port-range" doc:"The ports opened to the target, such as 22 or 8000-8100; empty means all ports of the protocol."`
 	Login       string           `json:"login,omitempty" yaml:"login,omitempty" validate:"max=64" ui:"label=Login name,order=50" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The account name a brokered session logs in with; empty asks the person at connection time."`
 	BrokerRef   string           `json:"broker_ref,omitempty" yaml:"broker_ref,omitempty" validate:"max=128" ui:"label=Broker connection,order=60,help=The broker holds the credentials; none are stored here" doc:"The broker holds the credentials; none are stored here." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
+	// Combinable (ADR 0043): a resource is exclusive unless it is
+	// combinable. While a person's device holds a grant to an exclusive
+	// resource, it reaches nothing else through Testudo, standing access
+	// included. The zero value is exclusive, so new resources are; the
+	// upgrade to schema 7 makes existing resources combinable, so it cuts
+	// no sessions.
+	Combinable bool `json:"combinable,omitempty" yaml:"combinable,omitempty" validate:"-" ui:"label=May be combined,order=70,help=Off (exclusive): while a grant to it is in force the person's devices reach nothing else through Testudo (no other grant and no standing access); DNS and DHCP and the portal stay. On: standing access stays beside it" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040)."`
 }
 
 func (AccessResource) Kind() Kind { return KindAccessResource }
@@ -912,19 +919,13 @@ func (AccessResource) Kind() Kind { return KindAccessResource }
 // AccessPolicy says who may request access to a resource and under which
 // conditions.
 type AccessPolicy struct {
-	_                KindDesc `kind:"name=access_policy,label=Access policy,group=access,perm=access.access_policy,ai=read,risk=high" doc:"AccessPolicy says who may request access to a resource and under which conditions."`
-	Meta             `yaml:",inline"`
-	Resource         Ref[AccessResource] `json:"resource" yaml:"resource" validate:"required" ui:"label=Resource,widget=ref-picker,ref=access_resource,role=gives_access,order=10" ref:"role=gives_access" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The resource this policy lets people ask for."`
-	Users            []Ref[User]         `json:"users,omitempty" yaml:"users,omitempty" validate:"max=256" ui:"label=Users,widget=ref-picker,ref=user,role=lets_in,order=20" ref:"role=lets_in" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Users who may ask for the resource."`
-	Groups           []Ref[Group]        `json:"groups,omitempty" yaml:"groups,omitempty" validate:"max=64" ui:"label=Groups,widget=ref-picker,ref=group,role=lets_in,order=30" ref:"role=lets_in" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Groups whose members may ask for the resource."`
-	Everyone         bool                `json:"everyone,omitempty" yaml:"everyone,omitempty" validate:"-" ui:"label=Every authenticated user,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Lets every signed-in user ask for the resource, besides the users and groups named."`
-	MaxDuration      string              `json:"max_duration" yaml:"max_duration" validate:"required,duration" ui:"label=Longest grant,order=50,help=For example 4h" doc:"For example 4h." sensitive:"none" perm:"field=general" audit:"diff" ai:"read"`
-	RequiresApproval bool                `json:"requires_approval,omitempty" yaml:"requires_approval,omitempty" validate:"-" ui:"label=Needs approval,order=60" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A request needs an approver's yes; without it a request is granted at once."`
-	RequiresMFA      bool                `json:"requires_mfa,omitempty" yaml:"requires_mfa,omitempty" validate:"-" ui:"label=Needs a second factor,order=70" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A request needs a second factor at the time of asking."`
-	// FromZones are where the people may use the access from (ADR 0041):
-	// their devices Testudo ties to them (802.1X and RADIUS accounting,
-	// the captive portal, WireGuard peers) arriving from these zones.
-	FromZones []Ref[Zone] `json:"from_zones,omitempty" yaml:"from_zones,omitempty" validate:"max=32" ui:"label=Used from zones,widget=ref-picker,ref=zone,role=matches_from,order=80,help=Empty: only from their VPN (WireGuard) devices; with zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS or the captive portal or a WireGuard peer); a device with no known user never matches" ref:"role=matches_from" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches."`
+	_        KindDesc `kind:"name=access_policy,label=Access policy,group=access,perm=access.access_policy,ai=read,risk=high" doc:"AccessPolicy says who may request access to a resource and under which conditions."`
+	Meta     `yaml:",inline"`
+	Resource Ref[AccessResource] `json:"resource" yaml:"resource" validate:"required" ui:"label=Resource,widget=ref-picker,ref=access_resource,role=gives_access,order=10" ref:"role=gives_access" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The resource this policy lets people ask for."`
+	// Steps are the workflow (ADR 0043): checks that must all pass, in
+	// order, from who to the grant. A step may apply only when its guard
+	// holds.
+	Steps []AccessStep `json:"steps" yaml:"steps" validate:"required,min=2,max=16,dive" ui:"label=Workflow,widget=workflow,order=20,help=Checks from who to the grant; every one must pass. A step with a guard applies only when the guard holds" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise."`
 }
 
 func (AccessPolicy) Kind() Kind { return KindAccessPolicy }

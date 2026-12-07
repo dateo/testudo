@@ -25,7 +25,8 @@ import (
 // Version 4: a firewall rule matches From and To blocks (ADR P2).
 // Version 5: a group's claim becomes its mappings (ADR I2).
 // Version 6: an SNMP profile's version is snmp_version (#46).
-const SchemaVersion = 6
+// Version 7: an access policy is a workflow of steps; resources are exclusive unless combinable (ADR 0043).
+const SchemaVersion = 7
 
 // Kind names an entity type on the wire, in URLs and in references.
 type Kind string

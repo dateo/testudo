@@ -115,15 +115,16 @@ not evidence, so they must never let anybody in.
    the access resumes. The access log records `paused` and `resumed`,
    with the step that failed.
 
-4. **Exclusive resources, on by default.** New resources are exclusive;
-   an administrator turns it off for a resource that may be combined.
-   Existing resources keep their behaviour at the upgrade (not exclusive),
-   so an upgrade cuts no sessions. A resource marked **Exclusive** extends
-   ADR 0040 to standing access. While a person's device holds an
-   exclusive grant, that device reaches nothing else through Testudo: no
-   other grant, no standing access. It keeps DNS, DHCP and the portal.
-   A resource that is not exclusive keeps the rule of ADR 0040: one
-   grant in force, and standing access stays.
+4. **Exclusive resources, on by default.** A resource is exclusive
+   unless it is marked **May be combined** (`combinable`). The zero value
+   is exclusive, so new resources are; the upgrade to schema 7 marks
+   existing resources combinable, so it cuts no sessions. An exclusive
+   resource extends ADR 0040 to standing access. While a person's grant
+   to it is in force, their devices reach nothing else through Testudo: no
+   other grant, no standing access, and the live connections of their
+   standing access are cut. They keep DNS, DHCP and the portal. A
+   combinable resource keeps the rule of ADR 0040: one grant in force, and
+   standing access stays.
 
 5. **A visual workflow editor in the console.** The policy editor is a
    canvas. It draws the workflow as a flow from the person to the
@@ -150,6 +151,21 @@ not evidence, so they must never let anybody in.
      struct tags (ADR 0003). The steps stay plain model data, so the API,
      the TUI and the YAML import see the same thing.
 
+## Delivery
+
+1. **Workflow and exclusive resources** (schema 7): the steps `who`,
+   `signed_in_through`, `from`, `second_factor`, `approval` and `grant`,
+   guards on `signed_in_through`, `combinable`, and the person's path
+   through the workflow in the access log. The identity source is the
+   user's `source`, so a guard decides the same at a request and in the
+   packet filter: a policy can be standing access for OIDC users and a
+   request with a second factor for local ones.
+2. **The visual workflow editor** and **Try it**.
+3. **Device posture** from the Testudo client: the `device` step, the
+   signed posture report, and checking again while access lasts
+   (decision 3).
+4. **Time windows**: the `time` step, with the re-evaluation of 3.
+
 ## Consequences
 
 - One evaluator (`internal/pam`, with a pure function in
@@ -158,12 +174,13 @@ not evidence, so they must never let anybody in.
 - Posture needs a client or an MDM. A site with neither cannot use
   `device` steps; the builder says why.
 - Exclusive access can cut a person's other sessions, including standing
-  access. The builder warns about this when the flag is set.
-- Tests that hold the rules: `TestWorkflowSteps` (model),
+  access. The editor warns about this while the resource is exclusive.
+- Tests that hold the rules: `TestWorkflowSteps` and `TestWorkflowRules`
+  (model), `TestMigrateWorkflow` (schema 7), `TestAccessStepGuards` and
+  `TestExclusiveResource` (rendering), `TestPoliciesByPath` and
+  `TestExclusiveEndsStanding` (engine). Later phases add
   `TestPostureSourceTrust` (no guesses), `TestReevaluatePause` (access
-  manager), `TestExclusiveResource` (rendering) and a journey for the
-  builder's **Try it**, plus `TestStepGuards` (a skipped step is not a
-  failed one; a guard reads only facts known before its step).
+  manager) and a journey for the editor's **Try it**.
 - Branches and OR between whole paths were considered and refused: a
   guard on a step covers the cases asked for, and a second path is a
   second policy.

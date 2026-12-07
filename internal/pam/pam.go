@@ -280,7 +280,11 @@ func (m *Manager) Request(ctx context.Context, subj Subject, resourceID string, 
 	if err := m.store.UpsertPAMGrant(ctx, g); err != nil {
 		return g, err
 	}
-	m.event(ctx, subj.Name, "requested", g.ID, fmt.Sprintf("%s for %s (%s): %s", res.Name, ttl, best.Name, justification))
+	detail := fmt.Sprintf("%s for %s (%s): %s", res.Name, ttl, best.Name, justification)
+	if best.Path != "" {
+		detail += "; path: " + best.Path
+	}
+	m.event(ctx, subj.Name, "requested", g.ID, detail)
 	if !best.RequiresApproval {
 		g.ApprovedBy, g.DecidedAt = "policy:"+best.Name, now
 		if err := m.activateLocked(ctx, &g, res); err != nil {

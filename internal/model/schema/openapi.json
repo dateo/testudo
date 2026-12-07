@@ -888,36 +888,6 @@
             "title": "Description",
             "type": "string"
           },
-          "everyone": {
-            "description": "Lets every signed-in user ask for the resource, besides the users and groups named.",
-            "title": "Every authenticated user",
-            "type": "boolean"
-          },
-          "from_zones": {
-            "description": "Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches.",
-            "items": {
-              "description": "a zone's ID, or this-firewall for the firewall itself",
-              "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
-              "type": "string",
-              "x-ref": "zone"
-            },
-            "maxItems": 32,
-            "title": "Used from zones",
-            "type": "array",
-            "x-role": "matches_from"
-          },
-          "groups": {
-            "description": "Groups whose members may ask for the resource.",
-            "items": {
-              "format": "uuid",
-              "type": "string",
-              "x-ref": "group"
-            },
-            "maxItems": 64,
-            "title": "Groups",
-            "type": "array",
-            "x-role": "lets_in"
-          },
           "id": {
             "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
             "format": "uuid",
@@ -962,14 +932,6 @@
             "title": "Made with",
             "type": "object"
           },
-          "max_duration": {
-            "description": "For example 4h.",
-            "minLength": 1,
-            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
-            "title": "Longest grant",
-            "type": "string",
-            "x-rule": "duration"
-          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore.",
             "minLength": 1,
@@ -1010,16 +972,6 @@
             "title": "Overrides",
             "type": "array"
           },
-          "requires_approval": {
-            "description": "A request needs an approver's yes; without it a request is granted at once.",
-            "title": "Needs approval",
-            "type": "boolean"
-          },
-          "requires_mfa": {
-            "description": "A request needs a second factor at the time of asking.",
-            "title": "Needs a second factor",
-            "type": "boolean"
-          },
           "resource": {
             "description": "The resource this policy lets people ask for.",
             "format": "uuid",
@@ -1036,6 +988,134 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "steps": {
+            "description": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "disabled": {
+                  "description": "A switched-off step is kept but not checked, for a test; who and grant cannot be switched off.",
+                  "title": "Switched off",
+                  "type": "boolean"
+                },
+                "everyone": {
+                  "description": "who: every signed-in user, besides the users and groups named.",
+                  "title": "Every authenticated user",
+                  "type": "boolean"
+                },
+                "groups": {
+                  "description": "who: groups whose members may ask for the resource.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string",
+                    "x-ref": "group"
+                  },
+                  "maxItems": 64,
+                  "title": "Groups",
+                  "type": "array",
+                  "x-role": "lets_in"
+                },
+                "max_duration": {
+                  "description": "grant: the longest a grant lasts, for example 4h.",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                  "title": "Longest grant",
+                  "type": "string",
+                  "x-rule": "duration"
+                },
+                "sources": {
+                  "description": "signed_in_through: the identity sources a person must sign in through, such as oidc or ldap.",
+                  "items": {
+                    "enum": [
+                      "local",
+                      "host",
+                      "oidc",
+                      "ldap",
+                      "radius",
+                      "tacacs",
+                      "saml"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 7,
+                  "title": "Identity sources",
+                  "type": "array"
+                },
+                "type": {
+                  "description": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), second_factor, approval, or grant (its longest duration).",
+                  "enum": [
+                    "who",
+                    "signed_in_through",
+                    "from",
+                    "second_factor",
+                    "approval",
+                    "grant"
+                  ],
+                  "minLength": 1,
+                  "title": "Step",
+                  "type": "string"
+                },
+                "users": {
+                  "description": "who: users who may ask for the resource.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string",
+                    "x-ref": "user"
+                  },
+                  "maxItems": 256,
+                  "title": "Users",
+                  "type": "array",
+                  "x-role": "lets_in"
+                },
+                "when": {
+                  "additionalProperties": false,
+                  "description": "The step is checked only when its guard holds and is skipped otherwise; who and grant have no guard.",
+                  "properties": {
+                    "signed_in_through": {
+                      "description": "The step applies only to people who sign in through one of these identity sources.",
+                      "items": {
+                        "enum": [
+                          "local",
+                          "host",
+                          "oidc",
+                          "ldap",
+                          "radius",
+                          "tacacs",
+                          "saml"
+                        ],
+                        "type": "string"
+                      },
+                      "maxItems": 7,
+                      "title": "Signed in through",
+                      "type": "array"
+                    }
+                  },
+                  "title": "Only when",
+                  "type": "object"
+                },
+                "zones": {
+                  "description": "from: the zones the access may be used from, by the devices Testudo ties to the person; without a from step, only their WireGuard peers (ADR 0041).",
+                  "items": {
+                    "description": "a zone's ID, or this-firewall for the firewall itself",
+                    "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
+                    "type": "string",
+                    "x-ref": "zone"
+                  },
+                  "maxItems": 32,
+                  "title": "Used from zones",
+                  "type": "array",
+                  "x-role": "matches_from"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            },
+            "maxItems": 16,
+            "minItems": 2,
+            "title": "Workflow",
+            "type": "array"
+          },
           "updated_at": {
             "description": "When the object last changed; set by the server.",
             "format": "date-time",
@@ -1049,18 +1129,6 @@
             "title": "Updated by",
             "type": "string"
           },
-          "users": {
-            "description": "Users who may ask for the resource.",
-            "items": {
-              "format": "uuid",
-              "type": "string",
-              "x-ref": "user"
-            },
-            "maxItems": 256,
-            "title": "Users",
-            "type": "array",
-            "x-role": "lets_in"
-          },
           "version": {
             "description": "Counts the object's changes; a write must name the version it read (If-Match).",
             "minimum": 0,
@@ -1071,10 +1139,10 @@
         },
         "required": [
           "id",
-          "max_duration",
           "name",
           "resource",
-          "scope"
+          "scope",
+          "steps"
         ],
         "type": "object",
         "x-kind": "access_policy",
@@ -1124,6 +1192,11 @@
             "type": "string",
             "x-ref": "certificate",
             "x-role": "signs_with"
+          },
+          "combinable": {
+            "description": "Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040).",
+            "title": "May be combined",
+            "type": "boolean"
           },
           "created_at": {
             "description": "When the object was created; set by the server.",

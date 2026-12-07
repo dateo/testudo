@@ -76,17 +76,40 @@ database hosts and the backup network on port 5432.
 ## Say who may ask
 
 1. On **Access policies**, create a policy for one resource.
-2. Name the users and groups that may ask for it.
-3. Set the longest grant (`max_duration`, such as `4h`).
-4. Choose whether a request **needs approval** and a **second factor**.
-   Without approval a request is granted at once.[^pam]
-5. Optional: choose **Used from zones**.
-6. Click **Apply**.
+2. Build its **workflow**: the steps a person passes, in order. It
+   starts with **who** (the users and groups that may ask) and ends with
+   **grant** (the longest grant, `max_duration`, such as `4h`). In
+   between, add the steps you need:
+   - **signed in through**: the identity sources allowed, such as OIDC
+     or LDAP;
+   - **from**: the zones the access is used from;
+   - **second factor**: a code at the time of asking;
+   - **approval**: an approver's yes. Without it a request is granted at
+     once.[^pam]
+3. Optional: give a step a guard, **Only when**, so it applies only to
+   people who sign in through certain sources. For example, a second
+   factor only when signed in through `local` or `ldap`: people who sign
+   in through OIDC bring their provider's second factor and skip it.
+4. Click **Apply**.
+
+A workflow with no second factor or approval left on a person's path is
+standing access for that person: the packet filter lets them in without a
+request. With guards, one policy can be standing access for some people
+and a request for others.
+
+### Exclusive resources
+
+A resource is exclusive unless you tick **May be combined**. While a
+person's grant to an exclusive resource is in force, their devices reach
+nothing else through Testudo: no other grant and no standing access, and
+the live connections of their standing access are cut. DNS, DHCP and the
+portal keep working. New resources are exclusive; resources from before
+the upgrade are combinable.
 
 ### Where access is used from
 
 By default access is used from the people's VPN (WireGuard) devices
-only. **Used from zones** widens this to their devices in the zones you
+only. A **from** step in the workflow widens this to their devices in the zones you
 name. Testudo ties a device to a person by 802.1X or RADIUS accounting,
 by the captive portal, or by a WireGuard peer.
 
@@ -187,7 +210,7 @@ and the console says so. Each entry names the person who acted.
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| An approved request stays *pending* with an activation error | The requester has no WireGuard peer in the model, and the policy is used from the VPN only | Give the user a peer under **Network › VPN › Peers**, or set the policy's **Used from zones**, then approve again |
+| An approved request stays *pending* with an activation error | The requester has no WireGuard peer in the model, and the policy is used from the VPN only | Give the user a peer under **Network › VPN › Peers**, or add a **from** step with zones to the policy's workflow, then approve again |
 | A grant used from a zone opens nothing from the desk | Testudo does not know who is at that device | Check **Identity**: the device must be tied to the user by 802.1X, RADIUS accounting or the captive portal |
 | *No policy allows this request* | No access policy names the user or their groups for the resource | Add them to an access policy |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |

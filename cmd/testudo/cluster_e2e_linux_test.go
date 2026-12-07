@@ -374,8 +374,8 @@ func TestClusterEndToEnd(t *testing.T) {
 		}
 		admin, approver := id(users, "username", "testudo"), id(roles, "name", "approver")
 		res := write(n1, "POST", "/access-resources", map[string]any{"name": "db", "type": "network", "target": "10.60.0.5", "protocol": "any"})
-		write(n1, "POST", "/access-policies", map[string]any{"name": "db-on-request", "resource": res["id"], "users": []string{admin},
-			"max_duration": "1h", "requires_approval": true})
+		write(n1, "POST", "/access-policies", map[string]any{"name": "db-on-request", "resource": res["id"], "steps": []map[string]any{
+			{"type": "who", "users": []string{admin}}, {"type": "approval"}, {"type": "grant", "max_duration": "1h"}}})
 		carol := write(n1, "POST", "/users", map[string]any{"name": "carol", "username": "carol", "source": "local", "roles": []string{approver}})
 		write(n1, "POST", "/users/"+carol["id"].(string)+"/password", map[string]string{"password": "carol-Passw0rd-for-test"})
 

@@ -39,7 +39,7 @@ zones.[^pam] Where: Policy ›
 1. The **operator** requests access to the resource, with a reason and a
    duration.
 2. An **approver** or administrator approves it; nobody approves their
-   own request. A policy without `requires_approval` grants at once.
+   own request. A policy whose workflow has no approval step on the requester's path grants at once.
 3. The grant becomes an [access grant](../model/access_grant.md) object and renders into
    filter rules for the requester's devices, on every member. Its rules show
    the grant as their owner.

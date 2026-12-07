@@ -1,8 +1,8 @@
 {
   "kinds": {
     "access_grant": "3309930997adfd40b36ed4f2df037d2bb71e7c00aa46433d4766bc286221392e",
-    "access_policy": "0bdd8a0e74502ade62a8a988deca77836f1f684d0ce15b99abb06e5c5656a9bf",
-    "access_resource": "2c7cd843d21b1d23b6eadd35c982c2334fe8b3a7ff573133ce33ba43ca6606e0",
+    "access_policy": "3e0d28155c8ccb4aa1510353d2a3132dd33d848c338bc1c733367803032ffc2c",
+    "access_resource": "0c961a91398cb49a557acf5dc61549419a9ca6cb91d038977345185a7bd0ca83",
     "access_settings": "e5e5ffa26d3ab827567fbbe99496245f35f72a4c8e66930352c102c11cf205a4",
     "ai_endpoint": "8d4ded09dd9034e05d0c8ed7a24d07c8feadf4ccc2caef94dfab2d7ec9c41e94",
     "alias": "416355801ef6e9e860449fb64f7200f8ea3aeed93abd3d3c31c09f42e1bafbcc",
@@ -98,5 +98,5 @@
     "xdp_filter": "983e2ea9fbd41515c5015130430791a02497dead0d6947e23ad4411799ccb669",
     "zone": "6c86dfe8a232546c4f86af9a0daf1da4ffc4358086972237b61d58ec187069cd"
   },
-  "schema_version": 6
+  "schema_version": 7
 }

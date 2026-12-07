@@ -71,19 +71,21 @@ func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResou
 			return g.ID
 		}
 	}
+	exclusive := model.ExclusiveHolders(accessGrants(grants), func(id string) *model.AccessResource {
+		if obj, ok := st.Get(model.KindAccessResource, id); ok {
+			return obj.(*model.AccessResource)
+		}
+		return nil
+	})
+	if exclusive[user.ID] != "" {
+		return "" // a grant to another, exclusive resource is in force (ADR 0043)
+	}
 	for _, e := range st.List(model.KindAccessPolicy) {
 		p := e.(*model.AccessPolicy)
-		if p.Resource.ID != res.ID || p.RequiresApproval || p.RequiresMFA {
+		if p.Resource.ID != res.ID || !p.StandingFor(user.Source) {
 			continue
 		}
-		ok := p.Everyone
-		for _, u := range p.Users {
-			ok = ok || u.ID == user.ID
-		}
-		for _, g := range p.Groups {
-			ok = ok || slices.Contains(rec.principal.Groups, g.ID)
-		}
-		if ok {
+		if p.Names(user.ID, func(g string) bool { return slices.Contains(rec.principal.Groups, g) }) {
 			return p.ID
 		}
 	}
