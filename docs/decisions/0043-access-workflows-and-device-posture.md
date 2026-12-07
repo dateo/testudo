@@ -106,7 +106,8 @@ not evidence, so they must never let anybody in.
    posture, but no step reads them. A device without a report that is
    fresh enough fails the step.
 
-   As delivered, the step checks `os` (required), `min_os_version`,
+   As delivered, the step checks `os` (empty lets any system through),
+   `min_os_version` (only with an `os`),
    `screen_lock`, `disk_encrypted`, `managed` and `max_report_age`
    (default 1 h). `firewall_on` waits for a desktop client. The values
    are what the app reports about its own phone; the device key vouches

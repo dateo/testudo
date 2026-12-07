@@ -1046,7 +1046,7 @@
                   "type": "string"
                 },
                 "os": {
-                  "description": "device: the operating system the device must run.",
+                  "description": "device: the operating system the device must run; empty lets any system through.",
                   "enum": [
                     "ios",
                     "android",

@@ -4,14 +4,14 @@ title: "Access policy (access_policy)"
 description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-policy]
 status: stable
-timestamp: "2026-12-07T13:20:54Z"
+timestamp: "2026-12-07T13:39:43Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-07T13:20:54Z }
+generated: { by: process:docgen, at: 2026-12-07T13:39:43Z }
 ---
 
 # Access policy
@@ -57,7 +57,7 @@ AccessPolicy says who may request access to a resource and under which condition
 | `steps.max_duration` | string | omitempty,duration | none | general | read | grant: the longest a grant lasts, for example 4h. |
 | `steps.max_report_age` | string | omitempty,duration | none | general | read | device: how old the posture report may be; empty is 1h. |
 | `steps.min_os_version` | string | max=32 | none | general | read | device: the oldest operating system version allowed, such as 17.4. |
-| `steps.os` | string | omitempty,oneof=ios android macos windows linux | none | general | read | device: the operating system the device must run. |
+| `steps.os` | string | omitempty,oneof=ios android macos windows linux | none | general | read | device: the operating system the device must run; empty lets any system through. |
 | `steps.screen_lock` | bool | - | none | general | read | device: the device must have a passcode or screen lock. |
 | `steps.sources` | []string | max=7,dive,oneof=local host oidc ldap radius tacacs saml | none | general | read | signed_in_through: the identity sources a person must sign in through, such as oidc or ldap. |
 | `steps.type` | string | required,oneof=who signed_in_through from device second_factor approval grant | none | general | read | What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration). |

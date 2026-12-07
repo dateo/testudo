@@ -4,12 +4,12 @@ title: "internal/confapi"
 description: "Package confapi is the HTTP API over the configuration model: the paths described by the generated OpenAPI document plus change sets, plan, apply, history and a live event stream."
 tags: [components, go, internal]
 status: stable
-timestamp: "2026-12-07T13:20:54Z"
+timestamp: "2026-12-07T13:39:43Z"
 resource: "testudo:go/internal/confapi"
 sources:
   - id: package
     resource: "https://github.com/dateo/testudo/blob/main/internal/confapi/"
-generated: { by: process:docgen, at: 2026-12-07T13:20:54Z }
+generated: { by: process:docgen, at: 2026-12-07T13:39:43Z }
 ---
 
 # internal/confapi
@@ -49,6 +49,7 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 - [internal/model/schema](model/schema.md)
 - [internal/perm](perm.md)
 - [internal/policylookup](policylookup.md)
+- [internal/posture](posture.md)
 - [internal/query](query.md)
 - [internal/services](services.md)
 - [internal/storage](storage.md)
@@ -58,10 +59,6 @@ Package confapi is the HTTP API over the configuration model: the paths describe
 ## Used by
 
 - [internal/web](web.md)
-
-## External imports
-
-- `github.com/dateo/testudo/internal/posture`
 
 # Citations
 

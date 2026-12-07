@@ -66,8 +66,7 @@ export function sentence(step, refs = {}) {
     case 'signed_in_through': return 'through ' + list(step.sources || [], 'no source yet');
     case 'from': return 'from ' + list(named('zone', step.zones), 'no zone yet');
     case 'device': {
-      if (!step.os) return 'no system yet: pick one';
-      const parts = [step.min_os_version ? `${step.os} ${step.min_os_version} or newer` : step.os];
+      const parts = [!step.os ? 'any system' : step.min_os_version ? `${step.os} ${step.min_os_version} or newer` : step.os];
       if (step.screen_lock) parts.push('screen lock');
       if (step.disk_encrypted) parts.push('encrypted');
       if (step.managed) parts.push('managed');

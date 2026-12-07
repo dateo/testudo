@@ -4305,7 +4305,7 @@
         },
         {
           "path": "steps.os",
-          "doc": "device: the operating system the device must run."
+          "doc": "device: the operating system the device must run; empty lets any system through."
         },
         {
           "path": "steps.screen_lock",
