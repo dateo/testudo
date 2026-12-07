@@ -11,6 +11,7 @@
 * [/api/v1/access-policies/{id}/used-by](access-policies-id-used-by.md) - GET List the objects that reference this Access policy.
 * [/api/v1/access-policies/{id}/uses](access-policies-id-uses.md) - GET List the objects this Access policy references.
 * [/api/v1/access-policies/{id}](access-policies-id.md) - DELETE Delete a Access policy; GET Read a Access policy; PUT Replace a Access policy.
+* [/api/v1/access-policies/try](access-policies-try.md) - POST Runs an access policy's workflow, saved or not, for one person against the live model: which step passes, is skipped by its guard, is left for the person or an approver, or fails; changes nothing and makes no grant.
 * [/api/v1/access-policies](access-policies.md) - GET List Access policy objects; POST Create a Access policy.
 * [/api/v1/access-resources/{id}/effective](access-resources-id-effective.md) - GET The Access resource as one site or node sees it, with the origin of every overridden field.
 * [/api/v1/access-resources/{id}/references](access-resources-id-references.md) - GET What this Access resource uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses.

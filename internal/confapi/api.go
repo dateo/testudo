@@ -504,6 +504,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /api/v1/cluster/override", s.clusterOverride)
 	m.HandleFunc("DELETE /api/v1/cluster/override", s.clusterResolveOverride)
 	m.HandleFunc("POST /api/v1/hosts/related", s.hostRelated)
+	m.HandleFunc("POST /api/v1/access-policies/try", s.accessTry)
 	m.HandleFunc("GET /api/v1/hosts/{id}/release", s.hostRelease)
 	m.HandleFunc("GET /api/v1/consistency", s.consistency)
 	m.HandleFunc("GET /api/v1/changesets", s.listChangeSets)

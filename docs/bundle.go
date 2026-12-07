@@ -143,6 +143,7 @@ import "embed"
 //go:embed development/design-system/components/TopologyView/*.md
 //go:embed development/design-system/components/VlanChip/*.md
 //go:embed development/design-system/components/Wizard/*.md
+//go:embed development/design-system/components/WorkflowEditor/*.md
 //go:embed development/design-system/components/ZoneMatrix/*.md
 //go:embed development/testing/*.md
 //go:embed explanations/*.md

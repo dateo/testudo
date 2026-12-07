@@ -1273,6 +1273,12 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"id": map[string]any{"type": "string", "format": "uuid"}, "name": map[string]any{"type": "string"},
 			"addresses": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}, "fqdns": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 			"mac": map[string]any{"type": "string"}}, "id", "name"))})}
+	// The workflow editor's Try it (docs/decisions/0043-access-workflows-and-device-posture.md).
+	paths["/api/v1/access-policies/try"] = map[string]any{"post": op("access_policy_try", "Runs an access policy's workflow, saved or not, for one person against the live model: which step passes, is skipped by its guard, is left for the person or an approver, or fails; changes nothing and makes no grant",
+		ok("Evaluation", obj(map[string]any{"user": map[string]any{"type": "string"}, "source": map[string]any{"type": "string"}, "named": map[string]any{"type": "boolean"},
+			"standing": map[string]any{"type": "boolean"}, "path": map[string]any{"type": "string"}, "evaluation": map[string]any{"type": "object"}}, "user", "source", "named", "standing", "path", "evaluation")),
+		map[string]any{"requestBody": jsonBody(obj(map[string]any{"steps": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"user": map[string]any{"type": "string", "format": "uuid"}, "mfa": map[string]any{"type": "boolean"}}, "steps", "user"))})}
 	paths["/api/v1/hosts/{id}/release"] = map[string]any{"parameters": []any{pr("id")}, "get": op("host_release", "What deleting a host concerns: the objects derived from it, each with detach or delete as writes, and the references that block the delete",
 		ok("Dependents", obj(map[string]any{"dependents": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
 			"blocking": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "dependents", "blocking")))}

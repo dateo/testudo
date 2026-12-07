@@ -23319,6 +23319,83 @@
         ]
       }
     },
+    "/api/v1/access-policies/try": {
+      "post": {
+        "operationId": "access_policy_try",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "mfa": {
+                    "type": "boolean"
+                  },
+                  "steps": {
+                    "items": {
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "user": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "steps",
+                  "user"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "evaluation": {
+                      "type": "object"
+                    },
+                    "named": {
+                      "type": "boolean"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "standing": {
+                      "type": "boolean"
+                    },
+                    "user": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "evaluation",
+                    "named",
+                    "path",
+                    "source",
+                    "standing",
+                    "user"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Evaluation"
+          }
+        },
+        "summary": "Runs an access policy's workflow, saved or not, for one person against the live model: which step passes, is skipped by its guard, is left for the person or an approver, or fails; changes nothing and makes no grant",
+        "tags": [
+          "changes"
+        ]
+      }
+    },
     "/api/v1/access-policies/{id}": {
       "delete": {
         "operationId": "delete_access_policy",
