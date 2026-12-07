@@ -96,11 +96,15 @@ func activeGrant(st *confstore.State, res, user string, now time.Time) *model.Ac
 	return out
 }
 
-// standingPolicy is a policy for the resource that needs neither approval
-// nor a second factor and names the user, a group of theirs or of the
-// peer, or everyone (as the packet filter renders it); nil when none. The
-// one with the lowest id when several do.
+// standingPolicy is a policy for the resource whose workflow gives the
+// user standing access (nothing to ask for on their path, ADR 0043) and
+// names the user, a group of theirs or of the peer, or everyone (as the
+// packet filter renders it); nil when none. The one with the lowest id
+// when several do.
 func standingPolicy(st *confstore.State, res string, user *model.User, peer *model.WGPeer) *model.AccessPolicy {
+	if exclusiveHolders(st)[user.ID] != "" {
+		return nil // a grant to an exclusive resource is in force (ADR 0043)
+	}
 	groups := map[string]bool{}
 	for _, g := range user.Groups {
 		groups[g.ID] = true
@@ -111,21 +115,25 @@ func standingPolicy(st *confstore.State, res string, user *model.User, peer *mod
 	var out *model.AccessPolicy
 	for _, e := range st.List(model.KindAccessPolicy) {
 		p := e.(*model.AccessPolicy)
-		if p.Resource.ID != res || p.RequiresApproval || p.RequiresMFA || (out != nil && out.ID < p.ID) {
+		if p.Resource.ID != res || !p.StandingFor(user.Source) || (out != nil && out.ID < p.ID) {
 			continue
 		}
-		ok := p.Everyone
-		for _, u := range p.Users {
-			ok = ok || u.ID == user.ID
-		}
-		for _, g := range p.Groups {
-			ok = ok || groups[g.ID]
-		}
-		if ok {
+		if p.Names(user.ID, func(g string) bool { return groups[g] }) {
 			out = p
 		}
 	}
 	return out
+}
+
+// exclusiveHolders are the users whose grant in force opens an exclusive
+// resource (ADR 0043), mapped to it.
+func exclusiveHolders(st *confstore.State) map[string]string {
+	return model.ExclusiveHolders(grantsOf(st), func(id string) *model.AccessResource {
+		if obj, ok := st.Get(model.KindAccessResource, id); ok {
+			return obj.(*model.AccessResource)
+		}
+		return nil
+	})
 }
 
 func standingAccess(st *confstore.State, res string, user *model.User, peer *model.WGPeer) bool {

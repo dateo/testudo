@@ -198,8 +198,12 @@ func TestHTTPSResourceNeedsGrant(t *testing.T) {
 	wikiRes := resource("wiki", "9000", nil)
 	legacyRes := resource("legacy", "9443", map[string]any{"backend_tls": "skip_verify"})
 	policy := func(res map[string]any, name, user string, approval bool) map[string]any {
-		return write("POST", "/access-policies", map[string]any{"name": name, "resource": res["id"], "users": []string{users[user]["id"].(string)},
-			"max_duration": "8h", "requires_approval": approval})
+		steps := []map[string]any{{"type": "who", "users": []string{users[user]["id"].(string)}}}
+		if approval {
+			steps = append(steps, map[string]any{"type": "approval"})
+		}
+		steps = append(steps, map[string]any{"type": "grant", "max_duration": "8h"})
+		return write("POST", "/access-policies", map[string]any{"name": name, "resource": res["id"], "steps": steps})
 	}
 	alicePolicy := policy(wikiRes, "wiki-for-alice", "alice", false)
 	policy(legacyRes, "legacy-for-alice", "alice", false)

@@ -64,8 +64,8 @@ lets the user's devices reach the resource.
   authenticator.
 * A user with **no WireGuard peer** in the model cannot be granted anything
   (`ErrNoPeer`) under a policy used from the VPN only; a peer belongs to the
-  user named on it. A policy with **Used from zones** (`from_zones`, ADR
-  0041) is used from the devices tied to the user in those zones (their
+  user named on it. A policy whose workflow has a **from** step (ADR
+  0041, ADR 0043) is used from the devices tied to the user in those zones (their
   identity set) and needs no peer.
 * A network resource may have **more targets** (hosts, host groups,
   aliases, networks): one resource, opened together, cut and counted at

@@ -260,12 +260,12 @@ func TestAccessPoliciesFollowIdentity(t *testing.T) {
 		&model.WGPeer{Meta: meta(84, "revoked"), Enabled: false, Tunnel: tun, PublicKey: key("E"), AllowedIPs: []string{"10.8.0.6/32"}, User: user(71)},
 		&model.AccessResource{Meta: meta(90, "git"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "22"},
 		&model.AccessResource{Meta: meta(91, "wiki"), Type: "network", Target: "10.50.0.0/24", Protocol: "any"},
-		&model.AccessResource{Meta: meta(92, "vault"), Type: "ssh", Target: "10.50.0.99", Protocol: "tcp", Ports: "22"},
+		&model.AccessResource{Meta: meta(92, "vault"), Type: "ssh", Target: "10.50.0.99", Protocol: "tcp", Ports: "22", Combinable: true},
 		&model.AccessResource{Meta: meta(93, "v6-app"), Type: "network", Target: "2001:db8::10", Protocol: "tcp", Ports: "443"},
-		&model.AccessPolicy{Meta: meta(95, "git-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Users: []model.Ref[model.User]{user(71)}, MaxDuration: "8h"},
-		&model.AccessPolicy{Meta: meta(96, "wiki-for-engineers"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Groups: []model.Ref[model.Group]{group(70)}, MaxDuration: "8h"},
-		&model.AccessPolicy{Meta: meta(97, "vault-needs-approval"), Resource: model.Ref[model.AccessResource]{ID: id(92)}, Everyone: true, MaxDuration: "1h", RequiresApproval: true},
-		&model.AccessPolicy{Meta: meta(98, "v6-for-everyone"), Resource: model.Ref[model.AccessResource]{ID: id(93)}, Everyone: true, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: meta(95, "git-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{user(71)}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessPolicy{Meta: meta(96, "wiki-for-engineers"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Steps: []model.AccessStep{{Type: model.StepWho, Groups: []model.Ref[model.Group]{group(70)}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessPolicy{Meta: meta(97, "vault-needs-approval"), Resource: model.Ref[model.AccessResource]{ID: id(92)}, Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepApproval}, {Type: model.StepGrant, MaxDuration: "1h"}}},
+		&model.AccessPolicy{Meta: meta(98, "v6-for-everyone"), Resource: model.Ref[model.AccessResource]{ID: id(93)}, Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepGrant, MaxDuration: "8h"}}},
 		// Reached by name (ADR 0036): a virtual address translated for the
 		// allowed peers, to an address or a host's names; https through
 		// the proxy.
@@ -278,13 +278,13 @@ func TestAccessPoliciesFollowIdentity(t *testing.T) {
 			ChainPEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n", KeyRef: "cert-corp"},
 		&model.AccessResource{Meta: meta(88, "wiki-web"), Type: "https", Target: "10.50.0.30", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "8080",
 			Listeners: []model.Ref[model.LBService]{{ID: id(106)}}, Certificate: model.Ref[model.Certificate]{ID: id(107)}},
-		&model.AccessPolicy{Meta: meta(100, "db-by-name-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(85)}, Everyone: true, MaxDuration: "8h"},
-		&model.AccessPolicy{Meta: meta(101, "host-target-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(86)}, Everyone: true, MaxDuration: "8h"},
-		&model.AccessPolicy{Meta: meta(102, "wiki-web-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(88)}, Everyone: true, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: meta(100, "db-by-name-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(85)}, Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessPolicy{Meta: meta(101, "host-target-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(86)}, Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessPolicy{Meta: meta(102, "wiki-web-for-all"), Resource: model.Ref[model.AccessResource]{ID: id(88)}, Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepGrant, MaxDuration: "8h"}}},
 		&model.Host{Meta: meta(103, "dyn-host"), FQDNs: []string{"pg.corp.example"}},
 		&model.AccessResource{Meta: meta(104, "pg-by-name"), Type: "network", TargetHost: model.Ref[model.Host]{ID: id(103)}, Names: []string{"pg.corp.example"},
 			VirtualAddresses: []string{"100.70.0.2", "fd70::2"}, Protocol: "tcp", Ports: "5432"},
-		&model.AccessPolicy{Meta: meta(105, "pg-for-bob"), Resource: model.Ref[model.AccessResource]{ID: id(104)}, Users: []model.Ref[model.User]{user(72)}, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: meta(105, "pg-for-bob"), Resource: model.Ref[model.AccessResource]{ID: id(104)}, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{user(72)}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
 		// An earlier grant of bob's, to git (made first): it waits while
 		// the vault grant is in force (one network at a time) and renders
 		// nothing.
@@ -931,7 +931,7 @@ func TestAccessResourceTargets(t *testing.T) {
 		&model.Host{Meta: meta(64, "dyn"), FQDNs: []string{"pg.corp.example"}},
 		&model.AccessResource{Meta: meta(90, "data-tier"), Type: "network", Protocol: "tcp", Ports: "5432",
 			Targets: []model.Match{{Ref: id(60)}, {Ref: id(62)}, {Ref: id(63)}, {Ref: id(64)}, {Literal: "10.61.0.0/24"}}},
-		&model.AccessPolicy{Meta: meta(95, "data-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Users: []model.Ref[model.User]{user}, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: meta(95, "data-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{user}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
 	)
 	out := f.render(opts())
 	var got []string
@@ -968,11 +968,9 @@ func TestAccessUsedFromZones(t *testing.T) {
 		&model.User{Meta: meta(72, "bob"), Username: "bob", Source: "host"},
 		&model.WGPeer{Meta: meta(80, "alice-laptop"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("A", 42) + "A=", AllowedIPs: []string{"10.8.0.2/32"}, User: user(71)},
 		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432"},
-		&model.AccessResource{Meta: meta(91, "vault"), Type: "ssh", Target: "10.50.0.99", Protocol: "tcp", Ports: "22"},
-		&model.AccessPolicy{Meta: meta(95, "db-from-lan"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Users: []model.Ref[model.User]{user(71)},
-			Groups: []model.Ref[model.Group]{{ID: id(70)}}, MaxDuration: "8h", FromZones: []model.Ref[model.Zone]{zone(lan)}},
-		&model.AccessPolicy{Meta: meta(96, "vault-approved"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Everyone: true, MaxDuration: "1h",
-			RequiresApproval: true, FromZones: []model.Ref[model.Zone]{zone(lan), zone(vpn)}},
+		&model.AccessResource{Meta: meta(91, "vault"), Type: "ssh", Target: "10.50.0.99", Protocol: "tcp", Ports: "22", Combinable: true},
+		&model.AccessPolicy{Meta: meta(95, "db-from-lan"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{user(71)}, Groups: []model.Ref[model.Group]{{ID: id(70)}}}, {Type: model.StepFrom, Zones: []model.Ref[model.Zone]{zone(lan)}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessPolicy{Meta: meta(96, "vault-approved"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepFrom, Zones: []model.Ref[model.Zone]{zone(lan), zone(vpn)}}, {Type: model.StepApproval}, {Type: model.StepGrant, MaxDuration: "1h"}}},
 		&model.AccessGrant{Meta: meta(99, "vault-bob"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, User: user(72), Policy: model.Ref[model.AccessPolicy]{ID: id(96)},
 			Ends: &ends, ApprovedBy: "dave"},
 	)

@@ -14,6 +14,7 @@ import (
 	"github.com/dateo/testudo/internal/dnstap"
 	"github.com/dateo/testudo/internal/fwrender"
 	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/secrets"
 	"github.com/dateo/testudo/internal/storage"
 )
@@ -50,7 +51,7 @@ func lookupFixture(t *testing.T) (*confstore.Store, *Engine, func(int) string) {
 		&model.WGPeer{Meta: m(21, "bob-phone"), Enabled: true, Tunnel: model.Ref[model.WGTunnel]{ID: id(4)}, PublicKey: strings.Repeat("C", 43) + "=",
 			AllowedIPs: []string{"10.8.0.3/32"}, User: model.Ref[model.User]{ID: id(11)}},
 		&model.AccessResource{Meta: m(30, "svc"), Type: "network", Names: []string{"*.svc.corp.example"}, FollowLookups: true, Protocol: "tcp", Ports: "443"},
-		&model.AccessPolicy{Meta: m(31, "svc-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(30)}, Users: []model.Ref[model.User]{{ID: id(10)}}, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: m(31, "svc-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(30)}, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{{ID: id(10)}}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
 	} {
 		if _, err := store.Create(ctx, "test", e); err != nil {
 			t.Fatalf("create %s: %v", e.GetMeta().Name, err)
@@ -310,9 +311,7 @@ func TestResourceTargets(t *testing.T) {
 func TestPeerIPsFromZones(t *testing.T) {
 	store, e, id := lookupFixture(t)
 	ctx := context.Background()
-	if _, err := store.Create(ctx, "test", &model.AccessPolicy{Meta: model.Meta{ID: id(32), Name: "svc-from-vpn"},
-		Resource: model.Ref[model.AccessResource]{ID: id(30)}, Users: []model.Ref[model.User]{{ID: id(10)}}, MaxDuration: "8h",
-		RequiresApproval: true, FromZones: []model.Ref[model.Zone]{{ID: id(3)}}}); err != nil {
+	if _, err := store.Create(ctx, "test", &model.AccessPolicy{Meta: model.Meta{ID: id(32), Name: "svc-from-vpn"}, Resource: model.Ref[model.AccessResource]{ID: id(30)}, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{{ID: id(10)}}}, {Type: model.StepFrom, Zones: []model.Ref[model.Zone]{{ID: id(3)}}}, {Type: model.StepApproval}, {Type: model.StepGrant, MaxDuration: "8h"}}}); err != nil {
 		t.Fatal(err)
 	}
 	cat := accessCatalog{e}
@@ -322,5 +321,92 @@ func TestPeerIPsFromZones(t *testing.T) {
 	ips, zones := cat.PeerIPs("alice", id(32))
 	if !zones || !slices.Contains(ips, "10.8.0.2/32") || slices.Contains(ips, "10.8.0.3/32") {
 		t.Errorf("from zones: %v %v (alice's devices, not bob's)", ips, zones)
+	}
+}
+
+// TestPoliciesByPath (ADR 0043): the access manager is offered a policy
+// with the terms of the person's own path through its workflow: a second
+// factor for a local sign-in, none after OIDC (standing, so nothing to
+// ask for), and nothing for a source a signed-in-through step refuses.
+func TestPoliciesByPath(t *testing.T) {
+	store, e, id := lookupFixture(t)
+	ctx := context.Background()
+	for _, ent := range []model.Entity{
+		&model.User{Meta: model.Meta{ID: id(12), Name: "olga"}, Username: "olga", Source: "oidc"},
+		&model.User{Meta: model.Meta{ID: id(13), Name: "rita"}, Username: "rita", Source: "radius"},
+		&model.AccessPolicy{Meta: model.Meta{ID: id(33), Name: "svc-guarded"}, Resource: model.Ref[model.AccessResource]{ID: id(30)}, Steps: []model.AccessStep{
+			{Type: model.StepWho, Everyone: true},
+			{Type: model.StepSignedInThrough, Sources: []string{"local", "oidc"}},
+			{Type: model.StepSecondFactor, When: &model.StepGuard{SignedInThrough: []string{"local"}}},
+			{Type: model.StepGrant, MaxDuration: "2h"}}},
+	} {
+		if _, err := store.Create(ctx, "test", ent); err != nil {
+			t.Fatalf("create %s: %v", ent.GetMeta().Name, err)
+		}
+	}
+	cat := accessCatalog{e}
+	byName := func(user string) []string {
+		var out []string
+		for _, p := range cat.Policies(pam.Subject{Name: user}, id(30)) {
+			out = append(out, fmt.Sprintf("%s mfa=%v approval=%v ttl=%d", p.Name, p.RequiresMFA, p.RequiresApproval, p.MaxTTL))
+		}
+		return out
+	}
+	if got := byName("bob"); len(got) != 1 || got[0] != "svc-guarded mfa=true approval=false ttl=7200" {
+		t.Errorf("local user: %v", got)
+	}
+	if got := byName("olga"); len(got) != 0 {
+		t.Errorf("OIDC user (standing, nothing to ask for): %v", got)
+	}
+	if got := byName("rita"); len(got) != 0 {
+		t.Errorf("RADIUS user (refused by signed in through): %v", got)
+	}
+	if !standingAccess(store.Current(), id(30), modelUser(store.Current(), "olga"), &model.WGPeer{}) {
+		t.Error("the OIDC user has no standing access")
+	}
+	if standingAccess(store.Current(), id(30), modelUser(store.Current(), "bob"), &model.WGPeer{}) {
+		t.Error("the local user has standing access without a second factor")
+	}
+}
+
+// TestExclusiveEndsStanding (ADR 0043): a grant in force to an exclusive
+// resource takes its user's standing access away, and standingReach names
+// what to cut; a combinable one leaves it.
+func TestExclusiveEndsStanding(t *testing.T) {
+	store, e, id := lookupFixture(t)
+	ctx := context.Background()
+	ends := time.Now().Add(time.Hour)
+	for _, ent := range []model.Entity{
+		&model.AccessResource{Meta: model.Meta{ID: id(40), Name: "wiki"}, Type: "network", Target: "10.50.0.11", Protocol: "tcp", Ports: "443"},
+		&model.AccessPolicy{Meta: model.Meta{ID: id(41), Name: "wiki-for-alice"}, Resource: model.Ref[model.AccessResource]{ID: id(40)}, Steps: []model.AccessStep{
+			{Type: model.StepWho, Users: []model.Ref[model.User]{{ID: id(10)}}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessResource{Meta: model.Meta{ID: id(42), Name: "db"}, Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432"},
+		&model.AccessGrant{Meta: model.Meta{ID: id(43), Name: "db-alice"}, Resource: model.Ref[model.AccessResource]{ID: id(42)}, User: model.Ref[model.User]{ID: id(10)}, Ends: &ends},
+	} {
+		if _, err := store.Create(ctx, "test", ent); err != nil {
+			t.Fatalf("create %s: %v", ent.GetMeta().Name, err)
+		}
+	}
+	st := store.Current()
+	alice := modelUser(st, "alice")
+	if standingAccess(st, id(40), alice, &model.WGPeer{}) {
+		t.Error("standing access stays beside an exclusive grant")
+	}
+	reach := standingReach(st, accessCatalog{e}, id(10), id(42))
+	var targets []string
+	for _, r := range reach {
+		targets = append(targets, r.targets...)
+	}
+	if !slices.Contains(targets, "10.50.0.11/32") || slices.Contains(targets, "10.50.0.10/32") {
+		t.Errorf("standing reach to cut: %v", reach)
+	}
+	obj, _ := st.Get(model.KindAccessResource, id(42))
+	db := *obj.(*model.AccessResource)
+	db.Combinable = true
+	if _, err := store.Update(ctx, "test", &db, db.Version); err != nil {
+		t.Fatal(err)
+	}
+	if !standingAccess(store.Current(), id(40), alice, &model.WGPeer{}) {
+		t.Error("a combinable grant took standing access away")
 	}
 }

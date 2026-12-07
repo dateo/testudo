@@ -180,28 +180,44 @@ func hostPrefix(a string) string {
 	return ""
 }
 
-// requestable lists the policies access is asked for under: those that
-// need an approval or a second factor. A policy that needs neither is a
-// standing rule of the packet filter, with nothing to ask for.
+// requestable lists the policies access may be asked for under: those
+// whose workflow leaves a second factor or an approval for a person of at
+// least one identity source (ADR 0043). For the others it is a standing
+// rule of the packet filter, with nothing to ask for.
 func requestable(st *confstore.State) []*model.AccessPolicy {
 	var out []*model.AccessPolicy
 	for _, obj := range st.List(model.KindAccessPolicy) {
-		if p := obj.(*model.AccessPolicy); p.RequiresApproval || p.RequiresMFA {
-			out = append(out, p)
+		p := obj.(*model.AccessPolicy)
+		for _, src := range model.IdentitySources {
+			if ev := p.Evaluate(model.AccessFacts{Source: src}); ev.Admitted() && !ev.Standing() {
+				out = append(out, p)
+				break
+			}
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }
 
-func pamPolicy(p *model.AccessPolicy) storage.PAMPolicy {
-	d, _ := time.ParseDuration(p.MaxDuration)
+// pamPolicy is a policy as the access manager sees it, for a person whose
+// evaluation ev is; without one, the terms its strictest path asks.
+func pamPolicy(p *model.AccessPolicy, ev *model.Evaluation) storage.PAMPolicy {
+	d, _ := time.ParseDuration(p.MaxDuration())
 	subject := "users and groups of the policy"
-	if p.Everyone {
+	if _, _, everyone := p.Who(); everyone {
 		subject = "everyone"
 	}
-	return storage.PAMPolicy{ID: p.ID, Name: p.Name, Subject: subject, ResourceID: p.Resource.ID, MaxTTL: int64(d.Seconds()),
-		RequiresApproval: p.RequiresApproval, RequiresMFA: p.RequiresMFA}
+	out := storage.PAMPolicy{ID: p.ID, Name: p.Name, Subject: subject, ResourceID: p.Resource.ID, MaxTTL: int64(d.Seconds())}
+	if ev != nil {
+		out.RequiresApproval, out.RequiresMFA, out.Path = ev.NeedsApproval, ev.NeedsMFA, ev.Path()
+		return out
+	}
+	for _, src := range model.IdentitySources {
+		e := p.Evaluate(model.AccessFacts{Source: src})
+		out.RequiresApproval = out.RequiresApproval || e.NeedsApproval
+		out.RequiresMFA = out.RequiresMFA || e.NeedsMFA
+	}
+	return out
 }
 
 // modelUser finds the model's user with a user name.
@@ -231,18 +247,17 @@ func (c accessCatalog) Policies(subj pam.Subject, resourceID string) []storage.P
 	}
 	var out []storage.PAMPolicy
 	for _, p := range requestable(st) {
-		if p.Resource.ID != resourceID {
+		var userID, source string
+		if u != nil {
+			userID, source = u.ID, u.Source
+		}
+		if p.Resource.ID != resourceID || !p.Names(userID, func(g string) bool { return groups[g] }) {
 			continue
 		}
-		ok := p.Everyone
-		for _, ref := range p.Users {
-			ok = ok || (u != nil && ref.ID == u.ID)
-		}
-		for _, g := range p.Groups {
-			ok = ok || groups[g.ID]
-		}
-		if ok {
-			out = append(out, pamPolicy(p))
+		// The person's own path through the workflow: a guard may spare
+		// them a step, a signed-in-through step may stop them.
+		if ev := p.Evaluate(model.AccessFacts{Source: source}); ev.Admitted() && !ev.Standing() {
+			out = append(out, pamPolicy(p, &ev))
 		}
 	}
 	return out
@@ -255,7 +270,7 @@ func (c accessCatalog) AllPolicies() []storage.PAMPolicy {
 	}
 	var out []storage.PAMPolicy
 	for _, p := range requestable(st) {
-		out = append(out, pamPolicy(p))
+		out = append(out, pamPolicy(p, nil))
 	}
 	return out
 }
@@ -273,7 +288,7 @@ func (c accessCatalog) PeerIPs(user, policyID string) (ips []string, fromZones b
 	if u == nil {
 		return nil, false
 	}
-	if obj, ok := st.Get(model.KindAccessPolicy, policyID); ok && policyID != "" && len(obj.(*model.AccessPolicy).FromZones) > 0 {
+	if obj, ok := st.Get(model.KindAccessPolicy, policyID); ok && policyID != "" && len(obj.(*model.AccessPolicy).FromZones()) > 0 {
 		var mapped []lanid.Entry
 		if c.e.lan.m != nil {
 			mapped = c.e.lan.m.List()
@@ -448,6 +463,7 @@ func (e *Engine) grantLoop(ctx context.Context) {
 		targets []string
 	}
 	known := map[string]seen{}
+	exclusiveKnown := map[string]string{} // user -> exclusive resource of their grant in force
 	var pruned time.Time
 	broken := map[string]int64{}
 	var configBroken int64
@@ -503,12 +519,56 @@ func (e *Engine) grantLoop(ctx context.Context) {
 			}
 		}
 		known = current
+		// A grant to an exclusive resource that comes into force ends its
+		// user's standing access (ADR 0043): the packet filter no longer
+		// renders it, and its live connections are cut here.
+		holders := exclusiveHolders(st)
+		for userID, resID := range holders {
+			if exclusiveKnown[userID] == resID {
+				continue
+			}
+			for _, s := range standingReach(st, cat, userID, resID) {
+				if n := e.killGrantFlows(s.peers, s.targets); n > 0 {
+					log.Printf("access: a grant to an exclusive resource is in force; %d connection(s) of standing access cut", n)
+				}
+			}
+		}
+		exclusiveKnown = holders
 		if len(overdue) > 0 && e.LeadsCluster() {
 			if err := e.systemChange(ctx, "access grants past their end", overdue); err != nil {
 				log.Printf("access: removing grants past their end: %v", err)
 			}
 		}
 	}
+}
+
+// standingReach is what a user's standing access reaches, but the
+// resource except: per policy, the addresses it is used from and its
+// targets.
+func standingReach(st *confstore.State, cat accessCatalog, userID, except string) []struct{ peers, targets []string } {
+	obj, ok := st.Get(model.KindUser, userID)
+	if !ok {
+		return nil
+	}
+	u := obj.(*model.User)
+	groups := map[string]bool{}
+	for _, g := range u.Groups {
+		groups[g.ID] = true
+	}
+	var out []struct{ peers, targets []string }
+	for _, e := range st.List(model.KindAccessPolicy) {
+		p := e.(*model.AccessPolicy)
+		if p.Resource.ID == except || !p.StandingFor(u.Source) || !p.Names(u.ID, func(g string) bool { return groups[g] }) {
+			continue
+		}
+		res, ok := cat.Resource(p.Resource.ID)
+		if !ok {
+			continue
+		}
+		peers, _ := cat.PeerIPs(u.Username, p.ID)
+		out = append(out, struct{ peers, targets []string }{peers, res.Targets()})
+	}
+	return out
 }
 
 // killGrantFlows cuts the tracked connections from the peers to the
@@ -581,7 +641,7 @@ func (e *Engine) migratePAMCatalog(ctx context.Context) {
 		}
 		m := &model.AccessResource{Meta: model.Meta{ID: confstore.NewID(), Name: name, Description: "Moved from the access manager"},
 			Type: "network", Target: strings.TrimSuffix(strings.TrimSuffix(r.CIDR, "/32"), "/128"), Protocol: "any",
-			Login: r.Login, BrokerRef: r.BrokerRef}
+			Login: r.Login, BrokerRef: r.BrokerRef, Combinable: true} // as it was: an upgrade cuts no sessions
 		switch r.Kind {
 		case pam.KindSSH:
 			m.Type = "ssh"
@@ -610,23 +670,28 @@ func (e *Engine) migratePAMCatalog(ctx context.Context) {
 		if resID[p.ResourceID] == "" {
 			continue
 		}
-		m := &model.AccessPolicy{Meta: model.Meta{ID: confstore.NewID(), Name: name, Description: "Moved from the access manager"},
-			Resource: model.Ref[model.AccessResource]{ID: resID[p.ResourceID]}, MaxDuration: fmt.Sprintf("%ds", max(p.MaxTTL, 60)),
-			RequiresApproval: p.RequiresApproval, RequiresMFA: p.RequiresMFA}
+		who := model.AccessStep{Type: model.StepWho}
 		kind, value, _ := strings.Cut(p.Subject, ":")
 		switch {
 		case kind == "user" && modelUser(st, value) != nil:
-			m.Users = []model.Ref[model.User]{{ID: modelUser(st, value).ID}}
+			who.Users = []model.Ref[model.User]{{ID: modelUser(st, value).ID}}
 		case kind == "role" && value == "viewer":
-			m.Everyone = true
+			who.Everyone = true
 		default:
 			log.Printf("access: policy %q (%s) has no counterpart in the model; give it users or groups there", p.Name, p.Subject)
 			continue
 		}
-		if !m.RequiresApproval && !m.RequiresMFA {
-			// Asked for before; asking stays the way to get it.
-			m.RequiresApproval = true
+		steps := []model.AccessStep{who}
+		if p.RequiresMFA {
+			steps = append(steps, model.AccessStep{Type: model.StepSecondFactor})
 		}
+		if p.RequiresApproval || !p.RequiresMFA {
+			// Asked for before; asking stays the way to get it.
+			steps = append(steps, model.AccessStep{Type: model.StepApproval})
+		}
+		steps = append(steps, model.AccessStep{Type: model.StepGrant, MaxDuration: fmt.Sprintf("%ds", max(p.MaxTTL, 60))})
+		m := &model.AccessPolicy{Meta: model.Meta{ID: confstore.NewID(), Name: name, Description: "Moved from the access manager"},
+			Resource: model.Ref[model.AccessResource]{ID: resID[p.ResourceID]}, Steps: steps}
 		polID[p.ID] = m.ID
 		add(m)
 	}
