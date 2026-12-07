@@ -160,7 +160,9 @@ not evidence, so they must never let anybody in.
    user's `source`, so a guard decides the same at a request and in the
    packet filter: a policy can be standing access for OIDC users and a
    request with a second factor for local ones.
-2. **The visual workflow editor** and **Try it**.
+2. **The visual workflow editor** and **Try it**
+   (`POST /api/v1/access-policies/try`; the component is described in
+   [WorkflowEditor](../development/design-system/components/WorkflowEditor/README.md)).
 3. **Device posture** from the Testudo client: the `device` step, the
    signed posture report, and checking again while access lasts
    (decision 3).
@@ -178,9 +180,10 @@ not evidence, so they must never let anybody in.
 - Tests that hold the rules: `TestWorkflowSteps` and `TestWorkflowRules`
   (model), `TestMigrateWorkflow` (schema 7), `TestAccessStepGuards` and
   `TestExclusiveResource` (rendering), `TestPoliciesByPath` and
-  `TestExclusiveEndsStanding` (engine). Later phases add
-  `TestPostureSourceTrust` (no guesses), `TestReevaluatePause` (access
-  manager) and a journey for the editor's **Try it**.
+  `TestExclusiveEndsStanding` (engine), `TestAccessTry` (API) and the
+  journey `access-workflow.spec.mjs` (editor). Later phases add
+  `TestPostureSourceTrust` (no guesses) and `TestReevaluatePause` (access
+  manager).
 - Branches and OR between whole paths were considered and refused: a
   guard on a step covers the cases asked for, and a second path is a
   second policy.
