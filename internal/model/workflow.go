@@ -17,13 +17,14 @@ const (
 	StepSignedInThrough = "signed_in_through"
 	StepFrom            = "from"
 	StepDevice          = "device"
+	StepTime            = "time"
 	StepSecondFactor    = "second_factor"
 	StepApproval        = "approval"
 	StepGrant           = "grant"
 )
 
 // StepTypes are the step types in the order a new workflow lists them.
-var StepTypes = []string{StepWho, StepSignedInThrough, StepFrom, StepDevice, StepSecondFactor, StepApproval, StepGrant}
+var StepTypes = []string{StepWho, StepSignedInThrough, StepFrom, StepDevice, StepTime, StepSecondFactor, StepApproval, StepGrant}
 
 // IdentitySources are the values of User.Source: how a person signs in.
 var IdentitySources = []string{"local", "host", "oidc", "ldap", "radius", "tacacs", "saml"}
@@ -31,7 +32,7 @@ var IdentitySources = []string{"local", "host", "oidc", "ldap", "radius", "tacac
 // AccessStep is one check of an access policy's workflow. Which fields
 // apply depends on its type; Rules refuses the others.
 type AccessStep struct {
-	Type     string     `json:"type" yaml:"type" validate:"required,oneof=who signed_in_through from device second_factor approval grant" ui:"label=Step,widget=select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration)."`
+	Type     string     `json:"type" yaml:"type" validate:"required,oneof=who signed_in_through from device time second_factor approval grant" ui:"label=Step,widget=select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), time (weekdays and hours), second_factor, approval, or grant (its longest duration)."`
 	Disabled bool       `json:"disabled,omitempty" yaml:"disabled,omitempty" validate:"-" ui:"label=Switched off,order=15" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A switched-off step is kept but not checked, for a test; who and grant cannot be switched off."`
 	When     *StepGuard `json:"when,omitempty" yaml:"when,omitempty" validate:"-" ui:"label=Only when,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The step is checked only when its guard holds and is skipped otherwise; who and grant have no guard."`
 	// who
@@ -50,6 +51,12 @@ type AccessStep struct {
 	DiskEncrypted bool   `json:"disk_encrypted,omitempty" yaml:"disk_encrypted,omitempty" validate:"-" ui:"label=Encrypted storage,order=55" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device's storage must be encrypted."`
 	Managed       bool   `json:"managed,omitempty" yaml:"managed,omitempty" validate:"-" ui:"label=Managed,order=56" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device must be under management (MDM), as the app sees it."`
 	MaxReportAge  string `json:"max_report_age,omitempty" yaml:"max_report_age,omitempty" validate:"omitempty,duration" ui:"label=Report at most,order=57,help=How old the posture report may be; empty is 1h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: how old the posture report may be; empty is 1h."`
+	// time (ADR 0043, phase 4): when the access may be used, in a time
+	// zone of its own so every member decides the same.
+	Days      []string `json:"days,omitempty" yaml:"days,omitempty" validate:"max=7,dive,oneof=mon tue wed thu fri sat sun" ui:"label=Days,widget=list,list=text,order=58,help=mon to sun; empty is every day" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: the weekdays the access may start on (mon to sun); empty is every day."`
+	StartTime string   `json:"start_time,omitempty" yaml:"start_time,omitempty" validate:"max=5" ui:"label=From,order=59,help=HH:MM such as 08:00; empty is midnight" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: when the window opens on those days, HH:MM; empty is 00:00."`
+	EndTime   string   `json:"end_time,omitempty" yaml:"end_time,omitempty" validate:"max=5" ui:"label=Until,order=60,help=HH:MM such as 18:00; earlier than From runs past midnight" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day."`
+	TimeZone  string   `json:"time_zone,omitempty" yaml:"time_zone,omitempty" validate:"omitempty,tzname" ui:"label=Time zone,order=61,help=Such as Europe/Berlin" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"time: the IANA time zone the days and hours are in, such as Europe/Berlin."`
 	// grant
 	MaxDuration string `json:"max_duration,omitempty" yaml:"max_duration,omitempty" validate:"omitempty,duration" ui:"label=Longest grant,order=60,help=For example 4h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"grant: the longest a grant lasts, for example 4h."`
 }
@@ -115,6 +122,10 @@ const (
 	// standing access); the packet filter checks it per device, at run
 	// time, so it does not stop standing access.
 	OutcomePerDevice = "per_device"
+	// OutcomeOnSchedule: a time step judged without a clock (rendering
+	// standing access); the packet filter opens and closes the access on
+	// its schedule.
+	OutcomeOnSchedule = "on_schedule"
 )
 
 // StepResult is what one step of a workflow did for a person.
@@ -140,7 +151,9 @@ type AccessFacts struct {
 	// judged at Now; nil when not known (rendering), so a device step is
 	// left to the packet filter, per device.
 	Devices []DevicePosture
-	Now     time.Time
+	// Now is when the workflow is judged; zero when it is judged for all
+	// time (rendering), so a time step is left to the packet filter.
+	Now time.Time
 }
 
 // Evaluation is a workflow's verdict for a person, after the who step
@@ -155,6 +168,9 @@ type Evaluation struct {
 	// PerDevice says a device step applies: the access is used only from
 	// devices whose posture meets it (ADR 0043).
 	PerDevice bool `json:"per_device"`
+	// OnSchedule says a time step applies: the access is open only in its
+	// window.
+	OnSchedule bool `json:"on_schedule"`
 }
 
 // Admitted says the workflow let the person in, once the pending steps
@@ -200,6 +216,13 @@ func (p *AccessPolicy) Evaluate(f AccessFacts) Evaluation {
 			case StepDevice:
 				ev.PerDevice = true
 				r.Outcome, r.Reason = s.judgeDevices(f)
+			case StepTime:
+				ev.OnSchedule = true
+				if f.Now.IsZero() {
+					r.Outcome, r.Reason = OutcomeOnSchedule, s.Window()
+				} else if open, why := s.Open(f.Now); !open {
+					r.Outcome, r.Reason = OutcomeFail, why
+				}
 			}
 		}
 		if r.Outcome == OutcomeFail {
@@ -276,6 +299,7 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 		unused(s.Type != StepSignedInThrough && len(s.Sources) > 0, "sources")
 		unused(s.Type != StepFrom && len(s.Zones) > 0, "zones")
 		unused(s.Type != StepGrant && s.MaxDuration != "", "max_duration")
+		unused(s.Type != StepTime && (len(s.Days) > 0 || s.StartTime != "" || s.EndTime != "" || s.TimeZone != ""), "days")
 		unused(s.Type != StepDevice && (s.OS != "" || s.MinOSVersion != "" || s.ScreenLock || s.DiskEncrypted || s.Managed || s.MaxReportAge != ""), "os")
 		switch s.Type {
 		case StepSignedInThrough:
@@ -303,6 +327,21 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 			}
 			if len(p.FromZones()) > 0 {
 				add(i, "type", "vpn_only", "a device step is checked on the Testudo app's own VPN peer; devices in zones send no posture, so remove the from step")
+			}
+		case StepTime:
+			if s.TimeZone == "" {
+				add(i, "time_zone", "required", "the time zone the hours are in, such as Europe/Berlin: every member decides by it")
+			}
+			for _, f := range []struct{ name, v string }{{"start_time", s.StartTime}, {"end_time", s.EndTime}} {
+				if _, ok := clockMinutes(f.v); f.v != "" && !ok {
+					add(i, f.name, "clock", "a time of day as HH:MM, such as 08:00")
+				}
+			}
+			if s.StartTime != "" && s.StartTime == s.EndTime {
+				add(i, "end_time", "empty_window", "the window opens and closes at the same time; leave both empty for the whole day")
+			}
+			if s.When != nil {
+				add(i, "when", "no_guard", "the time step has no guard: the packet filter opens and closes the access for everyone it names")
 			}
 		case StepGrant:
 			if s.MaxDuration == "" {
@@ -356,6 +395,8 @@ func (e Evaluation) Path() string {
 			out += " switched off"
 		case OutcomePerDevice:
 			out += " per device"
+		case OutcomeOnSchedule:
+			out += " on schedule"
 		default:
 			out += " " + s.Outcome
 		}

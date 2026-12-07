@@ -165,10 +165,10 @@ func TestAccessDeviceStep(t *testing.T) {
 			Policy: model.Ref[model.AccessPolicy]{ID: id(96)}, Ends: &ends, ApprovedBy: "dave"},
 	)
 	o := opts()
-	o.Elements = map[string][]string{PostureKey(id(95)): {"10.8.0.4/32"}, PostureKey(id(96)): {}}
+	o.Elements = map[string][]string{GateKey(id(95)): {"10.8.0.4/32"}, GateKey(id(96)): {}}
 	out := f.render(o)
-	db4, _ := postureNames(PostureKey(id(95)))
-	vault4, _ := postureNames(PostureKey(id(96)))
+	db4, _ := gateNames(GateKey(id(95)))
+	vault4, _ := gateNames(GateKey(id(96)))
 	for _, want := range []string{
 		`iifname "wg0" ip saddr { 10.8.0.4 } ip saddr @` + db4 + ` ip daddr 10.50.0.10 meta l4proto tcp th dport { 5432 } counter accept comment "` + id(95) + `"`,
 		`iifname "wg0" ip saddr { 10.8.0.4 } ip saddr @` + vault4 + ` ip daddr 10.50.0.12 meta l4proto tcp th dport { 8200 } counter accept comment "` + id(99) + `"`,
@@ -196,4 +196,44 @@ func p256Key(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return base64.StdEncoding.EncodeToString(der)
+}
+
+// TestAccessTimeStep (ADR 0043, phase 4): a policy with a time step keeps
+// its peers and zones, and every rule also needs the source in the
+// policy's gate set: anyone while the window is open, filled by the
+// engine; laptops count, as no device step asks for phones.
+func TestAccessTimeStep(t *testing.T) {
+	f := base(t)
+	tun := model.Ref[model.WGTunnel]{ID: id(24)}
+	office := model.AccessStep{Type: model.StepTime, Days: []string{"mon", "tue", "wed", "thu", "fri"}, StartTime: "08:00", EndTime: "18:00", TimeZone: "Europe/Berlin"}
+	f.add(
+		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.User{Meta: meta(71, "alice"), Username: "alice", Source: "oidc"},
+		&model.WGPeer{Meta: meta(80, "alice-laptop"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("A", 42) + "A=",
+			AllowedIPs: []string{"10.8.0.2/32"}, User: model.Ref[model.User]{ID: id(71)}},
+		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432", Combinable: true},
+		&model.AccessResource{Meta: meta(91, "wiki"), Type: "network", Target: "10.50.0.11", Protocol: "tcp", Ports: "443", Combinable: true},
+		&model.AccessPolicy{Meta: meta(95, "db-office-hours"), Resource: model.Ref[model.AccessResource]{ID: id(90)},
+			Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, office, {Type: model.StepGrant, MaxDuration: "8h"}}},
+		&model.AccessPolicy{Meta: meta(96, "wiki-lan-hours"), Resource: model.Ref[model.AccessResource]{ID: id(91)},
+			Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepFrom, Zones: []model.Ref[model.Zone]{zone(lan)}}, office, {Type: model.StepGrant, MaxDuration: "8h"}}},
+	)
+	o := opts()
+	o.Elements = map[string][]string{GateKey(id(95)): GateAnyone, GateKey(id(96)): {}}
+	out := f.render(o)
+	db4, db6 := gateNames(GateKey(id(95)))
+	wiki4, _ := gateNames(GateKey(id(96)))
+	for _, want := range []string{
+		`iifname "wg0" ip saddr { 10.8.0.2 } ip saddr @` + db4 + ` ip daddr 10.50.0.10 meta l4proto tcp th dport { 5432 } counter accept comment "` + id(95) + `"`,
+		"add element inet testudo " + db4 + " { 0.0.0.0/0 }",
+		"add element inet testudo " + db6 + " { ::/0 }",
+		`ip saddr @` + wiki4 + ` ip daddr 10.50.0.11`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "add element inet testudo "+wiki4) {
+		t.Errorf("the closed window's gate got elements:\n%s", out)
+	}
 }

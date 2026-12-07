@@ -96,7 +96,7 @@
 .wf-node:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wf-node.lit-pass { border-color: var(--success); }
 .wf-node.lit-pending { border-color: var(--warning); }
-.wf-node.lit-per_device { border-color: var(--success); border-style: dashed; }
+.wf-node.lit-per_device, .wf-node.lit-on_schedule { border-color: var(--success); border-style: dashed; }
 .wf-node.lit-fail { border-color: var(--danger); background: var(--danger-soft); }
 .wf-node.lit-skip, .wf-node.lit-off { opacity: .55; }
 .wf-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--brand-soft); color: var(--brand); }

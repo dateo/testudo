@@ -84,7 +84,7 @@ func TestPostureNotices(t *testing.T) {
 	}
 	ns := buildNotices(a, pam.Subject{Name: "alice", Role: auth.RoleOperator}, "", now)
 	if len(ns) != 2 || ns[0].Kind != "resumed" || ns[1].Kind != "paused" || ns[1].Title != "Access paused" ||
-		ns[1].Body != "prod-db is paused: ios 16.7 is older than 17.4. It is back once your phone meets the policy again." {
+		ns[1].Body != "prod-db is paused: ios 16.7 is older than 17.4. It comes back on its own once the policy lets you in again." {
 		t.Fatalf("alice: %+v", ns)
 	}
 	if ns := buildNotices(a, pam.Subject{Name: "bob", Role: auth.RoleApprover}, "", now); len(ns) != 0 {

@@ -257,10 +257,11 @@ func (c accessCatalog) Policies(subj pam.Subject, resourceID string) []storage.P
 		}
 		// The person's own path through the workflow: a guard may spare
 		// them a step, a signed-in-through step may stop them, and so may
-		// a device step none of their phones meets now (ADR 0043).
-		facts := model.AccessFacts{Source: source}
+		// a device step none of their phones meets now or a time step
+		// outside its window (ADR 0043).
+		facts := model.AccessFacts{Source: source, Now: time.Now()}
 		if p.DeviceStep() != nil {
-			facts.Devices, facts.Now = posture.OfUser(c.e.conf.secrets, st, userID), time.Now()
+			facts.Devices = posture.OfUser(c.e.conf.secrets, st, userID)
 		}
 		if ev := p.Evaluate(facts); ev.Admitted() && !ev.Standing() {
 			out = append(out, pamPolicy(p, &ev))
@@ -474,7 +475,7 @@ func (e *Engine) grantLoop(ctx context.Context) {
 	broken := map[string]int64{}
 	var configBroken int64
 	var configChecked time.Time
-	var postures postureWatch
+	var gates gateWatch
 	for {
 		select {
 		case <-ctx.Done():
@@ -541,9 +542,10 @@ func (e *Engine) grantLoop(ctx context.Context) {
 			}
 		}
 		exclusiveKnown = holders
-		// Device steps are judged again on every tick (ADR 0043): reports
-		// age out and phones fall below the step while access lasts.
-		e.watchPosture(ctx, st, cat, &postures, now)
+		// Device and time steps are judged again on every tick (ADR
+		// 0043): reports age out, phones fall below the step and windows
+		// close while access lasts.
+		e.watchGates(ctx, st, cat, &gates, now)
 		if len(overdue) > 0 && e.LeadsCluster() {
 			if err := e.systemChange(ctx, "access grants past their end", overdue); err != nil {
 				log.Printf("access: removing grants past their end: %v", err)

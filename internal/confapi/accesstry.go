@@ -55,10 +55,11 @@ func (s *Server) accessTry(w http.ResponseWriter, r *http.Request) {
 		groups[g.ID] = true
 	}
 	p := &model.AccessPolicy{Steps: req.Steps}
-	facts := model.AccessFacts{Source: u.Source, MFA: req.MFA}
+	// Judged now: a time step outside its window fails.
+	facts := model.AccessFacts{Source: u.Source, MFA: req.MFA, Now: time.Now()}
 	if p.DeviceStep() != nil && s.LocalSecrets != nil {
 		// The person's phones as they reported last (ADR 0043).
-		facts.Devices, facts.Now = posture.OfUser(s.LocalSecrets, s.Store.Current(), u.ID), time.Now()
+		facts.Devices = posture.OfUser(s.LocalSecrets, s.Store.Current(), u.ID)
 	}
 	ev := p.Evaluate(facts)
 	named := !u.Disabled && p.Names(u.ID, func(g string) bool { return groups[g] })

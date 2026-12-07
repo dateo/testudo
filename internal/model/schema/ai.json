@@ -4272,12 +4272,20 @@
           "doc": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise."
         },
         {
+          "path": "steps.days",
+          "doc": "time: the weekdays the access may start on (mon to sun); empty is every day."
+        },
+        {
           "path": "steps.disabled",
           "doc": "A switched-off step is kept but not checked, for a test; who and grant cannot be switched off."
         },
         {
           "path": "steps.disk_encrypted",
           "doc": "device: the device's storage must be encrypted."
+        },
+        {
+          "path": "steps.end_time",
+          "doc": "time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day."
         },
         {
           "path": "steps.everyone",
@@ -4316,8 +4324,16 @@
           "doc": "signed_in_through: the identity sources a person must sign in through, such as oidc or ldap."
         },
         {
+          "path": "steps.start_time",
+          "doc": "time: when the window opens on those days, HH:MM; empty is 00:00."
+        },
+        {
+          "path": "steps.time_zone",
+          "doc": "time: the IANA time zone the days and hours are in, such as Europe/Berlin."
+        },
+        {
           "path": "steps.type",
-          "doc": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration)."
+          "doc": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), time (weekdays and hours), second_factor, approval, or grant (its longest duration)."
         },
         {
           "path": "steps.users",
