@@ -1,0 +1,170 @@
+---
+type: Architecture Decision
+title: "ADR: access workflows, device posture and exclusive resources"
+description: "An access policy becomes a linear workflow of checks (who, how they signed in, from which device in which state, with which factor, approved by whom), each of which may apply only when a guard holds (no second factor after OIDC, one after a local sign-in), checked again while the access lasts and drawn in a visual workflow editor; device posture comes from the Testudo client, and new resources are exclusive: while one is in use, the device reaches nothing else."
+status: draft
+tags: [pam, access, ztna, posture, identity, console]
+timestamp: "2026-12-07T00:00:00Z"
+generated: { by: docs-agent/1, at: 2026-12-07T00:00:00Z }
+---
+
+# ADR: access workflows, device posture and exclusive resources
+
+Status: **proposed 2026-12-07**. It builds on
+[privileged access](../user/privileged-access.md),
+[ADR 0023](0023-identity-rules.md) (identity rules),
+[ADR 0040](0040-pam-one-resource-at-a-time.md) (one resource at a time),
+[ADR 0041](0041-access-from-zones-and-many-targets.md) (access from zones)
+and [ADR 0042](0042-ios-app.md) (the iOS app).
+
+## Why
+
+Zero-trust access means that every condition must hold, for the whole
+time the access lasts. For example: *the person is in the group
+`db-admins`, signed in through OIDC or LDAP, with a second factor, from a
+managed device with macOS 15.2 or later. Somebody else approves. While
+they use the database, they reach nothing else.*
+
+An access policy can say part of this today:
+
+| Condition | Today |
+| --- | --- |
+| Who: users, groups, everyone | yes |
+| Second factor, approval, longest grant | yes |
+| Where from: VPN or zones | yes (ADR 0041) |
+| How they signed in (OIDC, LDAP, …) | no; `User.source` exists, but no policy reads it |
+| Device state (OS version, managed, disk encrypted, …) | no |
+| Checked again while the access lasts | no; checked only at the request |
+| A, but nothing else | grants only (ADR 0040); standing access stays |
+| Built in the console | flat form; the conditions are not readable as a flow |
+
+The inventory knows an `os_family` per device, but only from nmap, DHCP
+fingerprints, LLDP and TTL. A device can fake these. They are guesses,
+not evidence, so they must never let anybody in.
+
+## Decisions
+
+1. **An access policy is a workflow of steps.** A policy keeps its
+   resource and gets an ordered list `steps`. Every step is one check of
+   a fixed type. All steps must pass, in order. The first one that fails
+   stops the request and names itself in the access log. There are no
+   branches and no OR between steps. A second path to the same resource
+   is a second policy, so every policy reads as one sentence.
+
+   | Step | Checks | Replaces |
+   | --- | --- | --- |
+   | `who` | users, groups, everyone | `users`, `groups`, `everyone` |
+   | `signed_in_through` | identity sources (`oidc`, `ldap`, `saml`, …), optionally one provider | new |
+   | `from` | VPN, or zones (ADR 0041) | `from_zones` |
+   | `device` | posture rules, see 2 | new |
+   | `second_factor` | a factor at the time of asking, optionally no older than N minutes | `requires_mfa` |
+   | `approval` | approvers (users or groups), how many, never the requester | `requires_approval` |
+   | `time` | weekdays and hours, time zone | new |
+   | `grant` | longest grant, exclusive or not (see 4) | `max_duration` |
+
+   The old fields migrate into steps once, through the model's normal
+   upgrade path. Nothing reads them afterwards (no compatibility layer).
+
+   **A step can apply only when something holds.** Every step except
+   `who` and `grant` may carry a guard, `when`. It reads facts that are
+   known before the step runs: the identity source and provider, the zone,
+   the posture source and the device's managed state. A step whose guard
+   does not hold is *skipped*, not failed, and the access log says so.
+   For example:
+
+   ```yaml
+   steps:
+     - who: { groups: [db-admins] }
+     - signed_in_through: { sources: [oidc, ldap, local] }
+     - second_factor: {}
+       when: { signed_in_through: [local, ldap] }   # OIDC brings its own MFA
+     - device: { os: macOS, version: ">= 15.2", managed: true }
+     - approval: { groups: [db-owners] }
+     - grant: { max_duration: 4h }
+   ```
+
+   The order stays linear. A guard can only skip its own step; it cannot
+   jump, loop or pick between two paths. A guard joins its conditions
+   with AND, and a list in one condition means any of its values. This
+   covers "OIDC without a second factor, local sign-in with one". It still
+   lets every request be read top to bottom.
+
+2. **Device posture comes only from sources that vouch for it.** A
+   `device` step holds rules such as `os = macOS, version >= 15.2`,
+   `managed = true`, `disk_encrypted = true`, `firewall_on = true`, and a
+   longest age for the posture report. A posture source sets these
+   attributes:
+   - **The Testudo client, first.** The iOS app (ADR 0042) and later desktop
+     clients report posture, signed with the device key that they paired.
+     This is the only posture source of the first release.
+   - **MDM, later.** Intune, Jamf and others, through external data
+     (ADR 0032). The device would be matched by serial number, by MAC
+     address or by the certificate that 802.1X used. This needs a decision
+     of its own.
+
+   Inventory guesses (nmap, DHCP fingerprint, TTL) are shown next to the
+   posture, but no step reads them. A device without a report that is
+   fresh enough fails the step.
+
+3. **Checked again while the access lasts.** The engine evaluates every
+   active grant and every standing access again when their inputs change:
+   a posture report, a group change from the directory, the device's
+   zone, the time window. When a step fails, the access is *paused*: its
+   rules stop rendering and its connections are cut, as for a waiting
+   grant in ADR 0040. When the step passes again before the grant ends,
+   the access resumes. The access log records `paused` and `resumed`,
+   with the step that failed.
+
+4. **Exclusive resources, on by default.** New resources are exclusive;
+   an administrator turns it off for a resource that may be combined.
+   Existing resources keep their behaviour at the upgrade (not exclusive),
+   so an upgrade cuts no sessions. A resource marked **Exclusive** extends
+   ADR 0040 to standing access. While a person's device holds an
+   exclusive grant, that device reaches nothing else through Testudo: no
+   other grant, no standing access. It keeps DNS, DHCP and the portal.
+   A resource that is not exclusive keeps the rule of ADR 0040: one
+   grant in force, and standing access stays.
+
+5. **A visual workflow editor in the console.** The policy editor is a
+   canvas. It draws the workflow as a flow from the person to the
+   resource:
+
+   `who → signed in through → from → device → second factor → approval → grant`
+
+   - Every step is a node. Steps are dragged in from a palette and moved
+     along the flow; the canvas keeps them in one line, because the
+     order is the model.
+   - A step with a guard is drawn with a bypass edge around it, labelled
+     with its guard: *"signed in through OIDC: skip"*. So the canvas shows
+     every path a request can take, while the model stays a list.
+   - Every node shows its condition as a sentence, for example *"macOS
+     15.2 or later, managed, report under 1 h"*. Clicking it opens its
+     settings and guard beside the canvas.
+   - Steps can be switched off for a test; they are drawn dashed.
+   - One person's path is lit up live: which steps passed, were skipped
+     or failed, taken from the access log of their last request.
+   - **Try it** runs the workflow for a chosen person and device against
+     the live model. It lights the path on the canvas: which step passes,
+     is skipped or fails, and why. It makes no grant.
+   - The editor is a dedicated component, not the form generated from
+     struct tags (ADR 0003). The steps stay plain model data, so the API,
+     the TUI and the YAML import see the same thing.
+
+## Consequences
+
+- One evaluator (`internal/pam`, with a pure function in
+  `internal/model`) decides a request and every check after it, the same
+  way on every member.
+- Posture needs a client or an MDM. A site with neither cannot use
+  `device` steps; the builder says why.
+- Exclusive access can cut a person's other sessions, including standing
+  access. The builder warns about this when the flag is set.
+- Tests that hold the rules: `TestWorkflowSteps` (model),
+  `TestPostureSourceTrust` (no guesses), `TestReevaluatePause` (access
+  manager), `TestExclusiveResource` (rendering) and a journey for the
+  builder's **Try it**, plus `TestStepGuards` (a skipped step is not a
+  failed one; a guard reads only facts known before its step).
+- Branches and OR between whole paths were considered and refused: a
+  guard on a step covers the cases asked for, and a second path is a
+  second policy.
+- MDM as a posture source is deferred to its own decision.
