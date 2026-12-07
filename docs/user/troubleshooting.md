@@ -175,7 +175,7 @@ The notes at the top of **Rules** say what the kernel holds:
 
 | You see | Why | What to do |
 | --- | --- | --- |
-| A request stays *pending* after approval, with an activation error | The requester has no WireGuard peer in the model and the policy is used from the VPN only; only HTTPS resources work without one[^pam] | Give the user a peer under **Network › VPN › Peers**, or set the policy's **Used from zones**, then approve again ([Remote access VPN](remote-access-vpn.md)) |
+| A request stays *pending* after approval, with an activation error | The requester has no WireGuard peer in the model and the policy is used from the VPN only; only HTTPS resources work without one[^pam] | Give the user a peer under **Network › VPN › Peers**, or add a **from** step with zones to the policy's workflow, then approve again ([Remote access VPN](remote-access-vpn.md)) |
 | A rule between two hosts in one subnet does not hold | Their traffic never passes the firewall | Mark their bridge **Filter between ports**, or give them VLANs of their own ([FAQ](../faq/why-does-a-rule-between-two-hosts-in-one-subnet-not-hold.md)) |
 | *No policy allows this request* | No access policy names the user or their groups for that resource | Add them to an access policy ([Privileged access](privileged-access.md)) |
 | No **Approve** button on a request | It is your own request; nobody approves their own | Ask another approver ([Can I approve my own access request?](../faq/can-i-approve-my-own-access-request.md)) |

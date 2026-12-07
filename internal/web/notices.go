@@ -115,6 +115,14 @@ func accessNotices(a pam.Activity, subj pam.Subject, now time.Time) []notice {
 			add(ev.TS, key, "denied", "Request denied", body, g.ID)
 		case ev.Action == "suspended":
 			add(ev.TS, key, "waiting", "Access waiting", name(g)+" waits while another grant is in force", g.ID)
+		case ev.Action == "paused":
+			// The phone fell below the policy's device step, or its time
+			// window closed (ADR 0043); the detail says which.
+			body := name(g) + " is paused"
+			if d := strings.TrimSpace(ev.Detail); d != "" {
+				body += ": " + d
+			}
+			add(ev.TS, key, "paused", "Access paused", body+". It comes back on its own once the policy lets you in again.", g.ID)
 		case ev.Action == "resumed":
 			add(ev.TS, key, "resumed", "Access back", name(g)+" is in force again", g.ID)
 		case ev.Action == pam.StateExpired:

@@ -370,6 +370,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("GET /api/v1/me/devices/current/vpn", s.protect(s.handleMyVPNGet))
 	mux.HandleFunc("PUT /api/v1/me/devices/current/vpn", s.protect(s.handleMyVPNPut))
 	mux.HandleFunc("DELETE /api/v1/me/devices/current/vpn", s.protect(s.handleMyVPNDelete))
+	mux.HandleFunc("POST /api/v1/me/devices/current/posture", s.protect(s.handleMyPosturePost))
 	mux.HandleFunc("GET /api/v1/me/notices", s.protect(s.handleMyNotices))
 	mux.HandleFunc("GET /api/v1/me/status", s.protect(s.handleMyStatus))
 	mux.HandleFunc("GET /api/v1/me/stream", s.protect(s.handleMyStream))

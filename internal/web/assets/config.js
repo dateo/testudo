@@ -1214,7 +1214,27 @@ function widget(field, value, ctx) {
   ctx.why = outside && ctx.form ? missing(ctx.form, 'update', field.perm_group) : '';
   let input, get, invalid, markValue;
 
-  if (field.type === 'object' && field.list) {
+  if (field.widget === 'workflow' && window.Testudo?.ui?.WorkflowEditor) {
+    // An access policy's workflow (ADR 0043): a flow of steps, each set
+    // with the form's own widgets for its fields.
+    const sub = Object.fromEntries((field.fields || []).map(sf => [sf.name, sf]));
+    const sources = sub.sources?.enum || ['local', 'host', 'oidc', 'ldap', 'radius', 'tacacs', 'saml'];
+    const editor = window.Testudo.ui.WorkflowEditor({
+      value: Array.isArray(value) ? value : [], readOnly: ro, sources,
+      field: (name, v) => widget(sub[name], v, ctx),
+      names: async (kind, ids) => { const n = await loadNames(kind); return ids.map(id => n[id]); },
+      people: async () => (await kindObjects('user')).map(u => ({ id: u.id, name: u.name })).sort((a, b) => a.name.localeCompare(b.name)),
+      tryIt: async (steps, user) => {
+        const r = await api('POST', '/access-policies/try', { steps, user });
+        if (!r.ok) throw new Error(r.data?.message || r.status);
+        return r.data;
+      },
+      onChange: () => input.dispatchEvent(new Event('input', { bubbles: true })),
+    });
+    input = editor.node;
+    input.onMark = editor.mark;
+    get = editor.get;
+  } else if (field.type === 'object' && field.list) {
     const body = el('tbody');
     const rows = [];
     const add = v => {
@@ -1389,13 +1409,14 @@ function widget(field, value, ctx) {
   // click to the first chip's remove button.
   // A list of check boxes is a group too: each box has its own label.
   const checks = input?.classList?.contains('checks');
-  const group = checks || input?.classList?.contains('picker-wrap') || input?.classList?.contains('li');
-  const pickInput = group && !checks ? input.querySelector('input') : null;
+  const flow = input?.classList?.contains('wf');
+  const group = checks || flow || input?.classList?.contains('picker-wrap') || input?.classList?.contains('li');
+  const pickInput = group && !checks && !flow ? input.querySelector('input') : null;
   const node = el(group ? 'div' : 'label', { class: 'cfg-field', role: group ? 'group' : null, 'aria-label': checks ? field.label : null },
     el(group ? 'label' : 'span', { class: 'lbl', for: pickInput?.id || null }, field.label, field.required || field.type === 'boolean' || field.widget === 'readonly' ? '' : el('span', { class: 'subtle', text: ' (optional)' }),
       origin ? el('span', { class: 'badge', title: 'The effective value comes from this scope', text: origin }) : null),
     input, field.help ? el('small', { text: field.help }) : null, msg);
-  return { node, input, get, field, invalid, markValue, mark: m => { msg.textContent = m || ''; node.classList.toggle('bad', !!m); } };
+  return { node, input, get, field, invalid, markValue, mark: m => { msg.textContent = m || ''; node.classList.toggle('bad', !!m); input?.onMark?.(m); } };
 }
 
 // permissionEditor edits a role's or token's permissions (ADR Z4): the

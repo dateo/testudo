@@ -888,36 +888,6 @@
             "title": "Description",
             "type": "string"
           },
-          "everyone": {
-            "description": "Lets every signed-in user ask for the resource, besides the users and groups named.",
-            "title": "Every authenticated user",
-            "type": "boolean"
-          },
-          "from_zones": {
-            "description": "Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches.",
-            "items": {
-              "description": "a zone's ID, or this-firewall for the firewall itself",
-              "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
-              "type": "string",
-              "x-ref": "zone"
-            },
-            "maxItems": 32,
-            "title": "Used from zones",
-            "type": "array",
-            "x-role": "matches_from"
-          },
-          "groups": {
-            "description": "Groups whose members may ask for the resource.",
-            "items": {
-              "format": "uuid",
-              "type": "string",
-              "x-ref": "group"
-            },
-            "maxItems": 64,
-            "title": "Groups",
-            "type": "array",
-            "x-role": "lets_in"
-          },
           "id": {
             "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
             "format": "uuid",
@@ -962,14 +932,6 @@
             "title": "Made with",
             "type": "object"
           },
-          "max_duration": {
-            "description": "For example 4h.",
-            "minLength": 1,
-            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
-            "title": "Longest grant",
-            "type": "string",
-            "x-rule": "duration"
-          },
           "name": {
             "description": "Unique per type; letters digits dot dash underscore.",
             "minLength": 1,
@@ -1010,16 +972,6 @@
             "title": "Overrides",
             "type": "array"
           },
-          "requires_approval": {
-            "description": "A request needs an approver's yes; without it a request is granted at once.",
-            "title": "Needs approval",
-            "type": "boolean"
-          },
-          "requires_mfa": {
-            "description": "A request needs a second factor at the time of asking.",
-            "title": "Needs a second factor",
-            "type": "boolean"
-          },
           "resource": {
             "description": "The resource this policy lets people ask for.",
             "format": "uuid",
@@ -1036,6 +988,212 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "steps": {
+            "description": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "days": {
+                  "description": "time: the weekdays the access may start on (mon to sun); empty is every day.",
+                  "items": {
+                    "enum": [
+                      "mon",
+                      "tue",
+                      "wed",
+                      "thu",
+                      "fri",
+                      "sat",
+                      "sun"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 7,
+                  "title": "Days",
+                  "type": "array"
+                },
+                "disabled": {
+                  "description": "A switched-off step is kept but not checked, for a test; who and grant cannot be switched off.",
+                  "title": "Switched off",
+                  "type": "boolean"
+                },
+                "disk_encrypted": {
+                  "description": "device: the device's storage must be encrypted.",
+                  "title": "Encrypted storage",
+                  "type": "boolean"
+                },
+                "end_time": {
+                  "description": "time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day.",
+                  "maxLength": 5,
+                  "title": "Until",
+                  "type": "string"
+                },
+                "everyone": {
+                  "description": "who: every signed-in user, besides the users and groups named.",
+                  "title": "Every authenticated user",
+                  "type": "boolean"
+                },
+                "groups": {
+                  "description": "who: groups whose members may ask for the resource.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string",
+                    "x-ref": "group"
+                  },
+                  "maxItems": 64,
+                  "title": "Groups",
+                  "type": "array",
+                  "x-role": "lets_in"
+                },
+                "managed": {
+                  "description": "device: the device must be under management (MDM), as the app sees it.",
+                  "title": "Managed",
+                  "type": "boolean"
+                },
+                "max_duration": {
+                  "description": "grant: the longest a grant lasts, for example 4h.",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                  "title": "Longest grant",
+                  "type": "string",
+                  "x-rule": "duration"
+                },
+                "max_report_age": {
+                  "description": "device: how old the posture report may be; empty is 1h.",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                  "title": "Report at most",
+                  "type": "string",
+                  "x-rule": "duration"
+                },
+                "min_os_version": {
+                  "description": "device: the oldest operating system version allowed, such as 17.4.",
+                  "maxLength": 32,
+                  "title": "Version or later",
+                  "type": "string"
+                },
+                "os": {
+                  "description": "device: the operating system the device must run; empty lets any system through.",
+                  "enum": [
+                    "ios",
+                    "android",
+                    "macos",
+                    "windows",
+                    "linux"
+                  ],
+                  "title": "Operating system",
+                  "type": "string"
+                },
+                "screen_lock": {
+                  "description": "device: the device must have a passcode or screen lock.",
+                  "title": "Screen lock",
+                  "type": "boolean"
+                },
+                "sources": {
+                  "description": "signed_in_through: the identity sources a person must sign in through, such as oidc or ldap.",
+                  "items": {
+                    "enum": [
+                      "local",
+                      "host",
+                      "oidc",
+                      "ldap",
+                      "radius",
+                      "tacacs",
+                      "saml"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 7,
+                  "title": "Identity sources",
+                  "type": "array"
+                },
+                "start_time": {
+                  "description": "time: when the window opens on those days, HH:MM; empty is 00:00.",
+                  "maxLength": 5,
+                  "title": "From",
+                  "type": "string"
+                },
+                "time_zone": {
+                  "description": "time: the IANA time zone the days and hours are in, such as Europe/Berlin.",
+                  "title": "Time zone",
+                  "type": "string",
+                  "x-rule": "tzname"
+                },
+                "type": {
+                  "description": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), time (weekdays and hours), second_factor, approval, or grant (its longest duration).",
+                  "enum": [
+                    "who",
+                    "signed_in_through",
+                    "from",
+                    "device",
+                    "time",
+                    "second_factor",
+                    "approval",
+                    "grant"
+                  ],
+                  "minLength": 1,
+                  "title": "Step",
+                  "type": "string"
+                },
+                "users": {
+                  "description": "who: users who may ask for the resource.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string",
+                    "x-ref": "user"
+                  },
+                  "maxItems": 256,
+                  "title": "Users",
+                  "type": "array",
+                  "x-role": "lets_in"
+                },
+                "when": {
+                  "additionalProperties": false,
+                  "description": "The step is checked only when its guard holds and is skipped otherwise; who and grant have no guard.",
+                  "properties": {
+                    "signed_in_through": {
+                      "description": "The step applies only to people who sign in through one of these identity sources.",
+                      "items": {
+                        "enum": [
+                          "local",
+                          "host",
+                          "oidc",
+                          "ldap",
+                          "radius",
+                          "tacacs",
+                          "saml"
+                        ],
+                        "type": "string"
+                      },
+                      "maxItems": 7,
+                      "title": "Signed in through",
+                      "type": "array"
+                    }
+                  },
+                  "title": "Only when",
+                  "type": "object"
+                },
+                "zones": {
+                  "description": "from: the zones the access may be used from, by the devices Testudo ties to the person; without a from step, only their WireGuard peers (ADR 0041).",
+                  "items": {
+                    "description": "a zone's ID, or this-firewall for the firewall itself",
+                    "pattern": "^([0-9a-fA-F-]{36}|this-firewall)$",
+                    "type": "string",
+                    "x-ref": "zone"
+                  },
+                  "maxItems": 32,
+                  "title": "Used from zones",
+                  "type": "array",
+                  "x-role": "matches_from"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            },
+            "maxItems": 16,
+            "minItems": 2,
+            "title": "Workflow",
+            "type": "array"
+          },
           "updated_at": {
             "description": "When the object last changed; set by the server.",
             "format": "date-time",
@@ -1049,18 +1207,6 @@
             "title": "Updated by",
             "type": "string"
           },
-          "users": {
-            "description": "Users who may ask for the resource.",
-            "items": {
-              "format": "uuid",
-              "type": "string",
-              "x-ref": "user"
-            },
-            "maxItems": 256,
-            "title": "Users",
-            "type": "array",
-            "x-role": "lets_in"
-          },
           "version": {
             "description": "Counts the object's changes; a write must name the version it read (If-Match).",
             "minimum": 0,
@@ -1071,10 +1217,10 @@
         },
         "required": [
           "id",
-          "max_duration",
           "name",
           "resource",
-          "scope"
+          "scope",
+          "steps"
         ],
         "type": "object",
         "x-kind": "access_policy",
@@ -1124,6 +1270,11 @@
             "type": "string",
             "x-ref": "certificate",
             "x-role": "signs_with"
+          },
+          "combinable": {
+            "description": "Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040).",
+            "title": "May be combined",
+            "type": "boolean"
           },
           "created_at": {
             "description": "When the object was created; set by the server.",
@@ -23243,6 +23394,83 @@
         "summary": "Create a Access policy",
         "tags": [
           "access"
+        ]
+      }
+    },
+    "/api/v1/access-policies/try": {
+      "post": {
+        "operationId": "access_policy_try",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "mfa": {
+                    "type": "boolean"
+                  },
+                  "steps": {
+                    "items": {
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "user": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "steps",
+                  "user"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "evaluation": {
+                      "type": "object"
+                    },
+                    "named": {
+                      "type": "boolean"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "standing": {
+                      "type": "boolean"
+                    },
+                    "user": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "evaluation",
+                    "named",
+                    "path",
+                    "source",
+                    "standing",
+                    "user"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Evaluation"
+          }
+        },
+        "summary": "Runs an access policy's workflow, saved or not, for one person against the live model: which step passes, is skipped by its guard, is left for the person or an approver, or fails; changes nothing and makes no grant",
+        "tags": [
+          "changes"
         ]
       }
     },
@@ -49274,6 +49502,142 @@
         "x-served-by": "console"
       }
     },
+    "/api/v1/me/devices/current/posture": {
+      "post": {
+        "operationId": "report_posture",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "report": {
+                    "properties": {
+                      "app_version": {
+                        "type": "string"
+                      },
+                      "disk_encrypted": {
+                        "type": "boolean"
+                      },
+                      "managed": {
+                        "type": "boolean"
+                      },
+                      "os": {
+                        "enum": [
+                          "ios",
+                          "android",
+                          "macos",
+                          "windows",
+                          "linux"
+                        ],
+                        "type": "string"
+                      },
+                      "os_version": {
+                        "type": "string"
+                      },
+                      "screen_lock": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "disk_encrypted",
+                      "managed",
+                      "os",
+                      "os_version",
+                      "screen_lock"
+                    ],
+                    "type": "object"
+                  },
+                  "signature": {
+                    "description": "Base64 of the ASN.1 ECDSA P-256 signature",
+                    "type": "string"
+                  },
+                  "time": {
+                    "description": "Unix seconds, within two minutes of the node's clock",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "report",
+                  "signature",
+                  "time"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "app_version": {
+                      "type": "string"
+                    },
+                    "device": {
+                      "type": "string"
+                    },
+                    "disk_encrypted": {
+                      "type": "boolean"
+                    },
+                    "managed": {
+                      "type": "boolean"
+                    },
+                    "os": {
+                      "type": "string"
+                    },
+                    "os_version": {
+                      "type": "string"
+                    },
+                    "reported_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "screen_lock": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "device",
+                    "os",
+                    "os_version",
+                    "reported_at"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The report as kept"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a report."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not a device token, a bad or reused signature, or a clock off by more than two minutes."
+          }
+        },
+        "summary": "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
     "/api/v1/me/devices/current/push": {
       "delete": {
         "operationId": "unregister_push",
@@ -49827,7 +50191,7 @@
                         "type": "string"
                       },
                       "kind": {
-                        "description": "request, granted, denied, waiting, resumed, ending, ended or alert; more may come",
+                        "description": "request, granted, denied, waiting, paused, resumed, ending, ended or alert; more may come",
                         "type": "string"
                       },
                       "title": {
@@ -49860,7 +50224,7 @@
             "description": "since is not a notice id."
           }
         },
-        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
+        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, paused (a device step no longer met), resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
         "tags": [
           "mobile"
         ],

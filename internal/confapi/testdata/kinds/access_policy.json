@@ -1,1 +1,1 @@
-{"object": {"name": "lab-ops", "scope": "global", "resource": "@access_resource", "everyone": true, "max_duration": "1h", "requires_approval": true}}
+{"object": {"name": "lab-ops", "scope": "global", "resource": "@access_resource", "steps": [{"type": "who", "everyone": true}, {"type": "second_factor", "when": {"signed_in_through": ["local", "ldap"]}}, {"type": "approval"}, {"type": "grant", "max_duration": "1h"}]}}

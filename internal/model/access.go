@@ -125,14 +125,8 @@ func (r *AccessResource) EffectiveReach() string {
 func (r *AccessResource) TargetRefs() []string { refs, _ := SplitMatches(r.Targets); return refs }
 func (r *AccessResource) TargetNets() []string { _, nets := SplitMatches(r.Targets); return nets }
 
-// Rules of a policy beyond its tags: the firewall itself is no place to
-// use access from.
-func (p *AccessPolicy) Rules() []FieldError {
-	if hasFirewall(p.FromZones) {
-		return []FieldError{{Field: "from_zones", Rule: "this_firewall", Message: "access is used from devices in zones; This firewall is not one"}}
-	}
-	return nil
-}
+// Rules of a policy beyond its tags: those of its workflow (ADR 0043).
+func (p *AccessPolicy) Rules() []FieldError { return p.workflowRules() }
 
 // Rules of a resource beyond its tags.
 func (r *AccessResource) Rules() []FieldError {
@@ -317,7 +311,8 @@ func (p *LBBackendPool) Rules() []FieldError {
 // user holds one grant at a time: of their grants the newest (made last)
 // is in force, and the others wait, cut off, until it ends and is
 // removed. Standing access from a policy is not a grant and is not
-// affected. The answer maps a grant's ID to whether it is in force.
+// affected, unless the grant in force opens an exclusive resource
+// (ExclusiveHolders). The answer maps a grant's ID to whether it is in force.
 func GrantsInForce(grants []*AccessGrant) map[string]bool {
 	newest := map[string]*AccessGrant{}
 	for _, g := range grants {
@@ -339,4 +334,22 @@ func madeAfter(a, b *AccessGrant) bool {
 		return a.CreatedAt.After(b.CreatedAt)
 	}
 	return a.ID > b.ID
+}
+
+// ExclusiveHolders map each user whose grant in force opens an exclusive
+// resource (one that is not combinable) to that resource (ADR 0043): while
+// it lasts, the user's devices reach nothing else through Testudo, no
+// standing access either. resource finds a resource by id; nil when gone.
+func ExclusiveHolders(grants []*AccessGrant, resource func(id string) *AccessResource) map[string]string {
+	out := map[string]string{}
+	inForce := GrantsInForce(grants)
+	for _, g := range grants {
+		if !inForce[g.ID] {
+			continue
+		}
+		if r := resource(g.Resource.ID); r != nil && !r.Combinable {
+			out[g.User.ID] = r.ID
+		}
+	}
+	return out
 }

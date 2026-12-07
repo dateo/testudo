@@ -194,7 +194,8 @@ func TestVPNEndToEnd(t *testing.T) {
 		"public_key": pair["public_key"], "preshared_ref": psk["preshared_ref"], "allowed_ips": []string{"10.8.0.2/32"}, "user": alice})["id"].(string)
 	app := create(local, "/api/v1/access-resources", map[string]any{"name": "app", "type": "network", "target": "10.50.0.2",
 		"protocol": "tcp", "ports": "8443"})["id"].(string)
-	policy := create(local, "/api/v1/access-policies", map[string]any{"name": "alice-app", "resource": app, "users": []string{alice}, "max_duration": "8h"})
+	policy := create(local, "/api/v1/access-policies", map[string]any{"name": "alice-app", "resource": app, "steps": []map[string]any{
+		{"type": "who", "users": []string{alice}}, {"type": "grant", "max_duration": "8h"}}})
 
 	// The client configuration has everything but the two secrets.
 	status, conf := call(local, "GET", "/api/v1/wg-peers/"+peer+"/client-config", nil)
@@ -339,8 +340,8 @@ func TestVPNEndToEnd(t *testing.T) {
 	// her device until it is revoked.
 	vault := create(local, "/api/v1/access-resources", map[string]any{"name": "vault", "type": "network", "target": "10.50.0.2",
 		"protocol": "tcp", "ports": "8444"})["id"].(string)
-	create(local, "/api/v1/access-policies", map[string]any{"name": "vault-on-request", "resource": vault, "users": []string{alice},
-		"max_duration": "1h", "requires_approval": true})
+	create(local, "/api/v1/access-policies", map[string]any{"name": "vault-on-request", "resource": vault, "steps": []map[string]any{
+		{"type": "who", "users": []string{alice}}, {"type": "approval"}, {"type": "grant", "max_duration": "1h"}}})
 	if got := reach("10.50.0.2:8444"); got != "" {
 		t.Errorf("a policy that needs approval opened the resource (%q)", got)
 	}

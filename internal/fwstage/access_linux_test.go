@@ -73,12 +73,10 @@ func TestNetnsVirtualAddress(t *testing.T) {
 		&model.Host{Meta: meta(60, "pg-host"), FQDNs: []string{"pg.corp.example"}},
 		&model.AccessResource{Meta: meta(61, "pg"), Type: "network", TargetHost: model.Ref[model.Host]{ID: id(60)},
 			Names: []string{"pg.corp.example"}, Protocol: "tcp", Ports: "5432"},
-		&model.AccessPolicy{Meta: meta(62, "pg-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(61)},
-			Users: []model.Ref[model.User]{{ID: id(43)}}, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: meta(62, "pg-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(61)}, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{{ID: id(43)}}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
 		// Follows lookups (DA5): pairs of a peer and an address.
 		&model.AccessResource{Meta: meta(63, "svc"), Type: "network", Names: []string{"*.svc.corp.example"}, FollowLookups: true, Protocol: "tcp", Ports: "443"},
-		&model.AccessPolicy{Meta: meta(64, "svc-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(63)},
-			Users: []model.Ref[model.User]{{ID: id(43)}}, MaxDuration: "8h"},
+		&model.AccessPolicy{Meta: meta(64, "svc-for-alice"), Resource: model.Ref[model.AccessResource]{ID: id(63)}, Steps: []model.AccessStep{{Type: model.StepWho, Users: []model.Ref[model.User]{{ID: id(43)}}}, {Type: model.StepGrant, MaxDuration: "8h"}}},
 	} {
 		obj, _ := json.Marshal(e)
 		ops = append(ops, confstore.Op{Type: confstore.OpCreate, Kind: e.Kind(), ID: e.GetMeta().ID, Object: obj})

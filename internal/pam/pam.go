@@ -280,7 +280,11 @@ func (m *Manager) Request(ctx context.Context, subj Subject, resourceID string, 
 	if err := m.store.UpsertPAMGrant(ctx, g); err != nil {
 		return g, err
 	}
-	m.event(ctx, subj.Name, "requested", g.ID, fmt.Sprintf("%s for %s (%s): %s", res.Name, ttl, best.Name, justification))
+	detail := fmt.Sprintf("%s for %s (%s): %s", res.Name, ttl, best.Name, justification)
+	if best.Path != "" {
+		detail += "; path: " + best.Path
+	}
+	m.event(ctx, subj.Name, "requested", g.ID, detail)
 	if !best.RequiresApproval {
 		g.ApprovedBy, g.DecidedAt = "policy:"+best.Name, now
 		if err := m.activateLocked(ctx, &g, res); err != nil {
@@ -884,6 +888,18 @@ func (m *Manager) Activity(ctx context.Context, limit int) (Activity, error) {
 // grant to the access log (docs/decisions/0036-access-by-name.md, DA7).
 func (m *Manager) RecordLookup(ctx context.Context, actor, grantID, detail string) {
 	m.event(ctx, actor, "resolved", grantID, detail)
+}
+
+// RecordPause writes to the access log that a grant's run-time steps (a
+// device or a time step, ADR 0043) stopped or started letting its user
+// through again: while paused the packet filter lets none of their
+// devices through.
+func (m *Manager) RecordPause(ctx context.Context, grantID string, paused bool, detail string) {
+	action := "resumed"
+	if paused {
+		action = "paused"
+	}
+	m.event(ctx, "system", action, grantID, detail)
 }
 
 func (m *Manager) event(ctx context.Context, actor, action, grantID, detail string) {
