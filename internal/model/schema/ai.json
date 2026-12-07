@@ -4276,6 +4276,10 @@
           "doc": "A switched-off step is kept but not checked, for a test; who and grant cannot be switched off."
         },
         {
+          "path": "steps.disk_encrypted",
+          "doc": "device: the device's storage must be encrypted."
+        },
+        {
           "path": "steps.everyone",
           "doc": "who: every signed-in user, besides the users and groups named."
         },
@@ -4284,8 +4288,28 @@
           "doc": "who: groups whose members may ask for the resource."
         },
         {
+          "path": "steps.managed",
+          "doc": "device: the device must be under management (MDM), as the app sees it."
+        },
+        {
           "path": "steps.max_duration",
           "doc": "grant: the longest a grant lasts, for example 4h."
+        },
+        {
+          "path": "steps.max_report_age",
+          "doc": "device: how old the posture report may be; empty is 1h."
+        },
+        {
+          "path": "steps.min_os_version",
+          "doc": "device: the oldest operating system version allowed, such as 17.4."
+        },
+        {
+          "path": "steps.os",
+          "doc": "device: the operating system the device must run."
+        },
+        {
+          "path": "steps.screen_lock",
+          "doc": "device: the device must have a passcode or screen lock."
         },
         {
           "path": "steps.sources",
@@ -4293,7 +4317,7 @@
         },
         {
           "path": "steps.type",
-          "doc": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), second_factor, approval, or grant (its longest duration)."
+          "doc": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration)."
         },
         {
           "path": "steps.users",

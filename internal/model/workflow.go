@@ -3,6 +3,7 @@ package model
 import (
 	"fmt"
 	"slices"
+	"time"
 )
 
 // An access policy's workflow (docs/decisions/0043-access-workflows-and-device-posture.md):
@@ -15,13 +16,14 @@ const (
 	StepWho             = "who"
 	StepSignedInThrough = "signed_in_through"
 	StepFrom            = "from"
+	StepDevice          = "device"
 	StepSecondFactor    = "second_factor"
 	StepApproval        = "approval"
 	StepGrant           = "grant"
 )
 
 // StepTypes are the step types in the order a new workflow lists them.
-var StepTypes = []string{StepWho, StepSignedInThrough, StepFrom, StepSecondFactor, StepApproval, StepGrant}
+var StepTypes = []string{StepWho, StepSignedInThrough, StepFrom, StepDevice, StepSecondFactor, StepApproval, StepGrant}
 
 // IdentitySources are the values of User.Source: how a person signs in.
 var IdentitySources = []string{"local", "host", "oidc", "ldap", "radius", "tacacs", "saml"}
@@ -29,7 +31,7 @@ var IdentitySources = []string{"local", "host", "oidc", "ldap", "radius", "tacac
 // AccessStep is one check of an access policy's workflow. Which fields
 // apply depends on its type; Rules refuses the others.
 type AccessStep struct {
-	Type     string     `json:"type" yaml:"type" validate:"required,oneof=who signed_in_through from second_factor approval grant" ui:"label=Step,widget=select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), second_factor, approval, or grant (its longest duration)."`
+	Type     string     `json:"type" yaml:"type" validate:"required,oneof=who signed_in_through from device second_factor approval grant" ui:"label=Step,widget=select,order=10" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration)."`
 	Disabled bool       `json:"disabled,omitempty" yaml:"disabled,omitempty" validate:"-" ui:"label=Switched off,order=15" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"A switched-off step is kept but not checked, for a test; who and grant cannot be switched off."`
 	When     *StepGuard `json:"when,omitempty" yaml:"when,omitempty" validate:"-" ui:"label=Only when,order=20" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The step is checked only when its guard holds and is skipped otherwise; who and grant have no guard."`
 	// who
@@ -40,6 +42,14 @@ type AccessStep struct {
 	Sources []string `json:"sources,omitempty" yaml:"sources,omitempty" validate:"max=7,dive,oneof=local host oidc ldap radius tacacs saml" ui:"label=Identity sources,widget=list,list=text,order=40" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"signed_in_through: the identity sources a person must sign in through, such as oidc or ldap."`
 	// from
 	Zones []Ref[Zone] `json:"zones,omitempty" yaml:"zones,omitempty" validate:"max=32" ui:"label=Used from zones,widget=ref-picker,ref=zone,role=matches_from,order=50" ref:"role=matches_from" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"from: the zones the access may be used from, by the devices Testudo ties to the person; without a from step, only their WireGuard peers (ADR 0041)."`
+	// device (ADR 0043, decision 2): what the Testudo app on the device
+	// reports, signed with its device key.
+	OS            string `json:"os,omitempty" yaml:"os,omitempty" validate:"omitempty,oneof=ios android macos windows linux" ui:"label=Operating system,widget=select,order=52" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the operating system the device must run."`
+	MinOSVersion  string `json:"min_os_version,omitempty" yaml:"min_os_version,omitempty" validate:"max=32" ui:"label=Version or later,order=53,help=For example 17.4" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the oldest operating system version allowed, such as 17.4."`
+	ScreenLock    bool   `json:"screen_lock,omitempty" yaml:"screen_lock,omitempty" validate:"-" ui:"label=Screen lock,order=54" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device must have a passcode or screen lock."`
+	DiskEncrypted bool   `json:"disk_encrypted,omitempty" yaml:"disk_encrypted,omitempty" validate:"-" ui:"label=Encrypted storage,order=55" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device's storage must be encrypted."`
+	Managed       bool   `json:"managed,omitempty" yaml:"managed,omitempty" validate:"-" ui:"label=Managed,order=56" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device must be under management (MDM), as the app sees it."`
+	MaxReportAge  string `json:"max_report_age,omitempty" yaml:"max_report_age,omitempty" validate:"omitempty,duration" ui:"label=Report at most,order=57,help=How old the posture report may be; empty is 1h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: how old the posture report may be; empty is 1h."`
 	// grant
 	MaxDuration string `json:"max_duration,omitempty" yaml:"max_duration,omitempty" validate:"omitempty,duration" ui:"label=Longest grant,order=60,help=For example 4h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"grant: the longest a grant lasts, for example 4h."`
 }
@@ -101,6 +111,10 @@ const (
 	OutcomeOff     = "off"     // switched off
 	OutcomeFail    = "fail"    // the request stops here
 	OutcomePending = "pending" // passes once the person or an approver acts
+	// OutcomePerDevice: a device step without reports to judge (rendering
+	// standing access); the packet filter checks it per device, at run
+	// time, so it does not stop standing access.
+	OutcomePerDevice = "per_device"
 )
 
 // StepResult is what one step of a workflow did for a person.
@@ -122,6 +136,11 @@ type AccessFacts struct {
 	MFA *bool
 	// Approved says whether an approver said yes.
 	Approved bool
+	// Devices are the posture reports of the person's paired devices,
+	// judged at Now; nil when not known (rendering), so a device step is
+	// left to the packet filter, per device.
+	Devices []DevicePosture
+	Now     time.Time
 }
 
 // Evaluation is a workflow's verdict for a person, after the who step
@@ -133,6 +152,9 @@ type Evaluation struct {
 	// NeedsMFA and NeedsApproval say which applying steps are left.
 	NeedsMFA      bool `json:"needs_mfa"`
 	NeedsApproval bool `json:"needs_approval"`
+	// PerDevice says a device step applies: the access is used only from
+	// devices whose posture meets it (ADR 0043).
+	PerDevice bool `json:"per_device"`
 }
 
 // Admitted says the workflow let the person in, once the pending steps
@@ -175,6 +197,9 @@ func (p *AccessPolicy) Evaluate(f AccessFacts) Evaluation {
 				if !f.Approved {
 					r.Outcome, ev.NeedsApproval = OutcomePending, true
 				}
+			case StepDevice:
+				ev.PerDevice = true
+				r.Outcome, r.Reason = s.judgeDevices(f)
 			}
 		}
 		if r.Outcome == OutcomeFail {
@@ -183,6 +208,29 @@ func (p *AccessPolicy) Evaluate(f AccessFacts) Evaluation {
 		ev.Steps = append(ev.Steps, r)
 	}
 	return ev
+}
+
+// judgeDevices is a device step's outcome: per device when no reports are
+// given; otherwise a pass when one of the person's devices meets it, and
+// why not when none does.
+func (s *AccessStep) judgeDevices(f AccessFacts) (string, string) {
+	if f.Devices == nil {
+		return OutcomePerDevice, "checked per device by the packet filter"
+	}
+	if len(f.Devices) == 0 {
+		return OutcomeFail, "no paired device has reported its posture"
+	}
+	why := ""
+	for _, d := range f.Devices {
+		ok, reason := s.Meets(d, f.Now)
+		if ok {
+			return OutcomePass, ""
+		}
+		if why == "" {
+			why = reason
+		}
+	}
+	return OutcomeFail, why
 }
 
 func sourceLabel(s string) string {
@@ -228,6 +276,7 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 		unused(s.Type != StepSignedInThrough && len(s.Sources) > 0, "sources")
 		unused(s.Type != StepFrom && len(s.Zones) > 0, "zones")
 		unused(s.Type != StepGrant && s.MaxDuration != "", "max_duration")
+		unused(s.Type != StepDevice && (s.OS != "" || s.MinOSVersion != "" || s.ScreenLock || s.DiskEncrypted || s.Managed || s.MaxReportAge != ""), "os")
 		switch s.Type {
 		case StepSignedInThrough:
 			if len(s.Sources) == 0 {
@@ -239,6 +288,19 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 			}
 			if hasFirewall(s.Zones) {
 				add(i, "zones", "this_firewall", "access is used from devices in zones; This firewall is not one")
+			}
+		case StepDevice:
+			if s.OS == "" {
+				add(i, "os", "required", "name the operating system the device must run")
+			}
+			if s.MinOSVersion != "" && !validVersion(s.MinOSVersion) {
+				add(i, "min_os_version", "version", "a dotted version of numbers, such as 17.4")
+			}
+			if s.When != nil {
+				add(i, "when", "no_guard", "the device step has no guard: it is checked per device by the packet filter")
+			}
+			if len(p.FromZones()) > 0 {
+				add(i, "type", "vpn_only", "a device step is checked on the Testudo app's own VPN peer; devices in zones send no posture, so remove the from step")
 			}
 		case StepGrant:
 			if s.MaxDuration == "" {
@@ -290,6 +352,8 @@ func (e Evaluation) Path() string {
 			out += " skipped"
 		case OutcomeOff:
 			out += " switched off"
+		case OutcomePerDevice:
+			out += " per device"
 		default:
 			out += " " + s.Outcome
 		}

@@ -106,6 +106,31 @@ not evidence, so they must never let anybody in.
    posture, but no step reads them. A device without a report that is
    fresh enough fails the step.
 
+   As delivered, the step checks `os` (required), `min_os_version`,
+   `screen_lock`, `disk_encrypted`, `managed` and `max_report_age`
+   (default 1 h). `firewall_on` waits for a desktop client. The values
+   are what the app reports about its own phone; the device key vouches
+   that the report comes from the paired phone and was not replayed, not
+   that the phone tells the truth. The app sends the report to
+   `POST /api/v1/me/devices/current/posture`, signed over a hash of the
+   report and the time (2 minutes of clock skew, each signature once).
+   The node keeps the latest report per device in the replicated store
+   and forgets it when the phone is unpaired.
+
+   Two limits follow from where a report can come from:
+   - **No guard on a device step.** It applies to everyone the policy
+     names; a guard would let a person skip it by how they signed in.
+   - **VPN only.** Only the WireGuard peer of a paired phone carries a
+     report, so a device step cannot be combined with a `from` step, and
+     only the phone's own peer passes it: the same person's laptop does
+     not.
+
+   The packet filter enforces the step. A rule of a policy with a device
+   step lists the phones' peers of the people it names and also needs
+   the source address in the policy's posture set (`ps4_…`/`ps6_…`). The
+   engine fills that set with the peers whose phone's latest report meets
+   the step now. A grant under such a policy uses the same set.
+
 3. **Checked again while the access lasts.** The engine evaluates every
    active grant and every standing access again when their inputs change:
    a posture report, a group change from the directory, the device's
@@ -165,7 +190,13 @@ not evidence, so they must never let anybody in.
    [WorkflowEditor](../development/design-system/components/WorkflowEditor/README.md)).
 3. **Device posture** from the Testudo client: the `device` step, the
    signed posture report, and checking again while access lasts
-   (decision 3).
+   (decision 3). Every 5 seconds the grant loop judges the posture sets
+   again. A report ages out, or a new one falls below the step: the set
+   is reloaded, the phone's connections to the resource are cut, and
+   each grant whose user has no phone that passes is logged as `paused`
+   with the reason (for example *"ios 16.7 is older than 17.4"*), and as
+   `resumed` when one passes again. A request under such a policy, and
+   **Try it**, judge the person's phones as they reported last.
 4. **Time windows**: the `time` step, with the re-evaluation of 3.
 
 ## Consequences
@@ -181,9 +212,11 @@ not evidence, so they must never let anybody in.
   (model), `TestMigrateWorkflow` (schema 7), `TestAccessStepGuards` and
   `TestExclusiveResource` (rendering), `TestPoliciesByPath` and
   `TestExclusiveEndsStanding` (engine), `TestAccessTry` (API) and the
-  journey `access-workflow.spec.mjs` (editor). Later phases add
-  `TestPostureSourceTrust` (no guesses) and `TestReevaluatePause` (access
-  manager).
+  journey `access-workflow.spec.mjs` (editor). Device posture adds
+  `TestDeviceStep`, `TestDeviceStepRules` (model), `TestMobilePosture`
+  (signed report), `TestAccessDeviceStep` (rendering),
+  `TestPostureElements`, `TestJudgePosture` and `TestPoliciesDeviceStep`
+  (engine) and `TestAccessTryDevice` (API).
 - Branches and OR between whole paths were considered and refused: a
   guard on a step covers the cases asked for, and a second path is a
   second policy.

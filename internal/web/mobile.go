@@ -25,6 +25,7 @@ import (
 	"github.com/dateo/testudo/internal/confstore"
 	"github.com/dateo/testudo/internal/identity"
 	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/posture"
 	"github.com/dateo/testudo/internal/pam"
 	"github.com/dateo/testudo/internal/storage"
 )
@@ -444,6 +445,7 @@ func (s *Server) handleMyDeviceDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	s.shared.del(mobileLoginEntry + id)
 	s.forgetPush(id)
+	posture.Forget(s.Engine.LocalSecrets(), id)
 	s.dropSessions(func(x *sessionRecord) bool { return x.device == id })
 	w.WriteHeader(http.StatusNoContent)
 }

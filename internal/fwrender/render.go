@@ -149,6 +149,8 @@ type renderer struct {
 	// locSets and idSets are the location and identity selections the
 	// rules use, by key.
 	locSets, idSets map[string]bool
+	// posSets are the posture sets the access rules use (ADR 0043).
+	posSets map[string]bool
 	// kindSets are the network kinds the rules leave out (ADR 0032, E10).
 	kindSets map[string]bool
 	// ifDev and ifZone are each interface's and tunnel's device and zone,
@@ -290,6 +292,12 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	// So are the people of access used from zones (ADR 0041).
 	for _, refs := range r.accessIdentities() {
 		r.identitySets(refs)
+	}
+	// And the posture sets of policies with a device step (ADR 0043).
+	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
+		if key := devicePosture(pol); key != "" {
+			r.postureSets(key)
+		}
 	}
 	f.Dynamic = r.sets()
 	f.Sets = r.take()
@@ -1024,6 +1032,20 @@ func (r *renderer) sets() map[string][]string {
 		}
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
+	for _, key := range sortedKeys(r.posSets, func(k string) string { return k }) {
+		n4, n6 := postureNames(key)
+		r.set(n4, "ipv4_addr", true, nil, false)
+		r.set(n6, "ipv6_addr", true, nil, false)
+		var v4, v6 []string
+		for _, e := range r.opt.Elements[key] {
+			if isV6(e) {
+				v6 = append(v6, e)
+			} else {
+				v4 = append(v4, e)
+			}
+		}
+		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
+	}
 	for _, key := range sortedKeys(r.idSets, func(k string) string { return k }) {
 		n4, n6 := idNames(key)
 		r.set(n4, "ipv4_addr", true, nil, false)
@@ -1039,6 +1061,46 @@ func (r *renderer) sets() map[string][]string {
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
 	return dyn
+}
+
+// devicePosture is the key of a policy's posture set when it has a device
+// step (ADR 0043), or "".
+func devicePosture(pol *model.AccessPolicy) string {
+	if pol.DeviceStep() == nil {
+		return ""
+	}
+	return PostureKey(pol.ID)
+}
+
+// grantPosture is the posture set a grant's policy asks for, or "": a
+// break-glass grant has no policy and asks for none.
+func (r *renderer) grantPosture(g *model.AccessGrant) string {
+	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
+		if pol.ID == g.Policy.ID {
+			return devicePosture(pol)
+		}
+	}
+	return ""
+}
+
+// PostureKey is the key Options.Elements fills a policy's posture set by
+// (ADR 0043): the addresses of the paired phones whose posture report
+// meets the policy's device step now.
+func PostureKey(policyID string) string { return "posture:" + policyID }
+
+func postureNames(key string) (n4, n6 string) {
+	sum := sha256.Sum256([]byte(key))
+	h := hex.EncodeToString(sum[:])[:12]
+	return "ps4_" + h, "ps6_" + h
+}
+
+// postureSets names the sets of a posture key and notes it for sets().
+func (r *renderer) postureSets(key string) (n4, n6 string) {
+	if r.posSets == nil {
+		r.posSets = map[string]bool{}
+	}
+	r.posSets[key] = true
+	return postureNames(key)
 }
 
 // identitySets names the sets of one identity selection.
@@ -1903,7 +1965,12 @@ func (r *renderer) access() (out, pre []string) {
 	// Access used from zones (ADR 0041) matches instead the devices
 	// Testudo ties to the people now (their identity set, which holds
 	// their WireGuard peers too), arriving from those zones.
-	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string, from []model.Ref[model.Zone], ids []model.ObjRef) {
+	//
+	// posture names the policy whose device step the access needs (ADR
+	// 0043): only the peers of paired phones count, and a rule also needs
+	// the source in the policy's posture set, which the engine fills with
+	// the phones whose report meets the step now.
+	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string, from []model.Ref[model.Zone], ids []model.ObjRef, posture string) {
 		// https resources are reached through the proxy
 		// (docs/decisions/0036-access-by-name.md, DA4): nothing here.
 		if res.EffectiveReach() == model.ReachProxy {
@@ -1926,7 +1993,7 @@ func (r *renderer) access() (out, pre []string) {
 			if !p.Enabled || dev == "" || !known {
 				continue // no identity, no access: an unbound peer matches nothing
 			}
-			if !allowed(p, member) {
+			if !allowed(p, member) || (posture != "" && p.Device.ID == "") {
 				continue
 			}
 			for _, a := range p.AllowedIPs {
@@ -1979,7 +2046,16 @@ func (r *renderer) access() (out, pre []string) {
 			}
 			for _, dev := range sortedKeys(src, func(s string) string { return s }) {
 				if addrs := uniq(src[dev][f.v6]); len(addrs) > 0 {
-					heads = append(heads, []string{"iifname " + quote(dev), fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(addrs, ", "))})
+					h := []string{"iifname " + quote(dev), fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(addrs, ", "))}
+					if posture != "" {
+						ps4, ps6 := r.postureSets(posture)
+						set := ps4
+						if f.v6 {
+							set = ps6
+						}
+						h = append(h, fmt.Sprintf("%s saddr @%s", f.fam, set))
+					}
+					heads = append(heads, h)
 				}
 			}
 			for _, h := range heads {
@@ -2017,7 +2093,7 @@ func (r *renderer) access() (out, pre []string) {
 				allowed = allowed || groups[g.ID]
 			}
 			return allowed
-		}, pol.ID, pol.FromZones(), ids)
+		}, pol.ID, pol.FromZones(), ids, devicePosture(pol))
 	}
 	// Grants: what a request was given, for one user, until it ends. The
 	// grant is removed when it ends; until then it is a rule like any other.
@@ -2032,7 +2108,7 @@ func (r *renderer) access() (out, pre []string) {
 			continue
 		}
 		from := r.grantZones(g)
-		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID, from, []model.ObjRef{{ID: g.User.ID}})
+		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID, from, []model.ObjRef{{ID: g.User.ID}}, r.grantPosture(g))
 	}
 	return out, pre
 }

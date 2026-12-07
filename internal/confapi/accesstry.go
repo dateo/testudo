@@ -3,8 +3,10 @@ package confapi
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/dateo/testudo/internal/model"
+	"github.com/dateo/testudo/internal/posture"
 )
 
 // accessTry is the workflow editor's Try it (ADR 0043): it runs a
@@ -53,7 +55,12 @@ func (s *Server) accessTry(w http.ResponseWriter, r *http.Request) {
 		groups[g.ID] = true
 	}
 	p := &model.AccessPolicy{Steps: req.Steps}
-	ev := p.Evaluate(model.AccessFacts{Source: u.Source, MFA: req.MFA})
+	facts := model.AccessFacts{Source: u.Source, MFA: req.MFA}
+	if p.DeviceStep() != nil && s.LocalSecrets != nil {
+		// The person's phones as they reported last (ADR 0043).
+		facts.Devices, facts.Now = posture.OfUser(s.LocalSecrets, s.Store.Current(), u.ID), time.Now()
+	}
+	ev := p.Evaluate(facts)
 	named := !u.Disabled && p.Names(u.ID, func(g string) bool { return groups[g] })
 	if !named && len(ev.Steps) > 0 && ev.Steps[0].Type == model.StepWho {
 		// The who step is the caller's to decide; the evaluation stops

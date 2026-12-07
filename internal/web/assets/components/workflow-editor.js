@@ -19,11 +19,12 @@ const SVG = 'http://www.w3.org/2000/svg';
 
 // What every step type is, in the order a new workflow lists them. fields
 // are the step's own settings; fixed steps (who, grant) cannot be moved,
-// guarded or switched off.
+// guarded or switched off; unguarded ones (device) take no guard.
 export const STEPS = {
   who: { title: 'Who', icon: 'users', fields: ['users', 'groups', 'everyone'], fixed: true },
   signed_in_through: { title: 'Signed in through', icon: 'log-in', fields: ['sources'] },
   from: { title: 'From', icon: 'map-pin', fields: ['zones'] },
+  device: { title: 'Device', icon: 'smartphone', fields: ['os', 'min_os_version', 'screen_lock', 'disk_encrypted', 'managed', 'max_report_age'], unguarded: true },
   second_factor: { title: 'Second factor', icon: 'key-round', fields: [] },
   approval: { title: 'Approval', icon: 'shield-check', fields: [] },
   grant: { title: 'Grant', icon: 'clock', fields: ['max_duration'], fixed: true },
@@ -64,6 +65,14 @@ export function sentence(step, refs = {}) {
     }
     case 'signed_in_through': return 'through ' + list(step.sources || [], 'no source yet');
     case 'from': return 'from ' + list(named('zone', step.zones), 'no zone yet');
+    case 'device': {
+      if (!step.os) return 'no system yet: pick one';
+      const parts = [step.min_os_version ? `${step.os} ${step.min_os_version} or newer` : step.os];
+      if (step.screen_lock) parts.push('screen lock');
+      if (step.disk_encrypted) parts.push('encrypted');
+      if (step.managed) parts.push('managed');
+      return `a phone with ${list(parts)}; reported in the last ${step.max_report_age || '1h'}`;
+    }
     case 'second_factor': return 'a second factor when asking';
     case 'approval': return 'an approver says yes, never the requester';
     case 'grant': return step.max_duration ? `at most ${step.max_duration}` : 'no longest grant yet';
@@ -135,7 +144,7 @@ export function WorkflowEditor(o) {
     const card = h('div', {
       class: ['wf-node', i === selected && 'sel', s.disabled && 'off', res && 'lit-' + res.outcome, i === marked && 'bad'].filter(Boolean).join(' '),
       role: 'listitem', tabindex: '0', 'data-index': i, draggable: !ro && movable(i) ? 'true' : null,
-      'aria-label': `${i + 1}. ${def.title}: ${sentence(s, refs)}${g ? '; ' + g.applies : ''}${s.disabled ? '; switched off' : ''}${res ? '; ' + res.outcome : ''}`,
+      'aria-label': `${i + 1}. ${def.title}: ${sentence(s, refs)}${g ? '; ' + g.applies : ''}${s.disabled ? '; switched off' : ''}${res ? '; ' + res.outcome.replace('_', ' ') : ''}`,
       onclick: () => select(i),
       onkeydown: e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(i); }
@@ -186,7 +195,7 @@ export function WorkflowEditor(o) {
     for (let k = 0; k + 1 < kids.length; k++) {
       const a = at(kids[k]), b = at(kids[k + 1]);
       const i = k - 1; // the step kids[k] is (−1: the start)
-      const goes = j => ['pass', 'skip', 'off', 'pending'].includes(lit?.[j]?.outcome);
+      const goes = j => ['pass', 'skip', 'off', 'pending', 'per_device'].includes(lit?.[j]?.outcome);
       // An edge is on the person's path when its step let them on and the
       // next one was reached (the last edge: every step let them on).
       const on = lit && (i < 0 || goes(i)) && (i + 1 < steps.length ? !!lit[i + 1] : steps.every((_, j) => goes(j)));
@@ -249,14 +258,14 @@ export function WorkflowEditor(o) {
     }
     const def = STEPS[s.type];
     const ws = def.fields.map(name => [name, o.field(name, s[name])]);
-    const guard = def.fixed ? [] : sources.map(src => [src, h('input', { type: 'checkbox', checked: (s.when?.signed_in_through || []).includes(src), disabled: ro })]);
+    const guard = def.fixed || def.unguarded ? [] : sources.map(src => [src, h('input', { type: 'checkbox', checked: (s.when?.signed_in_through || []).includes(src), disabled: ro })]);
     const off = def.fixed ? null : h('input', { type: 'checkbox', checked: !!s.disabled, disabled: ro });
     panelGet = prev => {
       const next = { ...prev };
       for (const [name, w] of ws) next[name] = w.get();
       if (!def.fixed) {
         const on = guard.filter(([, b]) => b.checked).map(([src]) => src);
-        next.when = on.length ? { signed_in_through: on } : undefined;
+        next.when = on.length && !def.unguarded ? { signed_in_through: on } : undefined;
         next.disabled = off.checked || undefined;
       }
       return next;
@@ -269,6 +278,7 @@ export function WorkflowEditor(o) {
       guard.length ? h('fieldset', { class: 'wf-guard' }, h('legend', { text: 'Only when signed in through' }),
         h('span', { class: 'checks' }, guard.map(([src, b]) => h('label', { class: 'inline' }, b, ' ' + src))),
         h('small', { text: 'Leave all off to check everyone. People of the other sources skip the step.' })) : null,
+      def.unguarded ? h('p', { class: 'subtle', text: 'Checked for everyone on the VPN: only the Testudo app on a paired phone reports its state, and the packet filter checks it while access lasts.' }) : null,
       off ? h('label', { class: 'inline' }, off, ' Switched off (kept, not checked)') : null,
       !ro && !def.fixed ? h('button', { type: 'button', class: 'btn btn-sm btn-danger-outline', onclick: () => { steps.splice(selected, 1); selected = -1; changed(); render(); } }, icon('trash-2'), ' Remove step') : null);
     onPanel = update;

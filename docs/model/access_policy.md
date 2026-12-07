@@ -4,14 +4,14 @@ title: "Access policy (access_policy)"
 description: "AccessPolicy says who may request access to a resource and under which conditions; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-policy]
 status: stable
-timestamp: "2026-12-07T12:49:52Z"
+timestamp: "2026-12-07T13:20:54Z"
 resource: "testudo:model/access_policy"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-07T12:49:52Z }
+generated: { by: process:docgen, at: 2026-12-07T13:20:54Z }
 ---
 
 # Access policy
@@ -50,11 +50,17 @@ AccessPolicy says who may request access to a resource and under which condition
 | `resource` | Ref[AccessResource] | required | none | general | read | The resource this policy lets people ask for. |
 | `steps` | []AccessStep | required,min=2,max=16,dive | none | general | read | The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise. |
 | `steps.disabled` | bool | - | none | general | read | A switched-off step is kept but not checked, for a test; who and grant cannot be switched off. |
+| `steps.disk_encrypted` | bool | - | none | general | read | device: the device's storage must be encrypted. |
 | `steps.everyone` | bool | - | none | general | read | who: every signed-in user, besides the users and groups named. |
 | `steps.groups` | []Ref[Group] | max=64 | none | general | read | who: groups whose members may ask for the resource. |
+| `steps.managed` | bool | - | none | general | read | device: the device must be under management (MDM), as the app sees it. |
 | `steps.max_duration` | string | omitempty,duration | none | general | read | grant: the longest a grant lasts, for example 4h. |
+| `steps.max_report_age` | string | omitempty,duration | none | general | read | device: how old the posture report may be; empty is 1h. |
+| `steps.min_os_version` | string | max=32 | none | general | read | device: the oldest operating system version allowed, such as 17.4. |
+| `steps.os` | string | omitempty,oneof=ios android macos windows linux | none | general | read | device: the operating system the device must run. |
+| `steps.screen_lock` | bool | - | none | general | read | device: the device must have a passcode or screen lock. |
 | `steps.sources` | []string | max=7,dive,oneof=local host oidc ldap radius tacacs saml | none | general | read | signed_in_through: the identity sources a person must sign in through, such as oidc or ldap. |
-| `steps.type` | string | required,oneof=who signed_in_through from second_factor approval grant | none | general | read | What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), second_factor, approval, or grant (its longest duration). |
+| `steps.type` | string | required,oneof=who signed_in_through from device second_factor approval grant | none | general | read | What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration). |
 | `steps.users` | []Ref[User] | max=256 | none | general | read | who: users who may ask for the resource. |
 | `steps.when` | *StepGuard | - | none | general | read | The step is checked only when its guard holds and is skipped otherwise; who and grant have no guard. |
 | `steps.when.signed_in_through` | []string | max=7,dive,oneof=local host oidc ldap radius tacacs saml | none | general | read | The step applies only to people who sign in through one of these identity sources. |

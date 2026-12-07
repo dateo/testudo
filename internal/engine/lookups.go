@@ -118,6 +118,11 @@ func standingPolicy(st *confstore.State, res string, user *model.User, peer *mod
 		if p.Resource.ID != res || !p.StandingFor(user.Source) || (out != nil && out.ID < p.ID) {
 			continue
 		}
+		// A device step is passed only by the peers of paired phones; the
+		// packet filter checks their posture (ADR 0043).
+		if p.DeviceStep() != nil && peer.Device.ID == "" {
+			continue
+		}
 		if p.Names(user.ID, func(g string) bool { return groups[g] }) {
 			out = p
 		}

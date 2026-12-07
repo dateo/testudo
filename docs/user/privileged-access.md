@@ -83,6 +83,8 @@ database hosts and the backup network on port 5432.
    - **signed in through**: the identity sources allowed, such as OIDC
      or LDAP;
    - **from**: the zones the access is used from;
+   - **device**: the state of the phone the access is used from, as the
+     Testudo app reports it (see [Device posture](#device-posture));
    - **second factor**: a code at the time of asking;
    - **approval**: an approver's yes. Without it a request is granted at
      once.[^pam]
@@ -96,6 +98,27 @@ A workflow with no second factor or approval left on a person's path is
 standing access for that person: the packet filter lets them in without a
 request. With guards, one policy can be standing access for some people
 and a request for others.
+
+### Device posture
+
+A **device** step lets only a paired phone in a given state through:
+the system (`ios` or `android`), the oldest version allowed, such as
+`17.4`, and whether it needs a screen lock, encrypted storage or
+management. The Testudo app reports this state, signed with its device
+key; a report older than the step's **longest report age** (1 hour if you
+leave it empty) does not count.
+
+- The step applies to everyone the policy names. It takes no guard.
+- Access under it is used from the phone's own VPN peer only, so it
+  cannot be combined with a **from** step. The same person's laptop gets
+  nothing from the policy.
+- Testudo checks the step again every few seconds while access lasts.
+  When the phone falls below it, for example its report ages out, its
+  connections to the resource are cut and the grant is logged as
+  *paused*, with the reason. When the phone meets the step again, the
+  grant is *resumed*.
+- **Try it** in the editor judges the person's phones as they reported
+  last.
 
 ### Exclusive resources
 
@@ -213,6 +236,8 @@ and the console says so. Each entry names the person who acted.
 | An approved request stays *pending* with an activation error | The requester has no WireGuard peer in the model, and the policy is used from the VPN only | Give the user a peer under **Network › VPN › Peers**, or add a **from** step with zones to the policy's workflow, then approve again |
 | A grant used from a zone opens nothing from the desk | Testudo does not know who is at that device | Check **Identity**: the device must be tied to the user by 802.1X, RADIUS accounting or the captive portal |
 | *No policy allows this request* | No access policy names the user or their groups for the resource | Add them to an access policy |
+| *No policy allows this request*, but a policy names the user | Its device step fails: none of their phones reported a state that meets it lately | Open the policy, pick the person under **Try it**: the device step says why. Update the phone or open the Testudo app so that it reports again |
+| A grant is logged as *paused* | The phone fell below the policy's device step | Read the reason in the access log; the grant resumes once the phone meets the step again |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |
 | Connections were cut; the grant shows *expired* | Its time ran out | Request access again |
 | Connections were cut; the grant shows *waiting* | You turned on another resource: one at a time | Revoke the newer grant, and this one is back ([FAQ](../faq/can-i-have-two-access-grants-at-once.md)) |
