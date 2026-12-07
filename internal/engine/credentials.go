@@ -198,6 +198,8 @@ func (e *Engine) TestCredential(ctx context.Context, credID string, user model.E
 		return errors.New("cannot be tried from here: the provider checks the password when the link dials; see the link's state")
 	case *model.SNMPUser:
 		return errors.New("cannot be tried from here: this node's SNMP agent answers with it; ask the agent as this user from a manager")
+	case *model.MDMConnection:
+		return e.testMDM(ctx, u)
 	case *model.RADIUSAccounting:
 		return errors.New("cannot be tried from here: switches sign their accounting with it; with a wrong secret this node drops their packets and learns no users from them")
 	}

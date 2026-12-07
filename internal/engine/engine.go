@@ -55,6 +55,8 @@ type Engine struct {
 	// lan knows who is behind the LAN's addresses.
 	lan lanIdentity
 	nac nacState
+	// mdm asks MDM connections about paired phones (ADR 0044).
+	mdm mdmState
 	// intel keeps the network intelligence.
 	intel intelState
 	// extMatch counts matches of external data (ADR 0032, E7).

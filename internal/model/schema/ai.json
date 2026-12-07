@@ -4276,6 +4276,10 @@
           "doc": "time: a holiday calendar whose closed days keep the window shut and whose extra openings open it."
         },
         {
+          "path": "steps.compliant",
+          "doc": "device: the MDM says the device meets its compliance policies (ADR 0044); needs require_mdm."
+        },
+        {
           "path": "steps.days",
           "doc": "time: the weekdays the access may start on (mon to sun); empty is every day."
         },
@@ -4316,8 +4320,16 @@
           "doc": "device: the oldest operating system version allowed, such as 17.4."
         },
         {
+          "path": "steps.not_jailbroken",
+          "doc": "device: the MDM has not found the device jailbroken or rooted (ADR 0044); needs require_mdm."
+        },
+        {
           "path": "steps.os",
           "doc": "device: the operating system the device must run; empty lets any system through."
+        },
+        {
+          "path": "steps.require_mdm",
+          "doc": "device: only the posture an MDM connection reports counts, not the phone's own report (ADR 0044)."
         },
         {
           "path": "steps.screen_lock",
@@ -4444,6 +4456,113 @@
         {
           "path": "regions",
           "doc": "The regions whose public holidays close the time steps: DE (the nationwide holidays), a German state such as DE-BY (its own as well), AT or CH (the days every canton keeps)."
+        }
+      ]
+    },
+    {
+      "kind": "mdm_connection",
+      "label": "MDM connection",
+      "doc": "MDMConnection is an MDM (Microsoft Intune or Jamf Pro) that Testudo reads the records of paired phones from, matched by the serial number the MDM pushes to the Testudo app, for device steps that require an MDM (ADR 0044).",
+      "risk": "high",
+      "propose": false,
+      "fields": [
+        {
+          "path": "client_id",
+          "doc": "intune: the application (client) ID of the app registration, which needs the application permission DeviceManagementManagedDevices.Read.All; jamf: the ID of an API client with the privilege Read Mobile Devices."
+        },
+        {
+          "path": "compliance_group",
+          "doc": "jamf: the name of the mobile device smart group whose members count as compliant, since Jamf Pro has no compliance verdict of its own for phones; empty: no device counts as compliant."
+        },
+        {
+          "path": "credential",
+          "doc": "The credential holding the client secret (a password credential). The secret stays in the secret store."
+        },
+        {
+          "path": "enabled",
+          "doc": "Testudo asks the MDM only while the connection is enabled."
+        },
+        {
+          "path": "meta.created_at",
+          "doc": "When the object was created; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.created_by",
+          "doc": "The person or process that created the object; set by the server."
+        },
+        {
+          "path": "meta.description",
+          "doc": "Free text for people: what the object is for. Empty says nothing."
+        },
+        {
+          "path": "meta.id",
+          "doc": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.labels",
+          "doc": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them."
+        },
+        {
+          "path": "meta.made_with",
+          "doc": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made."
+        },
+        {
+          "path": "meta.made_with.id",
+          "doc": "The identifier of the object named.",
+          "format": "uuid"
+        },
+        {
+          "path": "meta.made_with.kind",
+          "doc": "The kind of the object named, such as nat_rule."
+        },
+        {
+          "path": "meta.name",
+          "doc": "Unique per type; letters digits dot dash underscore."
+        },
+        {
+          "path": "meta.overrides",
+          "doc": "Values that replace the object's own fields at one site or node; empty means the same everywhere."
+        },
+        {
+          "path": "meta.overrides.scope",
+          "doc": "The site or node where the values apply."
+        },
+        {
+          "path": "meta.overrides.values",
+          "doc": "The fields replaced there and their values, by JSON name."
+        },
+        {
+          "path": "meta.scope",
+          "doc": "Global or one site or one node."
+        },
+        {
+          "path": "meta.updated_at",
+          "doc": "When the object last changed; set by the server.",
+          "format": "datetime"
+        },
+        {
+          "path": "meta.updated_by",
+          "doc": "The person or process that last changed the object; set by the server."
+        },
+        {
+          "path": "meta.version",
+          "doc": "Counts the object's changes; a write must name the version it read (If-Match).",
+          "unit": "none"
+        },
+        {
+          "path": "tenant_id",
+          "doc": "intune: the Microsoft Entra directory (tenant) ID the app registration belongs to."
+        },
+        {
+          "path": "type",
+          "doc": "intune (Microsoft Intune, through Microsoft Graph) or jamf (Jamf Pro)."
+        },
+        {
+          "path": "url",
+          "doc": "jamf: the Jamf Pro server, such as https://example.jamfcloud.com.",
+          "format": "url"
         }
       ]
     },

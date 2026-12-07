@@ -124,6 +124,61 @@ leave it empty) does not count.
 - A resource reached through the web proxy (https) cannot be used under a
   device step: a browser reports no posture.
 
+#### Posture from an MDM
+
+The app reports what the phone says about itself. A modified app could
+claim more than is true. If your company runs **Microsoft Intune** or
+**Jamf Pro**, Testudo can take the phone's state from the MDM instead.
+The MDM enrolled the phone and checks it against its own compliance
+policies.
+
+To set it up:
+
+1. In the MDM, give Testudo read access.
+   - Intune: register an app in Microsoft Entra ID. Give it the
+     application permission `DeviceManagementManagedDevices.Read.All`,
+     grant admin consent, and create a client secret.
+   - Jamf Pro: create an API role with the privilege *Read Mobile
+     Devices*, and an API client with that role and a client secret.
+2. In Testudo, make a **password** credential with the client secret.
+3. Under the *MDM connections* tab of *Zero-trust access*, make a
+   connection:
+   - Intune: the tenant ID, the application (client) ID and the
+     credential.
+   - Jamf Pro: the server URL (`https://…`), the client ID and the
+     credential. Jamf Pro has no compliance verdict for phones of its
+     own. To use **Compliant in the MDM**, name a smart group whose
+     members count as compliant.
+4. Use **Test** on the credential to check that Testudo can log in.
+5. Deploy the Testudo app as a managed app, with an app configuration
+   that sets the key `testudo.mdm_serial` to the device's serial number:
+   - Intune: an app configuration policy for managed devices, value
+     `{{serialnumber}}`.
+   - Jamf Pro: App Config, value `$SERIALNUMBER`.
+
+On the device step, turn on **Only as an MDM sees it**. Then only the
+MDM's record counts, and two more checks become available:
+
+- **Compliant in the MDM**: the MDM says the phone meets its policies.
+- **Not jailbroken**: the MDM has not found the phone jailbroken.
+
+How it works:
+
+- The app sends the serial number with its signed report. Testudo looks
+  it up in the enabled connections, at most every 5 minutes for one
+  phone. The cluster's leader looks up every phone again every 15
+  minutes, so a phone that falls out of compliance is paused within
+  that time.
+- The record counts only if its user is the phone's own Testudo user,
+  by username or email. If two paired phones report the same serial
+  number, neither gets the MDM's record.
+- The age of an MDM record is the time the phone last contacted the
+  MDM. If the MDM cannot be reached, the last record still counts until
+  it is older than the step allows.
+- Intune does not report whether a passcode is set. Require one in the
+  Intune compliance policy and check **Compliant in the MDM** instead
+  of **Screen lock**.
+
 ### Time windows
 
 A **time** step opens the access only on some days between two times,
@@ -280,6 +335,9 @@ and the console says so. Each entry names the person who acted.
 | *No policy allows this request* | No access policy names the user or their groups for the resource | Add them to an access policy |
 | *No policy allows this request*, but a policy names the user | Its device step fails: none of their phones reported a state that meets it lately | Open the policy, pick the person under **Try it**: the device step says why. Update the phone or open the Testudo app so that it reports again |
 | A grant is logged as *paused* | The phone fell below the policy's device step, or the time step's window closed | Read the reason in the access log; the grant resumes once the phone meets the step again or the window opens |
+| A device step with **Only as an MDM sees it** fails with *the Testudo app reports no serial number from an MDM* | The app gets no `testudo.mdm_serial` from its managed configuration | Deploy the app as a managed app with the app configuration of [Posture from an MDM](#posture-from-an-mdm) |
+| It fails with *… gives serial … to …, not to …* | The MDM's user of the phone is not the Testudo user | Make the username or email the same in the MDM and in Testudo |
+| It fails with *no MDM knows serial …* or *the MDM could not be asked* | The phone is not in the MDM, or the connection's ID, secret or permission is wrong | Check the phone in the MDM, and use **Test** on the connection's credential |
 | *No policy allows this request* in the evening | The policy's time step is outside its window | Ask again in the window, or ask an administrator to widen it |
 | *No policy allows this request* on a working day | The time step's holiday calendar closes the day (the access log says *closed: …*), or the calendar is missing | Ask an administrator for an extra opening in the calendar, or to fix the step's calendar |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |

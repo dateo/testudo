@@ -50,6 +50,9 @@ type AccessStep struct {
 	ScreenLock    bool   `json:"screen_lock,omitempty" yaml:"screen_lock,omitempty" validate:"-" ui:"label=Screen lock,order=54" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device must have a passcode or screen lock."`
 	DiskEncrypted bool   `json:"disk_encrypted,omitempty" yaml:"disk_encrypted,omitempty" validate:"-" ui:"label=Encrypted storage,order=55" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device's storage must be encrypted."`
 	Managed       bool   `json:"managed,omitempty" yaml:"managed,omitempty" validate:"-" ui:"label=Managed,order=56" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the device must be under management (MDM), as the app sees it."`
+	RequireMDM    bool   `json:"require_mdm,omitempty" yaml:"require_mdm,omitempty" validate:"-" ui:"label=Only as an MDM sees it,order=51,help=Only a device an MDM connection matched passes; the phone's own report does not count" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: only the posture an MDM connection reports counts, not the phone's own report (ADR 0044)."`
+	Compliant     bool   `json:"compliant,omitempty" yaml:"compliant,omitempty" validate:"-" ui:"label=Compliant in the MDM,order=56,help=The MDM says the device meets its compliance policies; needs Only as an MDM sees it" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the MDM says the device meets its compliance policies (ADR 0044); needs require_mdm."`
+	NotJailbroken bool   `json:"not_jailbroken,omitempty" yaml:"not_jailbroken,omitempty" validate:"-" ui:"label=Not jailbroken,order=56,help=The MDM has not found the device jailbroken or rooted; needs Only as an MDM sees it" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: the MDM has not found the device jailbroken or rooted (ADR 0044); needs require_mdm."`
 	MaxReportAge  string `json:"max_report_age,omitempty" yaml:"max_report_age,omitempty" validate:"omitempty,duration" ui:"label=Report at most,order=57,help=How old the posture report may be; empty is 1h" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"device: how old the posture report may be; empty is 1h."`
 	// time (ADR 0043, phase 4): when the access may be used, in a time
 	// zone of its own so every member decides the same.
@@ -303,7 +306,7 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 		unused(s.Type != StepFrom && len(s.Zones) > 0, "zones")
 		unused(s.Type != StepGrant && s.MaxDuration != "", "max_duration")
 		unused(s.Type != StepTime && (len(s.Days) > 0 || s.StartTime != "" || s.EndTime != "" || s.TimeZone != "" || s.Calendar.ID != ""), "days")
-		unused(s.Type != StepDevice && (s.OS != "" || s.MinOSVersion != "" || s.ScreenLock || s.DiskEncrypted || s.Managed || s.MaxReportAge != ""), "os")
+		unused(s.Type != StepDevice && (s.OS != "" || s.MinOSVersion != "" || s.ScreenLock || s.DiskEncrypted || s.Managed || s.MaxReportAge != "" || s.RequireMDM || s.Compliant || s.NotJailbroken), "os")
 		switch s.Type {
 		case StepSignedInThrough:
 			if len(s.Sources) == 0 {
@@ -324,6 +327,15 @@ func (p *AccessPolicy) workflowRules() []FieldError {
 			}
 			if s.MinOSVersion != "" && !validVersion(s.MinOSVersion) {
 				add(i, "min_os_version", "version", "a dotted version of numbers, such as 17.4")
+			}
+			// Only an MDM vouches for these: the phone cannot.
+			for _, f := range []struct {
+				name string
+				set  bool
+			}{{"compliant", s.Compliant}, {"not_jailbroken", s.NotJailbroken}} {
+				if f.set && !s.RequireMDM {
+					add(i, f.name, "needs_mdm", "only an MDM vouches for this, not the phone: turn on Only as an MDM sees it")
+				}
 			}
 			if s.When != nil {
 				add(i, "when", "no_guard", "the device step has no guard: it is checked per device by the packet filter")

@@ -1001,6 +1001,11 @@
                   "x-ref": "holiday_calendar",
                   "x-role": "closes_on"
                 },
+                "compliant": {
+                  "description": "device: the MDM says the device meets its compliance policies (ADR 0044); needs require_mdm.",
+                  "title": "Compliant in the MDM",
+                  "type": "boolean"
+                },
                 "days": {
                   "description": "time: the weekdays the access may start on (mon to sun); empty is every day.",
                   "items": {
@@ -1077,6 +1082,11 @@
                   "title": "Version or later",
                   "type": "string"
                 },
+                "not_jailbroken": {
+                  "description": "device: the MDM has not found the device jailbroken or rooted (ADR 0044); needs require_mdm.",
+                  "title": "Not jailbroken",
+                  "type": "boolean"
+                },
                 "os": {
                   "description": "device: the operating system the device must run; empty lets any system through.",
                   "enum": [
@@ -1088,6 +1098,11 @@
                   ],
                   "title": "Operating system",
                   "type": "string"
+                },
+                "require_mdm": {
+                  "description": "device: only the posture an MDM connection reports counts, not the phone's own report (ADR 0044).",
+                  "title": "Only as an MDM sees it",
+                  "type": "boolean"
                 },
                 "screen_lock": {
                   "description": "device: the device must have a passcode or screen lock.",
@@ -12197,6 +12212,206 @@
         "type": "object",
         "x-kind": "log_export",
         "x-menu": "system/log-export",
+        "x-scopes": [
+          "global",
+          "site",
+          "node"
+        ]
+      },
+      "MDMConnection": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "description": "intune: the application (client) ID of the app registration, which needs the application permission DeviceManagementManagedDevices.Read.All; jamf: the ID of an API client with the privilege Read Mobile Devices.",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Client ID",
+            "type": "string"
+          },
+          "compliance_group": {
+            "description": "jamf: the name of the mobile device smart group whose members count as compliant, since Jamf Pro has no compliance verdict of its own for phones; empty: no device counts as compliant.",
+            "maxLength": 128,
+            "title": "Compliant devices group",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "credential": {
+            "description": "The credential holding the client secret (a password credential). The secret stays in the secret store.",
+            "format": "uuid",
+            "title": "Client secret",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Testudo asks the MDM only while the connection is enabled.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "tenant_id": {
+            "description": "intune: the Microsoft Entra directory (tenant) ID the app registration belongs to.",
+            "maxLength": 64,
+            "title": "Tenant ID",
+            "type": "string"
+          },
+          "type": {
+            "description": "intune (Microsoft Intune, through Microsoft Graph) or jamf (Jamf Pro).",
+            "enum": [
+              "intune",
+              "jamf"
+            ],
+            "minLength": 1,
+            "title": "MDM",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "url": {
+            "description": "jamf: the Jamf Pro server, such as https://example.jamfcloud.com.",
+            "maxLength": 256,
+            "title": "Server URL",
+            "type": "string"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_id",
+          "credential",
+          "id",
+          "name",
+          "scope",
+          "type"
+        ],
+        "type": "object",
+        "x-kind": "mdm_connection",
+        "x-menu": "access/mdm",
         "x-scopes": [
           "global",
           "site",
@@ -49465,6 +49680,452 @@
         ]
       }
     },
+    "/api/v1/mdm-connections": {
+      "get": {
+        "operationId": "list_mdm_connection",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MDMConnection"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List MDM connection objects",
+        "tags": [
+          "access"
+        ]
+      },
+      "post": {
+        "operationId": "create_mdm_connection",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MDMConnection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MDMConnection"
+                }
+              }
+            },
+            "description": "MDM connection",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a MDM connection",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/mdm-connections/{id}": {
+      "delete": {
+        "operationId": "delete_mdm_connection",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a MDM connection",
+        "tags": [
+          "access"
+        ]
+      },
+      "get": {
+        "operationId": "get_mdm_connection",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MDMConnection"
+                }
+              }
+            },
+            "description": "MDM connection",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a MDM connection",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_mdm_connection",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MDMConnection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MDMConnection"
+                }
+              }
+            },
+            "description": "MDM connection",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a MDM connection",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/mdm-connections/{id}/effective": {
+      "get": {
+        "operationId": "effective_mdm_connection",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/MDMConnection"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The MDM connection as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/mdm-connections/{id}/references": {
+      "get": {
+        "operationId": "references_mdm_connection",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this MDM connection uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/mdm-connections/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_mdm_connection",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this MDM connection",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/mdm-connections/{id}/uses": {
+      "get": {
+        "operationId": "uses_mdm_connection",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this MDM connection references",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/me": {
       "get": {
         "operationId": "me",
@@ -50174,6 +50835,11 @@
                       "managed": {
                         "type": "boolean"
                       },
+                      "mdm_serial": {
+                        "description": "The serial number the MDM pushed to the app (ADR 0044)",
+                        "pattern": "^[A-Za-z0-9]{4,32}$",
+                        "type": "string"
+                      },
                       "os": {
                         "enum": [
                           "ios",
@@ -50237,6 +50903,9 @@
                     "managed": {
                       "type": "boolean"
                     },
+                    "mdm_serial": {
+                      "type": "string"
+                    },
                     "os": {
                       "type": "string"
                     },
@@ -50284,7 +50953,7 @@
             "description": "Not a device token, a bad or reused signature, or a clock off by more than two minutes."
           }
         },
-        "summary": "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them",
+        "summary": "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line, then mdm_serial on a line of its own when sent. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them. A report with mdm_serial (the serial number an MDM pushed to the app as testudo.mdm_serial) lets the node look the device up in its MDM connections (ADR 0044)",
         "tags": [
           "mobile"
         ],

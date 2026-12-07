@@ -1,0 +1,1 @@
+{"object": {"name": "intune", "scope": "global", "type": "intune", "enabled": true, "tenant_id": "00000000-0000-4000-8000-0000000000aa", "client_id": "11111111-2222-4333-8444-555555555555", "credential": "@credential"}}

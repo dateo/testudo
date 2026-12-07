@@ -6,6 +6,7 @@
 * [access.access_settings](access.access_settings.md) - What a permission on Access settings (access_settings) allows: its actions, field groups and scopes.
 * [access.captive_portal](access.captive_portal.md) - What a permission on Captive portal (captive_portal) allows: its actions, field groups and scopes.
 * [access.holiday_calendar](access.holiday_calendar.md) - What a permission on Holiday calendar (holiday_calendar) allows: its actions, field groups and scopes.
+* [access.mdm_connection](access.mdm_connection.md) - What a permission on MDM connection (mdm_connection) allows: its actions, field groups and scopes.
 * [access.voucher_batch](access.voucher_batch.md) - What a permission on Guest vouchers (voucher_batch) allows: its actions, field groups and scopes.
 * [cluster.cluster_node](cluster.cluster_node.md) - What a permission on Cluster node (cluster_node) allows: its actions, field groups and scopes.
 * [cluster.fabric](cluster.fabric.md) - What a permission on Fabric (fabric) allows: its actions, field groups and scopes.
