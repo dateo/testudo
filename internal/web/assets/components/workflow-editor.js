@@ -24,7 +24,10 @@ export const STEPS = {
   who: { title: 'Who', icon: 'users', fields: ['users', 'groups', 'everyone'], fixed: true },
   signed_in_through: { title: 'Signed in through', icon: 'log-in', fields: ['sources'] },
   from: { title: 'From', icon: 'map-pin', fields: ['zones'] },
-  device: { title: 'Device', icon: 'smartphone', fields: ['os', 'min_os_version', 'screen_lock', 'disk_encrypted', 'managed', 'max_report_age'], unguarded: true },
+  device: { title: 'Device', icon: 'smartphone', fields: ['os', 'min_os_version', 'screen_lock', 'disk_encrypted', 'managed', 'max_report_age'], unguarded: true,
+    note: 'Checked for everyone on the VPN: only the Testudo app on a paired phone reports its state, and the packet filter checks it while access lasts.' },
+  time: { title: 'Time', icon: 'calendar-clock', fields: ['days', 'start_time', 'end_time', 'time_zone'], unguarded: true,
+    note: 'Checked for everyone the policy names: the packet filter opens the access when the window opens and closes it, cutting its connections, when the window closes.' },
   second_factor: { title: 'Second factor', icon: 'key-round', fields: [] },
   approval: { title: 'Approval', icon: 'shield-check', fields: [] },
   grant: { title: 'Grant', icon: 'clock', fields: ['max_duration'], fixed: true },
@@ -71,6 +74,12 @@ export function sentence(step, refs = {}) {
       if (step.disk_encrypted) parts.push('encrypted');
       if (step.managed) parts.push('managed');
       return `a phone with ${list(parts)}; reported in the last ${step.max_report_age || '1h'}`;
+    }
+    case 'time': {
+      if (!step.time_zone) return 'no time zone yet: pick one';
+      const days = (step.days || []).length ? step.days.join(', ') : 'every day';
+      const hours = step.start_time || step.end_time ? `${step.start_time || '00:00'}–${step.end_time || '24:00'}` : 'all day';
+      return `${days}, ${hours} (${step.time_zone})`;
     }
     case 'second_factor': return 'a second factor when asking';
     case 'approval': return 'an approver says yes, never the requester';
@@ -143,7 +152,7 @@ export function WorkflowEditor(o) {
     const card = h('div', {
       class: ['wf-node', i === selected && 'sel', s.disabled && 'off', res && 'lit-' + res.outcome, i === marked && 'bad'].filter(Boolean).join(' '),
       role: 'listitem', tabindex: '0', 'data-index': i, draggable: !ro && movable(i) ? 'true' : null,
-      'aria-label': `${i + 1}. ${def.title}: ${sentence(s, refs)}${g ? '; ' + g.applies : ''}${s.disabled ? '; switched off' : ''}${res ? '; ' + res.outcome.replace('_', ' ') : ''}`,
+      'aria-label': `${i + 1}. ${def.title}: ${sentence(s, refs)}${g ? '; ' + g.applies : ''}${s.disabled ? '; switched off' : ''}${res ? '; ' + res.outcome.replaceAll('_', ' ') : ''}`,
       onclick: () => select(i),
       onkeydown: e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(i); }
@@ -194,7 +203,7 @@ export function WorkflowEditor(o) {
     for (let k = 0; k + 1 < kids.length; k++) {
       const a = at(kids[k]), b = at(kids[k + 1]);
       const i = k - 1; // the step kids[k] is (−1: the start)
-      const goes = j => ['pass', 'skip', 'off', 'pending', 'per_device'].includes(lit?.[j]?.outcome);
+      const goes = j => ['pass', 'skip', 'off', 'pending', 'per_device', 'on_schedule'].includes(lit?.[j]?.outcome);
       // An edge is on the person's path when its step let them on and the
       // next one was reached (the last edge: every step let them on).
       const on = lit && (i < 0 || goes(i)) && (i + 1 < steps.length ? !!lit[i + 1] : steps.every((_, j) => goes(j)));
@@ -277,7 +286,7 @@ export function WorkflowEditor(o) {
       guard.length ? h('fieldset', { class: 'wf-guard' }, h('legend', { text: 'Only when signed in through' }),
         h('span', { class: 'checks' }, guard.map(([src, b]) => h('label', { class: 'inline' }, b, ' ' + src))),
         h('small', { text: 'Leave all off to check everyone. People of the other sources skip the step.' })) : null,
-      def.unguarded ? h('p', { class: 'subtle', text: 'Checked for everyone on the VPN: only the Testudo app on a paired phone reports its state, and the packet filter checks it while access lasts.' }) : null,
+      def.note ? h('p', { class: 'subtle', text: def.note }) : null,
       off ? h('label', { class: 'inline' }, off, ' Switched off (kept, not checked)') : null,
       !ro && !def.fixed ? h('button', { type: 'button', class: 'btn btn-sm btn-danger-outline', onclick: () => { steps.splice(selected, 1); selected = -1; changed(); render(); } }, icon('trash-2'), ' Remove step') : null);
     onPanel = update;

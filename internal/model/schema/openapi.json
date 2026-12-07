@@ -993,6 +993,24 @@
             "items": {
               "additionalProperties": false,
               "properties": {
+                "days": {
+                  "description": "time: the weekdays the access may start on (mon to sun); empty is every day.",
+                  "items": {
+                    "enum": [
+                      "mon",
+                      "tue",
+                      "wed",
+                      "thu",
+                      "fri",
+                      "sat",
+                      "sun"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 7,
+                  "title": "Days",
+                  "type": "array"
+                },
                 "disabled": {
                   "description": "A switched-off step is kept but not checked, for a test; who and grant cannot be switched off.",
                   "title": "Switched off",
@@ -1002,6 +1020,12 @@
                   "description": "device: the device's storage must be encrypted.",
                   "title": "Encrypted storage",
                   "type": "boolean"
+                },
+                "end_time": {
+                  "description": "time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day.",
+                  "maxLength": 5,
+                  "title": "Until",
+                  "type": "string"
                 },
                 "everyone": {
                   "description": "who: every signed-in user, besides the users and groups named.",
@@ -1080,13 +1104,26 @@
                   "title": "Identity sources",
                   "type": "array"
                 },
+                "start_time": {
+                  "description": "time: when the window opens on those days, HH:MM; empty is 00:00.",
+                  "maxLength": 5,
+                  "title": "From",
+                  "type": "string"
+                },
+                "time_zone": {
+                  "description": "time: the IANA time zone the days and hours are in, such as Europe/Berlin.",
+                  "title": "Time zone",
+                  "type": "string",
+                  "x-rule": "tzname"
+                },
                 "type": {
-                  "description": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), second_factor, approval, or grant (its longest duration).",
+                  "description": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), time (weekdays and hours), second_factor, approval, or grant (its longest duration).",
                   "enum": [
                     "who",
                     "signed_in_through",
                     "from",
                     "device",
+                    "time",
                     "second_factor",
                     "approval",
                     "grant"
@@ -50154,7 +50191,7 @@
                         "type": "string"
                       },
                       "kind": {
-                        "description": "request, granted, denied, waiting, resumed, ending, ended or alert; more may come",
+                        "description": "request, granted, denied, waiting, paused, resumed, ending, ended or alert; more may come",
                         "type": "string"
                       },
                       "title": {
@@ -50187,7 +50224,7 @@
             "description": "since is not a notice id."
           }
         },
-        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
+        "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, paused (a device step no longer met), resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
         "tags": [
           "mobile"
         ],

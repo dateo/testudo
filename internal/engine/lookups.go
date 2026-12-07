@@ -115,7 +115,7 @@ func standingPolicy(st *confstore.State, res string, user *model.User, peer *mod
 	var out *model.AccessPolicy
 	for _, e := range st.List(model.KindAccessPolicy) {
 		p := e.(*model.AccessPolicy)
-		if p.Resource.ID != res || !p.StandingFor(user.Source) || (out != nil && out.ID < p.ID) {
+		if p.Resource.ID != res || !p.StandingAt(user.Source, time.Now()) || (out != nil && out.ID < p.ID) {
 			continue
 		}
 		// A device step is passed only by the peers of paired phones; the

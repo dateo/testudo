@@ -53,7 +53,7 @@ var byName = map[string]bool{
 	// Address ranges and upstream NTP pools, not objects.
 	"Fabric.Pool": true, "DHCPScope.Pools": true, "NTPService.Pools": true,
 	// A time zone of the IANA database, not a firewall zone.
-	"NodeSettings.TimeZone": true,
+	"NodeSettings.TimeZone": true, "AccessStep.TimeZone": true,
 	// A DNS zone at a provider, not a firewall zone.
 	"DynamicDNS.Zone": true,
 	// The URL of an ACME server's directory, not a directory object.

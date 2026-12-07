@@ -890,10 +890,11 @@ func (m *Manager) RecordLookup(ctx context.Context, actor, grantID, detail strin
 	m.event(ctx, actor, "resolved", grantID, detail)
 }
 
-// RecordPosture writes to the access log that a grant's device step stopped
-// or started passing again (ADR 0043): while paused the packet filter lets
-// none of its user's devices through.
-func (m *Manager) RecordPosture(ctx context.Context, grantID string, paused bool, detail string) {
+// RecordPause writes to the access log that a grant's run-time steps (a
+// device or a time step, ADR 0043) stopped or started letting its user
+// through again: while paused the packet filter lets none of their
+// devices through.
+func (m *Manager) RecordPause(ctx context.Context, grantID string, paused bool, detail string) {
 	action := "resumed"
 	if paused {
 		action = "paused"

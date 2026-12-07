@@ -34,9 +34,10 @@ The form uses it for the field with `widget=workflow`. Its code is
   opens its fields in the panel on the right, using the form's own widgets
   (the ObjectPicker for users, groups and zones). The panel also holds the
   guard (**Only when signed in through**) and **Switched off**. Below 900 px
-  the panel moves under the canvas. A **Device** step takes no guard: its
-  panel says why instead, and its sentence reads like *"a phone with ios
-  17.4 or newer, screen lock; reported in the last 1h"*.
+  the panel moves under the canvas. **Device** and **Time** steps take no
+  guard: their panel says why instead. Their sentences read like *"a
+  phone with ios 17.4 or newer, screen lock; reported in the last 1h"*
+  and *"mon, tue, wed, thu, fri, 08:00–18:00 (Europe/Berlin)"*.
 - **Try it.** Choose a person and run the workflow, saved or not, against the
   live model (`POST /api/v1/access-policies/try`). Nodes are outlined pass
   (green), pending (amber) or fail (red); skipped and switched-off nodes

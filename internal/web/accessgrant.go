@@ -67,7 +67,7 @@ func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResou
 	inForce := model.GrantsInForce(accessGrants(grants))
 	for _, e := range grants {
 		g := e.(*model.AccessGrant)
-		if g.Resource.ID == res.ID && g.User.ID == user.ID && g.Ends != nil && now.Before(*g.Ends) && inForce[g.ID] {
+		if g.Resource.ID == res.ID && g.User.ID == user.ID && g.Ends != nil && now.Before(*g.Ends) && inForce[g.ID] && proxyGateOpen(st, g.Policy.ID, now) {
 			return g.ID
 		}
 	}
@@ -82,7 +82,10 @@ func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResou
 	}
 	for _, e := range st.List(model.KindAccessPolicy) {
 		p := e.(*model.AccessPolicy)
-		if p.Resource.ID != res.ID || !p.StandingFor(user.Source) {
+		// The proxy has no packet filter rule behind it: it judges the
+		// time step itself, and a device step it cannot judge at all (a
+		// browser session reports no posture), so it lets nobody in.
+		if p.Resource.ID != res.ID || p.DeviceStep() != nil || !p.StandingAt(user.Source, now) {
 			continue
 		}
 		if p.Names(user.ID, func(g string) bool { return slices.Contains(rec.principal.Groups, g) }) {
@@ -90,6 +93,20 @@ func accessUnder(st *confstore.State, rec *sessionRecord, res *model.AccessResou
 		}
 	}
 	return ""
+}
+
+// proxyGateOpen says whether a grant's policy lets it be used through the
+// proxy now (ADR 0043): not under a device step, which a browser session
+// cannot pass, nor outside a time step's window. A break-glass grant has
+// no policy and no such steps.
+func proxyGateOpen(st *confstore.State, policyID string, now time.Time) bool {
+	obj, ok := st.Get(model.KindAccessPolicy, policyID)
+	if !ok {
+		return true
+	}
+	p := obj.(*model.AccessPolicy)
+	open, _ := p.OpenAt(now)
+	return p.DeviceStep() == nil && open
 }
 
 // accessGrants are the grants of a list of the model.

@@ -129,9 +129,12 @@ not evidence, so they must never let anybody in.
 
    The packet filter enforces the step. A rule of a policy with a device
    step lists the phones' peers of the people it names and also needs
-   the source address in the policy's posture set (`ps4_…`/`ps6_…`). The
+   the source address in the policy's gate set (`gs4_…`/`gs6_…`). The
    engine fills that set with the peers whose phone's latest report meets
-   the step now. A grant under such a policy uses the same set.
+   the step now. A grant under such a policy uses the same set. The web
+   proxy (https resources) has no packet filter rule behind it and a
+   browser session reports no posture, so it lets nobody in under a
+   device step.
 
 3. **Checked again while the access lasts.** The engine evaluates every
    active grant and every standing access again when their inputs change:
@@ -192,14 +195,32 @@ not evidence, so they must never let anybody in.
    [WorkflowEditor](../development/design-system/components/WorkflowEditor/README.md)).
 3. **Device posture** from the Testudo client: the `device` step, the
    signed posture report, and checking again while access lasts
-   (decision 3). Every 5 seconds the grant loop judges the posture sets
+   (decision 3). Every 5 seconds the grant loop judges the gate sets
    again. A report ages out, or a new one falls below the step: the set
    is reloaded, the phone's connections to the resource are cut, and
    each grant whose user has no phone that passes is logged as `paused`
    with the reason (for example *"ios 16.7 is older than 17.4"*), and as
    `resumed` when one passes again. A request under such a policy, and
    **Try it**, judge the person's phones as they reported last.
-4. **Time windows**: the `time` step, with the re-evaluation of 3.
+4. **Time windows**: the `time` step, with the re-evaluation of 3. It
+   names `days` (`mon` to `sun`, empty for every day), `start_time` and
+   `end_time` (`HH:MM`; an end before the start runs past midnight,
+   counted from the day it opened) and a required `time_zone`. The zone
+   is the step's own, not the node's, so every member of a cluster
+   decides the same. Like the device step it takes no guard.
+   - The gate set of a policy with a time step holds anyone
+     (`0.0.0.0/0`, `::/0`) while the window is open and nothing outside
+     it; with a device step too, the passing phones only inside the
+     window. The rules keep listing their sources, so "anyone" opens
+     nothing beyond them. A time step works from zones as well.
+   - When the window closes, the set empties, the connections of the
+     people the policy names to the resource are cut, and their grants
+     under it are logged `paused` (*"outside its hours: mon, tue, wed,
+     thu, fri 08:00-18:00 Europe/Berlin"*); they resume when it opens.
+     The phone gets a *paused* notice and a push; only the cluster's
+     leader logs the pause, so there is one per grant.
+   - A request, **Try it**, the proxy and the name lookups judge the
+     window at the moment they run.
 
 ## Consequences
 
@@ -218,7 +239,10 @@ not evidence, so they must never let anybody in.
   `TestDeviceStep`, `TestDeviceStepRules` (model), `TestMobilePosture`
   (signed report), `TestAccessDeviceStep` (rendering),
   `TestPostureElements`, `TestJudgePosture` and `TestPoliciesDeviceStep`
-  (engine) and `TestAccessTryDevice` (API).
+  (engine) and `TestAccessTryDevice` (API). Time windows add
+  `TestTimeStep`, `TestTimeStepRules` (model), `TestAccessTimeStep`
+  (rendering), `TestJudgeGatesWindow` (engine), `TestAccessUnderGates`
+  (proxy) and `TestPostureNotices` (notices).
 - Branches and OR between whole paths were considered and refused: a
   guard on a step covers the cases asked for, and a second path is a
   second policy.

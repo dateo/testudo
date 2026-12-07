@@ -149,8 +149,8 @@ type renderer struct {
 	// locSets and idSets are the location and identity selections the
 	// rules use, by key.
 	locSets, idSets map[string]bool
-	// posSets are the posture sets the access rules use (ADR 0043).
-	posSets map[string]bool
+	// gateSets are the gate sets the access rules use (ADR 0043).
+	gateSets map[string]bool
 	// kindSets are the network kinds the rules leave out (ADR 0032, E10).
 	kindSets map[string]bool
 	// ifDev and ifZone are each interface's and tunnel's device and zone,
@@ -293,10 +293,10 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	for _, refs := range r.accessIdentities() {
 		r.identitySets(refs)
 	}
-	// And the posture sets of policies with a device step (ADR 0043).
+	// And the gate sets of policies with run-time steps (ADR 0043).
 	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
-		if key := devicePosture(pol); key != "" {
-			r.postureSets(key)
+		if key := policyGate(pol); key != "" {
+			r.gateSet(key)
 		}
 	}
 	f.Dynamic = r.sets()
@@ -1032,8 +1032,8 @@ func (r *renderer) sets() map[string][]string {
 		}
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
-	for _, key := range sortedKeys(r.posSets, func(k string) string { return k }) {
-		n4, n6 := postureNames(key)
+	for _, key := range sortedKeys(r.gateSets, func(k string) string { return k }) {
+		n4, n6 := gateNames(key)
 		r.set(n4, "ipv4_addr", true, nil, false)
 		r.set(n6, "ipv6_addr", true, nil, false)
 		var v4, v6 []string
@@ -1063,44 +1063,47 @@ func (r *renderer) sets() map[string][]string {
 	return dyn
 }
 
-// devicePosture is the key of a policy's posture set when it has a device
-// step (ADR 0043), or "".
-func devicePosture(pol *model.AccessPolicy) string {
-	if pol.DeviceStep() == nil {
+// policyGate is the key of a policy's gate set when it has a run-time
+// step, a device or a time step (ADR 0043), or "".
+func policyGate(pol *model.AccessPolicy) string {
+	if pol.DeviceStep() == nil && pol.TimeStep() == nil {
 		return ""
 	}
-	return PostureKey(pol.ID)
+	return GateKey(pol.ID)
 }
 
-// grantPosture is the posture set a grant's policy asks for, or "": a
-// break-glass grant has no policy and asks for none.
-func (r *renderer) grantPosture(g *model.AccessGrant) string {
+// grantGate is the gate set a grant's policy asks for, or "", and whether
+// only phones count: a break-glass grant has no policy and asks for none.
+func (r *renderer) grantGate(g *model.AccessGrant) (string, bool) {
 	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
 		if pol.ID == g.Policy.ID {
-			return devicePosture(pol)
+			return policyGate(pol), pol.DeviceStep() != nil
 		}
 	}
-	return ""
+	return "", false
 }
 
-// PostureKey is the key Options.Elements fills a policy's posture set by
-// (ADR 0043): the addresses of the paired phones whose posture report
-// meets the policy's device step now.
-func PostureKey(policyID string) string { return "posture:" + policyID }
+// GateKey is the key Options.Elements fills a policy's gate set by (ADR
+// 0043): the sources its run-time steps let through now.
+func GateKey(policyID string) string { return "gate:" + policyID }
 
-func postureNames(key string) (n4, n6 string) {
+// GateAnyone are the elements of a gate set that lets every source of the
+// rule through (a time step's open window).
+var GateAnyone = []string{"0.0.0.0/0", "::/0"}
+
+func gateNames(key string) (n4, n6 string) {
 	sum := sha256.Sum256([]byte(key))
 	h := hex.EncodeToString(sum[:])[:12]
-	return "ps4_" + h, "ps6_" + h
+	return "gs4_" + h, "gs6_" + h
 }
 
-// postureSets names the sets of a posture key and notes it for sets().
-func (r *renderer) postureSets(key string) (n4, n6 string) {
-	if r.posSets == nil {
-		r.posSets = map[string]bool{}
+// gateSet names the sets of a gate key and notes it for sets().
+func (r *renderer) gateSet(key string) (n4, n6 string) {
+	if r.gateSets == nil {
+		r.gateSets = map[string]bool{}
 	}
-	r.posSets[key] = true
-	return postureNames(key)
+	r.gateSets[key] = true
+	return gateNames(key)
 }
 
 // identitySets names the sets of one identity selection.
@@ -1966,11 +1969,13 @@ func (r *renderer) access() (out, pre []string) {
 	// Testudo ties to the people now (their identity set, which holds
 	// their WireGuard peers too), arriving from those zones.
 	//
-	// posture names the policy whose device step the access needs (ADR
-	// 0043): only the peers of paired phones count, and a rule also needs
-	// the source in the policy's posture set, which the engine fills with
-	// the phones whose report meets the step now.
-	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string, from []model.Ref[model.Zone], ids []model.ObjRef, posture string) {
+	// gate names the gate set of a policy with run-time steps (ADR 0043):
+	// a rule also needs the source in it. The engine fills it with what
+	// those steps let through now: the phones whose posture meets the
+	// device step, or anyone while the time step's window is open, and
+	// nobody outside it. With phonesOnly (a device step) only the peers of
+	// paired phones count.
+	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string, from []model.Ref[model.Zone], ids []model.ObjRef, gate string, phonesOnly bool) {
 		// https resources are reached through the proxy
 		// (docs/decisions/0036-access-by-name.md, DA4): nothing here.
 		if res.EffectiveReach() == model.ReachProxy {
@@ -1993,7 +1998,7 @@ func (r *renderer) access() (out, pre []string) {
 			if !p.Enabled || dev == "" || !known {
 				continue // no identity, no access: an unbound peer matches nothing
 			}
-			if !allowed(p, member) || (posture != "" && p.Device.ID == "") {
+			if !allowed(p, member) || (phonesOnly && p.Device.ID == "") {
 				continue
 			}
 			for _, a := range p.AllowedIPs {
@@ -2046,16 +2051,17 @@ func (r *renderer) access() (out, pre []string) {
 			}
 			for _, dev := range sortedKeys(src, func(s string) string { return s }) {
 				if addrs := uniq(src[dev][f.v6]); len(addrs) > 0 {
-					h := []string{"iifname " + quote(dev), fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(addrs, ", "))}
-					if posture != "" {
-						ps4, ps6 := r.postureSets(posture)
-						set := ps4
-						if f.v6 {
-							set = ps6
-						}
-						h = append(h, fmt.Sprintf("%s saddr @%s", f.fam, set))
-					}
-					heads = append(heads, h)
+					heads = append(heads, []string{"iifname " + quote(dev), fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(addrs, ", "))})
+				}
+			}
+			if gate != "" {
+				g4, g6 := r.gateSet(gate)
+				set := g4
+				if f.v6 {
+					set = g6
+				}
+				for i := range heads {
+					heads[i] = append(heads[i], fmt.Sprintf("%s saddr @%s", f.fam, set))
 				}
 			}
 			for _, h := range heads {
@@ -2093,7 +2099,7 @@ func (r *renderer) access() (out, pre []string) {
 				allowed = allowed || groups[g.ID]
 			}
 			return allowed
-		}, pol.ID, pol.FromZones(), ids, devicePosture(pol))
+		}, pol.ID, pol.FromZones(), ids, policyGate(pol), pol.DeviceStep() != nil)
 	}
 	// Grants: what a request was given, for one user, until it ends. The
 	// grant is removed when it ends; until then it is a rule like any other.
@@ -2108,7 +2114,8 @@ func (r *renderer) access() (out, pre []string) {
 			continue
 		}
 		from := r.grantZones(g)
-		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID, from, []model.ObjRef{{ID: g.User.ID}}, r.grantPosture(g))
+		gate, phonesOnly := r.grantGate(g)
+		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID, from, []model.ObjRef{{ID: g.User.ID}}, gate, phonesOnly)
 	}
 	return out, pre
 }

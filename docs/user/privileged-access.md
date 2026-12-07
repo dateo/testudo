@@ -85,6 +85,8 @@ database hosts and the backup network on port 5432.
    - **from**: the zones the access is used from;
    - **device**: the state of the phone the access is used from, as the
      Testudo app reports it (see [Device posture](#device-posture));
+   - **time**: the days and hours the access may be used (see
+     [Time windows](#time-windows));
    - **second factor**: a code at the time of asking;
    - **approval**: an approver's yes. Without it a request is granted at
      once.[^pam]
@@ -119,6 +121,26 @@ leave it empty) does not count.
   grant is *resumed*.
 - **Try it** in the editor judges the person's phones as they reported
   last.
+- A resource reached through the web proxy (https) cannot be used under a
+  device step: a browser reports no posture.
+
+### Time windows
+
+A **time** step opens the access only on some days between two times,
+for example `mon` to `fri`, from `08:00` until `18:00`, in
+`Europe/Berlin`.
+
+- The time zone is required: every firewall of a cluster decides by it,
+  whatever zone its own clock is in.
+- An **Until** earlier than **From** runs past midnight: `fri` from
+  `22:00` until `06:00` is open until Saturday 06:00.
+- Leave **From** and **Until** empty for the whole day, and **Days**
+  empty for every day.
+- The step applies to everyone the policy names. It takes no guard.
+- When the window closes, Testudo cuts the connections to the resource,
+  and grants under the policy are *paused*; the person's phone gets a
+  notice. When the window opens again, they resume. A request outside
+  the window fails.
 
 ### Exclusive resources
 
@@ -237,7 +259,8 @@ and the console says so. Each entry names the person who acted.
 | A grant used from a zone opens nothing from the desk | Testudo does not know who is at that device | Check **Identity**: the device must be tied to the user by 802.1X, RADIUS accounting or the captive portal |
 | *No policy allows this request* | No access policy names the user or their groups for the resource | Add them to an access policy |
 | *No policy allows this request*, but a policy names the user | Its device step fails: none of their phones reported a state that meets it lately | Open the policy, pick the person under **Try it**: the device step says why. Update the phone or open the Testudo app so that it reports again |
-| A grant is logged as *paused* | The phone fell below the policy's device step | Read the reason in the access log; the grant resumes once the phone meets the step again |
+| A grant is logged as *paused* | The phone fell below the policy's device step, or the time step's window closed | Read the reason in the access log; the grant resumes once the phone meets the step again or the window opens |
+| *No policy allows this request* in the evening | The policy's time step is outside its window | Ask again in the window, or ask an administrator to widen it |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |
 | Connections were cut; the grant shows *expired* | Its time ran out | Request access again |
 | Connections were cut; the grant shows *waiting* | You turned on another resource: one at a time | Revoke the newer grant, and this one is back ([FAQ](../faq/can-i-have-two-access-grants-at-once.md)) |

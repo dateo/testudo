@@ -86,3 +86,55 @@ func TestAccessUnder(t *testing.T) {
 		t.Errorf("bob's standing access: %q", got)
 	}
 }
+
+// TestAccessUnderGates (ADR 0043): the proxy has no packet filter rule
+// behind it, so it judges a time step itself and lets nobody in under a
+// device step, which a browser session cannot pass: neither standing
+// access nor a grant under such a policy.
+func TestAccessUnderGates(t *testing.T) {
+	s, err := confstore.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	id := func(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
+	m := func(n int, name string) model.Meta { return model.Meta{ID: id(n), Name: name} }
+	monday9 := time.Date(2026, 12, 7, 8, 0, 0, 0, time.UTC) // 09:00 in Berlin
+	ends := monday9.Add(30 * 24 * time.Hour)
+	res := func(n int) model.Ref[model.AccessResource] { return model.Ref[model.AccessResource]{ID: id(n)} }
+	office := model.AccessStep{Type: model.StepTime, Days: []string{"mon", "tue", "wed", "thu", "fri"}, StartTime: "08:00", EndTime: "18:00", TimeZone: "Europe/Berlin"}
+	who := model.AccessStep{Type: model.StepWho, Everyone: true}
+	grant := model.AccessStep{Type: model.StepGrant, MaxDuration: "8h"}
+	for _, e := range []model.Entity{
+		&model.Zone{Meta: m(10, "wan"), DefaultAction: "drop"},
+		&model.LBService{Meta: m(11, "https"), Enabled: true, Zone: model.Ref[model.Zone]{ID: id(10)}, Port: 443, Protocol: "https", Mode: "proxy"},
+		&model.Certificate{Meta: m(12, "corp"), Source: "internal_ca", Domains: []string{"*.corp.example"},
+			ChainPEM: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n", KeyRef: "cert-corp"},
+		&model.User{Meta: m(21, "alice"), Username: "alice", Source: "local"},
+		&model.User{Meta: m(22, "bob"), Username: "bob", Source: "local"},
+		&model.AccessResource{Meta: m(30, "wiki"), Type: "https", Target: "10.50.0.30", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "8080",
+			Listeners: []model.Ref[model.LBService]{{ID: id(11)}}, Certificate: model.Ref[model.Certificate]{ID: id(12)}, Combinable: true},
+		&model.AccessResource{Meta: m(31, "hr"), Type: "https", Target: "10.50.0.31", Names: []string{"hr.corp.example"}, Protocol: "tcp", Ports: "8080",
+			Listeners: []model.Ref[model.LBService]{{ID: id(11)}}, Certificate: model.Ref[model.Certificate]{ID: id(12)}, Combinable: true},
+		&model.AccessPolicy{Meta: m(40, "wiki-office"), Resource: res(30), Steps: []model.AccessStep{who, office, grant}},
+		&model.AccessPolicy{Meta: m(41, "hr-phone"), Resource: res(31), Steps: []model.AccessStep{who, {Type: model.StepDevice}, {Type: model.StepApproval}, grant}},
+		&model.AccessGrant{Meta: m(50, "bob-hr"), Resource: res(31), User: model.Ref[model.User]{ID: id(22)}, Policy: model.Ref[model.AccessPolicy]{ID: id(41)}, Ends: &ends, ApprovedBy: "dave"},
+	} {
+		if _, err := s.Create(context.Background(), "test", e); err != nil {
+			t.Fatalf("create %s: %v", e.GetMeta().Name, err)
+		}
+	}
+	st := s.Current()
+	alice := &sessionRecord{user: "alice", principal: identity.Principal{Name: "alice", Source: "local"}}
+	bob := &sessionRecord{user: "bob", principal: identity.Principal{Name: "bob", Source: "local"}}
+	wiki, hr := httpsResourceFor(st, id(30), "wiki.corp.example"), httpsResourceFor(st, id(31), "hr.corp.example")
+	if got := accessUnder(st, alice, wiki, monday9); got != id(40) {
+		t.Errorf("in the window: %q", got)
+	}
+	if got := accessUnder(st, alice, wiki, monday9.Add(10*time.Hour)); got != "" {
+		t.Errorf("after hours: %q", got)
+	}
+	if got := accessUnder(st, bob, hr, monday9); got != "" {
+		t.Errorf("a grant under a device step through the proxy: %q", got)
+	}
+}
