@@ -45,4 +45,5 @@
 * [TopologyView](TopologyView/) - 1 concepts
 * [VlanChip](VlanChip/) - 1 concepts
 * [Wizard](Wizard/) - 1 concepts
+* [WorkflowEditor](WorkflowEditor/) - 1 concepts
 * [ZoneMatrix](ZoneMatrix/) - 1 concepts

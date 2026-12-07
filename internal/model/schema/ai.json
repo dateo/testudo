@@ -3947,6 +3947,10 @@
           "doc": "For https: the certificate the proxy presents; it covers every name of the resource."
         },
         {
+          "path": "combinable",
+          "doc": "Off, the default, makes the resource exclusive: while a grant to it is in force, the person's devices reach nothing else through Testudo, no other grant and no standing access; DNS, DHCP and the portal stay. On, standing access stays beside it; one grant in force still applies (ADR 0040)."
+        },
+        {
           "path": "follow_lookups",
           "doc": "For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened."
         },
@@ -4191,22 +4195,6 @@
       "propose": false,
       "fields": [
         {
-          "path": "everyone",
-          "doc": "Lets every signed-in user ask for the resource, besides the users and groups named."
-        },
-        {
-          "path": "from_zones",
-          "doc": "Where the access may be used from. Empty: only from the people's WireGuard peers, as before. With zones: from their devices in these zones that Testudo ties to them (802.1X or RADIUS accounting, the captive portal, a WireGuard peer); a device with no known user never matches."
-        },
-        {
-          "path": "groups",
-          "doc": "Groups whose members may ask for the resource."
-        },
-        {
-          "path": "max_duration",
-          "doc": "For example 4h."
-        },
-        {
           "path": "meta.created_at",
           "doc": "When the object was created; set by the server.",
           "format": "datetime"
@@ -4276,20 +4264,92 @@
           "unit": "none"
         },
         {
-          "path": "requires_approval",
-          "doc": "A request needs an approver's yes; without it a request is granted at once."
-        },
-        {
-          "path": "requires_mfa",
-          "doc": "A request needs a second factor at the time of asking."
-        },
-        {
           "path": "resource",
           "doc": "The resource this policy lets people ask for."
         },
         {
-          "path": "users",
-          "doc": "Users who may ask for the resource."
+          "path": "steps",
+          "doc": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise."
+        },
+        {
+          "path": "steps.days",
+          "doc": "time: the weekdays the access may start on (mon to sun); empty is every day."
+        },
+        {
+          "path": "steps.disabled",
+          "doc": "A switched-off step is kept but not checked, for a test; who and grant cannot be switched off."
+        },
+        {
+          "path": "steps.disk_encrypted",
+          "doc": "device: the device's storage must be encrypted."
+        },
+        {
+          "path": "steps.end_time",
+          "doc": "time: when the window closes, HH:MM; empty is midnight at the end of the day, and a time before start_time runs into the next day."
+        },
+        {
+          "path": "steps.everyone",
+          "doc": "who: every signed-in user, besides the users and groups named."
+        },
+        {
+          "path": "steps.groups",
+          "doc": "who: groups whose members may ask for the resource."
+        },
+        {
+          "path": "steps.managed",
+          "doc": "device: the device must be under management (MDM), as the app sees it."
+        },
+        {
+          "path": "steps.max_duration",
+          "doc": "grant: the longest a grant lasts, for example 4h."
+        },
+        {
+          "path": "steps.max_report_age",
+          "doc": "device: how old the posture report may be; empty is 1h."
+        },
+        {
+          "path": "steps.min_os_version",
+          "doc": "device: the oldest operating system version allowed, such as 17.4."
+        },
+        {
+          "path": "steps.os",
+          "doc": "device: the operating system the device must run; empty lets any system through."
+        },
+        {
+          "path": "steps.screen_lock",
+          "doc": "device: the device must have a passcode or screen lock."
+        },
+        {
+          "path": "steps.sources",
+          "doc": "signed_in_through: the identity sources a person must sign in through, such as oidc or ldap."
+        },
+        {
+          "path": "steps.start_time",
+          "doc": "time: when the window opens on those days, HH:MM; empty is 00:00."
+        },
+        {
+          "path": "steps.time_zone",
+          "doc": "time: the IANA time zone the days and hours are in, such as Europe/Berlin."
+        },
+        {
+          "path": "steps.type",
+          "doc": "What the step checks: who (the people), signed_in_through (their identity source), from (the VPN or zones), device (the posture the Testudo app reports), time (weekdays and hours), second_factor, approval, or grant (its longest duration)."
+        },
+        {
+          "path": "steps.users",
+          "doc": "who: users who may ask for the resource."
+        },
+        {
+          "path": "steps.when",
+          "doc": "The step is checked only when its guard holds and is skipped otherwise; who and grant have no guard."
+        },
+        {
+          "path": "steps.when.signed_in_through",
+          "doc": "The step applies only to people who sign in through one of these identity sources."
+        },
+        {
+          "path": "steps.zones",
+          "doc": "from: the zones the access may be used from, by the devices Testudo ties to the person; without a from step, only their WireGuard peers (ADR 0041)."
         }
       ]
     },

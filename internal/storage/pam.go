@@ -127,6 +127,10 @@ type PAMPolicy struct {
 	RequiresApproval bool      `json:"requires_approval"`
 	RequiresMFA      bool      `json:"requires_mfa"`
 	CreatedAt        time.Time `json:"created_at"`
+	// Path is the person's way through the policy's workflow (ADR 0043),
+	// such as "who, second_factor skipped (signed in through oidc),
+	// approval, grant", for the access log; not stored.
+	Path string `json:"path,omitempty"`
 }
 
 // PAMGrant is one request for access and its whole lifecycle.

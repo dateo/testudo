@@ -76,17 +76,85 @@ database hosts and the backup network on port 5432.
 ## Say who may ask
 
 1. On **Access policies**, create a policy for one resource.
-2. Name the users and groups that may ask for it.
-3. Set the longest grant (`max_duration`, such as `4h`).
-4. Choose whether a request **needs approval** and a **second factor**.
-   Without approval a request is granted at once.[^pam]
-5. Optional: choose **Used from zones**.
-6. Click **Apply**.
+2. Build its **workflow**: the steps a person passes, in order. It
+   starts with **who** (the users and groups that may ask) and ends with
+   **grant** (the longest grant, `max_duration`, such as `4h`). In
+   between, add the steps you need:
+   - **signed in through**: the identity sources allowed, such as OIDC
+     or LDAP;
+   - **from**: the zones the access is used from;
+   - **device**: the state of the phone the access is used from, as the
+     Testudo app reports it (see [Device posture](#device-posture));
+   - **time**: the days and hours the access may be used (see
+     [Time windows](#time-windows));
+   - **second factor**: a code at the time of asking;
+   - **approval**: an approver's yes. Without it a request is granted at
+     once.[^pam]
+3. Optional: give a step a guard, **Only when**, so it applies only to
+   people who sign in through certain sources. For example, a second
+   factor only when signed in through `local` or `ldap`: people who sign
+   in through OIDC bring their provider's second factor and skip it.
+4. Click **Apply**.
+
+A workflow with no second factor or approval left on a person's path is
+standing access for that person: the packet filter lets them in without a
+request. With guards, one policy can be standing access for some people
+and a request for others.
+
+### Device posture
+
+A **device** step lets only a paired phone in a given state through:
+the system (`ios` or `android`; leave it empty when any system will
+do), the oldest version of that system allowed, such as `17.4`, and whether it needs a screen lock, encrypted storage or
+management. The Testudo app reports this state, signed with its device
+key; a report older than the step's **longest report age** (1 hour if you
+leave it empty) does not count.
+
+- The step applies to everyone the policy names. It takes no guard.
+- Access under it is used from the phone's own VPN peer only, so it
+  cannot be combined with a **from** step. The same person's laptop gets
+  nothing from the policy.
+- Testudo checks the step again every few seconds while access lasts.
+  When the phone falls below it, for example its report ages out, its
+  connections to the resource are cut and the grant is logged as
+  *paused*, with the reason. When the phone meets the step again, the
+  grant is *resumed*.
+- **Try it** in the editor judges the person's phones as they reported
+  last.
+- A resource reached through the web proxy (https) cannot be used under a
+  device step: a browser reports no posture.
+
+### Time windows
+
+A **time** step opens the access only on some days between two times,
+for example `mon` to `fri`, from `08:00` until `18:00`, in
+`Europe/Berlin`.
+
+- The time zone is required: every firewall of a cluster decides by it,
+  whatever zone its own clock is in.
+- An **Until** earlier than **From** runs past midnight: `fri` from
+  `22:00` until `06:00` is open until Saturday 06:00.
+- Leave **From** and **Until** empty for the whole day, and **Days**
+  empty for every day.
+- The step applies to everyone the policy names. It takes no guard.
+- When the window closes, Testudo cuts the connections to the resource,
+  and grants under the policy are *paused*; the person's phone gets a
+  notice. When the window opens again, they resume. A request outside
+  the window fails.
+
+### Exclusive resources
+
+A resource is exclusive unless you tick **May be combined**. While a
+person's grant to an exclusive resource is in force, their devices reach
+nothing else through Testudo: no other grant and no standing access, and
+the live connections of their standing access are cut. DNS, DHCP and the
+portal keep working. New resources are exclusive; resources from before
+the upgrade are combinable.
 
 ### Where access is used from
 
 By default access is used from the people's VPN (WireGuard) devices
-only. **Used from zones** widens this to their devices in the zones you
+only. A **from** step in the workflow widens this to their devices in the zones you
 name. Testudo ties a device to a person by 802.1X or RADIUS accounting,
 by the captive portal, or by a WireGuard peer.
 
@@ -187,9 +255,12 @@ and the console says so. Each entry names the person who acted.
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| An approved request stays *pending* with an activation error | The requester has no WireGuard peer in the model, and the policy is used from the VPN only | Give the user a peer under **Network › VPN › Peers**, or set the policy's **Used from zones**, then approve again |
+| An approved request stays *pending* with an activation error | The requester has no WireGuard peer in the model, and the policy is used from the VPN only | Give the user a peer under **Network › VPN › Peers**, or add a **from** step with zones to the policy's workflow, then approve again |
 | A grant used from a zone opens nothing from the desk | Testudo does not know who is at that device | Check **Identity**: the device must be tied to the user by 802.1X, RADIUS accounting or the captive portal |
 | *No policy allows this request* | No access policy names the user or their groups for the resource | Add them to an access policy |
+| *No policy allows this request*, but a policy names the user | Its device step fails: none of their phones reported a state that meets it lately | Open the policy, pick the person under **Try it**: the device step says why. Update the phone or open the Testudo app so that it reports again |
+| A grant is logged as *paused* | The phone fell below the policy's device step, or the time step's window closed | Read the reason in the access log; the grant resumes once the phone meets the step again or the window opens |
+| *No policy allows this request* in the evening | The policy's time step is outside its window | Ask again in the window, or ask an administrator to widen it |
 | No **Approve** button | It is your own request | Ask another approver ([FAQ](../faq/can-i-approve-my-own-access-request.md)) |
 | Connections were cut; the grant shows *expired* | Its time ran out | Request access again |
 | Connections were cut; the grant shows *waiting* | You turned on another resource: one at a time | Revoke the newer grant, and this one is back ([FAQ](../faq/can-i-have-two-access-grants-at-once.md)) |

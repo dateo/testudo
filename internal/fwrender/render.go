@@ -140,12 +140,17 @@ type renderer struct {
 	services      map[string]*model.Service
 	serviceGroups map[string]*model.ServiceGroup
 	zoneIfs       map[string][]string // zone id -> device names
+	// exclusive maps users with a grant in force to an exclusive resource
+	// to it (ADR 0043); filled on first use.
+	exclusive map[string]string
 	// vips are an enabled HA pair's virtual addresses (CIDR): a
 	// reflection leaves out those not on the forward's own interfaces.
 	vips []string
 	// locSets and idSets are the location and identity selections the
 	// rules use, by key.
 	locSets, idSets map[string]bool
+	// gateSets are the gate sets the access rules use (ADR 0043).
+	gateSets map[string]bool
 	// kindSets are the network kinds the rules leave out (ADR 0032, E10).
 	kindSets map[string]bool
 	// ifDev and ifZone are each interface's and tunnel's device and zone,
@@ -287,6 +292,12 @@ func Build(st *confstore.State, opt Options) (Fragments, error) {
 	// So are the people of access used from zones (ADR 0041).
 	for _, refs := range r.accessIdentities() {
 		r.identitySets(refs)
+	}
+	// And the gate sets of policies with run-time steps (ADR 0043).
+	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
+		if key := policyGate(pol); key != "" {
+			r.gateSet(key)
+		}
 	}
 	f.Dynamic = r.sets()
 	f.Sets = r.take()
@@ -1021,6 +1032,20 @@ func (r *renderer) sets() map[string][]string {
 		}
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
+	for _, key := range sortedKeys(r.gateSets, func(k string) string { return k }) {
+		n4, n6 := gateNames(key)
+		r.set(n4, "ipv4_addr", true, nil, false)
+		r.set(n6, "ipv6_addr", true, nil, false)
+		var v4, v6 []string
+		for _, e := range r.opt.Elements[key] {
+			if isV6(e) {
+				v6 = append(v6, e)
+			} else {
+				v4 = append(v4, e)
+			}
+		}
+		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
+	}
 	for _, key := range sortedKeys(r.idSets, func(k string) string { return k }) {
 		n4, n6 := idNames(key)
 		r.set(n4, "ipv4_addr", true, nil, false)
@@ -1036,6 +1061,49 @@ func (r *renderer) sets() map[string][]string {
 		dyn[n4], dyn[n6] = uniq(v4), uniq(v6)
 	}
 	return dyn
+}
+
+// policyGate is the key of a policy's gate set when it has a run-time
+// step, a device or a time step (ADR 0043), or "".
+func policyGate(pol *model.AccessPolicy) string {
+	if pol.DeviceStep() == nil && pol.TimeStep() == nil {
+		return ""
+	}
+	return GateKey(pol.ID)
+}
+
+// grantGate is the gate set a grant's policy asks for, or "", and whether
+// only phones count: a break-glass grant has no policy and asks for none.
+func (r *renderer) grantGate(g *model.AccessGrant) (string, bool) {
+	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
+		if pol.ID == g.Policy.ID {
+			return policyGate(pol), pol.DeviceStep() != nil
+		}
+	}
+	return "", false
+}
+
+// GateKey is the key Options.Elements fills a policy's gate set by (ADR
+// 0043): the sources its run-time steps let through now.
+func GateKey(policyID string) string { return "gate:" + policyID }
+
+// GateAnyone are the elements of a gate set that lets every source of the
+// rule through (a time step's open window).
+var GateAnyone = []string{"0.0.0.0/0", "::/0"}
+
+func gateNames(key string) (n4, n6 string) {
+	sum := sha256.Sum256([]byte(key))
+	h := hex.EncodeToString(sum[:])[:12]
+	return "gs4_" + h, "gs6_" + h
+}
+
+// gateSet names the sets of a gate key and notes it for sets().
+func (r *renderer) gateSet(key string) (n4, n6 string) {
+	if r.gateSets == nil {
+		r.gateSets = map[string]bool{}
+	}
+	r.gateSets[key] = true
+	return gateNames(key)
 }
 
 // identitySets names the sets of one identity selection.
@@ -1860,19 +1928,23 @@ func (r *renderer) balance() []string {
 // peer's groups, or everyone. The source is the peer's own tunnel address,
 // so the permission follows the identity, not a network.
 //
-// Policies that need an approval or a second factor grant nothing by
-// themselves; access under them is given for a limited time by the access
-// manager when a request is approved.
+// A policy gives standing access to the people for whom its workflow
+// leaves nothing to ask for (ADR 0043): no applying second factor or
+// approval step, and no failed step. A guard on a step can make that
+// depend on how a person signs in. Access for the others is given for a
+// limited time by the access manager when a request is approved.
 func (r *renderer) access() (out, pre []string) {
 	resources := map[string]*model.AccessResource{}
 	for _, res := range effective[*model.AccessResource](r, model.KindAccessResource) {
 		resources[res.ID] = res
 	}
 	userGroups := map[string]map[string]bool{}
+	userSource := map[string]string{}
 	for _, u := range effective[*model.User](r, model.KindUser) {
 		if u.Disabled {
 			continue
 		}
+		userSource[u.ID] = u.Source
 		userGroups[u.ID] = map[string]bool{}
 		for _, g := range u.Groups {
 			userGroups[u.ID][g.ID] = true
@@ -1896,7 +1968,14 @@ func (r *renderer) access() (out, pre []string) {
 	// Access used from zones (ADR 0041) matches instead the devices
 	// Testudo ties to the people now (their identity set, which holds
 	// their WireGuard peers too), arriving from those zones.
-	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string, from []model.Ref[model.Zone], ids []model.ObjRef) {
+	//
+	// gate names the gate set of a policy with run-time steps (ADR 0043):
+	// a rule also needs the source in it. The engine fills it with what
+	// those steps let through now: the phones whose posture meets the
+	// device step, or anyone while the time step's window is open, and
+	// nobody outside it. With phonesOnly (a device step) only the peers of
+	// paired phones count.
+	emit := func(res *model.AccessResource, allowed func(p *model.WGPeer, groups map[string]bool) bool, comment string, from []model.Ref[model.Zone], ids []model.ObjRef, gate string, phonesOnly bool) {
 		// https resources are reached through the proxy
 		// (docs/decisions/0036-access-by-name.md, DA4): nothing here.
 		if res.EffectiveReach() == model.ReachProxy {
@@ -1919,7 +1998,7 @@ func (r *renderer) access() (out, pre []string) {
 			if !p.Enabled || dev == "" || !known {
 				continue // no identity, no access: an unbound peer matches nothing
 			}
-			if !allowed(p, member) {
+			if !allowed(p, member) || (phonesOnly && p.Device.ID == "") {
 				continue
 			}
 			for _, a := range p.AllowedIPs {
@@ -1975,6 +2054,16 @@ func (r *renderer) access() (out, pre []string) {
 					heads = append(heads, []string{"iifname " + quote(dev), fmt.Sprintf("%s saddr { %s }", f.fam, strings.Join(addrs, ", "))})
 				}
 			}
+			if gate != "" {
+				g4, g6 := r.gateSet(gate)
+				set := g4
+				if f.v6 {
+					set = g6
+				}
+				for i := range heads {
+					heads[i] = append(heads[i], fmt.Sprintf("%s saddr @%s", f.fam, set))
+				}
+			}
 			for _, h := range heads {
 				for _, d := range dst {
 					head := append(append([]string(nil), h...), d)
@@ -1985,19 +2074,24 @@ func (r *renderer) access() (out, pre []string) {
 	}
 	for _, pol := range policies {
 		res := resources[pol.Resource.ID]
-		if res == nil || pol.RequiresApproval || pol.RequiresMFA {
+		ids, sources := r.standingPeople(pol)
+		if res == nil || len(ids) == 0 {
 			continue
 		}
+		users, grps, everyone := pol.Who()
 		named := map[string]bool{}
-		for _, u := range pol.Users {
+		for _, u := range users {
 			named[u.ID] = true
 		}
 		groups := map[string]bool{}
-		for _, g := range pol.Groups {
+		for _, g := range grps {
 			groups[g.ID] = true
 		}
 		emit(res, func(p *model.WGPeer, member map[string]bool) bool {
-			allowed := pol.Everyone || named[p.User.ID]
+			if !sources[userSource[p.User.ID]] || r.exclusiveHolders()[p.User.ID] != "" {
+				return false
+			}
+			allowed := everyone || named[p.User.ID]
 			for g := range member {
 				allowed = allowed || groups[g]
 			}
@@ -2005,7 +2099,7 @@ func (r *renderer) access() (out, pre []string) {
 				allowed = allowed || groups[g.ID]
 			}
 			return allowed
-		}, pol.ID, pol.FromZones, policyIdentities(pol))
+		}, pol.ID, pol.FromZones(), ids, policyGate(pol), pol.DeviceStep() != nil)
 	}
 	// Grants: what a request was given, for one user, until it ends. The
 	// grant is removed when it ends; until then it is a rule like any other.
@@ -2020,7 +2114,8 @@ func (r *renderer) access() (out, pre []string) {
 			continue
 		}
 		from := r.grantZones(g)
-		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID, from, []model.ObjRef{{ID: g.User.ID}})
+		gate, phonesOnly := r.grantGate(g)
+		emit(res, func(p *model.WGPeer, _ map[string]bool) bool { return p.User.ID == g.User.ID }, g.ID, from, []model.ObjRef{{ID: g.User.ID}}, gate, phonesOnly)
 	}
 	return out, pre
 }
@@ -2028,17 +2123,74 @@ func (r *renderer) access() (out, pre []string) {
 // policyIdentities are the people of a policy as an identity selection:
 // its users, its groups, or anyone signed in.
 func policyIdentities(pol *model.AccessPolicy) []model.ObjRef {
-	if pol.Everyone {
+	users, groups, everyone := pol.Who()
+	if everyone {
 		return []model.ObjRef{{ID: model.AnySignedIn}}
 	}
 	var out []model.ObjRef
-	for _, u := range pol.Users {
+	for _, u := range users {
 		out = append(out, model.ObjRef{ID: u.ID})
 	}
-	for _, g := range pol.Groups {
+	for _, g := range groups {
 		out = append(out, model.ObjRef{ID: g.ID})
 	}
 	return out
+}
+
+// exclusiveHolders are the users whose grant in force opens an exclusive
+// resource (ADR 0043): they have no standing access while it lasts.
+func (r *renderer) exclusiveHolders() map[string]string {
+	if r.exclusive == nil {
+		resources := map[string]*model.AccessResource{}
+		for _, res := range effective[*model.AccessResource](r, model.KindAccessResource) {
+			resources[res.ID] = res
+		}
+		r.exclusive = model.ExclusiveHolders(effective[*model.AccessGrant](r, model.KindAccessGrant),
+			func(id string) *model.AccessResource { return resources[id] })
+	}
+	return r.exclusive
+}
+
+// standingPeople are the people a policy gives standing access to, as an
+// identity selection, and the identity sources it gives it for (ADR 0043).
+// When every source gets it and nobody holds an exclusive grant, the
+// selection is the policy's people as they are named; otherwise it is the
+// users of the model the policy names who sign in through one of those
+// sources and hold no exclusive grant. No sources, no people.
+func (r *renderer) standingPeople(pol *model.AccessPolicy) ([]model.ObjRef, map[string]bool) {
+	sources := map[string]bool{}
+	for _, src := range model.IdentitySources {
+		if pol.Evaluate(model.AccessFacts{Source: src}).Standing() {
+			sources[src] = true
+		}
+	}
+	exclusive := r.exclusiveHolders()
+	switch {
+	case len(sources) == 0:
+		return nil, sources
+	case len(sources) == len(model.IdentitySources) && len(exclusive) == 0:
+		return policyIdentities(pol), sources
+	}
+	users, groups, everyone := pol.Who()
+	named := map[string]bool{}
+	for _, u := range users {
+		named[u.ID] = true
+	}
+	for _, g := range groups {
+		named[g.ID] = true
+	}
+	var out []model.ObjRef
+	for _, u := range effective[*model.User](r, model.KindUser) {
+		ok := everyone || named[u.ID]
+		for _, g := range u.Groups {
+			ok = ok || named[g.ID]
+		}
+		if ok && !u.Disabled && sources[u.Source] && exclusive[u.ID] == "" {
+			out = append(out, model.ObjRef{ID: u.ID})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, sources
 }
 
 // grantZones are the zones a grant is used from: its policy's; none (the
@@ -2049,7 +2201,7 @@ func (r *renderer) grantZones(g *model.AccessGrant) []model.Ref[model.Zone] {
 	}
 	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
 		if pol.ID == g.Policy.ID {
-			return pol.FromZones
+			return pol.FromZones()
 		}
 	}
 	return nil
@@ -2061,8 +2213,8 @@ func (r *renderer) grantZones(g *model.AccessGrant) []model.Ref[model.Zone] {
 func (r *renderer) accessIdentities() [][]model.ObjRef {
 	var out [][]model.ObjRef
 	for _, pol := range effective[*model.AccessPolicy](r, model.KindAccessPolicy) {
-		if len(pol.FromZones) > 0 && !pol.RequiresApproval && !pol.RequiresMFA {
-			if refs := policyIdentities(pol); len(refs) > 0 {
+		if len(pol.FromZones()) > 0 {
+			if refs, _ := r.standingPeople(pol); len(refs) > 0 {
 				out = append(out, refs)
 			}
 		}

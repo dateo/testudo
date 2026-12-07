@@ -112,6 +112,8 @@ var routeNeeds = map[string]routeNeed{
 	"GET /api/v1/me/devices/current/vpn":    {session: true, device: true},
 	"PUT /api/v1/me/devices/current/vpn":    {session: true, device: true},
 	"DELETE /api/v1/me/devices/current/vpn": {session: true, device: true},
+	// The calling device's posture (ADR 0043): signed by its key.
+	"POST /api/v1/me/devices/current/posture": {session: true, device: true},
 	// The caller's notices, filtered for them by the handler.
 	"GET /api/v1/me/notices": session,
 	// The caller's status and its stream, filtered for them by the handler.
@@ -291,6 +293,7 @@ var deviceRoutes = map[string]bool{
 	"GET /api/v1/me/devices/current/vpn":          true,
 	"PUT /api/v1/me/devices/current/vpn":          true,
 	"DELETE /api/v1/me/devices/current/vpn":       true,
+	"POST /api/v1/me/devices/current/posture":     true,
 	"GET /api/v1/me/notices":                      true,
 	// The overview (M4): the same need-to-know as the console's.
 	"GET /api/v1/me/status":        true,

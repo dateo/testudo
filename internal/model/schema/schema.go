@@ -992,6 +992,18 @@ func OpenAPI() ([]byte, error) {
 				"environment": map[string]any{"type": "string", "enum": []any{"sandbox", "production"}}}, "apns_token", "environment"))})),
 		"delete": app(op("unregister_push", "End the calling phone's push registration; works with push off too",
 			map[string]any{"204": resp("Not registered", nil), "403": problem("Not a device token.", nil)}))}
+	// Device posture (docs/decisions/0043-access-workflows-and-device-posture.md, decision 2).
+	paths["/api/v1/me/devices/current/posture"] = map[string]any{
+		"post": app(op("report_posture", "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them",
+			map[string]any{"200": resp("The report as kept", obj(map[string]any{"device": str, "os": str, "os_version": str, "screen_lock": map[string]any{"type": "boolean"},
+				"disk_encrypted": map[string]any{"type": "boolean"}, "managed": map[string]any{"type": "boolean"}, "app_version": str,
+				"reported_at": map[string]any{"type": "string", "format": "date-time"}}, "device", "os", "os_version", "reported_at")),
+				"400": problem("Not a report.", nil), "403": problem("Not a device token, a bad or reused signature, or a clock off by more than two minutes.", nil)},
+			map[string]any{"requestBody": jsonBody(obj(map[string]any{
+				"report": obj(map[string]any{"os": map[string]any{"type": "string", "enum": []any{"ios", "android", "macos", "windows", "linux"}}, "os_version": str,
+					"screen_lock": map[string]any{"type": "boolean"}, "disk_encrypted": map[string]any{"type": "boolean"}, "managed": map[string]any{"type": "boolean"}, "app_version": str}, "os", "os_version", "screen_lock", "disk_encrypted", "managed"),
+				"time": map[string]any{"type": "integer", "description": "Unix seconds, within two minutes of the node's clock"},
+				"signature": map[string]any{"type": "string", "description": "Base64 of the ASN.1 ECDSA P-256 signature"}}, "report", "time", "signature"))}))}
 	integer := map[string]any{"type": "integer"}
 	vpnConf := obj(map[string]any{"peer_id": str, "enabled": map[string]any{"type": "boolean"}, "public_key": map[string]any{"type": "string", "description": "The phone's own public key, as it registered it"},
 		"name": str, "addresses": map[string]any{"type": "array", "items": str, "description": "The phone's own addresses (host routes) on the tunnel"},
@@ -1010,9 +1022,9 @@ func OpenAPI() ([]byte, error) {
 		"delete": app(op("unregister_vpn", "Remove the calling phone's own VPN peer; works with VPN for phones off too",
 			map[string]any{"204": resp("No peer", nil), "403": problem("Not a device token.", nil)}))}
 	notice := obj(map[string]any{"id": map[string]any{"type": "string", "description": "Orders notices; pass the newest one seen as since"},
-		"kind":  map[string]any{"type": "string", "description": "request, granted, denied, waiting, resumed, ending, ended or alert; more may come"},
+		"kind":  map[string]any{"type": "string", "description": "request, granted, denied, waiting, paused, resumed, ending, ended or alert; more may come"},
 		"title": str, "body": str, "grant_id": str, "at": map[string]any{"type": "string", "format": "date-time"}}, "id", "kind", "title", "body", "at")
-	paths["/api/v1/me/notices"] = map[string]any{"get": app(op("my_notices", "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
+	paths["/api/v1/me/notices"] = map[string]any{"get": app(op("my_notices", "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, paused (a device step no longer met), resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
 		map[string]any{"200": resp("Notices", map[string]any{"type": "array", "items": notice}), "400": problem("since is not a notice id.", nil)},
 		map[string]any{"parameters": []any{map[string]any{"name": "since", "in": "query", "schema": str, "description": "Only notices newer than this notice id"}}}))}
 	// The overview (M4): the same need-to-know as the console.
@@ -1273,6 +1285,12 @@ func OpenAPI() ([]byte, error) {
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"id": map[string]any{"type": "string", "format": "uuid"}, "name": map[string]any{"type": "string"},
 			"addresses": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}, "fqdns": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 			"mac": map[string]any{"type": "string"}}, "id", "name"))})}
+	// The workflow editor's Try it (docs/decisions/0043-access-workflows-and-device-posture.md).
+	paths["/api/v1/access-policies/try"] = map[string]any{"post": op("access_policy_try", "Runs an access policy's workflow, saved or not, for one person against the live model: which step passes, is skipped by its guard, is left for the person or an approver, or fails; changes nothing and makes no grant",
+		ok("Evaluation", obj(map[string]any{"user": map[string]any{"type": "string"}, "source": map[string]any{"type": "string"}, "named": map[string]any{"type": "boolean"},
+			"standing": map[string]any{"type": "boolean"}, "path": map[string]any{"type": "string"}, "evaluation": map[string]any{"type": "object"}}, "user", "source", "named", "standing", "path", "evaluation")),
+		map[string]any{"requestBody": jsonBody(obj(map[string]any{"steps": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+			"user": map[string]any{"type": "string", "format": "uuid"}, "mfa": map[string]any{"type": "boolean"}}, "steps", "user"))})}
 	paths["/api/v1/hosts/{id}/release"] = map[string]any{"parameters": []any{pr("id")}, "get": op("host_release", "What deleting a host concerns: the objects derived from it, each with detach or delete as writes, and the references that block the delete",
 		ok("Dependents", obj(map[string]any{"dependents": map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
 			"blocking": map[string]any{"type": "array", "items": map[string]any{"type": "object"}}}, "dependents", "blocking")))}

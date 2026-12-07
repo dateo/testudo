@@ -106,6 +106,36 @@ not evidence, so they must never let anybody in.
    posture, but no step reads them. A device without a report that is
    fresh enough fails the step.
 
+   As delivered, the step checks `os` (empty lets any system through),
+   `min_os_version` (only with an `os`),
+   `screen_lock`, `disk_encrypted`, `managed` and `max_report_age`
+   (default 1 h). `firewall_on` waits for a desktop client. The values
+   are what the app reports about its own phone; the device key vouches
+   that the report comes from the paired phone and was not replayed, not
+   that the phone tells the truth. The app sends the report to
+   `POST /api/v1/me/devices/current/posture`, signed over the report's
+   values and the time, one per line, so that the JSON encoder does not
+   matter (2 minutes of clock skew, each signature once).
+   The node keeps the latest report per device in the replicated store
+   and forgets it when the phone is unpaired.
+
+   Two limits follow from where a report can come from:
+   - **No guard on a device step.** It applies to everyone the policy
+     names; a guard would let a person skip it by how they signed in.
+   - **VPN only.** Only the WireGuard peer of a paired phone carries a
+     report, so a device step cannot be combined with a `from` step, and
+     only the phone's own peer passes it: the same person's laptop does
+     not.
+
+   The packet filter enforces the step. A rule of a policy with a device
+   step lists the phones' peers of the people it names and also needs
+   the source address in the policy's gate set (`gs4_…`/`gs6_…`). The
+   engine fills that set with the peers whose phone's latest report meets
+   the step now. A grant under such a policy uses the same set. The web
+   proxy (https resources) has no packet filter rule behind it and a
+   browser session reports no posture, so it lets nobody in under a
+   device step.
+
 3. **Checked again while the access lasts.** The engine evaluates every
    active grant and every standing access again when their inputs change:
    a posture report, a group change from the directory, the device's
@@ -115,15 +145,16 @@ not evidence, so they must never let anybody in.
    the access resumes. The access log records `paused` and `resumed`,
    with the step that failed.
 
-4. **Exclusive resources, on by default.** New resources are exclusive;
-   an administrator turns it off for a resource that may be combined.
-   Existing resources keep their behaviour at the upgrade (not exclusive),
-   so an upgrade cuts no sessions. A resource marked **Exclusive** extends
-   ADR 0040 to standing access. While a person's device holds an
-   exclusive grant, that device reaches nothing else through Testudo: no
-   other grant, no standing access. It keeps DNS, DHCP and the portal.
-   A resource that is not exclusive keeps the rule of ADR 0040: one
-   grant in force, and standing access stays.
+4. **Exclusive resources, on by default.** A resource is exclusive
+   unless it is marked **May be combined** (`combinable`). The zero value
+   is exclusive, so new resources are; the upgrade to schema 7 marks
+   existing resources combinable, so it cuts no sessions. An exclusive
+   resource extends ADR 0040 to standing access. While a person's grant
+   to it is in force, their devices reach nothing else through Testudo: no
+   other grant, no standing access, and the live connections of their
+   standing access are cut. They keep DNS, DHCP and the portal. A
+   combinable resource keeps the rule of ADR 0040: one grant in force, and
+   standing access stays.
 
 5. **A visual workflow editor in the console.** The policy editor is a
    canvas. It draws the workflow as a flow from the person to the
@@ -150,6 +181,47 @@ not evidence, so they must never let anybody in.
      struct tags (ADR 0003). The steps stay plain model data, so the API,
      the TUI and the YAML import see the same thing.
 
+## Delivery
+
+1. **Workflow and exclusive resources** (schema 7): the steps `who`,
+   `signed_in_through`, `from`, `second_factor`, `approval` and `grant`,
+   guards on `signed_in_through`, `combinable`, and the person's path
+   through the workflow in the access log. The identity source is the
+   user's `source`, so a guard decides the same at a request and in the
+   packet filter: a policy can be standing access for OIDC users and a
+   request with a second factor for local ones.
+2. **The visual workflow editor** and **Try it**
+   (`POST /api/v1/access-policies/try`; the component is described in
+   [WorkflowEditor](../development/design-system/components/WorkflowEditor/README.md)).
+3. **Device posture** from the Testudo client: the `device` step, the
+   signed posture report, and checking again while access lasts
+   (decision 3). Every 5 seconds the grant loop judges the gate sets
+   again. A report ages out, or a new one falls below the step: the set
+   is reloaded, the phone's connections to the resource are cut, and
+   each grant whose user has no phone that passes is logged as `paused`
+   with the reason (for example *"ios 16.7 is older than 17.4"*), and as
+   `resumed` when one passes again. A request under such a policy, and
+   **Try it**, judge the person's phones as they reported last.
+4. **Time windows**: the `time` step, with the re-evaluation of 3. It
+   names `days` (`mon` to `sun`, empty for every day), `start_time` and
+   `end_time` (`HH:MM`; an end before the start runs past midnight,
+   counted from the day it opened) and a required `time_zone`. The zone
+   is the step's own, not the node's, so every member of a cluster
+   decides the same. Like the device step it takes no guard.
+   - The gate set of a policy with a time step holds anyone
+     (`0.0.0.0/0`, `::/0`) while the window is open and nothing outside
+     it; with a device step too, the passing phones only inside the
+     window. The rules keep listing their sources, so "anyone" opens
+     nothing beyond them. A time step works from zones as well.
+   - When the window closes, the set empties, the connections of the
+     people the policy names to the resource are cut, and their grants
+     under it are logged `paused` (*"outside its hours: mon, tue, wed,
+     thu, fri 08:00-18:00 Europe/Berlin"*); they resume when it opens.
+     The phone gets a *paused* notice and a push; only the cluster's
+     leader logs the pause, so there is one per grant.
+   - A request, **Try it**, the proxy and the name lookups judge the
+     window at the moment they run.
+
 ## Consequences
 
 - One evaluator (`internal/pam`, with a pure function in
@@ -158,12 +230,19 @@ not evidence, so they must never let anybody in.
 - Posture needs a client or an MDM. A site with neither cannot use
   `device` steps; the builder says why.
 - Exclusive access can cut a person's other sessions, including standing
-  access. The builder warns about this when the flag is set.
-- Tests that hold the rules: `TestWorkflowSteps` (model),
-  `TestPostureSourceTrust` (no guesses), `TestReevaluatePause` (access
-  manager), `TestExclusiveResource` (rendering) and a journey for the
-  builder's **Try it**, plus `TestStepGuards` (a skipped step is not a
-  failed one; a guard reads only facts known before its step).
+  access. The editor warns about this while the resource is exclusive.
+- Tests that hold the rules: `TestWorkflowSteps` and `TestWorkflowRules`
+  (model), `TestMigrateWorkflow` (schema 7), `TestAccessStepGuards` and
+  `TestExclusiveResource` (rendering), `TestPoliciesByPath` and
+  `TestExclusiveEndsStanding` (engine), `TestAccessTry` (API) and the
+  journey `access-workflow.spec.mjs` (editor). Device posture adds
+  `TestDeviceStep`, `TestDeviceStepRules` (model), `TestMobilePosture`
+  (signed report), `TestAccessDeviceStep` (rendering),
+  `TestPostureElements`, `TestJudgePosture` and `TestPoliciesDeviceStep`
+  (engine) and `TestAccessTryDevice` (API). Time windows add
+  `TestTimeStep`, `TestTimeStepRules` (model), `TestAccessTimeStep`
+  (rendering), `TestJudgeGatesWindow` (engine), `TestAccessUnderGates`
+  (proxy) and `TestPostureNotices` (notices).
 - Branches and OR between whole paths were considered and refused: a
   guard on a step covers the cases asked for, and a second path is a
   second policy.
