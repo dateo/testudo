@@ -29,7 +29,10 @@ if [ -n "${TESTUDO_COVERDIR:-}" ]; then
 	covmount="-v $TESTUDO_COVERDIR:/cov -e GOCOVERDIR=/cov"
 fi
 
-tmp=$(mktemp -d)
+# The test binaries live under dist/ (git-ignored): a Docker daemon behind
+# a gate that mounts only the repository's own paths reaches them there.
+mkdir -p dist
+tmp=$(mktemp -d "$PWD/dist/netns-tests.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 # The end-to-end test drives the real binary with privilege separation.
 # shellcheck disable=SC2086

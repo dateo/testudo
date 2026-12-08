@@ -315,8 +315,16 @@ func TestVPNEndToEnd(t *testing.T) {
 	if got := reach("10.50.0.2:8444"); got != "" {
 		t.Errorf("a port no policy grants was reachable (%q)", got)
 	}
-	// Taking alice out of the policy closes it.
-	policy["users"], policy["everyone"] = []string{}, false
+	// Taking alice out of the policy (its who step) closes it.
+	steps, _ := policy["steps"].([]any)
+	if len(steps) == 0 {
+		t.Fatalf("the policy has no steps: %v", policy)
+	}
+	who := steps[0].(map[string]any)
+	if who["type"] != "who" {
+		t.Fatalf("the policy's first step is %v, not who", who["type"])
+	}
+	who["users"], who["everyone"] = []string{}, false
 	req, _ := json.Marshal(policy)
 	hreq, _ := http.NewRequest("PUT", local.base+"/api/v1/access-policies/"+fmt.Sprint(policy["id"]), bytes.NewReader(req))
 	hreq.Header.Set("If-Match", fmt.Sprintf(`"%v"`, policy["version"]))

@@ -9,7 +9,10 @@ if [ -z "$deb" ]; then
 	"$root/scripts/freeradius/build.sh" --target debian-12 >/dev/null
 	deb=$(ls "$root"/dist/freeradius/debian-12/testudo-freeradius_*~debian12_*.deb | tail -1)
 fi
-ctx=$(mktemp -d)
+# The build context lies under dist/ (git-ignored), inside the repository,
+# for a Docker daemon that reads only the repository's files.
+mkdir -p "$root/dist"
+ctx=$(mktemp -d "$root/dist/netns-image.XXXXXX")
 trap 'rm -rf "$ctx"' EXIT
 cp "$here/Dockerfile" "$ctx/"
 cp "$deb" "$ctx/testudo-freeradius.deb"
