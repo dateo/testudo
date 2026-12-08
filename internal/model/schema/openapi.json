@@ -23286,6 +23286,20 @@
           "node"
         ]
       }
+    },
+    "securitySchemes": {
+      "consoleSession": {
+        "description": "A signed-in console session",
+        "in": "cookie",
+        "name": "testudo_sid",
+        "type": "apiKey"
+      },
+      "deviceToken": {
+        "bearerFormat": "tmd_…",
+        "description": "A paired phone's device token from /api/v1/mobile/token, good for fifteen minutes",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -26132,8 +26146,23 @@
               }
             },
             "description": "Alerts"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Open and recent alerts and anomalies of the areas the caller may view, newest first",
         "tags": [
           "mobile"
@@ -26239,6 +26268,16 @@
             },
             "description": "Alert"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "404": {
             "content": {
               "application/json": {
@@ -26250,6 +26289,11 @@
             "description": "No such alert, or not one the caller may see."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "One alert or anomaly with its chart, if the caller may view its area",
         "tags": [
           "mobile"
@@ -27332,7 +27376,6 @@
                     "type": "string"
                   }
                 },
-                "required": null,
                 "type": "object"
               }
             }
@@ -27400,7 +27443,6 @@
                       "type": "string"
                     }
                   },
-                  "required": null,
                   "type": "object"
                 }
               }
@@ -31801,7 +31843,6 @@
                     "type": "boolean"
                   }
                 },
-                "required": null,
                 "type": "object"
               }
             }
@@ -50294,8 +50335,23 @@
               }
             },
             "description": "The caller"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The caller: name, source, permissions, whether they may request and approve access, their paired phones, the device of the token and their own grants",
         "tags": [
           "mobile"
@@ -50352,6 +50408,26 @@
             },
             "description": "Pending requests"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The pending requests could not be read."
+          },
           "503": {
             "content": {
               "application/json": {
@@ -50363,6 +50439,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The pending requests the caller may decide, oldest first; never the caller's own, and none for a role that cannot approve",
         "tags": [
           "mobile"
@@ -50416,6 +50497,16 @@
             },
             "description": "Grants"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "503": {
             "content": {
               "application/json": {
@@ -50427,6 +50518,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The caller's own grants, newest first",
         "tags": [
           "mobile"
@@ -50525,6 +50621,16 @@
             },
             "description": "Decision is not approve or deny."
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -50548,6 +50654,16 @@
             },
             "description": "The request is no longer pending."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The access manager refused it for another reason."
+          },
           "503": {
             "content": {
               "application/json": {
@@ -50559,6 +50675,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Approve or deny a pending grant from a paired phone: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over \"testudo-mobile-decision\\n<device_id>\\n<grant_id>\\n<decision>\\n<time>\", time in Unix seconds within two minutes of the server's clock; each signature is taken once. The access log names the device",
         "tags": [
           "mobile"
@@ -50583,7 +50704,6 @@
                     "type": "string"
                   }
                 },
-                "required": null,
                 "type": "object"
               }
             }
@@ -50629,6 +50749,26 @@
             },
             "description": "The grant"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not the JSON object expected."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -50641,8 +50781,43 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The grant is not active or pending any more (it ended already)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The access manager refused it for another reason."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "End a grant now: the caller's own, or any as an approver; its flows are cut",
         "tags": [
           "mobile"
@@ -50688,6 +50863,16 @@
             },
             "description": "Resources"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "503": {
             "content": {
               "application/json": {
@@ -50699,6 +50884,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The resources an access policy lets the caller request, with the longest duration and whether approval and a second factor are needed",
         "tags": [
           "mobile"
@@ -50778,7 +50968,24 @@
             "description": "The grant"
           },
           "400": {
-            "$ref": "#/components/responses/Invalid"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not the JSON object expected."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           },
           "403": {
             "content": {
@@ -50788,7 +50995,27 @@
                 }
               }
             },
-            "description": "No policy allows it, or a second factor is needed."
+            "description": "The caller may not request access, or a second factor is needed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No such resource."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No policy allows it, no justification, the caller has no WireGuard peer, or another refusal of the access manager."
           },
           "503": {
             "content": {
@@ -50801,6 +51028,11 @@
             "description": "Privileged access is not running on this node."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Request access to a resource; without approval the grant is active at once, otherwise it waits for an approver",
         "tags": [
           "mobile"
@@ -50847,8 +51079,23 @@
               }
             },
             "description": "Devices"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The caller's paired phones",
         "tags": [
           "mobile"
@@ -50982,6 +51229,16 @@
             },
             "description": "Not a report."
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -50993,6 +51250,11 @@
             "description": "Not a device token, a bad or reused signature, or a clock off by more than two minutes."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Report the calling device's posture: its OS and version, screen lock, encrypted storage and management, signed by the device key over testudo-mobile-posture, the device id, the unix time, os, os_version, screen_lock, disk_encrypted, managed (true or false) and app_version (empty when not sent), one per line, then mdm_serial on a line of its own when sent. The node keeps the newest report per device, stamped with its own clock; access policies with a device step open only to devices whose report meets them. A report with mdm_serial (the serial number an MDM pushed to the app as testudo.mdm_serial) lets the node look the device up in its MDM connections (ADR 0044)",
         "tags": [
           "mobile"
@@ -51007,6 +51269,16 @@
           "204": {
             "description": "Not registered"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51018,6 +51290,11 @@
             "description": "Not a device token."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "End the calling phone's push registration; works with push off too",
         "tags": [
           "mobile"
@@ -51065,6 +51342,16 @@
             },
             "description": "Not a hex token, or environment is not sandbox or production."
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51086,6 +51373,11 @@
             "description": "Push is off on this node; the app polls instead."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Register the calling phone for push notices with its APNs device token (hex); the token is kept in the node's secret store, never in the model, logs or SQLite. A notice says only that something is new",
         "tags": [
           "mobile"
@@ -51100,6 +51392,16 @@
           "204": {
             "description": "No peer"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51111,6 +51413,11 @@
             "description": "Not a device token."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Remove the calling phone's own VPN peer; works with VPN for phones off too",
         "tags": [
           "mobile"
@@ -51193,6 +51500,16 @@
             },
             "description": "Tunnel configuration"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51224,6 +51541,11 @@
             "description": "The tunnel has no public endpoint."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The calling phone's tunnel configuration: its own WireGuard peer, without any private key",
         "tags": [
           "mobile"
@@ -51407,6 +51729,16 @@
             },
             "description": "Not a WireGuard public key, or a private key was sent."
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -51428,6 +51760,11 @@
             "description": "VPN for phones is off, no tunnel for phones, no free address, or the key belongs to another peer."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Register the calling phone's WireGuard public key: creates the phone's own peer (the phone's user's, removed when the phone is unpaired) on the tunnel for phones with a free address, or changes the key of the one it has. The private key stays on the phone; a body with private_key is refused. What the peer reaches is up to access grants and the filter rules",
         "tags": [
           "mobile"
@@ -51477,17 +51814,18 @@
             },
             "description": "Pairing code"
           },
+          "401": {
+            "description": "No console session (text/plain)."
+          },
           "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "No user object for the caller, not a person's session, or the console does not serve HTTPS."
+            "description": "No user object for the caller, not a person's session, or the console does not serve HTTPS (text/plain: a route of the console, not of the app)."
           }
         },
+        "security": [
+          {
+            "consoleSession": []
+          }
+        ],
         "summary": "A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain)",
         "tags": [
           "mobile"
@@ -51502,10 +51840,25 @@
           "204": {
             "description": "Unpaired"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Unpair one of the caller's phones: the device object goes and its tokens end",
         "tags": [
           "mobile"
@@ -51584,8 +51937,23 @@
               }
             },
             "description": "since is not a notice id."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "What is new for the caller, newest first, from the last seven days: pending requests of others for an approver; granted, denied, waiting, paused (a device step no longer met), resumed, ending in ten minutes and ended for the caller's own grants; WARN and worse alerts of the node whose area the caller may view. A push says only that something is new; the app fetches this",
         "tags": [
           "mobile"
@@ -51658,8 +52026,23 @@
               }
             },
             "description": "Status"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The caller's status for the app's overview and widget: open and seen alerts of the areas they may view with the worst severity, their grant in force and the waiting ones, and requests for an approver",
         "tags": [
           "mobile"
@@ -51680,8 +52063,23 @@
               }
             },
             "description": "An event stream"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "Server-sent events while the app is open: \"status\" (a my_status object) first and whenever it changes, \"alert\" (an alerts item) for each new alert the caller may see, and \"end\" when the session or device token ends; the app reconnects with a new token",
         "tags": [
           "mobile"
@@ -52659,6 +53057,16 @@
             },
             "description": "No such code, or it was used or ran out."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The device could not be added to the model."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -52668,6 +53076,16 @@
               }
             },
             "description": "Too many attempts from this address."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The configuration model is not running."
           }
         },
         "security": [],
@@ -57982,8 +58400,23 @@
               }
             },
             "description": "Overviews"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "The overviews the caller may open (the same check as each overview's own route)",
         "tags": [
           "mobile"
@@ -58038,7 +58471,6 @@
                                 "type": "string"
                               }
                             },
-                            "required": null,
                             "type": "object"
                           },
                           "context": {
@@ -58181,6 +58613,16 @@
             },
             "description": "Overview"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No device token, or it ran out or its device was disabled or unpaired."
+          },
           "403": {
             "content": {
               "application/json": {
@@ -58202,6 +58644,11 @@
             "description": "No such overview."
           }
         },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
         "summary": "One area's overview: its attention line, figures and panels, for the caller's view of the area",
         "tags": [
           "mobile"
