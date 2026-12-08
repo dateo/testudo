@@ -1114,6 +1114,7 @@ func (s *Server) write(w http.ResponseWriter, r *http.Request, op confstore.Op, 
 		return
 	}
 	setPending(w, pend)
+	defer s.answered(pend)
 	if op.Type == confstore.OpDelete {
 		w.WriteHeader(okStatus)
 		return
@@ -1123,6 +1124,15 @@ func (s *Server) write(w http.ResponseWriter, r *http.Request, op confstore.Op, 
 }
 
 // setPending tells the client that the change is live but unconfirmed.
+// answered tells the engine that the client was answered that change p
+// waits for confirmation; deferred by a handler, after its answer is
+// written. The rollback's log line names the time (#124).
+func (s *Server) answered(p confapply.Pending) {
+	if !p.Direct && p.Index > 0 {
+		s.Engine.Answered(p.Index)
+	}
+}
+
 func setPending(w http.ResponseWriter, p confapply.Pending) {
 	if p.Direct {
 		// Nothing running changed: no countdown (ADR 0017).

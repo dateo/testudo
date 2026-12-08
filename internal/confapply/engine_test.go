@@ -26,6 +26,7 @@ type fakeStage struct {
 	mu                           sync.Mutex
 	running                      string
 	failCheck, failApply, failHP string // artifact substring that triggers a failure
+	applyTakes                   time.Duration
 }
 
 func (f *fakeStage) Name() string { return f.name }
@@ -46,6 +47,7 @@ func (f *fakeStage) Check(_ context.Context, a []byte) error {
 }
 func (f *fakeStage) Apply(_ context.Context, a []byte) error {
 	*f.log = append(*f.log, f.name+":apply("+string(a)+")")
+	time.Sleep(f.applyTakes)
 	if f.failApply != "" && strings.Contains(string(a), f.failApply) {
 		return errors.New("kernel said no")
 	}

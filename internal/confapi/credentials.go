@@ -88,6 +88,7 @@ func (s *Server) putCredentialValue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setPending(w, pend)
+	defer s.answered(pend)
 	e, _ := s.Store.Current().Get(model.KindCredential, id)
 	s.writeObject(w, r, http.StatusOK, e)
 }

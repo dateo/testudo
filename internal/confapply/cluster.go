@@ -183,6 +183,7 @@ func (e *Engine) leadLocked(ctx context.Context, c Cluster, view ClusterView) {
 		// after all. Either way it now has to be confirmed in time or go.
 		p := *view.Pending
 		e.pending, e.prev = &p, nil
+		e.committedAt, e.answeredAt = time.Time{}, time.Time{}
 		if e.timer != nil {
 			e.timer.Stop()
 		}
