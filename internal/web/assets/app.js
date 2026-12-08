@@ -95,7 +95,9 @@
       return null;
     }
     if (!res.ok) {
-      const text = await res.text();
+      let text = await res.text();
+      // The app's routes answer a Problem: {"error": …, "message": …}.
+      try { const p = JSON.parse(text); if (p && typeof p.message === 'string') text = p.message; } catch (_) { /* plain text */ }
       throw new Error(text || (res.status + ' ' + res.statusText));
     }
     if (res.status === 204) return null;

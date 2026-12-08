@@ -966,7 +966,17 @@ func OpenAPI() ([]byte, error) {
 	strArr := map[string]any{"type": "array", "items": str}
 	// Served by the console (internal/web), not by the configuration API:
 	// x-served-by says so, and each side's test checks its own.
-	app := func(o map[string]any) map[string]any { o["x-served-by"] = "console"; return tagged(o, "mobile") }
+	// A route of the app takes a device token (deviceToken) and answers
+	// 401 without a good one; one that needs no token or a console session
+	// says so in its own security.
+	app := func(o map[string]any) map[string]any {
+		o["x-served-by"] = "console"
+		if _, own := o["security"]; !own {
+			o["security"] = []any{map[string]any{"deviceToken": []any{}}}
+			o["responses"].(map[string]any)["401"] = problem("No device token, or it ran out or its device was disabled or unpaired.", nil)
+		}
+		return tagged(o, "mobile")
+	}
 	device := obj(map[string]any{"id": str, "name": str, "platform": str, "disabled": map[string]any{"type": "boolean"},
 		"current": map[string]any{"type": "boolean", "description": "The device the token belongs to"}}, "id", "name", "platform")
 	grant := map[string]any{"type": "object", "description": "A grant of the caller (as /api/pam lists it) with resource_name, waiting (a policy makes it one at a time with a grant in force, ADR 0045: wait_reason says why, waits_for and waits_for_resource for what; it has no starts_at or ends_at until it comes into force) and launch_url for an active brokered session",
@@ -1005,7 +1015,7 @@ func OpenAPI() ([]byte, error) {
 				"report": obj(map[string]any{"os": map[string]any{"type": "string", "enum": []any{"ios", "android", "macos", "windows", "linux"}}, "os_version": str,
 					"screen_lock": map[string]any{"type": "boolean"}, "disk_encrypted": map[string]any{"type": "boolean"}, "managed": map[string]any{"type": "boolean"}, "app_version": str,
 					"mdm_serial": map[string]any{"type": "string", "pattern": "^[A-Za-z0-9]{4,32}$", "description": "The serial number the MDM pushed to the app (ADR 0044)"}}, "os", "os_version", "screen_lock", "disk_encrypted", "managed"),
-				"time": map[string]any{"type": "integer", "description": "Unix seconds, within two minutes of the node's clock"},
+				"time":      map[string]any{"type": "integer", "description": "Unix seconds, within two minutes of the node's clock"},
 				"signature": map[string]any{"type": "string", "description": "Base64 of the ASN.1 ECDSA P-256 signature"}}, "report", "time", "signature"))}))}
 	integer := map[string]any{"type": "integer"}
 	vpnConf := obj(map[string]any{"peer_id": str, "enabled": map[string]any{"type": "boolean"}, "public_key": map[string]any{"type": "string", "description": "The phone's own public key, as it registered it"},
@@ -1079,10 +1089,13 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/me/devices/pair"] = map[string]any{"post": app(op("pair_code", "A pairing code for a phone, good once for five minutes, from a signed-in console session; uri is what the console shows as a QR code (server, code, and the SHA-256 pins of the console's certificate chain)",
 		map[string]any{"201": resp("Pairing code", obj(map[string]any{"code": str, "server": str, "pins": strArr, "uri": str,
 			"expires_at": map[string]any{"type": "string", "format": "date-time"}}, "code", "server", "pins", "uri", "expires_at")),
-			"409": problem("No user object for the caller, not a person's session, or the console does not serve HTTPS.", nil)}))}
+			"401": resp("No console session (text/plain).", nil),
+			"409": resp("No user object for the caller, not a person's session, or the console does not serve HTTPS (text/plain: a route of the console, not of the app).", nil)},
+		map[string]any{"security": []any{map[string]any{"consoleSession": []any{}}}}))}
 	paths["/api/v1/mobile/pair"] = map[string]any{"post": app(op("mobile_pair", "A phone claims a pairing code with the public half of its device key (EC P-256, base64 of the SubjectPublicKeyInfo); no session needed, attempts are rate-limited",
 		map[string]any{"201": resp("Paired", strs("device_id", "user")), "400": problem("Not a P-256 public key.", nil),
-			"404": problem("No such code, or it was used or ran out.", nil), "429": problem("Too many attempts from this address.", nil)},
+			"404": problem("No such code, or it was used or ran out.", nil), "422": problem("The device could not be added to the model.", nil),
+			"429": problem("Too many attempts from this address.", nil), "503": problem("The configuration model is not running.", nil)},
 		map[string]any{"security": []any{}, "requestBody": jsonBody(obj(map[string]any{"code": str, "name": str,
 			"platform": map[string]any{"type": "string", "enum": []any{"ios", "android"}}, "public_key": str}, "code", "platform", "public_key"))}))}
 	paths["/api/v1/mobile/token"] = map[string]any{"post": app(op("mobile_token", `A device token for fifteen minutes: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over "testudo-mobile-token\n<device_id>\n<time>", time in Unix seconds within two minutes of the server's clock; each signature is taken once`,
@@ -1112,21 +1125,26 @@ func OpenAPI() ([]byte, error) {
 	paths["/api/v1/me/access/grants"] = map[string]any{"get": app(op("access_my_grants", "The caller's own grants, newest first",
 		map[string]any{"200": resp("Grants", map[string]any{"type": "array", "items": grant}), "503": problem("Privileged access is not running on this node.", nil)}))}
 	paths["/api/v1/me/access/requests"] = map[string]any{"post": app(op("access_request", "Request access to a resource; without approval the grant is active at once, otherwise it waits for an approver",
-		map[string]any{"200": resp("The grant", grant), "400": rr("Invalid"), "403": problem("No policy allows it, or a second factor is needed.", nil), "503": problem("Privileged access is not running on this node.", nil)},
+		map[string]any{"200": resp("The grant", grant), "400": problem("The body is not the JSON object expected.", nil),
+			"403": problem("The caller may not request access, or a second factor is needed.", nil), "404": problem("No such resource.", nil),
+			"422": problem("No policy allows it, no justification, the caller has no WireGuard peer, or another refusal of the access manager.", nil), "503": problem("Privileged access is not running on this node.", nil)},
 		map[string]any{"requestBody": jsonBody(obj(map[string]any{"resource_id": str, "ttl_sec": map[string]any{"type": "integer"}, "justification": str, "ticket": str}, "resource_id", "ttl_sec", "justification"))}))}
 	paths["/api/v1/me/access/grants/{id}/revoke"] = map[string]any{"parameters": []any{pr("id")},
 		"post": app(op("access_revoke", "End a grant now: the caller's own, or any as an approver; its flows are cut",
-			map[string]any{"200": resp("The grant", grant), "403": problem("Not the caller's grant.", nil), "404": rr("NotFound")},
+			map[string]any{"200": resp("The grant", grant), "400": problem("The body is not the JSON object expected.", nil),
+				"403": problem("Not the caller's grant.", nil), "404": rr("NotFound"), "409": problem("The grant is not active or pending any more (it ended already).", nil),
+				"422": problem("The access manager refused it for another reason.", nil), "503": problem("Privileged access is not running on this node.", nil)},
 			map[string]any{"requestBody": jsonBody(obj(map[string]any{"reason": str}))}))}
 	approval := obj(map[string]any{"id": str, "user": str, "resource_id": str, "resource_name": str, "justification": str, "ticket": str,
 		"ttl_sec": map[string]any{"type": "integer"}, "requested_at": map[string]any{"type": "string", "format": "date-time"}}, "id", "user", "resource_id")
 	paths["/api/v1/me/access/approvals"] = map[string]any{"get": app(op("access_approvals", "The pending requests the caller may decide, oldest first; never the caller's own, and none for a role that cannot approve",
-		map[string]any{"200": resp("Pending requests", map[string]any{"type": "array", "items": approval}), "503": problem("Privileged access is not running on this node.", nil)}))}
+		map[string]any{"200": resp("Pending requests", map[string]any{"type": "array", "items": approval}), "422": problem("The pending requests could not be read.", nil),
+			"503": problem("Privileged access is not running on this node.", nil)}))}
 	paths["/api/v1/me/access/grants/{id}/decision"] = map[string]any{"parameters": []any{pr("id")},
 		"post": app(op("access_decide", `Approve or deny a pending grant from a paired phone: signature is base64 of the ASN.1 ECDSA signature (SHA-256) with the device key over "testudo-mobile-decision\n<device_id>\n<grant_id>\n<decision>\n<time>", time in Unix seconds within two minutes of the server's clock; each signature is taken once. The access log names the device`,
 			map[string]any{"200": resp("The grant", grant), "400": problem("Decision is not approve or deny.", nil),
 				"403": problem("Not a device token, not an approver, the caller's own request, the clock is off, or a bad or used signature.", nil),
-				"404": rr("NotFound"), "409": problem("The request is no longer pending.", nil), "503": problem("Privileged access is not running on this node.", nil)},
+				"404": rr("NotFound"), "409": problem("The request is no longer pending.", nil), "422": problem("The access manager refused it for another reason.", nil), "503": problem("Privileged access is not running on this node.", nil)},
 			map[string]any{"requestBody": jsonBody(obj(map[string]any{"decision": map[string]any{"type": "string", "enum": []any{"approve", "deny"}},
 				"reason": str, "time": map[string]any{"type": "integer", "format": "int64"}, "signature": str}, "decision", "time", "signature"))}))}
 	paths["/api/v1/lb/firewall-hints"] = map[string]any{"get": tagged(op("lb_firewall_hints", "Per load-balancer service: whether a filter rule lets clients in, and the rule that would; nothing is created",
@@ -1413,14 +1431,24 @@ func OpenAPI() ([]byte, error) {
 		"openapi": "3.1.0",
 		"info": map[string]any{"title": "Testudo configuration API", "version": "1",
 			"description": "Derived from the structs in internal/model. Do not edit by hand."},
-		"paths":      paths,
-		"components": map[string]any{"schemas": schemas, "responses": responses, "parameters": parameters},
+		"paths": paths,
+		"components": map[string]any{"schemas": schemas, "responses": responses, "parameters": parameters,
+			"securitySchemes": map[string]any{
+				"deviceToken": map[string]any{"type": "http", "scheme": "bearer", "bearerFormat": "tmd_…",
+					"description": "A paired phone's device token from /api/v1/mobile/token, good for fifteen minutes"},
+				"consoleSession": map[string]any{"type": "apiKey", "in": "cookie", "name": "testudo_sid",
+					"description": "A signed-in console session"}}},
 	})
 }
 
 func obj(props map[string]any, required ...string) map[string]any {
-	slices.Sort(required)
-	return map[string]any{"type": "object", "properties": props, "required": required}
+	o := map[string]any{"type": "object", "properties": props}
+	// No required list at all rather than null, which OpenAPI tools refuse.
+	if len(required) > 0 {
+		slices.Sort(required)
+		o["required"] = required
+	}
+	return o
 }
 
 func marshal(v any) ([]byte, error) {
