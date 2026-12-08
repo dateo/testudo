@@ -21627,6 +21627,43 @@
             "type": "string",
             "x-rule": "hostport"
           },
+          "group_resources": {
+            "description": "Per group of its users, resources whose addresses the clients of members always route into the tunnel, beside their standing access and grants in force; they only route, what a member may reach is still up to policies and grants.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "group": {
+                  "description": "The group whose members get the routes.",
+                  "format": "uuid",
+                  "title": "Group",
+                  "type": "string",
+                  "x-ref": "group",
+                  "x-role": "routes_for_members_of"
+                },
+                "resources": {
+                  "description": "The resources whose addresses the members' clients route into the tunnel.",
+                  "items": {
+                    "format": "uuid",
+                    "type": "string",
+                    "x-ref": "access_resource"
+                  },
+                  "maxItems": 64,
+                  "minItems": 1,
+                  "title": "Resources",
+                  "type": "array",
+                  "x-role": "routed_by"
+                }
+              },
+              "required": [
+                "group",
+                "resources"
+              ],
+              "type": "object"
+            },
+            "maxItems": 32,
+            "title": "Routes per group",
+            "type": "array"
+          },
           "id": {
             "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
             "format": "uuid",

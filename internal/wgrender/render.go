@@ -185,7 +185,10 @@ type Client struct {
 	Preshared       bool     `json:"preshared,omitempty"`
 }
 
-// ClientFor is the client side of the peer peerID.
+// ClientFor is the client side of the peer peerID. A split-tunnel
+// client routes the tunnel's networks, what its user may reach now
+// (UserRoutes: standing access, grants in force, its groups' routes) and
+// the tunnel's static client routes.
 func ClientFor(st *confstore.State, peerID string) (Client, error) {
 	e, ok := st.Get(model.KindWGPeer, peerID)
 	if !ok {
@@ -221,7 +224,18 @@ func ClientFor(st *confstore.State, peerID string) (Client, error) {
 				c.AllowedIPs = append(c.AllowedIPs, n.String())
 			}
 		}
-		c.AllowedIPs = append(c.AllowedIPs, t.ClientRoutes...)
+		// What the user may reach (#145), then the tunnel's static
+		// networks, if it has any.
+		seen := map[string]bool{}
+		for _, a := range c.AllowedIPs {
+			seen[a] = true
+		}
+		for _, a := range append(UserRoutes(st, p, t), prefixes(t.ClientRoutes)...) {
+			if !seen[a] {
+				seen[a] = true
+				c.AllowedIPs = append(c.AllowedIPs, a)
+			}
+		}
 	}
 	return c, nil
 }

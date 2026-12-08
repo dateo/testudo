@@ -573,9 +573,21 @@ type WGTunnel struct {
 	DNS          []string  `json:"dns,omitempty" yaml:"dns,omitempty" validate:"max=4,dive,ip" ui:"label=DNS servers pushed to clients,widget=list,list=address,ordered=yes,order=90" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"ip" doc:"The DNS servers given to clients in their configuration."`
 	Endpoint     string    `json:"endpoint,omitempty" yaml:"endpoint,omitempty" validate:"omitempty,hostport" ui:"label=Public endpoint,order=95,help=host:port that clients connect to; written into client configurations" doc:"Host:port that clients connect to; written into client configurations." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"host-port"`
 	ClientRoutes []string  `json:"client_routes,omitempty" yaml:"client_routes,omitempty" validate:"max=64,dive,cidr" ui:"label=Networks reachable through the tunnel,widget=list,list=address,order=96,help=Pushed to split-tunnel clients; full-tunnel clients route everything" doc:"Pushed to split-tunnel clients; full-tunnel clients route everything." sensitive:"none" perm:"field=general" audit:"diff" ai:"read" format:"cidr"`
+	// GroupResources (#145): per group of its users, resources whose
+	// addresses the clients of members always route into the tunnel,
+	// beside their standing access and grants in force. They only route:
+	// what a member may reach is still up to policies and grants.
+	GroupResources []TunnelGroupResources `json:"group_resources,omitempty" yaml:"group_resources,omitempty" validate:"max=32,dive" ui:"label=Routes per group,widget=table,order=97,help=Resources whose addresses the members of a group always route into the tunnel; what they may reach is still up to policies and grants" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"Per group of its users, resources whose addresses the clients of members always route into the tunnel, beside their standing access and grants in force; they only route, what a member may reach is still up to policies and grants."`
 }
 
 func (WGTunnel) Kind() Kind { return KindWGTunnel }
+
+// TunnelGroupResources are the resources a group's members always route
+// into a tunnel (#145).
+type TunnelGroupResources struct {
+	Group     Ref[Group]            `json:"group" yaml:"group" validate:"required" ui:"label=Group,widget=ref-picker,ref=group,role=routes_for_members_of,order=10" ref:"role=routes_for_members_of" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The group whose members get the routes."`
+	Resources []Ref[AccessResource] `json:"resources" yaml:"resources" validate:"required,min=1,max=64" ui:"label=Resources,widget=ref-picker,ref=access_resource,role=routed_by,order=20" ref:"role=routed_by" sensitive:"none" perm:"field=general" audit:"diff" ai:"read" doc:"The resources whose addresses the members' clients route into the tunnel."`
+}
 
 // WGPeer is one peer of a tunnel, optionally bound to an identity.
 type WGPeer struct {

@@ -7004,6 +7004,44 @@
           "max": 64
         },
         {
+          "name": "group_resources",
+          "label": "Routes per group",
+          "type": "object",
+          "widget": "table",
+          "order": 97,
+          "help": "Resources whose addresses the members of a group always route into the tunnel; what they may reach is still up to policies and grants",
+          "doc": "Per group of its users, resources whose addresses the clients of members always route into the tunnel, beside their standing access and grants in force; they only route, what a member may reach is still up to policies and grants.",
+          "perm_group": "general",
+          "list": true,
+          "fields": [
+            {
+              "name": "group",
+              "label": "Group",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "group",
+              "role": "routes_for_members_of",
+              "order": 10,
+              "doc": "The group whose members get the routes.",
+              "perm_group": "general",
+              "required": true
+            },
+            {
+              "name": "resources",
+              "label": "Resources",
+              "type": "ref",
+              "widget": "ref-picker",
+              "ref": "access_resource",
+              "role": "routed_by",
+              "order": 20,
+              "doc": "The resources whose addresses the members' clients route into the tunnel.",
+              "perm_group": "general",
+              "required": true,
+              "list": true
+            }
+          ]
+        },
+        {
           "name": "scope",
           "label": "Scope",
           "type": "string",

@@ -121,3 +121,23 @@ func TestNoticesRoute(t *testing.T) {
 		t.Fatalf("a bad since: %d", c)
 	}
 }
+
+// TestStartedNotice (ADR 0045): a grant that waited and comes into force
+// is news for its user, as a grant, so the app refreshes its tunnel; a
+// grant that has to wait says so with its time.
+func TestStartedNotice(t *testing.T) {
+	now := time.Unix(1796551200, 0)
+	a := pam.Activity{
+		Resources: map[string]string{"db1": "prod-db"},
+		Grants:    []storage.PAMGrant{{ID: "g1", User: "alice", ResourceID: "db1", State: pam.StateActive, TTL: 3600, StartsAt: now, EndsAt: now.Add(time.Hour)}},
+		Events: []storage.AccessEvent{
+			{ID: 2, TS: now, Actor: "system", Action: "started", GrantID: "g1"},
+			{ID: 1, TS: now.Add(-time.Minute), Actor: "system", Action: "waiting", GrantID: "g1"},
+		},
+	}
+	got := buildNotices(a, pam.Subject{Name: "alice", Role: auth.RoleOperator}, "", now)
+	if len(got) != 2 || got[0].Kind != "granted" || got[0].Body != "prod-db is open for you now, for 1 h" ||
+		got[1].Kind != "waiting" || !strings.Contains(got[1].Body, "its 1 h start then") {
+		t.Fatalf("notices: %+v", got)
+	}
+}

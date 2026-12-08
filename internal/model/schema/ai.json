@@ -2409,6 +2409,18 @@
           "format": "host-port"
         },
         {
+          "path": "group_resources",
+          "doc": "Per group of its users, resources whose addresses the clients of members always route into the tunnel, beside their standing access and grants in force; they only route, what a member may reach is still up to policies and grants."
+        },
+        {
+          "path": "group_resources.group",
+          "doc": "The group whose members get the routes."
+        },
+        {
+          "path": "group_resources.resources",
+          "doc": "The resources whose addresses the members' clients route into the tunnel."
+        },
+        {
           "path": "listen_port",
           "doc": "The UDP port the tunnel listens on.",
           "unit": "none",

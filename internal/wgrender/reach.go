@@ -10,9 +10,10 @@ import (
 	"github.com/dateo/testudo/internal/model"
 )
 
-// What a user may reach without asking, for the app's list of standing
-// access (#146, ADR 0043), and the addresses a client reaches a resource
-// at.
+// What a user may reach through a road-warrior tunnel, as routes (#145)
+// and as the app's list of standing access (#146): their standing access
+// (ADR 0043), their grants in force (ADR 0045) and their groups' routes
+// on the tunnel. Routes never widen access: the packet filter decides.
 
 // StandingPolicies are the policies that give the user standing access:
 // they name the user, a group of theirs (or of extraGroups, such as the
@@ -103,6 +104,68 @@ func ResourceRoutes(st *confstore.State, res *model.AccessResource) []string {
 		addrs = append(addrs, res.TargetNets()...)
 	}
 	return prefixes(addrs)
+}
+
+// UserRoutes are the routes of a peer of a user into its tunnel: the
+// targets of the user's standing access used through the VPN (unless a
+// grant pauses it), of their grants in force used through the VPN, and
+// of the resources the tunnel routes for groups of theirs. A peer
+// without a user has none.
+func UserRoutes(st *confstore.State, p *model.WGPeer, t *model.WGTunnel) []string {
+	if p.User.ID == "" {
+		return nil
+	}
+	e, ok := st.Get(model.KindUser, p.User.ID)
+	if !ok || e.(*model.User).Disabled {
+		return nil
+	}
+	u := e.(*model.User)
+	var peerGroups []string
+	for _, g := range p.Groups {
+		peerGroups = append(peerGroups, g.ID)
+	}
+	resources := map[string]bool{}
+	if StandingPausedBy(st, u.ID) == nil {
+		for _, pol := range StandingPolicies(st, u, peerGroups) {
+			// Access used from zones is not used through the tunnel; a
+			// device step lets only a phone's own peer in.
+			if len(pol.FromZones()) == 0 && (pol.DeviceStep() == nil || p.Device.ID != "") {
+				resources[pol.Resource.ID] = true
+			}
+		}
+	}
+	gs := grants(st)
+	inForce := model.GrantsInForce(gs, policies(st))
+	for _, g := range gs {
+		if g.User.ID != u.ID || !inForce[g.ID] {
+			continue
+		}
+		if pe, ok := st.Get(model.KindAccessPolicy, g.Policy.ID); ok && len(pe.(*model.AccessPolicy).FromZones()) > 0 {
+			continue
+		}
+		resources[g.Resource.ID] = true
+	}
+	member := map[string]bool{}
+	for _, g := range identity.UserGroups(st, u) {
+		member[g] = true
+	}
+	for _, g := range identity.ExpandGroups(st, peerGroups) {
+		member[g] = true
+	}
+	for _, gr := range t.GroupResources {
+		if member[gr.Group.ID] {
+			for _, r := range gr.Resources {
+				resources[r.ID] = true
+			}
+		}
+	}
+	var out []string
+	for id := range resources {
+		if e, ok := st.Get(model.KindAccessResource, id); ok {
+			out = append(out, ResourceRoutes(st, e.(*model.AccessResource))...)
+		}
+	}
+	return prefixes(out)
 }
 
 // prefixes are the addresses and networks among addrs in CIDR form,

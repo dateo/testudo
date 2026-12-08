@@ -4,14 +4,14 @@ title: "WireGuard tunnel (wg_tunnel)"
 description: "WGTunnel is one WireGuard device; the kind's fields, validation, references and permissions."
 tags: [model, configuration, wg-tunnel]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-08T18:45:25Z"
 resource: "testudo:model/wg_tunnel"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-08T18:45:25Z }
 ---
 
 # WireGuard tunnel
@@ -37,6 +37,9 @@ WGTunnel is one WireGuard device. Its private key is never part of the model; Ke
 | `dns` | []string | max=4,dive,ip | none | general | read | The DNS servers given to clients in their configuration. |
 | `enabled` | bool | - | none | general | read | A disabled tunnel is kept but not configured. |
 | `endpoint` | string | omitempty,hostport | none | general | read | Host:port that clients connect to; written into client configurations. |
+| `group_resources` | []TunnelGroupResources | max=32,dive | none | general | read | Per group of its users, resources whose addresses the clients of members always route into the tunnel, beside their standing access and grants in force; they only route, what a member may reach is still up to policies and grants. |
+| `group_resources.group` | Ref[Group] | required | none | general | read | The group whose members get the routes. |
+| `group_resources.resources` | []Ref[AccessResource] | required,min=1,max=64 | none | general | read | The resources whose addresses the members' clients route into the tunnel. |
 | `key_ref` | string | omitempty,objname | secret | general | none | The entry of the node's secret store holding the tunnel's private key; the key itself never enters the model. |
 | `listen_port` | int | required,min=1,max=65535 | none | general | read | The UDP port the tunnel listens on. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
@@ -62,6 +65,8 @@ WGTunnel is one WireGuard device. Its private key is never part of the model; Ke
 
 # References
 
+- `group_resources.group` (routes_for_members_of: routes for the members of)
+- `group_resources.resources` (routed_by: routes the addresses of)
 - `zone` (in_zone: is in)
 
 # Citations
