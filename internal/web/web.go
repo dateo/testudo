@@ -361,6 +361,7 @@ func (s *Server) buildMux() error {
 	mux.HandleFunc("POST /api/v1/mobile/token", s.handleMobileToken)
 	mux.HandleFunc("GET /api/v1/me/access/requestable", s.protect(s.handleAccessRequestable))
 	mux.HandleFunc("GET /api/v1/me/access/grants", s.protect(s.handleAccessMyGrants))
+	mux.HandleFunc("GET /api/v1/me/access/standing", s.protect(s.handleMyStandingAccess))
 	mux.HandleFunc("POST /api/v1/me/access/requests", s.protect(s.handleAccessRequestV1))
 	mux.HandleFunc("POST /api/v1/me/access/grants/{id}/revoke", s.protect(s.handleAccessRevokeV1))
 	mux.HandleFunc("GET /api/v1/me/access/approvals", s.protect(s.handleAccessApprovals))

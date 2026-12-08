@@ -50914,6 +50914,145 @@
         "x-served-by": "console"
       }
     },
+    "/api/v1/me/access/standing": {
+      "get": {
+        "operationId": "access_my_standing",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "paused_by": {
+                      "properties": {
+                        "grant_id": {
+                          "type": "string"
+                        },
+                        "resource": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "grant_id",
+                        "resource"
+                      ],
+                      "type": "object"
+                    },
+                    "standing": {
+                      "items": {
+                        "properties": {
+                          "device": {
+                            "properties": {
+                              "compliant": {
+                                "type": "boolean"
+                              },
+                              "disk_encrypted": {
+                                "type": "boolean"
+                              },
+                              "managed": {
+                                "type": "boolean"
+                              },
+                              "min_os_version": {
+                                "type": "string"
+                              },
+                              "not_jailbroken": {
+                                "type": "boolean"
+                              },
+                              "os": {
+                                "type": "string"
+                              },
+                              "require_mdm": {
+                                "type": "boolean"
+                              },
+                              "screen_lock": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": null,
+                            "type": "object"
+                          },
+                          "from_zones": {
+                            "description": "Used from the caller's devices in these zones, not through the VPN",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "names": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "open_now": {
+                            "description": "Whether the time step lets it be used now",
+                            "type": "boolean"
+                          },
+                          "policy": {
+                            "type": "string"
+                          },
+                          "policy_id": {
+                            "type": "string"
+                          },
+                          "ports": {
+                            "type": "string"
+                          },
+                          "protocol": {
+                            "type": "string"
+                          },
+                          "resource": {
+                            "type": "string"
+                          },
+                          "resource_id": {
+                            "type": "string"
+                          },
+                          "schedule": {
+                            "description": "The time step's window, such as mon, tue 08:00-18:00 Europe/Berlin; absent without one",
+                            "type": "string"
+                          },
+                          "targets": {
+                            "description": "The addresses the client reaches it at",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "open_now",
+                          "policy",
+                          "policy_id",
+                          "protocol",
+                          "resource",
+                          "resource_id",
+                          "targets",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "standing"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standing access"
+          }
+        },
+        "summary": "The caller's standing access (ADR 0043): the resources policies let them reach without asking, with target, ports, policy and device or time conditions, and the grant in force that pauses it, if any (ADR 0045)",
+        "tags": [
+          "mobile"
+        ],
+        "x-served-by": "console"
+      }
+    },
     "/api/v1/me/devices": {
       "get": {
         "operationId": "my_devices",

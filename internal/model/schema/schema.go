@@ -1096,6 +1096,19 @@ func OpenAPI() ([]byte, error) {
 		"resource", "max_ttl_sec", "requires_approval", "requires_mfa")
 	paths["/api/v1/me/access/requestable"] = map[string]any{"get": app(op("access_requestable", "The resources an access policy lets the caller request, with the longest duration and whether approval and a second factor are needed",
 		map[string]any{"200": resp("Resources", map[string]any{"type": "array", "items": requestable}), "503": problem("Privileged access is not running on this node.", nil)}))}
+	standingItem := obj(map[string]any{"policy_id": str, "policy": str, "resource_id": str, "resource": str, "type": str,
+		"targets": map[string]any{"type": "array", "items": str, "description": "The addresses the client reaches it at"}, "names": strArr,
+		"protocol": str, "ports": str,
+		"device": obj(map[string]any{"os": str, "min_os_version": str, "screen_lock": map[string]any{"type": "boolean"}, "disk_encrypted": map[string]any{"type": "boolean"},
+			"managed": map[string]any{"type": "boolean"}, "require_mdm": map[string]any{"type": "boolean"}, "compliant": map[string]any{"type": "boolean"},
+			"not_jailbroken": map[string]any{"type": "boolean"}}),
+		"schedule":   map[string]any{"type": "string", "description": "The time step's window, such as mon, tue 08:00-18:00 Europe/Berlin; absent without one"},
+		"open_now":   map[string]any{"type": "boolean", "description": "Whether the time step lets it be used now"},
+		"from_zones": map[string]any{"type": "array", "items": str, "description": "Used from the caller's devices in these zones, not through the VPN"}},
+		"policy_id", "policy", "resource_id", "resource", "type", "targets", "protocol", "open_now")
+	paths["/api/v1/me/access/standing"] = map[string]any{"get": app(op("access_my_standing", "The caller's standing access (ADR 0043): the resources policies let them reach without asking, with target, ports, policy and device or time conditions, and the grant in force that pauses it, if any (ADR 0045)",
+		map[string]any{"200": resp("Standing access", obj(map[string]any{"standing": map[string]any{"type": "array", "items": standingItem},
+			"paused_by": obj(map[string]any{"grant_id": str, "resource": str}, "grant_id", "resource")}, "standing"))}))}
 	paths["/api/v1/me/access/grants"] = map[string]any{"get": app(op("access_my_grants", "The caller's own grants, newest first",
 		map[string]any{"200": resp("Grants", map[string]any{"type": "array", "items": grant}), "503": problem("Privileged access is not running on this node.", nil)}))}
 	paths["/api/v1/me/access/requests"] = map[string]any{"post": app(op("access_request", "Request access to a resource; without approval the grant is active at once, otherwise it waits for an approver",
