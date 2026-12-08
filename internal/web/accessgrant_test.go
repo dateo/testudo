@@ -69,8 +69,8 @@ func TestAccessUnder(t *testing.T) {
 		}
 	}
 
-	// One network at a time: alice turns on another resource, and her
-	// wiki grant waits; a standing policy is not a grant and stays.
+	// Grants combine (ADR 0045): alice turns on another resource, and her
+	// wiki grant stays in force; a standing policy is not a grant and stays.
 	if _, err := s.Create(context.Background(), "test", &model.AccessResource{Meta: m(31, "git"), Type: "network", Target: "10.50.0.31", Protocol: "tcp", Ports: "22"}); err != nil {
 		t.Fatal(err)
 	}
@@ -79,8 +79,8 @@ func TestAccessUnder(t *testing.T) {
 		t.Fatal(err)
 	}
 	st = s.Current()
-	if got := accessUnder(st, session("alice"), wiki, now); got != "" {
-		t.Errorf("alice's wiki grant lets her in while her git grant is in force: %q", got)
+	if got := accessUnder(st, session("alice"), wiki, now); got != id(50) {
+		t.Errorf("alice's wiki grant beside her git grant: %q, want %q", got, id(50))
 	}
 	if got := accessUnder(st, session("bob", id(20)), wiki, now); got != id(40) {
 		t.Errorf("bob's standing access: %q", got)
@@ -113,9 +113,9 @@ func TestAccessUnderGates(t *testing.T) {
 		&model.User{Meta: m(21, "alice"), Username: "alice", Source: "local"},
 		&model.User{Meta: m(22, "bob"), Username: "bob", Source: "local"},
 		&model.AccessResource{Meta: m(30, "wiki"), Type: "https", Target: "10.50.0.30", Names: []string{"wiki.corp.example"}, Protocol: "tcp", Ports: "8080",
-			Listeners: []model.Ref[model.LBService]{{ID: id(11)}}, Certificate: model.Ref[model.Certificate]{ID: id(12)}, Combinable: true},
+			Listeners: []model.Ref[model.LBService]{{ID: id(11)}}, Certificate: model.Ref[model.Certificate]{ID: id(12)}},
 		&model.AccessResource{Meta: m(31, "hr"), Type: "https", Target: "10.50.0.31", Names: []string{"hr.corp.example"}, Protocol: "tcp", Ports: "8080",
-			Listeners: []model.Ref[model.LBService]{{ID: id(11)}}, Certificate: model.Ref[model.Certificate]{ID: id(12)}, Combinable: true},
+			Listeners: []model.Ref[model.LBService]{{ID: id(11)}}, Certificate: model.Ref[model.Certificate]{ID: id(12)}},
 		&model.AccessPolicy{Meta: m(40, "wiki-office"), Resource: res(30), Steps: []model.AccessStep{who, office, grant}},
 		&model.AccessPolicy{Meta: m(41, "hr-phone"), Resource: res(31), Steps: []model.AccessStep{who, {Type: model.StepDevice}, {Type: model.StepApproval}, grant}},
 		&model.AccessGrant{Meta: m(50, "bob-hr"), Resource: res(31), User: model.Ref[model.User]{ID: id(22)}, Policy: model.Ref[model.AccessPolicy]{ID: id(41)}, Ends: &ends, ApprovedBy: "dave"},

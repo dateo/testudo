@@ -55,8 +55,7 @@ func TestMigrateWorkflow(t *testing.T) {
 		t.Errorf("a policy without approval or second factor is no longer standing: %s", standing)
 	}
 	r, _ := migrateWorkflow(model.KindAccessResource, json.RawMessage(`{"id":"r","name":"r","type":"network"}`))
-	var ar model.AccessResource
-	if err := json.Unmarshal(r, &ar); err != nil || !ar.Combinable {
+	if !strings.Contains(string(r), `"combinable":true`) {
 		t.Errorf("an existing resource became exclusive: %s", r)
 	}
 	z := json.RawMessage(`{"id":"z","name":"z"}`)

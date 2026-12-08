@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/dateo/testudo/internal/auth"
+	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/netops"
 	"github.com/dateo/testudo/internal/storage"
 )
@@ -18,7 +19,18 @@ import (
 type fakeGrants struct {
 	mu      sync.Mutex
 	granted map[string]storage.PAMGrant
+	started map[string]bool
 	fail    error
+}
+
+func (f *fakeGrants) Start(_ context.Context, g storage.PAMGrant) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.started == nil {
+		f.started = map[string]bool{}
+	}
+	f.started[g.ID] = true
+	return nil
 }
 
 func (f *fakeGrants) Grant(_ context.Context, g storage.PAMGrant) error {
@@ -54,7 +66,10 @@ type fakeCatalog struct {
 	resources map[string]storage.PAMResource
 	policies  []storage.PAMPolicy
 	peers     map[string][]string
+	exclusive model.Exclusivity
 }
+
+func (c *fakeCatalog) Exclusivity() model.Exclusivity { return c.exclusive }
 
 func (c *fakeCatalog) Resource(id string) (storage.PAMResource, bool) {
 	r, ok := c.resources[id]
@@ -565,12 +580,9 @@ func TestHTTPSGrantWithoutPeer(t *testing.T) {
 	}
 }
 
-// TestOneNetworkAtATime: privileged access never combines networks, and
-// every resource counts as one. Turning on a second resource cuts the
-// first (its connections and its brokered session end, it opens nothing)
-// until the second ends; then the first is back with a new session.
-// Another user's grant is not touched.
-func TestOneNetworkAtATime(t *testing.T) {
+// TestGrantsCombine (ADR 0045): a user's grants to different resources
+// are all in force, each with its own end and its own brokered session.
+func TestGrantsCombine(t *testing.T) {
 	h := newHarness(t)
 	br := &fakeBroker{}
 	h.m.opts.Broker = br
@@ -578,83 +590,82 @@ func TestOneNetworkAtATime(t *testing.T) {
 	lan := h.resource(t, "lan", "10.2.0.0/24", KindL3)
 	h.policy(t, "role:operator", bastion.ID, time.Hour, false, false)
 	h.policy(t, "role:operator", lan.ID, time.Hour, false, false)
-	h.flows.flows = []netops.ConntrackFlow{
-		{OrigSrc: "10.8.0.2", OrigDst: "10.1.0.9", Proto: "tcp", OrigDport: 22},
-		{OrigSrc: "10.8.0.3", OrigDst: "10.1.0.9", Proto: "tcp", OrigDport: 22},
-	}
-
 	ssh, err := h.m.Request(h.ctx, alice, bastion.ID, time.Hour, "deploy release", "")
-	if err != nil || ssh.BrokerRef == "" {
-		t.Fatalf("ssh grant: %+v %v", ssh, err)
-	}
-	bobs, err := h.m.Request(h.ctx, bob, bastion.ID, time.Hour, "hotfix on bastion", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Same instant: the second still starts after the first.
-	net, err := h.m.Request(h.ctx, alice, lan.ID, time.Hour, "backup run", "")
+	net, err := h.m.Request(h.ctx, alice, lan.ID, 30*time.Minute, "backup run", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !net.StartsAt.After(ssh.StartsAt) {
-		t.Fatalf("the newer grant does not start after the older: %v %v", net.StartsAt, ssh.StartsAt)
+	for _, g := range []storage.PAMGrant{ssh, net} {
+		if !h.m.InForce(h.ctx, g) || g.EndsAt.IsZero() || !h.fw.has(g.ID) {
+			t.Fatalf("%s is not in force: %+v", g.ID, g)
+		}
 	}
-	if len(br.deactivated) != 1 || br.deactivated[0] != ssh.BrokerRef {
-		t.Fatalf("the ssh session was not ended: %v", br.deactivated)
+	if h.m.LaunchURL(ssh) == "" || len(h.m.Waiting([]storage.PAMGrant{ssh, net})) != 0 {
+		t.Fatal("the ssh session went away beside the network grant")
 	}
-	if len(h.flows.flushed) != 1 || h.flows.flushed[0].OrigSrc != "10.8.0.2" {
-		t.Fatalf("not alice's ssh connection alone was cut: %+v", h.flows.flushed)
+}
+
+// TestOneAtATimeWaits (ADR 0045): under a policy that makes two resources
+// one at a time, a later grant waits for the one in force: no end, no
+// session, a waiting event with why. When the one in force ends, it comes
+// into force, and its time starts then. Another user is not touched.
+func TestOneAtATimeWaits(t *testing.T) {
+	h := newHarness(t)
+	br := &fakeBroker{}
+	h.m.opts.Broker = br
+	bastion := h.resource(t, "bastion", "10.1.0.9", KindSSH)
+	lan := h.resource(t, "lan", "10.2.0.0/24", KindL3)
+	h.policy(t, "role:operator", bastion.ID, time.Hour, false, false)
+	h.policy(t, "role:operator", lan.ID, time.Hour, false, false)
+	h.cat.exclusive = model.ExclusivityOf([]*model.AccessPolicy{{Meta: model.Meta{Name: "lan-alone"}, Resource: model.Ref[model.AccessResource]{ID: lan.ID},
+		Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, {Type: model.StepGrant, MaxDuration: "1h", ExclusiveWith: []model.Ref[model.AccessResource]{{ID: bastion.ID}}}}}})
+
+	net, err := h.m.Request(h.ctx, alice, lan.ID, 30*time.Minute, "backup run", "")
+	if err != nil || net.EndsAt.IsZero() {
+		t.Fatalf("network grant: %+v %v", net, err)
 	}
-	cur, _ := h.st.GetPAMGrant(h.ctx, ssh.ID)
-	if cur.State != StateActive || cur.BrokerRef != "" || h.m.LaunchURL(ssh) != "" {
-		t.Fatalf("the waiting grant: %+v launch %q", cur, h.m.LaunchURL(ssh))
+	bobs, _ := h.m.Request(h.ctx, bob, bastion.ID, time.Hour, "hotfix on bastion", "")
+	h.now = h.now.Add(10 * time.Minute)
+	ssh, err := h.m.Request(h.ctx, alice, bastion.ID, time.Hour, "deploy release", "")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if h.m.LaunchURL(bobs) == "" {
-		t.Fatal("bob's session was touched by alice's switch")
+	if ssh.State != StateActive || !ssh.EndsAt.IsZero() || ssh.BrokerRef != "" || h.m.InForce(h.ctx, ssh) || !h.fw.has(ssh.ID) {
+		t.Fatalf("the later grant does not wait: %+v", ssh)
+	}
+	all, _ := h.st.ListPAMGrants(h.ctx, []string{StateActive}, 100)
+	if w := h.m.Waiting(all)[ssh.ID]; w.For != net.ID || w.Policy != "lan-alone" {
+		t.Fatalf("waits %+v, want for the network grant under lan-alone", w)
+	}
+	if !h.m.InForce(h.ctx, bobs) || h.m.LaunchURL(bobs) == "" {
+		t.Fatal("bob's grant waits for alice's")
 	}
 	o, _ := h.m.Overview(h.ctx)
-	if !strings.Contains(eventActions(o.Events), "suspended") {
-		t.Fatalf("no suspended event: %s", eventActions(o.Events))
+	if !strings.Contains(eventActions(o.Events), "waiting") {
+		t.Fatalf("no waiting event: %s", eventActions(o.Events))
 	}
-
-	// The network grant ends: the ssh grant is back, with a new session.
+	// Past the end the ssh grant would have had from its approval: a
+	// waiting grant does not expire.
+	h.now = h.now.Add(15 * time.Minute)
+	if n := h.m.Expire(h.ctx); n != 0 {
+		t.Fatalf("%d grant(s) expired while one waits and the other has 5 min left", n)
+	}
 	if _, err := h.m.Revoke(h.ctx, alice, net.ID, "done"); err != nil {
 		t.Fatal(err)
 	}
 	back, _ := h.st.GetPAMGrant(h.ctx, ssh.ID)
-	if back.BrokerRef == "" || h.m.LaunchURL(back) == "" || len(br.activated) != 3 {
-		t.Fatalf("the ssh grant is not back: %+v activated %v", back, br.activated)
+	if !back.StartsAt.Equal(h.now) || !back.EndsAt.Equal(h.now.Add(time.Hour)) || back.BrokerRef == "" || h.m.LaunchURL(back) == "" {
+		t.Fatalf("the waiting grant did not come into force now for its hour: %+v", back)
+	}
+	if !h.fw.started[ssh.ID] {
+		t.Fatal("the model grant was not given its start")
 	}
 	o, _ = h.m.Overview(h.ctx)
-	if !strings.Contains(eventActions(o.Events), "resumed") {
-		t.Fatalf("no resumed event: %s", eventActions(o.Events))
-	}
-
-	// A waiting grant that ends brings nothing back.
-	net2, _ := h.m.Request(h.ctx, alice, lan.ID, time.Hour, "second backup", "")
-	before := len(br.activated)
-	if _, err := h.m.Revoke(h.ctx, alice, ssh.ID, "not needed"); err != nil {
-		t.Fatal(err)
-	}
-	if len(br.activated) != before {
-		t.Fatalf("ending a waiting grant made a session: %v", br.activated)
-	}
-	if g, _ := h.st.GetPAMGrant(h.ctx, net2.ID); g.State != StateActive {
-		t.Fatalf("the grant in force ended with the waiting one: %+v", g)
-	}
-}
-
-// TestWaiting: of a user's active grants all but the newest wait.
-func TestWaiting(t *testing.T) {
-	at := func(s int64) time.Time { return time.Unix(1700000000+s, 0) }
-	got := Waiting([]storage.PAMGrant{
-		{ID: "a", User: "alice", State: StateActive, StartsAt: at(1)},
-		{ID: "b", User: "alice", State: StateActive, StartsAt: at(5)},
-		{ID: "c", User: "alice", State: StateExpired, StartsAt: at(9)},
-		{ID: "d", User: "bob", State: StateActive, StartsAt: at(0)},
-	})
-	if !got["a"] || got["b"] || got["c"] || got["d"] || len(got) != 1 {
-		t.Fatalf("waiting = %v, want only a", got)
+	if !strings.Contains(eventActions(o.Events), "started") {
+		t.Fatalf("no started event: %s", eventActions(o.Events))
 	}
 }
 

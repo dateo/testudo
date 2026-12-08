@@ -1,6 +1,7 @@
 package fwrender
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -85,12 +86,13 @@ func TestAccessStepGuards(t *testing.T) {
 	}
 }
 
-// TestExclusiveResource (ADR 0043): while a grant to an exclusive
-// resource is in force, its user's devices lose their standing access, on
-// the VPN and from zones; other people keep theirs; a combinable resource
-// leaves standing access as it is.
-func TestExclusiveResource(t *testing.T) {
-	for _, combinable := range []bool{false, true} {
+// TestPausesStanding (ADR 0045): while a grant to a resource that pauses
+// standing access is in force, its user's devices lose their standing
+// access, on the VPN and from zones; other people keep theirs; any other
+// resource leaves standing access as it is.
+func TestPausesStanding(t *testing.T) {
+	for _, pauses := range []bool{true, false} {
+		combinable := !pauses
 		f := base(t)
 		tun := model.Ref[model.WGTunnel]{ID: id(24)}
 		ends := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -105,7 +107,7 @@ func TestExclusiveResource(t *testing.T) {
 				AllowedIPs: []string{"10.8.0.2/32"}, User: model.Ref[model.User]{ID: id(71)}},
 			&model.WGPeer{Meta: meta(81, "bob-laptop"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("B", 42) + "B=",
 				AllowedIPs: []string{"10.8.0.3/32"}, User: model.Ref[model.User]{ID: id(72)}},
-			&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432", Combinable: combinable},
+			&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432", PausesStanding: pauses},
 			&model.AccessResource{Meta: meta(91, "wiki"), Type: "network", Target: "10.50.0.11", Protocol: "tcp", Ports: "443"},
 			&model.AccessPolicy{Meta: meta(95, "db-on-request"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, Steps: everyone(model.AccessStep{Type: model.StepApproval})},
 			&model.AccessPolicy{Meta: meta(96, "wiki-vpn"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Steps: everyone()},
@@ -155,8 +157,8 @@ func TestAccessDeviceStep(t *testing.T) {
 			AllowedIPs: []string{"10.8.0.2/32"}, User: model.Ref[model.User]{ID: id(71)}},
 		&model.WGPeer{Meta: meta(81, "alice-phone"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("B", 42) + "B=",
 			AllowedIPs: []string{"10.8.0.4/32"}, User: model.Ref[model.User]{ID: id(71)}, Device: model.Ref[model.MobileDevice]{ID: id(75)}},
-		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432", Combinable: true},
-		&model.AccessResource{Meta: meta(91, "vault"), Type: "network", Target: "10.50.0.12", Protocol: "tcp", Ports: "8200", Combinable: true},
+		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432"},
+		&model.AccessResource{Meta: meta(91, "vault"), Type: "network", Target: "10.50.0.12", Protocol: "tcp", Ports: "8200"},
 		&model.AccessPolicy{Meta: meta(95, "db-from-phone"), Resource: model.Ref[model.AccessResource]{ID: id(90)},
 			Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, device, {Type: model.StepGrant, MaxDuration: "8h"}}},
 		&model.AccessPolicy{Meta: meta(96, "vault-on-request"), Resource: model.Ref[model.AccessResource]{ID: id(91)},
@@ -211,8 +213,8 @@ func TestAccessTimeStep(t *testing.T) {
 		&model.User{Meta: meta(71, "alice"), Username: "alice", Source: "oidc"},
 		&model.WGPeer{Meta: meta(80, "alice-laptop"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("A", 42) + "A=",
 			AllowedIPs: []string{"10.8.0.2/32"}, User: model.Ref[model.User]{ID: id(71)}},
-		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432", Combinable: true},
-		&model.AccessResource{Meta: meta(91, "wiki"), Type: "network", Target: "10.50.0.11", Protocol: "tcp", Ports: "443", Combinable: true},
+		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432"},
+		&model.AccessResource{Meta: meta(91, "wiki"), Type: "network", Target: "10.50.0.11", Protocol: "tcp", Ports: "443"},
 		&model.AccessPolicy{Meta: meta(95, "db-office-hours"), Resource: model.Ref[model.AccessResource]{ID: id(90)},
 			Steps: []model.AccessStep{{Type: model.StepWho, Everyone: true}, office, {Type: model.StepGrant, MaxDuration: "8h"}}},
 		&model.AccessPolicy{Meta: meta(96, "wiki-lan-hours"), Resource: model.Ref[model.AccessResource]{ID: id(91)},
@@ -235,5 +237,60 @@ func TestAccessTimeStep(t *testing.T) {
 	}
 	if strings.Contains(out, "add element inet testudo "+wiki4) {
 		t.Errorf("the closed window's gate got elements:\n%s", out)
+	}
+}
+
+// TestGrantsOneAtATime (ADR 0045): a person's grants combine, each with
+// its own rule; under a policy that makes two resources one at a time,
+// the later grant waits, renders nothing and has no end; once the grant
+// in its way is gone it renders, and its end is set from then (by the
+// leader, model.AccessGrant.Length).
+func TestGrantsOneAtATime(t *testing.T) {
+	f := base(t)
+	tun := model.Ref[model.WGTunnel]{ID: id(24)}
+	ends := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	alice := model.Ref[model.User]{ID: id(71)}
+	f.add(
+		&model.FirewallPolicy{Meta: meta(40, "default"), DefaultDeny: true, AllowEstablished: true},
+		&model.User{Meta: meta(71, "alice"), Username: "alice", Source: "local"},
+		&model.WGPeer{Meta: meta(80, "alice-laptop"), Enabled: true, Tunnel: tun, PublicKey: strings.Repeat("A", 42) + "A=",
+			AllowedIPs: []string{"10.8.0.2/32"}, User: alice},
+		&model.AccessResource{Meta: meta(90, "db"), Type: "network", Target: "10.50.0.10", Protocol: "tcp", Ports: "5432"},
+		&model.AccessResource{Meta: meta(91, "wiki"), Type: "network", Target: "10.50.0.11", Protocol: "tcp", Ports: "443"},
+		&model.AccessGrant{Meta: meta(98, "db-alice"), Resource: model.Ref[model.AccessResource]{ID: id(90)}, User: alice, Ends: &ends, ApprovedBy: "dave"},
+	)
+	time.Sleep(10 * time.Millisecond) // the wiki grant is made later
+	f.add(&model.AccessGrant{Meta: meta(99, "wiki-alice"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, User: alice, Duration: "1h", ApprovedBy: "dave"})
+	db := `ip saddr { 10.8.0.2 } ip daddr 10.50.0.10 meta l4proto tcp th dport { 5432 } counter accept comment "` + id(98) + `"`
+	wiki := `ip saddr { 10.8.0.2 } ip daddr 10.50.0.11 meta l4proto tcp th dport { 443 } counter accept comment "` + id(99) + `"`
+
+	// Grants combine: both render.
+	out := f.render(opts())
+	if !strings.Contains(out, db) || !strings.Contains(out, wiki) {
+		t.Fatalf("two grants on different resources, want both rules:\n%s", out)
+	}
+
+	// One at a time: the wiki grant waits for the db grant.
+	f.add(&model.AccessPolicy{Meta: meta(95, "wiki-alone"), Resource: model.Ref[model.AccessResource]{ID: id(91)}, Steps: []model.AccessStep{
+		{Type: model.StepWho, Everyone: true}, {Type: model.StepApproval},
+		{Type: model.StepGrant, MaxDuration: "1h", ExclusiveWith: []model.Ref[model.AccessResource]{{ID: id(90)}}}}})
+	out = f.render(opts())
+	if !strings.Contains(out, db) || strings.Contains(out, id(99)) {
+		t.Fatalf("one at a time: want the db grant alone:\n%s", out)
+	}
+
+	// The db grant is gone: the wiki grant is in force and renders; its
+	// hour starts now.
+	cur, _ := f.store.Current().Get(model.KindAccessGrant, id(98))
+	if err := f.store.Delete(context.Background(), "test", model.KindAccessGrant, id(98), cur.GetMeta().Version); err != nil {
+		t.Fatal(err)
+	}
+	out = f.render(opts())
+	if !strings.Contains(out, wiki) {
+		t.Fatalf("the waiting grant does not render once in force:\n%s", out)
+	}
+	obj, _ := f.store.Current().Get(model.KindAccessGrant, id(99))
+	if g := obj.(*model.AccessGrant); g.Ends != nil || g.Length() != time.Hour {
+		t.Errorf("the waiting grant's clock ran: ends %v, lasts %v", g.Ends, g.Length())
 	}
 }

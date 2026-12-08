@@ -99,6 +99,7 @@ var routeNeeds = map[string]routeNeed{
 	"GET /api/v1/me":                            session,
 	"GET /api/v1/me/access/requestable":         session,
 	"GET /api/v1/me/access/grants":              session,
+	"GET /api/v1/me/access/standing":            session,
 	"POST /api/v1/me/access/requests":           session,
 	"POST /api/v1/me/access/grants/{id}/revoke": session,
 	// Pending requests and decisions: the access manager checks the role;

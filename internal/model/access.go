@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"net/netip"
 	"regexp"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Access by name (docs/decisions/0036-access-by-name.md): resources have
@@ -305,51 +308,172 @@ func (p *LBBackendPool) Rules() []FieldError {
 	return out
 }
 
-// GrantsInForce says which grants are in force: privileged access never
-// combines networks. Every resource counts as a network of its own (a
-// host, a load balancer's destination, an ssh, rdp or https target), so a
-// user holds one grant at a time: of their grants the newest (made last)
-// is in force, and the others wait, cut off, until it ends and is
-// removed. Standing access from a policy is not a grant and is not
-// affected, unless the grant in force opens an exclusive resource
-// (ExclusiveHolders). The answer maps a grant's ID to whether it is in force.
-func GrantsInForce(grants []*AccessGrant) map[string]bool {
-	newest := map[string]*AccessGrant{}
-	for _, g := range grants {
-		if cur := newest[g.User.ID]; cur == nil || madeAfter(g, cur) {
-			newest[g.User.ID] = g
+// Several grants in force at once (docs/decisions/0045-grants-in-force-together.md):
+// every grant opens its own resource for its own time, beside a person's
+// other grants and standing access. Exclusivity is opt-in: an access
+// policy's grant step may name resources that are one at a time with its
+// own (ExclusiveWith), and a resource may pause its holder's standing
+// access (PausesStanding). A grant that would break a policy's "one at a
+// time" waits for the grant in its way, and its clock starts when it comes
+// into force.
+
+// GrantSlot is what the decision of which grants are in force reads of a
+// grant; the model's grants and the access manager's requests both make
+// them, so every member and the manager decide alike.
+type GrantSlot struct {
+	ID, User, Resource string
+	// Started: the grant has come into force once and its end runs.
+	Started bool
+	// Since orders the grants: when a started one came into force, when
+	// a waiting one was made.
+	Since time.Time
+}
+
+// Wait is why a grant is not in force: the grant in its way and the
+// policy that makes them one at a time.
+type Wait struct {
+	For    string `json:"for"`
+	Policy string `json:"policy"`
+}
+
+// Exclusivity is the "one at a time" of the access policies: sets of
+// resources a person holds at most one grant of at a time.
+type Exclusivity struct{ sets []exclusiveSet }
+
+type exclusiveSet struct {
+	policy    string // its name
+	resources map[string]bool
+}
+
+// ExclusivityOf reads the policies' grant steps: each one that names
+// resources makes them and its own resource one at a time.
+func ExclusivityOf(policies []*AccessPolicy) Exclusivity {
+	var x Exclusivity
+	for _, p := range policies {
+		with := p.ExclusiveWith()
+		if len(with) == 0 {
+			continue
+		}
+		set := exclusiveSet{policy: p.Name, resources: map[string]bool{p.Resource.ID: true}}
+		for _, r := range with {
+			set.resources[r.ID] = true
+		}
+		x.sets = append(x.sets, set)
+	}
+	sort.SliceStable(x.sets, func(i, j int) bool { return x.sets[i].policy < x.sets[j].policy })
+	return x
+}
+
+// Conflict says whether grants to the two resources are one at a time,
+// and by which policy.
+func (x Exclusivity) Conflict(a, b string) (string, bool) {
+	for _, s := range x.sets {
+		if s.resources[a] && s.resources[b] {
+			return s.policy, true
 		}
 	}
-	out := make(map[string]bool, len(grants))
-	for _, g := range grants {
-		out[g.ID] = newest[g.User.ID] == g
+	return "", false
+}
+
+// Hold decides which grants are in force. Without exclusivity all are.
+// Otherwise grants that came into force hold first, in the order they
+// did, then the waiting ones in the order they were made; a grant is in
+// force unless one of the same person in force before it is one at a time
+// with it. The answer maps each grant that waits to why.
+func (x Exclusivity) Hold(slots []GrantSlot) map[string]Wait {
+	out := map[string]Wait{}
+	if len(x.sets) == 0 {
+		return out
+	}
+	order := slices.Clone(slots)
+	sort.SliceStable(order, func(i, j int) bool {
+		a, b := order[i], order[j]
+		if a.Started != b.Started {
+			return a.Started
+		}
+		if !a.Since.Equal(b.Since) {
+			return a.Since.Before(b.Since)
+		}
+		return a.ID < b.ID
+	})
+	held := map[string][]GrantSlot{} // user -> grants in force so far
+	for _, g := range order {
+		waits := false
+		for _, h := range held[g.User] {
+			if pol, ok := x.Conflict(g.Resource, h.Resource); ok {
+				out[g.ID], waits = Wait{For: h.ID, Policy: pol}, true
+				break
+			}
+		}
+		if !waits {
+			held[g.User] = append(held[g.User], g)
+		}
 	}
 	return out
 }
 
-// madeAfter orders grants by when they were made; the ID breaks a tie so
-// every member decides alike.
-func madeAfter(a, b *AccessGrant) bool {
-	if !a.CreatedAt.Equal(b.CreatedAt) {
-		return a.CreatedAt.After(b.CreatedAt)
+// Slot is the grant as the decision reads it. A grant with an end has
+// started; one made before grants had a start started when it was made.
+func (g *AccessGrant) Slot() GrantSlot {
+	s := GrantSlot{ID: g.ID, User: g.User.ID, Resource: g.Resource.ID, Started: g.Ends != nil, Since: g.CreatedAt}
+	if s.Started && g.Started != nil {
+		s.Since = *g.Started
 	}
-	return a.ID > b.ID
+	return s
 }
 
-// ExclusiveHolders map each user whose grant in force opens an exclusive
-// resource (one that is not combinable) to that resource (ADR 0043): while
-// it lasts, the user's devices reach nothing else through Testudo, no
-// standing access either. resource finds a resource by id; nil when gone.
-func ExclusiveHolders(grants []*AccessGrant, resource func(id string) *AccessResource) map[string]string {
-	out := map[string]string{}
-	inForce := GrantsInForce(grants)
+// GrantsWaiting are the grants that wait, each with why (Exclusivity.Hold).
+func GrantsWaiting(grants []*AccessGrant, policies []*AccessPolicy) map[string]Wait {
+	slots := make([]GrantSlot, 0, len(grants))
+	for _, g := range grants {
+		slots = append(slots, g.Slot())
+	}
+	return ExclusivityOf(policies).Hold(slots)
+}
+
+// GrantsInForce maps every grant's ID to whether it is in force.
+func GrantsInForce(grants []*AccessGrant, policies []*AccessPolicy) map[string]bool {
+	waits := GrantsWaiting(grants, policies)
+	out := make(map[string]bool, len(grants))
+	for _, g := range grants {
+		_, w := waits[g.ID]
+		out[g.ID] = !w
+	}
+	return out
+}
+
+// StandingPausedBy maps each user whose grant in force opens a resource
+// that pauses standing access to that grant: while it lasts, the user's
+// standing access is paused (the grants stay). resource finds a resource
+// by id; nil when gone. Of several, the grant with the lowest ID.
+func StandingPausedBy(grants []*AccessGrant, policies []*AccessPolicy, resource func(id string) *AccessResource) map[string]*AccessGrant {
+	out := map[string]*AccessGrant{}
+	inForce := GrantsInForce(grants, policies)
 	for _, g := range grants {
 		if !inForce[g.ID] {
 			continue
 		}
-		if r := resource(g.Resource.ID); r != nil && !r.Combinable {
-			out[g.User.ID] = r.ID
+		if r := resource(g.Resource.ID); r != nil && r.PausesStanding {
+			if cur := out[g.User.ID]; cur == nil || g.ID < cur.ID {
+				out[g.User.ID] = g
+			}
 		}
 	}
 	return out
+}
+
+// Length is how long the grant lasts once in force: its Duration, or
+// for a grant made with an end only, from its start to its end.
+func (g *AccessGrant) Length() time.Duration {
+	if d, err := time.ParseDuration(g.Duration); err == nil && d > 0 {
+		return d
+	}
+	if g.Ends != nil {
+		start := g.CreatedAt
+		if g.Started != nil {
+			start = *g.Started
+		}
+		return g.Ends.Sub(start)
+	}
+	return 0
 }

@@ -26,7 +26,8 @@ import (
 // Version 5: a group's claim becomes its mappings (ADR I2).
 // Version 6: an SNMP profile's version is snmp_version (#46).
 // Version 7: an access policy is a workflow of steps; resources are exclusive unless combinable (ADR 0043).
-const SchemaVersion = 7
+// Version 8: grants combine; a resource pauses standing access instead of being exclusive, a grant may wait without an end (ADR 0045).
+const SchemaVersion = 8
 
 // Kind names an entity type on the wire, in URLs and in references.
 type Kind string

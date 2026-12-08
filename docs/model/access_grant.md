@@ -4,14 +4,14 @@ title: "Access grant (access_grant)"
 description: "AccessGrant is access to a resource that one user has for a limited time: what an approved request, a policy without approval or a break-glass becomes; the kind's fields, validation, references and permissions."
 tags: [model, configuration, access-grant]
 status: stable
-timestamp: "2026-12-02T19:25:55Z"
+timestamp: "2026-12-08T18:25:23Z"
 resource: "testudo:model/access_grant"
 sources:
   - id: model
     resource: "https://github.com/dateo/testudo/blob/main/internal/model"
   - id: schema
     resource: "https://github.com/dateo/testudo/blob/main/internal/model/schema/openapi.json"
-generated: { by: process:docgen, at: 2026-12-02T19:25:55Z }
+generated: { by: process:docgen, at: 2026-12-08T18:25:23Z }
 ---
 
 # Access grant
@@ -34,7 +34,8 @@ AccessGrant is access to a resource that one user has for a limited time: what a
 | --- | --- | --- | --- | --- | --- | --- |
 | `approved_by` | string | max=128 | none | general | read | The person who approved the request this grant came from; empty for a break-glass grant. |
 | `break_glass` | bool | - | none | general | read | Set when the grant was taken as break-glass access without an approval (admins only, at most 4 hours). |
-| `ends` | *time.Time | required | none | general | read | When the grant ends: its firewall rules are removed and its open connections are cut. |
+| `duration` | string | omitempty,duration | none | general | read | How long the grant lasts once in force, such as 1h; its end is set when it comes into force. |
+| `ends` | *time.Time | required_without=Duration | none | general | read | When the grant ends: its firewall rules are removed and its open connections are cut. Empty while it waits to come into force. |
 | `meta.created_at` | time.Time | - | none | meta | read | When the object was created; set by the server. |
 | `meta.created_by` | string | - | none | meta | read | The person or process that created the object; set by the server. |
 | `meta.description` | string | max=512 | none | general | read | Free text for people: what the object is for. Empty says nothing. |
@@ -55,6 +56,7 @@ AccessGrant is access to a resource that one user has for a limited time: what a
 | `reason` | string | max=512 | none | general | read | Why the access was asked for, as the requester wrote it. |
 | `request` | string | max=64 | none | general | read | The request in the access log. |
 | `resource` | Ref[AccessResource] | required | none | general | read | The resource the grant opens. |
+| `started` | *time.Time | - | none | general | read | When the grant came into force; empty while it waits. |
 | `user` | Ref[User] | required | none | general | read | The person the grant is for; their VPN peers get the access. |
 
 # References

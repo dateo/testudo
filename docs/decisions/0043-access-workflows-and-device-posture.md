@@ -10,7 +10,10 @@ generated: { by: docs-agent/1, at: 2026-12-07T00:00:00Z }
 
 # ADR: access workflows, device posture and exclusive resources
 
-Status: **proposed 2026-12-07**. It builds on
+Status: **proposed 2026-12-07**. Decision 4 (exclusive resources) is
+superseded by [ADR 0045](0045-grants-in-force-together.md): a resource
+that was not combinable now pauses its holder's standing access, and
+grants combine unless a policy makes them one at a time. It builds on
 [privileged access](../user/privileged-access.md),
 [ADR 0023](0023-identity-rules.md) (identity rules),
 [ADR 0040](0040-pam-one-resource-at-a-time.md) (one resource at a time),

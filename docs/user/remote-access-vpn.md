@@ -56,6 +56,27 @@ bytes and a small trend of what they send.[^console]
    **Tunnel addresses**, **Zone**, the **Public endpoint** clients
    connect to, and the **Networks reachable through the tunnel**.
 
+## Routes of a split-tunnel client
+
+A device without **Full tunnel** routes into the tunnel only what its
+user may reach, and the routes change when that changes:
+
+- the tunnel's own network;
+- the targets of the user's standing access (a policy that needs neither
+  approval nor a second factor), unless a grant in force pauses it;
+- the targets of the user's grants in force: added when a grant comes
+  into force, gone when it ends or is revoked;
+- **Routes per group**: per group of users, resources whose addresses
+  the members always route into the tunnel. They only route: what a
+  member may reach is still up to policies and grants;
+- the **Networks reachable through the tunnel**, if you set any: every
+  client routes them.
+
+The Testudo app gets its routes from the console and gets a push when a
+grant starts or ends, so it follows within one refresh. A wg-quick file
+holds the routes of the moment it was downloaded. A resource behind the
+proxy (https) or one that follows lookups has no routes.
+
 ## Add a device
 
 1. On **Peers**, click **Create WireGuard peer**.
