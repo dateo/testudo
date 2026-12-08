@@ -1266,14 +1266,14 @@ func (o *ovCtx) areaSources(src overview.Sources) {
 	}
 
 	// ---- Zero-trust access ----
-	grants := func() (active, pending, breakglass []*model.AccessGrant) {
+	// Grants in force are objects of the model; requests are not: they wait
+	// in the access manager, and the caller sees those they may decide,
+	// as the Access tab and the approver's phone do.
+	grants := func() (active, breakglass []*model.AccessGrant) {
 		now := time.Now()
 		for _, e := range o.list(model.KindAccessGrant) {
 			g := e.(*model.AccessGrant)
-			switch {
-			case g.ApprovedBy == "" && !g.BreakGlass:
-				pending = append(pending, g)
-			case g.Ends == nil || g.Ends.After(now):
+			if g.Ends == nil || g.Ends.After(now) {
 				active = append(active, g)
 				if g.BreakGlass {
 					breakglass = append(breakglass, g)
@@ -1283,27 +1283,34 @@ func (o *ovCtx) areaSources(src overview.Sources) {
 		return
 	}
 	k["access.active"] = func(overview.Env) (overview.KPIValue, error) {
-		ac, _, _ := grants()
+		ac, _ := grants()
 		return kv(strconv.Itoa(len(ac)), "", "grants in force now"), nil
 	}
-	k["access.pending"] = func(overview.Env) (overview.KPIValue, error) {
-		_, pe, _ := grants()
-		v := kv(strconv.Itoa(len(pe)), "", "requests waiting for approval")
+	k["access.pending"] = func(env overview.Env) (overview.KPIValue, error) {
+		pe, err := o.decidable(env)
+		if err != nil {
+			return overview.KPIValue{}, err
+		}
+		v := kv(strconv.Itoa(len(pe)), "", "requests waiting for your decision")
 		if len(pe) > 0 {
 			v.Tone = "down"
 		}
 		return v, nil
 	}
 	k["access.breakglass"] = func(overview.Env) (overview.KPIValue, error) {
-		_, _, bg := grants()
+		_, bg := grants()
 		v := kv(strconv.Itoa(len(bg)), "", "break-glass grants in force")
 		if len(bg) > 0 {
 			v.Tone = "down"
 		}
 		return v, nil
 	}
-	a["access.waiting"] = func(overview.Env) ([]overview.Item, error) {
-		_, pe, bg := grants()
+	a["access.waiting"] = func(env overview.Env) ([]overview.Item, error) {
+		pe, err := o.decidable(env)
+		if err != nil {
+			return nil, err
+		}
+		_, bg := grants()
 		var out []overview.Item
 		if len(pe) > 0 {
 			out = append(out, overview.Item{Severity: "warn", Icon: "key-round", Text: plural(len(pe), "access request waits", "access requests wait"), Href: "#/live/access", Rank: 32})
@@ -1313,17 +1320,20 @@ func (o *ovCtx) areaSources(src overview.Sources) {
 		}
 		return out, nil
 	}
-	p["access.queue"] = func(overview.Env) (overview.PanelAnswer, error) {
-		_, pe, _ := grants()
+	p["access.queue"] = func(env overview.Env) (overview.PanelAnswer, error) {
+		pe, err := o.decidable(env)
+		if err != nil {
+			return overview.PanelAnswer{}, err
+		}
 		var items []overview.Item
 		for _, g := range pe {
-			items = append(items, overview.Item{Severity: "warn", Icon: "key-round", Text: g.Name, Context: g.Reason, Href: "#/live/access",
+			items = append(items, overview.Item{Severity: "warn", Icon: "key-round", Text: g.User + " → " + g.Resource, Context: g.Justification, Href: "#/live/access",
 				Action: &overview.Link{Label: "Decide", Href: "#/live/access"}})
 		}
 		return listPanel(items, "No request waits.")
 	}
 	p["access.expiring"] = func(overview.Env) (overview.PanelAnswer, error) {
-		ac, _, _ := grants()
+		ac, _ := grants()
 		var items []overview.Item
 		for _, g := range ac {
 			if g.Ends != nil && time.Until(*g.Ends) < 24*time.Hour {

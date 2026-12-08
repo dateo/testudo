@@ -58,6 +58,27 @@ func writePAMErr(w http.ResponseWriter, err error) {
 	}
 }
 
+// decidable are the pending requests subj may decide, oldest first, with
+// their resources' names: never their own, none for a role that cannot
+// approve. The Access tab, its overview and the approver's phone all list
+// these, so a request shows up for the same people everywhere.
+func decidable(ctx context.Context, m *pam.Manager, subj pam.Subject) ([]approvalView, error) {
+	pending, err := m.Pending(ctx, subj)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, res := range m.Resources() {
+		names[res.ID] = res.Name
+	}
+	out := []approvalView{}
+	for _, g := range pending {
+		out = append(out, approvalView{ID: g.ID, User: g.User, ResourceID: g.ResourceID, Resource: names[g.ResourceID],
+			Justification: g.Justification, Ticket: g.Ticket, TTL: g.TTL, RequestedAt: g.RequestedAt})
+	}
+	return out, nil
+}
+
 // handlePAM returns the whole access picture for the Access tab.
 func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -74,6 +95,17 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	subj := s.subjectFrom(r)
+	// The requests the caller may decide: the tab offers Approve and Deny
+	// on these and on nothing else.
+	pending, err := decidable(r.Context(), m, subj)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	decide := map[string]bool{}
+	for _, g := range pending {
+		decide[g.ID] = true
+	}
 	// Brokered sessions: launch URLs for the requester's own active grants.
 	launch := map[string]string{}
 	for _, g := range ov.Grants {
@@ -103,6 +135,7 @@ func (s *Server) handlePAM(w http.ResponseWriter, r *http.Request) {
 		"mfa":         subj.MFA,
 		"now":         time.Now().Format(time.RFC3339),
 		"launch_urls": launch,
+		"decidable":   decide,
 		// Active grants that wait behind a newer one of their user.
 		"waiting":    pam.Waiting(ov.Grants),
 		"ssh_ca_key": caPub,
