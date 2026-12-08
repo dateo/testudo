@@ -578,21 +578,10 @@ func (s *Server) handleAccessApprovals(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	pending, err := m.Pending(r.Context(), s.subjectFrom(r))
+	out, err := decidable(r.Context(), m, s.subjectFrom(r))
 	if err != nil {
 		writeErr(w, err)
 		return
-	}
-	names := map[string]string{}
-	if ov, err := m.Overview(r.Context()); err == nil {
-		for _, res := range ov.Resources {
-			names[res.ID] = res.Name
-		}
-	}
-	out := []approvalView{}
-	for _, g := range pending {
-		out = append(out, approvalView{ID: g.ID, User: g.User, ResourceID: g.ResourceID, Resource: names[g.ResourceID],
-			Justification: g.Justification, Ticket: g.Ticket, TTL: g.TTL, RequestedAt: g.RequestedAt})
 	}
 	writeJSONResp(w, out)
 }

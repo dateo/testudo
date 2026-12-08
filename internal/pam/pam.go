@@ -820,6 +820,9 @@ func (m *Manager) Run(ctx context.Context, interval time.Duration) {
 
 // ---- views -----------------------------------------------------------
 
+// Resources are the resources of the catalog.
+func (m *Manager) Resources() []storage.PAMResource { return m.cat.Resources() }
+
 // Overview is what the UIs render.
 type Overview struct {
 	Resources    []storage.PAMResource `json:"resources"`

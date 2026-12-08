@@ -1463,7 +1463,9 @@
     if (summary) {
       const active = (ov.grants || []).filter(g => g.state === 'active').length;
       const pending = (ov.grants || []).filter(g => g.state === 'pending').length;
-      summary.textContent = d.me + ' (' + d.role + (d.mfa ? ', MFA' : '') + ') · ' + active + ' active · ' + pending + ' pending · tunnel ' + (ov.device || 'wg0');
+      const toDecide = Object.keys(d.decidable || {}).length;
+      summary.textContent = d.me + ' (' + d.role + (d.mfa ? ', MFA' : '') + ') · ' + active + ' active · ' + pending + ' pending'
+        + (toDecide ? ' (' + toDecide + ' for you to decide)' : '') + ' · tunnel ' + (ov.device || 'wg0');
     }
     const reqCard = document.getElementById('pam-request-card');
     if (reqCard) reqCard.hidden = !d.can_request;
@@ -1492,7 +1494,8 @@
     const grantActions = g => {
       const res = resById[g.resource_id], mine = g.user === d.me, span = document.createElement('span');
       span.className = 'row-actions';
-      if (g.state === 'pending' && d.can_approve && !mine) span.append(act('Approve', 'pam-approve', g.id, 'btn-primary'), act('Deny', 'pam-deny', g.id));
+      // The server says which requests the caller may decide (never their own).
+      if (g.state === 'pending' && (d.decidable || {})[g.id]) span.append(act('Approve', 'pam-approve', g.id, 'btn-primary'), act('Deny', 'pam-deny', g.id));
       // One network at a time: a grant waiting behind a newer one of the
       // user opens nothing until that one ends.
       const waiting = !!(d.waiting || {})[g.id];

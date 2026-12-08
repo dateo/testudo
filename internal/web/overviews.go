@@ -15,6 +15,7 @@ import (
 	"github.com/dateo/testudo/internal/invsnap"
 	"github.com/dateo/testudo/internal/model"
 	"github.com/dateo/testudo/internal/overview"
+	"github.com/dateo/testudo/internal/pam"
 )
 
 // The overview dashboards (ADR O5): GET /api/v1/overviews lists the
@@ -80,6 +81,7 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this wall display does not show "+d.Area, http.StatusForbidden)
 		return
 	}
+	oc := &ovCtx{s: s, caller: s.subjectFrom(r)}
 	if rec, _ := r.Context().Value(sessionCtxKey).(*sessionRecord); rec != nil {
 		env.User = rec.user
 	}
@@ -95,7 +97,6 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 	} else {
 		env.Range, env.From = "24h", env.To.Add(-24*time.Hour)
 	}
-	oc := &ovCtx{s: s}
 	writeJSONResp(w, overview.Build(d, oc.sources(), env))
 }
 
@@ -111,7 +112,10 @@ func writeJSONStatus(w http.ResponseWriter, code int, v any) {
 // ovCtx answers one overview request; the snapshot and the cluster are
 // read at most once for it.
 type ovCtx struct {
-	s        *Server
+	s *Server
+	// caller is who asked; the zero subject (a viewer) for a wall display
+	// or the morning summary, which then see no one's request to decide.
+	caller   pam.Subject
 	chOnce   sync.Once
 	ch       invsnap.Changes
 	chBack   bool
@@ -122,6 +126,16 @@ type ovCtx struct {
 	cl       clusterView
 	ndOnce   sync.Once
 	nd       *netdevView
+}
+
+// decidable are the access requests the caller may decide; none while
+// the access manager is off.
+func (o *ovCtx) decidable(env overview.Env) ([]approvalView, error) {
+	m := o.s.accessManager()
+	if m == nil {
+		return nil, nil
+	}
+	return decidable(env.Ctx, m, o.caller)
 }
 
 func (o *ovCtx) snapshot() *snapshot {
