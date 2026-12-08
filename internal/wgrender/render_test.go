@@ -2,6 +2,11 @@ package wgrender
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -159,4 +164,54 @@ func TestClientConfig(t *testing.T) {
 	if _, err := ClientConfig(st, id(34)); err == nil || !strings.Contains(err.Error(), "no public endpoint") {
 		t.Errorf("tunnel without endpoint: %v", err)
 	}
+}
+
+// TestAPhonesPeerLastsWhileThePhoneMayAct: the Testudo app's own peer
+// (ADR 0042) is in the tunnel while its phone is paired and enabled, and
+// left out once an administrator disables the phone.
+func TestAPhonesPeerLastsWhileThePhoneMayAct(t *testing.T) {
+	phone := func(n int, name string, disabled bool) *model.MobileDevice {
+		return &model.MobileDevice{Meta: meta(n, name), User: model.Ref[model.User]{ID: id(40)}, Platform: "ios",
+			PublicKey: p256Key(t), Disabled: disabled}
+	}
+	st := build(t,
+		&model.User{Meta: meta(40, "alice"), Username: "alice", Source: "host"},
+		phone(41, "alice-phone", false), phone(42, "alice-old-phone", true),
+		&model.WGPeer{Meta: meta(30, "alice-phone-vpn"), Enabled: true, Tunnel: tun(20), PublicKey: keyB,
+			AllowedIPs: []string{"10.8.0.2/32"}, Device: model.Ref[model.MobileDevice]{ID: id(41)}},
+		&model.WGPeer{Meta: meta(31, "alice-old-phone-vpn"), Enabled: true, Tunnel: tun(20), PublicKey: keyC,
+			AllowedIPs: []string{"10.8.0.3/32"}, Device: model.Ref[model.MobileDevice]{ID: id(42)}},
+	)
+	res, err := Render(st, opts())
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := map[string]bool{}
+	for _, d := range res.Devices {
+		if d.Name != "wg0" {
+			continue
+		}
+		for _, p := range d.Peers {
+			keys[p.PublicKey] = true
+		}
+	}
+	if !keys[keyB] {
+		t.Error("the enabled phone's peer is missing from wg0")
+	}
+	if keys[keyC] {
+		t.Error("the disabled phone's peer is still in wg0")
+	}
+}
+
+func p256Key(t *testing.T) string {
+	t.Helper()
+	k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKIXPublicKey(&k.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(der)
 }
